@@ -1,0 +1,29 @@
+# Seu Estúdio
+
+Aplicação web para publicações, conversas e automações do Instagram e TikTok via Zernio, com login Supabase, várias integrações por usuário e PWA.
+
+## Abrir no computador
+
+Instale Node.js 20 ou superior, execute `npm ci` (no PowerShell, `npm.cmd ci`) e copie `.env.example` para `.env.local`, preenchendo suas próprias variáveis. Abra `Abrir Estudio.cmd` e acesse a URL indicada no navegador. Reinicie o servidor depois de atualizar os arquivos JavaScript do backend.
+
+Em Ajustes, adicione cada token Zernio com um nome. O seletor no topo troca a conta gerenciada. Tokens ficam cifrados no servidor; arquivos locais de contas não entram no repositório.
+
+## GitHub Desktop e Vercel
+
+Use a pasta de entrega limpa criada por `node ferramentas/preparar-entrega.mjs`. Ela exclui credenciais, conteúdo pessoal e dependências instaladas. Crie um repositório nessa pasta pelo GitHub Desktop e publique-o na sua conta.
+
+Importe o repositório na Vercel com preset **Other**, raiz na pasta que contém `package.json` e sem comando de build personalizado. O `vercel.json` já define arquivos públicos, função Node, mídia autenticada e cron diário. Configure as variáveis listadas em `.env.example` no painel da Vercel. `service_role`, chaves de criptografia e segredos nunca recebem prefixo `NEXT_PUBLIC`.
+
+No Supabase utilizado pelo login, aplique `supabase/schema.sql` e as migrações necessárias ao seu projeto. Para várias integrações, use especificamente `supabase/migracao-004-integracoes.sql`. No projeto conectado durante esta revisão, essa migração foi aplicada e as três tabelas tiveram RLS conferido. Em um projeto diferente, aplique-a novamente. Preserve a chave de criptografia para conseguir abrir os tokens salvos.
+
+Configure Site URL e Redirect URLs do Supabase Auth para o domínio HTTPS publicado. Se usar a autorização Instagram direta, siga também `docs/instagram-oauth-implantacao.md`. Depois do deploy, entre no Estúdio e adicione seus tokens em Ajustes; eles não são transportados no GitHub.
+
+## PWA e notificações
+
+Abra o endereço HTTPS no celular e use **Instalar aplicativo** em Ajustes ou o menu do navegador. No iPhone, use Safari > Compartilhar > Adicionar à Tela de Início. Ative os avisos separadamente para cada conta desejada.
+
+As notificações comparam novas consultas com uma linha de base, adaptam os marcos ao número de seguidores e evitam avisar conquistas antigas. No computador, a verificação ocorre a cada dois minutos com o servidor ativo. Com a página aberta, a sincronização também verifica novidades. Na Vercel, o cron incluído é diário às 12h UTC, para manter compatibilidade com Hobby. Para avisos frequentes com o aplicativo fechado, configure um agendador compatível com seu plano para chamar `GET /api/cron` com `Authorization: Bearer CRON_SECRET` a cada 2–5 minutos. A configuração diária não equivale a notificações em tempo real.
+
+## Validação e entrega
+
+Execute `npm test` ou `npm.cmd test`. Consulte `RELATORIO-ENTREGA.md` para os recursos entregues, as verificações realizadas e os pontos que precisam de confirmação no ambiente publicado.

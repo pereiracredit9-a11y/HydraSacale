@@ -1,0 +1,575 @@
+// Estúdio de conteúdo: servidor local (só no seu computador) com a tela e a API.
+// Sem dependências: precisa só do Node 20 ou mais novo. Rode com: node server.mjs
+import http from "node:http";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { IntegrationManager } from "./lib/integration-manager.mjs";
+import { Notificacoes } from "./lib/notificacoes.mjs";
+import { timingSafeEqual } from "node:crypto";
+import { transmitirMidia } from "./lib/stream-midia.mjs";
+import { LIMITE_AUDIO } from "./lib/dm-actions.mjs";
+import { createReadStream, readFileSync, unlinkSync, promises as fs } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { exec } from "node:child_process";
+import { pastas, mimeDe, nomeSeguro } from "./lib/util.mjs";
+import { carregarEnv } from "./lib/env.mjs";
+import { criarSupabase } from "./lib/supabase.mjs";
+import {
+  cadastrarUsuario, entrarUsuario, sairUsuario, usuarioDaRequisicao, tokenDaRequisicao,
+  cookieSessaoAoEntrar, cookieSessaoAoSair, supabaseDisponivel,
+  registrarEvento, listarEventos, salvarConexaoZernio, lerConexaoZernio,
+} from "./lib/auth.mjs";
+import { Estudio, ID_SEGURO, ErroZernio, ErroGHL } from "./lib/estudio.mjs";
+import { conferir } from "./public/js/conferencia.mjs";
+import { importarPostar } from "./lib/postar.mjs";
+import { createInstagramAccountRoutes } from "./lib/instagram-account-routes.mjs";
+
+carregarEnv();
+const supabase = criarSupabase(); // null quando não há variáveis configuradas (modo local)
+const P = pastas();
+const estudio = new Estudio(P);
+const integracoes = new IntegrationManager(P);
+const notificacoesCache = new WeakMap();
+function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, integracoes)); return notificacoesCache.get(e); }
+const contextoHTTP = new AsyncLocalStorage();
+const PORTA_INICIAL = Number(process.env.PORTA || 4747);
+const LIMITE_ENVIO = 400 * 1024 * 1024;
+const filaStoriesMemoria = [];
+
+async function responder(res, status, dados) {
+  const contexto = contextoHTTP.getStore();
+  if (contexto?.ctx && !contexto.committed && status < 400 && contexto.mutating) {
+    try { await integracoes.commit(contexto.ctx); contexto.committed = true; }
+    catch (e) { status = e.status || 503; dados = { erro: e.message }; }
+  }
+  const corpo = JSON.stringify(dados);
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(corpo);
+}
+
+async function lerCorpo(req, limite = 2 * 1024 * 1024) {
+  const partes = [];
+  let total = 0;
+  for await (const p of req) {
+    total += p.length;
+    if (total > limite) throw Object.assign(new Error("Arquivo grande demais (máximo 400 MB)."), { status: 413 });
+    partes.push(p);
+  }
+  return Buffer.concat(partes);
+}
+
+async function lerJSONCorpo(req) {
+  const b = await lerCorpo(req);
+  if (!b.length) return {};
+  try { return JSON.parse(b.toString("utf8")); }
+  catch { throw Object.assign(new Error("Pedido com JSON inválido."), { status: 400 }); }
+}
+
+// Arquivo com suporte a Range (o player de vídeo precisa pra pular pro meio).
+async function servirArquivo(req, res, arquivo, cache = "no-cache") {
+  let st;
+  try { st = await fs.stat(arquivo); } catch { return responder(res, 404, { erro: "Arquivo não encontrado." }); }
+  if (!st.isFile()) return responder(res, 404, { erro: "Arquivo não encontrado." });
+  const tipo = mimeDe(arquivo);
+  const range = req.headers.range;
+  if (range && /^bytes=\d*-\d*$/.test(range)) {
+    let [ini, fim] = range.slice(6).split("-");
+    let a = ini === "" ? Math.max(0, st.size - Number(fim)) : Number(ini);
+    let b = ini === "" || fim === "" ? st.size - 1 : Math.min(Number(fim), st.size - 1);
+    if (a > b || a >= st.size) { res.writeHead(416, { "Content-Range": `bytes */${st.size}` }); return res.end(); }
+    res.writeHead(206, { "Content-Type": tipo, "Content-Length": b - a + 1, "Content-Range": `bytes ${a}-${b}/${st.size}`, "Accept-Ranges": "bytes", "Cache-Control": cache });
+    return createReadStream(arquivo, { start: a, end: b }).pipe(res);
+  }
+  res.writeHead(200, { "Content-Type": tipo, "Content-Length": st.size, "Accept-Ranges": "bytes", "Cache-Control": cache });
+  if (req.method === "HEAD") return res.end();
+  createReadStream(arquivo).pipe(res);
+}
+
+// Só aceita pedidos vindos da própria tela: outro site aberto no navegador não consegue mexer no estúdio.
+function origemOk(req, ref) {
+  const porta = ref.porta;
+  const host = String(req.headers.host || "");
+  let siteHost = ""; try { siteHost = new URL(process.env.SITE_URL).host; } catch {}
+  const vercel = process.env.VERCEL === "1" && (/\.vercel\.app(:\d+)?$/.test(host) || (siteHost && host === siteHost));
+  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host) && !vercel) return false;
+  if (req.method === "GET" || req.method === "HEAD") return true;
+  const origem = req.headers.origin;
+  if (origem) {
+    let urlOrigem;
+    try { urlOrigem = new URL(origem); } catch { return false; }
+    const hostOrigem = urlOrigem.host.toLowerCase();
+    const hostRequisicao = host.toLowerCase();
+    const localValida = /^(http:\/\/(127\.0\.0\.1|localhost))(\:\d+)?$/i.test(origem);
+    const mesmaOrigem = hostOrigem === hostRequisicao && (urlOrigem.protocol === "https:" || (urlOrigem.protocol === "http:" && /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host)));
+    if (!localValida && !mesmaOrigem) return false;
+  }
+  return req.headers["x-estudio"] === "1";
+}
+
+function rotas(ref) {
+  const instagramRoutes = createInstagramAccountRoutes();
+  const principal = estudio;
+  return (req, res) => contextoHTTP.run({}, async () => {
+    let estudio = principal;
+    const porta = ref.porta;
+    const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`);
+    const caminho = decodeURIComponent(url.pathname);
+    try {
+      if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
+      if (caminho === "/api/cron") {
+        const chave = process.env.CRON_SECRET, recebido = String(req.headers.authorization || "");
+        const esperado = chave ? `Bearer ${chave}` : "";
+        if (!esperado || Buffer.byteLength(recebido) !== Buffer.byteLength(esperado) || !timingSafeEqual(Buffer.from(recebido), Buffer.from(esperado))) return responder(res, 401, { erro: "Não autorizado." });
+        return responder(res, 200, await atualizarContextos());
+      }
+      if (await instagramRoutes(req, res, url)) return;
+
+      if (caminho.startsWith("/api/")) {
+        const m = req.method;
+        const seg = caminho.split("/").filter(Boolean).slice(1); // sem "api"
+
+        if (seg[0] === "meta") return responder(res, 410, { error: "instagram_login_replaced_facebook_login" });
+        if (m === "GET" && seg[0] === "supabase") {
+          if (!supabase) return responder(res, 200, { conectado: false, motivo: "Faltam SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no .env.local." });
+          const { error } = await supabase.from("_estudio_ping").select("*").limit(1);
+          return responder(res, 200, { conectado: !error, tabelaPing: "_estudio_ping", detalhe: error ? error.message : "ok" });
+        }
+
+        // ---------- Login de usuários (Supabase Auth) ----------
+        if (seg[0] === "auth") {
+          if (m === "GET" && seg[1] === "estado") {
+            const usuario = await usuarioDaRequisicao(req);
+            return responder(res, 200, {
+              supabase: !!supabaseDisponivel(),
+              logado: !!usuario,
+              usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "" } : null,
+            });
+          }
+          if (m === "POST" && seg[1] === "cadastrar") {
+            const b = await lerJSONCorpo(req);
+            const r = await cadastrarUsuario(b.email, b.senha, b.nome);
+            return responder(res, 201, r);
+          }
+          if (m === "POST" && seg[1] === "entrar") {
+            const b = await lerJSONCorpo(req);
+            const r = await entrarUsuario(b.email, b.senha);
+            if (r.token) {
+              await registrarEvento(r.id, "sessao.criada", {});
+              res.setHeader("Set-Cookie", cookieSessaoAoEntrar(req, r.token));
+            }
+            return responder(res, 200, { ok: true, id: r.id, email: r.email, precisaConfirmar: false });
+          }
+          if (m === "POST" && seg[1] === "sair") {
+            const t = tokenDaRequisicao(req);
+            await sairUsuario(t);
+            res.setHeader("Set-Cookie", cookieSessaoAoSair(req));
+            return responder(res, 200, { ok: true });
+          }
+          if (m === "GET" && seg[1] === "eventos") {
+            const usuario = await usuarioDaRequisicao(req);
+            if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta pra ver os eventos." });
+            const eventos = await listarEventos(usuario.id, {
+              limite: Number(url.searchParams.get("limite")) || 100,
+              tipo: url.searchParams.get("tipo") || null,
+            });
+            return responder(res, 200, { eventos });
+          }
+          if (m === "GET" && seg[1] === "conexao") {
+            const usuario = await usuarioDaRequisicao(req);
+            if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta." });
+            return responder(res, 200, { conexao: await lerConexaoZernio(usuario.id) });
+          }
+          // grava o espelho da conexão Zernio do usuário logado
+          if (m === "POST" && seg[1] === "registrar-zernio") {
+            const usuario = await usuarioDaRequisicao(req);
+            if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta pra registrar a conexão." });
+            // As integrações agora pertencem ao usuário e são persistidas pelo gerenciador.
+            return responder(res, 200, { ok: true });
+          }
+        }
+        if (seg[0] !== "auth" && seg[0] !== "meta") {
+          const protegido = process.env.VERCEL === "1" || supabaseDisponivel();
+          const user = protegido ? await usuarioDaRequisicao(req) : { id: "local" };
+          if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
+          if (seg[0] === "integracoes") {
+            if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });
+            if (m === "POST" && seg[1] === "atualizar") return responder(res, 200, { integracao: await integracoes.atualizar(user.id, (await lerJSONCorpo(req)).id) });
+            if (m === "POST") return responder(res, 201, { integracao: await integracoes.criar(user.id, await lerJSONCorpo(req)) });
+          }
+          const selecionada = String(req.headers["x-estudio-integracao"] || url.searchParams.get("integracao") || "");
+          if (selecionada || protegido) {
+            const lista = await integracoes.listar(user.id, principal);
+            const atual = selecionada ? lista.find((c) => c.id === selecionada) : lista[0];
+            if (selecionada && !atual) return responder(res, 404, { erro: "Integração não encontrada na sua conta." });
+            if (atual?.contas.some((c) => c.ativa)) {
+              const conta = String(req.headers["x-estudio-conta"] || url.searchParams.get("conta") || atual.contas.find((c) => c.ativa).id);
+              const ctx = await integracoes.contexto(user.id, atual.id, conta, principal);
+              estudio = ctx.estudio; Object.assign(contextoHTTP.getStore(), { ctx, mutating: m !== "GET" && m !== "HEAD" });
+              if (ctx.cloud) res.once("finish", () => fs.rm(ctx.raiz, { recursive: true, force: true }).catch(() => {}));
+            } else if (protegido) {
+              const base = path.join(P.dados, "sem-integracao", user.id.replace(/[^a-zA-Z0-9-]/g, ""));
+              estudio = new Estudio(pastas(base));
+              if (m !== "GET" && m !== "HEAD") return responder(res, 409, { erro: "Conecte uma integração Zernio com conta ativa em Ajustes." });
+            }
+          }
+        }
+        if (m === "GET" && seg[0] === "estado") return responder(res, 200, await estudio.estado());
+        if (seg[0] === "notificacoes") {
+          if (m === "GET") return responder(res, 200, await notificacoes(estudio).status());
+          if (["POST", "DELETE"].includes(m)) return responder(res, 200, await notificacoes(estudio).assinar((await lerJSONCorpo(req)).subscription, m === "DELETE"));
+        }
+        if (m === "GET" && seg[0] === "panorama") return responder(res, 200, await estudio.panorama(url.searchParams.get("novo") === "1"));
+        if (m === "POST" && seg[0] === "chave") return responder(res, 200, await estudio.salvarChave((await lerJSONCorpo(req)).chave));
+        if (m === "DELETE" && seg[0] === "chave") return responder(res, 200, await estudio.removerChave());
+        // linha GoHighLevel: token da integração privada + ID da subconta (a linha em si só o Claude troca, pelo CLI)
+        if (m === "POST" && seg[0] === "ghl") { const b = await lerJSONCorpo(req); return responder(res, 200, await estudio.salvarGHL({ token: b.token, locationId: b.locationId, userId: b.userId })); }
+        if (m === "DELETE" && seg[0] === "ghl") return responder(res, 200, await estudio.removerGHL());
+        if (m === "POST" && seg[0] === "marca") return responder(res, 200, { marca: await estudio.gravarMarca(await lerJSONCorpo(req)) });
+        if (m === "POST" && seg[0] === "ajustes") return responder(res, 200, await estudio.ajustes(await lerJSONCorpo(req)));
+        if (m === "POST" && seg[0] === "contas") return responder(res, 200, await estudio.atualizarContas());
+        if (m === "GET" && seg[0] === "conectar") {
+          const voltar = process.env.VERCEL === "1" ? `${process.env.SITE_URL || "https://" + req.headers.host}/?voltou=1` : `http://127.0.0.1:${porta}/?voltou=1`;
+          return responder(res, 200, { url: await estudio.linkConectar(url.searchParams.get("rede"), voltar) });
+        }
+        if (m === "GET" && seg[0] === "proximo") return responder(res, 200, { quando: await estudio.proximoLivre(url.searchParams.get("item") || undefined) });
+        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); await notificacoes(estudio).conferir().catch(() => {}); return responder(res, 200, resultado); }
+        if (seg[0] === "lixeira") {
+          if (m === "GET") return responder(res, 200, { itens: await estudio.itens.listarLixeira() });
+          if (m === "POST" && seg[1] === "restaurar") return responder(res, 200, { item: await estudio.itens.restaurar((await lerJSONCorpo(req)).id) });
+          if (m === "POST") return responder(res, 200, await estudio.descartarPost((await lerJSONCorpo(req)).id));
+        }
+        if (m === "GET" && seg[0] === "postar") {
+          const desde = Number(url.searchParams.get("desde")) || 0;
+          return responder(res, 200, { agora: Date.now(), novos: chegaram.filter((c) => c.em > desde) });
+        }
+        if (m === "POST" && seg[0] === "postar") return responder(res, 200, { novos: await puxarPostar() });
+        // Nova publicação (feed): upload bruto da mídia + legenda + horário + redes, um post por chamada
+        if (m === "POST" && seg[0] === "publicacao-upload") {
+          const b = await lerJSONCorpo(req);
+          if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(b.tipo) || !Number.isFinite(b.bytes) || b.bytes <= 0 || b.bytes > LIMITE_ENVIO) throw Object.assign(new Error("Arquivo inválido. Use JPG, PNG, MP4 ou MOV até 400 MB."), { status: 400 });
+          const cfg = await estudio.config();
+          if (!cfg.chave || cfg.linha !== "zernio") throw Object.assign(new Error("Conecte uma integração Zernio antes de enviar."), { status: 409 });
+          return responder(res, 200, await estudio.cliente(cfg).prepararUpload(nomeSeguro(b.nome), b.tipo, b.bytes));
+        }
+        if (m === "POST" && seg[0] === "novo-post-remoto") {
+          const b = await lerJSONCorpo(req);
+          if (!/^https:\/\//.test(b.midia?.url || "") || !["image", "video"].includes(b.midia?.tipo)) throw Object.assign(new Error("Mídia inválida."), { status: 400 });
+          if (String(b.legenda || "").length > 2200 || !b.redes || ![b.redes.instagram, b.redes.tiktok].some(Boolean)) throw Object.assign(new Error("Confira a legenda e a rede de publicação."), { status: 400 });
+          if (!b.agora && (!Number.isFinite(Date.parse(b.quando)) || Date.parse(b.quando) <= Date.now() + 5 * 60000)) throw Object.assign(new Error("Escolha um horário com mais de 5 minutos de antecedência."), { status: 400 });
+          const cfg = await estudio.config();
+          const quando = b.agora ? null : new Date(b.quando).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
+          const item = await estudio.itens.criar({ titulo: String(b.legenda || b.nome).split("\n")[0].slice(0, 80) });
+          await estudio.itens.salvar({ ...item, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
+          await estudio.agendar(item.id, { quando, agora: b.agora === true });
+          return responder(res, 201, { ok: true, id: item.id, quando });
+        }
+        if (m === "POST" && seg[0] === "novo-post") {
+          const nome = decodeURIComponent(String(req.headers["x-np-nome"] || "midia.mp4"));
+          const legenda = decodeURIComponent(String(req.headers["x-np-legenda"] || ""));
+          const quandoUTC = String(req.headers["x-np-quando"] || "");
+          const agora = req.headers["x-np-agora"] === "1";
+          const redes = JSON.parse(String(req.headers["x-np-redes"] || '{"instagram":true,"tiktok":false}'));
+          const corpo = await lerCorpo(req, LIMITE_ENVIO);
+          if (!corpo.length) throw Object.assign(new Error("O arquivo chegou vazio."), { status: 400 });
+          if (!agora && (!quandoUTC || Number.isNaN(Date.parse(quandoUTC)) || Date.parse(quandoUTC) <= Date.now() + 5 * 60_000)) throw Object.assign(new Error("Escolha um horário com mais de 5 minutos de antecedência."), { status: 400 });
+          const cfg = await estudio.config();
+          // o estúdio agenda no relógio da pessoa: converte o UTC da tela pro fuso dela
+          const quando = agora ? null : new Date(quandoUTC).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
+          const item = await estudio.itens.criar({ titulo: legenda.split("\n")[0].slice(0, 80) || nome.replace(/\.[^.]+$/, "") });
+          const comArquivo = await estudio.itens.guardarArquivo(item.id, nome, corpo);
+          const salvo = await estudio.itens.salvar({ ...comArquivo, legenda: { instagram: legenda, tiktok: legenda }, redes });
+          await estudio.agendar(salvo.id, { quando, agora });
+          return responder(res, 201, { ok: true, id: salvo.id, quando });
+        }
+        if (seg[0] === "pauta") {
+          if (seg[1] && !/^p[a-z0-9]{6,40}$/.test(seg[1])) return responder(res, 400, { erro: "Identificador de ideia inválido." });
+          if (m === "GET" && seg.length === 1) return responder(res, 200, { ideias: await estudio.pauta.listar() });
+          if (m === "POST" && seg.length === 1) return responder(res, 201, await estudio.pauta.adicionar(await lerJSONCorpo(req), "pessoa"));
+          if (m === "PATCH" && seg.length === 2) return responder(res, 200, { ideia: await estudio.pauta.editar(seg[1], await lerJSONCorpo(req)) });
+          if (m === "DELETE" && seg.length === 2) return responder(res, 200, await estudio.pauta.excluir(seg[1]));
+        }
+        if (m === "GET" && seg[0] === "resultados") return responder(res, 200, await estudio.resultados(url.searchParams.get("dias"), { novo: url.searchParams.get("novo") === "1" }));
+        if (m === "POST" && seg[0] === "resultados" && seg[1] === "grade") return responder(res, 200, await estudio.usarMelhoresHorarios());
+        // feed real da conta (o que já está publicado) e direct (DMs de verdade)
+        if (m === "GET" && seg[0] === "feed-publicado") return responder(res, 200, await estudio.feedPublicado({ rede: url.searchParams.get("rede") || "instagram", nova: url.searchParams.get("novo") === "1" }));
+        // proxy da mídia publicada: a tela pede e o servidor busca no CDN com a chave (o navegador não pode)
+        if (m === "GET" && seg[0] === "midia-publicada") {
+          const midia = await estudio.midiaPublicada(url.searchParams.get("id"), url.searchParams.get("conta"), Number(url.searchParams.get("indice") || 0));
+          if (!midia) return responder(res, 404, { erro: "Mídia não encontrada pro player." });
+          return await transmitirMidia(req, res, midia);
+        }
+        if (m === "GET" && seg[0] === "direct-conversas") return responder(res, 200, await estudio.directConversas({ nova: url.searchParams.get("novo") === "1", cursor: url.searchParams.get("cursor") }));
+        if (m === "GET" && seg[0] === "direct-mensagens") return responder(res, 200, await estudio.directMensagens(url.searchParams.get("conversa"), url.searchParams.get("conta"), url.searchParams.get("rede") || "instagram", url.searchParams.get("cursor")));
+        if (m === "POST" && seg[0] === "direct-responder") {
+          const b = await lerJSONCorpo(req);
+          return responder(res, 200, await estudio.responderDirect(b.conversa, b.conta, b.texto, b.anexoUrl, b.respostaA, b.chaveUnica));
+        }
+        if (m === "POST" && seg[0] === "direct-reacao") {
+          const b = await lerJSONCorpo(req);
+          return responder(res, 200, await estudio.reagirDirect(b.conversa, b.conta, b.mensagem, b.emoji, b.remover === true));
+        }
+        if (m === "POST" && seg[0] === "direct-audio") {
+          const bytes = await lerCorpo(req, LIMITE_AUDIO);
+          const q = (nome) => decodeURIComponent(String(req.headers[nome] || ""));
+          const respostaA = req.headers["x-dm-resposta"] ? JSON.parse(q("x-dm-resposta")) : null;
+          return responder(res, 200, await estudio.audioDirect(q("x-dm-conversa"), q("x-dm-conta"), bytes, q("x-dm-texto"), respostaA, q("x-dm-chave")));
+        }
+        if (m === "GET" && seg[0] === "direct-anexo") {
+          const u = await estudio.anexoDirect(url.searchParams.get("conversa"), url.searchParams.get("conta"), url.searchParams.get("mensagem"), url.searchParams.get("indice"));
+          return await transmitirMidia(req, res, u);
+        }
+        // mensagens rápidas salvas (respostas prontas pra mandar na DM)
+        if (m === "GET" && seg[0] === "direct-rapidas") return responder(res, 200, { rapidas: (await estudio.config()).rapidas || [] });
+        if (m === "POST" && seg[0] === "direct-rapidas") {
+          const b = await lerJSONCorpo(req);
+          const cfg = await estudio.config();
+          const lista = (cfg.rapidas || []).filter((x) => x.id !== b.id);
+          lista.unshift({ id: b.id || `r${Date.now().toString(36)}`, titulo: String(b.titulo || "").slice(0, 40), texto: String(b.texto || "").slice(0, 1000) });
+          await estudio.gravarConfig({ ...cfg, rapidas: lista.slice(0, 30) });
+          return responder(res, 200, { rapidas: lista.slice(0, 30) });
+        }
+        if (m === "DELETE" && seg[0] === "direct-rapidas" && seg[1]) {
+          const cfg = await estudio.config();
+          await estudio.gravarConfig({ ...cfg, rapidas: (cfg.rapidas || []).filter((x) => x.id !== seg[1]) });
+          return responder(res, 200, { ok: true });
+        }
+        if (seg[0] === "automacoes") {
+          if (seg[1] && seg[1] !== "uso" && !/^[A-Za-z0-9_-]{6,64}$/.test(seg[1])) return responder(res, 400, { erro: "Identificador de automação inválido." });
+          if (m === "GET" && seg.length === 1) return responder(res, 200, { automacoes: await estudio.automacoes() });
+          if (m === "POST" && seg.length === 1) return responder(res, 201, { automacao: await estudio.criarAutomacao(await lerJSONCorpo(req)) });
+          if (m === "GET" && seg[1] === "uso") return responder(res, 200, await estudio.usoDoMes());
+          if (m === "GET" && seg[2] === "registro") return responder(res, 200, await estudio.registroAutomacao(seg[1], Number(url.searchParams.get("pular")) || 0));
+          if (m === "PATCH" && seg.length === 2) return responder(res, 200, { automacao: await estudio.editarAutomacao(seg[1], await lerJSONCorpo(req)) });
+          if (m === "DELETE" && seg.length === 2) return responder(res, 200, await estudio.excluirAutomacao(seg[1]));
+        }
+        if (m === "GET" && seg[0] === "saude" && seg.length === 1) return responder(res, 200, await estudio.saude());
+        if (seg[0] === "comentarios") {
+          const cursor = url.searchParams.get("cursor") || null;
+          if (cursor && !/^[\x21-\x7e]{1,4000}$/.test(cursor)) return responder(res, 400, { erro: "Página inválida." }); // cursor da rede é opaco: só limita tamanho e caracteres visíveis
+          if (m === "GET" && seg.length === 1) return responder(res, 200, await estudio.comentariosPosts(cursor));
+          const postId = seg[1];
+          if (!ID_SEGURO.test(postId || "")) return responder(res, 400, { erro: "Identificador de post inválido." });
+          if (m === "GET" && seg.length === 2) return responder(res, 200, await estudio.comentariosDoPost(postId, url.searchParams.get("conta"), { cursor }));
+          if (m === "POST" && seg.length === 2) {
+            const b = await lerJSONCorpo(req);
+            return responder(res, 201, await estudio.responderComentario(postId, { accountId: b.conta, texto: b.texto, comentarioId: b.comentarioId || null }));
+          }
+          if (m === "DELETE" && seg.length === 2) return responder(res, 200, await estudio.apagarComentario(postId, url.searchParams.get("conta"), url.searchParams.get("comentario")));
+          if (m === "POST" && seg.length === 3 && seg[2] === "ocultar") {
+            const b = await lerJSONCorpo(req);
+            if (typeof b.ocultar !== "boolean") return responder(res, 400, { erro: "Diga se é pra ocultar (true) ou mostrar (false)." });
+            return responder(res, 200, await estudio.ocultarComentario(postId, b.comentarioId, b.conta, b.ocultar));
+          }
+        }
+        if (m === "POST" && seg[0] === "encaixar") return responder(res, 200, await estudio.encaixar());
+
+        if (seg[0] === "itens") {
+          const R = { recursos: estudio.recursos(await estudio.config()) }; // a conferência segue o que a linha tem
+          if (m === "GET" && seg.length === 1) {
+            const itens = await estudio.itens.listar();
+            return responder(res, 200, { itens: itens.map((i) => ({ ...i, conferencia: conferir(i, R) })) });
+          }
+          if (m === "POST" && seg.length === 1) {
+            const { titulo } = await lerJSONCorpo(req);
+            return responder(res, 201, { item: await estudio.itens.criar({ titulo: String(titulo || "Novo post").slice(0, 120) }) });
+          }
+          const id = seg[1];
+          if (m === "GET" && seg.length === 2) {
+            const it = await estudio.itens.ler(id);
+            return it ? responder(res, 200, { item: { ...it, conferencia: conferir(it, R) } }) : responder(res, 404, { erro: "Post não encontrado." });
+          }
+          if (m === "PATCH" && seg.length === 2) {
+            const b = await lerJSONCorpo(req);
+            if (b.automacao) b.automacao = { ...b.automacao }; // a tela manda a automação inteira
+            const salvo = await estudio.editarItem(id, b);
+            return responder(res, 200, { item: { ...salvo, conferencia: conferir(salvo, R) } });
+          }
+          if (m === "DELETE" && seg.length === 2) {
+            const it = await estudio.itens.ler(id);
+            if (it && ["agendado", "erro", "parcial"].includes(it.status) && it.zernio?.postId) await estudio.cancelar(id);
+            await estudio.itens.apagar(id);
+            return responder(res, 200, { ok: true });
+          }
+          if (m === "POST" && seg[2] === "agendar") {
+            const b = await lerJSONCorpo(req);
+            const it = await estudio.agendar(id, { quando: b.quando || null, agora: !!b.agora });
+            return responder(res, 200, { item: { ...it, conferencia: conferir(it, R) } });
+          }
+          if (m === "POST" && seg[2] === "cancelar") {
+            const it = await estudio.cancelar(id);
+            return responder(res, 200, { item: { ...it, conferencia: conferir(it, R) } });
+          }
+          if (m === "POST" && seg[2] === "arquivos") {
+            const nome = url.searchParams.get("nome") || "arquivo";
+            const corpo = await lerCorpo(req, LIMITE_ENVIO);
+            if (!corpo.length) return responder(res, 400, { erro: "Arquivo vazio." });
+            const it = await estudio.itens.guardarArquivo(id, nome, corpo);
+            return responder(res, 200, { item: { ...it, conferencia: conferir(it, R) } });
+          }
+          if (m === "DELETE" && seg[2] === "arquivos" && seg[3]) {
+            const it = await estudio.itens.removerArquivo(id, seg[3]);
+            return responder(res, 200, { item: { ...it, conferencia: conferir(it, R) } });
+          }
+          if (m === "POST" && seg[2] === "ordem") {
+            const it = await estudio.itens.ordenar(id, (await lerJSONCorpo(req)).ordem);
+            return responder(res, 200, { item: { ...it, conferencia: conferir(it, R) } });
+          }
+        }
+
+        // Fila de Stories com sticker de link para a extensão Companion
+        if (seg[0] === "stories") {
+          if (seg[1] === "fila") {
+            if (m === "GET" && seg.length === 2) {
+              return responder(res, 200, { fila: filaStoriesMemoria });
+            }
+            if (m === "POST" && seg.length === 2) {
+              const b = await lerJSONCorpo(req);
+              const novo = {
+                id: `story-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                link: String(b.link || "").trim(),
+                textoBotao: String(b.textoBotao || "Ver mais").trim(),
+                corBotao: b.corBotao || "#ffffff",
+                tamanhoBotao: Number(b.tamanhoBotao) || 100,
+                quando: b.quando || new Date().toISOString(),
+                urlMidia: b.urlMidia || null,
+                tipoMidia: b.tipoMidia || "image",
+                status: "agendado",
+                criadoEm: new Date().toISOString()
+              };
+              if (!/^https:\/\/\S+$/i.test(novo.link)) throw Object.assign(new Error("O link do sticker precisa começar com https://"), { status: 400 });
+              if (!novo.textoBotao || novo.textoBotao.length > 30) throw Object.assign(new Error("Defina um texto de botão com até 30 caracteres."), { status: 400 });
+              filaStoriesMemoria.push(novo);
+              return responder(res, 201, { story: novo });
+            }
+            if (m === "GET" && seg.length === 3 && seg[2] === "proximo") {
+              const agora = new Date().toISOString();
+              const pendente = filaStoriesMemoria.find((s) => s.status === "agendado" && (!s.quando || s.quando <= agora));
+              if (pendente) pendente.status = "publicando";
+              return responder(res, 200, { story: pendente || null });
+            }
+            if (m === "POST" && seg.length === 4 && seg[3] === "status") {
+              const storyId = seg[2];
+              const b = await lerJSONCorpo(req);
+              const st = filaStoriesMemoria.find((s) => s.id === storyId);
+              if (st) {
+                st.status = b.status || st.status;
+                st.erro = b.erro || null;
+                st.publicadoEm = b.publicadoEm || null;
+              }
+              return responder(res, 200, { ok: true, story: st || null });
+            }
+          }
+        }
+        return responder(res, 404, { erro: "Rota não encontrada." });
+      }
+
+      if (caminho.startsWith("/midia/")) {
+        const idIntegracao = url.searchParams.get("integracao");
+        if (idIntegracao) {
+          const user = supabaseDisponivel() || process.env.VERCEL === "1" ? await usuarioDaRequisicao(req) : { id: "local" };
+          if (!user) return responder(res, 401, { erro: "Entre na sua conta." });
+          const ctx = await integracoes.contexto(user.id, idIntegracao, url.searchParams.get("conta"), principal);
+          estudio = ctx.estudio;
+          if (ctx.cloud) res.once("finish", () => fs.rm(ctx.raiz, { recursive: true, force: true }).catch(() => {}));
+        } else if (process.env.VERCEL === "1" || supabaseDisponivel()) return responder(res, 401, { erro: "Selecione a integração desta mídia." });
+        const [, , id, arquivo] = caminho.split("/");
+        const item = await estudio.itens.ler(id);
+        const remota = item?.midias.find((m) => m.arquivo === arquivo && m.remota);
+        if (remota) return await transmitirMidia(req, res, remota.url);
+        return servirArquivo(req, res, estudio.itens.caminho(id, arquivo));
+      }
+
+      // a tela
+      const rel = caminho === "/" ? "index.html" : caminho.slice(1);
+      const alvo = path.resolve(P.publico, rel);
+      if (!alvo.startsWith(P.publico + path.sep) && alvo !== path.join(P.publico, "index.html")) return responder(res, 404, { erro: "Não encontrado." });
+      return servirArquivo(req, res, alvo);
+    } catch (e) {
+      if (res.headersSent) { if (!res.writableEnded) res.destroy(); return; }
+      // 401/403 vindos do Zernio ou do GHL são recusa de chave/token, não bloqueio do estúdio: vão como 400
+      const deFora = e instanceof ErroZernio || e instanceof ErroGHL;
+      const status = e.status && e.status >= 400 && e.status < 600 ? (e.status === 401 || (deFora && e.status === 403) ? 400 : e.status) : 500;
+      if (status >= 500) console.error("[erro]", e);
+      return responder(res, status >= 400 ? status : 500, { erro: e.message || "Erro inesperado.", ...(e.conferencia ? { conferencia: e.conferencia } : {}) });
+    }
+  });
+}
+
+export { estudio };
+
+export default async function handler(req, res) {
+  const url = new URL(req.url || "/", `https://${req.headers.host || "vercel.app"}`);
+  return rotas({ porta: url.port || 443 })(req, res);
+}
+
+export function iniciar(porta = PORTA_INICIAL, tentativas = 10) {
+  return new Promise((resolve, reject) => {
+    const srv = http.createServer({ maxHeaderSize: 65536 });
+    const ref = { porta };
+    srv.on("request", rotas(ref));
+    srv.once("error", (e) => {
+      if (e.code === "EADDRINUSE" && tentativas > 0 && porta !== 0) resolve(iniciar(porta + 1, tentativas - 1));
+      else reject(e);
+    });
+    srv.listen(porta, "127.0.0.1", () => {
+      ref.porta = srv.address().port;
+      resolve({ srv, porta: ref.porta });
+    });
+  });
+}
+
+// Sincroniza sozinho a cada 2 minutos enquanto o estúdio estiver aberto.
+function sincronizarSempre() {
+  setInterval(() => atualizarContextos().catch(() => {}), 120_000).unref();
+  setInterval(() => puxarPostar().catch(() => {}), 5_000).unref(); // pasta "postar": conteúdo pronto vira post sozinho
+}
+
+let atualizandoContextos;
+async function atualizarContextos() {
+  if (atualizandoContextos) return atualizandoContextos;
+  atualizandoContextos = (async () => {
+    let atualizados = 0, falhas = 0;
+    for await (const ctx of integracoes.todosContextos()) {
+      try { await ctx.estudio.sincronizar(); await notificacoes(ctx.estudio).conferir(); await integracoes.commit(ctx); atualizados++; }
+      catch { falhas++; }
+      finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
+    }
+    if (!integracoes.cloud) await estudio.sincronizar().catch(() => { falhas++; });
+    return { atualizados, falhas };
+  })().finally(() => { atualizandoContextos = null; });
+  return atualizandoContextos;
+}
+
+// o que chegou da pasta "postar" (a tela pergunta "teve novidade desde X?")
+const chegaram = [];
+let puxando = null;
+function puxarPostar() {
+  if (!puxando) puxando = importarPostar(P).then((novos) => {
+    for (const n of novos) chegaram.push({ ...n, em: Date.now() });
+    while (chegaram.length > 50) chegaram.shift();
+    return novos;
+  }).finally(() => { puxando = null; });
+  return puxando;
+}
+
+const direto = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (direto && process.env.VERCEL !== "1") {
+  await fs.mkdir(P.dados, { recursive: true });
+  await fs.mkdir(P.conteudo, { recursive: true });
+  await estudio.primeiraVez();
+  await fs.mkdir(path.join(P.base, "editar"), { recursive: true }); // vídeos brutos que o Claude vai editar
+  await fs.mkdir(path.join(P.base, "postar"), { recursive: true }); // conteúdo pronto: sobe sozinho pro estúdio
+  const { porta } = await iniciar();
+  const endereco = `http://127.0.0.1:${porta}`;
+  // o comando "abrir" do Claude lê isso pra saber se a tela já está no ar e em que porta
+  const marca = path.join(P.dados, "servidor.json");
+  await fs.writeFile(marca, JSON.stringify({ porta, pid: process.pid, desde: new Date().toISOString() }), "utf8");
+  const limpar = () => { try { const d = JSON.parse(readFileSync(marca, "utf8")); if (d.pid === process.pid) unlinkSync(marca); } catch {} process.exit(0); };
+  process.on("SIGINT", limpar); process.on("SIGTERM", limpar);
+  console.log(`\n  Estúdio aberto em ${endereco}\n  (deixe esta janela aberta enquanto usa; feche pra desligar)\n`);
+  sincronizarSempre();
+  if (!process.env.NAO_ABRIR) {
+    const cmd = process.platform === "win32" ? `start "" "${endereco}"` : process.platform === "darwin" ? `open "${endereco}"` : `xdg-open "${endereco}"`;
+    exec(cmd, () => {});
+  }
+}

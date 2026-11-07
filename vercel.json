@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "public/**", "use": "@vercel/static" },
+    { "src": "server.mjs", "use": "@vercel/node", "config": { "maxDuration": 60, "includeFiles": ["demo/**", "public/**"] } }
+  ],
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/server.mjs" },
+    { "src": "/midia/(.*)", "dest": "/server.mjs" },
+    { "src": "/(.*)", "dest": "/public/$1" }
+  ],
+  "crons": [{ "path": "/api/cron", "schedule": "0 12 * * *" }]
+}

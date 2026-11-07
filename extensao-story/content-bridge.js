@@ -1,0 +1,79 @@
+(() => {
+  const VERSAO = "1.1.0";
+  const origemPermitida = location.origin === "https://escallehot.vercel.app" ||
+    (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
+
+  window.__ESTUDIO_COMPANION__ = { instalada: true, versao: VERSAO };
+  document.documentElement.dataset.estudioCompanion = VERSAO;
+  window.dispatchEvent(new CustomEvent("estudio-companion-ready", { detail: { versao: VERSAO } }));
+
+  function postar(tipo, payload) {
+    window.postMessage({ tipo, ...payload }, location.origin);
+  }
+
+  function comoDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("Não foi possível ler a imagem selecionada."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function preparar(event) {
+    const { requestId, draft } = event.data;
+    try {
+      const file = draft?.file;
+      if (!file || typeof file.size !== "number" || typeof file.slice !== "function") {
+        throw new Error("Selecione a imagem novamente no painel.");
+      }
+      const bitmap = await createImageBitmap(file);
+      const validation = EstudioStoryDraft.validar({
+        mimeType: file.type,
+        size: file.size,
+        width: bitmap.width,
+        height: bitmap.height,
+        link: draft.link,
+        buttonText: draft.buttonText,
+      });
+      bitmap.close();
+      if (!validation.ok) throw new Error(validation.errors.join(" "));
+
+      const resultado = await chrome.runtime.sendMessage({
+        tipo: "ESTUDIO_PREPARAR_STORY_COM_LINK",
+        draft: {
+          imageDataUrl: await comoDataUrl(file),
+          link: draft.link,
+          buttonText: draft.buttonText,
+        },
+      });
+      postar("ESTUDIO_STORY_PREPARAR_RESULT", { requestId, resultado });
+    } catch (error) {
+      postar("ESTUDIO_STORY_PREPARAR_RESULT", {
+        requestId,
+        resultado: { ok: false, published: false, note: error?.message || "Falha ao preparar o Story." },
+      });
+    }
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== window || !origemPermitida || event.origin !== location.origin || !event.data) return;
+    if (event.data.tipo === "ESTUDIO_COMPANION_PING") {
+      postar("ESTUDIO_COMPANION_PONG", { versao: VERSAO });
+      return;
+    }
+    if (event.data.tipo === "ESTUDIO_STORY_PREPARAR" && typeof event.data.requestId === "string") {
+      preparar(event);
+      return;
+    }
+    if (event.data.tipo === "ESTUDIO_STORY_PUBLICAR" && typeof event.data.requestId === "string") {
+      chrome.runtime.sendMessage({ tipo: "ESTUDIO_PUBLICAR_STORY" }).then(
+        (resultado) => postar("ESTUDIO_STORY_PUBLICAR_RESULT", { requestId: event.data.requestId, resultado }),
+        (error) => postar("ESTUDIO_STORY_PUBLICAR_RESULT", {
+          requestId: event.data.requestId,
+          resultado: { ok: false, published: false, note: error?.message || "Falha ao solicitar publicação." },
+        }),
+      );
+    }
+  });
+})();

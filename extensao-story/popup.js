@@ -1,0 +1,35 @@
+function mostrarStatus(texto, erro = false) {
+  const status = document.getElementById("status");
+  status.textContent = texto;
+  status.dataset.error = String(erro);
+}
+
+async function abrir(url) {
+  try {
+    await chrome.tabs.create({ url });
+  } catch {
+    mostrarStatus("Não foi possível abrir a página. Tente novamente.", true);
+  }
+}
+
+async function verificarSessao() {
+  const text = document.getElementById("sessionText");
+  const dot = document.getElementById("sessionDot");
+  text.textContent = "Verificando…";
+  dot.style.background = "#f6b94b";
+  try {
+    const result = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_CHECK_INSTAGRAM_SESSION" });
+    text.textContent = result?.note || "Abra Instagram para verificar a sessão.";
+    dot.style.background = result?.sessionLooksActive ? "#36ce91" : "#f6b94b";
+  } catch {
+    text.textContent = "Não foi possível verificar. Abra Instagram e tente novamente.";
+    dot.style.background = "#ff7070";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("abrirInstagram").addEventListener("click", () => abrir("https://www.instagram.com/"));
+  document.getElementById("verificar").addEventListener("click", verificarSessao);
+  document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://escallehot.vercel.app/#storylink"));
+  verificarSessao();
+});

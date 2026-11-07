@@ -1,0 +1,11 @@
+{
+  "titulo": "Dica rápida (exemplo)",
+  "legenda": {
+    "instagram": ""
+  },
+  "redes": {
+    "instagram": true,
+    "tiktok": false
+  },
+  "origem": "exemplo"
+}

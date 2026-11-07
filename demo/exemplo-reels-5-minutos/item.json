@@ -1,0 +1,12 @@
+{
+  "titulo": "Responda em até 5 minutos (exemplo)",
+  "legenda": {
+    "instagram": "Responda o cliente em até 5 minutos.\n\nParece pouco, mas é o hábito que mais muda resultado em atendimento.\n\n#atendimento #vendas",
+    "tiktok": "Responda o cliente em até 5 minutos. É o hábito que mais muda resultado. #atendimento #vendas"
+  },
+  "redes": {
+    "instagram": true,
+    "tiktok": true
+  },
+  "origem": "exemplo"
+}

@@ -1,0 +1,12 @@
+dados/
+conteudo/
+node_modules/
+*.tmp
+.env*
+!.env.example
+supabase/build/
+.lixeira/
+editar/
+postar/
+*.log
+.vercel/

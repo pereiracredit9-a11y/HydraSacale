@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: dark; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #10131d; color: #eef2ff; }
+    body { width: 330px; margin: 0; padding: 18px; box-sizing: border-box; }
+    h1 { margin: 0 0 5px; font-size: 17px; letter-spacing: -.02em; }
+    p { color: #aab3c9; font-size: 12px; line-height: 1.5; }
+    .intro { margin: 0 0 15px; }
+    .session { display: flex; align-items: flex-start; gap: 9px; padding: 11px; background: #1a2030; border: 1px solid #2a344b; border-radius: 10px; }
+    .dot { width: 9px; height: 9px; flex: 0 0 auto; margin-top: 3px; border-radius: 50%; background: #f6b94b; }
+    #sessionText { font-size: 12px; color: #d8deec; line-height: 1.45; }
+    .actions { display: grid; gap: 8px; margin-top: 14px; }
+    button { width: 100%; border: 1px solid #34425b; border-radius: 8px; background: #182033; color: #edf4ff; padding: 10px 12px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+    button.primary { border-color: #1489bd; background: #1489bd; color: #fff; }
+    button:hover { filter: brightness(1.12); }
+    button:focus-visible { outline: 2px solid #57d5ff; outline-offset: 2px; }
+    #status { min-height: 18px; margin: 9px 0 0; color: #cbd5e1; font-size: 11px; }
+    #status[data-error="true"] { color: #ff9d9d; }
+    .footnote { border-top: 1px solid #293249; padding-top: 11px; margin: 8px 0 0; color: #8995ad; font-size: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Story Companion</h1>
+  <p class="intro">Use sua sessão do Instagram no Chrome. A extensão não pede sua senha.</p>
+
+  <div class="session" aria-live="polite">
+    <span class="dot" id="sessionDot" aria-hidden="true"></span>
+    <span id="sessionText">Abra o Instagram para entrar na conta desejada.</span>
+  </div>
+
+  <div class="actions">
+    <button id="abrirInstagram" type="button">Abrir Instagram</button>
+    <button id="verificar" type="button">Verificar sessão</button>
+    <button class="primary" id="abrirEstudio" type="button">Ir para Story com link</button>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <p class="footnote">No Estúdio, prepare o sticker e confirme o envio com um segundo clique em Publicar Story. Confira conta, mídia e link no Instagram.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

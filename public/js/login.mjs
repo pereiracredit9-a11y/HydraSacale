@@ -1,0 +1,128 @@
+// Tela de login/cadastro do estúdio (Supabase Auth) e o gate que cobre o app quando não logado.
+// Modo local (sem Supabase): o gate libera tudo, igual a antes.
+const S = { estado: null, modo: "entrar", carregando: false, erro: "", aviso: "" };
+
+export async function lerEstadoLogin() {
+  try {
+    const r = await fetch("/api/auth/estado", { headers: { "x-estudio": "1" } });
+    S.estado = await r.json();
+  } catch {
+    S.estado = { supabase: false, logado: false, usuario: null };
+  }
+  return S.estado;
+}
+
+function esc(t) { return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+function formulario() {
+  const entrar = S.modo === "entrar";
+  return `
+    <div class="login-card">
+      <aside class="login-visual" aria-hidden="true">
+        <div class="login-visual-logo"><img src="/img/fantasma-192.png" alt="Logo do Estúdio"></div>
+        <div class="login-visual-corpo">
+          <p class="login-visual-frase">Seu conteúdo, <b>publicado sozinho</b>.</p>
+          <ul class="login-visual-lista">
+            <li><span>🎬</span> Vídeos editados e legendados</li>
+            <li><span>📑</span> Carrosséis com a sua marca</li>
+            <li><span>💬</span> Comenta QUERO → link no direct</li>
+            <li><span>🔗</span> Story com sticker de link</li>
+          </ul>
+        </div>
+        <div class="login-visual-pe">Instagram + TikTok, num lugar só.</div>
+      </aside>
+      <section class="login-form-lado">
+        <div class="login-logo">${entrar ? "Bem-vindo de volta" : "Crie a sua conta"}</div>
+        <p class="login-sub">${entrar ? "Entre pra ver seu estúdio." : "Em 1 minuto você está publicando."}</p>
+        <form id="loginForm" autocomplete="on">
+          ${entrar ? "" : `
+          <div class="login-campo">
+            <label for="lgNome">Seu nome</label>
+            <input type="text" id="lgNome" placeholder="Como quer ser chamado?" autocomplete="name">
+          </div>`}
+          <div class="login-campo">
+            <label for="lgEmail">Email</label>
+            <input type="email" id="lgEmail" placeholder="voce@email.com" autocomplete="email" required>
+          </div>
+          <div class="login-campo">
+            <label for="lgSenha">Senha</label>
+            <div class="login-senha">
+              <input type="password" id="lgSenha" placeholder="${entrar ? "Sua senha" : "Mínimo 6 caracteres"}" autocomplete="${entrar ? "current-password" : "new-password"}" required minlength="6">
+              <button type="button" class="login-ver" data-acao="verSenha" aria-label="Mostrar senha">👁</button>
+            </div>
+          </div>
+          ${S.erro ? `<div class="login-erro" role="alert">${esc(S.erro)}</div>` : ""}
+          ${S.aviso ? `<div class="login-aviso" role="status">${esc(S.aviso)}</div>` : ""}
+          <button class="login-btn" type="submit" ${S.carregando ? "disabled" : ""}>${S.carregando ? "Um instante…" : entrar ? "Entrar" : "Criar conta"}</button>
+        </form>
+        <p class="login-troca">${entrar ? "Ainda não tem conta?" : "Já tem conta?"} <button type="button" id="loginTroca">${entrar ? "Criar agora" : "Entrar"}</button></p>
+      </section>
+    </div>`;
+}
+
+export function vLogin() {
+  if (!S.estado?.supabase) return ""; // sem Supabase: sem gate
+  if (S.estado?.logado) return "";
+  return `<div class="login-fundo"><div class="login-centro">${formulario()}</div></div>`;
+}
+
+export function montarLogin(recarregar) {
+  if (!S.estado?.supabase || S.estado?.logado) return;
+  const $l = (s, el = document) => el.querySelector(s); // o $ do app.mjs não chega aqui
+  const form = $l("#loginForm");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      S.carregando = true; S.erro = ""; S.aviso = "";
+      const email = $l("#lgEmail")?.value || "";
+      const senha = $l("#lgSenha")?.value || "";
+      const nome = $l("#lgNome")?.value || "";
+      atualizarLogin(recarregar);
+      try {
+        if (S.modo === "entrar") {
+          const r = await fetch("/api/auth/entrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.erro || "Não consegui entrar.");
+          S.estado = { supabase: true, logado: true, usuario: { email: d.email } };
+          recarregar();
+        } else {
+          const r = await fetch("/api/auth/cadastrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha, nome }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.erro || "Não consegui criar a conta.");
+          if (d.precisaConfirmar) {
+            S.modo = "entrar";
+            S.aviso = "Conta criada! Confira seu email: te mandamos um link de confirmação. Confirme e entre aqui.";
+          } else {
+            S.estado = { supabase: true, logado: true, usuario: { email: d.email } };
+            recarregar();
+          }
+        }
+      } catch (err) {
+        S.erro = err.message;
+      } finally {
+        S.carregando = false;
+        atualizarLogin(recarregar);
+      }
+    });
+  }
+  const troca = $l("#loginTroca");
+  if (troca) troca.addEventListener("click", () => { S.modo = S.modo === "entrar" ? "cadastrar" : "entrar"; S.erro = ""; S.aviso = ""; atualizarLogin(recarregar); });
+  const ver = $l('[data-acao="verSenha"]');
+  if (ver) ver.addEventListener("click", () => {
+    const campo = $l("#lgSenha");
+    if (campo) { campo.type = campo.type === "password" ? "text" : "password"; ver.classList.toggle("ativo"); }
+  });
+}
+
+function atualizarLogin(recarregar) {
+  const $l = (s, el = document) => el.querySelector(s);
+  const fundo = $l(".login-fundo");
+  if (fundo) fundo.outerHTML = vLogin();
+  else document.body.insertAdjacentHTML("beforeend", vLogin());
+  montarLogin(recarregar);
+}
+
+// Registra a conexão Zernio no banco quando o usuário está logado (chamado depois de salvar a chave).
+export async function registrarZernioNoBanco() {
+  try { await fetch("/api/auth/registrar-zernio", { method: "POST", headers: { "x-estudio": "1" } }); } catch {}
+}

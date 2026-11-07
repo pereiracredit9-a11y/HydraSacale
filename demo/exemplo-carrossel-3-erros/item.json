@@ -1,0 +1,16 @@
+{
+  "titulo": "3 erros que fazem o cliente sumir (exemplo)",
+  "legenda": {
+    "instagram": "3 erros que fazem o cliente sumir depois do orçamento.\n\nO terceiro é o mais comum e quase ninguém percebe. Arrasta pro lado.\n\nComenta QUERO que eu te mando no direct o modelo de mensagem que resolve isso.\n\n#vendas #atendimento #pequenasempresas"
+  },
+  "redes": {
+    "instagram": true,
+    "tiktok": false
+  },
+  "automacao": {
+    "ativa": true,
+    "palavra": "QUERO",
+    "mensagem": "Oi! Aqui está o modelo de mensagem pra mandar depois do orçamento: (cole aqui o seu link ou texto)."
+  },
+  "origem": "exemplo"
+}
