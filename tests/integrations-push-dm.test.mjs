@@ -53,7 +53,7 @@ test("notificações adaptam marcos sem alertar histórico nem repetir conquista
   const p={conta:{usuario:"ana"},seguidores:{total:286},videos:[{id:"v",n:{views:90}}],dms:{naoLidas:5}};
   const inicio=avaliarNotificacoes(p); assert.equal(inicio.eventos.length,0);
   const proximo=avaliarNotificacoes({...p,videos:[{id:"v",n:{views:105}}],dms:{naoLidas:8}},inicio.estado);
-  assert.equal(proximo.eventos.length,2); assert.match(proximo.eventos[0].title,/@ana/);
+  assert.equal(proximo.eventos.length,0);
   assert.equal(avaliarNotificacoes({...p,videos:[{id:"v",n:{views:105}}],dms:{naoLidas:8}},proximo.estado).eventos.length,0);
 });
 
@@ -99,4 +99,19 @@ test("nuvem restaura conteúdo remoto e rejeita sobrescrita de outra sessão", a
   await b.estudio.gravarMarca({nome:"Versão atual"});await manager.commit(b);
   await c.estudio.gravarMarca({nome:"Versão antiga"});await assert.rejects(manager.commit(c),e=>e.status===409);
   const d=await abrir();assert.equal((await d.estudio.marca()).nome,"Versão atual");
+});
+
+test("notificações de DM juntam mensagens e respeitam intervalo; views só avisam em marco grande", () => {
+  const p={conta:{usuario:"ana",id:"ig-1"},seguidores:{total:286},videos:[{id:"v",n:{views:100}}],dms:{naoLidas:0}};
+  const inicial=avaliarNotificacoes(p).estado;
+  const lote=avaliarNotificacoes({...p,dms:{naoLidas:5}},inicial);
+  assert.equal(lote.eventos.length,1); assert.match(lote.eventos[0].body,/5 conversa/);
+  const repetida=avaliarNotificacoes({...p,dms:{naoLidas:12}},lote.estado);
+  assert.equal(repetida.eventos.length,0); assert.equal(repetida.estado.pendentes,7);
+  const aposIntervalo=avaliarNotificacoes({...p,dms:{naoLidas:17}}, {...repetida.estado,ultimoAvisoDm:new Date(Date.now()-31*60_000).toISOString()});
+  assert.equal(aposIntervalo.eventos.length,1);
+  const videoPequeno=avaliarNotificacoes({...p,videos:[{id:"v",n:{views:500}}]},inicial);
+  assert.equal(videoPequeno.eventos.length,0);
+  const videoGrande=avaliarNotificacoes({...p,videos:[{id:"v",n:{views:1200}}]},inicial);
+  assert.equal(videoGrande.eventos.length,1);
 });
