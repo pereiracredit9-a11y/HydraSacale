@@ -1,7 +1,7 @@
 import { uploadDireto } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
-import { vIntegracoes, vSeletorIntegracoes } from "./integrations-view.mjs";
+import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
 // Tela do estúdio. Sem framework: estado em S, telas montadas por funções v*(), cliques por data-acao.
 import { conferir, temErro, LIMITES, fmtSeg } from "./conferencia.mjs";
 import { quandoLegivel, somaDias, diaDaSemana, quandoValido, somaMinutos } from "./agenda.mjs";
@@ -31,6 +31,8 @@ const S = {
   loginUsuario: null,
   feedPub: null, feedAba: "publicado",
   dms: null, dmSel: null, dmConv: null, dmTexto: "", dmEnviando: false, rapidas: null,
+  dmMidia: null, dmPendentes: [], dmRapidasAbertas: false, dmBusca: "", dmSalvandoMidia: false,
+  dmRefreshEm: 0,
   storyLink: {
     arquivo: null,
     midiaPreview: "",
@@ -129,18 +131,21 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 
 // ---------- dados ----------
 const rascunhosPorConta = new Map();
+function limparDadosDaConta(draft = {}) {
+  Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,dmTexto:draft.dmTexto || "",postAberto:null});
+}
 async function carregarIntegracoes() {
-  try { const r=await api("integracoes"); S.integracoes=r.integracoes || []; const owner=S.loginUsuario?.id || "local"; const salvo=lerLocal("estudio-contexto-"+owner)?.split("/") || []; const i=S.integracoes.find(i=>i.id===(S.integracaoId || salvo[0])) || S.integracoes.find(i=>i.contas.some(c=>c.ativa)); const c=i?.contas.find(c=>c.id===(S.contaId || salvo[1]) && c.ativa) || i?.contas.find(c=>c.ativa); S.integracaoId=i?.id || null; S.contaId=c?.id || null; }
+  try { const r=await api("integracoes"); S.integracoesErro=null; S.integracoes=r.integracoes || []; const owner=S.loginUsuario?.id || "local"; const salvo=lerLocal("estudio-contexto-"+owner)?.split("/") || []; const i=S.integracoes.find(i=>i.id===(S.integracaoId || salvo[0])) || S.integracoes.find(i=>i.contas.some(c=>c.ativa)); const c=i?.contas.find(c=>c.id===(S.contaId || salvo[1]) && c.ativa) || i?.contas.find(c=>c.ativa); S.integracaoId=i?.id || null; S.contaId=c?.id || null; }
   catch(e) { S.integracoes=[]; S.integracoesErro=e.message; }
 }
 async function trocarContexto(integracao,conta) {
-  if(S.dmEnviando || S.dmAudio || S.novaPub?.publicando) return aviso("Conclua o envio ou descarte o áudio antes de trocar de conta.",true);
+  if(S.dmPendentes?.length || S.dmAudio || S.novaPub?.publicando) return aviso("Espere as mensagens que estão saindo ou descarte o áudio antes de trocar de conta.",true);
   if(S.ed) await salvarAgora();
   rascunhosPorConta.set(S.integracaoId+"/"+S.contaId,{novaPub:S.novaPub,dmTexto:S.dmTexto});
   S.integracaoId=integracao; S.contaId=conta;
   gravarLocal("estudio-contexto-"+(S.loginUsuario?.id || "local"),integracao+"/"+conta);
   const draft=rascunhosPorConta.get(integracao+"/"+conta) || {};
-  Object.assign(S,{itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,dmTexto:draft.dmTexto || "",postAberto:null});
+  limparDadosDaConta(draft);
   await carregar(); irPara(location.hash || "#semana"); aviso("Conta alterada. Você está gerenciando @"+(S.estado.contas[0]?.usuario || "sua conta")+".");
 }
 async function carregarPanorama(novo=false) { S.panorama={carregando:true}; try { S.panorama=await api("panorama"+(novo?"?novo=1":"")); } catch(e) { S.panorama={erro:e.message}; } if(S.aba==="semana")render(); }
@@ -1088,9 +1093,11 @@ async function carregarDms(forcar = false) {
   if (S.aba === "direct" && S.convParte === "dms") render();
 }
 async function abrirDm(conversaId, accountId, rede, conversa = null) {
-  if (S.dmAudio || S.dmEnviando) return aviso("Envie ou descarte o áudio antes de trocar de conversa.", true);
+  if (S.dmAudio) return aviso("Envie ou descarte o áudio antes de trocar de conversa.", true);
   S.dmForcarFim = true;
+  const mesmaConversa = S.dmSel?.conversaId === conversaId && S.dmSel?.accountId === accountId;
   S.dmSel = { conversaId, accountId, rede, conversa }; S.dmConv = null; S.dmTexto = ""; S.dmResposta = null; S.dmReacaoPara = null;
+  if (!mesmaConversa) { soltarMidia(); S.dmMidia = null; }
   if (S.rapidas === null) carregarRapidas();
   render();
   let conv;
@@ -1109,7 +1116,7 @@ async function carregarRapidas() {
 }
 let gravadorDm = null, timerAudioDm = null;
 async function gravarAudioDm() {
-  if (!S.dmSel || S.dmAudio || S.dmEnviando) return;
+  if (!S.dmSel || S.dmAudio) return;
   S.dmAudio = { preparando:true }; render();
   try {
     gravadorDm = await iniciarGravacao();
@@ -1124,21 +1131,161 @@ async function pararAudioDm() {
   catch(e) { S.dmAudio=null; aviso(e.message,true); } render();
 }
 function descartarAudioDm() { if(S.dmAudio?.url) URL.revokeObjectURL(S.dmAudio.url); S.dmAudio=null; }
-async function enviarDm(anexoUrl = null) {
-  if (!S.dmSel || S.dmEnviando || S.dmConv?.erroTela || !S.dmConv || S.dmAudio?.gravando || S.dmAudio?.preparando) return;
-  const selecionada={...S.dmSel}, texto=(S.dmTexto || "").trim(), audio=S.dmAudio, respostaA=S.dmResposta;
-  if (!texto && !anexoUrl && !audio?.blob) return;
-  const chaveUnica=crypto.randomUUID(); S.dmEnviando=true; render();
-  try {
-    let r;
-    if(audio?.blob) r=await api("direct-audio",{metodo:"POST",bruto:await audio.blob.arrayBuffer(),tipo:"audio/wav",cabecalhos:{"x-dm-conversa":encodeURIComponent(selecionada.conversaId),"x-dm-conta":encodeURIComponent(selecionada.accountId),"x-dm-texto":encodeURIComponent(texto),"x-dm-resposta":encodeURIComponent(JSON.stringify(respostaA)),"x-dm-chave":chaveUnica}});
-    else r=await api("direct-responder",{metodo:"POST",corpo:{conversa:selecionada.conversaId,conta:selecionada.accountId,texto,anexoUrl,respostaA,chaveUnica}});
-    const id=r.mensagemId || "local-"+Date.now();
-    S.dmConv.mensagens.push({id,platformId:id,texto:r.texto || texto,meu:true,statusEntrega:"sent",quando:new Date().toISOString(),reacoes:[],anexos:audio?.blob ? [{tipo:"audio",url:r.url || audio.url}] : anexoUrl ? [{tipo:"image",url:anexoUrl}] : []});
-    const c=S.dms?.conversas?.find(x=>x.id===selecionada.conversaId && x.accountId===selecionada.accountId); if(c) { c.ultima=texto || (audio ? "Mensagem de áudio" : "Anexo"); c.ultimaMinha=true; c.naoLida=false; c.nNaoLidas=0; }
-    S.dmTexto=""; S.dmResposta=null; S.dmForcarFim=true; if(audio)descartarAudioDm(); aviso("Mensagem enviada.");
-  } catch(e) { aviso(e.message,true); } finally { S.dmEnviando=false; render(); }
+
+// ---------- envio em fila: o campo nunca trava enquanto as mensagens saem ----------
+let dmFilaEnvio = Promise.resolve();
+const renderDms = () => { if (S.aba === "direct" && S.convParte === "dms") render(); };
+const LIMITE_MIDIA_DM = 200 * 1024 * 1024;
+const TIPOS_MIDIA_DM = ["image/jpeg", "image/png", "video/mp4", "video/quicktime"];
+const ROTULO_MIDIA_DM = { "image/jpeg": "JPG", "image/png": "PNG", "video/mp4": "MP4", "video/quicktime": "MOV" };
+const normalizarAtalho = (t) => String(t || "").trim().replace(/^\/+/, "").toLowerCase();
+function acharRapida(atalho) {
+  const a = normalizarAtalho(atalho);
+  if (!a) return null;
+  return (S.rapidas || []).find((r) => normalizarAtalho(r.gatilho) === a) || null;
 }
+function soltarMidia(m = S.dmMidia) {
+  if (m?.urlLocal?.startsWith("blob:")) { try { URL.revokeObjectURL(m.urlLocal); } catch {} }
+}
+function enviarDm() {
+  if (!S.dmSel || !S.dmConv || S.dmConv.erroTela || S.dmAudio?.gravando || S.dmAudio?.preparando) return;
+  const selecionada = { ...S.dmSel };
+  let texto = (S.dmTexto || "").trim();
+  let midia = S.dmMidia || null;
+  const audio = S.dmAudio || null;
+  const respostaA = S.dmResposta;
+  if (!texto && !midia && !audio?.blob) return;
+  // atalho de mídia salva: digitar a palavra e enviar manda a mídia (e o texto que veio com ela)
+  if (!midia && !audio) {
+    const rapida = acharRapida(texto);
+    if (rapida) {
+      if (rapida.midia?.url) midia = { url: rapida.midia.url, tipo: rapida.midia.tipo === "video" ? "video" : "image", nome: rapida.titulo || "Mídia salva", salva: true };
+      texto = rapida.texto || (midia ? "" : texto);
+    }
+  }
+  const item = {
+    chave: "local-" + crypto.randomUUID(), idempotencia: crypto.randomUUID(),
+    conversaId: selecionada.conversaId, accountId: selecionada.accountId, rede: selecionada.rede,
+    texto, midia, audio, respostaA, quando: new Date().toISOString(), estado: "enviando", erro: null,
+  };
+  S.dmPendentes.push(item);
+  S.dmTexto = ""; S.dmMidia = null; S.dmAudio = null; S.dmResposta = null; S.dmRapidasAbertas = false;
+  S.dmForcarFim = true;
+  render();
+  const campo = document.querySelector("#dmTexto");
+  if (campo && !campo.disabled) campo.focus({ preventScroll: true });
+  const sair = () => executarEnvio(item);
+  dmFilaEnvio = dmFilaEnvio.then(sair, sair).catch(() => {});
+  return item;
+}
+async function executarEnvio(item) {
+  item.estado = "enviando"; item.erro = null;
+  renderDms();
+  try {
+    let r, anexo = null;
+    if (item.audio?.blob) {
+      r = await api("direct-audio", { metodo: "POST", bruto: await item.audio.blob.arrayBuffer(), tipo: "audio/wav", cabecalhos: {
+        "x-dm-conversa": encodeURIComponent(item.conversaId), "x-dm-conta": encodeURIComponent(item.accountId),
+        "x-dm-texto": encodeURIComponent(item.texto || ""), "x-dm-resposta": encodeURIComponent(JSON.stringify(item.respostaA || null)),
+        "x-dm-chave": item.idempotencia,
+      } });
+    } else {
+      if (item.midia?.url || item.midia?.arquivo) {
+        const url = item.midia.url || (await uploadDireto({ arquivo: item.midia.arquivo, nome: item.midia.nome || "dm", tipoMidia: item.midia.tipo, urlLocal: item.midia.urlLocal }, api)).url;
+        anexo = { url, tipo: item.midia.tipo === "video" ? "video" : "image" };
+      }
+      r = await api("direct-responder", { metodo: "POST", corpo: {
+        conversa: item.conversaId, conta: item.accountId, texto: item.texto,
+        anexoUrl: anexo?.url || null, anexoTipo: anexo?.tipo || null, respostaA: item.respostaA, chaveUnica: item.idempotencia,
+      } });
+    }
+    const id = r.mensagemId || "local-" + Date.now();
+    S.dmPendentes = S.dmPendentes.filter((x) => x.chave !== item.chave);
+    if (S.dmSel?.conversaId === item.conversaId && S.dmSel?.accountId === item.accountId && S.dmConv && !S.dmConv.erroTela) {
+      S.dmConv.mensagens.push({
+        id, platformId: id, texto: r.texto || item.texto || "", meu: true, statusEntrega: "sent",
+        quando: new Date().toISOString(), reacoes: [],
+        anexos: item.audio?.blob ? [{ tipo: "audio", url: r.url || item.audio.url }] : anexo ? [{ tipo: anexo.tipo, url: anexo.url }] : [],
+      });
+      S.dmForcarFim = true;
+    }
+    const c = S.dms?.conversas?.find((x) => x.id === item.conversaId && x.accountId === item.accountId);
+    if (c) { c.ultima = item.texto || (item.audio ? "Mensagem de áudio" : "Anexo"); c.ultimaMinha = true; c.statusEntrega = "sent"; c.naoLida = false; c.nNaoLidas = 0; }
+    if (item.audio?.url) { try { URL.revokeObjectURL(item.audio.url); } catch {} }
+    soltarMidia(item.midia);
+  } catch (e) {
+    item.estado = "falhou";
+    item.erro = e.message || "Não foi possível enviar.";
+  }
+  renderDms();
+}
+function reenviarPendente(chave) {
+  const item = S.dmPendentes.find((x) => x.chave === chave);
+  if (!item || item.estado === "enviando") return;
+  item.idempotencia = crypto.randomUUID(); item.estado = "enviando"; item.erro = null;
+  renderDms();
+  const sair = () => executarEnvio(item);
+  dmFilaEnvio = dmFilaEnvio.then(sair, sair).catch(() => {});
+}
+function descartarPendente(chave) {
+  const item = S.dmPendentes.find((x) => x.chave === chave);
+  if (!item) return;
+  S.dmPendentes = S.dmPendentes.filter((x) => x.chave !== chave);
+  if (item.audio?.url) { try { URL.revokeObjectURL(item.audio.url); } catch {} }
+  soltarMidia(item.midia);
+  renderDms();
+}
+
+// ---------- foto/vídeo no direct ----------
+function escolherMidiaDm() { document.querySelector("#dmArquivo")?.click(); }
+function removerMidiaDm() { soltarMidia(); S.dmMidia = null; render(); }
+function receberMidiaDm(arquivo) {
+  if (!arquivo) return;
+  if (!TIPOS_MIDIA_DM.includes(arquivo.type)) return aviso("Escolha uma foto JPG ou PNG, ou um vídeo MP4/MOV.", true);
+  if (arquivo.size > LIMITE_MIDIA_DM) return aviso("O arquivo passa de 200 MB. Escolha um menor.", true);
+  soltarMidia();
+  S.dmMidia = {
+    arquivo, nome: arquivo.name, bytes: arquivo.size,
+    tipo: arquivo.type.startsWith("video/") ? "video" : "image",
+    urlLocal: URL.createObjectURL(arquivo),
+  };
+  render();
+  const t = document.querySelector("#dmTexto"); if (t) t.focus({ preventScroll: true });
+}
+async function salvarMidiaComGatilho() {
+  const m = S.dmMidia;
+  if (!m) return aviso("Escolha uma foto ou vídeo primeiro.", true);
+  const gatilho = normalizarAtalho(prompt("Palavra que envia esta mídia (2 a 20 letras, números, _ ou -):") || "");
+  if (!gatilho) return;
+  if (!/^[a-zà-ÿ0-9_-]{2,20}$/i.test(gatilho)) return aviso("Use de 2 a 20 letras, números, _ ou -.", true);
+  const titulo = (prompt("Nome para achar depois:", m.nome || "Mídia salva") || "").trim().slice(0, 40) || gatilho;
+  if (S.dmSalvandoMidia) return;
+  S.dmSalvandoMidia = true;
+  try {
+    const url = m.url || (await uploadDireto({ arquivo: m.arquivo, nome: m.nome || "dm", tipoMidia: m.tipo, urlLocal: m.urlLocal }, api)).url;
+    m.url = url; m.salva = true;
+    const r = await api("direct-rapidas", { metodo: "POST", corpo: { titulo, texto: "", gatilho, midia: { url, tipo: m.tipo } } });
+    S.rapidas = r.rapidas || S.rapidas;
+    aviso(`Mídia salva. Digite “${gatilho}” e envie para mandar.`);
+  } catch (e) { aviso(e.message, true); }
+  finally { S.dmSalvandoMidia = false; render(); }
+}
+function usarRapida(id) {
+  const r = (S.rapidas || []).find((x) => x.id === id);
+  if (!r) return;
+  if (r.midia?.url) {
+    soltarMidia();
+    S.dmMidia = { url: r.midia.url, tipo: r.midia.tipo === "video" ? "video" : "image", nome: r.titulo || "Mídia salva", salva: true };
+    if (r.texto) S.dmTexto = r.texto;
+  } else {
+    S.dmTexto = r.texto || "";
+  }
+  S.dmRapidasAbertas = false;
+  render();
+  const t = document.querySelector("#dmTexto");
+  if (t) { t.value = S.dmTexto; t.focus({ preventScroll: true }); try { t.setSelectionRange(t.value.length, t.value.length); } catch {} }
+}
+
 async function reagirDm(id,emoji) {
   if(S.dmReagindo || !S.dmSel) return;
   const mensagem=S.dmConv?.mensagens?.find(m=>(m.platformId || m.id)===id); if(!mensagem)return;
@@ -1802,6 +1949,9 @@ function vAjustes() {
 // ---------- desenhar ----------
 function render() {
   const fluxoAnterior=document.querySelector(".dm-fluxo"); const posicaoAnterior=fluxoAnterior?.scrollTop;
+  const ativoAnterior=document.activeElement;
+  const restaurarTextoDm=ativoAnterior?.id==="dmTexto";
+  const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado) {
     const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", ajustes: "Ajustes", storylink: "Story com link" }[S.aba] || "Seu estúdio";
@@ -1815,6 +1965,15 @@ function render() {
   const html=v() + vPostAberto() + vNovaPub();
   tela.innerHTML = S.integracaoId ? html.replace(/(src|poster)="(\/midia\/[^"?]+)"/g,(_,attr,url)=>`${attr}="${url}?integracao=${encodeURIComponent(S.integracaoId)}&conta=${encodeURIComponent(S.contaId)}"`) : html;
   const seletor=document.querySelector("#contaAtiva"); if(seletor)seletor.innerHTML=vSeletorIntegracoes(S,esc);
+  // o campo de mensagem não pode perder o foco nem o cursor quando a tela é redesenhada
+  if (restaurarTextoDm) {
+    const ta=document.querySelector("#dmTexto");
+    if (ta && !ta.disabled) {
+      ta.focus({preventScroll:true});
+      try { ta.setSelectionRange(selecaoDm[0],selecaoDm[1]); } catch {}
+      ta.style.height="auto"; ta.style.height=Math.min(ta.scrollHeight,112)+"px";
+    }
+  }
   document.body.classList.toggle("modal-aberto", !!S.postAberto || !!S.novaPubAberta);
   const fluxo = document.querySelector(".dm-fluxo"); if (fluxo) {
     const estavaNoFim = !!fluxoAnterior && fluxoAnterior.scrollHeight - fluxoAnterior.clientHeight - posicaoAnterior < 80;
@@ -1897,6 +2056,46 @@ document.addEventListener("click", async (ev) => {
     finally { irPara(location.hash || "#semana"); }
   });
   if (a === "atualizarIntegracao") return comBotao(el,async()=>{await api("integracoes/atualizar",{metodo:"POST",corpo:{id:el.dataset.integracao}});await carregarIntegracoes();await carregar();render();aviso("Contas da integração atualizadas.");});
+  if (a === "cancelarRemocaoIntegracao") { el.closest("dialog")?.remove(); return; }
+  if (a === "removerIntegracao") {
+    if (S.dmPendentes?.length || S.dmEnviando || S.dmAudio || S.novaPub?.publicando || S.salvando) return aviso("Conclua os envios e o salvamento antes de remover uma integração.", true);
+    const integracao = S.integracoes?.find(i => i.id === el.dataset.integracao);
+    if (!integracao || document.querySelector(".dialog-remover-integracao")) return;
+    const dialog = document.createElement("dialog");
+    dialog.className = "dialog-remover-integracao";
+    dialog.setAttribute("aria-labelledby", "removerIntegracaoTitulo");
+    dialog.innerHTML = vConfirmarRemocaoIntegracao(integracao, esc);
+    dialog.addEventListener("cancel", () => dialog.remove(), { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    return;
+  }
+  if (a === "confirmarRemocaoIntegracao") return comBotao(el, async () => {
+    if (S.removendoIntegracao) return;
+    if (S.dmPendentes?.length || S.dmEnviando || S.dmAudio || S.novaPub?.publicando || S.salvando) throw new Error("Conclua os envios e o salvamento antes de remover uma integração.");
+    S.removendoIntegracao = true;
+    try {
+      const id = el.dataset.integracao, eraAtiva = S.integracaoId === id;
+      await api("integracoes", { metodo: "DELETE", corpo: { id } });
+      el.closest("dialog")?.remove();
+      for (const chave of rascunhosPorConta.keys()) if (chave.startsWith(id + "/")) rascunhosPorConta.delete(chave);
+      if (eraAtiva) {
+        clearTimeout(S.salvarTimer); S.salvarTimer = null;
+        S.integracaoId = null; S.contaId = null;
+        gravarLocal("estudio-contexto-" + (S.loginUsuario?.id || "local"), "");
+        limparDadosDaConta();
+      }
+      await carregarIntegracoes();
+      if (eraAtiva) {
+        if (S.integracoesErro) { S.erroCarregamento = S.integracoesErro; render(); throw new Error(S.integracoesErro); }
+        gravarLocal("estudio-contexto-" + (S.loginUsuario?.id || "local"), S.integracaoId ? S.integracaoId + "/" + S.contaId : "");
+        const draft = rascunhosPorConta.get(S.integracaoId + "/" + S.contaId) || {};
+        limparDadosDaConta(draft);
+        try { await carregar(); } finally { irPara(location.hash || "#ajustes"); }
+      } else render();
+      aviso("Integração e chave removidas do estúdio.");
+    } finally { S.removendoIntegracao = false; }
+  });
   if (a === "instalarPwa") return comBotao(el,async()=>aviso(await instalarPwa()));
   if (a === "ativarNotificacoes") return comBotao(el,async()=>aviso(await ativarNotificacoes(api)));
   if (a === "desativarNotificacoes") return comBotao(el,async()=>aviso(await desativarNotificacoes(api)));
@@ -2146,8 +2345,8 @@ document.addEventListener("click", async (ev) => {
     return;
   }
   if (a === "dmAtualizar") { const sel=S.dmSel, texto=S.dmTexto; await carregarDms(true); if(sel) { const c=S.dms?.conversas?.find(x=>x.id===sel.conversaId && x.accountId===sel.accountId); await abrirDm(sel.conversaId,sel.accountId,sel.rede,c || sel.conversa); S.dmTexto=texto; render(); } return; }
-  if (a === "dmAbrir") { if(S.dmEnviando) return; const c = (S.dms?.conversas || []).find((x) => x.id === el.dataset.c && (x.accountId || contaDe(x.rede)?.id) === el.dataset.a); abrirDm(el.dataset.c, el.dataset.a, el.dataset.r || "instagram", c || null); return; }
-  if (a === "dmFechar") { if(S.dmAudio || S.dmEnviando) return aviso("Envie ou descarte o áudio antes de sair da conversa.",true); S.dmSel = null; S.dmConv = null; render(); return; }
+  if (a === "dmAbrir") { const c = (S.dms?.conversas || []).find((x) => x.id === el.dataset.c && (x.accountId || contaDe(x.rede)?.id) === el.dataset.a); abrirDm(el.dataset.c, el.dataset.a, el.dataset.r || "instagram", c || null); return; }
+  if (a === "dmFechar") { if(S.dmAudio) return aviso("Envie ou descarte o áudio antes de sair da conversa.",true); S.dmSel = null; S.dmConv = null; render(); return; }
   if (a === "dmMaisMensagens") { return comBotao(el, async()=> { const sel = S.dmSel; if (!sel || !S.dmConv?.cursor) return; const r = await api(`direct-mensagens?${new URLSearchParams({conversa:sel.conversaId, conta:sel.accountId, rede:sel.rede, cursor:S.dmConv.cursor})}`); if (S.dmSel !== sel) return; const ids = new Set(S.dmConv.mensagens.map(m=>m.id)); S.dmConv = {...r, mensagens:[...r.mensagens.filter(m=>!ids.has(m.id)), ...S.dmConv.mensagens]}; render(); const fluxo=document.querySelector(".dm-fluxo"); if(fluxo)fluxo.scrollTop=0; }); }
   if (a === "dmMaisConversas") { return comBotao(el, async()=> { const r=await api(`direct-conversas?cursor=${encodeURIComponent(S.dms.cursor)}`); const ids=new Set(S.dms.conversas.map(c=>c.accountId+"/"+c.id)); S.dms={...r, conversas:[...S.dms.conversas, ...r.conversas.filter(c=>!ids.has(c.accountId+"/"+c.id))]}; render(); }); }
   if (a === "comMaisComentarios") { return comBotao(el, async()=> { const sel=S.cSel; const r=await api(`comentarios/${encodeURIComponent(sel.postId)}?${new URLSearchParams({conta:sel.accountId,cursor:S.cConv.cursor})}`); if(S.cSel !== sel)return; const ids=new Set(S.cConv.comentarios.map(c=>c.id)); S.cConv={...r, comentarios:[...S.cConv.comentarios,...r.comentarios.filter(c=>!ids.has(c.id))]}; render(); }); }
@@ -2158,10 +2357,15 @@ document.addEventListener("click", async (ev) => {
   if (a === "dmMostrarRapidas") { S.dmRapidasAbertas=!S.dmRapidasAbertas; render(); return; }
   if (a === "dmGravarAudio") { await gravarAudioDm(); return; }
   if (a === "dmPararAudio") { await pararAudioDm(); return; }
-  if (a === "dmDescartarAudio") { if(!S.dmEnviando) { descartarAudioDm(); render(); } return; }
+  if (a === "dmDescartarAudio") { descartarAudioDm(); render(); return; }
   if (a === "dmEnviar") { enviarDm(); return; }
   if (a === "dmSalvarRapida") { salvarRapida(); return; }
-  if (a === "dmUsarRapida") { S.dmTexto = el.dataset.t; const t = $("#dmTexto"); if (t) { t.value = el.dataset.t; t.focus(); } return; }
+  if (a === "dmEscolherMidia") { escolherMidiaDm(); return; }
+  if (a === "dmRemoverMidia") { removerMidiaDm(); return; }
+  if (a === "dmSalvarMidiaGatilho") { await salvarMidiaComGatilho(); return; }
+  if (a === "dmReenviarPendente") { reenviarPendente(el.dataset.chave); return; }
+  if (a === "dmDescartarPendente") { descartarPendente(el.dataset.chave); return; }
+  if (a === "dmUsarRapida") { usarRapida(el.dataset.r); return; }
   if (a === "comAtualizar") {
     return comBotao(el, async () => { const sel = S.cSel; await carregarComentarios(true); if (sel) await abrirConversa(sel.postId, sel.accountId); });
   }
@@ -2451,7 +2655,12 @@ document.addEventListener("change", async (ev) => {
 document.addEventListener("input", (ev) => {
   const t = ev.target;
   if (t.id === "cTexto") { S.cRespTexto = t.value; pintarContResp(); return; }
-  if (t.id === "dmTexto") { S.dmTexto = t.value; t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,112)+"px"; return; }
+  if (t.id === "dmTexto") {
+    S.dmTexto = t.value; t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,112)+"px";
+    const enviar = document.querySelector('[data-acao="dmEnviar"]');
+    if (enviar) enviar.disabled = !String(t.value).trim() && !S.dmMidia && !S.dmAudio?.blob;
+    return;
+  }
   if (t.id === "dmBusca") { S.dmBusca=t.value; const pos=t.selectionStart; render(); const input=document.querySelector("#dmBusca"); input?.focus(); try { input?.setSelectionRange(pos,pos); } catch {} return; }
   if (S.novaAuto && ["nPal", "nMsg", "nMsgSeguir", "nBotSeguir", "nLink", "nBot", "nPost"].includes(t.id)) {
     lerNovaAuto();
@@ -2534,6 +2743,13 @@ document.addEventListener("submit", async (ev) => {
     else aviso("Ideia anotada.");
     await carregarPauta(); $("#pNova")?.focus();
   });
+});
+
+document.addEventListener("change", (ev) => {
+  if (ev.target.id !== "dmArquivo") return;
+  const arquivo = ev.target.files?.[0];
+  ev.target.value = "";
+  receberMidiaDm(arquivo);
 });
 
 document.addEventListener("keydown", (ev) => {
@@ -2710,6 +2926,37 @@ setInterval(async () => {
     }
   } catch {}
 }, 60_000);
+// Conversa aberta: busca só o que mudou (visualizado, entregue, mensagem nova) sem recarregar a tela toda.
+setInterval(async () => {
+  if (document.hidden || S.aba !== "direct" || S.convParte !== "dms") return;
+  const sel = S.dmSel;
+  if (!sel || !S.dmConv || S.dmConv.erroTela) return;
+  if (Date.now() - S.dmRefreshEm < 15_000) return;
+  if ([...document.querySelectorAll(".dm-fluxo video")].some((v) => !v.paused)) return;
+  S.dmRefreshEm = Date.now();
+  try {
+    const r = await api(`direct-mensagens?conversa=${encodeURIComponent(sel.conversaId)}&conta=${encodeURIComponent(sel.accountId)}&rede=${encodeURIComponent(sel.rede)}`);
+    if (S.dmSel?.conversaId !== sel.conversaId || S.dmSel?.accountId !== sel.accountId || !S.dmConv || S.dmConv.erroTela) return;
+    const antes = S.dmConv.mensagens || [];
+    const depois = r.mensagens || [];
+    const chaveDe = (m) => String(m.platformId || m.id || "");
+    const assinatura = (l) => l.map((m) => `${chaveDe(m)}:${m.statusEntrega || ""}`).join("|");
+    const antesServidor = antes.filter((m) => !chaveDe(m).startsWith("local-"));
+    const mudou = assinatura(antesServidor) !== assinatura(depois);
+    const selosMudaram = S.dmConv.seguindoVoce !== r.seguindoVoce || S.dmConv.voceSegue !== r.voceSegue;
+    if (!mudou && !selosMudaram) return;
+    // mantém as mensagens recém-enviadas que o provedor ainda não devolveu na lista
+    const mapa = new Map(antes.map((m) => [chaveDe(m), m]));
+    const lista = depois.map((m) => mapa.get(chaveDe(m)) || m);
+    const vistos = new Set(lista.map(chaveDe));
+    for (const m of antes) if (!vistos.has(chaveDe(m))) lista.push(m);
+    lista.sort((a, b) => String(a.quando || "").localeCompare(String(b.quando || "")));
+    S.dmConv = { ...S.dmConv, mensagens: lista, participante: r.participante || S.dmConv.participante, seguindoVoce: r.seguindoVoce, voceSegue: r.voceSegue };
+    const c = S.dms?.conversas?.find((x) => x.id === sel.conversaId && x.accountId === sel.accountId);
+    if (c && depois.length && depois.length !== antesServidor.length) { const u = depois.at(-1); c.ultima = u.texto || (u.anexos?.some((a) => a.tipo === "audio") ? "Mensagem de áudio" : "Anexo"); c.ultimaMinha = u.meu; c.statusEntrega = u.meu ? u.statusEntrega || null : null; c.naoLida = false; c.nNaoLidas = 0; }
+    render();
+  } catch {}
+}, 20_000);
 function checarExtensaoCompanion() {
   const detectada = !!(window.__ESTUDIO_COMPANION__?.instalada || document.documentElement.dataset.estudioCompanion);
   S.storyLink.extensaoInstalada = detectada;

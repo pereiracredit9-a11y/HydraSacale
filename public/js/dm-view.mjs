@@ -7,6 +7,10 @@ const icons = {
   back: svg('<path d="m15 5-7 7 7 7"/>'),
   refresh: svg('<path d="M20 7v5h-5M4 17v-5h5M6 6a8 8 0 0 1 13 2M18 18a8 8 0 0 1-13-2"/>'),
   search: svg('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>'),
+  clip: svg('<path d="M21.4 11.6 12 21a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.3-8.3"/>'),
+  check: svg('<path d="m5 13 4 4L19 7"/>'),
+  check2: svg('<path d="m2 13 4 4 8-8M12 13l4 4 6-7"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
 };
 export function textoComLinks(texto, esc) {
   return String(texto || "").split(/(https?:\/\/[^\s<>]+)/gi).map((p) => /^https?:\/\//i.test(p) ? `<a href="${esc(p)}" target="_blank" rel="noopener noreferrer">${esc(p)}</a>` : esc(p)).join("");
@@ -14,6 +18,12 @@ export function textoComLinks(texto, esc) {
 const avatar = (p, esc) => p?.foto ? `<img src="${esc(p.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : esc((p?.nome || "?").slice(0, 1).toUpperCase());
 const preview = (m) => m?.texto || (m?.anexos?.some((a) => a.tipo === "audio") ? "Mensagem de áudio" : "Anexo");
 const hora = (t) => t && Number.isFinite(Date.parse(t)) ? new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+const SEGUE = { true: ["segue", "Segue você"], false: ["nao-segue", "Não segue"] };
+function seloSeguidor(seguindoVoce, esc) {
+  if (seguindoVoce !== true && seguindoVoce !== false) return "";
+  const [classe, texto] = SEGUE[seguindoVoce];
+  return `<span class="dm-selo ${classe}" title="${esc(texto)}">${seguindoVoce ? "✓ " : ""}${esc(texto)}</span>`;
+}
 function anexos(m, esc) {
   return (m.anexos || []).map((a) => {
     if (!a.url) return `<span class="dm-conteudo-ausente">Anexo indisponível</span>`;
@@ -24,17 +34,56 @@ function anexos(m, esc) {
     return `<a class="dm-anexo-link" href="${u}" target="_blank" rel="noopener noreferrer">${esc(a.titulo || "Abrir anexo")} ↗</a>`;
   }).join("");
 }
-export function mensagemHtml(m, S, esc) {
+function selosContexto(m, esc) {
+  const itens = [];
+  if (m.respostaStory) itens.push(`<span class="dm-selo story" title="Esta mensagem respondeu a um story seu">${icons.reply} Respondeu seu story</span>`);
+  if (m.reacaoStory) itens.push(`<span class="dm-selo story" title="Reagiu a um story seu">🔥 Reagiu ao seu story</span>`);
+  if (m.mencaoStory) itens.push(`<span class="dm-selo story" title="Marcou você em um story">✨ Marcou você no story</span>`);
+  return itens.length ? `<div class="dm-msg-topo">${itens.join("")}</div>` : "";
+}
+function entrega(m) {
+  if (m.pendente) return m.erroEnvio ? `<span class="dm-entrega falhou" title="${"Não enviado"}">${icons.clock} Não enviado</span>` : `<span class="dm-entrega enviando" title="Enviando">${icons.clock} Enviando</span>`;
+  if (!m.meu) return "";
+  const rotulo = { sent: "Enviado", delivered: "Entregue", read: "Visualizado" }[m.statusEntrega];
+  if (!rotulo) return "";
+  return `<span class="dm-entrega ${m.statusEntrega}" title="${rotulo}" aria-label="${rotulo}">${m.statusEntrega === "sent" ? icons.check : icons.check2}</span>`;
+}
+export function mensagemHtml(m, S, esc, extra = {}) {
   const id = m.platformId || m.id;
-  const habilitado = !!id && !id.startsWith("local-");
+  const habilitado = !!id && !id.startsWith("local-") && !m.pendente;
   const picker = S.dmReacaoPara === id;
   const reacoes = (m.reacoes || []).map((r) => `<button class="dm-reacao ${r.minha ? "minha" : ""}" data-acao="dmReagir" data-mid="${esc(id)}" data-emoji="${esc(r.emoji)}" title="${r.minha ? "Remover sua reação" : "Reagir com " + esc(r.emoji)}" ${S.dmReagindo ? "disabled" : ""}>${esc(r.emoji)}</button>`).join("");
-  return `<article class="dm-linha ${m.meu ? "enviada" : "recebida"}" data-mensagem="${esc(m.id)}">
-    <div class="dm-balao">${m.citacao ? `<blockquote>${esc(m.citacao)}</blockquote>` : ""}${anexos(m, esc)}${m.texto ? `<p>${textoComLinks(m.texto, esc)}</p>` : m.indisponivel ? '<p class="dm-conteudo-ausente">Conteúdo não disponibilizado pelo Instagram.</p>' : ""}<div class="dm-balao-meta"><time datetime="${esc(m.quando || "")}">${hora(m.quando)}</time>${m.meu && ["sent", "delivered", "read"].includes(m.statusEntrega) ? `<span class="dm-entrega">${{ sent: "Enviado", delivered: "Entregue", read: "Visualizado" }[m.statusEntrega]}</span>` : ""}</div></div>
-    <div class="dm-msg-rodape">${reacoes}
+  const classes = ["dm-linha", m.meu ? "enviada" : "recebida", extra.continuacao ? "continuacao" : "", extra.grupo ? "grupo-novo" : "", m.pendente ? "pendente" : "", m.erroEnvio ? "com-erro" : ""].filter(Boolean).join(" ");
+  const erro = m.erroEnvio ? `<div class="dm-erro-envio"><span>${esc(m.erroEnvio)}</span><button class="dm-erro-acao" data-acao="dmReenviarPendente" data-chave="${esc(m.id)}">Tentar de novo</button><button class="dm-erro-acao" data-acao="dmDescartarPendente" data-chave="${esc(m.id)}">Descartar</button></div>` : "";
+  const rodape = m.pendente ? erro : `<div class="dm-msg-rodape">${reacoes}
       <div class="dm-msg-acoes"><button data-acao="dmResponderMensagem" data-mid="${esc(id)}" title="Responder a esta mensagem" aria-label="Responder a esta mensagem" ${!habilitado ? "disabled" : ""}>${icons.reply}</button><button data-acao="dmReacoes" data-mid="${esc(id)}" title="Reagir à mensagem" aria-label="Reagir à mensagem" ${!habilitado ? "disabled" : ""}>${icons.smile}</button></div>
-    </div>${picker ? `<div class="dm-picker" role="group" aria-label="Escolher reação">${["❤️", "👍", "😂", "😮", "😢", "🔥"].map((e) => `<button data-acao="dmReagir" data-mid="${esc(id)}" data-emoji="${e}" ${S.dmReagindo ? "disabled" : ""}>${e}</button>`).join("")}</div>` : ""}
+    </div>`;
+  return `<article class="${classes}" data-mensagem="${esc(m.id)}">
+    ${selosContexto(m, esc)}
+    <div class="dm-balao">${m.citacao ? `<blockquote>${esc(m.citacao)}</blockquote>` : ""}${anexos(m, esc)}${m.texto ? `<p>${textoComLinks(m.texto, esc)}</p>` : m.indisponivel ? '<p class="dm-conteudo-ausente">Conteúdo não disponibilizado pelo Instagram.</p>' : ""}<div class="dm-balao-meta"><time datetime="${esc(m.quando || "")}">${hora(m.quando)}</time>${entrega(m)}</div></div>
+    ${rodape}${picker ? `<div class="dm-picker" role="group" aria-label="Escolher reação">${["❤️", "👍", "😂", "😮", "😢", "🔥"].map((e) => `<button data-acao="dmReagir" data-mid="${esc(id)}" data-emoji="${e}" ${S.dmReagindo ? "disabled" : ""}>${e}</button>`).join("")}</div>` : ""}
   </article>`;
+}
+const tamanho = (b) => !b ? "" : b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+function midiaPrevia(S, esc) {
+  if (!S.dmMidia) return "";
+  const m = S.dmMidia, url = esc(m.urlLocal || m.url || "");
+  const visual = m.tipo === "video" ? `<video src="${url}" muted playsinline preload="metadata"></video>` : `<img src="${url}" alt="Mídia escolhida">`;
+  return `<div class="dm-midia-previa">
+    <span class="dm-midia-thumb">${visual}</span>
+    <span class="dm-midia-info"><b>${esc(m.nome || (m.tipo === "video" ? "Vídeo" : "Foto"))}</b><span>${m.tipo === "video" ? "Vídeo" : "Foto"}${m.bytes ? ` · ${tamanho(m.bytes)}` : ""} · entra na próxima mensagem</span></span>
+    <button class="btn sm" data-acao="dmSalvarMidiaGatilho" title="Guardar esta mídia para enviar quando alguém digitar um atalho">Salvar com gatilho</button>
+    <button class="dm-icone" data-acao="dmRemoverMidia" aria-label="Remover mídia">×</button>
+  </div>`;
+}
+function rapidas(S, esc) {
+  const lista = (S.rapidas || []).map((r) => {
+    const midia = r.midia?.url ? (r.midia.tipo === "video" ? `<video src="${esc(r.midia.url)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(r.midia.url)}" alt="" loading="lazy">`) : `<span class="dm-rapida-letra">${esc((r.titulo || "?").slice(0, 1).toUpperCase())}</span>`;
+    return `<button class="dm-rapida ${r.midia ? "com-midia" : ""}" data-acao="dmUsarRapida" data-r="${esc(r.id)}" data-t="${esc(r.texto)}" title="${esc(r.texto || r.titulo || "")}">
+      <span class="dm-rapida-thumb">${midia}</span><span class="dm-rapida-texto"><b>${esc(r.titulo || "Sem nome")}</b>${r.texto ? `<span>${esc(r.texto)}</span>` : ""}${r.gatilho ? `<i>digite ${esc(r.gatilho)}</i>` : ""}</span>
+    </button>`;
+  }).join("");
+  return `<div class="dm-respostas-rapidas"><div class="dm-rapidas-cab"><b>Respostas e mídias salvas</b><span>Digite o atalho e envie para mandar a mídia</span></div>${lista}<button class="dm-rapida nova" data-acao="dmSalvarRapida">+ Salvar resposta atual</button></div>`;
 }
 export function vCaixaDm(S, esc, conta) {
   const d = S.dms, sel = S.dmSel, conv = S.dmConv;
@@ -42,21 +91,50 @@ export function vCaixaDm(S, esc, conta) {
   if (d.erro) return `<div class="dm-estado vazio"><h3>Não foi possível carregar as conversas</h3><p>${esc(d.erro)}</p><button class="btn" data-acao="dmAtualizar">Tentar novamente</button></div>`;
   const busca = (S.dmBusca || "").toLocaleLowerCase("pt-BR");
   const conversas = (d.conversas || []).filter((c) => `${c.participante?.nome} ${c.participante?.usuario} ${c.ultima}`.toLocaleLowerCase("pt-BR").includes(busca));
-  const lista = conversas.map((c) => `<button class="dm-conversa ${c.naoLida && !c.ultimaMinha ? "nao-lida" : ""}" data-acao="dmAbrir" data-c="${esc(c.id)}" data-a="${esc(c.accountId || conta?.id || "")}" data-r="${esc(c.rede)}" aria-current="${sel?.conversaId === c.id && sel?.accountId === (c.accountId || conta?.id)}">
-    <span class="dm-avatar">${avatar(c.participante, esc)}</span><span class="dm-resumo"><span class="dm-nome">${esc(c.participante?.nome || c.participante?.usuario || "Pessoa")}</span><span class="dm-previa">${c.ultimaMinha ? "Você: " : ""}${esc(String(c.ultima || "Toque para abrir a conversa").replace(/^\[Attachment\]$/i, "Anexo"))}</span></span>${c.naoLida && !c.ultimaMinha ? '<span class="dm-nao-lida" aria-label="Não lida"></span>' : ""}
-  </button>`).join("");
+  const lista = conversas.map((c) => {
+    const contexto = c.respostaStory ? "Respondeu seu story: " : c.reacaoStory ? "Reagiu ao seu story: " : c.mencaoStory ? "Marcou você no story: " : "";
+    const rotulo = { sent: "Enviado", delivered: "Entregue", read: "Visualizado" }[c.statusEntrega] || "";
+    const tick = c.ultimaMinha && rotulo ? `<span class="dm-entrega ${c.statusEntrega}" title="${rotulo}" aria-label="${rotulo}">${c.statusEntrega === "sent" ? icons.check : icons.check2}</span>` : "";
+    return `<button class="dm-conversa ${c.naoLida && !c.ultimaMinha ? "nao-lida" : ""}" data-acao="dmAbrir" data-c="${esc(c.id)}" data-a="${esc(c.accountId || conta?.id || "")}" data-r="${esc(c.rede)}" aria-current="${sel?.conversaId === c.id && sel?.accountId === (c.accountId || conta?.id)}">
+    <span class="dm-avatar">${avatar(c.participante, esc)}</span><span class="dm-resumo"><span class="dm-nome">${esc(c.participante?.nome || c.participante?.usuario || "Pessoa")}${c.seguindoVoce === true ? '<span class="dm-selo segue">Segue você</span>' : ""}</span><span class="dm-previa">${c.ultimaMinha ? "Você: " : ""}${contexto}${esc(String(c.ultima || "Toque para abrir a conversa").replace(/^\[Attachment\]$/i, "Anexo"))} ${tick}</span></span>${c.naoLida && !c.ultimaMinha ? '<span class="dm-nao-lida" aria-label="Não lida"></span>' : ""}
+  </button>`;
+  }).join("");
   const p = sel?.conversa?.participante;
-  const bloqueado = !!S.dmEnviando || !conv || !!conv.erroTela;
   const audio = S.dmAudio;
-  const rapidas = S.dmRapidasAbertas ? `<div class="dm-respostas-rapidas">${(S.rapidas || []).map((r) => `<button class="dm-rapida" data-acao="dmUsarRapida" data-t="${esc(r.texto)}">${esc(r.titulo)}</button>`).join("")}<button class="dm-rapida" data-acao="dmSalvarRapida">+ Salvar resposta atual</button></div>` : "";
+  const pendentes = (S.dmPendentes || []).filter((x) => sel && x.conversaId === sel.conversaId && x.accountId === sel.accountId);
+  const mensagens = [...(conv?.mensagens || []), ...pendentes.map((x) => ({
+    id: x.chave, platformId: x.chave, texto: x.texto, meu: true, pendente: true, erroEnvio: x.estado === "falhou" ? (x.erro || "Não enviado. Tente de novo.") : null,
+    statusEntrega: null, quando: x.quando, reacoes: [], anexos: x.midia ? [{ tipo: x.midia.tipo, url: x.midia.urlLocal || x.midia.url }] : x.audio?.url ? [{ tipo: "audio", url: x.audio.url }] : [],
+  }))];
+  let anterior = null;
+  const htmlMensagens = mensagens.map((m) => {
+    const continuacao = !!anterior && anterior.meu === m.meu && Math.abs(Date.parse(m.quando || 0) - Date.parse(anterior.quando || 0)) < 5 * 60_000;
+    const grupo = !!anterior && !continuacao;
+    const html = mensagemHtml(m, S, esc, { continuacao, grupo });
+    anterior = m;
+    return html;
+  }).join("");
+  const podeEnviar = !!(String(S.dmTexto || "").trim() || S.dmMidia || audio?.blob);
+  const bloqueado = !conv || !!conv.erroTela;
   const lado = !sel ? `<section class="dm-chat dm-chat-vazio"><div>${icons.send}<h2>Suas mensagens</h2><p>Selecione uma conversa para ler e responder.</p></div></section>` : `<section class="dm-chat">
-    <header class="dm-chat-cab"><button class="dm-icone dm-voltar" data-acao="dmFechar" aria-label="Voltar às conversas">${icons.back}</button><span class="dm-avatar">${avatar(p, esc)}</span><div><b>${esc(p?.nome || "Conversa")}</b>${p?.usuario ? `<span>@${esc(p.usuario)}</span>` : ""}</div>${sel.conversa?.url ? `<a class="dm-abrir-instagram" href="${esc(sel.conversa.url)}" target="_blank" rel="noopener noreferrer">Abrir no Instagram ↗</a>` : ""}</header>
+    <header class="dm-chat-cab"><button class="dm-icone dm-voltar" data-acao="dmFechar" aria-label="Voltar às conversas">${icons.back}</button><span class="dm-avatar">${avatar(p, esc)}</span><div class="dm-cab-ident"><b>${esc(p?.nome || "Conversa")}</b><span>${p?.usuario ? `@${esc(p.usuario)}` : ""}</span><div class="dm-selos">${seloSeguidor(sel.conversa?.seguindoVoce ?? conv?.seguindoVoce, esc)}${(sel.conversa?.voceSegue ?? conv?.voceSegue) === true ? '<span class="dm-selo seguindo">Você segue</span>' : ""}${conv?.demo ? '<span class="dm-selo demo">Exemplo</span>' : ""}</div></div>${sel.conversa?.url ? `<a class="dm-abrir-instagram" href="${esc(sel.conversa.url)}" target="_blank" rel="noopener noreferrer">Abrir no Instagram ↗</a>` : ""}</header>
     <div class="dm-fluxo" role="log" aria-label="Histórico de mensagens" aria-live="polite">${conv?.cursor ? '<div class="dm-mais-wrap"><button class="dm-mais" data-acao="dmMaisMensagens">Carregar mensagens anteriores</button></div>' : ""}
-      ${conv?.erroTela ? `<div class="vazio">${esc(conv.erroTela)}</div>` : !conv ? '<div class="vazio">Carregando mensagens…</div>' : (conv.mensagens || []).map((m) => mensagemHtml(m, S, esc)).join("") || '<div class="vazio">Nenhuma mensagem disponível.</div>'}
+      ${conv?.erroTela ? `<div class="vazio">${esc(conv.erroTela)}</div>` : !conv ? '<div class="vazio">Carregando mensagens…</div>' : htmlMensagens || '<div class="vazio">Nenhuma mensagem disponível.</div>'}
     </div>
-    <footer class="dm-compositor">${S.dmResposta ? `<div class="dm-resposta-alvo"><div><b>Respondendo a ${esc(S.dmResposta.autor)}</b><span>${esc(S.dmResposta.texto)}</span><small>A citação será incluída no texto da resposta.</small></div><button class="dm-icone" data-acao="dmCancelarResposta" aria-label="Cancelar resposta">×</button></div>` : ""}${rapidas}
-      ${audio ? `<div class="dm-audio-previa">${audio.gravando ? `<span class="dm-gravando">● Gravando <b id="dmAudioTempo">${esc(audio.tempo || "00:00")}</b></span><button class="btn sm" data-acao="dmPararAudio">Parar gravação</button>` : audio.preparando ? '<span>Aguardando acesso ao microfone…</span>' : `<audio controls src="${esc(audio.url)}"></audio><button class="dm-icone" data-acao="dmDescartarAudio" aria-label="Descartar áudio" ${S.dmEnviando ? "disabled" : ""}>×</button>`}</div>` : ""}
-      <div class="dm-barra"><textarea id="dmTexto" rows="1" placeholder="Mensagem…" aria-label="Escrever mensagem" maxlength="1000" ${bloqueado ? "disabled" : ""}>${esc(S.dmTexto || "")}</textarea><button class="dm-icone" data-acao="dmMostrarRapidas" title="Respostas rápidas" aria-label="Respostas rápidas" aria-expanded="${!!S.dmRapidasAbertas}">ϟ</button><button class="dm-icone" data-acao="dmGravarAudio" title="Gravar áudio" aria-label="Gravar áudio" ${bloqueado || audio ? "disabled" : ""}>${icons.mic}</button><button class="dm-enviar" data-acao="dmEnviar" aria-label="Enviar mensagem" ${bloqueado || audio?.gravando || audio?.preparando ? "disabled" : ""}>${S.dmEnviando ? "Enviando…" : icons.send}</button></div>
+    <footer class="dm-compositor">
+      ${S.dmResposta ? `<div class="dm-resposta-alvo"><div><b>Respondendo a ${esc(S.dmResposta.autor)}</b><span>${esc(S.dmResposta.texto)}</span><small>A citação será incluída no texto da resposta.</small></div><button class="dm-icone" data-acao="dmCancelarResposta" aria-label="Cancelar resposta">×</button></div>` : ""}
+      ${S.dmRapidasAbertas ? rapidas(S, esc) : ""}
+      ${midiaPrevia(S, esc)}
+      ${audio ? `<div class="dm-audio-previa">${audio.gravando ? `<span class="dm-gravando">● Gravando <b id="dmAudioTempo">${esc(audio.tempo || "00:00")}</b></span><button class="btn sm" data-acao="dmPararAudio">Parar gravação</button>` : audio.preparando ? '<span>Aguardando acesso ao microfone…</span>' : `<audio controls src="${esc(audio.url)}"></audio><button class="dm-icone" data-acao="dmDescartarAudio" aria-label="Descartar áudio">×</button>`}</div>` : ""}
+      <div class="dm-barra">
+        <input id="dmArquivo" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" hidden>
+        <button class="dm-icone" data-acao="dmEscolherMidia" title="Enviar foto ou vídeo" aria-label="Enviar foto ou vídeo" ${bloqueado ? "disabled" : ""}>${icons.clip}</button>
+        <textarea id="dmTexto" rows="1" placeholder="Mensagem…" aria-label="Escrever mensagem" maxlength="1000" ${bloqueado ? "disabled" : ""}>${esc(S.dmTexto || "")}</textarea>
+        <button class="dm-icone" data-acao="dmMostrarRapidas" title="Respostas rápidas e mídias salvas" aria-label="Respostas rápidas" aria-expanded="${!!S.dmRapidasAbertas}">ϟ</button>
+        <button class="dm-icone" data-acao="dmGravarAudio" title="Gravar áudio" aria-label="Gravar áudio" ${bloqueado || audio ? "disabled" : ""}>${icons.mic}</button>
+        <button class="dm-enviar ${pendentes.length ? "com-fila" : ""}" data-acao="dmEnviar" aria-label="Enviar mensagem" title="Enviar (Enter)" ${bloqueado || !podeEnviar || audio?.gravando || audio?.preparando ? "disabled" : ""}>${icons.send}${pendentes.length ? `<span class="dm-fila-contador" aria-label="${pendentes.length} enviando">${pendentes.length}</span>` : ""}</button>
+      </div>
+      <div class="dm-compositor-dica">Enter envia · Shift + Enter quebra linha</div>
     </footer></section>`;
   return `<div class="dm-shell ${sel ? "dm-aberta" : ""}"><aside class="dm-sidebar"><div class="dm-sidebar-cab"><div><h1>Mensagens</h1><span>@${esc(conta?.usuario || "Instagram")}</span></div><button class="dm-icone" data-acao="dmAtualizar" title="Atualizar conversas" aria-label="Atualizar conversas">${icons.refresh}</button></div><label class="dm-busca">${icons.search}<input id="dmBusca" type="search" placeholder="Pesquisar conversas" aria-label="Pesquisar conversas" value="${esc(S.dmBusca || "")}"></label>${d.avisos?.length ? `<details class="dm-avisos"><summary>Avisos da conta</summary>${d.avisos.map((x) => `<p>${esc(x)}</p>`).join("")}</details>` : ""}<div class="dm-conversas">${lista || '<p class="dm-lista-vazia">Nenhuma conversa encontrada.</p>'}${d.cursor ? '<button class="dm-mais" data-acao="dmMaisConversas">Carregar mais conversas</button>' : ""}</div></aside>${lado}</div>`;
 }

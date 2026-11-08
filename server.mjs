@@ -201,6 +201,7 @@ function rotas(ref) {
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           if (seg[0] === "integracoes") {
             if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });
+            if (m === "DELETE" && !seg[1]) return responder(res, 200, await integracoes.remover(user.id, (await lerJSONCorpo(req)).id, principal));
             if (m === "POST" && seg[1] === "atualizar") return responder(res, 200, { integracao: await integracoes.atualizar(user.id, (await lerJSONCorpo(req)).id) });
             if (m === "POST") return responder(res, 201, { integracao: await integracoes.criar(user.id, await lerJSONCorpo(req)) });
           }
@@ -310,7 +311,7 @@ function rotas(ref) {
         if (m === "GET" && seg[0] === "direct-mensagens") return responder(res, 200, await estudio.directMensagens(url.searchParams.get("conversa"), url.searchParams.get("conta"), url.searchParams.get("rede") || "instagram", url.searchParams.get("cursor")));
         if (m === "POST" && seg[0] === "direct-responder") {
           const b = await lerJSONCorpo(req);
-          return responder(res, 200, await estudio.responderDirect(b.conversa, b.conta, b.texto, b.anexoUrl, b.respostaA, b.chaveUnica));
+          return responder(res, 200, await estudio.responderDirect(b.conversa, b.conta, b.texto, b.anexoUrl, b.respostaA, b.chaveUnica, b.anexoTipo === "video" ? "video" : b.anexoTipo === "audio" ? "audio" : "image"));
         }
         if (m === "POST" && seg[0] === "direct-reacao") {
           const b = await lerJSONCorpo(req);
@@ -331,8 +332,15 @@ function rotas(ref) {
         if (m === "POST" && seg[0] === "direct-rapidas") {
           const b = await lerJSONCorpo(req);
           const cfg = await estudio.config();
+          const atalho = String(b.gatilho || "").trim().replace(/^\/+/, "");
+          if (atalho && !/^[A-Za-zÀ-ÿ0-9_-]{2,20}$/.test(atalho)) throw Object.assign(new Error("O gatilho deve ter de 2 a 20 letras, números, _ ou -."), { status: 400 });
+          const midia = b.midia ? { url: String(b.midia.url || ""), tipo: b.midia.tipo === "video" ? "video" : "image" } : null;
+          if (midia && !/^https:\/\//.test(midia.url)) throw Object.assign(new Error("A mídia precisa de um endereço https://."), { status: 400 });
+          const texto = String(b.texto || "").slice(0, 1000);
+          if (!texto && !midia) throw Object.assign(new Error("Escreva a mensagem ou escolha uma mídia."), { status: 400 });
           const lista = (cfg.rapidas || []).filter((x) => x.id !== b.id);
-          lista.unshift({ id: b.id || `r${Date.now().toString(36)}`, titulo: String(b.titulo || "").slice(0, 40), texto: String(b.texto || "").slice(0, 1000) });
+          if (atalho) for (let i = lista.length - 1; i >= 0; i--) if (String(lista[i].gatilho || "").toLowerCase() === atalho.toLowerCase()) lista.splice(i, 1);
+          lista.unshift({ id: b.id || `r${Date.now().toString(36)}`, titulo: String(b.titulo || "").slice(0, 40), texto, ...(atalho ? { gatilho: atalho } : {}), ...(midia ? { midia } : {}) });
           await estudio.gravarConfig({ ...cfg, rapidas: lista.slice(0, 30) });
           return responder(res, 200, { rapidas: lista.slice(0, 30) });
         }

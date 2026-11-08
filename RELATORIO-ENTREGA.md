@@ -1,5 +1,14 @@
 # Relatório de entrega do Seu Estúdio
 
+## Remoção de integrações — 08/11/2026
+
+- Cada cartão em Ajustes tem **Remover integração**, com confirmação que identifica a integração e a chave mascarada.
+- A remoção exclui a credencial salva e os dados privados associados no estúdio, validando o dono da sessão. Posts, mensagens e agendamentos já existentes no provedor permanecem.
+- Ao remover a integração ativa, a interface limpa o contexto anterior e seleciona outra conta disponível; ao remover a última, limpa a seleção salva. Envios e salvamentos em andamento impedem a remoção.
+- No modo local, a pasta privada da integração é removida com validação de caminho e a integração legada não é importada novamente. Na nuvem, os contextos vinculados são excluídos pela chave estrangeira da migração existente.
+- 26 testes focados passaram, incluindo autorização, origem HTTP, isolamento entre usuários, falha de banco, cancelamento, troca da conta ativa e remoção da última integração. Modal conferido por DOM em largura de 390 px, sem transbordamento.
+- Prévia oficial na porta 4750 reiniciada com a nova rota. Esta alteração permanece local até o commit/push do usuário; nenhuma integração real foi excluída durante a implementação.
+
 Revisão de 7 de novembro de 2026. O código e o pacote para GitHub Desktop/Vercel foram preparados. O deploy público não foi executado. As configurações privadas devem ser preenchidas no ambiente de hospedagem; o pacote não leva tokens nem arquivos pessoais.
 
 ## Conversas
