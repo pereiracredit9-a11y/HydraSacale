@@ -1,5 +1,18 @@
 let instalar, registro;
+let aberturaIniciada = false;
+function animarAbertura() {
+  const splash = document.querySelector("#appSplash");
+  if (!splash || aberturaIniciada) return;
+  aberturaIniciada = true;
+  const instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(() => {
+    splash.classList.add("saindo");
+    setTimeout(() => splash.remove(), reduzido ? 0 : 550);
+  }, reduzido ? 100 : instalado ? 1300 : 900);
+}
 export async function iniciarPwa() {
+  animarAbertura();
   window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); instalar = e; });
   if ("serviceWorker" in navigator && window.isSecureContext) registro = await navigator.serviceWorker.register("/sw.js").catch(() => null);
 }

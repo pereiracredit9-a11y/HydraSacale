@@ -1,5 +1,5 @@
-const CACHE = 'estudio-shell-v4';
-const SHELL = ['/offline.html','/css/app.css','/img/fantasma-192.png','/img/fantasma-512.png'];
+const CACHE = 'estudio-shell-v5';
+const SHELL = ['/offline.html','/css/app.css','/css/brand.css','/img/estudio-180.png','/img/estudio-192.png','/img/estudio-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
@@ -11,7 +11,7 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
   let p={title:'Seu Estúdio',body:'Há novidades na sua conta.',url:'/#semana'};
   try { p={...p,...event.data.json()}; } catch {}
-  event.waitUntil(self.registration.showNotification(p.title,{body:p.body,tag:p.tag,icon:'/img/fantasma-192.png',badge:'/img/fantasma-192.png',data:{url:p.url},renotify:false}));
+  event.waitUntil(self.registration.showNotification(p.title,{body:p.body,tag:p.tag,icon:'/img/estudio-192.png',badge:'/img/estudio-192.png',data:{url:p.url},renotify:false}));
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();const u=new URL(event.notification.data?.url||'/#semana',self.location.origin);if(u.origin!==self.location.origin)return;

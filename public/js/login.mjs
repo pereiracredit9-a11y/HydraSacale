@@ -19,21 +19,19 @@ function formulario() {
   return `
     <div class="login-card">
       <aside class="login-visual" aria-hidden="true">
-        <div class="login-visual-logo"><img src="/img/fantasma-192.png" alt="Logo do Estúdio"></div>
+        <div class="login-brand"><img src="/img/estudio-192.png" alt=""><div>Seu estúdio<span>SEU ESPAÇO CRIATIVO</span></div></div>
         <div class="login-visual-corpo">
-          <p class="login-visual-frase">Seu conteúdo, <b>publicado sozinho</b>.</p>
-          <ul class="login-visual-lista">
-            <li><span>🎬</span> Vídeos editados e legendados</li>
-            <li><span>📑</span> Carrosséis com a sua marca</li>
-            <li><span>💬</span> Comenta QUERO → link no direct</li>
-            <li><span>🔗</span> Story com sticker de link</li>
-          </ul>
+          <div class="login-mascote"><span class="studio-orbita"></span><img src="/img/estudio-512.png" alt=""><span class="login-selo"><i></i> Sua criatividade tem companhia</span></div>
+          <p class="login-visual-frase">Você cria.<br><b>Seu estúdio cuida.</b></p>
+          <p class="login-visual-descricao">Das ideias às conversas, um espaço para dar vida ao seu conteúdo.</p>
         </div>
-        <div class="login-visual-pe">Instagram + TikTok, num lugar só.</div>
+        <div class="login-visual-pe"><span>CRIAR. PUBLICAR. CONECTAR.</span><span>Instagram + TikTok</span></div>
       </aside>
       <section class="login-form-lado">
-        <div class="login-logo">${entrar ? "Bem-vindo de volta" : "Crie a sua conta"}</div>
-        <p class="login-sub">${entrar ? "Entre pra ver seu estúdio." : "Em 1 minuto você está publicando."}</p>
+        <div class="login-mobile-brand"><img src="/img/estudio-192.png" alt=""><span>Seu estúdio</span></div>
+        <span class="login-eyebrow">${entrar ? "BOM TER VOCÊ POR AQUI" : "SUAS IDEIAS COMEÇAM AQUI"}</span>
+        <h1 class="login-logo">${entrar ? "Vamos criar<br>algo incrível?" : "Seu próximo<br>capítulo começa aqui."}</h1>
+        <p class="login-sub">${entrar ? "Entre na sua conta e faça acontecer." : "Crie sua conta e dê espaço às suas ideias."}</p>
         <form id="loginForm" autocomplete="on">
           ${entrar ? "" : `
           <div class="login-campo">
@@ -56,6 +54,7 @@ function formulario() {
           <button class="login-btn" type="submit" ${S.carregando ? "disabled" : ""}>${S.carregando ? "Um instante…" : entrar ? "Entrar" : "Criar conta"}</button>
         </form>
         <p class="login-troca">${entrar ? "Ainda não tem conta?" : "Já tem conta?"} <button type="button" id="loginTroca">${entrar ? "Criar agora" : "Entrar"}</button></p>
+        <div class="login-assinatura"><span></span> Um espaço seu. Do seu jeito.<span></span></div>
       </section>
     </div>`;
 }
@@ -63,7 +62,7 @@ function formulario() {
 export function vLogin() {
   if (S.estado?.precisaConfigurar) {
     const faltando = S.estado.faltando || [];
-    return `<div class="login-fundo"><div class="login-centro"><section class="login-config" role="alert"><div class="login-visual-logo"><img src="/img/fantasma-192.png" alt=""></div><span class="rotulo">CONFIGURAÇÃO DO ESTÚDIO</span><h1>Falta configurar o acesso</h1><p>O projeto está publicado, mas faltam variáveis obrigatórias do Supabase no Vercel. Adicione-as em <b>Settings → Environment Variables</b> e faça um novo deploy:</p><ul>${faltando.map((nome) => `<li><code>${esc(nome)}</code></li>`).join("")}</ul><p>Use os valores do seu próprio projeto Supabase. Não publique chaves secretas no GitHub nem em variáveis com prefixo <code>NEXT_PUBLIC_</code>.</p></section></div></div>`;
+    return `<div class="login-fundo"><div class="login-centro"><section class="login-config" role="alert"><div class="login-visual-logo"><img src="/img/estudio-192.png" alt=""></div><span class="rotulo">CONFIGURAÇÃO DO ESTÚDIO</span><h1>Falta configurar o acesso</h1><p>O projeto está publicado, mas faltam variáveis obrigatórias do Supabase no Vercel. Adicione-as em <b>Settings → Environment Variables</b> e faça um novo deploy:</p><ul>${faltando.map((nome) => `<li><code>${esc(nome)}</code></li>`).join("")}</ul><p>Use os valores do seu próprio projeto Supabase. Não publique chaves secretas no GitHub nem em variáveis com prefixo <code>NEXT_PUBLIC_</code>.</p></section></div></div>`;
   }
   if (!S.estado?.supabase) return ""; // sem Supabase: sem gate
   if (S.estado?.logado) return "";

@@ -20,7 +20,7 @@ async function appIndisponivel() {
       querySelectorAll: seletor => seletor === ".aba" ? abas : [],
       addEventListener: () => {},
       body: { classList: { remove() {}, toggle() {} } },
-      documentElement: { style: { setProperty() {} }, setAttribute() {} },
+      documentElement: { style: { setProperty() {}, removeProperty() {} }, setAttribute() {} },
     },
     window: { addEventListener: (nome, fn) => { eventos[nome] = fn; } },
     localStorage: { getItem: () => null },

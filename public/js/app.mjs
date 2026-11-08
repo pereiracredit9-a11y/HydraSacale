@@ -1,4 +1,4 @@
-﻿import { uploadDireto, medirArquivoBrowser, tipoArquivo } from "./media-upload.mjs";
+import { uploadDireto, medirArquivoBrowser, tipoArquivo } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
 import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
@@ -177,7 +177,7 @@ function aplicarMarca() {
   $("#marcaNome").textContent = nome;
   $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "conteúdo que se publica sozinho";
   const logo = $("#marcaLogo");
-  logo.innerHTML = `<img src="${esc(m.logo || "/img/fantasma-192.png")}" alt="Logo do Estúdio">`;
+  logo.innerHTML = `<img src="${esc(m.logo || "/img/estudio-192.png")}" alt="Logo do Estúdio">`;
   document.title = `${nome} · Estúdio`;
   $("#chipDemo").hidden = !S.estado.demo;
   $("#chipDemo").title = ehGHL() ? "Nada é publicado de verdade até você colar o token do GoHighLevel em Ajustes" : "Nada é publicado de verdade até você colar a chave do Zernio em Ajustes";
@@ -2895,7 +2895,7 @@ async function iniciar() {
   const sc = new URLSearchParams(location.search);
   if (sc.get("integracao") && sc.get("conta")) { S.integracaoId = sc.get("integracao"); S.contaId = sc.get("conta"); }
   try { definirTema(localStorage.getItem("estudio-tema") || "dark"); } catch { definirTema("dark"); }
-  document.querySelector("#appSplash")?.classList.add("saindo"); setTimeout(()=>document.querySelector("#appSplash")?.remove(),550);
+
   const q = new URLSearchParams(location.search);
   // Login: sem Supabase ou já logado, nada muda. Não logado, o gate cobre a tela.
   const estadoLogin = await lerEstadoLogin();
