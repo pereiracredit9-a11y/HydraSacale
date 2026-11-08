@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+import { somaDias, diaDaSemana } from "../public/js/agenda.mjs";
+
+// Executa o controlador real com DOM e transporte mínimos, sem servidor ou credenciais.
+async function appIndisponivel() {
+  const tela = { innerHTML: "" };
+  const elementos = Object.fromEntries(["#marcaNome", "#marcaSub", "#marcaLogo", "#chipDemo", "#contProntos"].map(id => [id, {}]));
+  const eventos = {};
+  const abas = ["semana", "pauta", "posts", "direct", "resultados", "ajustes", "storylink"].map(aba => ({
+    dataset: { aba }, atributos: {}, setAttribute(k, v) { this.atributos[k] = v; },
+  }));
+  const requisicoes = [];
+  let disponivel = false;
+  const contexto = vm.createContext({
+    document: {
+      querySelector: seletor => seletor === "#tela" ? tela : elementos[seletor] || null,
+      querySelectorAll: seletor => seletor === ".aba" ? abas : [],
+      addEventListener: () => {},
+      body: { classList: { remove() {}, toggle() {} } },
+      documentElement: { style: { setProperty() {} }, setAttribute() {} },
+    },
+    window: { addEventListener: (nome, fn) => { eventos[nome] = fn; } },
+    localStorage: { getItem: () => null },
+    location: { hash: "#posts", search: "" },
+    URLSearchParams,
+    somaDias, diaDaSemana,
+    setTimeout() {}, setInterval() {},
+    ResizeObserver: class { observe() {} },
+    instalarLixeiraToque() {}, iniciarPwa() {},
+    lerEstadoLogin: async () => ({ supabase: false, logado: false }),
+    vStoryLink: () => "<h1>Story com link</h1>",
+    fetch: async url => {
+      requisicoes.push(url);
+      const dados = disponivel
+        ? url === "/api/itens" ? { itens: [] } : { agora: "2026-11-07T12:00:00Z", marca: {}, contas: [] }
+        : { erro: "Armazenamento indisponível <503>" };
+      return { ok: disponivel, status: disponivel ? 200 : 503, json: async () => dados };
+    },
+  });
+  const fonte = (await readFile(new URL("../public/js/app.mjs", import.meta.url), "utf8"))
+    .replace(/^import .+;\r?\n/gm, "")
+    .replace(/\biniciar\(\);\s*$/, "");
+  vm.runInContext(fonte, contexto);
+  return { contexto, tela, abas, eventos, requisicoes, recuperar() { disponivel = true; } };
+}
+
+test("503 na inicialização mantém cada aba navegável sem acessar estado nulo ou exibir a tela anterior", async () => {
+  const app = await appIndisponivel();
+  await vm.runInContext("iniciar()", app.contexto);
+  const antes = app.requisicoes.length;
+  for (const [hash, aba, titulo] of [
+    ["#semana", "semana", "Semana"], ["#pauta", "pauta", "Pauta"],
+    ["#posts", "posts", "Posts"], ["#mensagens", "direct", "Conversas"],
+    ["#resultados", "resultados", "Resultados"], ["#ajustes", "ajustes", "Ajustes"],
+    ["#storylink", "storylink", "Story com link"],
+  ]) {
+    app.contexto.location.hash = hash;
+    assert.doesNotThrow(() => app.eventos.hashchange());
+    assert.ok(app.tela.innerHTML.includes(`<h1>${titulo}</h1>`));
+    assert.match(app.tela.innerHTML, /Armazenamento indisponível &lt;503&gt;/);
+    assert.match(app.tela.innerHTML, /data-acao="recarregarEstudio"/);
+    assert.equal(app.abas.find(b => b.dataset.aba === aba).atributos["aria-selected"], "true");
+  }
+  assert.equal(app.requisicoes.length, antes, "não inicia consultas de seções sem carregar o estado");
+});
+
+test("carregamento bem-sucedido após 503 remove a falha e volta a renderizar a seção", async () => {
+  const app = await appIndisponivel();
+  await vm.runInContext("iniciar()", app.contexto);
+  app.recuperar();
+  await vm.runInContext("carregar()", app.contexto);
+  app.contexto.location.hash = "#storylink";
+  app.eventos.hashchange();
+  assert.equal(vm.runInContext("S.erroCarregamento", app.contexto), null);
+  assert.match(app.tela.innerHTML, /<h1>Story com link<\/h1>/);
+  assert.doesNotMatch(app.tela.innerHTML, /role="alert"/);
+});

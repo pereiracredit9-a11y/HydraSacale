@@ -10,7 +10,7 @@ Em Ajustes, adicione cada token Zernio com um nome. O seletor no topo troca a co
 
 ## GitHub Desktop e Vercel
 
-Use a pasta de entrega limpa criada por `node ferramentas/preparar-entrega.mjs`. Ela exclui credenciais, conteúdo pessoal e dependências instaladas. Crie um repositório nessa pasta pelo GitHub Desktop e publique-o na sua conta.
+Esta pasta `SEUESTUDIO` é a fonte oficial das alterações. No GitHub Desktop, selecione o repositório desta pasta antes de fazer commit/push. Não use outra cópia do projeto para publicar estas correções. Credenciais, conteúdo pessoal e dependências instaladas ficam fora do Git conforme `.gitignore`.
 
 Importe o repositório na Vercel com preset **Other**, raiz na pasta que contém `package.json` e sem comando de build personalizado. O `vercel.json` já define arquivos públicos, função Node, mídia autenticada e cron diário. Configure as variáveis listadas em `.env.example` no painel da Vercel. `service_role`, chaves de criptografia e segredos nunca recebem prefixo `NEXT_PUBLIC`.
 
@@ -20,9 +20,17 @@ Configure Site URL e Redirect URLs do Supabase Auth para o domínio HTTPS public
 
 ### Se a Vercel abrir sem login
 
-Publique a pasta `ENTREGA-GITHUB-VERCEL` atualizada. Em Vercel > Project > Settings > Environment Variables, cadastre no ambiente Production `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `ESTUDIO_SUPABASE_SERVICE_ROLE_KEY` e `ZERNIO_TOKEN_ENCRYPTION_KEY` (32 caracteres ou mais). O projeto também aceita os nomes automáticos `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`. O URL e a publishable key vêm do projeto Supabase; a secret/service role e a chave de criptografia são segredos e ficam somente no servidor. Preserve a chave de criptografia entre deploys. Cadastre também `SITE_URL` com o domínio HTTPS publicado e `CRON_SECRET` para habilitar o cron protegido; use `.env.example` como lista completa.
+Publique as alterações desta pasta `SEUESTUDIO`. Em Vercel > Project > Settings > Environment Variables, cadastre no ambiente Production `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `ESTUDIO_SUPABASE_SERVICE_ROLE_KEY` e `ZERNIO_TOKEN_ENCRYPTION_KEY` (32 caracteres ou mais). O projeto também aceita os nomes automáticos `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`. O URL e a publishable key vêm do projeto Supabase; a secret/service role e a chave de criptografia são segredos e ficam somente no servidor. Preserve a chave de criptografia entre deploys. Cadastre também `SITE_URL` com o domínio HTTPS publicado e `CRON_SECRET` para habilitar o cron protegido; use `.env.example` como lista completa.
 
 No Supabase, aplique `schema.sql`, `migracao-002-eventos-auth.sql` e `migracao-004-integracoes.sql` no SQL Editor. Em Authentication > URL Configuration, defina Site URL como `https://seuestudio.vercel.app` e inclua essa URL em Redirect URLs. Faça commit/push no GitHub Desktop e um novo deploy na Vercel; variáveis novas só entram em deploys posteriores. Quando `/api/auth/estado` mostrar `supabase: true` e `logado: false`, a tela de login deve aparecer. Na primeira visita, use **Criar agora** para registrar seu usuário; confirme o email se o Supabase solicitar.
+
+### Se o login funcionar, mas Posts, Conversas ou Ajustes não carregarem
+
+Confira `/api/estado` e `/api/integracoes` na sessão autenticada. Se responderem 503, confira os logs do Supabase e da Vercel. `Invalid API key` significa que a credencial administrativa foi recusada; reenviar somente os arquivos do GitHub não corrige esse valor.
+
+Em Production, a variável `ESTUDIO_SUPABASE_SERVICE_ROLE_KEY` deve conter uma secret key ou service_role válida do mesmo projeto escolhido por `NEXT_PUBLIC_SUPABASE_URL` (ou `SUPABASE_URL` quando o nome explícito não existir). Uma variável explícita inválida prevalece sobre o fallback `SUPABASE_SECRET_KEY`: corrija o valor explícito. Não use a publishable/anon key no lugar da chave administrativa. Salve o ajuste e faça um novo deploy. Não publique os valores no GitHub ou no chat.
+
+Login, OAuth e integrações agora priorizam a mesma URL. Quando o carregamento inicial falha, as abas apresentam a falha na seção correta e permitem tentar novamente, sem conservar o conteúdo da aba anterior. O diagnóstico desta revisão está em `docs/diagnostico-vercel.md`.
 
 ## PWA e notificações
 

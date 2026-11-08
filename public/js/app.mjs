@@ -18,7 +18,7 @@ import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco } from "./login.mjs?v=2";
 
 const S = {
-  estado: null, itens: [], aba: "semana", sel: null, ed: null, filtro: "todos",
+  estado: null, erroCarregamento: null, itens: [], aba: "semana", sel: null, ed: null, filtro: "todos",
   semanaIni: null, previa: "instagram", slide: 0, legRede: "instagram", tema: "sistema",
   salvarTimer: null, salvando: false, confirmaExcluir: false, arrastando: null,
   autos: null, uso: null, autoAberta: null, registro: {}, autoEditando: null, confirmaAuto: null,
@@ -146,11 +146,17 @@ async function trocarContexto(integracao,conta) {
 async function carregarPanorama(novo=false) { S.panorama={carregando:true}; try { S.panorama=await api("panorama"+(novo?"?novo=1":"")); } catch(e) { S.panorama={erro:e.message}; } if(S.aba==="semana")render(); }
 
 async function carregar() {
-  const [estado, { itens }] = await Promise.all([api("estado"), api("itens")]);
-  S.estado = estado;
-  S.itens = itens;
-  if (!S.semanaIni) S.semanaIni = inicioSemana(estado.agora.slice(0, 10));
-  aplicarMarca();
+  try {
+    const [estado, { itens }] = await Promise.all([api("estado"), api("itens")]);
+    S.estado = estado;
+    S.itens = itens;
+    S.erroCarregamento = null;
+    if (!S.semanaIni) S.semanaIni = inicioSemana(estado.agora.slice(0, 10));
+    aplicarMarca();
+  } catch (e) {
+    S.erroCarregamento = e.message;
+    throw e;
+  }
 }
 const item = (id) => S.itens.find((i) => i.id === id);
 function trocarItem(novo) {
@@ -1797,6 +1803,12 @@ function vAjustes() {
 function render() {
   const fluxoAnterior=document.querySelector(".dm-fluxo"); const posicaoAnterior=fluxoAnterior?.scrollTop;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
+  if (!S.estado) {
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", ajustes: "Ajustes", storylink: "Story com link" }[S.aba] || "Seu estúdio";
+    document.body.classList.remove("dm-ativa", "modal-aberto");
+    tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
+    return;
+  }
   const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, ajustes: vAjustes, storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
@@ -1845,7 +1857,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "ajustes", "storylink"].includes(aba) ? aba : "semana";
-  if (["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
+  if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
   else if (S.aba === "posts" && !id && S.sel && item(S.sel)) abrirEditor(S.sel, false);
   render();
@@ -1879,6 +1891,11 @@ document.addEventListener("click", async (ev) => {
   const el = ev.target.closest("[data-acao]");
   if (!el) return;
   const a = el.dataset.acao;
+  if (a === "recarregarEstudio") return comBotao(el, async () => {
+    await carregarIntegracoes();
+    try { await carregar(); }
+    finally { irPara(location.hash || "#semana"); }
+  });
   if (a === "atualizarIntegracao") return comBotao(el,async()=>{await api("integracoes/atualizar",{metodo:"POST",corpo:{id:el.dataset.integracao}});await carregarIntegracoes();await carregar();render();aviso("Contas da integração atualizadas.");});
   if (a === "instalarPwa") return comBotao(el,async()=>aviso(await instalarPwa()));
   if (a === "ativarNotificacoes") return comBotao(el,async()=>aviso(await ativarNotificacoes(api)));
@@ -2638,7 +2655,8 @@ async function iniciar() {
     if (sc.has("integracao")) { sc.delete("integracao");sc.delete("conta");history.replaceState(null,"",location.pathname+(sc.size?"?"+sc:"")+location.hash); }
     await carregar();
   } catch (e) {
-    tela.innerHTML = `<div class="cartao vazio"><h3>Não consegui abrir o estúdio</h3>${esc(e.message)}<br><br>Confira se a janela preta do estúdio ainda está aberta e recarregue a página.</div>`;
+    S.erroCarregamento = e.message;
+    irPara(location.hash || "#semana");
     return;
   }
   const instagramResultado = q.get("instagram");
