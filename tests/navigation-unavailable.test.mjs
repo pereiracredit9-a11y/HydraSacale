@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
@@ -41,7 +41,7 @@ async function appIndisponivel() {
     },
   });
   const fonte = (await readFile(new URL("../public/js/app.mjs", import.meta.url), "utf8"))
-    .replace(/^import .+;\r?\n/gm, "")
+    .replace(/^import .*;\r?\n/gm, "")
     .replace(/\biniciar\(\);\s*$/, "");
   vm.runInContext(fonte, contexto);
   return { contexto, tela, abas, eventos, requisicoes, recuperar() { disponivel = true; } };

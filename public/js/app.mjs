@@ -1,4 +1,4 @@
-import { uploadDireto, medirArquivoBrowser, tipoArquivo } from "./media-upload.mjs";
+﻿import { uploadDireto, medirArquivoBrowser, tipoArquivo } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
 import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
@@ -2004,7 +2004,17 @@ function render() {
       ta.style.height="auto"; ta.style.height=Math.min(ta.scrollHeight,112)+"px";
     }
   }
-  document.body.classList.toggle("modal-aberto", !!S.postAberto || !!S.novaPubAberta);
+  const modalPub=document.querySelector(".np-tela");
+  if(modalPub && window.visualViewport){
+    const ajustarViewport=()=>{
+      if(!document.querySelector(".np-tela"))return;
+      const vv=window.visualViewport;
+      document.documentElement.style.setProperty("--teclado-viewport-altura",`${vv.height}px`);
+      document.documentElement.style.setProperty("--teclado-viewport-topo",`${vv.offsetTop}px`);
+    };
+    ajustarViewport();
+    if(!window.__npViewportBound){window.visualViewport.addEventListener("resize",()=>{document.querySelector(".np-tela")&&document.documentElement.style.setProperty("--teclado-viewport-altura",`${window.visualViewport.height}px`);});window.visualViewport.addEventListener("scroll",()=>{document.querySelector(".np-tela")&&document.documentElement.style.setProperty("--teclado-viewport-topo",`${window.visualViewport.offsetTop}px`);});window.__npViewportBound=true;}
+  }else{document.documentElement.style.removeProperty("--teclado-viewport-altura");document.documentElement.style.removeProperty("--teclado-viewport-topo");}  document.body.classList.toggle("modal-aberto", !!S.postAberto || !!S.novaPubAberta);
   const fluxo = document.querySelector(".dm-fluxo"); if (fluxo) {
     const estavaNoFim = !!fluxoAnterior && fluxoAnterior.scrollHeight - fluxoAnterior.clientHeight - posicaoAnterior < 80;
     const irAoFim = !!S.dmForcarFim || posicaoAnterior == null || estavaNoFim;

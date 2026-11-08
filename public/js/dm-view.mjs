@@ -1,4 +1,4 @@
-const svg = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+﻿const svg = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const icons = {
   mic: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>'),
   send: svg('<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>'),
@@ -28,8 +28,8 @@ function anexos(m, esc) {
   return (m.anexos || []).map((a) => {
     if (!a.url) return `<span class="dm-conteudo-ausente">Anexo indisponível</span>`;
     const u = esc(a.url);
-    if (/audio/.test(a.tipo)) return `<div class="dm-audio-recebido"><span>Mensagem de áudio</span><audio controls preload="none" src="${u}"></audio></div>`;
-    if (/video/.test(a.tipo)) return `<video class="dm-anexo" controls playsinline preload="metadata" src="${u}"></video>`;
+    if (/audio/.test(a.tipo)) return `<div class="dm-audio-recebido"><span>Mensagem de áudio</span><audio controls preload="none" playsinline src="${u}">Não foi possível reproduzir este áudio. <a href="${u}" target="_blank" rel="noopener noreferrer">Abrir áudio</a></audio></div>`;
+    if (/video/.test(a.tipo)) return `<video class="dm-anexo dm-video" controls playsinline webkit-playsinline preload="metadata" src="${u}">Não foi possível reproduzir este vídeo. <a href="${u}" target="_blank" rel="noopener noreferrer">Abrir vídeo</a></video>`;
     if (/image|imagem|sticker/.test(a.tipo)) return `<a href="${u}" target="_blank" rel="noopener noreferrer"><img class="dm-anexo" src="${u}" alt="Imagem da conversa" loading="lazy" referrerpolicy="no-referrer"></a>`;
     return `<a class="dm-anexo-link" href="${u}" target="_blank" rel="noopener noreferrer">${esc(a.titulo || "Abrir anexo")} ↗</a>`;
   }).join("");

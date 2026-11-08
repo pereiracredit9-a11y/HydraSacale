@@ -1,4 +1,4 @@
-// Conferência antes de agendar: pega o erro aqui, antes de o Instagram ou o TikTok recusarem o post.
+﻿// Conferência antes de agendar: pega o erro aqui, antes de o Instagram ou o TikTok recusarem o post.
 // Roda igual no navegador e no servidor (mesmo arquivo), então o que a tela mostra é o que o servidor exige.
 // Regras tiradas da documentação do Zernio para Instagram e TikTok (out/2026).
 
@@ -60,7 +60,7 @@ export function conferir(item, { recursos } = {}) {
     for (const m of imagens) {
       if (m.w && m.h) {
         const p = m.w / m.h;
-        if (p < 0.56 || p > 1.92) add("erro", `Imagem ${m.arquivo} fora da proporção aceita (de 9:16 até 1,91:1; o ideal é 4:5).`, "instagram");
+        if (p < 0.8 || p > 1.92) add("erro", `Imagem ${m.arquivo} fora da proporção aceita (de 4:5 até 1,91:1; o ideal é 4:5).`, "instagram");
       }
     }
     const proporcoes = midias.filter((m) => m.w && m.h).map((m) => (m.w / m.h).toFixed(2));

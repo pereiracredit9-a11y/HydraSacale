@@ -174,6 +174,7 @@ test("agenda: datas e fuso", () => {
 test("conferência: pega os erros que o Instagram e o TikTok recusariam", () => {
   const base = { redes: { instagram: true, tiktok: false }, legenda: { instagram: "Oi" }, midias: [{ arquivo: "01.png", tipo: "image", w: 1080, h: 1350, bytes: 1 }] };
   assert.ok(!temErro(conferir(base)));
+  assert.ok(temErro(conferir({ ...base, midias: [{ arquivo: "retrato.png", tipo: "image", w: 1080, h: 1920, bytes: 1 }] })), "foto 9:16 deve ser recusada no feed");
   assert.ok(temErro(conferir({ ...base, midias: [] })));
   assert.ok(temErro(conferir({ ...base, redes: { instagram: false, tiktok: false } })));
   const hashtags = Array.from({ length: 31 }, (_, i) => `#tag${i}`).join(" ");
