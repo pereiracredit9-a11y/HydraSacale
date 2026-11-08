@@ -1,5 +1,5 @@
-const CACHE = 'estudio-shell-v5';
-const SHELL = ['/offline.html','/css/app.css','/css/brand.css','/img/estudio-180.png','/img/estudio-192.png','/img/estudio-512.png'];
+const CACHE = 'estudio-shell-v6';
+const SHELL = ['/offline.html','/css/app.css','/css/brand.css','/css/mobile-fixes.css','/img/estudio-180.png','/img/estudio-192.png','/img/estudio-512.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

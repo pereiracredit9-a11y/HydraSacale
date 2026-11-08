@@ -1,4 +1,5 @@
 ﻿import { vCalendario } from "./publication-options.mjs";
+import { vProgresso } from "./publication-progress.mjs";
 export function vPublicacao(np, contas, esc, automacoes = []) {
   const bloqueado = !!np.publicando;
   const redes = ["instagram", "tiktok"].filter((r) => np.redes[r]);
@@ -9,6 +10,7 @@ export function vPublicacao(np, contas, esc, automacoes = []) {
     <div class="np-item-info"><div class="np-item-titulo"><span class="np-num">${i + 1}</span><b>${esc(it.nome)}</b></div>
       <label for="np-leg-${i}">Legenda deste post</label><textarea id="np-leg-${i}" rows="5" placeholder="Escreva aqui ou use a legenda padrão ao lado" maxlength="2200" data-np-leg="${i}" ${bloqueado || it.enviado ? "disabled" : ""}>${esc(it.legenda || "")}</textarea>
       <label for="np-tags-${i}">Hashtags deste post</label><input class="np-tags-input" id="np-tags-${i}" data-np-tags="${i}" value="${esc(it.hashtags ?? np.hashtags ?? "")}" placeholder="#conteudo #seunicho" maxlength="500" ${bloqueado || it.enviado ? "disabled" : ""}>
+      ${it.ajusteFeed ? `<p class="np-ajuste">${esc(it.ajusteFeed)}</p>` : ""}
       <div class="np-item-rodape"><span>${it.enviado ? "✓ Enviado ao provedor" : it.erro ? esc(it.erro) : "Uma publicação por arquivo"}</span><div>
         <button class="btn sm" data-acao="npMover" data-i="${i}" data-direcao="-1" aria-label="Mover para cima" ${i === 0 || bloqueado || it.enviado ? "disabled" : ""}>↑</button>
         <button class="btn sm" data-acao="npMover" data-i="${i}" data-direcao="1" aria-label="Mover para baixo" ${i === np.itens.length - 1 || bloqueado || it.enviado ? "disabled" : ""}>↓</button>
@@ -29,6 +31,6 @@ export function vPublicacao(np, contas, esc, automacoes = []) {
     ${np.modo === "agora" ? `<p class="ajuda">Os arquivos serão enviados em sequência para publicação imediata.</p>` : `${vCalendario(np, esc)}<div class="campo"><label for="npEspValor">Intervalo entre as publicações</label><div class="np-espaco"><input type="number" id="npEspValor" min="1" max="720" value="${np.espacamento.valor}" ${bloqueado ? "disabled" : ""}><select id="npEspUnidade" ${bloqueado ? "disabled" : ""}><option value="minutos" ${np.espacamento.unidade === "minutos" ? "selected" : ""}>minutos</option><option value="horas" ${np.espacamento.unidade === "horas" ? "selected" : ""}>horas</option></select></div></div>`}
     ${np.erro ? `<div class="login-erro" role="alert">${esc(np.erro)}</div>` : ""}
     ${np.resultado ? `<div class="np-resultado" role="status"><b>${np.resultado.ok.length} enviado(s) · ${np.resultado.falhas.length} com erro</b><p>${np.resultado.falhas.map(esc).join("<br>") || "Acompanhe o resultado da publicação no feed."}</p></div>` : ""}
-    </aside></div><footer class="np-rodape"><div><b>${np.itens.filter((it) => !it.enviado).length} publicação(ões) para enviar</b><span>${np.progresso || "Confira os arquivos e a conta antes de confirmar."}</span></div><button class="btn prim" data-acao="npPublicar" ${bloqueado || !podeEnviar ? "disabled" : ""}>${bloqueado ? "Enviando…" : np.modo === "agora" ? "Publicar agora" : "Confirmar agendamento"}</button></footer>
+    </aside></div><footer class="np-rodape">${vProgresso(np, esc)}<button class="btn prim" data-acao="npPublicar" ${bloqueado || !podeEnviar ? "disabled" : ""}>${bloqueado ? "Enviando…" : np.modo === "agora" ? "Publicar agora" : "Confirmar agendamento"}</button></footer>
   </section></div>`;
 }

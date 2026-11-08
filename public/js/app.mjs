@@ -1,4 +1,4 @@
-import { uploadDireto, medirArquivoBrowser, tipoArquivo } from "./media-upload.mjs";
+import { uploadDireto, medirArquivoBrowser, tipoArquivo, adequarFotoFeed } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
 import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
@@ -96,7 +96,7 @@ async function api(caminho, { metodo = "GET", corpo, bruto, tipo, cabecalhos } =
   });
   const d = await r.json().catch(() => ({}));
   if (contexto !== S.integracaoId + "/" + S.contaId) throw Object.assign(new Error("A conta selecionada mudou. Atualize esta seção."), { obsoleto: true });
-  if (!r.ok) throw Object.assign(new Error(d.erro || (caminho.startsWith("instagram/") && d.error ? instagramLoginErrorMessage(d.error) : `Erro ${r.status}`)), { conferencia: d.conferencia, status: r.status, code: d.error });
+  if (!r.ok) throw Object.assign(new Error(d.erro || (caminho.startsWith("instagram/") && d.error ? instagramLoginErrorMessage(d.error) : `Erro ${r.status}`)), { conferencia: d.conferencia, status: r.status, code: d.code || d.error, retryAfter: Number(d.retryAfter || r.headers?.get?.("Retry-After")) || 0 });
   return d;
 }
 
@@ -628,7 +628,7 @@ async function carregarFeedPublicado(forcar = false, silencioso = false) {
     if (S.postAberto && !feed.posts.some(p => p.id === S.postAberto.id)) S.postAberto = null;
   } catch (e) {
     if (S.feedPub !== requisicao) return;
-    S.feedPub = silencioso && anterior ? { ...anterior, carregando: false } : { carregando: false, posts: [], conta: null, demo: false, erro: e.message };
+    S.feedPub = silencioso && anterior ? { ...anterior, carregando: false, erroAtualizacao: e.message } : { carregando: false, posts: [], conta: null, demo: false, erro: e.message };
   }
   if (S.aba === "feed" || S.aba === "posts") render();
 }
@@ -637,7 +637,7 @@ function atualizarFeedVisivel() {
   if (S.feedPub?.carregando || S.postAberto || S.novaPubAberta || document.activeElement?.closest?.("#editor")) return;
   return carregarFeedPublicado(false, true);
 }
-setInterval(atualizarFeedVisivel, 60_000);
+setInterval(atualizarFeedVisivel, 15_000);
 document.addEventListener("visibilitychange", atualizarFeedVisivel);
 window.addEventListener("focus", atualizarFeedVisivel);
 
@@ -711,15 +711,19 @@ async function publicarEmMassa() {
     np.progresso = `Enviando arquivo ${i + 1} de ${np.itens.length}: ${it.nome}`; render();
     const quando = new Date(base.getTime() + i * passo * 60_000);
     try {
+      if (np.redes.instagram && it.tipoMidia !== "video") await adequarFotoFeed(it);
       if(S.estado.uploadDireto) {
-        const midia=await uploadDireto(it,api);
+        const midia=await uploadDireto(it,api, pct => {
+          np.progresso = pct === 100 ? `Arquivo ${i + 1}/${np.itens.length}: confirmando com a rede social...` : `Arquivo ${i + 1}/${np.itens.length}: ${pct}%`;
+          document.querySelectorAll("[data-np-detalhe]").forEach(el => { el.textContent = np.progresso; });
+        });
       const automacao=np.redes.instagram&&np.automacaoModo==="modelo"?{modo:"modelo",...np.automacaoModelo}:null;
       const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao}});
       } else {
       const bruto = await it.arquivo.arrayBuffer();
       const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-redes": JSON.stringify(np.redes) } });
       }
-      it.enviado = true; it.erro = null;
+      it.enviado = true; it.erro = null; render();
       ok.push(`${it.nome} → ${new Date(quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`);
     } catch (e) { it.erro = e.message; falhas.push(`${it.nome}: ${e.message}`); }
   }
@@ -739,12 +743,13 @@ function vPostAberto() {
   const p = S.postAberto;
   if (!p) return "";
   const n = p.n || {};
+  const midiaProxy = `/api/midia-publicada?direto=1&id=${encodeURIComponent(p.id)}&integracao=${encodeURIComponent(S.integracaoId || "")}&conta=${encodeURIComponent(p.accountId || S.feedPub?.conta?.id || contaDe("instagram")?.id || "")}&indice=${S.postSlide || 0}`;
   const midia=p.midias?.[S.postSlide || 0]; const video=midia ? midia.tipo === "video" : p.tipoMidia === "video";
   return `<div class="modal-fundo" data-acao="fecharPostAberto">
     <div class="modal-post" role="dialog" aria-label="Post publicado">
       <button class="modal-x" data-acao="fecharPostAberto" aria-label="Fechar">×</button>
       <div class="modal-post-midia">
-        ${video ? `<video controls playsinline preload="metadata" src="/api/midia-publicada?id=${encodeURIComponent(p.id)}&conta=${encodeURIComponent(p.accountId || S.feedPub?.conta?.id || contaDe("instagram")?.id || "")}&indice=${S.postSlide || 0}" poster="${esc(p.capa || "")}"></video>`
+        ${video ? `<video controls playsinline webkit-playsinline preload="metadata" src="${esc(midia?.url || p.midiaUrl || midiaProxy)}" data-media-fallback="${esc(midiaProxy)}" poster="${esc(p.capa || "")}"></video>`
           : (midia?.url || p.capa) ? `<img src="${esc(midia?.url || p.capa)}" alt="" referrerpolicy="no-referrer">` : `<div class="vazio">Sem prévia desta mídia.</div>`}
       </div>
       <div class="modal-post-lado">
@@ -801,6 +806,8 @@ function vFeed() {
       <section class="feed-lado">
         <h2>Seu feed de verdade</h2>
         <p>Publicações recentes da conta conectada, do mais novo para o mais antigo. Toque para assistir, consultar as métricas disponíveis e responder aos comentários.</p>
+        ${f.erroAtualizacao ? `<p class="ajuda" role="status">${esc(f.erroAtualizacao)}</p>` : ""}
+        ${f.conferidoEm ? `<p class="ajuda">${esc(new Date(f.conferidoEm).toLocaleTimeString("pt-BR"))}</p>` : ""}
         <button class="btn" data-acao="feedAtualizar">Atualizar publicações</button>
       </section>
     </div>`;
@@ -1205,7 +1212,7 @@ async function executarEnvio(item) {
   item.estado = "enviando"; item.erro = null;
   renderDms();
   try {
-    const ultimo = Number(S.ultimoEnvioDm || 0), espera = 60000 - (Date.now() - ultimo);
+    const espera = Math.max(0, (S.dmPausaAte || 0) - Date.now());
     if (espera > 0) {
       item.estado = "fila"; renderDms();
       await new Promise(resolve => setTimeout(resolve, espera));
@@ -1229,7 +1236,7 @@ async function executarEnvio(item) {
       } });
     }
     const id = r.mensagemId || "local-" + Date.now();
-    S.ultimoEnvioDm = Date.now();
+    S.dmPausaAte = 0;
     S.dmPendentes = S.dmPendentes.filter((x) => x.chave !== item.chave);
     if (S.dmSel?.conversaId === item.conversaId && S.dmSel?.accountId === item.accountId && S.dmConv && !S.dmConv.erroTela) {
       S.dmConv.mensagens.push({
@@ -1244,6 +1251,7 @@ async function executarEnvio(item) {
     if (item.audio?.url) { try { URL.revokeObjectURL(item.audio.url); } catch {} }
     soltarMidia(item.midia);
   } catch (e) {
+    if (e.status === 429) S.dmPausaAte = Date.now() + (e.retryAfter || 60) * 1000;
     item.estado = "falhou";
     item.erro = e.message || "Não foi possível enviar.";
   }
@@ -1252,7 +1260,7 @@ async function executarEnvio(item) {
 function reenviarPendente(chave) {
   const item = S.dmPendentes.find((x) => x.chave === chave);
   if (!item || item.estado === "enviando") return;
-  item.idempotencia = crypto.randomUUID(); item.estado = "enviando"; item.erro = null;
+  item.estado = "enviando"; item.erro = null;
   renderDms();
   const sair = () => executarEnvio(item);
   dmFilaEnvio = dmFilaEnvio.then(sair, sair).catch(() => {});
@@ -1978,6 +1986,7 @@ function vAjustes() {
 
 // ---------- desenhar ----------
 function render() {
+  const posicaoPublicacao = document.querySelector(".np-corpo")?.scrollTop;
   const fluxoAnterior=document.querySelector(".dm-fluxo"); const posicaoAnterior=fluxoAnterior?.scrollTop;
   const ativoAnterior=document.activeElement;
   const restaurarTextoDm=ativoAnterior?.id==="dmTexto";
@@ -1994,6 +2003,7 @@ function render() {
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
   tela.innerHTML = S.integracaoId ? html.replace(/(src|poster)="(\/midia\/[^"?]+)"/g,(_,attr,url)=>`${attr}="${url}?integracao=${encodeURIComponent(S.integracaoId)}&conta=${encodeURIComponent(S.contaId)}"`) : html;
+  if (posicaoPublicacao != null && document.querySelector(".np-corpo")) document.querySelector(".np-corpo").scrollTop = posicaoPublicacao;
   const seletor=document.querySelector("#contaAtiva"); if(seletor)seletor.innerHTML=vSeletorIntegracoes(S,esc);
   // o campo de mensagem não pode perder o foco nem o cursor quando a tela é redesenhada
   if (restaurarTextoDm) {
@@ -3015,4 +3025,11 @@ window.addEventListener("estudio-companion-ready", () => {
 
 instalarLixeiraToque(async id=>{try{await api("lixeira",{metodo:"POST",corpo:{id}});await carregar();render();aviso("Post movido para a lixeira. Você pode restaurá-lo.");}catch(e){aviso(e.message,true);}});
 new ResizeObserver(()=>document.documentElement.style.setProperty("--dm-topo-altura",`${document.querySelector(".topo").getBoundingClientRect().height}px`)).observe(document.querySelector(".topo"));
+
+document.addEventListener("error", event => {
+  const video = event.target;
+  if (video?.tagName !== "VIDEO" || !video.dataset.mediaFallback || video.dataset.mediaRetry) return;
+  video.dataset.mediaRetry = "1"; video.src = video.dataset.mediaFallback; video.load();
+}, true);
+
 iniciar();

@@ -409,7 +409,7 @@ test("servidor: tela, API, proteção e envio de arquivo", async (t) => {
 
   const home = await fetch(`${B}/`);
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /Estúdio de Conteúdo/);
+  assert.match(await home.text(), /Seu Estúdio/);
   for (const arq of ["/js/app.mjs", "/js/conferencia.mjs", "/js/agenda.mjs", "/css/app.css", "/img/icone.svg"]) {
     assert.equal((await fetch(B + arq)).status, 200, arq);
   }

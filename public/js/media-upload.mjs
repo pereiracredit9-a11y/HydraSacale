@@ -27,14 +27,63 @@ export async function medirArquivoBrowser(file, url) {
     el.src = url;
   });
 }
-export async function uploadDireto(item, api) {
+export function enquadramentoFeed(w, h) {
+  if (!w || !h || (w / h >= .8 && w / h <= 1.91)) return null;
+  const largura = Math.min(1080, w / h < .8 ? Math.round(h * .8) : w);
+  const altura = Math.ceil(largura / (w / h < .8 ? .8 : 1.91));
+  const escala = Math.min(largura / w, altura / h);
+  return { largura, altura, w: Math.round(w * escala), h: Math.round(h * escala) };
+}
+
+export async function adequarFotoFeed(item) {
+  if (!tipoArquivo(item.arquivo).startsWith("image/") || item.adequadaFeed) return;
+  const img = new Image();
+  img.src = item.urlLocal;
+  await img.decode();
+  const quadro = enquadramentoFeed(img.naturalWidth, img.naturalHeight);
+  if (quadro) {
+    const canvas = document.createElement("canvas");
+    canvas.width = quadro.largura; canvas.height = quadro.altura;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#0a1020";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, (canvas.width - quadro.w) / 2, (canvas.height - quadro.h) / 2, quadro.w, quadro.h);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .94));
+    if (!blob) throw Error("Não foi possível preparar esta foto. Tente selecionar o arquivo novamente.");
+    const nome = item.nome.replace(/\.[^.]+$/, "") + ".jpg";
+    const anterior = item.urlLocal;
+    item.arquivo = new File([blob], nome, { type: "image/jpeg" });
+    item.nome = nome;
+    item.urlLocal = URL.createObjectURL(item.arquivo);
+    item.ajusteFeed = "Foto ajustada com margens, sem cortar, para o feed.";
+    if (anterior.startsWith("blob:")) URL.revokeObjectURL(anterior);
+  }
+  item.adequadaFeed = true;
+}
+
+export async function uploadDireto(item, api, progresso = () => {}) {
   const f = item.arquivo;
   const tipo = tipoArquivo(f);
   if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(tipo)) throw Error("Formato não aceito. Escolha uma foto JPG/PNG ou um vídeo MP4/MOV. Para fotos HEIC do iPhone, exporte uma cópia em JPG.");
   const medidas = await medirArquivoBrowser(f, item.urlLocal);
   const { uploadUrl, publicUrl } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size } });
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15 * 60_000);
+  // XHR exposes real byte progress on Safari as well as desktop browsers.
+  if (typeof XMLHttpRequest !== "undefined") {
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", uploadUrl);
+      xhr.setRequestHeader("Content-Type", tipo);
+      xhr.timeout = 15 * 60_000;
+      xhr.upload.onprogress = e => { if (e.lengthComputable) progresso(Math.round(e.loaded / e.total * 100)); };
+      xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(Error(`O armazenamento recusou o upload (HTTP ${xhr.status}).`));
+      xhr.onerror = () => reject(Error("A conexão caiu durante o upload. Mantenha o Estúdio aberto e tente novamente."));
+      xhr.ontimeout = () => reject(Error("O upload demorou demais. Tente novamente em uma conexão mais rápida."));
+      xhr.onabort = () => reject(Error("O upload foi interrompido."));
+      xhr.send(f);
+    });
+  } else {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15 * 60_000);
   try {
     const r = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": tipo }, body: f, credentials: "omit", signal: controller.signal });
     if (!r.ok) throw Error(`O armazenamento recusou o upload (HTTP ${r.status}). Tente enviar novamente.`);
@@ -44,6 +93,7 @@ export async function uploadDireto(item, api) {
     throw e;
   } finally {
     clearTimeout(timer);
+  }
   }
   return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size, ...medidas };
 }

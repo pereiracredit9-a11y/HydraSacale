@@ -314,6 +314,10 @@ function rotas(ref) {
         if (m === "GET" && seg[0] === "midia-publicada") {
           const midia = await estudio.midiaPublicada(url.searchParams.get("id"), url.searchParams.get("conta"), Number(url.searchParams.get("indice") || 0));
           if (!midia) return responder(res, 404, { erro: "Mídia não encontrada pro player." });
+          if (url.searchParams.get("direto") === "1") {
+            res.writeHead(302, { Location: midia, "Cache-Control": "private, no-store" });
+            return res.end();
+          }
           return await transmitirMidia(req, res, midia);
         }
         if (m === "GET" && seg[0] === "direct-conversas") return responder(res, 200, await estudio.directConversas({ nova: url.searchParams.get("novo") === "1", cursor: url.searchParams.get("cursor") }));
@@ -515,7 +519,8 @@ function rotas(ref) {
       const deFora = e instanceof ErroZernio || e instanceof ErroGHL;
       const status = e.status && e.status >= 400 && e.status < 600 ? (e.status === 401 || (deFora && e.status === 403) ? 400 : e.status) : 500;
       if (status >= 500) console.error("[erro]", e);
-      return responder(res, status >= 400 ? status : 500, { erro: e.message || "Erro inesperado.", ...(e.conferencia ? { conferencia: e.conferencia } : {}) });
+      if (e.retryAfter) res.setHeader("Retry-After", String(e.retryAfter));
+      return responder(res, status >= 400 ? status : 500, { erro: e.message || "Erro inesperado.", ...(e.code ? { code: e.code } : {}), ...(e.retryAfter ? { retryAfter: e.retryAfter } : {}), ...(e.conferencia ? { conferencia: e.conferencia } : {}) });
     }
   });
 }
