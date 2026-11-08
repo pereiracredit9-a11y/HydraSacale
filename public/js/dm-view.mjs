@@ -42,7 +42,7 @@ function selosContexto(m, esc) {
   return itens.length ? `<div class="dm-msg-topo">${itens.join("")}</div>` : "";
 }
 function entrega(m) {
-  if (m.pendente) return m.erroEnvio ? `<span class="dm-entrega falhou" title="${"Não enviado"}">${icons.clock} Não enviado</span>` : `<span class="dm-entrega enviando" title="Enviando">${icons.clock} Enviando</span>`;
+  if (m.pendente) return m.erroEnvio ? `<span class="dm-entrega falhou" title="Não enviado">${icons.clock} Não enviado</span>` : m.naFila ? `<span class="dm-entrega enviando" title="Aguardando na fila">${icons.clock} Na fila</span>` : `<span class="dm-entrega enviando" title="Enviando">${icons.clock} Enviando</span>`;
   if (!m.meu) return "";
   const rotulo = { sent: "Enviado", delivered: "Entregue", read: "Visualizado" }[m.statusEntrega];
   if (!rotulo) return "";
@@ -103,7 +103,7 @@ export function vCaixaDm(S, esc, conta) {
   const audio = S.dmAudio;
   const pendentes = (S.dmPendentes || []).filter((x) => sel && x.conversaId === sel.conversaId && x.accountId === sel.accountId);
   const mensagens = [...(conv?.mensagens || []), ...pendentes.map((x) => ({
-    id: x.chave, platformId: x.chave, texto: x.texto, meu: true, pendente: true, erroEnvio: x.estado === "falhou" ? (x.erro || "Não enviado. Tente de novo.") : null,
+    id: x.chave, platformId: x.chave, texto: x.texto, meu: true, pendente: true, naFila: x.estado === "fila", erroEnvio: x.estado === "falhou" ? (x.erro || "Não enviado. Tente de novo.") : null,
     statusEntrega: null, quando: x.quando, reacoes: [], anexos: x.midia ? [{ tipo: x.midia.tipo, url: x.midia.urlLocal || x.midia.url }] : x.audio?.url ? [{ tipo: "audio", url: x.audio.url }] : [],
   }))];
   let anterior = null;

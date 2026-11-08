@@ -267,10 +267,19 @@ function rotas(ref) {
           if (!b.agora && (!Number.isFinite(Date.parse(b.quando)) || Date.parse(b.quando) <= Date.now() + 5 * 60000)) throw Object.assign(new Error("Escolha um horário com mais de 5 minutos de antecedência."), { status: 400 });
           const cfg = await estudio.config();
           const quando = b.agora ? null : new Date(b.quando).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
+          if(b.automacao?.modo==="modelo" && (!String(b.automacao.palavra||"").trim() || !String(b.automacao.mensagem||"").trim())) throw Object.assign(new Error("Preencha a palavra e a mensagem da automação."),{status:400});
+          if(b.automacao?.modo==="existente" && !b.automacao.id) throw Object.assign(new Error("Escolha uma automação existente."),{status:400});
           const item = await estudio.itens.criar({ titulo: String(b.legenda || b.nome).split("\n")[0].slice(0, 80) });
-          await estudio.itens.salvar({ ...item, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
+          const auto=b.automacao?.modo==="modelo"?{ativa:true,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao,pendenteCriacao:true}:null;
+          await estudio.itens.salvar({ ...item, automacao:auto, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
           await estudio.agendar(item.id, { quando, agora: b.agora === true });
-          return responder(res, 201, { ok: true, id: item.id, quando });
+          if(b.automacao?.modo==="modelo" && b.redes.instagram) {
+            try {
+              const post=await estudio.itens.ler(item.id);
+              await estudio.criarAutomacao({tipo:"post",postId:post.zernio?.plataformas?.instagram?.id || post.zernio?.postId,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao});
+            } catch(e) { await estudio.itens.atualizar?.(item.id,{erroAutomacao:e.message}); }
+          }
+          return responder(res, 201, { ok: true, id: item.id, quando, automacaoCriada: !!(await estudio.itens.ler(item.id)).automacao.automacaoId });
         }
         if (m === "POST" && seg[0] === "novo-post") {
           const nome = decodeURIComponent(String(req.headers["x-np-nome"] || "midia.mp4"));

@@ -1,4 +1,4 @@
-import { uploadDireto } from "./media-upload.mjs";
+﻿import { uploadDireto, medirArquivoBrowser } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
 import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
@@ -617,8 +617,9 @@ function atualizarLista() {
 // ---------- FEED: o que já está publicado na conta + o que está agendado ----------
 async function carregarFeedPublicado(forcar = false) {
   if (S.feedPub && !forcar) return;
-  S.feedPub = { carregando: true, posts: [], conta: null, demo: false, erro: null };
-  render();
+  const anterior = S.feedPub;
+  S.feedPub = { ...(anterior || {}), carregando: true, posts: anterior?.posts || [], conta: anterior?.conta || null, demo: false, erro: null };
+  if (!anterior?.posts?.length) render();
   try {
     S.feedPub = { ...await api("feed-publicado"+(forcar ? "?novo=1" : "")), carregando: false };
   } catch (e) {
@@ -629,16 +630,17 @@ async function carregarFeedPublicado(forcar = false) {
 
 // ---------- NOVA PUBLICAÇÃO: upload em massa + legendas + agendamento espaçado ----------
 function novaPubPadrao() {
-  return { modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false } };
+  return { modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false }, automacaoModo:"nenhuma", automacaoExistente:"", automacaoModelo:{ palavra:"", mensagem:"Oi! Valeu por comentar no meu vídeo. Aqui está o que prometi:", link:"", textoBotao:"Abrir conteúdo" } };
 }
-function abrirNovaPub() {
+async function abrirNovaPub() {
   S.novaPub ||= novaPubPadrao();
+  if(S.autos===null) await carregarAutos();
   for (const rede of ["instagram", "tiktok"]) if (!contaDe(rede)?.ativa) S.novaPub.redes[rede] = false;
   S.novaPubAberta = true;
   render();
 }
 function vNovaPub() {
-  return S.novaPubAberta && S.novaPub ? vPublicacao(S.novaPub, S.estado?.contas || [], esc) : "";
+  return S.novaPubAberta && S.novaPub ? vPublicacao(S.novaPub, S.estado?.contas || [], esc, S.autos || []) : "";
 }
 function lerNpCampos() {
   const np = S.novaPub;
@@ -652,6 +654,13 @@ function lerNpCampos() {
   const hora = $("#npHora"); if(hora?.value && np.comecarEm) np.comecarEm = np.comecarEm.slice(0,10)+"T"+hora.value;
   const v = $("#npEspValor"), u = $("#npEspUnidade");
   if (v) np.espacamento = { valor: Math.max(1, Number(v.value) || 30), unidade: u?.value === "horas" ? "horas" : "minutos" };
+  const modoAuto=$("#npAutoModo"), autoExistente=$("#npAutoExistente"), palavra=$("#npAutoPalavra"), mensagem=$("#npAutoMensagem"), link=$("#npAutoLink"), botao=$("#npAutoBotao");
+  if(modoAuto) np.automacaoModo=modoAuto.value;
+  if(autoExistente) np.automacaoExistente=autoExistente.value;
+  if(palavra) np.automacaoModelo.palavra=palavra.value;
+  if(mensagem) np.automacaoModelo.mensagem=mensagem.value;
+  if(link) np.automacaoModelo.link=link.value;
+  if(botao) np.automacaoModelo.textoBotao=botao.value;
   document.querySelectorAll("[data-np-leg]").forEach((t) => { const i = Number(t.dataset.npLeg); if (np.itens[i]) np.itens[i].legenda = t.value; });
 }
 async function escolherArquivosNp() {
@@ -691,7 +700,8 @@ async function publicarEmMassa() {
     try {
       if(S.estado.uploadDireto) {
         const midia=await uploadDireto(it,api);
-        await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia}});
+      const automacao=np.redes.instagram&&np.automacaoModo==="modelo"?{modo:"modelo",...np.automacaoModelo}:null;
+      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao}});
       } else {
       const bruto = await it.arquivo.arrayBuffer();
       const r = await api("novo-post", { metodo: "POST", bruto, tipo: it.arquivo.type || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-redes": JSON.stringify(np.redes) } });
@@ -1182,6 +1192,12 @@ async function executarEnvio(item) {
   item.estado = "enviando"; item.erro = null;
   renderDms();
   try {
+    const ultimo = Number(S.ultimoEnvioDm || 0), espera = 60000 - (Date.now() - ultimo);
+    if (espera > 0) {
+      item.estado = "fila"; renderDms();
+      await new Promise(resolve => setTimeout(resolve, espera));
+      item.estado = "enviando"; renderDms();
+    }
     let r, anexo = null;
     if (item.audio?.blob) {
       r = await api("direct-audio", { metodo: "POST", bruto: await item.audio.blob.arrayBuffer(), tipo: "audio/wav", cabecalhos: {
@@ -1200,6 +1216,7 @@ async function executarEnvio(item) {
       } });
     }
     const id = r.mensagemId || "local-" + Date.now();
+    S.ultimoEnvioDm = Date.now();
     S.dmPendentes = S.dmPendentes.filter((x) => x.chave !== item.chave);
     if (S.dmSel?.conversaId === item.conversaId && S.dmSel?.accountId === item.accountId && S.dmConv && !S.dmConv.erroTela) {
       S.dmConv.mensagens.push({
@@ -2123,6 +2140,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "npTirar") { if (S.novaPub?.publicando) return; lerNpCampos(); const [removido] = S.novaPub.itens.splice(Number(el.dataset.i), 1); if (removido) URL.revokeObjectURL(removido.urlLocal); render(); return; }
   if (a === "npRede") { if (S.novaPub?.publicando || !contaDe(el.dataset.r)?.ativa) return; lerNpCampos(); S.novaPub.redes[el.dataset.r] = !S.novaPub.redes[el.dataset.r]; render(); return; }
   if (a === "npModo") { if (S.novaPub.publicando) return; lerNpCampos(); S.novaPub.modo = el.dataset.m; render(); return; }
+  if (a === "npAutoGerar") { lerNpCampos(); const it=S.novaPub.itens[Number(el.dataset.i)]; const base=(it?.nome||"").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9 ]/g," ").trim().split(/\s+/).filter(w=>w.length>2).slice(0,2).join("").toUpperCase().slice(0,20); S.novaPub.automacaoModelo.palavra=base||"QUERO"; S.novaPub.automacaoModo="modelo"; render(); return; }
   if (a === "npMover") { if (S.novaPub.publicando) return; lerNpCampos(); const i=Number(el.dataset.i), j=i+Number(el.dataset.direcao), itens=S.novaPub.itens; if (j>=0 && j<itens.length) [itens[i],itens[j]]=[itens[j],itens[i]]; render(); return; }
   if (a === "npAplicarHashtags") { lerNpCampos(); S.novaPub.hashtags=normalizarHashtags(S.novaPub.hashtags); for(const it of S.novaPub.itens)if(!it.enviado)it.hashtags=S.novaPub.hashtags; render(); aviso("Hashtags aplicadas aos arquivos pendentes."); return; }
   if (a === "npAplicarLegenda") { lerNpCampos(); for(const it of S.novaPub.itens)if(!it.enviado)it.legenda=S.novaPub.legendaUnica; render(); aviso("Legenda aplicada aos arquivos pendentes."); return; }

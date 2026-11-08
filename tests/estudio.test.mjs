@@ -1,4 +1,4 @@
-// Testes do estúdio: agenda, conferência, medidas de arquivo, motor com um Zernio de mentira e o servidor HTTP.
+﻿// Testes do estúdio: agenda, conferência, medidas de arquivo, motor com um Zernio de mentira e o servidor HTTP.
 // Rodar: node --test tests/
 import test from "node:test";
 process.env.ESTUDIO_SEM_SUPABASE = "1";
@@ -497,6 +497,16 @@ test("config: salvar ajustes não apaga as chaves de vídeo (groq/openai)", asyn
   await fs.rm(base, { recursive: true, force: true });
 });
 
+test("publicação com automação por modelo cria gatilho vinculado ao post publicado", async (t) => {
+  const z=await zernioFalso(); t.after(()=>z.srv.close()); process.env.ZERNIO_BASE=z.base;
+  const {Estudio}=await import("../lib/estudio.mjs"); const base=await pastaTemp(); t.after(()=>fs.rm(base,{recursive:true,force:true}));
+  const e=new Estudio(pastasDe(base)); await e.salvarChave("sk_chaveBoaBoaBoaBoaBoaBoa1234"); await e.gravarConfig({...await e.config(),linha:"zernio"});
+  const it=await e.itens.criar({titulo:"Vídeo demonstração"});
+  await fs.copyFile(path.join(DEMO,"exemplo-carrossel-3-erros","01.png"),path.join(base,"conteudo",it.id,"foto.png"));
+  const salvo=await e.itens.ler(it.id); salvo.midias[0].url="https://media.zernio.com/foto.png";salvo.midias[0].urlEm=new Date().toISOString();salvo.midias[0].urlDe="zernio";salvo.legenda.instagram="Comente QUERO para receber";salvo.redes={instagram:true,tiktok:false};salvo.automacao={ativa:true,palavra:"QUERO",mensagem:"Aqui está o material",link:"",textoBotao:"Abrir",pendenteCriacao:true};await e.itens.salvar(salvo);
+  const out=await e.agendar(it.id,{agora:true}); const call=z.chamadas.find(x=>x.caminho==="/v1/comment-automations"&&x.metodo==="POST");
+  assert.ok(call,"criou automação no provedor fake");assert.equal(call.corpo.postId, out.zernio.postId);assert.deepEqual(call.corpo.keywords,["QUERO"]);assert.ok(call.corpo.postId,"vinculou ao post recém-criado");assert.ok(out.automacao.automacaoId);assert.equal(out.automacao.pendenteCriacao,false);
+});
 test("motor v2: Story, qualquer post, menção, exigir seguir, resultados e capa do Reels", async (t) => {
   const z = await zernioFalso();
   t.after(() => z.srv.close());
