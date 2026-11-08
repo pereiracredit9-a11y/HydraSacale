@@ -60,7 +60,7 @@ test("feed contém somente posts do endpoint da conta e distingue métricas ause
   assert.equal(participanteDe({ participantProfilePicture: "https://cdn.example/a.jpg" }).foto, "https://cdn.example/a.jpg");
 });
 
-test("feed inclui fotos e carrosséis paginados e mescla publicações externas sem duplicar", async () => {
+test("feed inclui fotos e carrosséis paginados e ignora o historico de publicações externas sem duplicar", async () => {
   const chamadas = [];
   const e = motor({
     postsPublicados: async (op) => {
@@ -74,11 +74,11 @@ test("feed inclui fotos e carrosséis paginados e mescla publicações externas 
   });
   const f = await e.feedPublicado();
   assert.deepEqual(chamadas,[1,2]);
-  assert.equal(f.posts.length,3);
+  assert.equal(f.posts.length,2);
   assert.equal(f.posts.find(p=>p.id==="c1").tipo,"carrossel");
   assert.equal(f.posts.find(p=>p.id==="c1").midias.length,2);
   assert.equal(f.posts.find(p=>p.id==="f1").tipo,"foto");
-  assert.equal(f.posts.find(p=>p.id==="v1").tipo,"reels");
+  assert.equal(f.posts.find(p=>p.id==="v1"), undefined, "historical sync must not restore posts absent from the live account");
 });
 
 test("cliente pede últimas mensagens e usa attachmentUrl no envio", async (t) => {

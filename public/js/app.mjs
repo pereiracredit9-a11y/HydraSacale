@@ -1,4 +1,4 @@
-﻿import { uploadDireto, medirArquivoBrowser } from "./media-upload.mjs";
+import { uploadDireto, medirArquivoBrowser, tipoArquivo } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
 import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
@@ -615,18 +615,31 @@ function atualizarLista() {
 
 // ---------- FEED ----------
 // ---------- FEED: o que já está publicado na conta + o que está agendado ----------
-async function carregarFeedPublicado(forcar = false) {
-  if (S.feedPub && !forcar) return;
+async function carregarFeedPublicado(forcar = false, silencioso = false) {
+  if (S.feedPub?.carregando || (S.feedPub && !forcar && Date.now() - (S.feedPub.atualizadoEm || 0) < 60_000)) return;
   const anterior = S.feedPub;
-  S.feedPub = { ...(anterior || {}), carregando: true, posts: anterior?.posts || [], conta: anterior?.conta || null, demo: false, erro: null };
-  if (!anterior?.posts?.length) render();
+  const requisicao = { ...(anterior || {}), carregando: true, posts: anterior?.posts || [], conta: anterior?.conta || null, demo: false, erro: null };
+  S.feedPub = requisicao;
+  if (!silencioso && !anterior?.posts?.length) render();
   try {
-    S.feedPub = { ...await api("feed-publicado"+(forcar ? "?novo=1" : "")), carregando: false };
+    const feed = await api("feed-publicado"+(forcar ? "?novo=1" : ""));
+    if (S.feedPub !== requisicao) return;
+    S.feedPub = { ...feed, carregando: false, atualizadoEm: Date.now() };
+    if (S.postAberto && !feed.posts.some(p => p.id === S.postAberto.id)) S.postAberto = null;
   } catch (e) {
-    S.feedPub = { carregando: false, posts: [], conta: null, demo: false, erro: e.message };
+    if (S.feedPub !== requisicao) return;
+    S.feedPub = silencioso && anterior ? { ...anterior, carregando: false } : { carregando: false, posts: [], conta: null, demo: false, erro: e.message };
   }
   if (S.aba === "feed" || S.aba === "posts") render();
 }
+function atualizarFeedVisivel() {
+  if (document.hidden || !S.estado || !["feed", "posts"].includes(S.aba) || (S.feedAba || "publicado") !== "publicado") return;
+  if (S.feedPub?.carregando || S.postAberto || S.novaPubAberta || document.activeElement?.closest?.("#editor")) return;
+  return carregarFeedPublicado(false, true);
+}
+setInterval(atualizarFeedVisivel, 60_000);
+document.addEventListener("visibilitychange", atualizarFeedVisivel);
+window.addEventListener("focus", atualizarFeedVisivel);
 
 // ---------- NOVA PUBLICAÇÃO: upload em massa + legendas + agendamento espaçado ----------
 function novaPubPadrao() {
@@ -672,7 +685,7 @@ async function escolherArquivosNp() {
   for (const f of input.files) {
     if (f.size > 400 * 1024 * 1024) { np.erro = `“${f.name}” passa de 400 MB. Compacte antes.`; continue; }
     const urlLocal = URL.createObjectURL(f);
-    const tipoMidia = f.type.startsWith("video") ? "video" : "imagem";
+    const tipoMidia = tipoArquivo(f).startsWith("video/") ? "video" : "imagem";
     np.itens.push({ nome: f.name, tipoMidia, urlLocal, arquivo: f, legenda: "" });
   }
   render();
@@ -704,7 +717,7 @@ async function publicarEmMassa() {
       const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao}});
       } else {
       const bruto = await it.arquivo.arrayBuffer();
-      const r = await api("novo-post", { metodo: "POST", bruto, tipo: it.arquivo.type || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-redes": JSON.stringify(np.redes) } });
+      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-redes": JSON.stringify(np.redes) } });
       }
       it.enviado = true; it.erro = null;
       ok.push(`${it.nome} → ${new Date(quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`);
