@@ -1,15 +1,18 @@
+import { vLogoAnimada } from "./brand-logo.mjs";
 let instalar, registro;
 let aberturaIniciada = false;
 function animarAbertura() {
   const splash = document.querySelector("#appSplash");
   if (!splash || aberturaIniciada) return;
+  const logo = splash.querySelector("[data-logo-splash]");
+  if (logo) logo.innerHTML = vLogoAnimada();
   aberturaIniciada = true;
   const instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setTimeout(() => {
     splash.classList.add("saindo");
     setTimeout(() => splash.remove(), reduzido ? 0 : 550);
-  }, reduzido ? 100 : instalado ? 1300 : 900);
+  }, reduzido ? 100 : instalado ? 2400 : 2150);
 }
 export async function iniciarPwa() {
   animarAbertura();

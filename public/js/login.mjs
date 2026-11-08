@@ -1,5 +1,6 @@
 // Tela de login/cadastro do estúdio (Supabase Auth) e o gate que cobre o app quando não logado.
 // Modo local (sem Supabase): o gate libera tudo, igual a antes.
+import { vLogoAnimada, repetirLogo } from "./brand-logo.mjs";
 const S = { estado: null, modo: "entrar", carregando: false, erro: "", aviso: "" };
 
 export async function lerEstadoLogin() {
@@ -18,17 +19,17 @@ function formulario() {
   const entrar = S.modo === "entrar";
   return `
     <div class="login-card">
-      <aside class="login-visual" aria-hidden="true">
+      <aside class="login-visual">
         <div class="login-brand"><img src="/img/estudio-192.png" alt=""><div>Seu estúdio<span>SEU ESPAÇO CRIATIVO</span></div></div>
         <div class="login-visual-corpo">
-          <div class="login-mascote"><span class="studio-orbita"></span><img src="/img/estudio-512.png" alt=""><span class="login-selo"><i></i> Sua criatividade tem companhia</span></div>
+          <div class="login-mascote">${vLogoAnimada()}<button class="logo-replay" type="button" data-logo-replay aria-label="Repetir animação da logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Rever animação</button></div>
           <p class="login-visual-frase">Você cria.<br><b>Seu estúdio cuida.</b></p>
           <p class="login-visual-descricao">Das ideias às conversas, um espaço para dar vida ao seu conteúdo.</p>
         </div>
         <div class="login-visual-pe"><span>CRIAR. PUBLICAR. CONECTAR.</span><span>Instagram + TikTok</span></div>
       </aside>
       <section class="login-form-lado">
-        <div class="login-mobile-brand"><img src="/img/estudio-192.png" alt=""><span>Seu estúdio</span></div>
+        <button class="login-mobile-brand" type="button" data-logo-replay aria-label="Rever animação da logo">${vLogoAnimada(true)}<span>Seu estúdio</span></button>
         <span class="login-eyebrow">${entrar ? "BOM TER VOCÊ POR AQUI" : "SUAS IDEIAS COMEÇAM AQUI"}</span>
         <h1 class="login-logo">${entrar ? "Vamos criar<br>algo incrível?" : "Seu próximo<br>capítulo começa aqui."}</h1>
         <p class="login-sub">${entrar ? "Entre na sua conta e faça acontecer." : "Crie sua conta e dê espaço às suas ideias."}</p>
@@ -73,6 +74,10 @@ export function montarLogin(recarregar) {
   if (!S.estado?.supabase || S.estado?.logado) return;
   const $l = (s, el = document) => el.querySelector(s); // o $ do app.mjs não chega aqui
   const form = $l("#loginForm");
+  document.querySelectorAll("[data-logo-replay]").forEach(button => button.addEventListener("click", () => repetirLogo(button.closest(".login-mascote, .login-mobile-brand")?.querySelector(".logo-motion"))));
+  const senha = $l("#lgSenha");
+  senha?.addEventListener("focus", () => $l(".login-fundo")?.classList.add("senha-focada"));
+  senha?.addEventListener("blur", () => $l(".login-fundo")?.classList.remove("senha-focada"));
   if (form) {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
