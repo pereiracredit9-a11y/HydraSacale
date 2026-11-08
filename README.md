@@ -18,6 +18,12 @@ No Supabase utilizado pelo login, aplique `supabase/schema.sql` e as migrações
 
 Configure Site URL e Redirect URLs do Supabase Auth para o domínio HTTPS publicado. Se usar a autorização Instagram direta, siga também `docs/instagram-oauth-implantacao.md`. Depois do deploy, entre no Estúdio e adicione seus tokens em Ajustes; eles não são transportados no GitHub.
 
+### Se a Vercel abrir sem login
+
+Publique a pasta `ENTREGA-GITHUB-VERCEL` atualizada. Em Vercel > Project > Settings > Environment Variables, cadastre no ambiente Production `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `ESTUDIO_SUPABASE_SERVICE_ROLE_KEY` e `ZERNIO_TOKEN_ENCRYPTION_KEY` (32 caracteres ou mais). O projeto também aceita os nomes automáticos `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `SUPABASE_SECRET_KEY`. O URL e a publishable key vêm do projeto Supabase; a secret/service role e a chave de criptografia são segredos e ficam somente no servidor. Preserve a chave de criptografia entre deploys. Cadastre também `SITE_URL` com o domínio HTTPS publicado e `CRON_SECRET` para habilitar o cron protegido; use `.env.example` como lista completa.
+
+No Supabase, aplique `schema.sql`, `migracao-002-eventos-auth.sql` e `migracao-004-integracoes.sql` no SQL Editor. Em Authentication > URL Configuration, defina Site URL como `https://seuestudio.vercel.app` e inclua essa URL em Redirect URLs. Faça commit/push no GitHub Desktop e um novo deploy na Vercel; variáveis novas só entram em deploys posteriores. Quando `/api/auth/estado` mostrar `supabase: true` e `logado: false`, a tela de login deve aparecer. Na primeira visita, use **Criar agora** para registrar seu usuário; confirme o email se o Supabase solicitar.
+
 ## PWA e notificações
 
 Abra o endereço HTTPS no celular e use **Instalar aplicativo** em Ajustes ou o menu do navegador. No iPhone, use Safari > Compartilhar > Adicionar à Tela de Início. Ative os avisos separadamente para cada conta desejada.

@@ -1813,7 +1813,7 @@ function render() {
       S.dmAutoFim = true;
       requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!fluxo.isConnected || !S.dmAutoFim) return;
-        fluxo.scrollTo({ top: fluxo.scrollHeight, behavior: "instant" });
+        fluxo.scrollTop = fluxo.scrollHeight;
         fluxo.querySelectorAll("img,video").forEach((media) => {
           const manterFim = () => { if (S.dmAutoFim) fluxo.scrollTop = fluxo.scrollHeight; };
           media.addEventListener("load", manterFim, { once: true });
@@ -2626,7 +2626,7 @@ async function iniciar() {
   // Login: sem Supabase ou já logado, nada muda. Não logado, o gate cobre a tela.
   const estadoLogin = await lerEstadoLogin();
   S.loginUsuario = estadoLogin.logado ? estadoLogin.usuario : null;
-  if (estadoLogin.supabase && !estadoLogin.logado) {
+  if (estadoLogin.precisaConfigurar || estadoLogin.supabase && !estadoLogin.logado) {
     tela.innerHTML = "";
     document.body.insertAdjacentHTML("beforeend", vLogin());
     montarLogin(iniciar);

@@ -70,6 +70,12 @@ Tokens e snapshots são cifrados com AES-256-GCM no servidor. A chave service_ro
 - Horário e estado de entrega/leitura aparecem dentro do balão, em tipografia discreta. Respostas e reações continuam nas ações da mensagem.
 - Para aplicar estas alterações no navegador local, reinicie `Abrir Estudio.cmd` e atualize a página; a instância antiga já aberta continua servindo o código anterior.
 
+## Publicação Vercel e tela de login — 07/11/2026
+
+A captura do domínio publicado mostra que as rotas da aplicação respondem, porém o cliente não recebe uma sessão. A rota protegida retorna “Entre na sua conta do Estúdio”, mas a inicialização anterior só mostrava login quando o Supabase estava detectado; com variáveis faltando, ela tentava abrir o app e acabava nessa tela genérica. A publicação agora mostra uma página explícita listando as variáveis Supabase e armazenamento/criptografia ausentes, antes de acessar conteúdo.
+
+O login de produção requer `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, uma chave administrativa (`ESTUDIO_SUPABASE_SERVICE_ROLE_KEY` ou `SUPABASE_SECRET_KEY`) e `ZERNIO_TOKEN_ENCRYPTION_KEY` (mínimo 32 caracteres). `SITE_URL` deve apontar para o domínio publicado e `CRON_SECRET` protege a rota de cron. Após salvar variáveis na Vercel, é necessário um deploy novo. Consulte o passo a passo no README da entrega. Não tive acesso às configurações privadas do projeto Vercel para confirmar quais variáveis estão definidas lá.
+
 ## Correções solicitadas nas capturas — 07/11/2026
 
 - Ajustes recebeu um cartão próprio para adicionar a integração. Nome e token têm campos escuros, legíveis e com foco visível; o formulário se adapta ao celular.

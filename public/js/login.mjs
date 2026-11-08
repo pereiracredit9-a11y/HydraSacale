@@ -61,6 +61,10 @@ function formulario() {
 }
 
 export function vLogin() {
+  if (S.estado?.precisaConfigurar) {
+    const faltando = S.estado.faltando || [];
+    return `<div class="login-fundo"><div class="login-centro"><section class="login-config" role="alert"><div class="login-visual-logo"><img src="/img/fantasma-192.png" alt=""></div><span class="rotulo">CONFIGURAÇÃO DO ESTÚDIO</span><h1>Falta configurar o acesso</h1><p>O projeto está publicado, mas faltam variáveis obrigatórias do Supabase no Vercel. Adicione-as em <b>Settings → Environment Variables</b> e faça um novo deploy:</p><ul>${faltando.map((nome) => `<li><code>${esc(nome)}</code></li>`).join("")}</ul><p>Use os valores do seu próprio projeto Supabase. Não publique chaves secretas no GitHub nem em variáveis com prefixo <code>NEXT_PUBLIC_</code>.</p></section></div></div>`;
+  }
   if (!S.estado?.supabase) return ""; // sem Supabase: sem gate
   if (S.estado?.logado) return "";
   return `<div class="login-fundo"><div class="login-centro">${formulario()}</div></div>`;

@@ -984,6 +984,13 @@ dialog { background: var(--superficie); border: 1px solid var(--linha-forte); }
   background:var(--superficie);
   box-shadow:0 40px 90px -20px rgb(0 0 0 / 65%), 0 0 0 1px rgb(255 255 255 / 3%) inset;
 }
+.login-config { max-width:620px; margin:auto; padding:32px; border:1px solid var(--linha-forte); border-radius:24px; background:var(--superficie); color:var(--texto); box-shadow:0 32px 80px rgb(0 0 0 / 45%); }
+.login-config .login-visual-logo { margin-bottom:22px; }.login-config .login-visual-logo img { width:36px; height:36px; object-fit:contain; }
+.login-config .rotulo { color:var(--texto-3); font-size:10px; letter-spacing:.14em; }
+.login-config h1 { margin:8px 0 12px; font-size:24px; }.login-config p { color:var(--texto-2); line-height:1.6; }
+.login-config ul { display:grid; gap:8px; padding:14px 18px; border:1px solid var(--linha); border-radius:14px; background:var(--superficie-2); list-style:none; }
+.login-config li code { color:#a5b4fc; font-size:12px; overflow-wrap:anywhere; }.login-config p code { color:#a5b4fc; }
+@media(max-width:600px) { .login-config { padding:24px 20px; }.login-config h1 { font-size:21px; } }
 
 /* lado visual (esquerda) */
 .login-visual {
@@ -1166,6 +1173,9 @@ body.modal-aberto { overflow:hidden; }
 .dm-linha.enviada .dm-balao { border-radius:18px 18px 6px 18px; background:linear-gradient(125deg,#5147db,#4569ef); }
 .dm-balao-meta { margin:3px -3px -3px 16px; color:color-mix(in srgb,var(--texto-2) 78%,transparent); font-size:10px; line-height:1; font-variant-numeric:tabular-nums; }
 .dm-linha.enviada .dm-balao-meta { color:rgb(255 255 255 / 76%); }
+.dm-msg-rodape { min-height:0; margin-top:2px; padding:0; }
+.dm-msg-rodape:has(.dm-reacao) { min-height:22px; }
+.dm-msg-acoes { position:absolute; right:2px; bottom:-21px; z-index:3; padding:2px; border:1px solid var(--linha); border-radius:9px; background:var(--superficie); box-shadow:0 4px 14px rgb(0 0 0 / 18%); }
 @media(max-width:760px) { .integracoes-card>.integracao-form { grid-template-columns:1fr; padding:16px; } }
 .np-tela { position:fixed; inset:0; z-index:9100; background:var(--fundo); }
 .np-tela .modal-nova-pub { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:0; width:100%; height:100dvh; max-width:none; max-height:none; padding:0; border:0; border-radius:0; overflow:hidden; }

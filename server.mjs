@@ -139,8 +139,16 @@ function rotas(ref) {
         if (seg[0] === "auth") {
           if (m === "GET" && seg[1] === "estado") {
             const usuario = await usuarioDaRequisicao(req);
+            const faltando = [];
+            if (!(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)) faltando.push("NEXT_PUBLIC_SUPABASE_URL");
+            if (!(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY)) faltando.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+            if (!(process.env.ESTUDIO_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) faltando.push("ESTUDIO_SUPABASE_SERVICE_ROLE_KEY (ou SUPABASE_SECRET_KEY)");
+            const chaveCriptografia = process.env.ZERNIO_TOKEN_ENCRYPTION_KEY || process.env.INSTAGRAM_TOKEN_ENCRYPTION_KEY;
+            if (!chaveCriptografia || chaveCriptografia.length < 32) faltando.push("ZERNIO_TOKEN_ENCRYPTION_KEY (32+ caracteres)");
             return responder(res, 200, {
               supabase: !!supabaseDisponivel(),
+              precisaConfigurar: process.env.VERCEL === "1" && (!supabaseDisponivel() || faltando.length > 0),
+              faltando: process.env.VERCEL === "1" ? faltando : [],
               logado: !!usuario,
               usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "" } : null,
             });
