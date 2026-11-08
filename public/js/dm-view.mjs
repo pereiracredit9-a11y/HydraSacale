@@ -24,12 +24,20 @@ function seloSeguidor(seguindoVoce, esc) {
   const [classe, texto] = SEGUE[seguindoVoce];
   return `<span class="dm-selo ${classe}" title="${esc(texto)}">${seguindoVoce ? "✓ " : ""}${esc(texto)}</span>`;
 }
-function anexos(m, esc) {
+export function urlConversaInstagram(S) {
+  try {
+    const u = new URL(S.dmSel?.conversa?.url);
+    if (u.protocol === "https:" && /(^|\.)instagram\.com$/.test(u.hostname)) return u.href;
+  } catch {}
+  return "https://www.instagram.com/direct/inbox/";
+}
+function anexos(m, esc, conversaUrl) {
   return (m.anexos || []).map((a) => {
+    if (a.tipo === "share") return `<a class="dm-compartilhado" href="${esc(a.link || conversaUrl)}" target="_blank" rel="noopener noreferrer">${a.capa ? `<img src="${esc(a.capa)}" alt="Prévia da publicação compartilhada" loading="lazy" referrerpolicy="no-referrer">` : `<span class="dm-compartilhado-icone">${icons.clip}</span>`}<span><b>${esc(a.titulo || "Publicação compartilhada")}</b><small>Abrir no Instagram ↗</small></span></a>`;
     if (!a.url) return `<span class="dm-conteudo-ausente">Anexo indisponível</span>`;
     const u = esc(a.url);
     if (/audio/.test(a.tipo)) return `<div class="dm-audio-recebido"><span>Mensagem de áudio</span><audio controls preload="none" playsinline src="${u}">Não foi possível reproduzir este áudio. <a href="${u}" target="_blank" rel="noopener noreferrer">Abrir áudio</a></audio></div>`;
-    if (/video/.test(a.tipo)) return `<video class="dm-anexo dm-video" controls playsinline webkit-playsinline preload="metadata" src="${u}">Não foi possível reproduzir este vídeo. <a href="${u}" target="_blank" rel="noopener noreferrer">Abrir vídeo</a></video>`;
+    if (/video/.test(a.tipo)) return `<div class="dm-anexo-video"><video class="dm-anexo dm-video" controls playsinline webkit-playsinline preload="metadata" src="${u}" ${a.capa ? `poster="${esc(a.capa)}"` : ""}></video><span class="dm-video-falha">O vídeo não ficou disponível no player.</span><a href="${esc(a.link || conversaUrl)}" target="_blank" rel="noopener noreferrer">Abrir no Instagram ↗</a></div>`;
     if (/image|imagem|sticker/.test(a.tipo)) return `<a href="${u}" target="_blank" rel="noopener noreferrer"><img class="dm-anexo" src="${u}" alt="Imagem da conversa" loading="lazy" referrerpolicy="no-referrer"></a>`;
     return `<a class="dm-anexo-link" href="${u}" target="_blank" rel="noopener noreferrer">${esc(a.titulo || "Abrir anexo")} ↗</a>`;
   }).join("");
@@ -55,12 +63,14 @@ export function mensagemHtml(m, S, esc, extra = {}) {
   const reacoes = (m.reacoes || []).map((r) => `<button class="dm-reacao ${r.minha ? "minha" : ""}" data-acao="dmReagir" data-mid="${esc(id)}" data-emoji="${esc(r.emoji)}" title="${r.minha ? "Remover sua reação" : "Reagir com " + esc(r.emoji)}" ${S.dmReagindo ? "disabled" : ""}>${esc(r.emoji)}</button>`).join("");
   const classes = ["dm-linha", m.meu ? "enviada" : "recebida", extra.continuacao ? "continuacao" : "", extra.grupo ? "grupo-novo" : "", m.pendente ? "pendente" : "", m.erroEnvio ? "com-erro" : ""].filter(Boolean).join(" ");
   const erro = m.erroEnvio ? `<div class="dm-erro-envio"><span>${esc(m.erroEnvio)}</span><button class="dm-erro-acao" data-acao="dmReenviarPendente" data-chave="${esc(m.id)}">Tentar de novo</button><button class="dm-erro-acao" data-acao="dmDescartarPendente" data-chave="${esc(m.id)}">Descartar</button></div>` : "";
+  const conversaUrl = urlConversaInstagram(S);
+  const resposta = S.dmSel?.rede === "instagram" ? `<a class="dm-responder-instagram" href="${esc(conversaUrl)}" target="_blank" rel="noopener noreferrer" title="Respostas vinculadas a uma mensagem são feitas no Instagram">${icons.reply} Responder no Instagram ↗</a>` : "";
   const rodape = m.pendente ? erro : `<div class="dm-msg-rodape">${reacoes}
-      <div class="dm-msg-acoes"><button data-acao="dmResponderMensagem" data-mid="${esc(id)}" title="Responder a esta mensagem" aria-label="Responder a esta mensagem" ${!habilitado ? "disabled" : ""}>${icons.reply}</button><button data-acao="dmReacoes" data-mid="${esc(id)}" title="Reagir à mensagem" aria-label="Reagir à mensagem" ${!habilitado ? "disabled" : ""}>${icons.smile}</button></div>
+      <div class="dm-msg-acoes">${resposta}<button data-acao="dmReacoes" data-mid="${esc(id)}" title="Reagir à mensagem" aria-label="Reagir à mensagem" ${!habilitado ? "disabled" : ""}>${icons.smile}</button></div>
     </div>`;
   return `<article class="${classes}" data-mensagem="${esc(m.id)}">
     ${selosContexto(m, esc)}
-    <div class="dm-balao">${m.citacao ? `<blockquote>${esc(m.citacao)}</blockquote>` : ""}${anexos(m, esc)}${m.texto ? `<p>${textoComLinks(m.texto, esc)}</p>` : m.indisponivel ? '<p class="dm-conteudo-ausente">Conteúdo não disponibilizado pelo Instagram.</p>' : ""}<div class="dm-balao-meta"><time datetime="${esc(m.quando || "")}">${hora(m.quando)}</time>${entrega(m)}</div></div>
+    <div class="dm-balao">${m.citacao ? `<blockquote>${esc(m.citacao)}</blockquote>` : ""}${anexos(m, esc, conversaUrl)}${m.texto ? `<p>${textoComLinks(m.texto, esc)}</p>` : m.indisponivel ? '<p class="dm-conteudo-ausente">Conteúdo não disponibilizado pelo Instagram.</p>' : ""}<div class="dm-balao-meta"><time datetime="${esc(m.quando || "")}">${hora(m.quando)}</time>${entrega(m)}</div></div>
     ${rodape}${picker ? `<div class="dm-picker" role="group" aria-label="Escolher reação">${["❤️", "👍", "😂", "😮", "😢", "🔥"].map((e) => `<button data-acao="dmReagir" data-mid="${esc(id)}" data-emoji="${e}" ${S.dmReagindo ? "disabled" : ""}>${e}</button>`).join("")}</div>` : ""}
   </article>`;
 }
@@ -122,7 +132,6 @@ export function vCaixaDm(S, esc, conta) {
       ${conv?.erroTela ? `<div class="vazio">${esc(conv.erroTela)}</div>` : !conv ? '<div class="vazio">Carregando mensagens…</div>' : htmlMensagens || '<div class="vazio">Nenhuma mensagem disponível.</div>'}
     </div>
     <footer class="dm-compositor">
-      ${S.dmResposta ? `<div class="dm-resposta-alvo"><div><b>Respondendo a ${esc(S.dmResposta.autor)}</b><span>${esc(S.dmResposta.texto)}</span><small>A citação será incluída no texto da resposta.</small></div><button class="dm-icone" data-acao="dmCancelarResposta" aria-label="Cancelar resposta">×</button></div>` : ""}
       ${S.dmRapidasAbertas ? rapidas(S, esc) : ""}
       ${midiaPrevia(S, esc)}
       ${audio ? `<div class="dm-audio-previa">${audio.gravando ? `<span class="dm-gravando">● Gravando <b id="dmAudioTempo">${esc(audio.tempo || "00:00")}</b></span><button class="btn sm" data-acao="dmPararAudio">Parar gravação</button>` : audio.preparando ? '<span>Aguardando acesso ao microfone…</span>' : `<audio controls src="${esc(audio.url)}"></audio><button class="dm-icone" data-acao="dmDescartarAudio" aria-label="Descartar áudio">×</button>`}</div>` : ""}

@@ -1183,7 +1183,7 @@ function enviarDm() {
   let texto = (S.dmTexto || "").trim();
   let midia = S.dmMidia || null;
   const audio = S.dmAudio || null;
-  const respostaA = S.dmResposta;
+  const respostaA = null;
   if (!texto && !midia && !audio?.blob) return;
   // atalho de mídia salva: digitar a palavra e enviar manda a mídia (e o texto que veio com ela)
   if (!midia && !audio) {
@@ -2403,7 +2403,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "comMaisComentarios") { return comBotao(el, async()=> { const sel=S.cSel; const r=await api(`comentarios/${encodeURIComponent(sel.postId)}?${new URLSearchParams({conta:sel.accountId,cursor:S.cConv.cursor})}`); if(S.cSel !== sel)return; const ids=new Set(S.cConv.comentarios.map(c=>c.id)); S.cConv={...r, comentarios:[...S.cConv.comentarios,...r.comentarios.filter(c=>!ids.has(c.id))]}; render(); }); }
   if (a === "dmReacoes") { S.dmReacaoPara=S.dmReacaoPara===el.dataset.mid ? null : el.dataset.mid; render(); return; }
   if (a === "dmReagir") { await reagirDm(el.dataset.mid,el.dataset.emoji); return; }
-  if (a === "dmResponderMensagem") { const m=S.dmConv?.mensagens?.find(m=>(m.platformId || m.id)===el.dataset.mid); if(m) { S.dmResposta={id:el.dataset.mid,texto:(m.texto || "Mensagem de áudio/anexo").slice(0,160),autor:m.meu ? "você" : S.dmSel.conversa?.participante?.nome || "contato"}; render(); document.querySelector("#dmTexto")?.focus(); } return; }
+  if (a === "dmResponderMensagem") { S.dmResposta = null; render(); return; }
   if (a === "dmCancelarResposta") { S.dmResposta=null; render(); return; }
   if (a === "dmMostrarRapidas") { S.dmRapidasAbertas=!S.dmRapidasAbertas; render(); return; }
   if (a === "dmGravarAudio") { await gravarAudioDm(); return; }
@@ -3028,6 +3028,7 @@ new ResizeObserver(()=>document.documentElement.style.setProperty("--dm-topo-alt
 
 document.addEventListener("error", event => {
   const video = event.target;
+  if (video?.matches?.(".dm-video")) { video.hidden = true; video.closest(".dm-anexo-video")?.classList.add("falhou"); return; }
   if (video?.tagName !== "VIDEO" || !video.dataset.mediaFallback || video.dataset.mediaRetry) return;
   video.dataset.mediaRetry = "1"; video.src = video.dataset.mediaFallback; video.load();
 }, true);

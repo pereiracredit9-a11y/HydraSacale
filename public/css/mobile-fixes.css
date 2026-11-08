@@ -39,3 +39,17 @@ body:has(.np-tela) { overflow: hidden; }
   .modal-post-lado { position: relative; z-index: 1; display: flex; background: var(--superficie); overflow: visible; padding: 18px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .np-spinner { animation: none; border-top-color: var(--texto); } .np-envio-trilha > i { transition: none; } }
+.dm-msg-acoes .dm-responder-instagram { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; padding: 3px 8px; color: var(--texto-2); font-size: 10px; text-decoration: none; border-radius: 8px; }
+.dm-responder-instagram svg { width: 14px; height: 14px; flex: none; }
+.dm-responder-instagram:hover { color: var(--marca); background: var(--marca-suave); }
+.dm-compartilhado { display: flex; flex-direction: column; width: min(240px, 100%); min-width: 160px; border: 1px solid var(--linha-forte); border-radius: 16px; overflow: hidden; text-decoration: none; color: inherit; background: var(--superficie-2); }
+.dm-compartilhado > img { width: 100%; max-height: 300px; object-fit: cover; }
+.dm-compartilhado > span:last-child { padding: 12px; }
+.dm-compartilhado b, .dm-compartilhado small { display: block; }
+.dm-compartilhado b { font-size: 12px; line-height: 1.5; }
+.dm-compartilhado small { font-size: 10px; margin-top: 4px; color: var(--marca-clara); }
+.dm-compartilhado-icone { display: grid; place-items: center; height: 90px; color: var(--texto-3); }
+.dm-compartilhado-icone svg { width: 28px; height: 28px; }
+.dm-anexo-video > a { display: inline-block; margin-top: 6px; font-size: 11px; color: var(--marca-clara); }
+.dm-video-falha { display: none; }
+.dm-anexo-video.falhou .dm-video-falha { display: block; padding: 12px 0; color: var(--texto-2); font-size: 12px; }
