@@ -9,6 +9,26 @@ import { Buffer } from 'node:buffer';
 await import('../ferramentas/empacotar-instagram-edge.mjs');
 const bundle = (await readFile(new URL('../supabase/build/instagram-refresh/index.ts', import.meta.url), 'utf8')).replace(/^import .* from .*;\r?\n/gm, '');
 
+test('callback publicado bloqueia configuração pendente e recusa state inválido sem consultar o banco', async () => {
+  const source = (await readFile(new URL('../supabase/build/meta-oauth-callback/index.ts', import.meta.url), 'utf8'))
+    .replace(/^import .* from .*;\r?\n/gm, '')
+    .replace('req: Request', 'req').replace(': Promise<Response | null>', '');
+  let handler, queries = 0;
+  const env = { IG_APP_SECRET: 'secret', INSTAGRAM_TOKEN_ENCRYPTION_KEY: 'k'.repeat(32), ESTUDIO_SUPABASE_SERVICE_ROLE_KEY: 'admin', ESTUDIO_SUPABASE_URL: 'https://data.test' };
+  const context = vm.createContext({
+    Deno: { env: { toObject: () => env }, serve: fn => { handler = fn; } },
+    createClient: () => ({ from: () => { queries++; throw new Error('Unexpected database access'); } }),
+    createHmac, randomBytes, timingSafeEqual, createCipheriv, createDecipheriv, createHash, Buffer,
+    TextEncoder, Request, Response, AbortSignal, URL, URLSearchParams, fetch,
+  });
+  new vm.Script(source).runInContext(context);
+  assert.equal((await handler(new Request('https://edge.test'))).status, 400);
+  assert.equal((await handler(new Request('https://edge.test?state=eh1.invalid'))).status, 503);
+  env.INSTAGRAM_CALLBACK_VERIFIED = 'true';
+  assert.equal((await handler(new Request('https://edge.test?state=eh1.invalid'))).status, 400);
+  assert.equal(queries, 0);
+});
+
 test('pacote Edge recusa pedidos sem autorização antes de criar cliente administrativo', async () => {
   let handler, clients = 0;
   const context = vm.createContext({

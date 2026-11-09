@@ -1,5 +1,15 @@
 # Instagram Login — implantação e auditoria
 
+## Preparação de produção em 08/11/2026
+
+- `IG_APP_SECRET`, `INSTAGRAM_TOKEN_ENCRYPTION_KEY` e `ESTUDIO_SUPABASE_SERVICE_ROLE_KEY` salvos como Secret de Production na Vercel. Os valores existentes no Supabase foram conferidos por SHA-256 contra a configuração local e coincidem; nenhuma chave foi rotacionada.
+- O projeto antigo `fxsndzcxnqiymbwxikat` retornou acesso negado no painel. Seu callback e o sistema VocalisGrowth permanecem preservados.
+- Callback separado `meta-oauth-callback` publicado em **jholpqvnsobwghsbhwrt**, com JWT legado desabilitado somente nessa nova função. O pacote enviado foi conferido por hash. GET sem state retornou HTTP 400; pedido com prefixo `eh1.` retornou HTTP 503 porque a ativação ainda está pendente.
+- O servidor agora aceita `INSTAGRAM_REDIRECT_URI` explícito para callback Supabase HTTPS. O padrão antigo permanece quando essa variável está vazia. A nova URL é `https://jholpqvnsobwghsbhwrt.supabase.co/functions/v1/meta-oauth-callback`; ela já está nos secrets Edge, mas **ainda não foi cadastrada na Meta nem ativada na Vercel**.
+- A Meta exige reautenticação do titular. Após ela, adicionar a nova URL aos redirects permitidos sem remover a antiga, conferir o secret Instagram e ajustar `SITE_URL` do callback para produção. Publicar a alteração do servidor e configurar a nova URI na Vercel. Somente depois habilitar `INSTAGRAM_CALLBACK_VERIFIED=true` em ambos os serviços e concluir um OAuth real.
+- O redeploy das variáveis na Vercel pediu verificação por código enviado ao e-mail do titular. Até concluir essa verificação, não considerar as novas variáveis aplicadas ao deployment atual.
+- Os três arquivos temporários usados para importar as credenciais foram removidos. `.env.local` permanece ignorado pelo Git.
+
 ## Configuração preservada
 
 - App Meta: VocalisIA (`1601077384685536`). Este ID não é o client_id do Instagram.

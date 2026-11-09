@@ -6,6 +6,15 @@ import { createInstagramAccountRoutes } from '../lib/instagram-account-routes.mj
 
 const now = 1800000000000;
 const settings = oauthSettings({ IG_APP_SECRET: 'test-secret', INSTAGRAM_TOKEN_ENCRYPTION_KEY: 'k'.repeat(32), ESTUDIO_SUPABASE_SERVICE_ROLE_KEY: 'test-admin', SUPABASE_URL: 'https://data.example.test', SITE_URL: 'http://127.0.0.1:4747', INSTAGRAM_CALLBACK_VERIFIED: 'true' });
+test('callback próprio é explícito e rejeita destinos fora das funções Supabase', () => {
+  const env = { IG_APP_SECRET: 'secret', INSTAGRAM_TOKEN_ENCRYPTION_KEY: 'k'.repeat(32), ESTUDIO_SUPABASE_SERVICE_ROLE_KEY: 'admin', SUPABASE_URL: 'https://data.example.test', INSTAGRAM_CALLBACK_VERIFIED: 'true' };
+  const target = 'https://jholpqvnsobwghsbhwrt.supabase.co/functions/v1/meta-oauth-callback';
+  assert.equal(oauthSettings({ ...env, INSTAGRAM_REDIRECT_URI: target }).redirectUri, target);
+  assert.equal(oauthSettings({ ...env, INSTAGRAM_REDIRECT_URI: target }).configured, true);
+  for (const uri of ['https://evil.test/callback', target + '?redirect=evil', target.replace('https:', 'http:')]) {
+    assert.equal(oauthSettings({ ...env, INSTAGRAM_REDIRECT_URI: uri }).configured, false);
+  }
+});
 class Store {
   states = new Map(); rows = []; serial = 0;
   async putState(row) { this.states.set(row.state_hash, { ...row }); }
