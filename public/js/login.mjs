@@ -1,7 +1,7 @@
 // Tela de login/cadastro do estúdio (Supabase Auth) e o gate que cobre o app quando não logado.
 // Modo local (sem Supabase): o gate libera tudo, igual a antes.
 import { vLogoAnimada, repetirLogo } from "./brand-logo.mjs";
-const S = { estado: null, modo: "entrar", carregando: false, erro: "", aviso: "", manterConectado: true };
+const S = { estado: null, modo: typeof location !== "undefined" && new URLSearchParams(location.search).get("cadastro") === "1" ? "cadastrar" : "entrar", carregando: false, erro: "", aviso: "", manterConectado: true };
 
 export async function lerEstadoLogin() {
   try {
