@@ -5,6 +5,7 @@ import { uploadDireto, medirArquivoBrowser, tipoArquivo, adequarFotoFeed } from 
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
 import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
+import { vAlertas } from "./alertas-view.mjs";
 // Tela do estúdio. Sem framework: estado em S, telas montadas por funções v*(), cliques por data-acao.
 import { conferir, temErro, LIMITES, fmtSeg } from "./conferencia.mjs";
 import { quandoLegivel, somaDias, diaDaSemana, quandoValido, somaMinutos } from "./agenda.mjs";
@@ -50,7 +51,7 @@ const S = {
   },
   storiesFila: [],
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null,
+  saude: null, alertas: null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function lerStoryPublicationState() { try { return JSON.parse(lerLocal("estudio-story-publication-state") || "{}"); } catch { return {}; } }
@@ -136,6 +137,7 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 // ---------- dados ----------
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
+  S.alertas = null;
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
 }
 async function carregarIntegracoes() {
@@ -153,6 +155,13 @@ async function trocarContexto(integracao,conta) {
   await carregar(); irPara(location.hash || "#semana"); aviso("Conta alterada. Você está gerenciando @"+(S.estado.contas[0]?.usuario || "sua conta")+".");
 }
 async function carregarPanorama(novo=false) { S.panorama={carregando:true}; try { S.panorama=await api("panorama"+(novo?"?novo=1":"")); } catch(e) { S.panorama={erro:e.message}; } if(S.aba==="semana")render(); }
+async function carregarAlertas() {
+  const contexto = S.integracaoId + "/" + S.contaId;
+  S.alertas = { carregando: true };
+  try { const r = await api("notificacoes"); if (contexto === S.integracaoId + "/" + S.contaId) S.alertas = r; }
+  catch(e) { if (contexto === S.integracaoId + "/" + S.contaId) S.alertas = { erro: e.message }; }
+  if (S.aba === "ajustes") render();
+}
 
 async function carregar() {
   try {
@@ -725,7 +734,7 @@ async function publicarEmMassa() {
   if (!agora && base.getTime() <= Date.now() + 6 * 60_000) { np.erro = "Escolha um horário com pelo menos 6 minutos de antecedência."; render(); return; }
   if (Number.isNaN(base.getTime())) { np.erro = "Data de início inválida."; render(); return; }
   np.publicando = true; np.erro = null; np.resultado = null; render();
-  const ok = [], falhas = [];
+  const ok = [], falhas = [], idsDoLote = [];
   for (const [i, it] of np.itens.entries()) {
     if (it.enviado) continue;
     np.progresso = `Enviando arquivo ${i + 1} de ${np.itens.length}: ${it.nome}`; render();
@@ -739,9 +748,11 @@ async function publicarEmMassa() {
         });
       const automacao=np.redes.instagram&&np.automacaoModo==="modelo"?{modo:"modelo",...np.automacaoModelo}:null;
       const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao,youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
+      idsDoLote.push(r.id);
       } else {
       const bruto = await it.arquivo.arrayBuffer();
       const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
+      idsDoLote.push(r.id);
       }
       it.enviado = true; it.erro = null; render();
       ok.push(`${it.nome} → ${new Date(quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`);
@@ -749,6 +760,10 @@ async function publicarEmMassa() {
   }
   np.publicando = false; np.progresso = "Envio concluído. Confira o resultado abaixo.";
   np.resultado = { ok, falhas };
+  if (idsDoLote.length || falhas.length) {
+    try { await api("notificacoes/lotes", { metodo: "POST", corpo: { ids: idsDoLote, falhas: falhas.length } }); }
+    catch(e) { aviso("Publicações enviadas; não foi possível registrar o alerta do lote: " + e.message, true); }
+  }
   if (ok.length) { aviso(`${ok.length} post(s) enviado(s).`); S.feedPub = null; carregarFeedPublicado(true); }
   render();
 }
@@ -1941,7 +1956,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes"><section class="cartao secao"><h2>Seus vídeos</h2><a class="btn prim" href="#biblioteca">Abrir biblioteca de vídeos</a></section>${vIntegracoes(S,esc)}${vPwa()}
+  return `<div class="ajustes"><section class="cartao secao"><h2>Seus vídeos</h2><a class="btn prim" href="#biblioteca">Abrir biblioteca de vídeos</a></section>${vIntegracoes(S,esc)}${vPwa()}${vAlertas(S,esc)}
     ${ehGHL() ? secaoContasGHL() : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2075,6 +2090,7 @@ function render() {
   if (S.aba === "semana" && !S.panorama) carregarPanorama();
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
+  if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
 }
 
 function irPara(hash) {
@@ -2171,8 +2187,11 @@ document.addEventListener("click", async (ev) => {
     } finally { S.removendoIntegracao = false; }
   });
   if (a === "instalarPwa") return comBotao(el,async()=>aviso(await instalarPwa()));
-  if (a === "ativarNotificacoes") return comBotao(el,async()=>aviso(await ativarNotificacoes(api)));
-  if (a === "desativarNotificacoes") return comBotao(el,async()=>aviso(await desativarNotificacoes(api)));
+  if (a === "ativarNotificacoes") return comBotao(el,async()=>{ aviso(await ativarNotificacoes(api)); await carregarAlertas(); });
+  if (a === "desativarNotificacoes") return comBotao(el,async()=>{ aviso(await desativarNotificacoes(api)); await carregarAlertas(); });
+  if (a === "atualizarAlertas") return comBotao(el,carregarAlertas);
+  if (a === "salvarAlertas") return comBotao(el,async()=>{ const preferencias=Object.fromEntries([...document.querySelectorAll("[data-alerta]")].map(c=>[c.dataset.alerta,c.checked])); await api("notificacoes",{metodo:"PATCH",corpo:{preferencias}}); await carregarAlertas(); aviso("Preferências dos alertas salvas para esta conta."); });
+  if (["conectarEventosAlertas","conferirAlertas","testarAlertas"].includes(a)) return comBotao(el,async()=>{ const rota={conectarEventosAlertas:"eventos",conferirAlertas:"conferir",testarAlertas:"teste"}[a]; const r=await api("notificacoes/"+rota,{metodo:"POST"}); await carregarAlertas(); aviso(r.avisoEntrega || (rota==="eventos"?"Eventos do Zernio conectados.":rota==="teste"?"Teste processado. Confira o histórico de entrega.":"Alertas verificados."),!!r.avisoEntrega); });
   if (el.classList.contains("modal-fundo") && ev.target !== el) return;
   if (a === "criarIntegracao") { return comBotao(el,async()=>{ const nome=document.querySelector("#integracaoNome").value,token=document.querySelector("#integracaoToken").value.trim(); const r=await api("integracoes",{metodo:"POST",corpo:{nome,token}}); document.querySelector("#integracaoToken").value=""; await carregarIntegracoes(); const c=r.integracao.contas.find(c=>c.ativa); if(c) await trocarContexto(r.integracao.id,c.id); else { render(); aviso("Token conectado. Conecte uma conta no Zernio para começar."); } }); }
   if (a === "trocarIntegracao") { await trocarContexto(el.dataset.integracao,el.dataset.conta); return; }

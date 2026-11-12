@@ -48,8 +48,8 @@ test("tokens cifrados e conteúdo isolado por dono, integração e conta, inclus
   let total=0; for await(const ctx of novo.todosContextos()) total++; assert.equal(total,2);
 });
 
-test("notificações adaptam marcos sem alertar histórico nem repetir conquistas", () => {
-  assert.equal(marcosDaConta(286).views[0],100); assert.equal(marcosDaConta(100000).views[0],30000);
+test("notificações usam marcos fixos sem alertar histórico nem repetir conquistas", () => {
+  assert.equal(marcosDaConta(286).views[0],10000); assert.equal(marcosDaConta(100000).views[0],10000);
   const p={conta:{usuario:"ana"},seguidores:{total:286},videos:[{id:"v",n:{views:90}}],dms:{naoLidas:5}};
   const inicio=avaliarNotificacoes(p); assert.equal(inicio.eventos.length,0);
   const proximo=avaliarNotificacoes({...p,videos:[{id:"v",n:{views:105}}],dms:{naoLidas:8}},inicio.estado);
@@ -107,11 +107,11 @@ test("notificações de DM juntam mensagens e respeitam intervalo; views só avi
   const lote=avaliarNotificacoes({...p,dms:{naoLidas:5}},inicial);
   assert.equal(lote.eventos.length,1); assert.match(lote.eventos[0].body,/5 conversa/);
   const repetida=avaliarNotificacoes({...p,dms:{naoLidas:12}},lote.estado);
-  assert.equal(repetida.eventos.length,0); assert.equal(repetida.estado.pendentes,7);
-  const aposIntervalo=avaliarNotificacoes({...p,dms:{naoLidas:17}}, {...repetida.estado,ultimoAvisoDm:new Date(Date.now()-31*60_000).toISOString()});
+  assert.equal(repetida.eventos.length,0); assert.equal(repetida.estado.pendentes,12);
+  const aposIntervalo=avaliarNotificacoes({...p,agora:Date.now()+31*60_000,dms:{naoLidas:17}}, repetida.estado);
   assert.equal(aposIntervalo.eventos.length,1);
   const videoPequeno=avaliarNotificacoes({...p,videos:[{id:"v",n:{views:500}}]},inicial);
   assert.equal(videoPequeno.eventos.length,0);
-  const videoGrande=avaliarNotificacoes({...p,videos:[{id:"v",n:{views:1200}}]},inicial);
+  const videoGrande=avaliarNotificacoes({...p,videos:[{id:"v",n:{views:10000}}]},inicial);
   assert.equal(videoGrande.eventos.length,1);
 });

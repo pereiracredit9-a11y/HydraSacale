@@ -8,6 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "extension:package": "node ferramentas/empacotar-extensao-story.mjs",
     "start": "node server.mjs",
     "test": "node --test"
   },

@@ -16,12 +16,17 @@
           "companion/**",
           "ferramentas/**",
           "lib/**",
+          "extensao-story/**",
           "package.json"
         ]
       }
     }
   ],
   "routes": [
+    {
+      "src": "/extensao-story(?:-teste-1\\.2\\.[01])?\\.zip",
+      "dest": "/server.mjs"
+    },
     {
       "src": "/api/(.*)",
       "dest": "/server.mjs"
@@ -38,7 +43,7 @@
   "crons": [
     {
       "path": "/api/cron",
-      "schedule": "0 12 * * *"
+      "schedule": "*/5 * * * *"
     }
   ]
 }

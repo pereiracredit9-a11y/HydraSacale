@@ -6,11 +6,11 @@ Se o Instagram não confirmar, o Estúdio bloqueia novas tentativas até limpar 
 
 ## Instalação
 
-1. Baixe `public/extensao-story-teste-1.2.0.zip` e extraia o arquivo para uma pasta.
+1. No Estúdio, clique em **Baixar Companion** (ou acesse `https://seuestudio.vercel.app/api/extensao-story/download`) e extraia o ZIP para uma pasta. O arquivo `manifest.json` deve aparecer dentro dela.
 2. Abra `chrome://extensions` e ative **Modo do desenvolvedor**.
 3. Clique em **Carregar sem compactação** e selecione a pasta extraída.
 4. Entre na conta correta em `https://www.instagram.com/`.
-5. Abra ou recarregue `https://escallehot.vercel.app/`, acesse **Story com link** e verifique se o Companion foi detectado.
+5. Abra ou recarregue `https://seuestudio.vercel.app/`, acesse **Story com link** e clique em **Verificar instalação**. A versão 1.2.1 também mantém compatibilidade com `https://escallehot.vercel.app/`.
 6. Escolha um JPEG vertical 9:16 de até 10 MB, informe um destino HTTPS e clique em **Preparar no Instagram**.
 7. Confira conta, imagem, link e texto no Instagram. Depois de voltar ao Estúdio, clique em **Publicar Story** para confirmar; o Companion não clica em Compartilhar sem essa confirmação.
 

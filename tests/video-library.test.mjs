@@ -17,8 +17,14 @@ test('kit configura Claude e Codex e permite retry de upload sem duplicar entreg
  const dir=await mkdtemp(path.join(os.tmpdir(),'estudio-envio-'));
  await copyFile(new URL('../companion/companion.mjs',import.meta.url),path.join(dir,'companion.mjs'));
  await writeFile(path.join(dir,'vinculo.json'),JSON.stringify({url:'https://example.com',token:'teste'}));
- const setup=spawn(process.execPath,[path.join(dir,'companion.mjs'),'--configurar']);
+ const appdata=path.join(dir,'appdata');
+ const pastaClaude=process.platform==='win32'?path.join(appdata,'Claude'):process.platform==='darwin'?path.join(appdata,'Library','Application Support','Claude'):path.join(appdata,'.config','Claude');
+ await mkdir(pastaClaude,{recursive:true});
+ const arquivoClaude=path.join(pastaClaude,'claude_desktop_config.json');
+ await writeFile(arquivoClaude,JSON.stringify({theme:'dark',mcpServers:{outro:{command:'x.exe'}}}));
+ const setup=spawn(process.execPath,[path.join(dir,'companion.mjs'),'--configurar'],{env:{...process.env,APPDATA:appdata,HOME:appdata,USERPROFILE:appdata}});
  await new Promise((r,j)=>{setup.on('exit',c=>c?j(new Error('setup '+c)):r());setup.on('error',j);});
+ const configClaude=JSON.parse(await readFile(arquivoClaude,'utf8'));assert.equal(configClaude.theme,'dark');assert.equal(configClaude.mcpServers.outro.command,'x.exe');assert.equal(configClaude.mcpServers['seu-estudio'].command,process.execPath);
  const claude=JSON.parse(await readFile(path.join(dir,'.mcp.json'),'utf8'));assert.equal(claude.mcpServers['seu-estudio'].command,process.execPath);
  assert.match(await readFile(path.join(dir,'.codex/config.toml'),'utf8'),/tool_timeout_sec = 1800/);
  await writeFile(path.join(dir,'editados','final.mp4'),Buffer.from('video-fixture'));

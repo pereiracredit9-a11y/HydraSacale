@@ -30,6 +30,6 @@ async function verificarSessao() {
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("abrirInstagram").addEventListener("click", () => abrir("https://www.instagram.com/"));
   document.getElementById("verificar").addEventListener("click", verificarSessao);
-  document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://escallehot.vercel.app/#storylink"));
+  document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://seuestudio.vercel.app/#storylink"));
   verificarSessao();
 });

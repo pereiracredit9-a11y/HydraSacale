@@ -5,8 +5,9 @@ import { gerarKit } from "./lib/video-kit.mjs";
 import http from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
-import { Notificacoes } from "./lib/notificacoes.mjs";
-import { timingSafeEqual } from "node:crypto";
+import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
+import { gerarExtensaoStory } from "./lib/story-extension.mjs";
+import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
 import { LIMITE_AUDIO } from "./lib/dm-actions.mjs";
 import { createReadStream, readFileSync, unlinkSync, promises as fs } from "node:fs";
@@ -44,6 +45,12 @@ async function responder(res, status, dados) {
   if (contexto?.ctx && !contexto.committed && status < 400 && contexto.mutating) {
     try { await integracoes.commit(contexto.ctx); contexto.committed = true; }
     catch (e) { status = e.status || 503; dados = { erro: e.message }; }
+  }
+  if (status < 400 && contexto?.entregarAlertas) {
+    try {
+      await notificacoes(contexto.entregarAlertas).entregar();
+      if (contexto.ctx) await integracoes.commit(contexto.ctx);
+    } catch (e) { dados = { ...dados, avisoEntrega: "Os alertas ficaram na fila para nova tentativa: " + e.message }; }
   }
   const corpo = JSON.stringify(dados);
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
@@ -118,7 +125,32 @@ function rotas(ref) {
     const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`);
     const caminho = decodeURIComponent(url.pathname);
     try {
+      // O webhook usa HMAC sobre os bytes originais, independente dos cookies do navegador.
+      if (caminho.startsWith("/api/zernio-webhook/")) {
+        if (req.method !== "POST") return responder(res, 405, { erro: "Use POST." });
+        const partes = caminho.split("/").filter(Boolean);
+        const [, , id, accountId] = partes;
+        if (partes.length !== 4 || !/^[0-9a-f-]{36}$/i.test(id || "") || !/^[a-zA-Z0-9_-]{1,120}$/.test(accountId || "")) return responder(res, 404, { erro: "Destino inválido." });
+        const raw = await lerCorpo(req, 256 * 1024);
+        const secret = createHmac("sha256", await integracoes.segredo()).update(`alertas-v1/${id}/${accountId}`).digest("hex");
+        const assinatura = req.headers["x-zernio-signature"] || req.headers["x-late-signature"];
+        if (!assinaturaWebhookValida(raw, assinatura, secret)) return responder(res, 401, { erro: "Assinatura inválida." });
+        const ctx = await integracoes.contextoWebhook(id, accountId);
+        try {
+          const r = await notificacoes(ctx.estudio).receber(raw, assinatura);
+          // Persistência antes do 2xx; envio de push fica para o próximo ciclo do worker.
+          await integracoes.commit(ctx);
+          return responder(res, 200, r);
+        } catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
+        finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
+      }
       if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-1\.2\.[01])?\.zip$/.test(caminho)) {
+        if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
+        const pacote = await gerarExtensaoStory();
+        res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
+        return res.end(req.method === "HEAD" ? undefined : pacote.bytes);
+      }
       if (caminho === "/api/cron") {
         const chave = process.env.CRON_SECRET, recebido = String(req.headers.authorization || "");
         const esperado = chave ? `Bearer ${chave}` : "";
@@ -246,8 +278,21 @@ function rotas(ref) {
         if (m === "GET" && seg[0] === "tiktok-criador") return responder(res,200,await estudio.infoCriadorTikTok(url.searchParams.get("tipo")));
         if (m === "GET" && seg[0] === "estado") return responder(res, 200, await estudio.estado());
         if (seg[0] === "notificacoes") {
-          if (m === "GET") return responder(res, 200, await notificacoes(estudio).status());
-          if (["POST", "DELETE"].includes(m)) return responder(res, 200, await notificacoes(estudio).assinar((await lerJSONCorpo(req)).subscription, m === "DELETE"));
+          const avisos = notificacoes(estudio);
+          if (m === "GET" && !seg[1]) return responder(res, 200, await avisos.status());
+          if (m === "PATCH" && !seg[1]) return responder(res, 200, await avisos.preferencias((await lerJSONCorpo(req)).preferencias));
+          if (m === "POST" && seg[1] === "eventos") return responder(res, 200, await avisos.conectarEventos());
+          if (m === "POST" && seg[1] === "lotes") return responder(res, 200, await avisos.registrarLote(await lerJSONCorpo(req)));
+          if (m === "POST" && seg[1] === "conferir") {
+            const r = await avisos.conferir(); contextoHTTP.getStore().entregarAlertas = estudio;
+            return responder(res, 200, r);
+          }
+          if (m === "POST" && seg[1] === "teste") {
+            const r = await avisos.testar(); contextoHTTP.getStore().entregarAlertas = estudio;
+            return responder(res, 200, r);
+          }
+          if (["POST", "DELETE"].includes(m) && !seg[1]) return responder(res, 200, await avisos.assinar((await lerJSONCorpo(req)).subscription, m === "DELETE"));
+          return responder(res, 404, { erro: "Ação de alerta desconhecida." });
         }
         if (m === "GET" && seg[0] === "panorama") return responder(res, 200, await estudio.panorama(url.searchParams.get("novo") === "1"));
         if (m === "POST" && seg[0] === "chave") return responder(res, 200, await estudio.salvarChave((await lerJSONCorpo(req)).chave));
@@ -263,7 +308,7 @@ function rotas(ref) {
           return responder(res, 200, { url: await estudio.linkConectar(url.searchParams.get("rede"), voltar) });
         }
         if (m === "GET" && seg[0] === "proximo") return responder(res, 200, { quando: await estudio.proximoLivre(url.searchParams.get("item") || undefined) });
-        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); await notificacoes(estudio).conferir().catch(() => {}); return responder(res, 200, resultado); }
+        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); try { await notificacoes(estudio).conferir(); contextoHTTP.getStore().entregarAlertas = estudio; } catch (e) { resultado.avisoAlertas = e.message; } return responder(res, 200, resultado); }
         if (seg[0] === "lixeira") {
           if (m === "GET") return responder(res, 200, { itens: await estudio.itens.listarLixeira() });
           if (m === "POST" && seg[1] === "restaurar") return responder(res, 200, { item: await estudio.itens.restaurar((await lerJSONCorpo(req)).id) });
@@ -582,11 +627,19 @@ async function atualizarContextos() {
   atualizandoContextos = (async () => {
     let atualizados = 0, falhas = 0;
     for await (const ctx of integracoes.todosContextos()) {
-      try { await ctx.estudio.sincronizar(); await notificacoes(ctx.estudio).conferir(); await integracoes.commit(ctx); atualizados++; }
+      try {
+        await ctx.estudio.sincronizar(); await notificacoes(ctx.estudio).conferir();
+        await integracoes.commit(ctx);
+        await notificacoes(ctx.estudio).entregar(); await integracoes.commit(ctx);
+        atualizados++;
+      }
       catch { falhas++; }
       finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
     }
-    if (!integracoes.cloud) await estudio.sincronizar().catch(() => { falhas++; });
+    if (!integracoes.cloud) {
+      try { await estudio.sincronizar(); await notificacoes(estudio).conferir(); await notificacoes(estudio).entregar(); }
+      catch { falhas++; }
+    }
     return { atualizados, falhas };
   })().finally(() => { atualizandoContextos = null; });
   return atualizandoContextos;

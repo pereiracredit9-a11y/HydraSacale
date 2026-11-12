@@ -34,7 +34,7 @@ export function vStoryLink(S, esc, IC) {
         <div class="sl-pills">${estadoPills}</div>
       </div>
       <div class="sl-hero-acoes">
-        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/extensao-story-teste-1.2.0.zip" download>${extInstalada ? "Rebaixar Companion" : "Baixar Companion"}</a>
+        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download" download="Seu-Estudio-Story-Companion.zip">${extInstalada ? "Baixar Companion novamente" : "Baixar Companion"}</a>
         <a class="btn sm" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
         <button class="btn sm" data-acao="storyChecarExtensao">${extInstalada ? "Atualizar verificação" : "Verificar instalação"}</button>
       </div>
@@ -66,7 +66,8 @@ export function vStoryLink(S, esc, IC) {
           <button class="btn" data-acao="storyLimpar">Limpar</button>
         </div>
         <div class="sl-passos">
-          <div><b>1.</b> Instale o Companion e entre no Instagram no Chrome</div>
+          <div><b>1.</b> Baixe e extraia o ZIP. Em chrome://extensions, ative Modo do desenvolvedor e escolha Carregar sem compactação.</div>
+          <div>Selecione a pasta com manifest.json, entre no Instagram no Chrome e recarregue o Estúdio.</div>
           <div><b>2.</b> Escolha a imagem, o link e o texto aqui</div>
           <div><b>3.</b> Preparar no Instagram → confira o rascunho lá</div>
           <div><b>4.</b> Volte e clique em Publicar Story pra confirmar</div>

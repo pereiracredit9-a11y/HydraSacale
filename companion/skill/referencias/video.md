@@ -1,5 +1,7 @@
 # R5 Vídeo · R6 Cortes de vídeo longo · R7 Narrado
 
+> A pessoa tem gosto próprio (mandou vídeos de referência, quer “a cara dela”)? Leia `editor-pessoal.md` (R14) **antes** de montar: lá estão as 4 ferramentas extras, o `GUIA_DE_ESTILO.md` dela e o storyboard que se aprova antes do render. O guia pessoal vale por cima do `estilo`.
+
 Toda edição acontece aqui, com as ferramentas de `ESTUDIO/ferramentas/video/`. O vídeo pronto entra no estúdio sozinho, com legenda do post, capa e resposta no direct. A pessoa só revisa e agenda na tela.
 
 ## Os 3 formatos

@@ -1,10 +1,12 @@
 (() => {
-  const VERSAO = "1.1.0";
-  const origemPermitida = location.origin === "https://escallehot.vercel.app" ||
+  const VERSAO = "1.2.1";
+  const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
   window.__ESTUDIO_COMPANION__ = { instalada: true, versao: VERSAO };
-  document.documentElement.dataset.estudioCompanion = VERSAO;
+  const marcarInstalacao = () => { if (document.documentElement) document.documentElement.dataset.estudioCompanion = VERSAO; };
+  marcarInstalacao();
+  if (!document.documentElement) document.addEventListener("DOMContentLoaded", marcarInstalacao, { once: true });
   window.dispatchEvent(new CustomEvent("estudio-companion-ready", { detail: { versao: VERSAO } }));
 
   function postar(tipo, payload) {

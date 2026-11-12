@@ -30,7 +30,24 @@ if(process.argv.includes('--configurar')){
  await fs.writeFile(path.join(ROOT,'codex-mcp.toml'),toml);
  await fs.mkdir(path.join(ROOT,'.codex'),{recursive:true});
  await fs.writeFile(path.join(ROOT,'.codex','config.toml'),toml+'tool_timeout_sec = 1800\n');
- console.log('Pasta criada. Coloque os brutos em editar. Claude Code: abra esta pasta e aprove o MCP. Codex: use o comando do LEIA-ME para registrar o MCP.');
+ const pastaClaude=process.platform==='win32'?path.join(process.env.APPDATA||'', 'Claude'):process.platform==='darwin'?path.join(process.env.HOME||'','Library','Application Support','Claude'):path.join(process.env.HOME||'','.config','Claude');
+ const arquivoClaude=path.join(pastaClaude,'claude_desktop_config.json');
+ let avisoClaude='Claude Desktop não encontrado neste computador. Se instalar depois, rode este BAT de novo.';
+ try{
+   if(pastaClaude && await fs.stat(pastaClaude).then(s=>s.isDirectory()).catch(()=>false)){
+     let cfg=null,bruto='';
+     try{bruto=await fs.readFile(arquivoClaude,'utf8');}catch(e){if(e.code!=='ENOENT')throw e;}
+     if(bruto.trim()){
+       try{cfg=JSON.parse(bruto);}catch{cfg=null;}
+       if(!cfg||typeof cfg!=='object')throw new Error('o arquivo existente do Claude Desktop não é um JSON válido; não mexi nele. Corrija ou apague '+arquivoClaude+' e rode o BAT de novo');
+     }
+     cfg=cfg||{};
+     cfg.mcpServers={...(cfg.mcpServers||{}),'seu-estudio':mcp};
+     await fs.writeFile(arquivoClaude,JSON.stringify(cfg,null,2));
+     avisoClaude='Claude Desktop configurado: feche e abra o Claude para o servidor seu-estudio aparecer.';
+   }
+ }catch(e){avisoClaude='Não consegui configurar o Claude Desktop: '+e.message;}
+ console.log('Pasta criada. Coloque os brutos em editar. Claude Code: abra esta pasta e aprove o MCP. Claude Desktop: '+avisoClaude+' Codex: use o comando do LEIA-ME para registrar o MCP.');
 }else if(process.argv.includes('--acompanhar')){
  console.log('Acompanhando editados e conteudo. Deixe esta janela aberta para enviar automaticamente.');
  const estaveis=new Map();let ocupado=false;

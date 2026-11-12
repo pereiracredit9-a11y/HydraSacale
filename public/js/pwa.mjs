@@ -31,7 +31,7 @@ export async function ativarNotificacoes(api) {
   const texto = status.publicKey.replace(/-/g, "+").replace(/_/g, "/"), chave = Uint8Array.from(atob(texto + "=".repeat((4 - texto.length % 4) % 4)), c => c.charCodeAt(0));
   const subscription = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
   await api("notificacoes", { metodo: "POST", corpo: { subscription: subscription.toJSON() } });
-  return "Notificações ativadas para esta conta. Os marcos acompanham o tamanho do perfil.";
+  return "Notificações ativadas para esta conta. Escolha os avisos na seção Alertas desta conta.";
 }
 export async function desativarNotificacoes(api) {
   const r = registro || await navigator.serviceWorker.ready, sub = await r.pushManager.getSubscription();
@@ -39,5 +39,5 @@ export async function desativarNotificacoes(api) {
   return "Notificações desativadas para esta conta neste dispositivo.";
 }
 export function vPwa() {
-  return `<section class="cartao secao"><span class="rotulo">SEU ESTÚDIO COM VOCÊ</span><h2>Aplicativo e notificações</h2><p class="desc">Instale no celular e receba avisos de novas DMs e marcos de visualizações proporcionais ao tamanho da conta selecionada. A primeira consulta registra o ponto de partida.</p><div class="acoes"><button class="btn" data-acao="instalarPwa">Instalar aplicativo</button><button class="btn prim" data-acao="ativarNotificacoes">Ativar avisos desta conta</button><button class="btn" data-acao="desativarNotificacoes">Desativar neste dispositivo</button></div><p class="ajuda">Requer permissão do navegador, conexão com a internet e servidor ativo. No iPhone, instale pelo Safari antes de ativar.</p></section>`;
+  return `<section class="cartao secao"><span class="rotulo">SEU ESTÚDIO COM VOCÊ</span><h2>Aplicativo e notificações</h2><p class="desc">Instale no celular e receba os alertas da conta selecionada. Configure cada tipo de aviso e consulte o histórico logo abaixo.</p><div class="acoes"><button class="btn" data-acao="instalarPwa">Instalar aplicativo</button><button class="btn prim" data-acao="ativarNotificacoes">Ativar avisos desta conta</button><button class="btn" data-acao="desativarNotificacoes">Desativar neste dispositivo</button></div><p class="ajuda">Requer permissão do navegador, conexão com a internet e servidor ou agendador ativo. No iPhone, instale pelo Safari antes de ativar.</p></section>`;
 }

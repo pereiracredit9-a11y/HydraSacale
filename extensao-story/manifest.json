@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Estúdio Story Companion",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Prepara Stories com sticker de link; publicação assistida e confirmada pelo usuário.",
   "action": {
     "default_popup": "popup.html",
@@ -13,8 +13,9 @@
   "host_permissions": [
     "https://*.instagram.com/*",
     "https://escallehot.vercel.app/*",
-    "http://127.0.0.1:*/*",
-    "http://localhost:*/*"
+    "https://seuestudio.vercel.app/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -28,8 +29,9 @@
     {
       "matches": [
         "https://escallehot.vercel.app/*",
-        "http://127.0.0.1:*/*",
-        "http://localhost:*/*"
+        "https://seuestudio.vercel.app/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
       ],
       "js": ["story-draft.js", "content-bridge.js"],
       "run_at": "document_start"
