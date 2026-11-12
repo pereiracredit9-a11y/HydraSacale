@@ -7,6 +7,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
+import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
+import {BioPriv} from "./lib/bio-priv.mjs";
+import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
 import { LIMITE_AUDIO } from "./lib/dm-actions.mjs";
@@ -125,6 +128,14 @@ function rotas(ref) {
     const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`);
     const caminho = decodeURIComponent(url.pathname);
     try {
+      if(caminho.startsWith("/bio/")){
+        if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
+        const config=await BioPriv.publicada(integracoes,caminho.slice(5));
+        if(!config)return responder(res,404,{erro:"Esta bio não está publicada."});
+        const html=renderBio(config);
+        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"});
+        return res.end(req.method==="HEAD"?undefined:html);
+      }
       // O webhook usa HMAC sobre os bytes originais, independente dos cookies do navegador.
       if (caminho.startsWith("/api/zernio-webhook/")) {
         if (req.method !== "POST") return responder(res, 405, { erro: "Use POST." });
@@ -145,7 +156,7 @@ function rotas(ref) {
         finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
       }
       if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.0))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -248,6 +259,7 @@ function rotas(ref) {
           const protegido = process.env.VERCEL === "1" || supabaseDisponivel();
           const user = protegido ? await usuarioDaRequisicao(req, res) : { id: "local" };
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
+          contextoHTTP.getStore().owner=user.id;
           if (seg[0] === "integracoes") {
             if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });
             if (m === "DELETE" && !seg[1]) return responder(res, 200, await integracoes.remover(user.id, (await lerJSONCorpo(req)).id, principal));
@@ -276,6 +288,15 @@ function rotas(ref) {
           }
         }
         if (m === "GET" && seg[0] === "tiktok-criador") return responder(res,200,await estudio.infoCriadorTikTok(url.searchParams.get("tipo")));
+        if(seg[0]==="bio-priv"){
+          const bio=new BioPriv(estudio,integracoes,contextoHTTP.getStore().owner);
+          if(m==="GET" && !seg[1])return responder(res,200,await bio.config());
+          if(m==="PUT" && !seg[1])return responder(res,200,await bio.salvar(await lerJSONCorpo(req)));
+          if(m==="POST" && seg[1]==="instagram")return responder(res,200,await bio.importarInstagram());
+          if(m==="POST" && seg[1]==="publicar")return responder(res,200,await bio.publicar());
+          if(m==="POST" && seg[1]==="despublicar")return responder(res,200,await bio.despublicar());
+          return responder(res,405,{erro:"Ação da bio inválida."});
+        }
         if (m === "GET" && seg[0] === "estado") return responder(res, 200, await estudio.estado());
         if (seg[0] === "notificacoes") {
           const avisos = notificacoes(estudio);
@@ -331,15 +352,14 @@ function rotas(ref) {
           const b = await lerJSONCorpo(req);
           if (!/^https:\/\//.test(b.midia?.url || "") || !["image", "video"].includes(b.midia?.tipo)) throw Object.assign(new Error("Mídia inválida."), { status: 400 });
           if (String(b.legenda || "").length > (b.redes?.youtube&&!b.redes?.instagram&&!b.redes?.tiktok?5000:2200) || !b.redes || ![b.redes.instagram, b.redes.tiktok,b.redes.youtube].some(Boolean)) throw Object.assign(new Error("Confira a legenda e a rede de publicação."), { status: 400 });
-          if (!b.agora && (!Number.isFinite(Date.parse(b.quando)) || Date.parse(b.quando) <= Date.now() + 5 * 60000)) throw Object.assign(new Error("Escolha um horário com mais de 5 minutos de antecedência."), { status: 400 });
           const cfg = await estudio.config();
-          const quando = b.agora ? null : new Date(b.quando).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
+          const {quando,agora}=resolverAgendamento(b,cfg.fuso);
           if(b.automacao?.modo==="modelo" && (!String(b.automacao.palavra||"").trim() || !String(b.automacao.mensagem||"").trim())) throw Object.assign(new Error("Preencha a palavra e a mensagem da automação."),{status:400});
           if(b.automacao?.modo==="existente" && !b.automacao.id) throw Object.assign(new Error("Escolha uma automação existente."),{status:400});
           const item = await estudio.itens.criar({ titulo: String(b.legenda || b.nome).split("\n")[0].slice(0, 80) });
           const auto=b.automacao?.modo==="modelo"?{ativa:true,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao,pendenteCriacao:true}:null;
           await estudio.itens.salvar({ ...item, automacao:auto, instagram:b.instagram, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
-          await estudio.agendar(item.id, { quando, agora: b.agora === true });
+          await estudio.agendar(item.id, { quando, agora });
           if(b.automacao?.modo==="modelo" && b.redes.instagram) {
             try {
               const post=await estudio.itens.ler(item.id);
@@ -352,14 +372,13 @@ function rotas(ref) {
           const nome = decodeURIComponent(String(req.headers["x-np-nome"] || "midia.mp4"));
           const legenda = decodeURIComponent(String(req.headers["x-np-legenda"] || ""));
           const quandoUTC = String(req.headers["x-np-quando"] || "");
-          const agora = req.headers["x-np-agora"] === "1";
+          const modoAgora=req.headers["x-np-agora"];
+          if(modoAgora!=="0" && modoAgora!=="1")throw Object.assign(new Error("Informe explicitamente o modo de publicação."),{status:400});
+          const cfg = await estudio.config();
+          const {quando,agora}=resolverAgendamento({agora:modoAgora==="1",quando:quandoUTC,quandoLocal:req.headers["x-np-quando-local"] || undefined,agendamento:JSON.parse(decodeURIComponent(String(req.headers["x-np-agendamento"] || "null")))},cfg.fuso);
           const redes = JSON.parse(String(req.headers["x-np-redes"] || '{"instagram":true,"tiktok":false}'));
           const corpo = await lerCorpo(req, LIMITE_ENVIO);
           if (!corpo.length) throw Object.assign(new Error("O arquivo chegou vazio."), { status: 400 });
-          if (!agora && (!quandoUTC || Number.isNaN(Date.parse(quandoUTC)) || Date.parse(quandoUTC) <= Date.now() + 5 * 60_000)) throw Object.assign(new Error("Escolha um horário com mais de 5 minutos de antecedência."), { status: 400 });
-          const cfg = await estudio.config();
-          // o estúdio agenda no relógio da pessoa: converte o UTC da tela pro fuso dela
-          const quando = agora ? null : new Date(quandoUTC).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
           const item = await estudio.itens.criar({ titulo: legenda.split("\n")[0].slice(0, 80) || nome.replace(/\.[^.]+$/, "") });
           const comArquivo = await estudio.itens.guardarArquivo(item.id, nome, corpo);
           const salvo = await estudio.itens.salvar({ ...comArquivo, instagram:JSON.parse(decodeURIComponent(String(req.headers["x-np-instagram"]||"null"))), youtube:JSON.parse(decodeURIComponent(String(req.headers["x-np-youtube"]||"null"))),tiktok:JSON.parse(decodeURIComponent(String(req.headers["x-np-tiktok"]||"null"))),legenda: { instagram: legenda, tiktok: legenda, youtube:legenda }, redes });

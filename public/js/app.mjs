@@ -1,4 +1,6 @@
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
+import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
+import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
 import {errosPlataformas,youtubePadrao} from "./platform-settings.mjs";
 import {secaoEdicaoLocal, vBibliotecaVideos} from "./local-editing.mjs";
@@ -9,7 +11,7 @@ import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "
 import { vAlertas } from "./alertas-view.mjs";
 // Tela do estúdio. Sem framework: estado em S, telas montadas por funções v*(), cliques por data-acao.
 import { conferir, temErro, LIMITES, fmtSeg } from "./conferencia.mjs";
-import { quandoLegivel, somaDias, diaDaSemana, quandoValido, somaMinutos } from "./agenda.mjs";
+import { quandoLegivel, somaDias, diaDaSemana, quandoValido, somaMinutos, agoraNoFuso } from "./agenda.mjs";
 import { graficoLinha } from "./grafico.mjs";
 import { montarVariacoes, textoPreview, passosPreviewDirect } from "./direct-preview.mjs";
 import { vPanorama } from "./panorama-view.mjs";
@@ -17,7 +19,7 @@ import { vCaixaDm } from "./dm-view.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=1.3.0";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=1.3.1";
 import { instalarEditorStory, estiloSticker, pedirCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
@@ -53,7 +55,7 @@ const S = {
   },
   storiesFila: [],
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null,
+  saude: null, alertas: null, bioPriv:null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -76,6 +78,13 @@ async function testarConexaoStory() {
   finally { d.conexaoTestando=false; render(); }
 }
 instalarEditorStory(()=>S.storyLink);
+instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);});
+async function carregarBio(){
+  const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
+  try{const r=await api("bio-priv");if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId)S.bioPriv=r;}
+  catch(e){if(S.bioPriv===pedido)S.bioPriv={erro:e.message};}
+  if(S.aba==="bio-priv")render();
+}
 function gravarLocal(k, v) { try { localStorage.setItem(k, v); } catch {} }
 const $ = (s, el = document) => el.querySelector(s);
 const tela = $("#tela");
@@ -155,6 +164,7 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
   S.alertas = null;
+  S.bioPriv=null;
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
@@ -684,6 +694,7 @@ function novaPubPadrao() {
 }
 async function abrirNovaPub() {
   S.novaPub ||= novaPubPadrao();
+  S.novaPub.fuso=S.estado?.fuso || "America/Sao_Paulo";
   if(S.autos===null) await carregarAutos();
   for (const rede of ["instagram", "tiktok", "youtube"]) if (!contaDe(rede)?.ativa) S.novaPub.redes[rede] = false;
   S.novaPubAberta = true;
@@ -706,7 +717,7 @@ function lerNpCampos() {
   if (comecar) np.comecarEm = comecar.value;
   const hora = $("#npHora"); if(hora?.value && np.comecarEm) np.comecarEm = np.comecarEm.slice(0,10)+"T"+hora.value;
   const v = $("#npEspValor"), u = $("#npEspUnidade");
-  if (v) np.espacamento = { valor: Math.max(1, Number(v.value) || 30), unidade: u?.value === "horas" ? "horas" : "minutos" };
+  if (v) np.espacamento = { valor: v.value === "" ? "" : Number(v.value), unidade: u?.value || "" };
   const modoAuto=$("#npAutoModo"), autoExistente=$("#npAutoExistente"), palavra=$("#npAutoPalavra"), mensagem=$("#npAutoMensagem"), link=$("#npAutoLink"), botao=$("#npAutoBotao");
   if(modoAuto) np.automacaoModo=modoAuto.value;
   if(autoExistente) np.automacaoExistente=autoExistente.value;
@@ -733,7 +744,7 @@ async function escolherArquivosNp() {
   render();
   if(np.redes.tiktok)carregarCriadorTikTok(true);
 }
-async function publicarEmMassa() {
+async function publicarEmMassa(confirmado=false) {
   const np = S.novaPub;
   if (np.publicando) return;
   lerNpCampos();
@@ -745,20 +756,23 @@ async function publicarEmMassa() {
     if(np.redes.youtube&&it.tipoMidia!=="video")erros.push("YouTube aceita somente vídeos.");
     if(erros.length){np.erro=erros.join(" ");render();return;}
   }
-  const passo = np.espacamento.unidade === "horas" ? np.espacamento.valor * 60 : np.espacamento.valor;
+  let plano;try{plano=planoPublicacao(np);}catch(e){np.erro=e.message;render();return;}
   const agora = np.modo === "agora";
   if (!agora && !np.comecarEm) { np.erro = "Escolha a data e a hora da primeira publicação."; render(); return; }
+  if(!agora){try{resolverAgendamento({agora:false,quandoLocal:plano.horarios[0]?.quando},plano.fuso);}catch(e){np.erro=e.message;render();return;}}
   if (["instagram", "tiktok", "youtube"].some(r => np.redes[r] && !contaDe(r)?.ativa)) { np.erro = "Conecte a conta selecionada em Ajustes."; render(); return; }
-  const base = agora ? new Date() : new Date(np.comecarEm);
-  if (!agora && base.getTime() <= Date.now() + 6 * 60_000) { np.erro = "Escolha um horário com pelo menos 6 minutos de antecedência."; render(); return; }
-  if (Number.isNaN(base.getTime())) { np.erro = "Data de início inválida."; render(); return; }
+  const contextoEnvio=S.integracaoId+"/"+S.contaId;
+  if(!confirmado){np.revisao=plano.assinatura;np.erro=null;render();requestAnimationFrame(()=>{const resumo=document.getElementById("npAgendaPreview");if(resumo){resumo.focus({preventScroll:true});resumo.scrollIntoView({block:"center"});}});return;}
+  if(np.revisao!==plano.assinatura){np.revisao=null;np.erro="O modo, os arquivos ou os horários mudaram. Revise a agenda novamente antes de enviar.";render();return;}
   np.publicando = true; np.erro = null; np.resultado = null; render();
   const ok = [], falhas = [], idsDoLote = [];
   for (const [i, it] of np.itens.entries()) {
     if (it.enviado) continue;
     np.progresso = `Enviando arquivo ${i + 1} de ${np.itens.length}: ${it.nome}`; render();
-    const quando = new Date(base.getTime() + i * passo * 60_000);
+    const quando = plano.horarios.find(h=>h.indice===i)?.quando;
+    const agendamento=agora?undefined:{inicio:plano.inicio,intervalo:plano.intervalo,indice:i,fuso:plano.fuso};
     try {
+      if(contextoEnvio!==S.integracaoId+"/"+S.contaId)throw Error("A conta mudou. O envio deste lote foi interrompido.");
       if (np.redes.instagram && it.tipoMidia !== "video") await adequarFotoFeed(it);
       if(S.estado.uploadDireto) {
         const midia=await uploadDireto(it,api, pct => {
@@ -766,15 +780,15 @@ async function publicarEmMassa() {
           document.querySelectorAll("[data-np-detalhe]").forEach(el => { el.textContent = np.progresso; });
         });
       const automacao=np.redes.instagram&&np.automacaoModo==="modelo"?{modo:"modelo",...np.automacaoModelo}:null;
-      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao,instagram:it.tipoMidia==="video"?np.instagram:{trial:false},youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
+      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),...(agora?{}:{quandoLocal:quando,agendamento}),agora,redes:np.redes,midia,automacao,instagram:it.tipoMidia==="video"?np.instagram:{trial:false},youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
       idsDoLote.push(r.id);
       } else {
       const bruto = await it.arquivo.arrayBuffer();
-      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-instagram":encodeURIComponent(JSON.stringify(it.tipoMidia==="video"?np.instagram:{trial:false})), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
+      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando-local": quando || "", "x-np-agendamento":encodeURIComponent(JSON.stringify(agendamento || null)), "x-np-instagram":encodeURIComponent(JSON.stringify(it.tipoMidia==="video"?np.instagram:{trial:false})), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
       idsDoLote.push(r.id);
       }
       it.enviado = true; it.erro = null; render();
-      ok.push(`${it.nome} → ${new Date(quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`);
+      ok.push(`${it.nome} → ${agora?"publicação imediata":quandoLegivel(quando)+" · "+plano.fuso}`);
     } catch (e) { it.erro = e.message; falhas.push(`${it.nome}: ${e.message}`); }
   }
   np.publicando = false; np.progresso = "Envio concluído. Confira o resultado abaixo.";
@@ -2048,12 +2062,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado) {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", storylink: "Story com link" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", "bio-priv":"Bio Priv", storylink: "Story com link" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2110,6 +2124,7 @@ function render() {
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
+  if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
 }
 
 function irPara(hash) {
@@ -2121,7 +2136,7 @@ function irPara(hash) {
     aba = "direct";
   }
   if (aba === "feed") aba = "posts";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "storylink"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "storylink", "bio-priv"].includes(aba) ? aba : "semana";
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
   else if (S.aba === "posts" && !id && S.sel && item(S.sel)) abrirEditor(S.sel, false);
@@ -2241,8 +2256,29 @@ document.addEventListener("click", async (ev) => {
   if (a === "npAplicarLegenda") { lerNpCampos(); for(const it of S.novaPub.itens)if(!it.enviado)it.legenda=S.novaPub.legendaUnica; render(); aviso("Legenda aplicada aos arquivos pendentes."); return; }
   if (a === "npCalendario") { lerNpCampos(); S.novaPub.calAberto=!S.novaPub.calAberto; render(); return; }
   if (a === "npCalMes") { lerNpCampos(); const np=S.novaPub; const mes=np.calMes || np.comecarEm?.slice(0,7) || new Date().toISOString().slice(0,7); const d=new Date(mes+"-01T12:00:00"); d.setMonth(d.getMonth()+Number(el.dataset.direcao)); np.calMes=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); render(); return; }
-  if (a === "npCalDia" || a === "npCalHoje") { lerNpCampos(); const np=S.novaPub; const d=new Date(Date.now()+10*60000); const pad=n=>String(n).padStart(2,"0"); const dia=el.dataset.dia || d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); np.comecarEm=dia+"T"+(document.querySelector("#npHora")?.value || np.comecarEm?.slice(11,16) || pad(d.getHours())+":"+pad(d.getMinutes())); np.calAberto=false; render(); return; }
+  if (a === "npCalDia" || a === "npCalHoje") { lerNpCampos(); const np=S.novaPub,agoraConta=somaMinutos(agoraNoFuso(np.fuso || "America/Sao_Paulo"),10); const dia=el.dataset.dia || agoraConta.slice(0,10); np.comecarEm=dia+"T"+(document.querySelector("#npHora")?.value || np.comecarEm?.slice(11,16) || agoraConta.slice(11,16)); np.calAberto=false; render(); return; }
   if (a === "npPublicar") { publicarEmMassa(); return; }
+  if(a==="bioCarregar")return carregarBio();
+  if(["bioSalvar","bioPublicar","bioDespublicar","bioInstagram"].includes(a))return comBotao(el,async()=>{
+    const contexto=S.integracaoId+"/"+S.contaId;
+    const rota={bioPublicar:"publicar",bioDespublicar:"despublicar",bioInstagram:"instagram"}[a];
+    let r;
+    if(["bioSalvar","bioPublicar","bioInstagram"].includes(a))r=await api("bio-priv",{metodo:"PUT",corpo:S.bioPriv.rascunho});
+    if(contexto!==S.integracaoId+"/"+S.contaId)throw Error("A conta mudou durante a operação. Recarregue a Bio Priv.");
+    if(rota)r=await api("bio-priv/"+rota,{metodo:"POST"});
+    if(contexto!==S.integracaoId+"/"+S.contaId)return;
+    S.bioPriv=r;render();aviso({bioSalvar:"Rascunho da bio salvo.",bioPublicar:"Sua Bio Priv foi publicada.",bioDespublicar:"Página retirada do ar.",bioInstagram:"Perfil importado da conta conectada."}[a]);
+  });
+  if(a?.startsWith("bio") && S.bioPriv?.rascunho){
+    const c=S.bioPriv.rascunho,i=Number(el.dataset.i);
+    if(a==="bioTema")Object.assign(c,{cor:el.dataset.cor,fundo:el.dataset.fundo,texto:el.dataset.texto});
+    if(a==="bioAdicionar"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),titulo:"Meu conteúdo",subtitulo:"",tipo:"link",url:"",centavos:0,ativo:true});}
+    if(a==="bioRemover")c.botoes.splice(i,1);
+    if(a==="bioMover"){const j=i+Number(el.dataset.direcao);if(c.botoes[i] && c.botoes[j])[c.botoes[i],c.botoes[j]]=[c.botoes[j],c.botoes[i]];}
+    render();return;
+  }
+  if (a === "npConfirmarEnvio") { publicarEmMassa(true); return; }
+  if (a === "npVoltarRevisao") { S.novaPub.revisao=null;render();return; }
   if (a === "abrir") { abrirEditor(el.dataset.id); return; }
   if (a === "semana") {
     const d = Number(el.dataset.d);
@@ -2833,7 +2869,7 @@ document.addEventListener("input", (ev) => {
     if (textoPreview && t.id === "stTextoBotao") textoPreview.textContent = S.storyLink.textoBotao || "Ver mais";
     return;
   }
-  if (S.novaPubAberta && (t.id?.startsWith("np") || t.hasAttribute("data-np-leg"))) { lerNpCampos(); const botao=document.querySelector('[data-acao="npPublicar"]'); if(botao) botao.disabled = S.novaPub.publicando || !S.novaPub.itens.some(i=>!i.enviado) || (S.novaPub.modo === "agendar" && !S.novaPub.comecarEm) || !Object.values(S.novaPub.redes).some(Boolean); return; }
+  if (S.novaPubAberta && (t.id?.startsWith("np") || t.hasAttribute("data-np-leg"))) { lerNpCampos(); S.novaPub.revisao=null;const resumo=document.getElementById("npAgendaPreview");if(resumo)resumo.innerHTML=vResumoAgenda(S.novaPub,esc);const confirmar=document.querySelector('[data-acao="npConfirmarEnvio"]');if(confirmar){confirmar.dataset.acao="npPublicar";confirmar.textContent="Revisar envio";} const botao=document.querySelector('[data-acao="npPublicar"]'); if(botao) botao.disabled = S.novaPub.publicando || !S.novaPub.itens.some(i=>!i.enviado) || (S.novaPub.modo === "agendar" && !S.novaPub.comecarEm) || !Object.values(S.novaPub.redes).some(Boolean); return; }
   if (!S.ed) return;
   if(t.id==="edYtDescricao"){S.ed.legenda.youtube=t.value;agendarSalvar();return;}
   if(t.id?.startsWith("edYt")||t.id?.startsWith("edIg")||t.id?.startsWith("edTt")){lerOpcoesPlataformas(S.ed,document,"ed");agendarSalvar();return;}

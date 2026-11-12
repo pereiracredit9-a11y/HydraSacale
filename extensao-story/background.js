@@ -1,4 +1,4 @@
-const VERSAO = "1.3.0";
+const VERSAO = "1.3.1";
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
 const memoria = new Map();
@@ -11,7 +11,10 @@ function remetentePermitido(sender) {
 async function verificarAba(tab) {
   try {
     let status; try { status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:"ESTUDIO_CHECK_INSTAGRAM_SESSION"})); } catch {}
-    if(status?.versao!==VERSAO) {
+    if(status?.versao && status.versao!==VERSAO) {
+      return {id:tab.id,title:tab.title || "Instagram",ok:false,sessionLooksActive:false,note:"A aba está usando uma versão antiga do Companion. Recarregue o Instagram e o Estúdio após atualizar a extensão."};
+    }
+    if(!status?.versao) {
       await chrome.scripting.executeScript({target:{tabId:tab.id},files:["story-draft.js","content-instagram.js"]});
       status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:"ESTUDIO_CHECK_INSTAGRAM_SESSION"}));
     }
@@ -58,7 +61,8 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     if(["envio-solicitado","indefinido"].includes(anterior?.status)) throw Error("Existe um envio sem confirmação. Confira o perfil antes de preparar outra publicação.");
     await chrome.tabs.update(tab.id,{active:true});
     // Uma tentativa de preparar; repetição automática é somente do teste de leitura.
-    const r=await chrome.tabs.sendMessage(tab.id,{...msg,draftId:msg.requestId});
+    const r=await prazo(chrome.tabs.sendMessage(tab.id,{...msg,draftId:msg.requestId}),75000);
+    if(!r) throw Error("O Instagram não confirmou o início da preparação. Recarregue a aba e confira se a extensão foi atualizada.");
     if(r?.prepared) { await guardar(chave,{tabId:tab.id,draftId:msg.requestId,expectedUsername:msg.expectedUsername,status:"preparado",em:Date.now()}); return {...r,tabId:tab.id,draftId:msg.requestId}; }
     return r;
   })().then(sendResponse,e=>sendResponse({ok:false,published:false,note:e?.message || "Falha ao comunicar com o Instagram."}));

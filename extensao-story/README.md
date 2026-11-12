@@ -22,3 +22,9 @@ Se o Instagram não confirmar, o Estúdio bloqueia novas tentativas até limpar 
 - A confirmação é detectada pelo texto visível da página e pode não refletir todos os estados do Instagram.
 - Se o envio ficar indefinido, verifique seu perfil antes de limpar o estado ou tentar outra vez.
 - Confirme visualmente que a conta aberta é a conta correta antes de compartilhar.
+
+## Correção 1.3.1
+
+Reconhece os nomes dos ícones e botões sem duplicar textos, mostra o andamento e os erros dentro da aba do Instagram. A conta identificada confirma a conexão, mas não garante que o Instagram Web disponibilize o editor de Story ou o sticker Link. Se essas ferramentas não existirem na aba, o Companion interrompe a preparação e explica o motivo, sem publicar uma imagem sem link.
+
+Após substituir a pasta da extensão, clique em Recarregar em chrome://extensions e recarregue tanto o Instagram quanto o Estúdio. O painel da extensão deve mostrar v1.3.1.

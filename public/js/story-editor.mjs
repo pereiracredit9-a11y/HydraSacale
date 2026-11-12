@@ -1,7 +1,7 @@
-export const VERSAO_COMPANION = "1.3.0";
+export const VERSAO_COMPANION = "1.3.1";
 export function estiloSticker(d = {}) {
   const num = (n, padrao, min, max) => Number.isFinite(Number(n)) ? Math.max(min, Math.min(max, Number(n))) : padrao;
-  return { x: num(d.stickerX ?? 50, 50, 5, 95), y: num(d.stickerY ?? 70, 70, 5, 95), scale: num(d.tamanhoBotao ?? 100, 100, 70, 160), cor: /^#[0-9a-f]{6}$/i.test(d.corBotao || "") ? d.corBotao : "#ffffff" };
+  return { x: num(d.stickerX ?? 50, 50, 5, 95), y: num(d.stickerY ?? 70, 70, 5, 95), scale: num(d.tamanhoBotao ?? 100, 100, 70, 160), cor: /^#[0-9a-f]{6}$/i.test(d.corBotao || "") ? d.corBotao : "#ffffff", ...(/^#[0-9a-f]{6}$/i.test(d.corTexto || "") ? {corTexto:d.corTexto} : {}) };
 }
 export function contrasteSticker(hex) {
   const [r,g,b] = hex.slice(1).match(/../g).map(n => parseInt(n,16));
@@ -27,7 +27,8 @@ export function instalarEditorStory(get, avisarMudanca = () => {}) {
   function pintar() {
     const d = get(), e = estiloSticker(d), sticker = document.querySelector("[data-story-sticker]");
     if (!sticker) return;
-    Object.assign(sticker.style, { left: e.x + "%", top: e.y + "%", background: e.cor, color: contrasteSticker(e.cor), transform: `translate(-50%,-50%) scale(${e.scale/100})` });
+    Object.assign(sticker.style, { left: e.x + "%", top: e.y + "%", background: e.cor, color: e.corTexto || contrasteSticker(e.cor), transform: `translate(-50%,-50%) scale(${e.scale/100})` });
+    document.querySelectorAll("[data-sticker-color]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.stickerColor.toLowerCase()===e.cor.toLowerCase())));
     for (const [key,value] of Object.entries({stickerX:e.x,stickerY:e.y,tamanhoBotao:e.scale,corBotao:e.cor})) {
       const input = document.querySelector(`[data-sticker-campo="${key}"]`); if (input && document.activeElement !== input) input.value = value;
       const label = document.querySelector(`[data-sticker-valor="${key}"]`); if (label) label.textContent = Math.round(Number(value)) + "%";
@@ -35,14 +36,23 @@ export function instalarEditorStory(get, avisarMudanca = () => {}) {
   }
   document.addEventListener("input", ev => {
     const key = ev.target.dataset.stickerCampo; if (!key || bloqueado(get())) return;
-    get()[key] = key === "corBotao" ? ev.target.value : Number(ev.target.value); pintar(); avisarMudanca();
+    get()[key] = ["corBotao","corTexto"].includes(key) ? ev.target.value : Number(ev.target.value); pintar(); avisarMudanca();
+  });
+  document.addEventListener("click", ev => {
+    const preset=ev.target.closest("[data-sticker-color]");
+    const auto=ev.target.closest("[data-sticker-contraste]");
+    if ((!preset && !auto) || bloqueado(get())) return;
+    if(preset) get().corBotao=preset.dataset.stickerColor;
+    if(auto) {delete get().corTexto;const input=document.querySelector('[data-sticker-campo="corTexto"]');if(input)input.value=contrasteSticker(estiloSticker(get()).cor);}
+    pintar(); avisarMudanca();
   });
   document.addEventListener("click", ev => { if (ev.target.closest("[data-story-sticker]")) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
   document.addEventListener("pointerdown", ev => {
     const sticker = ev.target.closest("[data-story-sticker]"); if (!sticker || bloqueado(get())) return;
     ev.preventDefault(); ev.stopPropagation(); sticker.setPointerCapture(ev.pointerId); sticker.focus({preventScroll:true});
-    const box = sticker.closest(".story-dropzone").getBoundingClientRect();
-    const move = p => { const r=sticker.getBoundingClientRect(); const pos=limitarPosicao((p.clientX-box.left)/box.width*100,(p.clientY-box.top)/box.height*100,box.width,box.height,r.width,r.height); Object.assign(get(), {stickerX:pos.x,stickerY:pos.y}); pintar(); };
+    const box = sticker.closest(".story-dropzone").getBoundingClientRect(), inicio=sticker.getBoundingClientRect();
+    const offsetX=ev.clientX-inicio.left-inicio.width/2,offsetY=ev.clientY-inicio.top-inicio.height/2;
+    const move = p => { const r=sticker.getBoundingClientRect(); const pos=limitarPosicao((p.clientX-offsetX-box.left)/box.width*100,(p.clientY-offsetY-box.top)/box.height*100,box.width,box.height,r.width,r.height); Object.assign(get(), {stickerX:pos.x,stickerY:pos.y}); pintar(); };
     const fim = () => { sticker.removeEventListener("pointermove",move); sticker.removeEventListener("pointerup",fim); sticker.removeEventListener("pointercancel",fim); avisarMudanca(); };
     sticker.addEventListener("pointermove",move); sticker.addEventListener("pointerup",fim); sticker.addEventListener("pointercancel",fim);
   });

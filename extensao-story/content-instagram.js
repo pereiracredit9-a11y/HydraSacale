@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "1.3.0";
+  const VERSAO = "1.3.1";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.versao === VERSAO) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, draftId:null, ocupado:false, enviado:false };
   function usuarioAtual() {
@@ -22,14 +22,30 @@
     return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
   }
 
-  function labelOf(element) {
-    return [element.getAttribute("aria-label"), element.getAttribute("title"), element.innerText, element.textContent]
-      .filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  function labelsOf(element) {
+    return [...new Set([element.getAttribute("aria-label"), element.getAttribute("title"), element.innerText, element.textContent,
+      ...[...element.querySelectorAll('svg[aria-label],img[alt],svg title')].map(e => e.getAttribute("aria-label") || e.getAttribute("alt") || e.textContent)]
+      .filter(Boolean).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean))];
+  }
+  const labelOf = element => labelsOf(element).join(" ");
+
+  function progresso(texto, erro = false) {
+    let box = document.getElementById("estudio-story-progresso");
+    if (!box) {
+      box = document.createElement("div"); box.id = "estudio-story-progresso";
+      box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite");
+      box.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:2147483647;max-width:360px;padding:18px;border-radius:16px;background:#101527;color:#fff;font:14px/1.5 system-ui;box-shadow:0 12px 40px #0006;border:1px solid #7085ff;";
+      const titulo = document.createElement("strong"); titulo.textContent = "Seu Estúdio · Story com link";
+      const detalhe = document.createElement("p"); detalhe.style.margin = "8px 0 0";
+      const fechar = document.createElement("button"); fechar.textContent = "Fechar aviso"; fechar.style.cssText = "margin-top:12px;color:white;background:transparent;border:1px solid #ffffff66;border-radius:8px;padding:5px 10px;cursor:pointer";
+      fechar.onclick = () => box.remove(); box.append(titulo, detalhe, fechar); document.body.append(box);
+    }
+    box.querySelector("p").textContent = texto; box.style.borderColor = erro ? "#ff7373" : "#7085ff";
   }
 
   function findControl(pattern, root = document) {
     return [...root.querySelectorAll('button, [role="button"], [role="menuitem"], a, [tabindex="0"]')]
-      .find((element) => visible(element) && pattern.test(labelOf(element)));
+      .find((element) => !element.closest("#estudio-story-progresso") && visible(element) && labelsOf(element).some(label => pattern.test(label)));
   }
 
   async function clickControl(pattern, name, required = true) {
@@ -110,10 +126,18 @@
     return {posicao,cor,tamanho:false};
   }
   async function prepararSticker(draft, imageBlob) {
-    await clickControl(/create|criar/i, "Criar");
-    const storyPattern = /^(story|your story|seu story|história|create story|criar story)$/i;
-    await waitFor(() => findControl(storyPattern), "a opção Story");
-    await clickControl(storyPattern, "Story");
+    progresso("Abrindo o editor de Story…");
+    const storyPattern = /^(story|your story|seu story|seu story,? criar|história|create story|criar story|adicionar (ao|a seu) story|add to (your )?story|novo story)$/i;
+    const direto = findControl(storyPattern);
+    if (direto) direto.click();
+    else {
+      const criar = await waitFor(() => findControl(/^(create|criar|new post|nova publicação|novo post)$/i), "o botão Criar");
+      criar.click();
+      const story = await waitFor(() => findControl(storyPattern), "a opção Story", 6000).catch(() => null);
+      if (!story) throw new Error("Esta aba do Instagram não mostrou a opção Story no menu Criar. A conexão com a conta funciona, mas isso não confirma que o editor de Story com link esteja disponível nesta interface. Use um editor que ofereça o sticker Link; nenhum Story foi publicado.");
+      story.click();
+    }
+    progresso("Editor aberto. Carregando sua imagem…");
     await enviarImagem(imageBlob);
 
     let next = findControl(/^(next|avançar|seguinte)$/i);
@@ -121,7 +145,10 @@
     next = findControl(/^(next|avançar|seguinte)$/i);
     if (next) await clickControl(/^(next|avançar|seguinte)$/i, "Avançar");
 
-    await clickControl(/sticker|figurinhas|adesivos/i, "Figurinhas");
+    progresso("Procurando a ferramenta de figurinhas e o sticker Link…");
+    const stickers = await waitFor(() => findControl(/sticker|figurinha|adesivo/i), "a ferramenta Figurinhas", 6000).catch(() => null);
+    if (!stickers) throw new Error("O editor desta aba não disponibilizou a ferramenta Figurinhas. Não é possível inserir um link clicável desenhando um botão na imagem. Nenhum Story foi publicado.");
+    stickers.click(); await wait(500);
     await waitFor(() => findControl(/^(link|link sticker|figurinha de link)$/i), "a figurinha de link");
     await clickControl(/^(link|link sticker|figurinha de link)$/i, "Link");
 
@@ -129,6 +156,7 @@
       () => findTextInput(/url|link/i) || [...document.querySelectorAll('input[type="url"]')].find(visible),
       "o campo do link",
     );
+    progresso("Inserindo o link e o texto do sticker…");
     setInputValue(urlInput, draft.link);
 
     await clickControl(/custom.*text|customizar.*texto|texto do sticker|sticker text/i, "Personalizar texto do sticker", false);
@@ -142,11 +170,12 @@
     await clickControl(/^(done|concluir|pronto)$/i, "Concluir");
     await wait(900);
     const ajustes=await ajustarSticker(draft.style,draft.buttonText);
+    progresso("Rascunho preparado. Confira imagem, conta e link. Volte ao Estúdio para confirmar a publicação.");
     return {
       ok: true,
       prepared: true,
       published: false,
-      ajustes, ajustesManuais:!ajustes.posicao || !ajustes.cor || (draft.style?.scale || 100)!==100,
+      ajustes, ajustesManuais:!ajustes.posicao || !ajustes.cor || !!draft.style?.corTexto || (draft.style?.scale || 100)!==100,
       note: "Rascunho preparado no Instagram. Confira mídia, perfil, link e texto. Se o Instagram não aceitar posição, cor ou tamanho automaticamente, ajuste no editor nativo e confirme a revisão no Estúdio.",
     };
   }
@@ -213,10 +242,11 @@
       }
       (async () => {
         estado.ocupado=true;
+        progresso("Recebendo e validando a imagem do Estúdio…");
         const usuario=usuarioAtual(); if(usuario && msg.expectedUsername && usuario.toLowerCase()!==msg.expectedUsername.replace(/^@/,"").toLowerCase()) throw Error("O perfil aberto mudou. Faça o teste de conexão novamente.");
         const imageBlob = await validarImagemRecebida(msg.draft);
         const r=await prepararSticker(msg.draft,imageBlob); estado.draftId=msg.draftId;estado.enviado=false;return r;
-      })().then(sendResponse, (error) => sendResponse({ ok: false, published: false, note: error?.message || "Não foi possível preparar o sticker. Nenhum Story foi publicado." })).finally(()=>{estado.ocupado=false;});
+      })().then(sendResponse, (error) => {const note=error?.message || "Não foi possível preparar o sticker. Nenhum Story foi publicado.";progresso(note,true);sendResponse({ ok: false, published: false, note });}).finally(()=>{estado.ocupado=false;});
       return true;
     }
 

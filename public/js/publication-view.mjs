@@ -1,8 +1,10 @@
 import {vOpcoesPlataformas} from "./platform-options-view.mjs";
+import {planoPublicacao,vResumoAgenda} from "./publication-schedule.mjs";
 ﻿import { vCalendario } from "./publication-options.mjs";
 import { vProgresso } from "./publication-progress.mjs";
 export function vPublicacao(np, contas, esc, automacoes = []) {
   const bloqueado = !!np.publicando;
+  let revisado=false;try{revisado=!!np.revisao && np.revisao===planoPublicacao(np).assinatura;}catch{}
   const redes = ["instagram", "tiktok", "youtube"].filter((r) => np.redes[r]);
   const selecionadas = redes.map((r) => contas.find((c) => c.rede === r && c.ativa));
   const podeEnviar = np.itens.some((it) => !it.enviado) && redes.length > 0 && selecionadas.every(Boolean) && (np.modo !== "agendar" || !!np.comecarEm);
@@ -32,8 +34,10 @@ export function vPublicacao(np, contas, esc, automacoes = []) {
     <div class="campo np-tags-padrao"><label for="npHashtags">Hashtags padrão</label><textarea id="npHashtags" rows="2" maxlength="500" placeholder="#seunicho #conteudo" ${bloqueado ? "disabled" : ""}>${esc(np.hashtags || "")}</textarea><button class="btn sm" data-acao="npAplicarHashtags" ${bloqueado ? "disabled" : ""}>Repetir hashtags em todos</button><span class="ajuda">Aplica aos arquivos que ainda não foram enviados.</span></div>
     <div class="campo"><label>Quando publicar</label><div class="seg"><button data-acao="npModo" data-m="agendar" aria-pressed="${np.modo === "agendar"}" ${bloqueado ? "disabled" : ""}>Agendar</button><button data-acao="npModo" data-m="agora" aria-pressed="${np.modo === "agora"}" ${bloqueado ? "disabled" : ""}>Publicar agora</button></div></div>
     ${np.modo === "agora" ? `<p class="ajuda">Os arquivos serão enviados em sequência para publicação imediata.</p>` : `${vCalendario(np, esc)}<div class="campo"><label for="npEspValor">Intervalo entre as publicações</label><div class="np-espaco"><input type="number" id="npEspValor" min="1" max="720" value="${np.espacamento.valor}" ${bloqueado ? "disabled" : ""}><select id="npEspUnidade" ${bloqueado ? "disabled" : ""}><option value="minutos" ${np.espacamento.unidade === "minutos" ? "selected" : ""}>minutos</option><option value="horas" ${np.espacamento.unidade === "horas" ? "selected" : ""}>horas</option></select></div></div>`}
+    <section id="npAgendaPreview" tabindex="-1" aria-label="Revisão dos horários de publicação" aria-live="polite">${vResumoAgenda(np,esc)}</section>
+    ${revisado && !bloqueado ? `<p class="np-confirmacao-aviso" role="status">Confira a conta e ${np.modo==="agora"?"o envio imediato de todos os arquivos":"o horário de cada arquivo"}. O próximo clique confirma o envio ao provedor.</p><button class="btn sm" data-acao="npVoltarRevisao">Voltar à edição</button>` : ""}
     ${np.erro ? `<div class="login-erro" role="alert">${esc(np.erro)}</div>` : ""}
     ${np.resultado ? `<div class="np-resultado" role="status"><b>${np.resultado.ok.length} enviado(s) · ${np.resultado.falhas.length} com erro</b><p>${np.resultado.falhas.map(esc).join("<br>") || "Acompanhe o resultado da publicação no feed."}</p></div>` : ""}
-    </aside></div><footer class="np-rodape">${vProgresso(np, esc)}<button class="btn prim" data-acao="npPublicar" ${bloqueado || !podeEnviar ? "disabled" : ""}>${bloqueado ? "Enviando…" : np.modo === "agora" ? "Publicar agora" : "Confirmar agendamento"}</button></footer>
+    </aside></div><footer class="np-rodape">${vProgresso(np, esc)}<button class="btn prim" data-acao="${revisado?"npConfirmarEnvio":"npPublicar"}" ${bloqueado || !podeEnviar ? "disabled" : ""}>${bloqueado ? "Enviando…" : revisado ? (np.modo === "agora" ? "Confirmar: publicar todos agora" : "Confirmar os horários acima") : "Revisar envio"}</button></footer>
   </section></div>`;
 }

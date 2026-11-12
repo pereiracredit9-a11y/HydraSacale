@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm,readFile} from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import vm from "node:vm";
+import {BioPriv,validarBio,validarPublicacaoBio} from "../lib/bio-priv.mjs";
+import {Estudio} from "../lib/estudio.mjs";
+import {pastas} from "../lib/util.mjs";
+import {renderBio} from "../public/js/bio-template.mjs";
+import {crcPix,gerarPix} from "../public/js/pix-code.mjs";
+const pix={chave:"123e4567-e89b-12d3-a456-426614174000",nome:"Conta demonstracao",cidade:"Sao Paulo"};
+const config=()=>({nome:"Minha página",usuario:"perfil_teste",slug:"perfil-teste",descricao:"Meus conteúdos",cor:"#ec6e9b",botoes:[{id:"oferta-1",titulo:"Conteúdo exclusivo",tipo:"link",url:"https://example.com/checkout",ativo:true},{id:"pix-1",titulo:"Meu Pix",tipo:"pix",centavos:1990,ativo:true}],pix});
+test("bio inicial usa modelo laranja com três planos e foto da conta Instagram selecionada",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-modelo-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const e=new Estudio(pastas(raiz)),cfg=await e.config();
+  await e.gravarConfig({...cfg,chave:"sk_fixture_nao_real_123456789",contas:[{_id:"minha-conta",platform:"instagram",username:"meu_perfil"}]});e.scopeContext={accountId:"minha-conta"};
+  let consultas=0;e.cliente=()=>({contas:async()=>{consultas++;return[{_id:"outra",platform:"instagram",profilePicture:"https://example.com/outra.jpg"},{_id:"minha-conta",platform:"instagram",username:"meu_perfil",displayName:"Meu perfil",profilePicture:"https://example.com/minha.jpg"}];}});
+  const b=new BioPriv(e,{base:pastas(raiz),cloud:false},"dono"),c=await b.config();
+  assert.equal(c.rascunho.cor,"#f68d3d");assert.equal(c.rascunho.avatar,"https://example.com/minha.jpg");assert.equal(c.rascunho.nome,"Meu perfil");
+  assert.deepEqual(c.rascunho.botoes.map(b=>b.titulo),["1 mês","3 meses","6 meses"]);assert.ok(c.rascunho.botoes.every(b=>b.rotulo==="Assinar agora"));
+  await b.salvar({...c.rascunho,avatar:"https://example.com/foto-personalizada.jpg"});const antes=consultas;
+  assert.equal((await b.config()).rascunho.avatar,"https://example.com/foto-personalizada.jpg");assert.equal(consultas,antes);
+});
+test("Pix produz BR Code com valor em centavos, recebedor e CRC verificável",()=>{
+  assert.equal(crcPix("123456789"),"29B1");const code=gerarPix({...pix,centavos:1990});assert.equal(code.slice(-4),crcPix(code.slice(0,-4)));
+  const campos={};for(let i=0;i<code.length;){const id=code.slice(i,i+2),n=Number(code.slice(i+2,i+4));campos[id]=code.slice(i+4,i+4+n);i+=4+n;}
+  assert.equal(campos[54],"19.90");assert.equal(campos[53],"986");assert.equal(campos[58],"BR");assert.match(campos[26],/br.gov.bcb.pix/);assert.ok(campos[26].includes(pix.chave));
+  for(const args of [{...pix,centavos:0},{...pix,centavos:1.5},{...pix,centavos:100,chave:"javascript:alert(1)"},{...pix,centavos:100,nome:""}])assert.throws(()=>gerarPix(args));
+});
+test("validação e renderização recusam URLs perigosas e não executam o texto da página",()=>{
+  for(const url of ["javascript:alert(1)","http://example.com","https://senha:oculta@example.com"])assert.throws(()=>validarBio({...config(),botoes:[{url}]}));
+  const c=validarBio({...config(),nome:'<img src=x onerror=alert(1)>',descricao:'</script><script>alert(1)</script>',token:"segredo"});assert.equal(c.token,undefined);
+  const html=renderBio(c);assert.ok(!html.includes('<img src=x'));assert.ok(!html.includes('</script><script>alert(1)'));assert.match(html,/&lt;img/);
+  assert.throws(()=>validarPublicacaoBio(validarBio({...config(),pix:{}})),/chave Pix/);
+});
+test("biblioteca QR gera um SVG do código Pix sem serviços externos",async()=>{
+  const ctx={};vm.runInNewContext(await readFile(new URL("../public/vendor/qrcode-generator-1.4.4.js",import.meta.url),"utf8"),ctx);
+  const qr=ctx.qrcode(0,"M");qr.addData(gerarPix({...pix,centavos:1990}));qr.make();const svg=qr.createSvgTag({scalable:true});assert.match(svg,/<svg/);assert.match(svg,/<path/);assert.ok(qr.getModuleCount()>21);
+});
+test("rascunhos não alteram página pública, slugs são únicos e contas mantêm páginas separadas",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const manager={base:pastas(raiz),cloud:false},e=new Estudio(pastas(path.join(raiz,"a"))),outro=new Estudio(pastas(path.join(raiz,"b")));
+  const a=new BioPriv(e,manager,"dono-a"),b=new BioPriv(outro,manager,"dono-b");await a.salvar(config());assert.equal(await BioPriv.publicada(manager,"perfil-teste"),null);
+  await a.publicar();assert.equal((await BioPriv.publicada(manager,"perfil-teste")).nome,"Minha página");
+  await a.salvar({...config(),nome:"Novo rascunho"});assert.equal((await BioPriv.publicada(manager,"perfil-teste")).nome,"Minha página");
+  await b.salvar(config());await assert.rejects(b.publicar(),/em uso/);assert.equal((await a.config()).rascunho.nome,"Novo rascunho");
+  await a.publicar();assert.equal((await BioPriv.publicada(manager,"perfil-teste")).nome,"Novo rascunho");await a.despublicar();assert.equal(await BioPriv.publicada(manager,"perfil-teste"),null);
+});
+test("rotas de Bio Priv salvam, publicam, exibem Pix e retiram a página do ar",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-http-"));process.env.ESTUDIO_PASTA=raiz;process.env.ESTUDIO_SEM_SUPABASE="1";
+  const {iniciar}=await import("../server.mjs");const {srv,porta}=await iniciar(0),base=`http://127.0.0.1:${porta}`;
+  t.after(async()=>{srv.closeAllConnections();await new Promise(r=>srv.close(r));await rm(raiz,{recursive:true,force:true});delete process.env.ESTUDIO_PASTA;delete process.env.ESTUDIO_SEM_SUPABASE;});
+  let r=await fetch(base+"/api/bio-priv",{method:"PUT",headers:{"x-estudio":"1"},body:JSON.stringify(config())});assert.equal(r.status,200,await r.text());
+  r=await fetch(base+"/bio/perfil-teste");assert.equal(r.status,404);
+  r=await fetch(base+"/api/bio-priv/publicar",{method:"POST",headers:{"x-estudio":"1"}});assert.equal(r.status,200,await r.text());
+  r=await fetch(base+"/bio/perfil-teste");assert.equal(r.status,200);assert.match(r.headers.get("content-security-policy"),/object-src 'none'/);assert.match(await r.text(),/data-bio-pix="pix-1"/);
+  r=await fetch(base+"/api/bio-priv/despublicar",{method:"POST",headers:{"x-estudio":"1"}});assert.equal(r.status,200);assert.equal((await fetch(base+"/bio/perfil-teste")).status,404);
+});

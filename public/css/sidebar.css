@@ -4,8 +4,10 @@ body{padding-left:var(--largura-menu)}
 .topo .topo-in{height:100%;width:100%;max-width:none;margin:0;padding:26px 16px 18px;display:flex;flex-flow:column nowrap;align-items:stretch;gap:30px}
 .topo .marca{padding:0 8px;flex:none;gap:10px}.topo .marca-nome{font-size:18px;max-width:156px}.topo .marca-sub{font-size:10px;line-height:1.5;max-width:155px;margin-top:3px}
 .topo .marca-logo{width:38px;height:38px;border-radius:12px}
-.topo .abas{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;flex:1;min-height:0;width:100%;gap:5px;overflow-y:auto;border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;scrollbar-width:thin}
-.nav-grupo{display:block;padding:20px 12px 7px;font-size:9px;letter-spacing:.16em;font-weight:700;color:var(--texto-3);text-transform:uppercase}.nav-grupo:first-child{padding-top:0}
+.topo .abas{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;flex:1;min-height:0;width:100%;gap:3px;overflow-y:auto;overflow-x:hidden;border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;scrollbar-width:thin;scrollbar-color:transparent transparent}
+.topo .abas:hover,.topo .abas:focus-within{scrollbar-color:color-mix(in srgb,var(--texto-3) 40%,transparent) transparent}
+.topo .abas::-webkit-scrollbar{width:3px;height:3px}.topo .abas::-webkit-scrollbar-track{background:transparent}.topo .abas::-webkit-scrollbar-thumb{background:transparent;border-radius:20px}.topo .abas:hover::-webkit-scrollbar-thumb,.topo .abas:focus-within::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--texto-3) 40%,transparent)}.topo .abas::-webkit-scrollbar-button{display:none;width:0;height:0}
+.nav-grupo{display:block;padding:16px 12px 6px;font-size:9px;letter-spacing:.12em;font-weight:500;color:var(--texto-3);text-transform:uppercase}.nav-grupo:first-child{padding-top:0}
 .topo .aba{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex:none;min-width:0;width:100%;min-height:45px;padding:11px 13px;gap:11px;border:1px solid transparent;border-radius:11px;text-align:left;font-size:13px;letter-spacing:0;font-weight:500;color:var(--texto-2);transition:background .15s,color .15s,border-color .15s}
 .topo .aba svg{width:19px;height:19px;flex:none;opacity:.8}.topo .aba .t{display:inline;font-size:13px}.topo .aba .tc{display:none}.topo .aba .cont{position:static;margin-left:auto}
 .topo .aba:hover{background:var(--superficie-2);color:var(--texto)}.topo .aba[aria-selected=true]{background:color-mix(in srgb,var(--marca) 14%,var(--superficie));border-color:color-mix(in srgb,var(--marca) 28%,transparent);color:var(--texto);box-shadow:none}.topo .aba[aria-selected=true] svg{color:var(--marca-clara,var(--marca));opacity:1}
@@ -29,3 +31,7 @@ body{padding-left:var(--largura-menu)}
 }
 @media(max-width:360px){.topo .abas,.topo .topo-dir{width:252px}.topo .marca-sub{display:none}}
 @media(prefers-reduced-motion:reduce){.topo .abas,.topo .topo-dir,.topo .aba{transition:none}}
+@supports selector(::-webkit-scrollbar){.topo .abas,.topo .abas:hover,.topo .abas:focus-within{scrollbar-width:auto;scrollbar-color:auto}}
+.topo .aba{min-height:40px;padding:8px 12px;border-radius:9px}
+.topo .aba .t{font-size:12px}.topo .aba svg{width:18px;height:18px}
+.topo .aba[aria-selected=true]{border-color:transparent;background:color-mix(in srgb,var(--marca) 10%,var(--superficie))}
