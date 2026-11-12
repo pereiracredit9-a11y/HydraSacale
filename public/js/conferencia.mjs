@@ -1,3 +1,4 @@
+import {errosPlataformas} from "./platform-settings.mjs";
 ﻿// Conferência antes de agendar: pega o erro aqui, antes de o Instagram ou o TikTok recusarem o post.
 // Roda igual no navegador e no servidor (mesmo arquivo), então o que a tela mostra é o que o servidor exige.
 // Regras tiradas da documentação do Zernio para Instagram e TikTok (out/2026).
@@ -18,10 +19,14 @@ export function conferir(item, { recursos } = {}) {
   const midias = item.midias || [];
   const imagens = midias.filter((m) => m.tipo === "image");
   const videos = midias.filter((m) => m.tipo === "video");
-  const ig = item.redes?.instagram, tt = item.redes?.tiktok;
+  const ig = item.redes?.instagram, tt = item.redes?.tiktok, yt = item.redes?.youtube;
   const leg = item.legenda || {};
 
-  if (!ig && !tt) add("erro", "Escolha pelo menos uma rede: Instagram ou TikTok.");
+  if (!ig && !tt && !yt) add("erro", "Escolha pelo menos uma rede: Instagram, TikTok ou YouTube.");
+  if (yt && (videos.length !== 1 || imagens.length || midias.length !== 1)) add("erro", "YouTube aceita exatamente um vídeo por publicação.", "youtube");
+  if (yt && item.story) add("erro", "Story só está disponível no Instagram.", "youtube");
+  if (yt && recursos && !recursos.redes?.includes("youtube")) add("erro", "YouTube requer integração Zernio.", "youtube");
+  for (const mensagem of errosPlataformas(item)) add("erro", mensagem);
   if (!midias.length) add("erro", "O post não tem imagem nem vídeo.");
   if (videos.length && imagens.length && tt) add("erro", "O TikTok não aceita foto e vídeo no mesmo post.", "tiktok");
   if (videos.length > 1 && tt) add("erro", "O TikTok aceita 1 vídeo por post.", "tiktok");

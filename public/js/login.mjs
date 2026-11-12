@@ -26,7 +26,7 @@ function formulario() {
           <p class="login-visual-frase">Você cria.<br><b>Seu estúdio cuida.</b></p>
           <p class="login-visual-descricao">Das ideias às conversas, um espaço para dar vida ao seu conteúdo.</p>
         </div>
-        <div class="login-visual-pe"><span>CRIAR. PUBLICAR. CONECTAR.</span><span>Instagram + TikTok</span></div>
+        <div class="login-visual-pe"><span>CRIAR. PUBLICAR. CONECTAR.</span><span>Instagram · TikTok · YouTube</span></div>
       </aside>
       <section class="login-form-lado">
         <button class="login-mobile-brand" type="button" data-logo-replay aria-label="Rever animação da logo">${vLogoAnimada(true)}<span>Seu estúdio</span></button>

@@ -1,3 +1,5 @@
+const consentimentoTikTok = () => ({privacy_level:"PUBLIC_TO_EVERYONE",allow_comment:true,allow_duet:true,allow_stitch:true,content_preview_confirmed:true,express_consent_given:true});
+const autorizarFixtureTikTok = it => { if(it.redes?.tiktok)it.tiktok=consentimentoTikTok();return it;};
 // Testes da linha GoHighLevel: cliente GHL contra um GHL de mentira, motor do estúdio na linha GHL,
 // o que a linha não tem, resultados de 7 dias, troca de linha, servidor e CLI.
 // Rodar: node --test tests/
@@ -170,7 +172,7 @@ test("GHL: Reels agendado com mídia, reagendar, carrossel com TikTok, publicar 
   g.publicar(pai);
   const it = await e.itens.ler("exemplo-reels-5-minutos");
   it.quando = somaMinutos(agoraNoFuso("America/Sao_Paulo"), -5);
-  await e.itens.salvar(it);
+  await e.itens.salvar(autorizarFixtureTikTok(it));
   assert.equal((await e.sincronizar()).mudou, 1);
   const pub = await e.itens.ler("exemplo-reels-5-minutos");
   assert.equal(pub.status, "publicado");
@@ -178,7 +180,7 @@ test("GHL: Reels agendado com mídia, reagendar, carrossel com TikTok, publicar 
   assert.ok(g.chamadas.some((c) => c.caminho.endsWith("/posts/list") && c.corpo?.type === "all"));
 
   // carrossel no Instagram + TikTok com legenda própria: um post por rede, imagens com o tipo certo
-  await preparar(e, "exemplo-carrossel-3-erros", { redes: { instagram: true, tiktok: true }, legenda: { instagram: "Carrossel no Instagram #dica", tiktok: "Legenda curta pro TikTok" } });
+  await preparar(e, "exemplo-carrossel-3-erros", { tiktok:consentimentoTikTok(), redes: { instagram: true, tiktok: true }, legenda: { instagram: "Carrossel no Instagram #dica", tiktok: "Legenda curta pro TikTok" } });
   const car = await e.agendar("exemplo-carrossel-3-erros", { quando: daqui(5) });
   assert.match(car.zernio.postId, /^ghl:instagram=post\d+,tiktok=post\d+$/);
   const [pIg, pTt] = posts(g).slice(-2);
@@ -229,7 +231,7 @@ test("GHL: Reels agendado com mídia, reagendar, carrossel com TikTok, publicar 
   delete g.posts[separarId(ag4.zernio.postId).instagram];
   const it4 = await e.itens.ler("exemplo-reels-5-minutos");
   it4.quando = somaMinutos(agoraNoFuso("America/Sao_Paulo"), -5);
-  await e.itens.salvar(it4);
+  await e.itens.salvar(autorizarFixtureTikTok(it4));
   await e.sincronizar();
   const ap = await e.itens.ler("exemplo-reels-5-minutos");
   assert.equal(ap.status, "pronto");
@@ -288,7 +290,7 @@ test("GHL: resultados básicos de 7 dias (comparação pela % do GHL, série at�
   g.publicar(separarId(ag.zernio.postId).instagram);
   const it = await e.itens.ler("exemplo-reels-5-minutos");
   it.quando = somaMinutos(agoraNoFuso("America/Sao_Paulo"), -5);
-  await e.itens.salvar(it);
+  await e.itens.salvar(autorizarFixtureTikTok(it));
   await e.sincronizar(); // o link publicado liga o post do GHL ao post do estúdio
   g.posts.outro = { _id: "outro", accountIds: ["outra-conta"], status: "published", createdAt: new Date().toISOString(), publishedAt: new Date().toISOString(), summary: "De outra conta" };
   const r = await e.resultados(90);
@@ -322,7 +324,7 @@ test("GHL: trocar de linha não mexe nos posts agendados pela outra", async (t) 
   await e.agendar("exemplo-reels-5-minutos", { quando: daqui(2) });
   const it = await e.itens.ler("exemplo-reels-5-minutos");
   it.quando = somaMinutos(agoraNoFuso("America/Sao_Paulo"), -5);
-  await e.itens.salvar(it);
+  await e.itens.salvar(autorizarFixtureTikTok(it));
   const r = await e.trocarLinha("zernio");
   assert.equal(r.agendadosNaOutraLinha.length, 1);
   assert.equal(r.agendadosNaOutraLinha[0].linha, "ghl");

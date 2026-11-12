@@ -1,4 +1,6 @@
-import {secaoEdicaoLocal} from "./local-editing.mjs";
+import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
+import {errosPlataformas,youtubePadrao} from "./platform-settings.mjs";
+import {secaoEdicaoLocal, vBibliotecaVideos} from "./local-editing.mjs";
 import { uploadDireto, medirArquivoBrowser, tipoArquivo, adequarFotoFeed } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
@@ -64,9 +66,10 @@ const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sáb
 const DIAS_C = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const NOME_ST = { rascunho: "Rascunho", pronto: "Pronto", agendado: "Agendado", publicando: "Publicando", publicado: "Publicado", parcial: "Saiu em parte", erro: "Com erro" };
-const NOME_REDE = { instagram: "Instagram", tiktok: "TikTok" };
+const NOME_REDE = { instagram: "Instagram", tiktok: "TikTok", youtube:"YouTube" };
 
 const IC = {
+  yt: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 8 6 4-6 4z" fill="#fff"/></svg>',
   ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
   tt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.3 2.3 1.7 3.9 4 4.1v3.2a7.7 7.7 0 0 1-4-1.2v6.1a5.9 5.9 0 1 1-5.9-5.9c.3 0 .6 0 .9.1v3.3a2.7 2.7 0 1 0 1.9 2.6V3h3.1z"/></svg>',
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -133,7 +136,7 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 // ---------- dados ----------
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
-  Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,dmTexto:draft.dmTexto || "",postAberto:null});
+  Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
 }
 async function carregarIntegracoes() {
   try { const r=await api("integracoes"); S.integracoesErro=null; S.integracoes=r.integracoes || []; const owner=S.loginUsuario?.id || "local"; const salvo=lerLocal("estudio-contexto-"+owner)?.split("/") || []; const i=S.integracoes.find(i=>i.id===(S.integracaoId || salvo[0])) || S.integracoes.find(i=>i.contas.some(c=>c.ativa)); const c=i?.contas.find(c=>c.id===(S.contaId || salvo[1]) && c.ativa) || i?.contas.find(c=>c.ativa); S.integracaoId=i?.id || null; S.contaId=c?.id || null; }
@@ -200,7 +203,7 @@ function miniatura(it, m = it.midias[0]) {
 }
 const pill = (st) => `<span class="pill st-${st}">${NOME_ST[st] || st}</span>`;
 const selos = (it) => `${it.status === "pronto" && nivelConf(it) === "erro" ? '<span class="pill st-erro" title="A conferência achou um problema: abra o post pra ver">Precisa de ajuste</span>' : pill(it.status)}${it.story ? '<span class="pill st-story" title="Sai como Story do Instagram e some em 24 h">Story</span>' : ""}${it.origem === "exemplo" ? '<span class="pill st-rascunho" title="Post de exemplo do kit: nunca vai pra rede de verdade">Exemplo</span>' : ""}`;
-const redesIc = (it) => `<span class="redes-ic">${it.redes.instagram ? `<span title="Instagram">${IC.ig}</span>` : ""}${it.redes.tiktok ? `<span title="TikTok">${IC.tt}</span>` : ""}</span>`;
+const redesIc = (it) => `<span class="redes-ic">${it.redes.instagram ? `<span title="Instagram">${IC.ig}</span>` : ""}${it.redes.tiktok ? `<span title="TikTok">${IC.tt}</span>` : ""}${it.redes.youtube ? `<span title="YouTube">${IC.yt}</span>` : ""}</span>`;
 function nivelConf(it) {
   const c = it.conferencia || conferir(it, { recursos: REC() });
   return c.some((x) => x.nivel === "erro") ? "erro" : c.some((x) => x.nivel === "aviso") ? "aviso" : "ok";
@@ -417,6 +420,7 @@ function vEditor() {
       <div class="ed-previa">
         ${story ? "" : `<div class="seg" role="group" aria-label="Prévia">
           <button data-acao="previa" data-r="instagram" aria-pressed="${S.previa === "instagram"}">${IC.ig}Instagram</button>
+          <button data-acao="previa" data-r="youtube" aria-pressed="${S.previa === "youtube"}">${IC.yt}YouTube</button>
           <button data-acao="previa" data-r="tiktok" aria-pressed="${S.previa === "tiktok"}">${IC.tt}TikTok</button>
         </div>`}
         <div id="previa">${vPrevia()}</div>
@@ -429,6 +433,8 @@ function vEditor() {
             <label class="rede-op ${it.redes.instagram ? "on" : ""}">${IC.ig}<span><b>Instagram</b><div class="c">${igC ? "@" + esc(igC.usuario) : "não conectado"}</div></span><input type="checkbox" id="edIg" ${it.redes.instagram ? "checked" : ""} ${bloqueado ? "disabled" : ""}></label>
             <label class="rede-op ${it.redes.tiktok ? "on" : ""}">${IC.tt}<span><b>TikTok</b><div class="c">${story ? "Story não sai no TikTok" : ttC ? "@" + esc(ttC.usuario) : "não conectado"}</div></span><input type="checkbox" id="edTt" ${it.redes.tiktok ? "checked" : ""} ${bloqueado || story ? "disabled" : ""}></label>
           </div>
+          <label class="rede-op ${it.redes.youtube ? "on" : ""}">${IC.yt}<span><b>YouTube</b><div class="c">${contaDe("youtube") ? "@"+esc(contaDe("youtube").usuario) : "não conectado"}</div></span><input type="checkbox" id="edYt" ${it.redes.youtube ? "checked" : ""} ${bloqueado || story || !REC().redes.includes("youtube") ? "disabled" : ""}></label>
+          ${vOpcoesPlataformas({...it,publicando:bloqueado},S.criadorTikTok,esc,"ed")}
           ${podeStory ? `<label class="chave-liga sm" style="margin-top:12px"><input type="checkbox" id="edStory" ${story ? "checked" : ""} ${bloqueado || agendado ? "disabled" : ""}> Publicar como Story (some em 24 h)</label>
           <p class="ajuda" style="margin:4px 0 0">${story ? "Sai só no Instagram, sem legenda e sem comentário. Não ocupa horário da grade." : "Vira Story do Instagram em vez de post no feed."}${agendado ? " Pra mudar, cancele o agendamento antes." : ""}</p>` : ""}
         </div>
@@ -449,6 +455,7 @@ function vEditor() {
             <button data-acao="legRede" data-r="instagram" aria-pressed="${S.legRede === "instagram"}">${IC.ig}Instagram</button>
             <button data-acao="legRede" data-r="tiktok" aria-pressed="${S.legRede === "tiktok"}">${IC.tt}TikTok</button>
           </div>
+          ${it.redes.youtube ? `<label for="edYtDescricao">Descrição do YouTube</label><textarea id="edYtDescricao" maxlength="5000" ${bloqueado?"disabled":""}>${esc(it.legenda.youtube||"")}</textarea>` : ""}
           <textarea id="edLeg" ${bloqueado || (S.legRede === "tiktok" && mesma) ? "disabled" : ""} aria-label="Legenda">${esc(S.legRede === "tiktok" ? it.legenda.tiktok : it.legenda.instagram)}</textarea>
           ${S.legRede === "tiktok" ? `<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" id="edMesma" ${mesma ? "checked" : ""} ${bloqueado ? "disabled" : ""}> Usar a mesma legenda do Instagram</label>` : ""}
           <div class="contadores" id="edCont"></div>
@@ -521,6 +528,7 @@ function vPrevia() {
       <div class="story-cab">${avatar}<b>${esc(usuario)}</b><span>agora</span></div>
     </div></div></div>`;
   }
+  if(S.previa==="youtube")return `<div class="cartao" style="padding:16px">${midia}<h3>${esc(it.youtube?.title||it.titulo)}</h3><p>${esc(it.legenda.youtube||"")}</p><small>${esc(it.youtube?.visibility||"private")}</small></div>`;
   if (S.previa === "tiktok") {
     const leg = it.legenda.tiktok || it.legenda.instagram;
     return `<div class="cel"><div class="cel-tela"><div class="tt">${midia}
@@ -623,7 +631,7 @@ async function carregarFeedPublicado(forcar = false, silencioso = false) {
   S.feedPub = requisicao;
   if (!silencioso && !anterior?.posts?.length) render();
   try {
-    const feed = await api("feed-publicado"+(forcar ? "?novo=1" : ""));
+    const feed = await api("feed-publicado?rede="+encodeURIComponent((S.estado?.contas||[]).find(c=>c.id===S.contaId)?.rede || (S.estado?.contas||[]).find(c=>c.ativa)?.rede || "instagram")+(forcar ? "&novo=1" : ""));
     if (S.feedPub !== requisicao) return;
     S.feedPub = { ...feed, carregando: false, atualizadoEm: Date.now() };
     if (S.postAberto && !feed.posts.some(p => p.id === S.postAberto.id)) S.postAberto = null;
@@ -644,14 +652,15 @@ window.addEventListener("focus", atualizarFeedVisivel);
 
 // ---------- NOVA PUBLICAÇÃO: upload em massa + legendas + agendamento espaçado ----------
 function novaPubPadrao() {
-  return { modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false }, automacaoModo:"nenhuma", automacaoExistente:"", automacaoModelo:{ palavra:"", mensagem:"Oi! Valeu por comentar no meu vídeo. Aqui está o que prometi:", link:"", textoBotao:"Abrir conteúdo" } };
+  return { modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false, youtube:false }, youtube:youtubePadrao(),tiktok:{}, automacaoModo:"nenhuma", automacaoExistente:"", automacaoModelo:{ palavra:"", mensagem:"Oi! Valeu por comentar no meu vídeo. Aqui está o que prometi:", link:"", textoBotao:"Abrir conteúdo" } };
 }
 async function abrirNovaPub() {
   S.novaPub ||= novaPubPadrao();
   if(S.autos===null) await carregarAutos();
-  for (const rede of ["instagram", "tiktok"]) if (!contaDe(rede)?.ativa) S.novaPub.redes[rede] = false;
+  for (const rede of ["instagram", "tiktok", "youtube"]) if (!contaDe(rede)?.ativa) S.novaPub.redes[rede] = false;
   S.novaPubAberta = true;
   render();
+  if(S.novaPub.redes.tiktok) carregarCriadorTikTok();
 }
 function vNovaPub() {
   return S.novaPubAberta && S.novaPub ? vPublicacao(S.novaPub, S.estado?.contas || [], esc, S.autos || []) : "";
@@ -659,6 +668,8 @@ function vNovaPub() {
 function lerNpCampos() {
   const np = S.novaPub;
   if (!np) return;
+  lerOpcoesPlataformas(np);
+  document.querySelectorAll("[data-np-yt-title]").forEach(t=>{const it=np.itens[Number(t.dataset.npYtTitle)];if(it)it.tituloYoutube=t.value;});
   const hashtags = $("#npHashtags"); if(hashtags) np.hashtags = hashtags.value;
   document.querySelectorAll("[data-np-tags]").forEach(t=>{const i=Number(t.dataset.npTags); if(np.itens[i])np.itens[i].hashtags=t.value;});
   const unica = $("#npLegendaUnica");
@@ -683,25 +694,33 @@ async function escolherArquivosNp() {
   const np = S.novaPub;
   lerNpCampos();
   np.erro = null;
+  if(np.tiktok){np.tiktok.content_preview_confirmed=false;np.tiktok.express_consent_given=false;}
   for (const f of input.files) {
     if (f.size > 400 * 1024 * 1024) { np.erro = `“${f.name}” passa de 400 MB. Compacte antes.`; continue; }
     const urlLocal = URL.createObjectURL(f);
     const tipoMidia = tipoArquivo(f).startsWith("video/") ? "video" : "imagem";
+    criadorChave=null;
     np.itens.push({ nome: f.name, tipoMidia, urlLocal, arquivo: f, legenda: "" });
   }
   render();
+  if(np.redes.tiktok)carregarCriadorTikTok(true);
 }
 async function publicarEmMassa() {
   const np = S.novaPub;
   if (np.publicando) return;
   lerNpCampos();
   if (!np.itens.length) { np.erro = "Escolha pelo menos um vídeo ou foto."; render(); return; }
-  if (!np.redes.instagram && !np.redes.tiktok) { np.erro = "Escolha pelo menos uma rede."; render(); return; }
-  if(np.itens.some(it=>!it.enviado && legendaPublicacao(it,np).length>2200)) { np.erro="A legenda com hashtags deve ter até 2.200 caracteres por post."; render(); return; }
+  if (!Object.values(np.redes).some(Boolean)) { np.erro = "Escolha pelo menos uma rede."; render(); return; }
+  if(np.itens.some(it=>!it.enviado && legendaPublicacao(it,np).length>(np.redes.youtube&&!np.redes.instagram&&!np.redes.tiktok?5000:2200))) { np.erro="A legenda com hashtags ultrapassa o limite da rede selecionada (5.000 no YouTube; 2.200 ao publicar também no Instagram ou TikTok)."; render(); return; }
+  for(const it of np.itens.filter(i=>!i.enviado)){
+    const erros=errosPlataformas({redes:np.redes,midias:[{tipo:it.tipoMidia==="video"?"video":"image"}],legenda:{youtube:legendaPublicacao(it,np)},youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok});
+    if(np.redes.youtube&&it.tipoMidia!=="video")erros.push("YouTube aceita somente vídeos.");
+    if(erros.length){np.erro=erros.join(" ");render();return;}
+  }
   const passo = np.espacamento.unidade === "horas" ? np.espacamento.valor * 60 : np.espacamento.valor;
   const agora = np.modo === "agora";
   if (!agora && !np.comecarEm) { np.erro = "Escolha a data e a hora da primeira publicação."; render(); return; }
-  if (["instagram", "tiktok"].some(r => np.redes[r] && !contaDe(r)?.ativa)) { np.erro = "Conecte a conta selecionada em Ajustes."; render(); return; }
+  if (["instagram", "tiktok", "youtube"].some(r => np.redes[r] && !contaDe(r)?.ativa)) { np.erro = "Conecte a conta selecionada em Ajustes."; render(); return; }
   const base = agora ? new Date() : new Date(np.comecarEm);
   if (!agora && base.getTime() <= Date.now() + 6 * 60_000) { np.erro = "Escolha um horário com pelo menos 6 minutos de antecedência."; render(); return; }
   if (Number.isNaN(base.getTime())) { np.erro = "Data de início inválida."; render(); return; }
@@ -719,10 +738,10 @@ async function publicarEmMassa() {
           document.querySelectorAll("[data-np-detalhe]").forEach(el => { el.textContent = np.progresso; });
         });
       const automacao=np.redes.instagram&&np.automacaoModo==="modelo"?{modo:"modelo",...np.automacaoModelo}:null;
-      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao}});
+      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao,youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
       } else {
       const bruto = await it.arquivo.arrayBuffer();
-      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-redes": JSON.stringify(np.redes) } });
+      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
       }
       it.enviado = true; it.erro = null; render();
       ok.push(`${it.nome} → ${new Date(quando).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`);
@@ -1375,7 +1394,7 @@ function acharComentario(id) {
   }
   return null;
 }
-const icRede = (rede) => (rede === "tiktok" ? IC.tt : IC.ig);
+const icRede = (rede) => (rede === "youtube" ? IC.yt : rede === "tiktok" ? IC.tt : IC.ig);
 
 function vComentarios() {
   const demo = S.estado.demo ? `<div class="cartao comeco" style="grid-template-columns:1fr"><div><h2>Comentários de exemplo</h2><p>No modo demonstração os comentários abaixo são inventados, só pra você ver como funciona. Responder, ocultar e apagar aqui não mexe em nenhuma rede de verdade.</p></div></div>` : "";
@@ -1922,10 +1941,10 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes">${vIntegracoes(S,esc)}${vPwa()}
+  return `<div class="ajustes"><section class="cartao secao"><h2>Seus vídeos</h2><a class="btn prim" href="#biblioteca">Abrir biblioteca de vídeos</a></section>${vIntegracoes(S,esc)}${vPwa()}
     ${ehGHL() ? secaoContasGHL() : `<section class="cartao secao">
       <h2>Contas</h2>
-      <p class="desc">O Zernio é quem publica pra você. O plano grátis dele dá 2 contas e posts sem limite.</p>
+      <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
       ${e.demo ? `
         <div class="passo-z"><span class="b">1</span><div><b>Crie sua conta grátis no Zernio</b><p>Não pede cartão. <a href="https://zernio.com" target="_blank" rel="noopener">Abrir zernio.com</a></p></div></div>
         <div class="passo-z"><span class="b">2</span><div><b>Copie sua chave e cole aqui</b><p>No Zernio, vá em <a href="https://zernio.com/dashboard/api-keys" target="_blank" rel="noopener">API Keys</a> e crie uma chave. Ela começa com sk_.</p>
@@ -1995,12 +2014,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado) {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", ajustes: "Ajustes", storylink: "Story com link" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", storylink: "Story com link" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, ajustes: vAjustes, storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2067,7 +2086,7 @@ function irPara(hash) {
     aba = "direct";
   }
   if (aba === "feed") aba = "posts";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "ajustes", "storylink"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "storylink"].includes(aba) ? aba : "semana";
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
   else if (S.aba === "posts" && !id && S.sel && item(S.sel)) abrirEditor(S.sel, false);
@@ -2079,9 +2098,10 @@ function abrirEditor(id, desenhar = true) {
   if (!it) return;
   S.sel = id;
   S.ed = structuredClone(it);
+  if(it.redes.tiktok)carregarCriadorTikTok();
   S.slide = 0;
   S.confirmaExcluir = false;
-  S.previa = it.redes.instagram || !it.redes.tiktok ? "instagram" : "tiktok";
+  S.previa = it.redes.youtube ? "youtube" : it.redes.instagram || !it.redes.tiktok ? "instagram" : "tiktok";
   S.legRede = S.previa;
   if (desenhar) {
     if (location.hash !== `#posts/${id}`) history.replaceState(null, "", `#posts/${id}`);
@@ -2107,6 +2127,8 @@ document.addEventListener("click", async (ev) => {
     try { await carregar(); }
     finally { irPara(location.hash || "#semana"); }
   });
+  if(a==="recarregarCriadorTikTok")return carregarCriadorTikTok(true);
+  if(a==="conectarIntegracaoRede")return comBotao(el,async()=>{const r=await api("integracoes/conectar",{metodo:"POST",corpo:{id:el.dataset.integracao,rede:el.dataset.rede}});const url=new URL(r.url);if(url.protocol!=="https:")throw Error("O provedor não devolveu uma conexão HTTPS.");location.assign(url.toString());});
   if (a === "atualizarIntegracao") return comBotao(el,async()=>{await api("integracoes/atualizar",{metodo:"POST",corpo:{id:el.dataset.integracao}});await carregarIntegracoes();await carregar();render();aviso("Contas da integração atualizadas.");});
   if (a === "cancelarRemocaoIntegracao") { el.closest("dialog")?.remove(); return; }
   if (a === "removerIntegracao") {
@@ -2173,7 +2195,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "npFecharModal") { if (S.novaPub?.publicando) return; lerNpCampos(); S.novaPubAberta = false; render(); return; }
   if (a === "npEscolher") { $("#npArquivos")?.click(); return; }
   if (a === "npTirar") { if (S.novaPub?.publicando) return; lerNpCampos(); const [removido] = S.novaPub.itens.splice(Number(el.dataset.i), 1); if (removido) URL.revokeObjectURL(removido.urlLocal); render(); return; }
-  if (a === "npRede") { if (S.novaPub?.publicando || !contaDe(el.dataset.r)?.ativa) return; lerNpCampos(); S.novaPub.redes[el.dataset.r] = !S.novaPub.redes[el.dataset.r]; render(); return; }
+  if (a === "npRede") { if (S.novaPub?.publicando || !contaDe(el.dataset.r)?.ativa) return; lerNpCampos(); S.novaPub.redes[el.dataset.r] = !S.novaPub.redes[el.dataset.r]; render(); if(el.dataset.r==="tiktok"&&S.novaPub.redes.tiktok)carregarCriadorTikTok();return; }
   if (a === "npModo") { if (S.novaPub.publicando) return; lerNpCampos(); S.novaPub.modo = el.dataset.m; render(); return; }
   if (a === "npAutoGerar") { lerNpCampos(); const it=S.novaPub.itens[Number(el.dataset.i)]; const base=(it?.nome||"").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9 ]/g," ").trim().split(/\s+/).filter(w=>w.length>2).slice(0,2).join("").toUpperCase().slice(0,20); S.novaPub.automacaoModelo.palavra=base||"QUERO"; S.novaPub.automacaoModo="modelo"; render(); return; }
   if (a === "npMover") { if (S.novaPub.publicando) return; lerNpCampos(); const i=Number(el.dataset.i), j=i+Number(el.dataset.direcao), itens=S.novaPub.itens; if (j>=0 && j<itens.length) [itens[i],itens[j]]=[itens[j],itens[i]]; render(); return; }
@@ -2664,8 +2686,8 @@ document.addEventListener("change", async (ev) => {
     return;
   }
   if (!S.ed) return;
-  if (t.id === "edIg" || t.id === "edTt") {
-    S.ed.redes = { instagram: $("#edIg").checked, tiktok: $("#edTt").checked };
+  if (t.id === "edIg" || t.id === "edTt" || t.id === "edYt") {
+    S.ed.redes = { instagram: $("#edIg").checked, tiktok: $("#edTt").checked,youtube:$("#edYt")?.checked===true };
     await salvarAgora(); abrirEditor(S.ed.id); return;
   }
   if (t.id === "edStory") {
@@ -2674,6 +2696,7 @@ document.addEventListener("change", async (ev) => {
     if (t.checked) { S.ed.redes = { instagram: true, tiktok: false }; S.ed.automacao.ativa = false; }
     await salvarAgora(); abrirEditor(S.ed.id); return;
   }
+  if(t.id?.startsWith("edYt")||t.id?.startsWith("edTt_")){lerOpcoesPlataformas(S.ed,document,"ed");await salvarAgora();return;}
   if (t.id === "edMesma") {
     if (t.checked) S.ed.legenda.tiktok = S.ed.legenda.instagram;
     else S.ed.legenda.tiktok = S.ed.legenda.instagram + " ";
@@ -2763,6 +2786,8 @@ document.addEventListener("input", (ev) => {
   }
   if (S.novaPubAberta && (t.id?.startsWith("np") || t.hasAttribute("data-np-leg"))) { lerNpCampos(); const botao=document.querySelector('[data-acao="npPublicar"]'); if(botao) botao.disabled = S.novaPub.publicando || !S.novaPub.itens.some(i=>!i.enviado) || (S.novaPub.modo === "agendar" && !S.novaPub.comecarEm) || !Object.values(S.novaPub.redes).some(Boolean); return; }
   if (!S.ed) return;
+  if(t.id==="edYtDescricao"){S.ed.legenda.youtube=t.value;agendarSalvar();return;}
+  if(t.id?.startsWith("edYt")||t.id?.startsWith("edTt")){lerOpcoesPlataformas(S.ed,document,"ed");agendarSalvar();return;}
   if (t.id === "edTitulo") { S.ed.titulo = t.value; agendarSalvar(); return; }
   if (t.id === "edLeg") {
     if (S.legRede === "tiktok") S.ed.legenda.tiktok = t.value;
@@ -2918,6 +2943,8 @@ async function iniciar() {
     montarLogin(iniciar);
     return;
   }
+  mostrarBoasVindas(S.loginUsuario);
+  if(q.get("integracaoRetorno")){try{const atualizado=await api("integracoes/atualizar",{metodo:"POST",corpo:{id:q.get("integracaoRetorno")}});const conta=atualizado.integracao?.contas.find(c=>c.rede===q.get("redeRetorno")&&c.ativa);if(conta){S.integracaoId=atualizado.integracao.id;S.contaId=conta.id;}q.delete("redeRetorno");q.delete("integracaoRetorno");q.delete("voltou");history.replaceState(null,"",location.pathname+"#ajustes");}catch(e){aviso(e.message,true);}}
   try {
     await carregarIntegracoes();
     if (S.integracaoId && S.contaId) gravarLocal("estudio-contexto-"+(S.loginUsuario?.id || "local"),S.integracaoId+"/"+S.contaId);
@@ -3034,5 +3061,18 @@ document.addEventListener("error", event => {
   if (video?.tagName !== "VIDEO" || !video.dataset.mediaFallback || video.dataset.mediaRetry) return;
   video.dataset.mediaRetry = "1"; video.src = video.dataset.mediaFallback; video.load();
 }, true);
+
+
+let criadorChave=null,criadorBuscando=null;
+async function carregarCriadorTikTok(forcar=false){
+ const c=contaDe("tiktok"),destino=S.novaPubAberta?S.novaPub:S.ed;if(!c||!destino)return;
+ const tipo=S.novaPubAberta?(destino.itens.some(i=>i.tipoMidia==="video")?"video":"photo"):(destino.midias?.some(m=>m.tipo==="video")?"video":"photo");
+ const key=S.integracaoId+"/"+c.id+"/"+tipo;if(criadorBuscando===key||!forcar&&criadorChave===key&&S.criadorTikTok)return;
+ criadorChave=key;criadorBuscando=key;S.criadorTikTok=null;if(S.novaPubAberta)destino.criadorTikTok=null;
+ let info;try{info=await api("tiktok-criador?tipo="+tipo);}catch(e){info={erro:e.message};}
+ finally{if(criadorBuscando===key)criadorBuscando=null;}
+ if(contaDe("tiktok")?.id!==c.id || (S.novaPubAberta?S.novaPub:S.ed)!==destino)return;
+ if(S.novaPubAberta)lerNpCampos();S.criadorTikTok=info;if(S.novaPubAberta)destino.criadorTikTok=info;render();
+}
 
 iniciar();

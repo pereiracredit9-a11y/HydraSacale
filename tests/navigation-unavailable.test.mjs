@@ -5,11 +5,12 @@ import vm from "node:vm";
 import { somaDias, diaDaSemana } from "../public/js/agenda.mjs";
 
 // Executa o controlador real com DOM e transporte mínimos, sem servidor ou credenciais.
-async function appIndisponivel() {
+async function appIndisponivel(usuario = null) {
+  const boasVindas = [];
   const tela = { innerHTML: "" };
   const elementos = Object.fromEntries(["#marcaNome", "#marcaSub", "#marcaLogo", "#chipDemo", "#contProntos"].map(id => [id, {}]));
   const eventos = {};
-  const abas = ["semana", "pauta", "posts", "direct", "resultados", "ajustes", "storylink"].map(aba => ({
+  const abas = ["semana", "pauta", "posts", "biblioteca", "direct", "resultados", "ajustes", "storylink"].map(aba => ({
     dataset: { aba }, atributos: {}, setAttribute(k, v) { this.atributos[k] = v; },
   }));
   const requisicoes = [];
@@ -30,8 +31,9 @@ async function appIndisponivel() {
     setTimeout() {}, setInterval() {},
     ResizeObserver: class { observe() {} },
     instalarLixeiraToque() {}, iniciarPwa() {},
-    mostrarBoasVindas() {}, secaoEdicaoLocal: () => "<section>Editor local</section>",
-    lerEstadoLogin: async () => ({ supabase: false, logado: false }),
+    vBibliotecaVideos: () => "<h1>Biblioteca de vídeos</h1>",
+    mostrarBoasVindas(u) { boasVindas.push(u); }, secaoEdicaoLocal: () => "<section>Editor local</section>",
+    lerEstadoLogin: async () => ({ supabase: !!usuario, logado: !!usuario, usuario }),
     vStoryLink: () => "<h1>Story com link</h1>",
     fetch: async url => {
       requisicoes.push(url);
@@ -45,8 +47,15 @@ async function appIndisponivel() {
     .replace(/^import .*;\r?\n/gm, "")
     .replace(/\biniciar\(\);\s*$/, "");
   vm.runInContext(fonte, contexto);
-  return { contexto, tela, abas, eventos, requisicoes, recuperar() { disponivel = true; } };
+  return { contexto, tela, abas, eventos, requisicoes, boasVindas, recuperar() { disponivel = true; } };
 }
+
+test("usuário autenticado recebe boas-vindas mesmo se integrações falharem", async () => {
+  const usuario = { id: "conta-teste", nome: "Lucas" };
+  const app = await appIndisponivel(usuario);
+  await vm.runInContext("iniciar()", app.contexto);
+  assert.deepEqual(app.boasVindas, [usuario]);
+});
 
 test("503 na inicialização mantém cada aba navegável sem acessar estado nulo ou exibir a tela anterior", async () => {
   const app = await appIndisponivel();
@@ -79,3 +88,5 @@ test("carregamento bem-sucedido após 503 remove a falha e volta a renderizar a 
   assert.match(app.tela.innerHTML, /<h1>Story com link<\/h1>/);
   assert.doesNotMatch(app.tela.innerHTML, /role="alert"/);
 });
+
+test("biblioteca tem rota própria visível no menu e abre sem integração social",async()=>{const app=await appIndisponivel();await vm.runInContext("iniciar()",app.contexto);app.recuperar();await vm.runInContext("carregar()",app.contexto);app.contexto.location.hash="#biblioteca";app.eventos.hashchange();assert.match(app.tela.innerHTML,/<h1>Biblioteca de vídeos<\/h1>/);assert.equal(vm.runInContext("S.aba",app.contexto),"biblioteca");const html=await readFile(new URL("../public/index.html",import.meta.url),"utf8");assert.match(html,/data-aba="biblioteca"/);});
