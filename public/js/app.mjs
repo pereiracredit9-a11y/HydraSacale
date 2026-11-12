@@ -1,3 +1,4 @@
+import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
 import {errosPlataformas,youtubePadrao} from "./platform-settings.mjs";
 import {secaoEdicaoLocal, vBibliotecaVideos} from "./local-editing.mjs";
@@ -16,7 +17,8 @@ import { vCaixaDm } from "./dm-view.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=1.2.1";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=1.3.0";
+import { instalarEditorStory, estiloSticker, pedirCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=2";
@@ -45,20 +47,35 @@ const S = {
     textoBotao: "Ver mais",
     corBotao: "#ffffff",
     tamanhoBotao: 100,
+    stickerX:50, stickerY:70, instagramTabId:null, diagnostico:null, confirmarConta:false,
     quando: "",
     extensaoInstalada: false,
-    ...lerStoryPublicationState()
   },
   storiesFila: [],
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
   saude: null, alertas: null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
-function lerStoryPublicationState() { try { return JSON.parse(lerLocal("estudio-story-publication-state") || "{}"); } catch { return {}; } }
+function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
+function lerStoryPublicationState() { try { return JSON.parse(lerLocal(chaveStory()) || "{}"); } catch { return {}; } }
 function salvarStoryPublicationState() {
-  const { aguardandoPublicacao = false, publicacaoIndefinida = false, publicado = false } = S.storyLink;
-  gravarLocal("estudio-story-publication-state", JSON.stringify({ aguardandoPublicacao, publicacaoIndefinida, publicado }));
+  const { aguardandoPublicacao=false, publicacaoIndefinida=false, publicado=false,draftId=null,instagramTabId=null,ajustesManuais=false,estiloConfirmado=false } = S.storyLink;
+  gravarLocal(chaveStory(),JSON.stringify({aguardandoPublicacao,publicacaoIndefinida,publicado,draftId,instagramTabId,ajustesManuais,estiloConfirmado}));
 }
+async function testarConexaoStory() {
+  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error(`Atualize a extensão para v${VERSAO_COMPANION} e recarregue o Estúdio.`);
+  const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
+  d.conexaoTestando=true; render();
+  try {
+    const r=await pedirCompanion("ESTUDIO_STORY_DIAGNOSTICAR","ESTUDIO_STORY_DIAGNOSTICO_RESULT",{expectedUsername:contaDe("instagram")?.usuario,tabId:d.instagramTabId},18_000);
+    if(contexto!==S.integracaoId+"/"+S.contaId) throw Error("A conta mudou durante o teste. Faça o teste novamente.");
+    if(!r?.ok) throw Error(r?.note || "A conexão não pôde ser verificada.");
+    d.diagnostico={...r,conferidoEm:new Date().toISOString()}; d.instagramTabId=r.selecionada || d.instagramTabId;
+    return r;
+  } catch(e) { d.diagnostico={ok:false,note:e.message,conferidoEm:new Date().toISOString(),abas:[]}; throw e; }
+  finally { d.conexaoTestando=false; render(); }
+}
+instalarEditorStory(()=>S.storyLink);
 function gravarLocal(k, v) { try { localStorage.setItem(k, v); } catch {} }
 const $ = (s, el = document) => el.querySelector(s);
 const tela = $("#tela");
@@ -138,6 +155,8 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
   S.alertas = null;
+  const {extensaoInstalada,extensaoVersao}=S.storyLink;
+  S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
 }
 async function carregarIntegracoes() {
@@ -607,7 +626,7 @@ async function salvarAgora() {
   try {
     const { item: novo } = await api(`itens/${ed.id}`, {
       metodo: "PATCH",
-      corpo: { titulo: ed.titulo, legenda: ed.legenda, redes: ed.redes, primeiroComentario: ed.primeiroComentario, automacao: ed.automacao, quando: ed.quando, story: !!ed.story },
+      corpo: { titulo: ed.titulo, instagram:ed.instagram, legenda: ed.legenda, redes: ed.redes, primeiroComentario: ed.primeiroComentario, automacao: ed.automacao, quando: ed.quando, story: !!ed.story },
     });
     trocarItem(novo);
     if (S.ed?.id === novo.id) { S.ed.status = novo.status; S.ed.conferencia = novo.conferencia; pintarConferencia(); }
@@ -747,11 +766,11 @@ async function publicarEmMassa() {
           document.querySelectorAll("[data-np-detalhe]").forEach(el => { el.textContent = np.progresso; });
         });
       const automacao=np.redes.instagram&&np.automacaoModo==="modelo"?{modo:"modelo",...np.automacaoModelo}:null;
-      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao,youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
+      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),quando:quando.toISOString(),agora,redes:np.redes,midia,automacao,instagram:it.tipoMidia==="video"?np.instagram:{trial:false},youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
       idsDoLote.push(r.id);
       } else {
       const bruto = await it.arquivo.arrayBuffer();
-      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
+      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando": quando.toISOString(), "x-np-instagram":encodeURIComponent(JSON.stringify(it.tipoMidia==="video"?np.instagram:{trial:false})), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
       idsDoLote.push(r.id);
       }
       it.enviado = true; it.erro = null; render();
@@ -1956,8 +1975,8 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes"><section class="cartao secao"><h2>Seus vídeos</h2><a class="btn prim" href="#biblioteca">Abrir biblioteca de vídeos</a></section>${vIntegracoes(S,esc)}${vPwa()}${vAlertas(S,esc)}
-    ${ehGHL() ? secaoContasGHL() : `<section class="cartao secao">
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-marca","Sua marca"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}
+    ${ehGHL() ? secaoContasGHL() : S.integracoes?.length ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
       ${e.demo ? `
@@ -1971,8 +1990,8 @@ function vAjustes() {
       <button class="btn sm" data-acao="atualizarContas" style="align-self:flex-start">Atualizar contas conectadas</button>
     </section>`}
     ${secaoMeta()}
-    ${secaoEdicaoLocal()}
-    <section class="cartao secao" hidden>
+    ${secaoEdicaoLocal().replace('<section ','<section id="config-edicao" ')}
+    <section class="cartao secao" id="config-marca">
       <h2>Sua marca</h2>
       <p class="desc">O Claude usa isso pra fazer os posts com a sua cara. Fica salvo em dados/marca.json.</p>
       <div class="linha2">
@@ -1992,7 +2011,7 @@ function vAjustes() {
       </div>
       <button class="btn prim" data-acao="salvarMarca" style="align-self:flex-start">Salvar marca</button>
     </section>
-    <section class="cartao secao" hidden>
+    <section class="cartao secao" id="config-publicacao">
       <h2>Grade de horários</h2>
       <p class="desc">Os horários em que seus posts saem. “Encaixar prontos” usa esta grade.</p>
       <div class="presets">
@@ -2004,7 +2023,7 @@ function vAjustes() {
       <div class="grade-ed">${porDia}</div>
       <div class="campo"><label for="ajFuso">Fuso horário</label><select id="ajFuso">${FUSOS.map(([v, t]) => `<option value="${v}" ${e.fuso === v ? "selected" : ""}>${t}</option>`).join("")}${FUSOS.some(([v]) => v === e.fuso) ? "" : `<option value="${esc(e.fuso)}" selected>${esc(e.fuso)}</option>`}</select></div>
     </section>
-    <section class="cartao secao">
+    <section class="cartao secao" id="config-aparencia">
       <h2>Aparência</h2>
       <div class="seg" role="group" aria-label="Tema">
         ${[["dark", "Escuro"], ["light", "Claro"], ["sistema", "Igual ao computador"]].map(([v, t]) => `<button data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}">${t}</button>`).join("")}
@@ -2022,7 +2041,7 @@ function vAjustes() {
 
 // ---------- desenhar ----------
 function render() {
-  const posicaoPublicacao = document.querySelector(".np-corpo")?.scrollTop;
+  const posicaoPublicacao = capturarPublicacao();
   const fluxoAnterior=document.querySelector(".dm-fluxo"); const posicaoAnterior=fluxoAnterior?.scrollTop;
   const ativoAnterior=document.activeElement;
   const restaurarTextoDm=ativoAnterior?.id==="dmTexto";
@@ -2039,7 +2058,7 @@ function render() {
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
   tela.innerHTML = S.integracaoId ? html.replace(/(src|poster)="(\/midia\/[^"?]+)"/g,(_,attr,url)=>`${attr}="${url}?integracao=${encodeURIComponent(S.integracaoId)}&conta=${encodeURIComponent(S.contaId)}"`) : html;
-  if (posicaoPublicacao != null && document.querySelector(".np-corpo")) document.querySelector(".np-corpo").scrollTop = posicaoPublicacao;
+  restaurarPublicacao(posicaoPublicacao);
   const seletor=document.querySelector("#contaAtiva"); if(seletor)seletor.innerHTML=vSeletorIntegracoes(S,esc);
   // o campo de mensagem não pode perder o foco nem o cursor quando a tela é redesenhada
   if (restaurarTextoDm) {
@@ -2545,6 +2564,8 @@ document.addEventListener("click", async (ev) => {
     $("#stArquivoInput")?.click(); return;
   }
   if (a === "storyCor") { S.storyLink.corBotao = el.dataset.cor; render(); return; }
+  if (a === "storyCentralizar") { Object.assign(S.storyLink,{stickerX:50,stickerY:70});render();return; }
+  if (a === "storyTestarConexao") return comBotao(el,async()=>{const r=await testarConexaoStory();aviso(r.note);});
   if (a === "storyChecarExtensao") {
     window.postMessage({ tipo: "ESTUDIO_COMPANION_PING" }, location.origin);
     setTimeout(() => {
@@ -2556,8 +2577,8 @@ document.addEventListener("click", async (ev) => {
     return;
   }
   if (a === "storyLimpar") {
-    S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, quando: "", extensaoInstalada: S.storyLink.extensaoInstalada, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
-    gravarLocal("estudio-story-publication-state", "{}");
+    S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "", extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
+    gravarLocal(chaveStory(), "{}");
     render();
     return;
   }
@@ -2568,6 +2589,9 @@ document.addEventListener("click", async (ev) => {
     if (!/^https:\/\/\S+$/i.test(d.link || "")) return aviso("O link do sticker precisa começar com https://.", true);
     if (!d.textoBotao?.trim() || d.textoBotao.trim().length > 30) return aviso("Informe um texto de sticker com até 30 caracteres.", true);
     return comBotao(el, async () => {
+      await testarConexaoStory();
+      if(!d.instagramTabId) throw Error("Selecione a aba do Instagram no teste de conexão.");
+      if(!d.diagnostico?.abas?.find(a=>a.id===d.instagramTabId)?.username && !d.confirmarConta) throw Error("Confirme a conta aberta no Instagram antes de preparar.");
       const requestId = globalThis.crypto?.randomUUID?.() || `story-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const resultado = await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
@@ -2584,13 +2608,15 @@ document.addEventListener("click", async (ev) => {
         window.postMessage({
           tipo: "ESTUDIO_STORY_PREPARAR",
           requestId,
-          draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais" },
+          tabId:d.instagramTabId,expectedUsername:contaDe("instagram")?.usuario,confirmAccount:!!d.confirmarConta,
+          draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style:estiloSticker(d) },
         }, location.origin);
       });
       if (!resultado?.ok) throw new Error(resultado?.note || "Não foi possível preparar o Story.");
       S.storyLink.aguardandoPublicacao = true;
       S.storyLink.publicacaoIndefinida = false;
       S.storyLink.publicado = false;
+      S.storyLink.draftId=resultado.draftId; S.storyLink.instagramTabId=resultado.tabId;S.storyLink.ajustesManuais=!!resultado.ajustesManuais;S.storyLink.estiloConfirmado=false;
       salvarStoryPublicationState();
       render();
       aviso(resultado.note || "Rascunho preparado. Confira o Instagram antes de publicar.");
@@ -2598,6 +2624,7 @@ document.addEventListener("click", async (ev) => {
   }
   if (a === "storyPublicar") {
     if (!S.storyLink.aguardandoPublicacao || S.storyLink.publicacaoIndefinida || S.storyLink.publicado) return aviso("Prepare um rascunho novo antes de publicar.", true);
+    if(S.storyLink.ajustesManuais && !S.storyLink.estiloConfirmado) return aviso("Confira os ajustes no Instagram e marque a confirmação.",true);
     return comBotao(el, async () => {
       const requestId = globalThis.crypto?.randomUUID?.() || `publish-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const resultado = await new Promise((resolve) => {
@@ -2612,7 +2639,7 @@ document.addEventListener("click", async (ev) => {
           resolve(event.data.resultado);
         }
         window.addEventListener("message", receber);
-        window.postMessage({ tipo: "ESTUDIO_STORY_PUBLICAR", requestId }, location.origin);
+        window.postMessage({ tipo: "ESTUDIO_STORY_PUBLICAR", requestId,draftId:S.storyLink.draftId,confirmAccount:!!S.storyLink.confirmarConta }, location.origin);
       });
       if (resultado?.published === true) {
         S.storyLink.aguardandoPublicacao = false;
@@ -2667,6 +2694,9 @@ async function salvarGrade(grade) {
 document.addEventListener("change", async (ev) => {
   if(ev.target.id==="integracaoAtiva") { const [i,c]=ev.target.value.split("/"); await trocarContexto(i,c); return; }
   const t = ev.target;
+  if(t.id==="stAbaInstagram") { S.storyLink.instagramTabId=Number(t.value)||null;S.storyLink.confirmarConta=false;render();return; }
+  if(t.id==="stConfirmarConta") { S.storyLink.confirmarConta=t.checked;return; }
+  if(t.id==="stConfirmarAjustes") { S.storyLink.estiloConfirmado=t.checked;salvarStoryPublicationState();render();return; }
   if (t.id === "npArquivos") { await escolherArquivosNp(); return; }
   if (t.classList.contains("hora-add") && t.value) {
     const dia = Number(t.dataset.dia);
@@ -2715,7 +2745,7 @@ document.addEventListener("change", async (ev) => {
     if (t.checked) { S.ed.redes = { instagram: true, tiktok: false }; S.ed.automacao.ativa = false; }
     await salvarAgora(); abrirEditor(S.ed.id); return;
   }
-  if(t.id?.startsWith("edYt")||t.id?.startsWith("edTt_")){lerOpcoesPlataformas(S.ed,document,"ed");await salvarAgora();return;}
+  if(t.id?.startsWith("edYt")||t.id?.startsWith("edIg")||t.id?.startsWith("edTt_")){lerOpcoesPlataformas(S.ed,document,"ed");await salvarAgora();return;}
   if (t.id === "edMesma") {
     if (t.checked) S.ed.legenda.tiktok = S.ed.legenda.instagram;
     else S.ed.legenda.tiktok = S.ed.legenda.instagram + " ";
@@ -2806,7 +2836,7 @@ document.addEventListener("input", (ev) => {
   if (S.novaPubAberta && (t.id?.startsWith("np") || t.hasAttribute("data-np-leg"))) { lerNpCampos(); const botao=document.querySelector('[data-acao="npPublicar"]'); if(botao) botao.disabled = S.novaPub.publicando || !S.novaPub.itens.some(i=>!i.enviado) || (S.novaPub.modo === "agendar" && !S.novaPub.comecarEm) || !Object.values(S.novaPub.redes).some(Boolean); return; }
   if (!S.ed) return;
   if(t.id==="edYtDescricao"){S.ed.legenda.youtube=t.value;agendarSalvar();return;}
-  if(t.id?.startsWith("edYt")||t.id?.startsWith("edTt")){lerOpcoesPlataformas(S.ed,document,"ed");agendarSalvar();return;}
+  if(t.id?.startsWith("edYt")||t.id?.startsWith("edIg")||t.id?.startsWith("edTt")){lerOpcoesPlataformas(S.ed,document,"ed");agendarSalvar();return;}
   if (t.id === "edTitulo") { S.ed.titulo = t.value; agendarSalvar(); return; }
   if (t.id === "edLeg") {
     if (S.legRede === "tiktok") S.ed.legenda.tiktok = t.value;
@@ -2966,6 +2996,7 @@ async function iniciar() {
   if(q.get("integracaoRetorno")){try{const atualizado=await api("integracoes/atualizar",{metodo:"POST",corpo:{id:q.get("integracaoRetorno")}});const conta=atualizado.integracao?.contas.find(c=>c.rede===q.get("redeRetorno")&&c.ativa);if(conta){S.integracaoId=atualizado.integracao.id;S.contaId=conta.id;}q.delete("redeRetorno");q.delete("integracaoRetorno");q.delete("voltou");history.replaceState(null,"",location.pathname+"#ajustes");}catch(e){aviso(e.message,true);}}
   try {
     await carregarIntegracoes();
+    Object.assign(S.storyLink,lerStoryPublicationState());
     if (S.integracaoId && S.contaId) gravarLocal("estudio-contexto-"+(S.loginUsuario?.id || "local"),S.integracaoId+"/"+S.contaId);
     if (sc.has("integracao")) { sc.delete("integracao");sc.delete("conta");history.replaceState(null,"",location.pathname+(sc.size?"?"+sc:"")+location.hash); }
     await carregar();
@@ -3059,10 +3090,12 @@ setInterval(async () => {
 function checarExtensaoCompanion() {
   const detectada = !!(window.__ESTUDIO_COMPANION__?.instalada || document.documentElement.dataset.estudioCompanion);
   S.storyLink.extensaoInstalada = detectada;
+  S.storyLink.extensaoVersao=document.documentElement.dataset.estudioCompanion || window.__ESTUDIO_COMPANION__?.versao || S.storyLink.extensaoVersao;
 }
 window.addEventListener("message", (ev) => {
-  if (ev.data?.tipo === "ESTUDIO_COMPANION_PONG") {
+  if (ev.source===window && ev.origin===location.origin && ev.data?.tipo === "ESTUDIO_COMPANION_PONG") {
     S.storyLink.extensaoInstalada = true;
+    S.storyLink.extensaoVersao=ev.data.versao;
     if (S.aba === "storylink") render();
   }
 });

@@ -1,21 +1,66 @@
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (!["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY"].includes(msg.tipo)) return false;
-
-  (async () => {
-    const tabs = await chrome.tabs.query({ url: ["https://www.instagram.com/*", "https://instagram.com/*"] });
-    const tab = tabs.find((item) => item.active) || tabs[0];
-    if (!tab?.id) {
-      return { ok: false, sessionLooksActive: false, note: "Abra o Instagram numa aba e entre na conta que deseja usar." };
+const VERSAO = "1.3.0";
+const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY"];
+const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
+const memoria = new Map();
+const prazo = (p, ms = 5000) => new Promise((resolve,reject) => { const t=setTimeout(()=>reject(Error("A aba não respondeu a tempo.")),ms); p.then(v=>{clearTimeout(t);resolve(v);},e=>{clearTimeout(t);reject(e);}); });
+async function guardar(k,v) { memoria.set(k,v); if(chrome.storage?.session) await chrome.storage.session.set({[k]:v}); }
+async function ler(k) { return chrome.storage?.session ? (await chrome.storage.session.get(k))[k] : memoria.get(k); }
+function remetentePermitido(sender) {
+  try { const u=new URL(sender.url || sender.tab?.url); return u.protocol==="chrome-extension:" || ["https://seuestudio.vercel.app","https://escallehot.vercel.app"].includes(u.origin) || u.protocol==="http:" && ["localhost","127.0.0.1"].includes(u.hostname); } catch { return false; }
+}
+async function verificarAba(tab) {
+  try {
+    let status; try { status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:"ESTUDIO_CHECK_INSTAGRAM_SESSION"})); } catch {}
+    if(status?.versao!==VERSAO) {
+      await chrome.scripting.executeScript({target:{tabId:tab.id},files:["story-draft.js","content-instagram.js"]});
+      status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:"ESTUDIO_CHECK_INSTAGRAM_SESSION"}));
     }
-
-    try {
-      if (msg.tipo !== "ESTUDIO_CHECK_INSTAGRAM_SESSION") await chrome.tabs.update(tab.id, { active: true });
-      const resultado = await chrome.tabs.sendMessage(tab.id, msg);
-      return resultado || { ok: false, note: "A aba do Instagram não respondeu. Atualize a página e tente novamente." };
-    } catch {
-      return { ok: false, note: "Atualize a aba do Instagram para carregar o Companion." };
+    return {id:tab.id,title:tab.title || "Instagram",url:tab.url,ativa:!!tab.active,...status};
+  } catch(e) { return {id:tab.id,title:"Instagram",url:tab.url,ok:false,sessionLooksActive:false,note:"Não foi possível carregar o Companion nesta aba. Recarregue o Instagram e tente novamente.",erro:e.message}; }
+}
+async function diagnosticar(msg) {
+  const tabs=(await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]})).slice(0,10);
+  const abas=await Promise.all(tabs.map(verificarAba)), expected=limpo(msg.expectedUsername);
+  const candidatas=abas.filter(a=>a.sessionLooksActive && (!expected || limpo(a.username)===expected));
+  const selecionada=abas.find(a=>a.id===msg.tabId) || (candidatas.length===1?candidatas[0]:null);
+  return {ok:true,versao:VERSAO,abas,selecionada:selecionada?.id || null,instagramTab:abas.length>0,sessionLooksActive:!!selecionada?.sessionLooksActive,username:selecionada?.username || null,note:!abas.length?"Abra o Instagram no mesmo perfil do Chrome usado pelo Estúdio.":selecionada?.username?`Perfil identificado: @${selecionada.username}.`:"Selecione a aba e confira o perfil aberto no Instagram."};
+}
+async function exigirConta(tab,msg) {
+  const status=await verificarAba(tab);
+  if(!status.sessionLooksActive) throw Error(status.note || "Entre no Instagram antes de continuar.");
+  const expected=limpo(msg.expectedUsername), atual=limpo(status.username);
+  if(expected && atual && expected!==atual) throw Error(`A aba está em @${atual}, mas o Estúdio selecionou @${expected}. Troque a conta no Instagram.`);
+  if(!atual && !msg.confirmAccount) throw Error("Não consegui identificar o usuário desta aba. Confira a conta no Instagram e marque a confirmação no Estúdio.");
+  return status;
+}
+chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
+  if(!tipos.includes(msg?.tipo) || !remetentePermitido(sender)) return false;
+  (async()=>{
+    if(["ESTUDIO_CHECK_INSTAGRAM_SESSION","ESTUDIO_DIAGNOSTICAR_INSTAGRAM"].includes(msg.tipo)) return diagnosticar(msg);
+    if(!sender.tab?.id) throw Error("Abra o Estúdio para preparar o Story.");
+    const chave=`story-${sender.tab.id}`;
+    if(msg.tipo==="ESTUDIO_PUBLICAR_STORY") {
+      const salvo=await ler(chave);
+      if(!salvo || salvo.draftId!==msg.draftId || salvo.status!=="preparado") throw Error("O rascunho não corresponde a esta aba. Confira o estado no Instagram antes de preparar outro.");
+      const tab=await chrome.tabs.get(salvo.tabId); await exigirConta(tab,{...msg,expectedUsername:salvo.expectedUsername});
+      await guardar(chave,{...salvo,status:"envio-solicitado"}); await chrome.tabs.update(tab.id,{active:true});
+      let r;try{r=await chrome.tabs.sendMessage(tab.id,{...msg,expectedUsername:salvo.expectedUsername});}catch{
+        await guardar(chave,{...salvo,status:"indefinido"});return {ok:false,published:false,uncertain:true,note:"A comunicação caiu durante o envio. Confira o perfil antes de tentar novamente."};
+      }
+      await guardar(chave,{...salvo,status:r?.published?"publicado":r?.uncertain?"indefinido":"revisar"}); return r;
     }
-  })().then(sendResponse, (error) => sendResponse({ ok: false, note: error?.message || "Falha ao comunicar com o Instagram." }));
-
+    const tabs=await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]});
+    let tab=tabs.find(t=>t.id===msg.tabId);
+    if(!tab) { const diag=await diagnosticar(msg); tab=tabs.find(t=>t.id===diag.selecionada); }
+    if(!tab) throw Error("Selecione a aba correta no teste de conexão antes de preparar o Story.");
+    await exigirConta(tab,msg);
+    const anterior=await ler(chave);
+    if(["envio-solicitado","indefinido"].includes(anterior?.status)) throw Error("Existe um envio sem confirmação. Confira o perfil antes de preparar outra publicação.");
+    await chrome.tabs.update(tab.id,{active:true});
+    // Uma tentativa de preparar; repetição automática é somente do teste de leitura.
+    const r=await chrome.tabs.sendMessage(tab.id,{...msg,draftId:msg.requestId});
+    if(r?.prepared) { await guardar(chave,{tabId:tab.id,draftId:msg.requestId,expectedUsername:msg.expectedUsername,status:"preparado",em:Date.now()}); return {...r,tabId:tab.id,draftId:msg.requestId}; }
+    return r;
+  })().then(sendResponse,e=>sendResponse({ok:false,published:false,note:e?.message || "Falha ao comunicar com o Instagram."}));
   return true;
 });

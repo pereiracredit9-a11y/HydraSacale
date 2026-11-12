@@ -1,9 +1,17 @@
 (() => {
+  const VERSAO = "1.3.0";
+  if (globalThis.__ESTUDIO_INSTAGRAM__?.versao === VERSAO) return;
+  const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, draftId:null, ocupado:false, enviado:false };
+  function usuarioAtual() {
+    const links=[...document.querySelectorAll('nav a[href], [role="navigation"] a[href]')];
+    const perfil=links.filter(a=>/profile|perfil/i.test([a.getAttribute("aria-label"),a.innerText,...[...a.querySelectorAll("img")].map(i=>i.alt)].join(" "))).map(a=>new URL(a.href,location.origin).pathname).filter(p=>/^\/[a-z0-9._]+\/?$/i.test(p) && !/^\/(explore|reels|direct|accounts|stories)\/?$/i.test(p));
+    const nomes=[...new Set(perfil.map(p=>p.split("/").filter(Boolean)[0]))]; return nomes.length===1?nomes[0]:null;
+  }
   const loginForm = () => !!document.querySelector('input[name="username"], input[name="password"]');
   const loginRoute = () => location.pathname.includes("/accounts/login");
   const sessionLooksActive = () => {
     const challenge = /security checkpoint|challenge_required|confirme sua identidade|verifique sua conta/i.test(document.body?.innerText || "");
-    return !loginForm() && !loginRoute() && !challenge && !!document.querySelector("nav");
+    return !loginForm() && !loginRoute() && !challenge && !!document.querySelector('nav, [role="navigation"], a[href="/direct/inbox/"]');
   };
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -75,6 +83,32 @@
       ].filter(Boolean).join(" ")));
   }
 
+  async function ajustarSticker(style = {}, text) {
+    const root=[...document.querySelectorAll('[role="dialog"]')].find(visible) || document;
+    const candidatos=[...root.querySelectorAll('button,[role="button"],[draggable="true"]')].filter(e=>visible(e) && (e.innerText || "").trim()===text);
+    const alvo=candidatos.length===1?candidatos[0]:null;
+    if(!alvo) return {posicao:false,cor:false};
+    let posicao=false,cor=false;
+    const rect=alvo.getBoundingClientRect();
+    const midia=[...root.querySelectorAll("canvas,img")].find(e=>{const r=e.getBoundingClientRect();return visible(e) && r.height>200 && Math.abs(r.width/r.height-9/16)<.04 && rect.x>=r.x && rect.right<=r.right && rect.y>=r.y && rect.bottom<=r.bottom;});
+    if(midia && Number.isFinite(style.x) && Number.isFinite(style.y)) {
+      const box=midia.getBoundingClientRect(), x=box.x+box.width*style.x/100,y=box.y+box.height*style.y/100;
+      const ini={clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2,pointerId:81,pointerType:"mouse",bubbles:true,button:0,buttons:1};
+      alvo.dispatchEvent(new PointerEvent("pointerdown",ini));
+      for(let i=1;i<=5;i++){document.dispatchEvent(new PointerEvent("pointermove",{...ini,clientX:ini.clientX+(x-ini.clientX)*i/5,clientY:ini.clientY+(y-ini.clientY)*i/5}));await wait(30);}
+      document.dispatchEvent(new PointerEvent("pointerup",{...ini,clientX:x,clientY:y,buttons:0}));await wait(200);
+      const depois=alvo.getBoundingClientRect();posicao=Math.abs(depois.x+depois.width/2-x)<8 && Math.abs(depois.y+depois.height/2-y)<8;
+    }
+    if(/^#[0-9a-f]{6}$/i.test(style.cor || "")) {
+      const normal=hex=>{const n=hex.slice(1).match(/../g).map(n=>parseInt(n,16));return `rgb(${n.join(", ")})`;};
+      const corRgb=normal(style.cor);
+      const input=[...root.querySelectorAll('input[type="color"]')].find(visible);
+      const swatches=[...root.querySelectorAll('button,[role="button"]')].filter(e=>visible(e) && /color|cor|fundo|background/i.test(labelOf(e)) && getComputedStyle(e).backgroundColor===corRgb);
+      if(input) setInputValue(input,style.cor); else if(swatches.length===1) swatches[0].click();
+      await wait(150); cor=getComputedStyle(alvo).backgroundColor===corRgb;
+    }
+    return {posicao,cor,tamanho:false};
+  }
   async function prepararSticker(draft, imageBlob) {
     await clickControl(/create|criar/i, "Criar");
     const storyPattern = /^(story|your story|seu story|história|create story|criar story)$/i;
@@ -107,11 +141,13 @@
 
     await clickControl(/^(done|concluir|pronto)$/i, "Concluir");
     await wait(900);
+    const ajustes=await ajustarSticker(draft.style,draft.buttonText);
     return {
       ok: true,
       prepared: true,
       published: false,
-      note: "Rascunho preparado no editor do Instagram. Confira mídia, conta, link e texto; depois use Publicar Story para confirmar o envio.",
+      ajustes, ajustesManuais:!ajustes.posicao || !ajustes.cor || (draft.style?.scale || 100)!==100,
+      note: "Rascunho preparado no Instagram. Confira mídia, perfil, link e texto. Se o Instagram não aceitar posição, cor ou tamanho automaticamente, ajuste no editor nativo e confirme a revisão no Estúdio.",
     };
   }
 
@@ -161,6 +197,7 @@
       const active = sessionLooksActive();
       sendResponse({
         ok: true,
+        versao:VERSAO, username:usuarioAtual(), editorAberto:!![...document.querySelectorAll('[role="dialog"]')].find(visible),
         instagramTab: true,
         sessionLooksActive: active,
         note: active ? "Aba aberta; confira visualmente se o perfil correto está conectado." : "Entre na conta desejada no Instagram e tente novamente.",
@@ -169,22 +206,27 @@
     }
 
     if (msg.tipo === "ESTUDIO_PREPARAR_STORY_COM_LINK") {
+      if(estado.ocupado) {sendResponse({ok:false,note:"Já existe uma preparação em andamento."});return false;}
       if (!sessionLooksActive()) {
         sendResponse({ ok: false, published: false, note: "A sessão não parece estar conectada. Entre no Instagram antes de preparar o Story." });
         return false;
       }
       (async () => {
+        estado.ocupado=true;
+        const usuario=usuarioAtual(); if(usuario && msg.expectedUsername && usuario.toLowerCase()!==msg.expectedUsername.replace(/^@/,"").toLowerCase()) throw Error("O perfil aberto mudou. Faça o teste de conexão novamente.");
         const imageBlob = await validarImagemRecebida(msg.draft);
-        return prepararSticker(msg.draft, imageBlob);
-      })().then(sendResponse, (error) => sendResponse({ ok: false, published: false, note: error?.message || "Não foi possível preparar o sticker. Nenhum Story foi publicado." }));
+        const r=await prepararSticker(msg.draft,imageBlob); estado.draftId=msg.draftId;estado.enviado=false;return r;
+      })().then(sendResponse, (error) => sendResponse({ ok: false, published: false, note: error?.message || "Não foi possível preparar o sticker. Nenhum Story foi publicado." })).finally(()=>{estado.ocupado=false;});
       return true;
     }
 
     if (msg.tipo === "ESTUDIO_PUBLICAR_STORY") {
+      if(!estado.draftId || estado.draftId!==msg.draftId || estado.enviado) {sendResponse({ok:false,note:"Rascunho não confirmado nesta aba. Confira o perfil antes de repetir."});return false;}
       if (!sessionLooksActive()) {
         sendResponse({ ok: false, published: false, note: "A sessão não parece estar conectada. Nenhum Story foi enviado." });
         return false;
       }
+      estado.enviado=true;
       publicarStory().then(sendResponse, (error) => sendResponse({ ok: false, published: false, note: error?.message || "Não foi possível enviar o Story." }));
       return true;
     }

@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "1.2.1";
+  const VERSAO = "1.3.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -43,10 +43,12 @@
 
       const resultado = await chrome.runtime.sendMessage({
         tipo: "ESTUDIO_PREPARAR_STORY_COM_LINK",
+        requestId, tabId: event.data.tabId, expectedUsername: event.data.expectedUsername, confirmAccount: event.data.confirmAccount,
         draft: {
           imageDataUrl: await comoDataUrl(file),
           link: draft.link,
           buttonText: draft.buttonText,
+          style: draft.style,
         },
       });
       postar("ESTUDIO_STORY_PREPARAR_RESULT", { requestId, resultado });
@@ -64,12 +66,18 @@
       postar("ESTUDIO_COMPANION_PONG", { versao: VERSAO });
       return;
     }
+    if (event.data.tipo === "ESTUDIO_STORY_DIAGNOSTICAR" && typeof event.data.requestId === "string") {
+      chrome.runtime.sendMessage({tipo:"ESTUDIO_DIAGNOSTICAR_INSTAGRAM",expectedUsername:event.data.expectedUsername,tabId:event.data.tabId}).then(
+        resultado=>postar("ESTUDIO_STORY_DIAGNOSTICO_RESULT",{requestId:event.data.requestId,resultado}),
+        e=>postar("ESTUDIO_STORY_DIAGNOSTICO_RESULT",{requestId:event.data.requestId,resultado:{ok:false,note:e.message}})
+      ); return;
+    }
     if (event.data.tipo === "ESTUDIO_STORY_PREPARAR" && typeof event.data.requestId === "string") {
       preparar(event);
       return;
     }
     if (event.data.tipo === "ESTUDIO_STORY_PUBLICAR" && typeof event.data.requestId === "string") {
-      chrome.runtime.sendMessage({ tipo: "ESTUDIO_PUBLICAR_STORY" }).then(
+      chrome.runtime.sendMessage({ tipo: "ESTUDIO_PUBLICAR_STORY", draftId:event.data.draftId, confirmAccount:event.data.confirmAccount }).then(
         (resultado) => postar("ESTUDIO_STORY_PUBLICAR_RESULT", { requestId: event.data.requestId, resultado }),
         (error) => postar("ESTUDIO_STORY_PUBLICAR_RESULT", {
           requestId: event.data.requestId,

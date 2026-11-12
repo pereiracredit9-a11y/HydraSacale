@@ -17,26 +17,26 @@ function abrirZip(bytes) {
 }
 test("pacote de Stories contém manifesto na raiz e todos os recursos referenciados", async () => {
   const pacote = await gerarExtensaoStory(), files = abrirZip(pacote.bytes), m = JSON.parse(files.get("manifest.json"));
-  assert.equal(m.version, "1.2.1"); assert.equal(pacote.versao, m.version);
+  assert.equal(m.version, "1.3.0"); assert.equal(pacote.versao, m.version);
   assert.equal(m.manifest_version, 3); assert.deepEqual([...files.keys()], ARQUIVOS_EXTENSAO);
   for (const f of [m.action.default_popup, m.background.service_worker, ...m.content_scripts.flatMap(c => c.js)]) assert.ok(files.has(f), f);
   assert.ok(m.host_permissions.includes("https://seuestudio.vercel.app/*"));
   assert.ok(m.content_scripts.some(s => s.matches.includes("https://seuestudio.vercel.app/*")));
   assert.ok(![...files.keys()].some(f => /\.env|vinculo|dados\/|node_modules/.test(f)));
-  assert.match(files.get("content-bridge.js").toString(), /VERSAO = "1\.2\.1"/);
+  assert.match(files.get("content-bridge.js").toString(), /VERSAO = "1\.3\.0"/);
   assert.match(files.get("popup.js").toString(), /https:\/\/seuestudio\.vercel\.app\/#storylink/);
 });
 test("a tela identifica a versão nova e evita o link antigo de download", () => {
   const html = vStoryLink({ storyLink: { textoBotao: "Ver mais" } }, s => String(s ?? ""), {});
-  assert.match(html, /Companion disponível · v1\.2\.1/);
-  assert.match(html, /href="\/api\/extensao-story\/download\?v=1\.2\.1"/);
+  assert.match(html, /Companion disponível · v1\.3\.0/);
+  assert.match(html, /href="\/api\/extensao-story\/download\?v=1\.3\.0"/);
   assert.doesNotMatch(html, /href="\/extensao-story-teste-1\.2\.0\.zip"/);
 });
 test("configuração padrão publica no Hobby sem cron de execução intradiária", async () => {
   const config = JSON.parse(await fs.readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   for (const cron of config.crons || []) assert.match(cron.schedule, /^\d{1,2} \d{1,2} \* \* \*$/);
   const index = await fs.readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(index, /app\.mjs\?v=20261112-story-1\.2\.1/);
+  assert.match(index, /app\.mjs\?v=20261112-story-1\.3\.0/);
 });
 test("bridge responde ao ping no domínio novo e ignora origens externas", async () => {
   const script = await fs.readFile(new URL("../extensao-story/content-bridge.js", import.meta.url), "utf8");
@@ -44,7 +44,7 @@ test("bridge responde ao ping no domínio novo e ignora origens externas", async
   const sandbox = { window, location: { origin: "https://seuestudio.vercel.app", protocol: "https:", hostname: "seuestudio.vercel.app" }, document: { documentElement: { dataset: {} } }, CustomEvent: class {}, chrome: { runtime: {} } };
   vm.runInNewContext(script, sandbox);
   listeners.message({ source: window, origin: "https://externo.example", data: { tipo: "ESTUDIO_COMPANION_PING" } }); assert.equal(eventos.length, 0);
-  listeners.message({ source: window, origin: sandbox.location.origin, data: { tipo: "ESTUDIO_COMPANION_PING" } }); assert.equal(eventos[0].tipo, "ESTUDIO_COMPANION_PONG"); assert.equal(eventos[0].versao, "1.2.1");
+  listeners.message({ source: window, origin: sandbox.location.origin, data: { tipo: "ESTUDIO_COMPANION_PING" } }); assert.equal(eventos[0].tipo, "ESTUDIO_COMPANION_PONG"); assert.equal(eventos[0].versao, "1.3.0");
 });
 test("bridge inicia antes do elemento raiz e marca a instalação quando o DOM fica pronto", async () => {
   const script = await fs.readFile(new URL("../extensao-story/content-bridge.js", import.meta.url), "utf8");
@@ -54,8 +54,8 @@ test("bridge inicia antes do elemento raiz e marca a instalação quando o DOM f
   const location = { origin: "https://seuestudio.vercel.app", protocol: "https:", hostname: "seuestudio.vercel.app" };
   vm.runInNewContext(script, { window, document, location, CustomEvent: class {}, chrome: { runtime: {} } });
   listeners.message({ source: window, origin: location.origin, data: { tipo: "ESTUDIO_COMPANION_PING" } });
-  assert.equal(respostas[0].versao, "1.2.1"); document.documentElement = { dataset: {} }; domListeners.DOMContentLoaded();
-  assert.equal(document.documentElement.dataset.estudioCompanion, "1.2.1");
+  assert.equal(respostas[0].versao, "1.3.0"); document.documentElement = { dataset: {} }; domListeners.DOMContentLoaded();
+  assert.equal(document.documentElement.dataset.estudioCompanion, "1.3.0");
 });
 test("download público e links antigos retornam um ZIP instalável, incluindo HEAD", async t => {
   const raiz = await fs.mkdtemp(path.join(os.tmpdir(), "estudio-story-download-"));
@@ -63,9 +63,9 @@ test("download público e links antigos retornam um ZIP instalável, incluindo H
   const { iniciar } = await import("../server.mjs"); const { srv, porta } = await iniciar(0);
   t.after(async () => { srv.closeAllConnections(); await new Promise(r => srv.close(r)); await fs.rm(raiz, { recursive: true, force: true }); delete process.env.ESTUDIO_PASTA; delete process.env.ESTUDIO_SEM_SUPABASE; });
   const base = `http://127.0.0.1:${porta}`;
-  for (const rota of ["/api/extensao-story/download", "/extensao-story.zip", "/extensao-story-teste-1.2.0.zip", "/extensao-story-teste-1.2.1.zip"]) {
-    const r = await fetch(base + rota); assert.equal(r.status, 200, rota); assert.equal(r.headers.get("content-type"), "application/zip"); assert.match(r.headers.get("content-disposition"), /attachment;.*1\.2\.1\.zip/);
-    const b = Buffer.from(await r.arrayBuffer()); assert.equal(Number(r.headers.get("content-length")), b.length); assert.equal(JSON.parse(abrirZip(b).get("manifest.json")).version, "1.2.1");
+  for (const rota of ["/api/extensao-story/download", "/extensao-story.zip", "/extensao-story-teste-1.2.0.zip", "/extensao-story-teste-1.3.0.zip"]) {
+    const r = await fetch(base + rota); assert.equal(r.status, 200, rota); assert.equal(r.headers.get("content-type"), "application/zip"); assert.match(r.headers.get("content-disposition"), /attachment;.*1\.3\.0\.zip/);
+    const b = Buffer.from(await r.arrayBuffer()); assert.equal(Number(r.headers.get("content-length")), b.length); assert.equal(JSON.parse(abrirZip(b).get("manifest.json")).version, "1.3.0");
     const head = await fetch(base + rota, { method: "HEAD" }); assert.equal(head.status, 200); assert.equal((await head.arrayBuffer()).byteLength, 0);
   }
   const config = JSON.parse(await fs.readFile(new URL("../vercel.json", import.meta.url), "utf8"));

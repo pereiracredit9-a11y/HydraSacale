@@ -18,7 +18,11 @@ async function verificarSessao() {
   text.textContent = "Verificando…";
   dot.style.background = "#f6b94b";
   try {
-    const result = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_CHECK_INSTAGRAM_SESSION" });
+    const result = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_CHECK_INSTAGRAM_SESSION", tabId:Number(document.getElementById("instagramTab").value) || undefined });
+    const select=document.getElementById("instagramTab"); select.replaceChildren();
+    for(const a of result?.abas || []) { const o=document.createElement("option");o.value=a.id;o.textContent=(a.username?"@"+a.username:"Perfil não identificado")+" · aba "+a.id;select.append(o); }
+    if(result?.selecionada) select.value=result.selecionada;
+    document.getElementById("perfil").textContent=result?.username?"@"+result.username:result?.abas?.length?"Confira o perfil no Instagram":"Instagram não encontrado";
     text.textContent = result?.note || "Abra Instagram para verificar a sessão.";
     dot.style.background = result?.sessionLooksActive ? "#36ce91" : "#f6b94b";
   } catch {
@@ -30,6 +34,7 @@ async function verificarSessao() {
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("abrirInstagram").addEventListener("click", () => abrir("https://www.instagram.com/"));
   document.getElementById("verificar").addEventListener("click", verificarSessao);
+  document.getElementById("instagramTab").addEventListener("change", verificarSessao);
   document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://seuestudio.vercel.app/#storylink"));
   verificarSessao();
 });

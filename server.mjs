@@ -145,7 +145,7 @@ function rotas(ref) {
         finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
       }
       if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-1\.2\.[01])?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.0))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -338,7 +338,7 @@ function rotas(ref) {
           if(b.automacao?.modo==="existente" && !b.automacao.id) throw Object.assign(new Error("Escolha uma automação existente."),{status:400});
           const item = await estudio.itens.criar({ titulo: String(b.legenda || b.nome).split("\n")[0].slice(0, 80) });
           const auto=b.automacao?.modo==="modelo"?{ativa:true,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao,pendenteCriacao:true}:null;
-          await estudio.itens.salvar({ ...item, automacao:auto, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
+          await estudio.itens.salvar({ ...item, automacao:auto, instagram:b.instagram, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
           await estudio.agendar(item.id, { quando, agora: b.agora === true });
           if(b.automacao?.modo==="modelo" && b.redes.instagram) {
             try {
@@ -362,7 +362,7 @@ function rotas(ref) {
           const quando = agora ? null : new Date(quandoUTC).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
           const item = await estudio.itens.criar({ titulo: legenda.split("\n")[0].slice(0, 80) || nome.replace(/\.[^.]+$/, "") });
           const comArquivo = await estudio.itens.guardarArquivo(item.id, nome, corpo);
-          const salvo = await estudio.itens.salvar({ ...comArquivo, youtube:JSON.parse(decodeURIComponent(String(req.headers["x-np-youtube"]||"null"))),tiktok:JSON.parse(decodeURIComponent(String(req.headers["x-np-tiktok"]||"null"))),legenda: { instagram: legenda, tiktok: legenda, youtube:legenda }, redes });
+          const salvo = await estudio.itens.salvar({ ...comArquivo, instagram:JSON.parse(decodeURIComponent(String(req.headers["x-np-instagram"]||"null"))), youtube:JSON.parse(decodeURIComponent(String(req.headers["x-np-youtube"]||"null"))),tiktok:JSON.parse(decodeURIComponent(String(req.headers["x-np-tiktok"]||"null"))),legenda: { instagram: legenda, tiktok: legenda, youtube:legenda }, redes });
           await estudio.agendar(salvo.id, { quando, agora });
           return responder(res, 201, { ok: true, id: salvo.id, quando });
         }

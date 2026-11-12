@@ -1,10 +1,5 @@
-export function vSeletorIntegracoes(S, esc) {
-  const lista = S.integracoes || [];
-  const atual = S.estado?.contas?.find((c) => c.id === S.contaId) || S.estado?.contas?.find((c) => c.ativa);
-  if (!lista.some((i) => i.contas.some((c) => c.ativa))) return atual ? `<div class="seletor-integracao integracao-legada"><small>CONTA ATIVA</small><b>Zernio · ${esc(atual.rede)} @${esc(atual.usuario)}</b></div>` : "";
-  const nome = lista.find((i) => i.id === S.integracaoId)?.nome || "Integração Zernio";
-  return `<div class="seletor-integracao"><small>ATIVA · ${esc(nome)}</small><label class="sr" for="integracaoAtiva">Conta em gerenciamento</label><select id="integracaoAtiva" aria-label="Trocar conta em gerenciamento">${lista.map((i) => `<optgroup label="${esc(i.nome)}">${i.contas.filter((c) => c.ativa).map((c) => `<option value="${esc(i.id + "/" + c.id)}" ${S.integracaoId === i.id && S.contaId === c.id ? "selected" : ""}>@${esc(c.usuario)} · ${esc(c.rede)}</option>`).join("")}</optgroup>`).join("")}</select></div>`;
-}
+import {vContaAtiva} from './account-switcher.mjs';
+export function vSeletorIntegracoes(S,esc){return vContaAtiva(S,esc);}
 export function vIntegracoes(S, esc) {
   const conta = S.estado?.contas?.find((c) => c.id === S.contaId) || S.estado?.contas?.find((c) => c.ativa);
   const nomeAtivo = (S.integracoes || []).find((i) => i.id === S.integracaoId)?.nome || "Zernio";

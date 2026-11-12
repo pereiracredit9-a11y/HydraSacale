@@ -1,4 +1,5 @@
 // Tela de preparação assistida do Story com sticker nativo de link.
+import { estiloSticker, contrasteSticker, VERSAO_COMPANION } from "./story-editor.mjs";
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
@@ -9,6 +10,8 @@ export function podePrepararStory(d) {
 export function vStoryLink(S, esc, IC) {
   const d = S.storyLink;
   const extInstalada = !!d.extensaoInstalada;
+  const estilo = estiloSticker(d), abas = d.diagnostico?.abas || [];
+  const alvo = abas.find(a => a.id === d.instagramTabId), esperado = S.estado?.contas?.find(c => c.rede === "instagram")?.usuario || "conta selecionada";
   const podePreparar = podePrepararStory(d);
   const aguardando = !!d.aguardandoPublicacao;
   const bloqueado = aguardando || !!d.publicacaoIndefinida || !!d.publicado;
@@ -29,12 +32,12 @@ export function vStoryLink(S, esc, IC) {
   return `<div class="story-link-wrap">
     <div class="sl-hero">
       <div class="sl-hero-texto">
-        <h1>Story com link</h1><span class="sl-pill">Companion disponível · v1.2.1</span>
+        <h1>Story com link</h1><span class="sl-pill">Companion disponível · v${VERSAO_COMPANION}</span>
         <p>${textoTopo}</p>
         <div class="sl-pills">${estadoPills}</div>
       </div>
       <div class="sl-hero-acoes">
-        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=1.2.1" download="Seu-Estudio-Story-Companion-1.2.1.zip">${extInstalada ? "Atualizar Companion · v1.2.1" : "Baixar Companion · v1.2.1"}</a>
+        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=${VERSAO_COMPANION}" download="Seu-Estudio-Story-Companion-${VERSAO_COMPANION}.zip">${extInstalada ? "Atualizar Companion" : "Baixar Companion"} · v${VERSAO_COMPANION}</a>
         <a class="btn sm" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
         <button class="btn sm" data-acao="storyChecarExtensao">${extInstalada ? "Atualizar verificação" : "Verificar instalação"}</button>
       </div>
@@ -42,11 +45,22 @@ export function vStoryLink(S, esc, IC) {
 
     <div class="story-layout-grade">
       <section class="cartao story-form">
+        <div class="story-conexao"><div><span class="rotulo">CONEXÃO COM O INSTAGRAM</span><p>Conta do Estúdio: <b>@${esc(esperado)}</b></p></div><button class="btn sm" data-acao="storyTestarConexao" ${d.conexaoTestando ? "disabled" : ""}>${d.conexaoTestando ? "Testando…" : "Testar conexão"}</button>
+          <p role="status">${esc(d.diagnostico?.note || "Teste para identificar as abas e o perfil conectado neste navegador.")}</p>
+          ${abas.length ? `<label for="stAbaInstagram">Aba que receberá o Story</label><select id="stAbaInstagram" ${bloqueado ? "disabled" : ""}><option value="">Selecione uma aba</option>${abas.map(a=>`<option value="${a.id}" ${d.instagramTabId===a.id?"selected":""}>${esc(a.username?"@"+a.username:"Perfil não identificado")} · aba ${a.id}${a.sessionLooksActive?"":" · entrar na conta"}</option>`).join("")}</select>` : ""}
+          ${alvo && !alvo.username ? `<label class="story-confirmar"><input id="stConfirmarConta" type="checkbox" ${d.confirmarConta?"checked":""}> Conferi no Instagram que esta aba está em @${esc(esperado)}.</label>` : ""}
+          ${d.diagnostico?.conferidoEm ? `<small>Último teste: ${esc(new Date(d.diagnostico.conferidoEm).toLocaleTimeString("pt-BR"))}</small>` : ""}
+        </div>
         <div class="campo">
           <label for="stLink">Link de destino</label>
           <input type="url" id="stLink" value="${esc(d.link)}" placeholder="https://exemplo.com/material" maxlength="500" ${bloqueado ? "disabled" : ""}>
           <span class="ajuda">Onde quem tocar no sticker cai.</span>
         </div>
+        <fieldset class="story-design" ${bloqueado ? "disabled" : ""}><legend>Aparência do sticker</legend><p class="ajuda">Arraste o botão na prévia ou use as setas do teclado. Shift + seta move mais rápido.</p>
+          <div class="story-design-cor"><label for="stCor">Cor do botão</label><input id="stCor" type="color" data-sticker-campo="corBotao" value="${estilo.cor}"><span>${esc(estilo.cor.toUpperCase())}</span><button class="btn sm" data-acao="storyCentralizar">Centralizar</button></div>
+          ${[["stickerX","Posição horizontal",estilo.x,5,95],["stickerY","Posição vertical",estilo.y,5,95],["tamanhoBotao","Tamanho",estilo.scale,70,160]].map(([key,nome,v,min,max])=>`<label class="story-range" for="st-${key}"><span>${nome}</span><output data-sticker-valor="${key}">${Math.round(v)}%</output><input id="st-${key}" type="range" data-sticker-campo="${key}" min="${min}" max="${max}" value="${v}"></label>`).join("")}
+          <p class="ajuda">A prévia atualiza na hora. O Instagram pode limitar cores e ajustes do sticker nativo; o Companion informa o que precisa de revisão no editor.</p>
+        </fieldset>
 
         <div class="campo">
           <label for="stTextoBotao">Texto do sticker</label>
@@ -59,7 +73,8 @@ export function vStoryLink(S, esc, IC) {
             <div class="erro-post" role="alert">O Instagram não confirmou o envio. Confira seu perfil antes de tentar novamente; não clique em publicar outra vez enquanto não verificar.</div>
           ` : aguardando ? `
             <div class="ajuda" style="flex-basis:100%">Você confirma a publicação. O clique abaixo envia o Story pela sessão atualmente aberta no Instagram.</div>
-            <button class="btn prim" data-acao="storyPublicar">Publicar Story</button>
+            ${d.ajustesManuais ? `<label class="story-confirmar"><input id="stConfirmarAjustes" type="checkbox" ${d.estiloConfirmado?"checked":""}> Conferi posição, cor, tamanho e link no editor do Instagram.</label>` : ""}
+            <button class="btn prim" data-acao="storyPublicar" ${d.ajustesManuais && !d.estiloConfirmado?"disabled":""}>Publicar Story</button>
           ` : `
             <button class="btn prim" data-acao="storyPreparar" ${podePreparar ? "" : "disabled"} title="${podePreparar ? "Preparar o rascunho no Instagram" : "Instale a extensão, escolha uma imagem e informe um link HTTPS"}">Preparar no Instagram</button>
           `}
@@ -80,10 +95,10 @@ export function vStoryLink(S, esc, IC) {
           <input type="file" id="stArquivoInput" accept="image/jpeg,.jpg,.jpeg" style="display:none" ${bloqueado ? "disabled" : ""}>
           ${d.midiaPreview ? `
             <img src="${esc(d.midiaPreview)}" alt="Prévia do Story">
-            <div class="story-sticker-overlay" style="transform: scale(${d.tamanhoBotao / 100}); background:${esc(d.corBotao)}; color:${d.corBotao === "#ffffff" ? "#000" : "#fff"}">
+            <button type="button" class="story-sticker-overlay" data-story-sticker aria-label="Arrastar sticker. Use as setas para ajustar a posição." style="left:${estilo.x}%;top:${estilo.y}%;transform:translate(-50%,-50%) scale(${estilo.scale/100});background:${estilo.cor};color:${contrasteSticker(estilo.cor)}" ${bloqueado?"disabled":""}>
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l-3 3a5 5 0 0 0-7.07-7.07l1.72-1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               <span>${esc(d.textoBotao || "Ver mais")}</span>
-            </div>
+            </button>
           ` : `
             <div class="story-drop-placeholder">
               ${IC.upload || "↑"}
