@@ -1,4 +1,4 @@
-﻿# Relatório de entrega — Seu Estúdio Pro
+# Relatório de entrega — Seu Estúdio Pro
 
 Atualizado em 11/11/2026. Projeto: https://seuestudio.vercel.app
 
@@ -30,7 +30,7 @@ As senhas iniciais são entregues separadamente na conversa; não estão neste r
 4. Coloque os vídeos brutos em editar.
 5. Abra essa pasta no Claude Code ou Codex, aprove a conexão MCP e siga LEIA-ME.md.
 6. Peça: “Leia a skill, edite os meus vídeos no estilo premium, confira o resultado e envie os vídeos prontos à biblioteca”.
-7. Veja os resultados em Ajustes → Biblioteca de vídeos editados. O envio à biblioteca não publica nas redes.
+7. Abra Biblioteca no menu principal (https://seuestudio.vercel.app/#biblioteca). Há também um botão de acesso no topo de Ajustes. O envio à biblioteca não publica nas redes.
 
 ## Requisitos e limites
 
@@ -47,9 +47,9 @@ As senhas iniciais são entregues separadamente na conversa; não estão neste r
 - Download do kit em produção: HTTP 200, ZIP de aproximadamente 3,9 MB, com 133 arquivos, incluindo BAT, MCP e referências da skill.
 - Upload real de vídeo de verificação: assinatura HTTP 200 e envio ao Storage HTTP 200; 90.813 bytes.
 - Reprodução pela biblioteca: player carregou vídeo 1080 × 1920, duração de 8 segundos, readyState 4 e sem erro de mídia.
-- 20 testes focados passaram: autenticação, cookies, isolamento da biblioteca, kit, MCP por processo stdio real, configuração dos clientes, tentativa de reenvio e prevenção de duplicidade.
+- 21 testes focados passaram: autenticação, cookies, isolamento da biblioteca, kit, MCP por processo stdio real, configuração dos clientes, tentativa de reenvio e prevenção de duplicidade.
 - A última suíte completa executada teve 168 testes: 165 passaram. Permanecem três falhas fora destas funções: captura de carrossel pelo Chrome/GPU e dois cenários de notificações. O código de notificações não foi alterado nesta tarefa.
 
 ## Conferência final de publicação
 
-A correção final da chamada de boas-vindas, este relatório e a exclusão dos fontes Deno da compilação Node/Vercel estão em publicação complementar. Registrar o commit e a verificação após concluir o deploy.
+A chamada de boas-vindas foi corrigida e protegida por teste de inicialização autenticada. A Biblioteca ganhou aba própria no menu principal e acesso no topo de Ajustes, com teste de navegação. Os fontes Edge Deno do Supabase foram excluídos da compilação Node/Vercel. Os commits complementares estão no histórico da branch main.

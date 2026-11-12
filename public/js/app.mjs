@@ -1,4 +1,4 @@
-import {secaoEdicaoLocal} from "./local-editing.mjs";
+import {secaoEdicaoLocal, vBibliotecaVideos} from "./local-editing.mjs";
 import { uploadDireto, medirArquivoBrowser, tipoArquivo, adequarFotoFeed } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
@@ -1922,7 +1922,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes">${vIntegracoes(S,esc)}${vPwa()}
+  return `<div class="ajustes"><section class="cartao secao"><h2>Seus vídeos</h2><a class="btn prim" href="#biblioteca">Abrir biblioteca de vídeos</a></section>${vIntegracoes(S,esc)}${vPwa()}
     ${ehGHL() ? secaoContasGHL() : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio é quem publica pra você. O plano grátis dele dá 2 contas e posts sem limite.</p>
@@ -1995,12 +1995,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado) {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", ajustes: "Ajustes", storylink: "Story com link" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", storylink: "Story com link" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, ajustes: vAjustes, storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2067,7 +2067,7 @@ function irPara(hash) {
     aba = "direct";
   }
   if (aba === "feed") aba = "posts";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "ajustes", "storylink"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "storylink"].includes(aba) ? aba : "semana";
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
   else if (S.aba === "posts" && !id && S.sel && item(S.sel)) abrirEditor(S.sel, false);
