@@ -1,3 +1,4 @@
+import {limparMetadadosVideo} from "./video-metadata.mjs";
 export function tipoArquivo(file) {
   const tipo = String(file.type || "").toLowerCase().split(";")[0].trim();
   const aliases = { "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg", "video/x-m4v": "video/mp4" };
@@ -62,11 +63,12 @@ export async function adequarFotoFeed(item) {
 }
 
 export async function uploadDireto(item, api, progresso = () => {}) {
-  const f = item.arquivo;
+  let f = item.arquivo;
   const tipo = tipoArquivo(f);
+  if(tipo.startsWith("video/")){progresso(0);f=await limparMetadadosVideo(f);item.arquivo=f;item.metadadosLimpos=true;}
   if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(tipo)) throw Error("Formato não aceito. Escolha uma foto JPG/PNG ou um vídeo MP4/MOV. Para fotos HEIC do iPhone, exporte uma cópia em JPG.");
   const medidas = await medirArquivoBrowser(f, item.urlLocal);
-  const { uploadUrl, publicUrl } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size } });
+  const { uploadUrl, publicUrl } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") } });
   // XHR exposes real byte progress on Safari as well as desktop browsers.
   if (typeof XMLHttpRequest !== "undefined") {
     await new Promise((resolve, reject) => {
@@ -95,5 +97,5 @@ export async function uploadDireto(item, api, progresso = () => {}) {
     clearTimeout(timer);
   }
   }
-  return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size, ...medidas };
+  return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/"), ...medidas };
 }

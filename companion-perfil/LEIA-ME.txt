@@ -1,0 +1,23 @@
+SEU ESTUDIO - IMPORTADOR DE PERFIS
+
+1. Instale Python 3.10 ou mais novo pelo site python.org (se ainda nao tiver).
+2. Extraia este ZIP e abra Preparar-Importador.bat uma vez.
+3. Para destaques ou perfis privados acessiveis a sua conta, abra Entrar-no-Instagram.bat.
+   A senha e solicitada pelo Instaloader no terminal. Nunca envie senha ou sessao para a plataforma.
+4. Abra Iniciar-Importador.bat e mantenha a janela aberta.
+5. Na pagina local, escolha perfil/post e as partes desejadas. Confirme o download.
+6. Baixe o ZIP ao terminar. No Seu Estudio, abra Importar perfil e selecione o ZIP
+   ou a pasta de exportacoes. Confira legendas, carrosseis e conta de destino.
+
+IMPORTANTE
+O login do Chrome nao autentica o Instaloader. O Instagram pode exigir verificacoes,
+limitar requisicoes ou negar downloads; o importador informa a falha e preserva
+o pacote parcial quando possivel. Nao ha promessa de baixar perfis sem acesso.
+Para acervos maiores que 2 GB, use a selecao de pasta na plataforma.
+
+O pacote exportado nao contem senhas, cookies, sessao do Instaloader ou metadados
+de comentarios. Conteudos entram no Estudio como rascunhos, sem postagem automatica.
+Destaques mantem seus nomes e entram como rascunhos de Stories. Albuns de destaques
+do Instagram precisam ser organizados na propria rede.
+
+Projeto Instaloader: https://instaloader.github.io/ - ferramenta independente do Instagram.

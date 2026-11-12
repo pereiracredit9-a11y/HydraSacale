@@ -9,6 +9,11 @@ import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
 import {BioPriv} from "./lib/bio-priv.mjs";
+import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
+import {gerarKitPerfil} from "./lib/profile-kit.mjs";
+import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
+import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
+import {BioGrowth,paginaPublica} from "./lib/bio-growth.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
@@ -42,6 +47,7 @@ const contextoHTTP = new AsyncLocalStorage();
 const PORTA_INICIAL = Number(process.env.PORTA || 4747);
 const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
+const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map();
 
 async function responder(res, status, dados) {
   const contexto = contextoHTTP.getStore();
@@ -51,6 +57,7 @@ async function responder(res, status, dados) {
   }
   if (status < 400 && contexto?.entregarAlertas) {
     try {
+      if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho) && ["GET","HEAD"].includes(req.method))return servirArquivo(req,res,path.join(P.dados,"bio-previas",path.basename(caminho)),"public, max-age=31536000, immutable");
       await notificacoes(contexto.entregarAlertas).entregar();
       if (contexto.ctx) await integracoes.commit(contexto.ctx);
     } catch (e) { dados = { ...dados, avisoEntrega: "Os alertas ficaram na fila para nova tentativa: " + e.message }; }
@@ -133,7 +140,7 @@ function rotas(ref) {
         const config=await BioPriv.publicada(integracoes,caminho.slice(5));
         if(!config)return responder(res,404,{erro:"Esta bio não está publicada."});
         const html=renderBio(config);
-        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"});
+        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"});
         return res.end(req.method==="HEAD"?undefined:html);
       }
       // O webhook usa HMAC sobre os bytes originais, independente dos cookies do navegador.
@@ -156,7 +163,18 @@ function rotas(ref) {
         finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
       }
       if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]))?\.zip$/.test(caminho)) {
+      if(caminho.startsWith("/api/bio-publica/")){
+        if(req.method!=="POST")return responder(res,405,{erro:"Use POST."});
+        const partes=caminho.split("/").filter(Boolean);if(partes.length!==4)return responder(res,404,{erro:"Destino inválido."});
+        const hash=createHmac("sha256","limite-local-bio").update(String(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"")).digest("hex"),minuto=Math.floor(Date.now()/60000),lim=limitesBio.get(hash)||{minuto,n:0};if(lim.minuto!==minuto){lim.minuto=minuto;lim.n=0;}if(++lim.n>120)return responder(res,429,{erro:"Aguarde um momento antes de tentar novamente."});limitesBio.set(hash,lim);if(limitesBio.size>5000)limitesBio.delete(limitesBio.keys().next().value);
+        const row=await paginaPublica(integracoes,partes[2]),raw=await lerCorpo(req,16*1024);let b;try{b=JSON.parse(raw.toString("utf8"));}catch{return responder(res,400,{erro:"Pedido inválido."});}
+        if(partes[3]==="eventos")return responder(res,200,await bioGrowth.eventos(row,b));
+        if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));
+        if(partes[3]==="oferta")return responder(res,200,bioGrowth.cupom(row));
+        return responder(res,404,{erro:"Ação não encontrada."});
+      }
+      if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|2\.0\.0))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -210,7 +228,8 @@ function rotas(ref) {
               precisaConfigurar: process.env.VERCEL === "1" && (!supabaseDisponivel() || faltando.length > 0),
               faltando: process.env.VERCEL === "1" ? faltando : [],
               logado: !!usuario,
-              usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "" } : null,
+              modo:modoUsuario(usuario || (!supabaseDisponivel() ? usuarioLocal() : null)),
+              usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario) } : null,
             });
           }
           if (m === "POST" && seg[1] === "cadastrar") {
@@ -257,9 +276,10 @@ function rotas(ref) {
         }
         if (seg[0] !== "auth" && seg[0] !== "meta") {
           const protegido = process.env.VERCEL === "1" || supabaseDisponivel();
-          const user = protegido ? await usuarioDaRequisicao(req, res) : { id: "local" };
+          const user = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
+          if(seg[0]==="bio-priv")exigirHot(user);
           if (seg[0] === "integracoes") {
             if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });
             if (m === "DELETE" && !seg[1]) return responder(res, 200, await integracoes.remover(user.id, (await lerJSONCorpo(req)).id, principal));
@@ -288,8 +308,18 @@ function rotas(ref) {
           }
         }
         if (m === "GET" && seg[0] === "tiktok-criador") return responder(res,200,await estudio.infoCriadorTikTok(url.searchParams.get("tipo")));
+        if(seg[0]==="importacao-perfil"){
+          if(m==="POST" && seg[1]==="rascunho")return responder(res,200,await estudio.emFila(async()=>criarRascunhoImportado(estudio,await lerJSONCorpo(req))));
+          const id=seg[1];if(!ID_SEGURO.test(id||""))return responder(res,400,{erro:"Rascunho inválido."});
+          if(m==="POST" && seg[2]==="midia"){if(integracoes.cloud)throw Object.assign(Error("Use upload direto na nuvem."),{status:400});const corpo=await lerCorpo(req,LIMITE_ENVIO);return responder(res,200,await midiaImportadaLocal(estudio,id,Number(url.searchParams.get("indice")),String(req.headers["content-type"]||"").split(";")[0],corpo));}
+          if(m==="POST" && seg[2]==="finalizar")return responder(res,200,await finalizarImportacao(estudio,id,await lerJSONCorpo(req)));
+        }
         if(seg[0]==="bio-priv"){
           const bio=new BioPriv(estudio,integracoes,contextoHTTP.getStore().owner);
+          if(m==="GET" && seg[1]==="clientes"){const cfg=await bio.config();return responder(res,200,{...await bioGrowth.painel(contextoHTTP.getStore().owner,cfg.rascunho.id,url.searchParams.get("tela")),pagina:cfg.rascunho,publicada:cfg.publicada});}
+          if(m==="POST" && seg[1]==="clientes" && seg[2]==="entregue"){const cfg=await bio.config();return responder(res,200,await bioGrowth.entregue(contextoHTTP.getStore().owner,cfg.rascunho.id,(await lerJSONCorpo(req)).visitante));}
+          if(m==="POST" && seg[1]==="midia")return responder(res,200,await uploadPrevia(integracoes,contextoHTTP.getStore().owner,await lerJSONCorpo(req)));
+          if(m==="POST" && seg[1]==="midia-local")return responder(res,200,await salvarPreviaLocal(integracoes,String(req.headers["content-type"]||"").split(";")[0],await lerCorpo(req,50*1024*1024)));
           if(m==="GET" && !seg[1])return responder(res,200,await bio.config());
           if(m==="PUT" && !seg[1])return responder(res,200,await bio.salvar(await lerJSONCorpo(req)));
           if(m==="POST" && seg[1]==="instagram")return responder(res,200,await bio.importarInstagram());

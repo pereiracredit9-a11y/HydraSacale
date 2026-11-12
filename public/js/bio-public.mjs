@@ -1,3 +1,4 @@
+import {iniciarCrescimentoBio} from "./bio-growth-public.mjs";
 import {gerarPix} from "./pix-code.mjs";
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el)return;const botao=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botao)return;
@@ -8,3 +9,5 @@ document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix
 });
 document.getElementById("bioPixFechar").addEventListener("click",()=>dialog.close());
 document.getElementById("bioPixCopiar").addEventListener("click",async()=>{const field=document.getElementById("bioPixCodigo"),status=document.getElementById("bioPixStatus");if(!field.value)return;try{await navigator.clipboard.writeText(field.value);status.textContent="Código copiado. Cole no aplicativo do seu banco.";}catch{field.focus();field.select();status.textContent="Selecione e copie o código acima.";}});
+
+iniciarCrescimentoBio(dados);

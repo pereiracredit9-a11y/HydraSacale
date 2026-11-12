@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "1.3.1";
+  const VERSAO = "2.0.0";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.versao === VERSAO) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, draftId:null, ocupado:false, enviado:false };
   function usuarioAtual() {

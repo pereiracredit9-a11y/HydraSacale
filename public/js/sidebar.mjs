@@ -25,16 +25,16 @@ fundo.addEventListener("click", () => abrir(false, true));
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.body.classList.contains("menu-aberto")) { ev.preventDefault(); abrir(false, true); } });
 menu.addEventListener("click", ev => { if (ev.target.closest(".aba") && mobile.matches) { abrir(false); main.focus({ preventScroll: true }); } });
 menu.addEventListener("keydown", ev => {
-  const atual = abas.indexOf(document.activeElement);
+  const visiveis=abas.filter(b=>!b.hidden),atual = visiveis.indexOf(document.activeElement);
   if (atual < 0 || !["ArrowUp", "ArrowDown", "Home", "End"].includes(ev.key)) return;
   ev.preventDefault();
-  const i = ev.key === "Home" ? 0 : ev.key === "End" ? abas.length - 1 : (atual + (ev.key === "ArrowDown" ? 1 : -1) + abas.length) % abas.length;
-  abas.forEach((b, n) => b.tabIndex = n === i ? 0 : -1); abas[i].focus();
+  const i = ev.key === "Home" ? 0 : ev.key === "End" ? visiveis.length - 1 : (atual + (ev.key === "ArrowDown" ? 1 : -1) + visiveis.length) % visiveis.length;
+  abas.forEach(b=>b.tabIndex=-1);visiveis[i].tabIndex=0;visiveis[i].focus();
 });
 function focoAtual() {
   const hash = location.hash.slice(1).split("/")[0];
   const atual = ["direct", "comentarios", "mensagens"].includes(hash) ? "direct" : hash === "feed" ? "posts" : hash || "semana";
-  abas.forEach(b => b.tabIndex = b.dataset.aba === atual ? 0 : -1);
+  abas.forEach(b => b.tabIndex = !b.hidden && b.dataset.aba === atual ? 0 : -1);
 }
 window.addEventListener("hashchange", focoAtual);
 mobile.addEventListener("change", () => abrir(false));

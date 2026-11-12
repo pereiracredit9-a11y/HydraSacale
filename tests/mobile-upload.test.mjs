@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tipoArquivo, uploadDireto } from '../public/js/media-upload.mjs';
@@ -24,12 +25,14 @@ test('upload works without AbortSignal.timeout and signs the same MIME used for 
       set src(value) { queueMicrotask(() => this.onloadedmetadata?.()); },
     };
   } };
-  const file = { name: 'CAMERA.MOV', type: '', size: 100 };
+  const file = new File([await readFile(new URL('../demo/exemplo-reels-5-minutos/video.mp4',import.meta.url))], 'CAMERA.MOV');
   let signed;
   globalThis.fetch = async (url, options) => {
     assert.equal(url, 'https://storage.example/upload');
     assert.equal(options.headers['Content-Type'], signed.tipo);
-    assert.equal(options.body, file);
+    assert.ok(options.body instanceof File);
+    assert.equal(options.body.size,file.size);
+    assert.notEqual(options.body,file);
     assert.ok(options.signal instanceof AbortSignal);
     return { ok: true };
   };

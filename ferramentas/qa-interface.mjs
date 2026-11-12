@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 const raiz=await fs.mkdtemp(path.join(os.tmpdir(),"estudio-interface-"));
-process.env.ESTUDIO_PASTA=path.join(raiz,"dados-teste");process.env.ESTUDIO_SEM_SUPABASE="1";
+process.env.ESTUDIO_PASTA=path.join(raiz,"dados-teste");process.env.ESTUDIO_DEV_HOT="1";process.env.ESTUDIO_SEM_SUPABASE="1";
 const {iniciar,estudio}=await import("../server.mjs");
 await estudio.primeiraVez();await estudio.gravarConfig({...await estudio.config(),contas:[{_id:"ig-demo",platform:"instagram",username:"conta_demo",isActive:true}]});
 const simulado=estudio.cliente(await estudio.config()),contasDemo=await simulado.estado();contasDemo.conectadas.instagram="conta_demo";await simulado.gravar(contasDemo);

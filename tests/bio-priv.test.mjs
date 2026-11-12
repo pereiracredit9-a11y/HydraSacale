@@ -48,7 +48,7 @@ test("rascunhos não alteram página pública, slugs são únicos e contas mant�
   await a.publicar();assert.equal((await BioPriv.publicada(manager,"perfil-teste")).nome,"Novo rascunho");await a.despublicar();assert.equal(await BioPriv.publicada(manager,"perfil-teste"),null);
 });
 test("rotas de Bio Priv salvam, publicam, exibem Pix e retiram a página do ar",async t=>{
-  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-http-"));process.env.ESTUDIO_PASTA=raiz;process.env.ESTUDIO_SEM_SUPABASE="1";
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-http-"));process.env.ESTUDIO_PASTA=raiz;process.env.ESTUDIO_DEV_HOT="1";process.env.ESTUDIO_SEM_SUPABASE="1";
   const {iniciar}=await import("../server.mjs");const {srv,porta}=await iniciar(0),base=`http://127.0.0.1:${porta}`;
   t.after(async()=>{srv.closeAllConnections();await new Promise(r=>srv.close(r));await rm(raiz,{recursive:true,force:true});delete process.env.ESTUDIO_PASTA;delete process.env.ESTUDIO_SEM_SUPABASE;});
   let r=await fetch(base+"/api/bio-priv",{method:"PUT",headers:{"x-estudio":"1"},body:JSON.stringify(config())});assert.equal(r.status,200,await r.text());

@@ -38,3 +38,5 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://seuestudio.vercel.app/#storylink"));
   verificarSessao();
 });
+
+document.getElementById("importarPerfil").addEventListener("click",()=>chrome.tabs.create({url:chrome.runtime.getURL("importar.html")}));

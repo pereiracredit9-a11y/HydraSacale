@@ -35,3 +35,5 @@ body{padding-left:var(--largura-menu)}
 .topo .aba{min-height:40px;padding:8px 12px;border-radius:9px}
 .topo .aba .t{font-size:12px}.topo .aba svg{width:18px;height:18px}
 .topo .aba[aria-selected=true]{border-color:transparent;background:color-mix(in srgb,var(--marca) 10%,var(--superficie))}
+
+.topo [data-modo-hot][hidden]{display:none!important}

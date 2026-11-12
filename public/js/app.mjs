@@ -1,3 +1,5 @@
+import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
+import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
@@ -19,7 +21,7 @@ import { vCaixaDm } from "./dm-view.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=1.3.1";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.0.0";
 import { instalarEditorStory, estiloSticker, pedirCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
@@ -55,7 +57,7 @@ const S = {
   },
   storiesFila: [],
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null, bioPriv:null,
+  saude: null, alertas: null, bioPriv:null, modoHot:false, clientes:null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -77,8 +79,10 @@ async function testarConexaoStory() {
   } catch(e) { d.diagnostico={ok:false,note:e.message,conferidoEm:new Date().toISOString(),abas:[]}; throw e; }
   finally { d.conexaoTestando=false; render(); }
 }
+instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId)||S.estado?.contas?.find(c=>c.ativa);return{usuario:S.loginUsuario?.id,integracao:S.integracaoId,conta:S.contaId,rede:c?.rede,nomeConta:c?.usuario,uploadDireto:!!S.estado?.uploadDireto,hot:S.modoHot};},render,api,async()=>{S.bioPriv=null;await carregar();});
 instalarEditorStory(()=>S.storyLink);
-instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);});
+instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);},api,render);
+async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const d=await api("bio-priv/clientes?tela="+(S.clientesTela||"mobile"));if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
   try{const r=await api("bio-priv");if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId)S.bioPriv=r;}
@@ -164,7 +168,7 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
   S.alertas = null;
-  S.bioPriv=null;
+  S.bioPriv=null;S.clientes=null;
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
@@ -2062,12 +2066,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado) {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", "bio-priv":"Bio Priv", storylink: "Story com link" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2125,6 +2129,8 @@ function render() {
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
+  if(S.aba==="clientes" && S.clientes===null)carregarClientes();
+  if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes);
 }
 
 function irPara(hash) {
@@ -2136,7 +2142,8 @@ function irPara(hash) {
     aba = "direct";
   }
   if (aba === "feed") aba = "posts";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "storylink", "bio-priv"].includes(aba) ? aba : "semana";
+  if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "storylink", "bio-priv", "importar-perfil", "clientes"].includes(aba) ? aba : "semana";
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
   else if (S.aba === "posts" && !id && S.sel && item(S.sel)) abrirEditor(S.sel, false);
@@ -2258,6 +2265,11 @@ document.addEventListener("click", async (ev) => {
   if (a === "npCalMes") { lerNpCampos(); const np=S.novaPub; const mes=np.calMes || np.comecarEm?.slice(0,7) || new Date().toISOString().slice(0,7); const d=new Date(mes+"-01T12:00:00"); d.setMonth(d.getMonth()+Number(el.dataset.direcao)); np.calMes=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); render(); return; }
   if (a === "npCalDia" || a === "npCalHoje") { lerNpCampos(); const np=S.novaPub,agoraConta=somaMinutos(agoraNoFuso(np.fuso || "America/Sao_Paulo"),10); const dia=el.dataset.dia || agoraConta.slice(0,10); np.comecarEm=dia+"T"+(document.querySelector("#npHora")?.value || np.comecarEm?.slice(11,16) || agoraConta.slice(11,16)); np.calAberto=false; render(); return; }
   if (a === "npPublicar") { publicarEmMassa(); return; }
+  if(a==="clientesAtualizar")return carregarClientes();
+  if(a==="clientesExportar"){if(!S.clientes?.clientes)return;const u=URL.createObjectURL(new Blob([csvClientes(S.clientes)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Clientes-Bio-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
+  if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
+  if(a==="clientesFiltrar"){S.clientesBusca=document.getElementById("clientesBusca")?.value||"";S.clientesPagina=0;render();return;}
+  if(a==="clienteEntregue")return comBotao(el,async()=>{await api("bio-priv/clientes/entregue",{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
   if(a==="bioCarregar")return carregarBio();
   if(["bioSalvar","bioPublicar","bioDespublicar","bioInstagram"].includes(a))return comBotao(el,async()=>{
     const contexto=S.integracaoId+"/"+S.contaId;
@@ -3022,6 +3034,7 @@ async function iniciar() {
   // Login: sem Supabase ou já logado, nada muda. Não logado, o gate cobre a tela.
   const estadoLogin = await lerEstadoLogin();
   S.loginUsuario = estadoLogin.logado ? estadoLogin.usuario : null;
+  S.modoHot=(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);
   if (estadoLogin.precisaConfigurar || estadoLogin.supabase && !estadoLogin.logado) {
     tela.innerHTML = "";
     document.body.insertAdjacentHTML("beforeend", vLogin());
@@ -3163,4 +3176,5 @@ async function carregarCriadorTikTok(forcar=false){
  if(S.novaPubAberta)lerNpCampos();S.criadorTikTok=info;if(S.novaPubAberta)destino.criadorTikTok=info;render();
 }
 
+document.addEventListener("change",ev=>{if(ev.target.id==="clientesTela"){S.clientesTela=ev.target.value;carregarClientes();}if(ev.target.id==="clientesFiltro"){S.clientesFiltro=ev.target.value;S.clientesPagina=0;render();}});
 iniciar();
