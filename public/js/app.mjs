@@ -16,7 +16,7 @@ import { vCaixaDm } from "./dm-view.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=1.2.1";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=2";

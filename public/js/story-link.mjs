@@ -29,12 +29,12 @@ export function vStoryLink(S, esc, IC) {
   return `<div class="story-link-wrap">
     <div class="sl-hero">
       <div class="sl-hero-texto">
-        <h1>Story com link</h1>
+        <h1>Story com link</h1><span class="sl-pill">Companion disponível · v1.2.1</span>
         <p>${textoTopo}</p>
         <div class="sl-pills">${estadoPills}</div>
       </div>
       <div class="sl-hero-acoes">
-        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download" download="Seu-Estudio-Story-Companion.zip">${extInstalada ? "Baixar Companion novamente" : "Baixar Companion"}</a>
+        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=1.2.1" download="Seu-Estudio-Story-Companion-1.2.1.zip">${extInstalada ? "Atualizar Companion · v1.2.1" : "Baixar Companion · v1.2.1"}</a>
         <a class="btn sm" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
         <button class="btn sm" data-acao="storyChecarExtensao">${extInstalada ? "Atualizar verificação" : "Verificar instalação"}</button>
       </div>

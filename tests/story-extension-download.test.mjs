@@ -5,6 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import vm from "node:vm";
 import { gerarExtensaoStory, ARQUIVOS_EXTENSAO } from "../lib/story-extension.mjs";
+import { vStoryLink } from "../public/js/story-link.mjs";
 
 function abrirZip(bytes) {
   const files = new Map(); let i = 0;
@@ -24,6 +25,18 @@ test("pacote de Stories contém manifesto na raiz e todos os recursos referencia
   assert.ok(![...files.keys()].some(f => /\.env|vinculo|dados\/|node_modules/.test(f)));
   assert.match(files.get("content-bridge.js").toString(), /VERSAO = "1\.2\.1"/);
   assert.match(files.get("popup.js").toString(), /https:\/\/seuestudio\.vercel\.app\/#storylink/);
+});
+test("a tela identifica a versão nova e evita o link antigo de download", () => {
+  const html = vStoryLink({ storyLink: { textoBotao: "Ver mais" } }, s => String(s ?? ""), {});
+  assert.match(html, /Companion disponível · v1\.2\.1/);
+  assert.match(html, /href="\/api\/extensao-story\/download\?v=1\.2\.1"/);
+  assert.doesNotMatch(html, /href="\/extensao-story-teste-1\.2\.0\.zip"/);
+});
+test("configuração padrão publica no Hobby sem cron de execução intradiária", async () => {
+  const config = JSON.parse(await fs.readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  for (const cron of config.crons || []) assert.match(cron.schedule, /^\d{1,2} \d{1,2} \* \* \*$/);
+  const index = await fs.readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  assert.match(index, /app\.mjs\?v=20261112-story-1\.2\.1/);
 });
 test("bridge responde ao ping no domínio novo e ignora origens externas", async () => {
   const script = await fs.readFile(new URL("../extensao-story/content-bridge.js", import.meta.url), "utf8");

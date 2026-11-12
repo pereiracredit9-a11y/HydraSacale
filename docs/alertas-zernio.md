@@ -27,7 +27,7 @@ A primeira coleta fixa uma base e torna o dia parcial. Uma lacuna superior a 20 
 
 1. Aplicar `supabase/migracao-005-alertas.sql` no mesmo Supabase das integrações (migração 004 já instalada). A nova tabela guarda entregas cifradas e reserva cada envio atomicamente. Acesso somente do servidor.
 2. Publicar o código e preservar `ZERNIO_TOKEN_ENCRYPTION_KEY`. Conferir `SITE_URL`, `CRON_SECRET` e `VAPID_SUBJECT` conforme `.env.example`.
-3. Executar `/api/cron` com `Authorization: Bearer <CRON_SECRET>` a cada cinco minutos. `vercel.json` contém essa programação. O plano da hospedagem precisa suportar essa frequência; se não suportar, um agendador externo deve chamar a mesma rota autenticada. Uma única execução diária não atende parciais nem monitoramento de fila.
+3. Executar `/api/cron` com `Authorization: Bearer <CRON_SECRET>` a cada cinco minutos. Para não bloquear deploys no plano Hobby, `vercel.json` mantém somente a execução diária. O workflow `.github/workflows/alertas.yml` faz o acompanhamento frequente: em GitHub → Settings → Secrets and variables → Actions, criar o secret `ESTUDIO_CRON_SECRET` com o mesmo valor do `CRON_SECRET` da Vercel. Se o domínio for diferente de `https://seuestudio.vercel.app`, definir também a variável `ESTUDIO_URL`. Sem o secret o workflow não faz chamadas. O GitHub pode atrasar execuções agendadas; uma única execução diária não atende parciais nem monitoramento de fila.
 4. Em Ajustes, clicar **Conectar eventos Zernio** em cada conta. O servidor cria/reconcilia um endpoint pela URL, com HMAC e filtro da conta. A chave de API precisa permitir os grupos dos eventos assinados. Não colar segredos no chat.
 5. Ativar push no dispositivo e testar. No iPhone, instalar o aplicativo pelo Safari primeiro.
 
