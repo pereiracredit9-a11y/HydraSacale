@@ -1,14 +1,16 @@
+import {vOpcoesPlataformas} from "./platform-options-view.mjs";
 ﻿import { vCalendario } from "./publication-options.mjs";
 import { vProgresso } from "./publication-progress.mjs";
 export function vPublicacao(np, contas, esc, automacoes = []) {
   const bloqueado = !!np.publicando;
-  const redes = ["instagram", "tiktok"].filter((r) => np.redes[r]);
+  const redes = ["instagram", "tiktok", "youtube"].filter((r) => np.redes[r]);
   const selecionadas = redes.map((r) => contas.find((c) => c.rede === r && c.ativa));
   const podeEnviar = np.itens.some((it) => !it.enviado) && redes.length > 0 && selecionadas.every(Boolean) && (np.modo !== "agendar" || !!np.comecarEm);
   const itens = np.itens.map((it, i) => `<article class="np-item ${it.enviado ? "np-enviado" : ""}">
     <div class="np-item-media">${it.tipoMidia === "video" ? `<video controls playsinline preload="metadata" src="${esc(it.urlLocal)}"></video>` : `<img src="${esc(it.urlLocal)}" alt="Prévia de ${esc(it.nome)}">`}</div>
     <div class="np-item-info"><div class="np-item-titulo"><span class="np-num">${i + 1}</span><b>${esc(it.nome)}</b></div>
-      <label for="np-leg-${i}">Legenda deste post</label><textarea id="np-leg-${i}" rows="5" placeholder="Escreva aqui ou use a legenda padrão ao lado" maxlength="2200" data-np-leg="${i}" ${bloqueado || it.enviado ? "disabled" : ""}>${esc(it.legenda || "")}</textarea>
+      ${np.redes.youtube ? `<label for="npYtTitulo${i}">Título no YouTube</label><input id="npYtTitulo${i}" data-np-yt-title="${i}" maxlength="100" value="${esc(it.tituloYoutube || it.nome.replace(/\.[^.]+$/, ""))}" ${bloqueado || it.enviado ? "disabled" : ""}>` : ""}
+      <label for="np-leg-${i}">Legenda deste post</label><textarea id="np-leg-${i}" rows="5" placeholder="Escreva aqui ou use a legenda padrão ao lado" maxlength="${np.redes.youtube&&!np.redes.instagram&&!np.redes.tiktok?5000:2200}" data-np-leg="${i}" ${bloqueado || it.enviado ? "disabled" : ""}>${esc(it.legenda || "")}</textarea>
       <label for="np-tags-${i}">Hashtags deste post</label><input class="np-tags-input" id="np-tags-${i}" data-np-tags="${i}" value="${esc(it.hashtags ?? np.hashtags ?? "")}" placeholder="#conteudo #seunicho" maxlength="500" ${bloqueado || it.enviado ? "disabled" : ""}>
       ${it.ajusteFeed ? `<p class="np-ajuste">${esc(it.ajusteFeed)}</p>` : ""}
       <div class="np-item-rodape"><span>${it.enviado ? "✓ Enviado ao provedor" : it.erro ? esc(it.erro) : "Uma publicação por arquivo"}</span><div>
@@ -21,10 +23,11 @@ export function vPublicacao(np, contas, esc, automacoes = []) {
     <div class="np-corpo"><section class="np-midias"><div class="np-secao-cab"><h2>1. Mídias e legendas</h2><span>${np.itens.length} arquivo${np.itens.length === 1 ? "" : "s"}</span></div>
       <button class="np-drop" data-acao="npEscolher" ${bloqueado ? "disabled" : ""}><b>+ Adicionar fotos ou vídeos</b><span>JPG, PNG, MP4 ou MOV · até 400 MB por arquivo</span></button><input type="file" id="npArquivos" accept="video/mp4,video/quicktime,image/jpeg,image/png" multiple hidden>
       <div class="np-lista">${itens || `<div class="np-vazio"><span>↑</span><h3>Comece escolhendo seus arquivos</h3><p>Você poderá conferir cada mídia, editar sua legenda e mudar a ordem.</p></div>`}</div>
-    </section><aside class="np-config"><h2>2. Conta e publicação</h2><div class="campo"><label>Publicar em</label><div class="np-contas">${["instagram", "tiktok"].map((r) => {
+    </section><aside class="np-config"><h2>2. Conta e publicação</h2><div class="campo"><label>Publicar em</label><div class="np-contas">${["instagram", "tiktok", "youtube"].map((r) => {
       const c = contas.find((a) => a.rede === r && a.ativa);
-      return `<button class="np-conta" data-acao="npRede" data-r="${r}" aria-pressed="${!!np.redes[r]}" ${!c || bloqueado ? "disabled" : ""}><b>${r === "instagram" ? "Instagram" : "TikTok"}</b><span>${c ? "@" + esc(c.usuario) : "Não conectado"}</span></button>`;
+      return `<button class="np-conta" data-acao="npRede" data-r="${r}" aria-pressed="${!!np.redes[r]}" ${!c || bloqueado ? "disabled" : ""}><b>${r === "instagram" ? "Instagram" : r === "youtube" ? "YouTube" : "TikTok"}</b><span>${c ? "@" + esc(c.usuario) : "Não conectado"}</span></button>`;
     }).join("")}</div></div>
+    ${vOpcoesPlataformas(np,np.criadorTikTok,esc)}
     ${np.redes.instagram ? `<section class="campo np-auto"><label for="npAutoModo">Automação para este post (opcional)</label><select id="npAutoModo" ${bloqueado ? "disabled" : ""}><option value="nenhuma" ${np.automacaoModo==="nenhuma"?"selected":""}>Sem automação</option><option value="modelo" ${np.automacaoModo==="modelo"?"selected":""}>Criar pelo modelo e editar</option></select>${np.automacaoModo==="modelo"?`<input id="npAutoPalavra" maxlength="40" placeholder="Palavra-chave, ex.: QUERO" value="${esc(np.automacaoModelo.palavra)}"><textarea id="npAutoMensagem" maxlength="1000" placeholder="Mensagem enviada no Direct">${esc(np.automacaoModelo.mensagem)}</textarea><input id="npAutoLink" type="url" placeholder="Link para entregar o material (opcional)" value="${esc(np.automacaoModelo.link)}"><input id="npAutoBotao" maxlength="20" placeholder="Texto do botão" value="${esc(np.automacaoModelo.textoBotao)}"><small>Confira a palavra na legenda e peça para comentá-la.</small>`:""}</section>`:""}    <div class="campo"><label for="npLegendaUnica">Legenda padrão (opcional)</label><textarea rows="5" id="npLegendaUnica" maxlength="2200" placeholder="Usada nos arquivos sem legenda própria" ${bloqueado ? "disabled" : ""}>${esc(np.legendaUnica)}</textarea><button class="btn sm" data-acao="npAplicarLegenda" ${bloqueado ? "disabled" : ""}>Repetir legenda em todos</button><span class="ajuda">A legenda individual tem prioridade.</span></div>
     <div class="campo np-tags-padrao"><label for="npHashtags">Hashtags padrão</label><textarea id="npHashtags" rows="2" maxlength="500" placeholder="#seunicho #conteudo" ${bloqueado ? "disabled" : ""}>${esc(np.hashtags || "")}</textarea><button class="btn sm" data-acao="npAplicarHashtags" ${bloqueado ? "disabled" : ""}>Repetir hashtags em todos</button><span class="ajuda">Aplica aos arquivos que ainda não foram enviados.</span></div>
     <div class="campo"><label>Quando publicar</label><div class="seg"><button data-acao="npModo" data-m="agendar" aria-pressed="${np.modo === "agendar"}" ${bloqueado ? "disabled" : ""}>Agendar</button><button data-acao="npModo" data-m="agora" aria-pressed="${np.modo === "agora"}" ${bloqueado ? "disabled" : ""}>Publicar agora</button></div></div>

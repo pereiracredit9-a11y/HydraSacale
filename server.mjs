@@ -219,6 +219,10 @@ function rotas(ref) {
           if (seg[0] === "integracoes") {
             if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });
             if (m === "DELETE" && !seg[1]) return responder(res, 200, await integracoes.remover(user.id, (await lerJSONCorpo(req)).id, principal));
+            if (m === "POST" && seg[1] === "conectar") {
+              const b=await lerJSONCorpo(req);const origin=process.env.SITE_URL || ((process.env.VERCEL==="1"?"https://":"http://")+req.headers.host);const voltar=new URL(origin);voltar.searchParams.set("integracaoRetorno",b.id);voltar.searchParams.set("redeRetorno",b.rede);voltar.searchParams.set("voltou","1");
+              return responder(res,200,await integracoes.conectar(user.id,b.id,b.rede,voltar.toString()));
+            }
             if (m === "POST" && seg[1] === "atualizar") return responder(res, 200, { integracao: await integracoes.atualizar(user.id, (await lerJSONCorpo(req)).id) });
             if (m === "POST") return responder(res, 201, { integracao: await integracoes.criar(user.id, await lerJSONCorpo(req)) });
           }
@@ -239,6 +243,7 @@ function rotas(ref) {
             }
           }
         }
+        if (m === "GET" && seg[0] === "tiktok-criador") return responder(res,200,await estudio.infoCriadorTikTok(url.searchParams.get("tipo")));
         if (m === "GET" && seg[0] === "estado") return responder(res, 200, await estudio.estado());
         if (seg[0] === "notificacoes") {
           if (m === "GET") return responder(res, 200, await notificacoes(estudio).status());
@@ -280,7 +285,7 @@ function rotas(ref) {
         if (m === "POST" && seg[0] === "novo-post-remoto") {
           const b = await lerJSONCorpo(req);
           if (!/^https:\/\//.test(b.midia?.url || "") || !["image", "video"].includes(b.midia?.tipo)) throw Object.assign(new Error("Mídia inválida."), { status: 400 });
-          if (String(b.legenda || "").length > 2200 || !b.redes || ![b.redes.instagram, b.redes.tiktok].some(Boolean)) throw Object.assign(new Error("Confira a legenda e a rede de publicação."), { status: 400 });
+          if (String(b.legenda || "").length > (b.redes?.youtube&&!b.redes?.instagram&&!b.redes?.tiktok?5000:2200) || !b.redes || ![b.redes.instagram, b.redes.tiktok,b.redes.youtube].some(Boolean)) throw Object.assign(new Error("Confira a legenda e a rede de publicação."), { status: 400 });
           if (!b.agora && (!Number.isFinite(Date.parse(b.quando)) || Date.parse(b.quando) <= Date.now() + 5 * 60000)) throw Object.assign(new Error("Escolha um horário com mais de 5 minutos de antecedência."), { status: 400 });
           const cfg = await estudio.config();
           const quando = b.agora ? null : new Date(b.quando).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
@@ -288,7 +293,7 @@ function rotas(ref) {
           if(b.automacao?.modo==="existente" && !b.automacao.id) throw Object.assign(new Error("Escolha uma automação existente."),{status:400});
           const item = await estudio.itens.criar({ titulo: String(b.legenda || b.nome).split("\n")[0].slice(0, 80) });
           const auto=b.automacao?.modo==="modelo"?{ativa:true,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao,pendenteCriacao:true}:null;
-          await estudio.itens.salvar({ ...item, automacao:auto, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
+          await estudio.itens.salvar({ ...item, automacao:auto, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
           await estudio.agendar(item.id, { quando, agora: b.agora === true });
           if(b.automacao?.modo==="modelo" && b.redes.instagram) {
             try {
@@ -312,7 +317,7 @@ function rotas(ref) {
           const quando = agora ? null : new Date(quandoUTC).toLocaleString("sv-SE", { timeZone: cfg.fuso }).replace(" ", "T").slice(0, 16);
           const item = await estudio.itens.criar({ titulo: legenda.split("\n")[0].slice(0, 80) || nome.replace(/\.[^.]+$/, "") });
           const comArquivo = await estudio.itens.guardarArquivo(item.id, nome, corpo);
-          const salvo = await estudio.itens.salvar({ ...comArquivo, legenda: { instagram: legenda, tiktok: legenda }, redes });
+          const salvo = await estudio.itens.salvar({ ...comArquivo, youtube:JSON.parse(decodeURIComponent(String(req.headers["x-np-youtube"]||"null"))),tiktok:JSON.parse(decodeURIComponent(String(req.headers["x-np-tiktok"]||"null"))),legenda: { instagram: legenda, tiktok: legenda, youtube:legenda }, redes });
           await estudio.agendar(salvo.id, { quando, agora });
           return responder(res, 201, { ok: true, id: salvo.id, quando });
         }
@@ -326,7 +331,7 @@ function rotas(ref) {
         if (m === "GET" && seg[0] === "resultados") return responder(res, 200, await estudio.resultados(url.searchParams.get("dias"), { novo: url.searchParams.get("novo") === "1" }));
         if (m === "POST" && seg[0] === "resultados" && seg[1] === "grade") return responder(res, 200, await estudio.usarMelhoresHorarios());
         // feed real da conta (o que já está publicado) e direct (DMs de verdade)
-        if (m === "GET" && seg[0] === "feed-publicado") return responder(res, 200, await estudio.feedPublicado({ rede: url.searchParams.get("rede") || "instagram", nova: url.searchParams.get("novo") === "1" }));
+        if (m === "GET" && seg[0] === "feed-publicado") return responder(res, 200, await estudio.feedPublicado({ rede: url.searchParams.get("rede"), nova: url.searchParams.get("novo") === "1" }));
         // proxy da mídia publicada: a tela pede e o servidor busca no CDN com a chave (o navegador não pode)
         if (m === "GET" && seg[0] === "midia-publicada") {
           const midia = await estudio.midiaPublicada(url.searchParams.get("id"), url.searchParams.get("conta"), Number(url.searchParams.get("indice") || 0));

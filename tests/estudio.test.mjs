@@ -1,3 +1,5 @@
+const consentimentoTikTok = () => ({privacy_level:"PUBLIC_TO_EVERYONE",allow_comment:true,allow_duet:true,allow_stitch:true,content_preview_confirmed:true,express_consent_given:true});
+const autorizarFixtureTikTok = it => { if(it.redes?.tiktok)it.tiktok=consentimentoTikTok();return it;};
 ﻿// Testes do estúdio: agenda, conferência, medidas de arquivo, motor com um Zernio de mentira e o servidor HTTP.
 // Rodar: node --test tests/
 import test from "node:test";
@@ -233,7 +235,7 @@ test("motor: chave, agendar, reagendar, resposta no direct, sincronizar, cancela
   it.legenda.tiktok = "Legenda curta pro TikTok";
   it.primeiroComentario = "Link na bio";
   it.origem = "claude"; // post feito pelo Claude (os exemplos do kit não podem ir pra rede de verdade)
-  await e.itens.salvar(it);
+  await e.itens.salvar(autorizarFixtureTikTok(it));
 
   const agora = agoraNoFuso("America/Sao_Paulo");
   const quando = somaMinutos(agora, 60 * 24).slice(0, 14) + "00";
@@ -307,7 +309,7 @@ test("motor: chave, agendar, reagendar, resposta no direct, sincronizar, cancela
   z.posts[ag.zernio.postId].status = "published";
   const item2 = await e.itens.ler(id);
   item2.quando = somaMinutos(agora, -1);
-  await e.itens.salvar(item2);
+  await e.itens.salvar(autorizarFixtureTikTok(item2));
   const s = await e.sincronizar();
   assert.equal(s.mudou, 1);
   const pub = await e.itens.ler(id);
@@ -320,7 +322,7 @@ test("motor: chave, agendar, reagendar, resposta no direct, sincronizar, cancela
   const r = await e.itens.ler("exemplo-reels-5-minutos");
   assert.equal(r.tipo, "reels");
   r.origem = "claude";
-  await e.itens.salvar(r);
+  await e.itens.salvar(autorizarFixtureTikTok(r));
   const agoraR = await e.agendar(r.id, { agora: true });
   assert.equal(agoraR.status, "publicado");
   const criarR = z.chamadas.filter((c) => c.metodo === "POST" && c.caminho === "/v1/posts").at(-1);
@@ -334,7 +336,7 @@ test("motor: chave, agendar, reagendar, resposta no direct, sincronizar, cancela
   assert.equal(foto.status, "rascunho", "sem legenda é rascunho");
   foto.legenda.instagram = "Responda em até 5 minutos.";
   foto.origem = "claude";
-  await e.itens.salvar(foto);
+  await e.itens.salvar(autorizarFixtureTikTok(foto));
   assert.equal((await e.itens.ler(foto.id)).status, "pronto");
   const fAg = await e.agendar(foto.id, { quando: somaMinutos(agora, 600) });
   const c = await e.cancelar(foto.id);
@@ -344,19 +346,19 @@ test("motor: chave, agendar, reagendar, resposta no direct, sincronizar, cancela
   // conferência bloqueia no servidor também
   const ruim = await e.itens.ler(foto.id);
   ruim.legenda.instagram = Array.from({ length: 31 }, (_, i) => `#t${i}`).join(" ");
-  await e.itens.salvar(ruim);
+  await e.itens.salvar(autorizarFixtureTikTok(ruim));
   await assert.rejects(e.agendar(foto.id, {}), (err) => err.status === 422 && Array.isArray(err.conferencia));
   ruim.legenda.instagram = "ok de novo";
-  await e.itens.salvar(ruim);
+  await e.itens.salvar(autorizarFixtureTikTok(ruim));
 
   // post de exemplo do kit nunca vai pro Instagram de verdade nem entra no encaixe
   ruim.origem = "exemplo";
-  await e.itens.salvar(ruim);
+  await e.itens.salvar(autorizarFixtureTikTok(ruim));
   await assert.rejects(e.agendar(foto.id, {}), /exemplo do kit/);
   const vazio = await e.encaixar();
   assert.equal(vazio.ok.length, 0, "encaixe ignora os exemplos");
   ruim.origem = "claude";
-  await e.itens.salvar(ruim);
+  await e.itens.salvar(autorizarFixtureTikTok(ruim));
 
   // encaixar: posts prontos vão pros próximos horários livres da grade
   await e.ajustes({ grade: [0, 1, 2, 3, 4, 5, 6].map((dia) => ({ dia, hora: "23:59" })) });
@@ -369,7 +371,7 @@ test("motor: chave, agendar, reagendar, resposta no direct, sincronizar, cancela
   const enc1 = await e.itens.ler(enc.ok[0].id);
   delete z.posts[enc1.zernio.postId];
   enc1.quando = somaMinutos(agora, -2);
-  await e.itens.salvar(enc1);
+  await e.itens.salvar(autorizarFixtureTikTok(enc1));
   await e.sincronizar();
   const sumiu = await e.itens.ler(enc1.id);
   assert.equal(sumiu.status, "pronto");
@@ -384,6 +386,7 @@ test("motor: sem chave roda o modo demonstração de ponta a ponta", async () =>
   const base = await pastaTemp();
   const e = new Estudio(pastasDe(base));
   await e.primeiraVez();
+  await e.itens.salvar(autorizarFixtureTikTok(await e.itens.ler("exemplo-reels-5-minutos")));
   await assert.rejects(e.agendar("exemplo-reels-5-minutos", {}), /Conecte o Instagram/);
   const url = await e.linkConectar("instagram", "http://127.0.0.1:4747/?voltou=1");
   assert.match(url, /connected=instagram/);
@@ -504,7 +507,7 @@ test("publicação com automação por modelo cria gatilho vinculado ao post pub
   const e=new Estudio(pastasDe(base)); await e.salvarChave("sk_chaveBoaBoaBoaBoaBoaBoa1234"); await e.gravarConfig({...await e.config(),linha:"zernio"});
   const it=await e.itens.criar({titulo:"Vídeo demonstração"});
   await fs.copyFile(path.join(DEMO,"exemplo-carrossel-3-erros","01.png"),path.join(base,"conteudo",it.id,"foto.png"));
-  const salvo=await e.itens.ler(it.id); salvo.midias[0].url="https://media.zernio.com/foto.png";salvo.midias[0].urlEm=new Date().toISOString();salvo.midias[0].urlDe="zernio";salvo.legenda.instagram="Comente QUERO para receber";salvo.redes={instagram:true,tiktok:false};salvo.automacao={ativa:true,palavra:"QUERO",mensagem:"Aqui está o material",link:"",textoBotao:"Abrir",pendenteCriacao:true};await e.itens.salvar(salvo);
+  const salvo=await e.itens.ler(it.id); salvo.midias[0].url="https://media.zernio.com/foto.png";salvo.midias[0].urlEm=new Date().toISOString();salvo.midias[0].urlDe="zernio";salvo.legenda.instagram="Comente QUERO para receber";salvo.redes={instagram:true,tiktok:false};salvo.automacao={ativa:true,palavra:"QUERO",mensagem:"Aqui está o material",link:"",textoBotao:"Abrir",pendenteCriacao:true};await e.itens.salvar(autorizarFixtureTikTok(salvo));
   const out=await e.agendar(it.id,{agora:true}); const call=z.chamadas.find(x=>x.caminho==="/v1/comment-automations"&&x.metodo==="POST");
   assert.ok(call,"criou automação no provedor fake");assert.equal(call.corpo.postId, out.zernio.postId);assert.deepEqual(call.corpo.keywords,["QUERO"]);assert.ok(call.corpo.postId,"vinculou ao post recém-criado");assert.ok(out.automacao.automacaoId);assert.equal(out.automacao.pendenteCriacao,false);
 });
@@ -585,6 +588,7 @@ test("motor v2: Story, qualquer post, menção, exigir seguir, resultados e capa
   await fs.copyFile(path.join(DEMO, "exemplo-carrossel-3-erros", "01.png"), path.join(pasta, "capa.png"));
   await fs.writeFile(path.join(pasta, "legenda.txt"), "Reels com capa");
   const rc = await e.itens.ler("reels-com-capa");
+  await e.itens.salvar(autorizarFixtureTikTok(rc));
   assert.equal(rc.capa, "capa.png");
   assert.equal(rc.midias.length, 1);
   assert.equal(rc.tipo, "reels");
@@ -741,7 +745,7 @@ test("resultados: sem conta do Instagram, os blocos da conta explicam o que faze
   await e.gravarConfig({ ...cfg, contas: cfg.contas.filter((a) => a.platform !== "instagram") });
   const r = await e.resultados(30);
   assert.equal(r.online, null);
-  assert.match(r.avisos.online, /Conecte o Instagram/);
+  assert.match(r.avisos.online, /não disponibilizada para esta rede/);
   assert.ok(!Object.values(r.falhas).some(Boolean), "falta de conta não é falha");
   assert.ok(!z.chamadas.some((x) => x.caminho.includes("/instagram/")), "não pede dados de conta que não existe");
 });
@@ -922,7 +926,7 @@ test("Story: conferência própria (sem legenda, só Instagram, 1 mídia, até 6
   assert.ok(!temErro(ok), JSON.stringify(ok));
   assert.ok(!ok.some((c) => /Legenda/.test(c.texto)), "Story não pede legenda");
   const erroDe = (it) => conferir(it).filter((c) => c.nivel === "erro").map((c) => c.texto).join(" | ");
-  assert.match(erroDe({ ...base, redes: { instagram: true, tiktok: true } }), /Story só sai no Instagram/);
+  assert.match(erroDe({ ...base, tiktok:consentimentoTikTok(), redes: { instagram: true, tiktok: true } }), /Story só sai no Instagram/);
   assert.match(erroDe({ ...base, midias: [base.midias[0], { ...base.midias[0], arquivo: "02.png" }] }), /uma imagem ou um vídeo por vez/);
   assert.match(erroDe({ ...base, midias: [{ arquivo: "v.mp4", tipo: "video", w: 1080, h: 1920, dur: 61, bytes: 1 }] }), /até 60 segundos/);
   assert.match(erroDe({ ...base, midias: [{ arquivo: "v.mp4", tipo: "video", w: 1080, h: 1920, dur: 30, bytes: 101 * 1024 * 1024 }] }), /100 MB/);
