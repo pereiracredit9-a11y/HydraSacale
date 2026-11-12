@@ -1,3 +1,4 @@
+import {secaoEdicaoLocal} from "./local-editing.mjs";
 import { uploadDireto, medirArquivoBrowser, tipoArquivo, adequarFotoFeed } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
@@ -15,7 +16,7 @@ import { vPublicacao } from "./publication-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
-import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco } from "./login.mjs?v=2";
+import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=2";
 
 const S = {
   estado: null, erroCarregamento: null, itens: [], aba: "semana", sel: null, ed: null, filtro: "todos",
@@ -1936,6 +1937,7 @@ function vAjustes() {
       <button class="btn sm" data-acao="atualizarContas" style="align-self:flex-start">Atualizar contas conectadas</button>
     </section>`}
     ${secaoMeta()}
+    ${secaoEdicaoLocal()}
     <section class="cartao secao" hidden>
       <h2>Sua marca</h2>
       <p class="desc">O Claude usa isso pra fazer os posts com a sua cara. Fica salvo em dados/marca.json.</p>

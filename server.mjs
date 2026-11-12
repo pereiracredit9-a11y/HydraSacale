@@ -1,3 +1,5 @@
+import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
+import { gerarKit } from "./lib/video-kit.mjs";
 // Estúdio de conteúdo: servidor local (só no seu computador) com a tela e a API.
 // Sem dependências: precisa só do Node 20 ou mais novo. Rode com: node server.mjs
 import http from "node:http";
@@ -16,7 +18,7 @@ import { carregarEnv } from "./lib/env.mjs";
 import { criarSupabase } from "./lib/supabase.mjs";
 import {
   cadastrarUsuario, entrarUsuario, sairUsuario, usuarioDaRequisicao, tokenDaRequisicao,
-  cookieSessaoAoEntrar, cookieSessaoAoSair, supabaseDisponivel,
+  cookiesAoEntrar, cookiesAoSair, supabaseDisponivel,
   registrarEvento, listarEventos, salvarConexaoZernio, lerConexaoZernio,
 } from "./lib/auth.mjs";
 import { Estudio, ID_SEGURO, ErroZernio, ErroGHL } from "./lib/estudio.mjs";
@@ -29,6 +31,7 @@ const supabase = criarSupabase(); // null quando não há variáveis configurada
 const P = pastas();
 const estudio = new Estudio(P);
 const integracoes = new IntegrationManager(P);
+const videoLibrary = new VideoLibrary();
 const notificacoesCache = new WeakMap();
 function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, integracoes)); return notificacoesCache.get(e); }
 const contextoHTTP = new AsyncLocalStorage();
@@ -135,10 +138,24 @@ function rotas(ref) {
           return responder(res, 200, { conectado: !error, tabelaPing: "_estudio_ping", detalhe: error ? error.message : "ok" });
         }
 
+        if (seg[0] === "videos-locais") {
+          const bearer = String(req.headers.authorization || "").replace(/^Bearer /, "");
+          const user = bearer ? lerVinculo(bearer, videoLibrary.secret || "") : await usuarioDaRequisicao(req, res);
+          if (!user) return responder(res, 401, {erro:"Entre na sua conta ou baixe um novo kit para renovar o vínculo."});
+          if (m === "GET" && seg[1] === "kit" && !bearer) {
+            await videoLibrary.pronta();
+            const origin = process.env.SITE_URL || ((process.env.VERCEL === "1" ? "https://" : "http://") + req.headers.host);
+            const zip = await gerarKit({url:origin,token:emitirVinculo(user.id,videoLibrary.secret)});
+            res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Edicao.zip","Cache-Control":"no-store"});return res.end(zip);
+          }
+          if (m === "GET" && !seg[1]) { const offset=Number(url.searchParams.get("offset"))||0; if(!Number.isSafeInteger(offset)||offset<0)return responder(res,400,{erro:"Página inválida."}); return responder(res,200,await videoLibrary.listar(user.id,offset)); }
+          if (m === "POST" && seg[1] === "upload") return responder(res,200,await videoLibrary.upload(user.id,await lerJSONCorpo(req)));
+          return responder(res,404,{erro:"Ação de vídeo desconhecida."});
+        }
         // ---------- Login de usuários (Supabase Auth) ----------
         if (seg[0] === "auth") {
           if (m === "GET" && seg[1] === "estado") {
-            const usuario = await usuarioDaRequisicao(req);
+            const usuario = await usuarioDaRequisicao(req, res);
             const faltando = [];
             if (!(process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)) faltando.push("NEXT_PUBLIC_SUPABASE_URL");
             if (!(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY)) faltando.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
@@ -163,18 +180,18 @@ function rotas(ref) {
             const r = await entrarUsuario(b.email, b.senha);
             if (r.token) {
               await registrarEvento(r.id, "sessao.criada", {});
-              res.setHeader("Set-Cookie", cookieSessaoAoEntrar(req, r.token));
+              res.setHeader("Set-Cookie", cookiesAoEntrar(req, r.token, r.refresh, b.manterConectado === true));
             }
             return responder(res, 200, { ok: true, id: r.id, email: r.email, precisaConfirmar: false });
           }
           if (m === "POST" && seg[1] === "sair") {
             const t = tokenDaRequisicao(req);
             await sairUsuario(t);
-            res.setHeader("Set-Cookie", cookieSessaoAoSair(req));
+            res.setHeader("Set-Cookie", cookiesAoSair(req));
             return responder(res, 200, { ok: true });
           }
           if (m === "GET" && seg[1] === "eventos") {
-            const usuario = await usuarioDaRequisicao(req);
+            const usuario = await usuarioDaRequisicao(req, res);
             if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta pra ver os eventos." });
             const eventos = await listarEventos(usuario.id, {
               limite: Number(url.searchParams.get("limite")) || 100,
@@ -183,13 +200,13 @@ function rotas(ref) {
             return responder(res, 200, { eventos });
           }
           if (m === "GET" && seg[1] === "conexao") {
-            const usuario = await usuarioDaRequisicao(req);
+            const usuario = await usuarioDaRequisicao(req, res);
             if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta." });
             return responder(res, 200, { conexao: await lerConexaoZernio(usuario.id) });
           }
           // grava o espelho da conexão Zernio do usuário logado
           if (m === "POST" && seg[1] === "registrar-zernio") {
-            const usuario = await usuarioDaRequisicao(req);
+            const usuario = await usuarioDaRequisicao(req, res);
             if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta pra registrar a conexão." });
             // As integrações agora pertencem ao usuário e são persistidas pelo gerenciador.
             return responder(res, 200, { ok: true });
@@ -197,7 +214,7 @@ function rotas(ref) {
         }
         if (seg[0] !== "auth" && seg[0] !== "meta") {
           const protegido = process.env.VERCEL === "1" || supabaseDisponivel();
-          const user = protegido ? await usuarioDaRequisicao(req) : { id: "local" };
+          const user = protegido ? await usuarioDaRequisicao(req, res) : { id: "local" };
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           if (seg[0] === "integracoes") {
             if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });
@@ -495,7 +512,7 @@ function rotas(ref) {
       if (caminho.startsWith("/midia/")) {
         const idIntegracao = url.searchParams.get("integracao");
         if (idIntegracao) {
-          const user = supabaseDisponivel() || process.env.VERCEL === "1" ? await usuarioDaRequisicao(req) : { id: "local" };
+          const user = supabaseDisponivel() || process.env.VERCEL === "1" ? await usuarioDaRequisicao(req, res) : { id: "local" };
           if (!user) return responder(res, 401, { erro: "Entre na sua conta." });
           const ctx = await integracoes.contexto(user.id, idIntegracao, url.searchParams.get("conta"), principal);
           estudio = ctx.estudio;

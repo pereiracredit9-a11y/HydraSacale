@@ -95,3 +95,8 @@ test("auth: cookie de sessão não é exposto nas respostas de estado", async ()
   assert.ok(!texto.includes("access_token"), "estado nunca deve conter token");
   assert.ok(!texto.includes("refresh_token"), "estado nunca deve conter refresh token");
 });
+
+test('biblioteca exige autenticação sem aceitar sessão inválida',async()=>{
+ const r=await pedido('GET','/api/videos-locais/');assert.equal(r.statusCode,401);
+ const s=await pedido('GET','/api/videos-locais/kit',{cookie:'estudio_sessao=invalida'});assert.equal(s.statusCode,401);
+});

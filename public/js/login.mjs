@@ -1,7 +1,7 @@
 // Tela de login/cadastro do estúdio (Supabase Auth) e o gate que cobre o app quando não logado.
 // Modo local (sem Supabase): o gate libera tudo, igual a antes.
 import { vLogoAnimada, repetirLogo } from "./brand-logo.mjs";
-const S = { estado: null, modo: "entrar", carregando: false, erro: "", aviso: "" };
+const S = { estado: null, modo: "entrar", carregando: false, erro: "", aviso: "", manterConectado: true };
 
 export async function lerEstadoLogin() {
   try {
@@ -50,6 +50,7 @@ function formulario() {
               <button type="button" class="login-ver" data-acao="verSenha" aria-label="Mostrar senha">👁</button>
             </div>
           </div>
+          ${entrar ? `<label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input type="checkbox" id="lgManter" ${S.manterConectado ? "checked" : ""}> Manter conectado neste dispositivo</label>` : ""}
           ${S.erro ? `<div class="login-erro" role="alert">${esc(S.erro)}</div>` : ""}
           ${S.aviso ? `<div class="login-aviso" role="status">${esc(S.aviso)}</div>` : ""}
           <button class="login-btn" type="submit" ${S.carregando ? "disabled" : ""}>${S.carregando ? "Um instante…" : entrar ? "Entrar" : "Criar conta"}</button>
@@ -85,10 +86,11 @@ export function montarLogin(recarregar) {
       const email = $l("#lgEmail")?.value || "";
       const senha = $l("#lgSenha")?.value || "";
       const nome = $l("#lgNome")?.value || "";
+      S.manterConectado = $l("#lgManter")?.checked === true;
       atualizarLogin(recarregar);
       try {
         if (S.modo === "entrar") {
-          const r = await fetch("/api/auth/entrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha }) });
+          const r = await fetch("/api/auth/entrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha, manterConectado: S.manterConectado }) });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(d.erro || "Não consegui entrar.");
           S.estado = { supabase: true, logado: true, usuario: { email: d.email } };
@@ -133,4 +135,22 @@ function atualizarLogin(recarregar) {
 // Registra a conexão Zernio no banco quando o usuário está logado (chamado depois de salvar a chave).
 export async function registrarZernioNoBanco() {
   try { await fetch("/api/auth/registrar-zernio", { method: "POST", headers: { "x-estudio": "1" } }); } catch {}
+}
+
+// Boas-vindas da fase de testes, por usuário e versão neste dispositivo.
+export function mostrarBoasVindas(usuario) {
+  if (!usuario?.id || document.querySelector('#boasVindasTeste')) return;
+  const chave = 'estudio-boas-vindas-teste-v1-' + usuario.id;
+  try { if (localStorage.getItem(chave)) return; } catch {}
+  const nome = usuario.nome || usuario.email?.split('@')[0] || 'criador';
+  const dialog = document.createElement('dialog');
+  dialog.id = 'boasVindasTeste';
+  dialog.style.cssText = 'max-width:460px;width:calc(100% - 40px);box-sizing:border-box;padding:28px;border:1px solid #6574a6;border-radius:20px;background:#161b2b;color:#fff;line-height:1.6';
+  dialog.setAttribute('aria-labelledby', 'bemVindoTitulo');
+  dialog.innerHTML = '<span>SEU ESTÚDIO PRO · FASE DE TESTES</span><h2 id="bemVindoTitulo">Bem-vindo, ' + esc(nome) + '!</h2><p>Seu espaço para criar, organizar e publicar conteúdo está pronto para você explorar.</p><p>Estamos em fase de testes: alguns recursos podem mudar ou apresentar instabilidades. Conte para quem te convidou o que funcionou e o que podemos melhorar.</p><p>Comece em Ajustes para conectar suas contas. Depois, organize sua pauta e revise seus conteúdos antes de publicar.</p><button class="btn prim" autofocus>Entendi, vamos começar</button>';
+  const fechar = () => { try { localStorage.setItem(chave, '1'); } catch {} dialog.close(); dialog.remove(); };
+  dialog.querySelector('button').addEventListener('click', fechar);
+  dialog.addEventListener('cancel', e => { e.preventDefault(); fechar(); });
+  document.body.append(dialog);
+  dialog.showModal();
 }

@@ -1,0 +1,91 @@
+{
+  "titulo": "Cliente some depois do orçamento",
+  "gancho": {
+    "linha1": "SEU CLIENTE SOME?",
+    "linha2": "*3 AJUSTES* RESOLVEM",
+    "ate": 2.0
+  },
+  "cenas": [
+    {
+      "tipo": "tela",
+      "de": 2.1,
+      "ate": 4.4,
+      "modelo": "frase",
+      "titulo": "A RESPOSTA *DEMOROU*",
+      "texto": "é o motivo número 1"
+    },
+    {
+      "tipo": "tela",
+      "de": 4.45,
+      "ate": 7.15,
+      "modelo": "numero",
+      "numero": "3",
+      "titulo": "EMPRESAS AO MESMO TEMPO",
+      "texto": "quem pede orçamento compara"
+    },
+    {
+      "tipo": "tela",
+      "de": 7.2,
+      "ate": 9.9,
+      "modelo": "comparacao",
+      "titulo": "QUEM SAI NA FRENTE",
+      "esquerda": {
+        "titulo": "DEMORA",
+        "itens": [
+          "Responde amanhã",
+          "Só manda o preço"
+        ]
+      },
+      "direita": {
+        "titulo": "FECHA",
+        "itens": [
+          "Responde rápido",
+          "Com atenção"
+        ]
+      }
+    },
+    {
+      "tipo": "tela",
+      "de": 9.95,
+      "ate": 16.8,
+      "modelo": "passos",
+      "titulo": "FAÇA *3 COISAS*",
+      "itens": [
+        {
+          "texto": "Responda em até 5 minutos",
+          "em": 11.66
+        },
+        {
+          "texto": "Mostre o que está incluso",
+          "em": 13.36
+        },
+        {
+          "texto": "Próximo passo com dia e hora",
+          "em": 14.78
+        }
+      ]
+    }
+  ],
+  "cta": {
+    "de": 16.85,
+    "titulo": "COMENTA A PALAVRA",
+    "palavra": "QUERO",
+    "presente": "MODELO GRÁTIS"
+  },
+  "destaques": [
+    "orçamento"
+  ],
+  "legenda": {
+    "instagram": "Seu cliente some depois do orçamento? Quase sempre é a demora.\n\nFaça estes 3 ajustes e comenta QUERO que eu te mando o modelo de mensagem.\n\n#atendimento #vendas #clinica",
+    "tiktok": "Seu cliente some depois do orçamento? Faça isso. #atendimento #vendas"
+  },
+  "redes": {
+    "instagram": true,
+    "tiktok": true
+  },
+  "automacao": {
+    "ativa": true,
+    "palavra": "QUERO",
+    "mensagem": "Oi! Aqui está o modelo de mensagem pra mandar depois do orçamento."
+  }
+}

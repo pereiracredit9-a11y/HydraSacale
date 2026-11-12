@@ -1,0 +1,18 @@
+{
+  "_como_usar": "Modelo de plano no estilo CAIXINHA: ela responde uma pergunta de seguidor. Edição LEVE: a caixinha do Instagram fica fixa no topo desde o 1º quadro, rosto limpo, legenda branca de 3 palavras e, no máximo, logos quando ela cita uma ferramenta. Sem gancho (a caixinha é o gancho). A pergunta é a que o seguidor mandou, com até ~70 letras. Tempos ilustrativos: no vídeo de verdade vêm do palavras.json. Este campo é ignorado pelo montar.",
+  "titulo": "Dá pra agendar post no TikTok e no Instagram juntos?",
+  "estilo": "caixinha",
+  "rosto": { "x": 540, "y": 980 },
+  "caixinha": { "pergunta": "Dá pra agendar post no TikTok e no Instagram juntos?" },
+  "cenas": [
+    { "tipo": "logo", "em": 2.1, "ate": 6.0, "rede": "instagram" },
+    { "tipo": "logo", "em": 2.8, "ate": 6.0, "rede": "tiktok" },
+    { "tipo": "zoom", "em": 9.4, "ate": 10.4 }
+  ],
+  "capa": { "em": 1.5, "linha1": "DÁ PRA AGENDAR", "linha2": "NOS *DOIS* JUNTOS?" },
+  "legenda": {
+    "instagram": "Respondendo a pergunta da semana. Manda a sua na caixinha dos Stories!",
+    "tiktok": "Dá pra agendar no TikTok e no Instagram juntos? Respondi aqui."
+  },
+  "redes": { "instagram": true, "tiktok": true }
+}
