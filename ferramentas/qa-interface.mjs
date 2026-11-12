@@ -81,9 +81,12 @@ try{
   assert.equal(await js("document.querySelectorAll('.bio-botao-editor').length"),3);
   await js("(()=>{const set=(q,v)=>{const e=document.querySelector(q);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));};set('[data-bio-field=slug]','bio-modelo-priv-qa');document.querySelectorAll('[data-bio-key=url]').forEach(e=>{e.value='https://example.com/checkout';e.dispatchEvent(new Event('input',{bubbles:true}));});document.querySelector('[data-acao=bioPublicar]').click();})()");await esperar(".bio-publicada");
   await call("Page.navigate",{url:base+"/bio/bio-modelo-priv-qa"});await esperar(".bio-modelo-priv .bio-cta a");
+  await js("document.fonts.ready.then(()=>true)");
+  assert.ok(await js("[...document.fonts].some(f=>f.family==='Manrope' && f.status==='loaded')"));
   assert.equal(await js("document.querySelectorAll('.bio-cta').length"),3);await shot("bio-modelo-desktop.png");
   await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   assert.ok(await js("document.documentElement.scrollWidth<=innerWidth"));await shot("bio-modelo-mobile.png");
+  await js("document.querySelector('.bio-destaque').scrollIntoView({block:'start'})");await shot("bio-planos-mobile.png");
   await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1000,deviceScaleFactor:1,mobile:false});
   await call("Page.navigate",{url:base+"/#bio-priv"});await esperar("[data-bio-field=nome]");
   await js("for(let i=0;i<3;i++)document.querySelector('[data-acao=bioRemover]').click()");

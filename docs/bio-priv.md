@@ -2,7 +2,9 @@
 
 A aba Bio Priv mantém um rascunho por usuário, integração e conta. Nome, descrição, foto, capa, cores e até 20 CTAs podem ser editados com prévia ao vivo. Os dados disponíveis da conta conectada no Zernio podem preencher o perfil; o usuário pode ajustar tudo depois.
 
-O modelo inicial usa laranja `#f68d3d`, capa, perfil e três planos editáveis (1, 3 e 6 meses), com botões e preços de exemplo. Cada plano precisa receber seu link de pagamento antes de publicar. O editor permite alterar o texto dos botões, a chamada, os preços e as cores. A página usa duas colunas no desktop e uma coluna no mobile.
+O modelo inicial usa laranja `#f68d3d`, capa, perfil e três planos editáveis (1, 3 e 6 meses), com botões e preços de exemplo. Cada plano precisa receber seu link de pagamento antes de publicar. O editor permite alterar o texto dos botões, a chamada, os preços e as cores. A página se adapta ao desktop e ao mobile.
+
+O visual de perfil utiliza fonte Manrope variável hospedada no próprio site, cartão branco, oferta principal com título e mensagem editáveis e planos adicionais que podem ser recolhidos. O perfil e as ofertas aparecem em uma coluna central que se adapta ao desktop e ao celular. A licença da fonte acompanha `public/fonts/Manrope-OFL.txt`.
 
 A foto da conta Instagram selecionada preenche automaticamente o perfil inicial ou um rascunho sem foto. Se a foto ainda não estiver no cadastro local, o servidor consulta essa mesma conta no Zernio. Fotos personalizadas são preservadas; a importação manual continua disponível e mantém as cores escolhidas na Bio Priv.
 
