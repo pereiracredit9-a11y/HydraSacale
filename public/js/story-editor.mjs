@@ -1,0 +1,55 @@
+export const VERSAO_COMPANION = "1.3.0";
+export function estiloSticker(d = {}) {
+  const num = (n, padrao, min, max) => Number.isFinite(Number(n)) ? Math.max(min, Math.min(max, Number(n))) : padrao;
+  return { x: num(d.stickerX ?? 50, 50, 5, 95), y: num(d.stickerY ?? 70, 70, 5, 95), scale: num(d.tamanhoBotao ?? 100, 100, 70, 160), cor: /^#[0-9a-f]{6}$/i.test(d.corBotao || "") ? d.corBotao : "#ffffff" };
+}
+export function contrasteSticker(hex) {
+  const [r,g,b] = hex.slice(1).match(/../g).map(n => parseInt(n,16));
+  return (r * .299 + g * .587 + b * .114) > 160 ? "#111827" : "#ffffff";
+}
+export function limitarPosicao(x, y, w, h, sw = 0, sh = 0) {
+  const a = Math.min(45, Math.max(5, sw / Math.max(1,w) * 50)), b = Math.min(45, Math.max(5, sh / Math.max(1,h) * 50));
+  return { x: Math.max(a, Math.min(100-a, x)), y: Math.max(b, Math.min(100-b, y)) };
+}
+export function pedirCompanion(tipo, resultadoTipo, payload = {}, tempo = 12_000) {
+  const requestId = crypto.randomUUID();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { window.removeEventListener("message", receber); reject(Error("A extensão não respondeu. Atualize o Companion e recarregue o Estúdio.")); }, tempo);
+    function receber(ev) {
+      if (ev.source !== window || ev.origin !== location.origin || ev.data?.tipo !== resultadoTipo || ev.data?.requestId !== requestId) return;
+      clearTimeout(timer); window.removeEventListener("message", receber); resolve(ev.data.resultado);
+    }
+    window.addEventListener("message", receber); window.postMessage({ tipo, requestId, ...payload }, location.origin);
+  });
+}
+export function instalarEditorStory(get, avisarMudanca = () => {}) {
+  const bloqueado = d => d.aguardandoPublicacao || d.publicacaoIndefinida || d.publicado;
+  function pintar() {
+    const d = get(), e = estiloSticker(d), sticker = document.querySelector("[data-story-sticker]");
+    if (!sticker) return;
+    Object.assign(sticker.style, { left: e.x + "%", top: e.y + "%", background: e.cor, color: contrasteSticker(e.cor), transform: `translate(-50%,-50%) scale(${e.scale/100})` });
+    for (const [key,value] of Object.entries({stickerX:e.x,stickerY:e.y,tamanhoBotao:e.scale,corBotao:e.cor})) {
+      const input = document.querySelector(`[data-sticker-campo="${key}"]`); if (input && document.activeElement !== input) input.value = value;
+      const label = document.querySelector(`[data-sticker-valor="${key}"]`); if (label) label.textContent = Math.round(Number(value)) + "%";
+    }
+  }
+  document.addEventListener("input", ev => {
+    const key = ev.target.dataset.stickerCampo; if (!key || bloqueado(get())) return;
+    get()[key] = key === "corBotao" ? ev.target.value : Number(ev.target.value); pintar(); avisarMudanca();
+  });
+  document.addEventListener("click", ev => { if (ev.target.closest("[data-story-sticker]")) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
+  document.addEventListener("pointerdown", ev => {
+    const sticker = ev.target.closest("[data-story-sticker]"); if (!sticker || bloqueado(get())) return;
+    ev.preventDefault(); ev.stopPropagation(); sticker.setPointerCapture(ev.pointerId); sticker.focus({preventScroll:true});
+    const box = sticker.closest(".story-dropzone").getBoundingClientRect();
+    const move = p => { const r=sticker.getBoundingClientRect(); const pos=limitarPosicao((p.clientX-box.left)/box.width*100,(p.clientY-box.top)/box.height*100,box.width,box.height,r.width,r.height); Object.assign(get(), {stickerX:pos.x,stickerY:pos.y}); pintar(); };
+    const fim = () => { sticker.removeEventListener("pointermove",move); sticker.removeEventListener("pointerup",fim); sticker.removeEventListener("pointercancel",fim); avisarMudanca(); };
+    sticker.addEventListener("pointermove",move); sticker.addEventListener("pointerup",fim); sticker.addEventListener("pointercancel",fim);
+  });
+  document.addEventListener("keydown", ev => {
+    if (!ev.target.closest("[data-story-sticker]") || bloqueado(get()) || !ev.key.startsWith("Arrow")) return;
+    ev.preventDefault(); const d=get(), e=estiloSticker(d), step=ev.shiftKey?5:1;
+    d.stickerX=Math.max(5,Math.min(95,e.x+(ev.key==="ArrowRight"?step:ev.key==="ArrowLeft"?-step:0)));
+    d.stickerY=Math.max(5,Math.min(95,e.y+(ev.key==="ArrowDown"?step:ev.key==="ArrowUp"?-step:0))); pintar(); avisarMudanca();
+  });
+}

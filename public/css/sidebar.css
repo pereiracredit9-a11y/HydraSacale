@@ -1,0 +1,28 @@
+:root{--largura-menu:244px}
+body{padding-left:var(--largura-menu)}
+.topo{position:fixed;inset:0 auto 0 0;width:var(--largura-menu);height:100dvh;border:0;border-right:1px solid var(--linha);border-radius:0;background:color-mix(in srgb,var(--fundo) 95%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:40}
+.topo .topo-in{height:100%;width:100%;max-width:none;margin:0;padding:26px 16px 18px;display:flex;flex-flow:column nowrap;align-items:stretch;gap:30px}
+.topo .marca{padding:0 8px;flex:none;gap:10px}.topo .marca-nome{font-size:18px;max-width:156px}.topo .marca-sub{font-size:10px;line-height:1.5;max-width:155px;margin-top:3px}
+.topo .marca-logo{width:38px;height:38px;border-radius:12px}
+.topo .abas{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;flex:1;min-height:0;width:100%;gap:5px;overflow-y:auto;border:0;border-radius:0;background:transparent;padding:0;box-shadow:none;scrollbar-width:thin}
+.nav-grupo{display:block;padding:20px 12px 7px;font-size:9px;letter-spacing:.16em;font-weight:700;color:var(--texto-3);text-transform:uppercase}.nav-grupo:first-child{padding-top:0}
+.topo .aba{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex:none;min-width:0;width:100%;min-height:45px;padding:11px 13px;gap:11px;border:1px solid transparent;border-radius:11px;text-align:left;font-size:13px;letter-spacing:0;font-weight:500;color:var(--texto-2);transition:background .15s,color .15s,border-color .15s}
+.topo .aba svg{width:19px;height:19px;flex:none;opacity:.8}.topo .aba .t{display:inline;font-size:13px}.topo .aba .tc{display:none}.topo .aba .cont{position:static;margin-left:auto}
+.topo .aba:hover{background:var(--superficie-2);color:var(--texto)}.topo .aba[aria-selected=true]{background:color-mix(in srgb,var(--marca) 14%,var(--superficie));border-color:color-mix(in srgb,var(--marca) 28%,transparent);color:var(--texto);box-shadow:none}.topo .aba[aria-selected=true] svg{color:var(--marca-clara,var(--marca));opacity:1}
+.topo .topo-dir{display:flex;flex-direction:column;align-items:stretch;flex:none;width:100%;margin:0;padding:16px 0 0;border-top:1px solid var(--linha);gap:10px}.topo #contaAtiva{min-width:0;width:100%}.topo .seletor-integracao{min-width:0;width:100%;padding:0}.topo .seletor-integracao small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.topo .seletor-integracao select{width:100%;min-width:0;max-width:100%;font-size:11px;padding:9px}.topo .chip-demo{font-size:10px;text-align:center}
+.menu-lateral-toggle,.menu-lateral-fundo{display:none}
+.faixa-saude{margin-left:0}body.dm-ativa main{max-width:none}body.dm-ativa .dm-pagina{height:100dvh}
+@media(max-width:800px){
+  body{padding-left:0;padding-top:76px}
+  .topo{inset:0 0 auto;width:100%;height:72px;border-right:0;border-bottom:1px solid var(--linha)}
+  .topo .topo-in{height:72px;flex-direction:row;align-items:center;justify-content:space-between;padding:12px 16px;gap:12px}
+  .topo .marca{padding:0;min-width:0}.topo .marca-nome{max-width:220px;font-size:16px}.topo .marca-sub{max-width:220px}.topo .marca-logo{width:34px;height:34px}
+  .menu-lateral-toggle{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid var(--linha);border-radius:11px;background:var(--superficie);color:var(--texto);flex:none}.menu-lateral-toggle svg{width:20px;height:20px}
+  .topo .abas{position:fixed;top:72px;left:0;bottom:135px;width:276px;padding:22px 16px 12px;background:var(--fundo);border-right:1px solid var(--linha);visibility:hidden;transform:translateX(-100%);transition:transform .2s,visibility .2s}
+  .topo .topo-dir{position:fixed;top:auto;left:0;bottom:0;width:276px;height:135px;justify-content:center;padding:14px 16px max(14px,env(safe-area-inset-bottom));border-right:1px solid var(--linha);background:var(--fundo);visibility:hidden;transform:translateX(-100%);transition:transform .2s,visibility .2s}
+  .menu-lateral-fundo{position:fixed;inset:72px 0 0;z-index:35;border:0;background:#0008;backdrop-filter:blur(3px)}
+  body.menu-aberto{overflow:hidden}body.menu-aberto .topo .abas,body.menu-aberto .topo .topo-dir{visibility:visible;transform:translateX(0)}body.menu-aberto .menu-lateral-fundo{display:block}
+  body.dm-ativa main{padding:0}body.dm-ativa .dm-pagina{height:calc(100dvh - 76px)}
+}
+@media(max-width:360px){.topo .abas,.topo .topo-dir{width:252px}.topo .marca-sub{display:none}}
+@media(prefers-reduced-motion:reduce){.topo .abas,.topo .topo-dir,.topo .aba{transition:none}}
