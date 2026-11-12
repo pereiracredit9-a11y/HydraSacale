@@ -2918,6 +2918,7 @@ async function iniciar() {
     montarLogin(iniciar);
     return;
   }
+  mostrarBoasVindas(S.loginUsuario);
   try {
     await carregarIntegracoes();
     if (S.integracaoId && S.contaId) gravarLocal("estudio-contexto-"+(S.loginUsuario?.id || "local"),S.integracaoId+"/"+S.contaId);

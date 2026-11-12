@@ -1,32 +1,55 @@
-# Edição local e acesso de teste — 11/11/2026
+﻿# Relatório de entrega — Seu Estúdio Pro
 
-## Entregue no Supabase / produção atual
+Atualizado em 11/11/2026. Projeto: https://seuestudio.vercel.app
 
-- Conta lucasximenes177@gmail.com criada no Supabase jholpqvnsobwghsbhwrt, UUID 3a461ef9-435f-44b4-9fc6-6cc38543ed6d.
-- Nome Lucas, plano pro e assinatura_status trial conferidos por consulta ao banco; nome também retornado pela sessão real do site. Confirmação de email verificada no painel. Login testado em https://seuestudio.vercel.app: POST /api/auth/entrar retornou 200, ok:true; estado, integrações e estado do app retornaram 200 na sessão do Lucas.
-- Bucket videos-editados criado privado, limite 50 MB, tipos video/mp4, video/quicktime e video/webm. Nenhuma política pública adicionada.
+## Contas criadas e verificadas
 
-## Implementação local
+| Conta | Nome | Acesso | Email | Login real |
+|---|---|---|---|---|
+| lucasximenes177@gmail.com | Lucas | Pro, em teste | Confirmado | HTTP 200 |
+| 722oficiall@gmail.com | 722 Oficial | Pro, em teste | Confirmado | HTTP 200 |
 
-- Login: opção Manter conectado. Cookies HttpOnly/SameSite com Secure em HTTPS; refresh token separado; renovação com cliente isolado por requisição; logout limpa ambos e revoga a sessão identificada pelo JWT.
-- Boas-vindas por usuário/dispositivo com aviso da fase de testes e nome do perfil. Aparece mesmo antes de carregar integrações.
-- Ajustes: kit ZIP individual com vínculo limitado à biblioteca por 30 dias, BAT, MCP stdio, configuração local de Claude/Codex, skill/referências e ferramentas de vídeo existentes.
-- O BAT prepara editar/editados, instala dependências Node e acompanha entregas prontas. FFmpeg/FFprobe, Python/transcrição e Chrome/Edge continuam requisitos locais e são conferidos pela receita ferramentas/video/ferramentas.mjs.
-- MCP: listar_brutos, ler_skill_edicao, executar_receita, enviar_editado, listar_editados. Agentes editam localmente; não há edição automática no servidor.
-- Upload direto por URL assinada ao Storage, sem atravessar o limite de corpo da Vercel. Brutos permanecem locais. Biblioteca privada por prefixo de usuário, URLs de leitura de uma hora, paginação e atualização de 15 segundos.
-- Cada arquivo é marcado como enviado somente após resposta de sucesso; acompanhamento tenta novamente em caso de falha. Entregas: editados/* e conteudo/*/video.mp4.
+As senhas iniciais são entregues separadamente na conversa; não estão neste relatório nem nos arquivos publicados.
 
-## Validação
+## Novas funções
 
-- 19 testes focados passaram (auth, biblioteca/kit/MCP, configuração cloud e navegação).
-- ZIP gerado, extraído e configuração local executada com vínculo fictício; servidor MCP testado por processo stdio real. Configuração dos dois clientes e tentativa de reenvio após falha também verificadas, com transporte simulado e diário de entrega real.
-- Suíte completa: 168 testes, 165 passaram. Falhas: captura de carrossel pelo Chrome/GPU e dois casos de notificações em tests/integrations-push-dm.test.mjs. Código de notificações não foi alterado nesta tarefa.
-- Não houve renderização de um vídeo real nem upload real pelo novo endpoint: dependem do deploy e da configuração administrativa válida nesse ambiente.
+1. Login com opção Manter conectado neste dispositivo. Cookies HttpOnly e Secure em HTTPS; renovação por refresh token separado e encerramento da sessão ao sair.
+2. Boas-vindas personalizadas pelo nome da conta, com explicação da fase de testes e orientação inicial. O aceite é lembrado por usuário e dispositivo.
+3. Ajustes → Editar vídeos com seu Claude ou Codex: download de kit ZIP individual, vinculado à conta.
+4. Preparar-Estudio.bat: prepara as pastas editar/editados, configura os clientes e acompanha os resultados prontos.
+5. Servidor MCP local para listar brutos, ler as instruções de edição, executar as receitas existentes, enviar resultados e consultar a biblioteca.
+6. Skill e referências do projeto incluídas, com estilos clássico, premium, real e caixinha. Os originais ficam no computador.
+7. Biblioteca privada de vídeos editados, com player, paginação e atualização automática a cada 15 segundos enquanto Ajustes estiver aberto.
+8. Upload direto por URL assinada ao Supabase Storage. O acompanhamento envia arquivos estáveis de editados/ e conteudo/*/video.mp4; falhas tentam novamente e entregas concluídas ficam registradas localmente.
 
-## Pendente para finalizar
+## Como usar
 
-- Publicar o código local e verificar o novo deploy da Vercel.
-- Portal GitHub do repositório está sem autenticação (404 com Sign in). Solicitada entrada do usuário; nenhuma credencial solicitada pelo chat.
-- Após deploy, testar download do ZIP na sessão do Lucas, envio real de um vídeo de teste e reprodução na biblioteca; conferir popup e persistência/renovação da sessão no site publicado.
+1. Entre na plataforma e abra Ajustes.
+2. Em Editar vídeos com seu Claude ou Codex, baixe o kit.
+3. Extraia o ZIP em uma pasta sua e execute Preparar-Estudio.bat.
+4. Coloque os vídeos brutos em editar.
+5. Abra essa pasta no Claude Code ou Codex, aprove a conexão MCP e siga LEIA-ME.md.
+6. Peça: “Leia a skill, edite os meus vídeos no estilo premium, confira o resultado e envie os vídeos prontos à biblioteca”.
+7. Veja os resultados em Ajustes → Biblioteca de vídeos editados. O envio à biblioteca não publica nas redes.
 
-Não declarar a nova integração publicada ou operacional antes dessas verificações.
+## Requisitos e limites
+
+- Node.js 20+, FFmpeg/FFprobe, Python com transcrição local e Chrome/Edge são requisitos das receitas. O kit instala dependências Node e inclui a receita ferramentas/video/ferramentas.mjs para conferir o restante no computador de cada pessoa.
+- Formatos de entrega: MP4, MOV e WebM, até 50 MB por arquivo. Comprima vídeos maiores antes do envio.
+- Vínculo do kit: 30 dias. Baixe um novo kit para renovar. Não compartilhe o ZIP ou vinculo.json.
+- Para acompanhamento automático, mantenha a janela do BAT aberta. A ferramenta MCP enviar_editado permite envio imediato.
+- Não foi executada uma edição completa por uma conta Claude/Codex de outro usuário: depende da instalação e autorização no computador dessa pessoa. A integração foi testada separadamente conforme abaixo.
+
+## Evidências de validação
+
+- Commit de implementação: e066ff0180ca9d3bc49693d8b3f05f011dd271aa, publicado em produção na Vercel, status Ready.
+- Endpoint de biblioteca autenticada: HTTP 200.
+- Download do kit em produção: HTTP 200, ZIP de aproximadamente 3,9 MB, com 133 arquivos, incluindo BAT, MCP e referências da skill.
+- Upload real de vídeo de verificação: assinatura HTTP 200 e envio ao Storage HTTP 200; 90.813 bytes.
+- Reprodução pela biblioteca: player carregou vídeo 1080 × 1920, duração de 8 segundos, readyState 4 e sem erro de mídia.
+- 20 testes focados passaram: autenticação, cookies, isolamento da biblioteca, kit, MCP por processo stdio real, configuração dos clientes, tentativa de reenvio e prevenção de duplicidade.
+- A última suíte completa executada teve 168 testes: 165 passaram. Permanecem três falhas fora destas funções: captura de carrossel pelo Chrome/GPU e dois cenários de notificações. O código de notificações não foi alterado nesta tarefa.
+
+## Conferência final de publicação
+
+A correção final da chamada de boas-vindas, este relatório e a exclusão dos fontes Deno da compilação Node/Vercel estão em publicação complementar. Registrar o commit e a verificação após concluir o deploy.
