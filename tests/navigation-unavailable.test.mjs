@@ -30,6 +30,7 @@ async function appIndisponivel() {
     setTimeout() {}, setInterval() {},
     ResizeObserver: class { observe() {} },
     instalarLixeiraToque() {}, iniciarPwa() {},
+    mostrarBoasVindas() {}, secaoEdicaoLocal: () => "<section>Editor local</section>",
     lerEstadoLogin: async () => ({ supabase: false, logado: false }),
     vStoryLink: () => "<h1>Story com link</h1>",
     fetch: async url => {

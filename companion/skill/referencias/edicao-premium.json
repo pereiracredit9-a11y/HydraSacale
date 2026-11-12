@@ -1,0 +1,28 @@
+{
+  "_como_usar": "Modelo de plano no estilo PREMIUM (exemplo de uma consultora financeira). Cor de cinema, legenda limpa no topo, gancho e duplas em serifa itálica nas cores da marca, cartão de vidro sobre o rosto desfocado e cena cheia escura. Ritmo: troque o que está na tela a cada 2 a 4 s. Os tempos aqui são ilustrativos: no vídeo de verdade TODOS vêm do palavras.json. Texto da tela só com o que a pessoa disse. Este campo é ignorado pelo montar.",
+  "titulo": "O erro que faz o dinheiro sumir no fim do mês",
+  "estilo": "premium",
+  "rosto": { "x": 540, "y": 820 },
+  "gancho": { "linha1": "o dinheiro some no fim do mês?", "linha2": "é *isso* aqui", "ate": 2.6 },
+  "destaques": ["planilha", "automático"],
+  "cenas": [
+    { "tipo": "dupla", "em": 3.4, "ate": 5.2, "pequena": "não é falta de", "grande": "disciplina" },
+    { "tipo": "vidro", "de": 6.0, "ate": 11.2, "modelo": "passos", "titulo": "O que eu faço", "itens": [
+      { "texto": "Separo no dia do salário", "em": 6.8 },
+      { "texto": "Guardo antes de gastar", "em": 8.5 },
+      { "texto": "Deixo no automático", "em": 10.1 }
+    ] },
+    { "tipo": "dupla", "em": 12.0, "ate": 13.8, "pequena": "o segredo é", "grande": "pagar você primeiro" },
+    { "tipo": "titulo", "de": 14.4, "ate": 16.4, "nome": "Regra 50/30/20", "sub": "O MÉTODO" },
+    { "tipo": "tela", "de": 16.8, "ate": 21.0, "modelo": "numero", "numero": "20%", "titulo": "Pro seu futuro", "texto": "antes de qualquer outra conta" },
+    { "tipo": "zoom", "em": 22.1, "ate": 23.0 }
+  ],
+  "cta": { "de": 24.5, "titulo": "COMENTA A PALAVRA", "palavra": "PLANILHA", "presente": "PLANILHA GRÁTIS" },
+  "capa": { "em": 3.0, "linha1": "O DINHEIRO SOME?", "linha2": "*É ISSO* AQUI" },
+  "legenda": {
+    "instagram": "Se o dinheiro some no fim do mês, quase sempre é a ordem que está errada.\n\nComenta PLANILHA que eu te mando a minha.",
+    "tiktok": "O dinheiro some no fim do mês? Comenta PLANILHA."
+  },
+  "redes": { "instagram": true, "tiktok": true },
+  "automacao": { "ativa": true, "palavra": "PLANILHA", "mensagem": "Oi! Aqui está a planilha:", "link": "https://exemplo.com/planilha", "textoBotao": "Pegar a planilha", "exigirSeguir": false }
+}

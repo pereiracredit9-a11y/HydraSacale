@@ -1,0 +1,26 @@
+{
+  "_como_usar": "Modelo de plano no estilo REAL (exemplo de quem ensina uma ferramenta). Imagem DE VERDADE em cima (print da tela dela, foto do produto, página oficial) com caixas de detecção que entram na palavra, rosto embaixo, cortes secos. As caixas usam pixels da imagem 1080x960 (y de 50 a 900): abra o print e meça onde está o que ela aponta. Nada de dado pessoal, senha ou rosto de terceiros na imagem. Tempos ilustrativos: no vídeo de verdade vêm do palavras.json. Este campo é ignorado pelo montar.",
+  "titulo": "Como eu respondo 100 mensagens em 10 minutos",
+  "estilo": "real",
+  "rosto": { "x": 540, "y": 860 },
+  "gancho": { "linha1": "100 MENSAGENS", "linha2": "EM *10 MINUTOS*", "ate": 2.4 },
+  "cenas": [
+    { "tipo": "dividida", "de": 2.6, "ate": 6.2, "arquivo": "C:/Users/NOME/estudio-conteudo/app/editar/print-caixa-de-entrada.png",
+      "caixas": [
+        { "em": 3.4, "x": 60, "y": 180, "w": 420, "h": 140, "rotulo": "TUDO NUM LUGAR" },
+        { "em": 5.1, "x": 620, "y": 520, "w": 360, "h": 110, "rotulo": "RESPOSTA PRONTA" }
+      ] },
+    { "tipo": "dupla", "em": 6.6, "ate": 8.4, "pequena": "o truque é a", "grande": "resposta pronta" },
+    { "tipo": "titulo", "de": 9.0, "ate": 10.8, "nome": "WhatsApp Business", "sub": "RESPOSTAS RÁPIDAS", "rede": "whatsapp" },
+    { "tipo": "dividida", "de": 11.2, "ate": 15.0, "arquivo": "C:/Users/NOME/estudio-conteudo/app/editar/gravacao-da-tela.mp4" },
+    { "tipo": "logo", "em": 16.0, "ate": 18.0, "rede": "instagram" },
+    { "tipo": "dupla", "em": 18.6, "ate": 20.4, "pequena": "sobra tempo pra", "grande": "vender" }
+  ],
+  "cta": { "de": 22.0, "titulo": "COMENTA A PALAVRA", "palavra": "MODELO", "presente": "MINHAS RESPOSTAS" },
+  "legenda": {
+    "instagram": "Eu respondo tudo em 10 minutos com respostas prontas. Comenta MODELO que eu te mando as minhas.",
+    "tiktok": "100 mensagens em 10 minutos. Comenta MODELO."
+  },
+  "redes": { "instagram": true, "tiktok": true },
+  "automacao": { "ativa": true, "palavra": "MODELO", "mensagem": "Oi! Aqui estão as minhas respostas prontas:", "link": "https://exemplo.com/respostas", "textoBotao": "Pegar", "exigirSeguir": false }
+}

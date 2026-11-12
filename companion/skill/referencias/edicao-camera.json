@@ -1,0 +1,36 @@
+{
+  "_como_usar": "Modelo de plano pra vídeo falando pra câmera (exemplo de uma clínica). Os tempos aqui são ilustrativos: no vídeo de verdade, TODOS os tempos vêm do palavras.json (o segundo da palavra em que a cena entra). Textos da tela só com o que a pessoa disse. Este campo é ignorado pelo montar.",
+  "titulo": "Por que o paciente some depois do orçamento",
+  "rosto": { "x": 540, "y": 820 },
+  "gancho": { "linha1": "SEU PACIENTE SOME?", "linha2": "*3 AJUSTES* RESOLVEM", "ate": 3.2 },
+  "correcoes": { "orsamento": "orçamento" },
+  "destaques": ["orçamento", "responder", "minutos"],
+  "cenas": [
+    { "tipo": "bolha", "de": 4.1, "ate": 9.3, "modelo": "numero", "numero": "5 MIN", "titulo": "PRA RESPONDER", "texto": "quem responde primeiro sai na frente" },
+    { "tipo": "zoom", "em": 10.2, "ate": 11.3 },
+    { "tipo": "selo", "em": 12.0, "ate": 13.4, "texto": "ERRO CLÁSSICO", "cor": "vermelho" },
+    { "tipo": "bolha", "de": 14.0, "ate": 19.8, "modelo": "passos", "titulo": "O QUE MANDAR", "itens": [
+      { "texto": "Seu nome e o da clínica", "em": 14.6 },
+      { "texto": "O que está incluso", "em": 16.4 },
+      { "texto": "O próximo passo", "em": 18.3 }
+    ] },
+    { "tipo": "bolha", "de": 20.6, "ate": 25.0, "modelo": "comparacao", "titulo": "QUEM FECHA",
+      "esquerda": { "titulo": "SOME", "itens": ["Manda só o preço", "Responde amanhã"] },
+      "direita": { "titulo": "FECHA", "itens": ["Explica o valor", "Responde rápido"] } }
+  ],
+  "cta": { "de": 26.0, "titulo": "COMENTA A PALAVRA", "palavra": "QUERO", "presente": "MODELO PRONTO" },
+  "capa": { "em": 2.4, "linha1": "SEU PACIENTE SOME?", "linha2": "*3 AJUSTES* RESOLVEM" },
+  "legenda": {
+    "instagram": "Seu paciente pede orçamento e some? Quase sempre é um destes 3 pontos.\n\nResponder rápido, explicar o que está incluso e dizer o próximo passo muda o jogo.\n\nComenta QUERO que eu te mando o modelo de mensagem pronto.\n\n#odontologia #clinica #atendimento",
+    "tiktok": "Seu paciente some depois do orçamento? Comenta QUERO que eu te mando o modelo."
+  },
+  "redes": { "instagram": true, "tiktok": true },
+  "automacao": {
+    "ativa": true,
+    "palavra": "QUERO",
+    "mensagem": "Oi! Aqui está o modelo de mensagem pra mandar depois do orçamento. É só copiar e trocar o nome:",
+    "link": "https://exemplo.com/modelo-orcamento",
+    "textoBotao": "Pegar o modelo",
+    "exigirSeguir": true
+  }
+}

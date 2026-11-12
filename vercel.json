@@ -1,13 +1,44 @@
 {
   "version": 2,
   "builds": [
-    { "src": "public/**", "use": "@vercel/static" },
-    { "src": "server.mjs", "use": "@vercel/node", "config": { "maxDuration": 60, "includeFiles": ["demo/**", "public/**"] } }
+    {
+      "src": "public/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "server.mjs",
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 60,
+        "includeFiles": [
+          "demo/**",
+          "public/**",
+          "companion/**",
+          "ferramentas/**",
+          "lib/**",
+          "package.json"
+        ]
+      }
+    }
   ],
   "routes": [
-    { "src": "/api/(.*)", "dest": "/server.mjs" },
-    { "src": "/midia/(.*)", "dest": "/server.mjs" },
-    { "src": "/(.*)", "dest": "/public/$1" }
+    {
+      "src": "/api/(.*)",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/midia/(.*)",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/public/$1"
+    }
   ],
-  "crons": [{ "path": "/api/cron", "schedule": "0 12 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "0 12 * * *"
+    }
+  ]
 }

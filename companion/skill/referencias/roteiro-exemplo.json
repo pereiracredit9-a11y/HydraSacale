@@ -1,0 +1,19 @@
+{
+  "estilo": "tweet",
+  "titulo": "3 ajustes pro paciente não sumir depois do orçamento",
+  "slides": [
+    { "tipo": "capa", "titulo": "Seu paciente some depois do orçamento? *Faça isso hoje*", "subtitulo": "3 ajustes simples que qualquer recepção consegue aplicar" },
+    { "tipo": "texto", "numero": "01", "titulo": "Responda em até 5 minutos", "texto": "Quem pede orçamento fala com 3 clínicas ao mesmo tempo. A primeira que responde com atenção sai na frente." },
+    { "tipo": "texto", "numero": "02", "titulo": "Mostre o que está incluso", "texto": "Preço sozinho vira comparação. Diga o que a pessoa leva: consultas, materiais, retorno." },
+    { "tipo": "lista", "titulo": "O que mandar no *primeiro contato*", "itens": ["Nome de quem vai atender", "O que está incluso", "O próximo passo com dia e hora", "Uma pergunta que puxa a resposta"] },
+    { "tipo": "cta", "titulo": "Comenta *QUERO*", "texto": "que eu te mando o modelo de mensagem pronto no direct." }
+  ],
+  "legenda": {
+    "instagram": "Seu paciente some depois do orçamento? Quase sempre é um destes 3 pontos.\n\nO terceiro é o mais comum e quase ninguém percebe. Arrasta pro lado.\n\nComenta QUERO que eu te mando no direct o modelo de mensagem pronto.\n\n#odontologia #clinicaodontologica #atendimento #gestaodeclinicas",
+    "tiktok": "3 ajustes pro paciente não sumir depois do orçamento. Comenta QUERO."
+  },
+  "redes": { "instagram": true, "tiktok": false },
+  "automacao": { "ativa": true, "palavra": "QUERO", "mensagem": "Oi! Aqui está o modelo de mensagem pra mandar depois do orçamento: (cole aqui o link ou o texto)." },
+  "primeiroComentario": "",
+  "quando": null
+}
