@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { personalizarLanding, criarPaginas } from './landing-content.mjs';
+import { aplicarIphones } from './landing-phones.mjs';
 
 const source = path.resolve(process.argv[2] || '');
 if (!process.argv[2]) throw new Error('Informe a pasta da referência.');
@@ -142,7 +143,7 @@ html = html.replace(/<div class="shield-node svelte-1pg3bj6">[\s\S]*?<\/div>/, '
 
 const title = 'Seu Estúdio — Você cria. Seu Estúdio cuida.';
 const description = 'Organize ideias, prepare publicações em lote, monte Stories com link e acompanhe conversas e resultados. Seu conteúdo, suas contas e sua operação em um só lugar.';
-html = personalizarLanding(html);
+html = aplicarIphones(personalizarLanding(html));
 fs.writeFileSync(path.join(output, 'conheca.html'), `<!doctype html>
 <html lang="pt-BR" class="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -157,6 +158,7 @@ fs.writeFileSync(path.join(output, 'conheca.html'), `<!doctype html>
 <link rel="preload" as="font" type="font/woff2" href="/landing/fonts/font-003.woff2" crossorigin>
 <link rel="stylesheet" href="/landing/reference.css"><link rel="stylesheet" href="/landing/estudio.css?v=2"><link rel="stylesheet" href="/landing/solucoes.css?v=2"><link rel="stylesheet" href="/landing/polimento.css?v=1">
 <script type="module" src="/landing/estudio.mjs?v=2"></script><script type="module" src="/landing/solucoes.mjs?v=2"></script><script type="module" src="/landing/polimento.mjs?v=1"></script>
+<link rel="stylesheet" href="/landing/vendor/iphone-frame.css"><link rel="stylesheet" href="/landing/iphone.css?v=1"><script type="module" src="/landing/iphone.mjs?v=1"></script>
 </head><body>${html.trim()}</body></html>\n`);
 console.log('Landing criada: public/conheca.html. Estilos e animações da referência preservados.');
 criarPaginas(output, html);
