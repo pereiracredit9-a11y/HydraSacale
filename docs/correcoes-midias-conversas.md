@@ -1,6 +1,6 @@
 # Correções de mídias e conversas — 13/11/2026
 
-Pasta oficial: SEUESTUDIO. Alterações locais, ainda não publicadas.
+Pasta oficial: SEUESTUDIO. Correções de mídia publicadas no commit 7c064d2. Detecção automática do Companion publicada no commit 88a3eaf.
 
 - Resultados cruza as métricas com os posts atuais da conta para retirar publicações apagadas dentro da cobertura da consulta. Uma lista limitada não apaga posts históricos fora da janela consultada. Falhas da consulta preservam o histórico.
 - Stories têm identificação própria, consulta de Stories ativos/arquivados e mídia fornecida pelo Zernio. Stories expirados não são confundidos com posts apagados.
@@ -21,6 +21,16 @@ Pasta oficial: SEUESTUDIO. Alterações locais, ainda não publicadas.
 
 ## Pendente
 
-- Publicar as alterações na Vercel.
+- Conferir o deploy dos ajustes finais de Story.
 - Validar os posts ausentes de @cleidson._costa com a conta ticleidson aberta no portal. A sessão disponível durante a revisão era de Lucas. A consulta local de diagnóstico não conseguiu decifrar o token com a configuração local; nenhum segredo foi exposto nem chave foi alterada.
 - Não foi confirmado que todos os posts reais de Cleidson voltaram a aparecer.
+
+
+## Verificação com a conta real — 13/11/2026
+
+- Sessão ticleidson@gmail.com confirmada no portal de produção; integração Starboy e conta @cleidson._costa corretas.
+- Feed e comentários retornaram o mesmo único Reel, com conexão saudável. O carrossel ausente foi conferido no Instagram: é uma publicação colaborativa cuja autora é outra conta; não veio na listagem do Zernio desta conta. Não foi inserido um registro fictício para fingir sincronização.
+- No Chrome do usuário, Verificar instalação detectou o Companion v2.0.0 e o diagnóstico respondeu. O site foi corrigido para detectar automaticamente ao abrir a aba e antes de validar a versão, com 24 testes focados aprovados.
+- O menu Postar do Instagram abriu Criar novo post. Não houve editor de Story com figurinha Link disponibilizado nessa interface; o rascunho automático falhou e nenhum Story foi publicado.
+- O site agora trata esse caso separadamente de instalação: bloqueia repetição automática após falha do editor, oferece a imagem original e copiar link para conclusão no aplicativo. Não transforma o sticker ilustrativo em promessa de link clicável. 18 testes focados passaram nessa etapa.
+- A extensão v2.0.0 instalada foi preservada. Nenhum token ou chave foi alterado.

@@ -3,7 +3,7 @@ import { estiloSticker, contrasteSticker, VERSAO_COMPANION } from "./story-edito
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
-  const bloqueado = d?.aguardandoPublicacao || d?.publicacaoIndefinida || d?.publicado;
+  const bloqueado = d?.aguardandoPublicacao || d?.publicacaoIndefinida || d?.publicado || d?.editorIndisponivel;
   return !bloqueado && !!d?.extensaoInstalada && !!d.arquivo && linkSeguro && textoValido;
 }
 
@@ -27,7 +27,7 @@ export function vStoryLink(S, esc, IC) {
       ? "A publicação não foi confirmada pelo Instagram."
       : aguardando
         ? "Revise o rascunho no Instagram antes de publicar."
-        : "Escolha a imagem, o link e o texto — o Companion monta o Story no Instagram por você.";
+        : "Prepare a imagem e o link. A preparação automática depende de esta aba do Instagram oferecer o editor de Story com a figurinha Link.";
 
   return `<div class="story-link-wrap">
     <div class="sl-hero">
@@ -82,6 +82,12 @@ export function vStoryLink(S, esc, IC) {
           `}
           <button class="btn" data-acao="storyLimpar">Limpar</button>
         </div>
+        <section class="sl-passos" aria-label="Concluir Story no aplicativo">
+          <b>${d.editorIndisponivel ? "Editor de Story com Link indisponível nesta aba" : "Concluir no aplicativo do Instagram"}</b>
+          <p>${d.editorIndisponivel ? "A conexão com o Companion funciona, mas esta interface não abriu o editor necessário. Nenhum Story foi publicado." : "Se esta aba não oferecer Story com a figurinha Link, use a imagem original no aplicativo do Instagram."}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-acao="storyBaixarOriginal" ${d.arquivo ? "" : "disabled"}>Baixar imagem original</button><button type="button" class="btn sm" data-acao="storyCopiarLink" ${/^https:\/\/\S+$/i.test(d.link || "") ? "" : "disabled"}>Copiar link</button>${d.editorIndisponivel ? '<button type="button" class="btn sm" data-acao="storyReverEditor">Verificar editor novamente</button>' : ""}</div>
+          <p>No celular: abra a imagem em um Story, escolha Figurinhas → Link, cole o endereço e confira antes de publicar. O botão desenhado na prévia é ilustrativo; o link clicável precisa ser adicionado no editor do Instagram.</p>
+        </section>
         <div class="sl-passos">
           <div><b>1.</b> Baixe e extraia o ZIP. Em chrome://extensions, ative Modo do desenvolvedor e escolha Carregar sem compactação.</div>
           <div>Selecione a pasta com manifest.json, entre no Instagram no Chrome e recarregue o Estúdio.</div>

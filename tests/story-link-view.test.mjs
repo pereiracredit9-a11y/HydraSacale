@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { vStoryLink } from "../public/js/story-link.mjs";
+import { vStoryLink, podePrepararStory } from "../public/js/story-link.mjs";
 
 function tela({ extensaoInstalada = false, arquivo = null, link = "" } = {}) {
   return vStoryLink({
@@ -37,4 +37,12 @@ test("mantém a preparação desabilitada sem extensão ou campos obrigatórios"
   assert.match(semExtensao, /data-acao="storyPreparar"[^>]*disabled/);
   assert.match(semArquivo, /data-acao="storyPreparar"[^>]*disabled/);
   assert.match(semLink, /data-acao="storyPreparar"[^>]*disabled/);
+});
+
+test("editor de Story indisponível bloqueia automação e oferece imagem original e link sem fingir publicação",()=>{
+ const d={extensaoInstalada:true,arquivo:{name:"foto.jpg"},link:"https://example.com",textoBotao:"Ver mais",editorIndisponivel:true};
+ assert.equal(podePrepararStory(d),false);
+ const html=vStoryLink({storyLink:d,estado:{}},String,{});
+ assert.match(html,/storyBaixarOriginal/);assert.match(html,/storyCopiarLink/);assert.match(html,/Editor de Story com Link indisponível/);
+ assert.doesNotMatch(html,/data-acao="storyPublicar"/);
 });

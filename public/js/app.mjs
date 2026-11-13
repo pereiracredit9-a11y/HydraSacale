@@ -2644,6 +2644,12 @@ document.addEventListener("click", async (ev) => {
     await checarExtensaoCompanion();const detectado=S.storyLink.extensaoInstalada;
     render();aviso(detectado?"Companion detectado nesta página.":"Companion não respondeu. Recarregue esta página após instalar a extensão e confira o acesso ao site.",!detectado);
   });
+  if(a==="storyBaixarOriginal"){
+    const file=S.storyLink.arquivo;if(!file)return;
+    const url=URL.createObjectURL(file),link=document.createElement("a");link.href=url;link.download=file.name||"story-original.jpg";link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);return;
+  }
+  if(a==="storyCopiarLink")return comBotao(el,async()=>{await navigator.clipboard.writeText(S.storyLink.link.trim());aviso("Link copiado. Adicione-o na figurinha Link do Instagram.");});
+  if(a==="storyReverEditor"){S.storyLink.editorIndisponivel=false;render();return;}
   if (a === "storyLimpar") {
     S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "", extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
     gravarLocal(chaveStory(), "{}");
@@ -2680,7 +2686,10 @@ document.addEventListener("click", async (ev) => {
           draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style:estiloSticker(d) },
         }, location.origin);
       });
-      if (!resultado?.ok) throw new Error(resultado?.note || "Não foi possível preparar o Story.");
+      if (!resultado?.ok) {
+        if(/botão Criar|opção Story|ferramenta Figurinhas|figurinha de link/i.test(resultado?.note||"")){d.editorIndisponivel=true;render();}
+        throw new Error(resultado?.note || "Não foi possível preparar o Story.");
+      }
       S.storyLink.aguardandoPublicacao = true;
       S.storyLink.publicacaoIndefinida = false;
       S.storyLink.publicado = false;
@@ -2924,7 +2933,7 @@ document.addEventListener("input", (ev) => {
 });
 
 document.addEventListener("error", (ev) => {
-  if (ev.target.matches?.(".modal-post-midia video")) { const lado=ev.target.parentElement; if(!lado.querySelector(".midia-erro")) lado.insertAdjacentHTML("beforeend", '<p class="midia-erro" role="alert">Não foi possível carregar o vídeo. Atualize as publicações ou abra o post no Instagram.</p>'); }
+  if (ev.target.matches?.(".modal-post-midia video")) { const lado=ev.target.parentElement; if(!lado.querySelector(".midia-erro")) lado.insertAdjacentHTML("beforeend", '<p class="midia-erro" role="alert">Não foi possível carregar o vídeo. Atualize as publicações e tente novamente no Estúdio.</p>'); }
 }, true);
 
 document.addEventListener("submit", async (ev) => {
