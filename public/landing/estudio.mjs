@@ -6,6 +6,7 @@ function setMenu(open, returnFocus = false) {
   nav.classList.toggle('open', open);
   menuButton.setAttribute('aria-expanded', String(open));
   menuButton.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+  if (!open) nav.querySelectorAll('details[open]').forEach(detail => detail.open = false);
   if (returnFocus) menuButton.focus();
 }
 menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
@@ -36,6 +37,7 @@ document.querySelectorAll('.filter-symbol').forEach((symbol, i) => {
   symbol.querySelector('svg').outerHTML = icon(featureIcons[i], 25);
 });
 const demo = document.querySelector('.traffic-demo');
+if (demo) {
 const buttons = [...demo.querySelectorAll('.visitor-picker button')];
 const stages = [
   { icon:'calendar', title:'Da ideia para a semana', tag:'Pauta organizada', description:'Reúna suas ideias na pauta e organize os conteúdos no calendário. Sua próxima publicação começa aqui.' },
@@ -64,3 +66,4 @@ buttons.forEach((button, index) => {
 selectStage(0);
 demo.setAttribute('aria-label', 'Explore as etapas da sua operação');
 demo.querySelector('.visitor-picker').setAttribute('aria-label', 'Etapas da operação');
+}
