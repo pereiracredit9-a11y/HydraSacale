@@ -31,15 +31,16 @@ export function urlConversaInstagram(S) {
   } catch {}
   return "https://www.instagram.com/direct/inbox/";
 }
-function anexos(m, esc, conversaUrl) {
-  return (m.anexos || []).map((a) => {
-    if (a.tipo === "share") return `<a class="dm-compartilhado" href="${esc(a.link || conversaUrl)}" target="_blank" rel="noopener noreferrer">${a.capa ? `<img src="${esc(a.capa)}" alt="Prévia da publicação compartilhada" loading="lazy" referrerpolicy="no-referrer">` : `<span class="dm-compartilhado-icone">${icons.clip}</span>`}<span><b>${esc(a.titulo || "Publicação compartilhada")}</b><small>Abrir no Instagram ↗</small></span></a>`;
-    if (!a.url) return `<span class="dm-conteudo-ausente">Anexo indisponível</span>`;
-    const u = esc(a.url);
-    if (/audio/.test(a.tipo)) return `<div class="dm-audio-recebido"><span>Mensagem de áudio</span><audio controls preload="none" playsinline src="${u}">Não foi possível reproduzir este áudio. <a href="${u}" target="_blank" rel="noopener noreferrer">Abrir áudio</a></audio></div>`;
-    if (/video/.test(a.tipo)) return `<div class="dm-anexo-video"><video class="dm-anexo dm-video" controls playsinline webkit-playsinline preload="metadata" src="${u}" ${a.capa ? `poster="${esc(a.capa)}"` : ""}></video><span class="dm-video-falha">O vídeo não ficou disponível no player.</span><a href="${esc(a.link || conversaUrl)}" target="_blank" rel="noopener noreferrer">Abrir no Instagram ↗</a></div>`;
-    if (/image|imagem|sticker/.test(a.tipo)) return `<a href="${u}" target="_blank" rel="noopener noreferrer"><img class="dm-anexo" src="${u}" alt="Imagem da conversa" loading="lazy" referrerpolicy="no-referrer"></a>`;
-    return `<a class="dm-anexo-link" href="${u}" target="_blank" rel="noopener noreferrer">${esc(a.titulo || "Abrir anexo")} ↗</a>`;
+function anexos(m, esc) {
+  return (m.anexos || []).map((a,indice) => {
+    const acao=`data-acao="dmAbrirAnexo" data-mid="${esc(m.platformId||m.id)}" data-indice="${indice}"`;
+    if(a.tipo==="share")return `<button type="button" class="dm-compartilhado" ${acao}>${a.capa?`<img src="${esc(a.capa)}" alt="Prévia da publicação compartilhada" loading="lazy" referrerpolicy="no-referrer">`:`<span class="dm-compartilhado-icone">${icons.clip}</span>`}<span><b>${esc(a.titulo||"Publicação compartilhada")}</b><small>${a.url&&!/^https?:\/\/(?:www\.)?instagram\.com\//i.test(a.url)?"Ver mídia no Estúdio":"Ver detalhes no Estúdio"}</small></span></button>`;
+    if(!a.url)return '<span class="dm-conteudo-ausente">Anexo indisponível</span>';
+    const u=esc(a.url);
+    if(/audio/.test(a.tipo))return `<div class="dm-audio-recebido"><span>Mensagem de áudio</span><audio controls preload="none" playsinline src="${u}"></audio></div>`;
+    if(/video/.test(a.tipo))return `<div class="dm-anexo-video"><video class="dm-anexo dm-video" controls playsinline webkit-playsinline preload="metadata" src="${u}" ${a.capa?`poster="${esc(a.capa)}"`:""}></video><span class="dm-video-falha">Vídeo indisponível no momento. Atualize a conversa para tentar novamente.</span></div>`;
+    if(/image|imagem|sticker/.test(a.tipo))return `<button type="button" class="dm-imagem-abrir" ${acao} aria-label="Ampliar imagem"><img class="dm-anexo" src="${u}" alt="Imagem da conversa" loading="lazy" referrerpolicy="no-referrer"></button>`;
+    return `<span class="dm-conteudo-ausente">${esc(a.titulo||"Arquivo sem prévia disponível")}</span>`;
   }).join("");
 }
 function selosContexto(m, esc) {
@@ -64,7 +65,7 @@ export function mensagemHtml(m, S, esc, extra = {}) {
   const classes = ["dm-linha", m.meu ? "enviada" : "recebida", extra.continuacao ? "continuacao" : "", extra.grupo ? "grupo-novo" : "", m.pendente ? "pendente" : "", m.erroEnvio ? "com-erro" : ""].filter(Boolean).join(" ");
   const erro = m.erroEnvio ? `<div class="dm-erro-envio"><span>${esc(m.erroEnvio)}</span><button class="dm-erro-acao" data-acao="dmReenviarPendente" data-chave="${esc(m.id)}">Tentar de novo</button><button class="dm-erro-acao" data-acao="dmDescartarPendente" data-chave="${esc(m.id)}">Descartar</button></div>` : "";
   const conversaUrl = urlConversaInstagram(S);
-  const resposta = S.dmSel?.rede === "instagram" ? `<a class="dm-responder-instagram" href="${esc(conversaUrl)}" target="_blank" rel="noopener noreferrer" title="Respostas vinculadas a uma mensagem são feitas no Instagram">${icons.reply} Responder no Instagram ↗</a>` : "";
+  const resposta = `<button type="button" class="dm-responder" data-acao="dmResponderMensagem" data-mid="${esc(id)}" title="Responder nesta conversa" ${!habilitado ? "disabled" : ""}>${icons.reply}<span>Responder</span></button>`;
   const rodape = m.pendente ? erro : `<div class="dm-msg-rodape">${reacoes}
       <div class="dm-msg-acoes">${resposta}<button data-acao="dmReacoes" data-mid="${esc(id)}" title="Reagir à mensagem" aria-label="Reagir à mensagem" ${!habilitado ? "disabled" : ""}>${icons.smile}</button></div>
     </div>`;
@@ -127,12 +128,12 @@ export function vCaixaDm(S, esc, conta) {
   const podeEnviar = !!(String(S.dmTexto || "").trim() || S.dmMidia || audio?.blob);
   const bloqueado = !conv || !!conv.erroTela;
   const lado = !sel ? `<section class="dm-chat dm-chat-vazio"><div>${icons.send}<h2>Suas mensagens</h2><p>Selecione uma conversa para ler e responder.</p></div></section>` : `<section class="dm-chat">
-    <header class="dm-chat-cab"><button class="dm-icone dm-voltar" data-acao="dmFechar" aria-label="Voltar às conversas">${icons.back}</button><span class="dm-avatar">${avatar(p, esc)}</span><div class="dm-cab-ident"><b>${esc(p?.nome || "Conversa")}</b><span>${p?.usuario ? `@${esc(p.usuario)}` : ""}</span><div class="dm-selos">${seloSeguidor(sel.conversa?.seguindoVoce ?? conv?.seguindoVoce, esc)}${(sel.conversa?.voceSegue ?? conv?.voceSegue) === true ? '<span class="dm-selo seguindo">Você segue</span>' : ""}${conv?.demo ? '<span class="dm-selo demo">Exemplo</span>' : ""}</div></div>${sel.conversa?.url ? `<a class="dm-abrir-instagram" href="${esc(sel.conversa.url)}" target="_blank" rel="noopener noreferrer">Abrir no Instagram ↗</a>` : ""}</header>
+    <header class="dm-chat-cab"><button class="dm-icone dm-voltar" data-acao="dmFechar" aria-label="Voltar às conversas">${icons.back}</button><span class="dm-avatar">${avatar(p, esc)}</span><div class="dm-cab-ident"><b>${esc(p?.nome || "Conversa")}</b><span>${p?.usuario ? `@${esc(p.usuario)}` : ""}</span><div class="dm-selos">${seloSeguidor(sel.conversa?.seguindoVoce ?? conv?.seguindoVoce, esc)}${(sel.conversa?.voceSegue ?? conv?.voceSegue) === true ? '<span class="dm-selo seguindo">Você segue</span>' : ""}${conv?.demo ? '<span class="dm-selo demo">Exemplo</span>' : ""}</div></div></header>
     <div class="dm-fluxo" role="log" aria-label="Histórico de mensagens" aria-live="polite">${conv?.cursor ? '<div class="dm-mais-wrap"><button class="dm-mais" data-acao="dmMaisMensagens">Carregar mensagens anteriores</button></div>' : ""}
       ${conv?.erroTela ? `<div class="vazio">${esc(conv.erroTela)}</div>` : !conv ? '<div class="vazio">Carregando mensagens…</div>' : htmlMensagens || '<div class="vazio">Nenhuma mensagem disponível.</div>'}
     </div>
     <footer class="dm-compositor">
-      ${S.dmRapidasAbertas ? rapidas(S, esc) : ""}
+      ${S.dmResposta ? `<div class="dm-resposta-alvo"><div><b>Responder nesta conversa</b><span>${esc(S.dmResposta.texto)}</span><small>Enviado como nova mensagem; o Instagram não permite citação pela integração.</small></div><button class="dm-icone" data-acao="dmCancelarResposta" aria-label="Cancelar contexto de resposta">×</button></div>` : ""}      ${S.dmRapidasAbertas ? rapidas(S, esc) : ""}
       ${midiaPrevia(S, esc)}
       ${audio ? `<div class="dm-audio-previa">${audio.gravando ? `<span class="dm-gravando">● Gravando <b id="dmAudioTempo">${esc(audio.tempo || "00:00")}</b></span><button class="btn sm" data-acao="dmPararAudio">Parar gravação</button>` : audio.preparando ? '<span>Aguardando acesso ao microfone…</span>' : `<audio controls src="${esc(audio.url)}"></audio><button class="dm-icone" data-acao="dmDescartarAudio" aria-label="Descartar áudio">×</button>`}</div>` : ""}
       <div class="dm-barra">

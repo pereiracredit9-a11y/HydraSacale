@@ -1,0 +1,51 @@
+
+/* Conversation dimensions and controls are scoped to the inbox. */
+.dm-pagina,.dm-shell,.dm-chat,.dm-sidebar,.dm-compositor,.dm-chat-cab{min-width:0;max-width:100%;box-sizing:border-box}
+.dm-shell{width:100%;grid-template-rows:minmax(0,1fr)}
+.dm-chat{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.dm-chat .dm-fluxo{overflow-x:hidden;overflow-y:auto;align-items:flex-start;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#ffffff22 transparent}
+.dm-conversas{scrollbar-width:thin;scrollbar-color:#ffffff22 transparent;overscroll-behavior:contain}
+.dm-chat .dm-linha{width:fit-content;min-width:0;max-width:min(78%,520px);flex:0 0 auto}
+.dm-chat .dm-linha.enviada{align-self:flex-end}
+.dm-chat .dm-balao{box-sizing:border-box;width:fit-content;max-width:100%;min-width:0;overflow-wrap:anywhere}
+.dm-chat .dm-balao p,.dm-chat .dm-balao b{overflow-wrap:anywhere}
+.dm-chat .dm-msg-rodape{position:static;width:auto;max-width:100%;min-height:26px;flex-wrap:wrap}
+.dm-chat .dm-msg-acoes{position:static;display:flex;align-items:center;width:auto;max-width:100%;transform:none}
+.dm-msg-acoes button.dm-responder{display:inline-flex;width:auto;height:28px;align-items:center;gap:5px;white-space:nowrap;padding:4px 8px;font-size:11px}
+.dm-msg-acoes button.dm-responder svg{width:14px;height:14px;flex:none}
+.dm-chat .dm-compartilhado{box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;width:220px;max-width:100%;min-width:0;padding:0;text-align:left;font:inherit;color:inherit;background:transparent;white-space:normal;cursor:pointer;text-decoration:none}
+.dm-chat .dm-compartilhado>img{width:100%;height:auto;max-height:240px;object-fit:cover;display:block}
+.dm-chat .dm-compartilhado b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+.dm-chat .dm-compartilhado small{display:block;text-decoration:none}
+.dm-chat .dm-compartilhado-icone{height:48px;padding-top:8px}
+.dm-chat .dm-compartilhado>span:last-child{padding:10px 12px}
+.dm-chat .dm-anexo-video,.dm-chat .dm-anexo{max-width:100%;min-width:0}
+.dm-chat .dm-anexo-video video{display:block;width:280px;max-width:100%;max-height:340px;object-fit:contain}
+.dm-chat .dm-balao-meta{margin-left:8px}
+.dm-chat .dm-compositor{width:100%;flex:0 0 auto}
+.dm-chat .dm-compositor .dm-barra{min-width:0;max-width:100%;box-sizing:border-box}
+.dm-chat .dm-resposta-alvo{max-width:100%;box-sizing:border-box}
+.dm-msg-acoes:focus-within{opacity:1}
+.auto-iphone{--phone-scale:.68;height:calc(868px * var(--phone-scale));margin:24px auto}
+.auto-iphone .auto-phone-content{height:746px;width:390px;border:0;border-radius:0;overflow:hidden;background:#000}
+.auto-iphone .ig-header{flex:none}
+.auto-iphone .iphone-statusbar{background:#000}
+.auto-iphone .device-frame{border-color:#797b83}
+.auto-iphone .device-header{pointer-events:none}
+@media(max-width:760px){.dm-chat .dm-fluxo{padding:16px 12px 8px;scrollbar-width:none}.dm-chat .dm-linha{max-width:88%}.dm-chat .dm-msg-acoes{opacity:1}.auto-iphone{--phone-scale:.62}.dm-chat .dm-compositor{padding:8px 10px max(12px,env(safe-area-inset-bottom))}}
+@media(max-width:380px){.auto-iphone{--phone-scale:.54}.dm-chat .dm-compositor .dm-barra{gap:3px;padding-left:8px}.dm-chat .dm-icone{width:30px;padding:6px}}
+
+.dm-imagem-abrir{display:block;padding:0;border:0;background:transparent;max-width:100%;cursor:zoom-in}.dm-imagem-abrir img{display:block}
+
+.auto-iphone .ig-logo-text{font-size:26px}
+.auto-iphone .ig-header{padding:15px 20px 12px}
+.auto-iphone .ig-icons svg{width:25px;height:25px}
+.auto-iphone .ig-chat-top{padding:16px 20px;gap:12px}
+.auto-iphone .ig-chat-top b{font-size:18px}
+.auto-iphone .ig-chat-top small{font-size:14px}
+.auto-iphone .ig-avatar.mini{width:42px;height:42px;font-size:17px}
+.auto-iphone .ig-chat-flow{padding:20px;gap:16px}
+.auto-iphone .msg-balao{font-size:18px;line-height:1.45;padding:12px 15px}
+.auto-iphone .msg-autor{font-size:13px}
+.auto-iphone .msg-btn-gate,.auto-iphone .msg-btn-link{font-size:16px;padding:12px}
+.auto-iphone .ig-story-badge,.auto-iphone .ig-story-resposta{font-size:17px}

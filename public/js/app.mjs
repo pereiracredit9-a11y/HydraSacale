@@ -805,9 +805,9 @@ async function publicarEmMassa(confirmado=false) {
   render();
 }
 function abrirPostPublicado(id) {
-  const p = (S.feedPub?.posts || []).find((x) => x.id === id);
+  const p = [...(S.feedPub?.posts||[]),...(S.res?.posts||[]),...(S.res?.melhores||[]),...(S.panorama?.videos||[])].find(x=>String(x.id)===String(id));
   if (!p) return;
-  p.accountId ||= S.feedPub?.conta?.id || contaDe("instagram")?.id;
+  p.accountId ||= S.feedPub?.conta?.id || contaDe(p.rede || "instagram")?.id;
   S.postAberto = p; S.postSlide=0; S.postComentarios = false;
   render();
 }
@@ -815,28 +815,28 @@ function vPostAberto() {
   const p = S.postAberto;
   if (!p) return "";
   const n = p.n || {};
-  const midiaProxy = `/api/midia-publicada?direto=1&id=${encodeURIComponent(p.id)}&integracao=${encodeURIComponent(S.integracaoId || "")}&conta=${encodeURIComponent(p.accountId || S.feedPub?.conta?.id || contaDe("instagram")?.id || "")}&indice=${S.postSlide || 0}`;
-  const midia=p.midias?.[S.postSlide || 0]; const video=midia ? midia.tipo === "video" : p.tipoMidia === "video";
+  const midiaProxy = `/api/midia-publicada?id=${encodeURIComponent(p.platformPostId || p.id)}&integracao=${encodeURIComponent(S.integracaoId || "")}&conta=${encodeURIComponent(p.accountId || S.feedPub?.conta?.id || contaDe("instagram")?.id || "")}&indice=${S.postSlide || 0}`;
+  const midia=p.midias?.[S.postSlide || 0]; const video=midia ? /video/i.test(midia.tipo) : p.tipoMidia === "video" || p.tipo === "reels";
   return `<div class="modal-fundo" data-acao="fecharPostAberto">
     <div class="modal-post" role="dialog" aria-label="Post publicado">
       <button class="modal-x" data-acao="fecharPostAberto" aria-label="Fechar">×</button>
       <div class="modal-post-midia">
-        ${video ? `<video controls playsinline webkit-playsinline preload="metadata" src="${esc(midia?.url || p.midiaUrl || midiaProxy)}" data-media-fallback="${esc(midiaProxy)}" poster="${esc(p.capa || "")}"></video>`
-          : (midia?.url || p.capa) ? `<img src="${esc(midia?.url || p.capa)}" alt="" referrerpolicy="no-referrer">` : `<div class="vazio">Sem prévia desta mídia.</div>`}
+        ${p.indisponivel ? `${p.capa ? `<img src="${esc(p.capa)}" alt="Prévia da publicação compartilhada">` : ""}<p class="midia-erro">O Instagram não disponibilizou o arquivo desta publicação compartilhada para reprodução.</p>` : video ? `<video controls playsinline webkit-playsinline preload="metadata" src="${esc(midia?.url || p.midiaUrl || midiaProxy)}" data-media-fallback="${esc(midiaProxy)}" poster="${esc(p.capa || "")}"></video>`
+          : (midia?.url || p.midiaUrl || p.capa) ? `<img src="${esc(midia?.url || p.midiaUrl || p.capa)}" alt="" referrerpolicy="no-referrer">` : `<div class="vazio">Sem prévia desta mídia.</div>`}
       </div>
       <div class="modal-post-lado">
         ${(p.midias?.length || 0)>1 ? `<div class="post-slides"><button class="btn sm" data-acao="postSlide" data-d="-1" ${!S.postSlide ? "disabled" : ""}>←</button><span>${(S.postSlide || 0)+1} / ${p.midias.length}</span><button class="btn sm" data-acao="postSlide" data-d="1" ${S.postSlide>=p.midias.length-1 ? "disabled" : ""}>→</button></div>` : ""}
         <div class="modal-post-numeros">
           <div><b>${n.curtidas == null ? "—" : mil(n.curtidas)}</b><span>curtidas</span></div>
-          <button data-acao="postComentarios"><b>${n.comentarios == null ? "—" : mil(n.comentarios)}</b><span>comentários · ver</span></button>
+          <button data-acao="postComentarios" ${p.origemDm||p.tipo==="story" ? "disabled" : ""}><b>${n.comentarios == null ? "—" : mil(n.comentarios)}</b><span>comentários · ver</span></button>
           <div><b>${n.views == null ? "—" : mil(n.views)}</b><span>views</span></div>
         </div>
-        <button class="btn sm" data-acao="postComentarios">Ver comentários e responder</button>
+        ${p.origemDm||p.tipo==="story" ? "" : `<button class="btn sm" data-acao="postComentarios">Ver comentários e responder</button>`}
         ${S.postComentarios ? `<section class="modal-comentarios">${vConversa()}</section>` : ""}
         <p class="modal-post-legenda">${esc(p.legenda || p.titulo).replace(/\n/g, "<br>")}</p>
         <div class="modal-post-pe">
           ${p.publicadoEm ? `<span>Publicado em ${esc(new Date(p.publicadoEm).toLocaleDateString("pt-BR"))}</span>` : ""}
-          ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Abrir no Instagram →</a>` : ""}
+          <span>${esc(NOME_TIPO[p.tipo] || "Publicação")} · Visualização no Estúdio</span>
         </div>
       </div>
     </div>
@@ -936,14 +936,14 @@ function gatilho(a) {
   const p = a.palavras.join(", ");
   if (a.tipo === "story") return p ? `Respondeu o Story com <b>${esc(p)}</b>` : "Respondeu <b>qualquer Story</b>";
   if (a.tipo === "mencao") return "Te <b>marcou no Story</b>";
-  if (a.tipo === "conta") return `Comentou <b>${esc(p)}</b> em qualquer post`;
-  if (a.tipo === "post") return `Comentou <b>${esc(p)}</b> em um post específico`;
+  if (a.tipo === "conta") return p ? `Comentou <b>${esc(p)}</b> em qualquer post` : "Qualquer comentário em qualquer post";
+  if (a.tipo === "post") return p ? `Comentou <b>${esc(p)}</b> em um post específico` : "Qualquer comentário no post escolhido";
   if (a.tipo === "live") return `Comentou <b>${esc(p)}</b> na live`;
   return `Comentou <b>${esc(p || "qualquer coisa")}</b>`;
 }
 function vNovaAuto() {
   const f = S.novaAuto;
-  const desc = TIPOS_AUTO.find(([v]) => v === f.tipo)[2];
+  const desc = f.qualquerComentario && ["conta","post"].includes(f.tipo) ? "Qualquer comentário no local escolhido recebe a mensagem no Direct." : TIPOS_AUTO.find(([v]) => v === f.tipo)[2];
   const variacoes = S.novaVariacoes.length ? S.novaVariacoes : montarVariacoes({ ...f, mensagem: S.novaBaseMensagem || f.mensagem });
   const selecionada = variacoes[S.novaVariacao] || variacoes[0];
   const passosDirect = passosPreviewDirect({ exigirSeguir: !!f.exigirSeguir, mensagemSeguir: f.mensagemSeguir, textoBotaoSeguir: f.textoBotaoSeguir, mensagem: selecionada.mensagem, link: f.link, textoBotao: f.textoBotao });
@@ -966,7 +966,8 @@ function vNovaAuto() {
       </div>
       <p class="ajuda" style="margin:-4px 0 0">${desc}</p>
       ${f.tipo === "post" ? `<div class="campo"><label for="nPost">Escolha o post da sua conta</label><select id="nPost"><option value="">Selecione um post da lista (${S.itens.length} disponíveis)</option>${S.itens.map((i) => `<option value="${esc(i.zernio?.postId || i.id)}" ${f.postId === (i.zernio?.postId || i.id) ? "selected" : ""}>${esc(i.titulo || i.id)} [${esc(i.status)}]</option>`).join("")}</select><span class="ajuda">Você pode puxar qualquer post cadastrado para aplicar a resposta só nele.</span></div>` : ""}
-      ${f.tipo === "mencao" ? "" : `<div class="campo"><label for="nPal">${f.tipo === "story" ? "Palavra no Story (vazio = qualquer resposta)" : "Palavra-chave que a pessoa comenta"}</label><input type="text" id="nPal" value="${esc(f.palavra)}" maxlength="40" placeholder="Ex.: QUERO"></div>`}
+      ${["conta","post"].includes(f.tipo) ? `<div class="campo"><label>Quais comentários ativam a resposta?</label><div class="seg" role="group" aria-label="Filtro de comentários"><button type="button" data-acao="novaFiltroComentario" data-modo="palavra" aria-pressed="${!f.qualquerComentario}">Palavra-chave</button><button type="button" data-acao="novaFiltroComentario" data-modo="todos" aria-pressed="${!!f.qualquerComentario}">Qualquer comentário</button></div>${f.qualquerComentario ? `<span class="ajuda">Responde também a comentários sem palavra-chave, incluindo emojis.</span>` : ""}</div>` : ""}
+      ${f.tipo === "mencao" || (f.qualquerComentario && ["conta","post"].includes(f.tipo)) ? "" : `<div class="campo"><label for="nPal">${f.tipo === "story" ? "Palavra no Story (vazio = qualquer resposta)" : "Palavra-chave que a pessoa comenta"}</label><input type="text" id="nPal" value="${esc(f.palavra || "")}" maxlength="40" placeholder="Ex.: QUERO"></div>`}
       ${f.exigirSeguir ? `<div class="auto-gate-fields"><div class="auto-gate-title"><b>Mensagem antes da entrega</b><span>A pessoa recebe isso primeiro para seguir o perfil.</span></div><div class="campo"><label for="nMsgSeguir">Texto para pedir que siga</label><textarea id="nMsgSeguir" maxlength="500" placeholder="Pra receber o material, siga o perfil e toque em Já sigo.">${esc(f.mensagemSeguir)}</textarea></div><div class="campo"><label for="nBotSeguir">Botão da primeira mensagem</label><input type="text" id="nBotSeguir" value="${esc(f.textoBotaoSeguir)}" maxlength="20" placeholder="Já sigo"></div></div>` : ""}
       <div class="campo"><div class="campo-top"><label for="nMsg">Mensagem de entrega no Direct</label><span class="contador">${f.mensagem.length}/1000</span></div><textarea id="nMsg" maxlength="1000" placeholder="Valeu por seguir! Aqui está o material:">${esc(f.mensagem)}</textarea></div>
       <div class="linha2">
@@ -985,11 +986,10 @@ function vNovaAuto() {
         <button class="btn sm ${abaAtiva === "story" ? "prim" : ""}" data-acao="novaPreview" data-p="story">Story</button>
         <button class="btn sm ${abaAtiva === "direct" ? "prim" : ""}" data-acao="novaPreview" data-p="direct">Direct</button>
       </div>
-      <div class="phone-3d-wrap">
-        <div class="phone-3d-shadow"></div>
-        <div class="phone-3d">
-          <div class="phone-notch"><div class="phone-camera"></div><div class="phone-sensor"></div></div>
-          <div class="phone-screen">
+      <div class="iphone-scene auto-iphone" aria-label="Prévia em iPhone 14 Pro">
+        <div class="iphone-model"><div class="device device-iphone-14-pro device-black"><div class="device-frame"><div class="device-screen">
+          <div class="iphone-statusbar" aria-hidden="true"><span>9:41</span><div><svg viewBox="0 0 24 18" width="17" height="13" fill="currentColor" aria-hidden="true"><rect x="1" y="12" width="3" height="5" rx="1"/><rect x="6" y="9" width="3" height="8" rx="1"/><rect x="11" y="5" width="3" height="12" rx="1"/><rect x="16" y="1" width="3" height="16" rx="1"/></svg><svg viewBox="0 0 24 18" width="17" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M2 5a16 16 0 0 1 20 0M6 9a10 10 0 0 1 12 0M10 13a3 3 0 0 1 4 0"/></svg><span class="iphone-battery"></span></div></div>
+          <div class="phone-screen auto-phone-content">
             <div class="ig-header">
               <span class="ig-logo-text">Instagram</span>
               <span class="ig-icons">${IC.coracao} ${IC.balao} ${IC.aviao}</span>
@@ -1050,8 +1050,8 @@ function vNovaAuto() {
                 </div>
               </div>
             `}
-          </div>
-        </div>
+          </div><span class="iphone-home-indicator" aria-hidden="true"></span>
+        </div></div><div class="device-stripe" aria-hidden="true"></div><div class="device-header" aria-hidden="true"></div><div class="device-sensors" aria-hidden="true"></div><div class="device-btns" aria-hidden="true"></div><div class="device-power" aria-hidden="true"></div></div></div>
       </div>
       <p class="preview-note">Prévia ilustrativa do fluxo. A confirmação “Já sigo” é simulada; a API decide quando liberar a resposta.</p>
     </aside>
@@ -1099,7 +1099,8 @@ function vDirect() {
       </div>
       ${blocoSeguir({ ligado: !!a.exigirSeguir, id: `data-seguir="${a.id}"` })}
       ${editando ? `<div class="auto-ed">
-        ${a.tipo === "mencao" ? "" : `<div class="campo"><label for="aPal">Palavra${a.tipo === "story" ? " (vazio = qualquer resposta)" : ""}</label><input type="text" id="aPal" value="${esc(a.palavras[0] || "")}" maxlength="40"></div>`}
+        ${["conta","post"].includes(a.tipo) ? `<label class="check"><input type="checkbox" id="aQualquer" ${!a.palavras.length ? "checked" : ""}> Qualquer comentário</label>` : ""}
+        ${a.tipo === "mencao" ? "" : `<div class="campo"><label for="aPal">Palavra${a.tipo === "story" ? " (vazio = qualquer resposta)" : ""}</label><input type="text" id="aPal" value="${esc(a.palavras[0] || "")}" maxlength="40" ${["conta","post"].includes(a.tipo) && !a.palavras.length ? "disabled" : ""}></div>`}
         <div class="campo"><label for="aMsg">Mensagem no direct</label><textarea id="aMsg" style="min-height:110px" maxlength="1000">${esc(msgSemLink)}</textarea></div>
         <div class="linha2">
           <div class="campo"><label for="aLink">Link (opcional)</label><input type="url" id="aLink" value="${esc(link)}" maxlength="500" placeholder="https://"></div>
@@ -1629,7 +1630,7 @@ const fmtDia = (iso) => { if (!iso) return ""; const d = new Date(iso); return i
 const ddmm = (data) => (data ? `${data.slice(8, 10)}/${data.slice(5, 7)}` : ""); // "2026-10-08" → "08/10" (dia do Zernio, sem fuso)
 const diaSemDe = (data) => DIAS_C[new Date(`${data}T12:00:00Z`).getUTCDay()];
 const pctBR = (v, casas = 1) => `${Number(v || 0).toLocaleString("pt-BR", { maximumFractionDigits: casas })}%`;
-const NOME_TIPO = { reels: "Reels", carrossel: "Carrossel", foto: "Foto" };
+const NOME_TIPO = { reels: "Reels", carrossel: "Carrossel", foto: "Foto", story: "Story" };
 const METRICAS = { views: ["Visualizações", "visualizações"], alcance: ["Alcance", "contas alcançadas"], seguidores: ["Seguidores ganhos", "seguidores ganhos (saldo)"] };
 const ORDEM_SEMANA = [1, 2, 3, 4, 5, 6, 0]; // mapa de calor começa na segunda
 
@@ -1735,12 +1736,12 @@ function blocoRitmo(r) {
 function blocoMelhores(r) {
   const th = (p) => p.capa ? `<img src="${esc(p.capa)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="th-vazio">${p.tipo === "reels" ? IC.reels : p.tipo === "carrossel" ? IC.carrossel : IC.ig}</span>`;
   const media = r.totais.posts ? r.totais.views / r.totais.posts : 0;
-  const melhor = (p, i) => `<a class="res-top" ${p.link ? `href="${esc(p.link)}" target="_blank" rel="noopener"` : ""}>
+  const melhor = (p, i) => `<button type="button" class="res-top" data-acao="feedAbrirPost" data-p="${esc(p.id)}">
       <span class="pos num">${i + 1}</span><span class="th">${th(p)}</span>
       <span class="q"><b>${esc(p.titulo)}</b><span>${NOME_TIPO[p.tipo]} · ${fmtDia(p.publicadoEm)}${p.doEstudio ? " · feito no estúdio" : ""}${media && p.n.views >= 1.3 * media ? ` · <em class="vezes">${(p.n.views / media).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}× a média</em>` : ""}</span></span>
       <span class="res-n"><b class="num">${mil(p.n.views)}</b><span>visualizações</span></span>
       <span class="res-n"><b class="num">${pctBR(p.n.engajamento, 2)}</b><span>engajamento</span></span>
-    </a>`;
+    </button>`;
   return `<section class="cartao secao">
     <div class="sec-cab"><div><span class="rotulo">Campeões</span><h2>Melhores posts</h2></div></div>
     ${r.melhores.length ? r.melhores.map(melhor).join("") : `<p class="ajuda">Nenhum post publicado nesse período.</p>`}
@@ -1824,12 +1825,12 @@ function vResultadosGHL() {
   const th = (p) => `<span class="th-vazio">${p.tipo === "reels" ? IC.reels : p.tipo === "carrossel" ? IC.carrossel : IC.ig}</span>`;
   const melhores = `<section class="cartao secao">
     <div class="sec-cab"><div><span class="rotulo">Campeões</span><h2>Posts com mais interação</h2></div></div>
-    ${r.melhores.length ? r.melhores.map((p, i) => `<a class="res-top" ${p.link ? `href="${esc(p.link)}" target="_blank" rel="noopener"` : ""}>
+    ${r.melhores.length ? r.melhores.map((p, i) => `<button type="button" class="res-top" data-acao="feedAbrirPost" data-p="${esc(p.id)}">
       <span class="pos num">${i + 1}</span><span class="th">${th(p)}</span>
       <span class="q"><b>${esc(p.titulo)}</b><span>${NOME_TIPO[p.tipo]} · ${fmtDia(p.publicadoEm)}${p.doEstudio ? " · feito no estúdio" : ""}</span></span>
       <span class="res-n"><b class="num">${mil(soma(p))}</b><span>interações</span></span>
       <span class="res-n"><b class="num">${mil(p.n.curtidas)}</b><span>curtidas</span></span>
-    </a>`).join("") : `<p class="ajuda">${esc(r.avisos?.posts || "Nenhum post publicado nesses 7 dias.")}</p>`}
+    </button>`).join("") : `<p class="ajuda">${esc(r.avisos?.posts || "Nenhum post publicado nesses 7 dias.")}</p>`}
   </section>`;
   return `${aviso}${topo}
   ${r.erro ? `<div class="erro-post" style="margin:0 0 12px">Parte dos números não veio: ${esc(r.erro)}</div>` : ""}
@@ -1840,7 +1841,7 @@ function vResultadosGHL() {
   ${r.posts.length ? `<section class="cartao secao">
     <div class="sec-cab"><div><span class="rotulo">Tabela</span><h2>Posts dos últimos 7 dias</h2></div></div>
     <div class="res-tab"><table><thead><tr><th>Post</th><th>Dia</th><th>Tipo</th><th>Curtidas</th><th>Coment.</th><th>Envios</th></tr></thead>
-    <tbody>${r.posts.map((p) => `<tr><td class="t">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.titulo)}</a>` : esc(p.titulo)}</td><td class="num">${fmtDia(p.publicadoEm)}</td><td>${NOME_TIPO[p.tipo]}</td><td class="num">${mil(p.n.curtidas)}</td><td class="num">${mil(p.n.comentarios)}</td><td class="num">${mil(p.n.compart)}</td></tr>`).join("")}</tbody></table></div>
+    <tbody>${r.posts.map((p) => `<tr><td class="t"><button class="midia-link" data-acao="feedAbrirPost" data-p="${esc(p.id)}">${esc(p.titulo)}</button></td><td class="num">${fmtDia(p.publicadoEm)}</td><td>${NOME_TIPO[p.tipo]}</td><td class="num">${mil(p.n.curtidas)}</td><td class="num">${mil(p.n.comentarios)}</td><td class="num">${mil(p.n.compart)}</td></tr>`).join("")}</tbody></table></div>
     <p class="ajuda" style="margin:0">Os números vêm das estatísticas do Social Planner do GoHighLevel.</p>
   </section>` : ""}`;
 }
@@ -1866,7 +1867,7 @@ function vResultados() {
   ${r.posts.length ? `<section class="cartao secao">
     <div class="sec-cab"><div><span class="rotulo">Tabela</span><h2>Todos os posts do período</h2></div></div>
     <div class="res-tab"><table><thead><tr><th>Post</th><th>Dia</th><th>Tipo</th><th>Visualiz.</th><th>Alcance</th><th>Curtidas</th><th>Coment.</th><th>Salvos</th><th>Envios</th><th>Engaj.</th></tr></thead>
-    <tbody>${r.posts.map((p) => `<tr><td class="t">${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.titulo)}</a>` : esc(p.titulo)}</td><td class="num">${fmtDia(p.publicadoEm)}</td><td>${NOME_TIPO[p.tipo]}</td><td class="num">${mil(p.n.views)}</td><td class="num">${mil(p.n.alcance)}</td><td class="num">${mil(p.n.curtidas)}</td><td class="num">${mil(p.n.comentarios)}</td><td class="num">${mil(p.n.salvos)}</td><td class="num">${mil(p.n.compart)}</td><td class="num">${pctBR(p.n.engajamento, 2)}</td></tr>`).join("")}</tbody></table></div>
+    <tbody>${r.posts.map((p) => `<tr><td class="t"><button class="midia-link" data-acao="feedAbrirPost" data-p="${esc(p.id)}">${esc(p.titulo)}</button></td><td class="num">${fmtDia(p.publicadoEm)}</td><td>${NOME_TIPO[p.tipo]}</td><td class="num">${mil(p.n.views)}</td><td class="num">${mil(p.n.alcance)}</td><td class="num">${mil(p.n.curtidas)}</td><td class="num">${mil(p.n.comentarios)}</td><td class="num">${mil(p.n.salvos)}</td><td class="num">${mil(p.n.compart)}</td><td class="num">${pctBR(p.n.engajamento, 2)}</td></tr>`).join("")}</tbody></table></div>
     <p class="ajuda" style="margin:0">Os números vêm do Instagram pelo Zernio e são atualizados algumas vezes por dia${r.atualizadoEm ? ` (última: ${fmtData(r.atualizadoEm)})` : ""}.</p>
   </section>` : ""}`;
 }
@@ -2169,6 +2170,14 @@ function abrirEditor(id, desenhar = true) {
 
 // ---------- ações ----------
 document.addEventListener("click", async (ev) => {
+  const midiaLink=ev.target.closest?.("a[href]");
+  if(midiaLink?.href){
+    let u;try{u=new URL(midiaLink.href,location.href);}catch{}
+    if(u&&/(^|\.)(instagram\.com|tiktok\.com|youtube\.com|youtu\.be|facebook\.com)$/.test(u.hostname)&&(/\/(p|reel|reels|stories|video|watch|shorts)\b/.test(u.pathname)||u.hostname==="youtu.be")){
+      ev.preventDefault();await abrirMidiaInterna(u.href);return;
+    }
+  }
+
   const aba = ev.target.closest(".aba");
   if (aba) {
     const d = aba.dataset.aba;
@@ -2243,6 +2252,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "restaurarLixo") { await api("lixeira/restaurar",{metodo:"POST",corpo:{id:el.dataset.id}}); el.closest(".lixeira-item")?.remove(); await carregar(); render(); aviso("Post restaurado."); return; }
   if (a === "feedAba") { S.feedAba = el.dataset.p === "agendados" ? "agendados" : "publicado"; if (S.feedAba === "publicado" && !S.feedPub) carregarFeedPublicado(); render(); return; }
   if (a === "feedAtualizar") { carregarFeedPublicado(true); return; }
+  if (a === "novaFiltroComentario") { lerNovaAuto(); S.novaAuto.qualquerComentario=el.dataset.modo==="todos"; render(); return; }
   if (a === "feedAbrirPost") { abrirPostPublicado(el.dataset.p); return; }
   if (a === "postComentarios") {
     const p = S.postAberto; if (!p) return; S.postComentarios = true;
@@ -2513,7 +2523,20 @@ document.addEventListener("click", async (ev) => {
   if (a === "comMaisComentarios") { return comBotao(el, async()=> { const sel=S.cSel; const r=await api(`comentarios/${encodeURIComponent(sel.postId)}?${new URLSearchParams({conta:sel.accountId,cursor:S.cConv.cursor})}`); if(S.cSel !== sel)return; const ids=new Set(S.cConv.comentarios.map(c=>c.id)); S.cConv={...r, comentarios:[...S.cConv.comentarios,...r.comentarios.filter(c=>!ids.has(c.id))]}; render(); }); }
   if (a === "dmReacoes") { S.dmReacaoPara=S.dmReacaoPara===el.dataset.mid ? null : el.dataset.mid; render(); return; }
   if (a === "dmReagir") { await reagirDm(el.dataset.mid,el.dataset.emoji); return; }
-  if (a === "dmResponderMensagem") { S.dmResposta = null; render(); return; }
+  if (a === "dmResponderMensagem") {
+    const m=(S.dmConv?.mensagens||[]).find(m=>(m.platformId||m.id)===el.dataset.mid);
+    if(!m)return;
+    S.dmResposta={id:m.platformId||m.id,texto:m.texto||"Anexo"};
+    renderDms();document.querySelector("#dmTexto")?.focus({preventScroll:true});return;
+  }
+  if(a==="dmCancelarResposta"){S.dmResposta=null;renderDms();return;}
+  if(a==="dmAbrirAnexo"){
+    const m=(S.dmConv?.mensagens||[]).find(m=>(m.platformId||m.id)===el.dataset.mid);
+    const anexo=m?.anexos?.[Number(el.dataset.indice)];if(!anexo)return;
+    const direta=anexo.url&&!/^https?:\/\/(?:www\.)?(instagram\.com|tiktok\.com|youtube\.com)\//i.test(anexo.url);
+    S.postAberto={id:m.id,accountId:S.dmSel?.accountId,titulo:anexo.titulo||"Publicação compartilhada",legenda:anexo.titulo||"",capa:anexo.capa||null,midiaUrl:direta?anexo.url:null,tipoMidia:/video/i.test(anexo.originalType||anexo.tipo)?"video":"imagem",origemDm:true,indisponivel:!direta,n:{}};
+    S.postSlide=0;S.postComentarios=false;render();return;
+  }
   if (a === "dmCancelarResposta") { S.dmResposta=null; render(); return; }
   if (a === "dmMostrarRapidas") { S.dmRapidasAbertas=!S.dmRapidasAbertas; render(); return; }
   if (a === "dmGravarAudio") { await gravarAudioDm(); return; }
@@ -2596,7 +2619,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "autoSalvar") {
     const id = el.dataset.id;
     return comBotao(el, async () => {
-      const { automacao } = await api(`automacoes/${id}`, { metodo: "PATCH", corpo: { ...($("#aPal") ? { palavra: $("#aPal").value } : {}), mensagem: $("#aMsg").value, link: $("#aLink").value, textoBotao: $("#aBot").value } });
+      const { automacao } = await api(`automacoes/${id}`, { metodo: "PATCH", corpo: { ...($("#aPal") ? { palavra: $("#aPal").value } : {}), ...($("#aQualquer") ? { qualquerComentario: $("#aQualquer").checked } : {}), mensagem: $("#aMsg").value, link: $("#aLink").value, textoBotao: $("#aBot").value } });
       S.autos = S.autos.map((x) => (x.id === id ? automacao : x)); S.autoEditando = null; render(); aviso("Resposta automática atualizada.");
     });
   }
@@ -2740,6 +2763,7 @@ async function salvarGrade(grade) {
 }
 
 document.addEventListener("change", async (ev) => {
+  if(ev.target.id==="aQualquer"){const input=$("#aPal");if(input)input.disabled=ev.target.checked;return;}
   if(ev.target.id==="integracaoAtiva") { const [i,c]=ev.target.value.split("/"); await trocarContexto(i,c); return; }
   const t = ev.target;
   if(t.id==="stAbaInstagram") { S.storyLink.instagramTabId=Number(t.value)||null;S.storyLink.confirmarConta=false;render();return; }
@@ -3177,4 +3201,16 @@ async function carregarCriadorTikTok(forcar=false){
 }
 
 document.addEventListener("change",ev=>{if(ev.target.id==="clientesTela"){S.clientesTela=ev.target.value;carregarClientes();}if(ev.target.id==="clientesFiltro"){S.clientesFiltro=ev.target.value;S.clientesPagina=0;render();}});
+async function abrirMidiaInterna(url) {
+  const contexto=S.integracaoId+"/"+S.contaId;
+  const pool=()=>[...(S.feedPub?.posts||[]),...(S.res?.posts||[]),...(S.res?.melhores||[]),...(S.panorama?.videos||[])];
+  const norm=u=>String(u||"").replace(/[?#].*$/,"").replace(/\/$/,"");
+  let p=pool().find(p=>norm(p.link)===norm(url));
+  if(!p) {
+    try { const feed=await api("feed-publicado");if(contexto!==S.integracaoId+"/"+S.contaId)return;p=feed.posts.find(p=>norm(p.link)===norm(url));if(p)S.feedPub=feed; }
+    catch(e) {aviso(e.message,true);return;}
+  }
+  if(!p)return aviso("Esta mídia não está disponível para visualização no Estúdio.",true);
+  S.postAberto=p;S.postSlide=0;S.postComentarios=false;render();
+}
 iniciar();

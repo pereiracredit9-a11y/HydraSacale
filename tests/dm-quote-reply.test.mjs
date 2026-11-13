@@ -21,23 +21,23 @@ test('a legacy quote selection never adds an attachment label or quoted text to 
   assert.equal(sent[4].replyTo, undefined);
 });
 
-test('a shared Reel page is rendered as an Instagram card, never as an MP4', () => {
+test('a shared Reel opens an internal card and never treats the social page as MP4', () => {
   const m = mensagemDe({ id: 'message', attachments: [{ type: 'video', url: 'https://www.instagram.com/reel/EXAMPLE/', previewUrl: 'https://cdn.example/preview.jpg' }] });
   assert.equal(m.anexos[0].tipo, 'share');
   assert.equal(m.anexos[0].capa, 'https://cdn.example/preview.jpg');
   const html = mensagemHtml(m, { dmSel: { rede: 'instagram', conversa: { url: 'https://www.instagram.com/direct/t/fixture/' } } }, esc);
   assert.match(html, /dm-compartilhado/);
-  assert.match(html, /href="https:\/\/www.instagram.com\/reel\/EXAMPLE\//);
-  assert.match(html, /Responder no Instagram/);
-  assert.doesNotMatch(html, /<video|dmResponderMensagem/);
+  assert.match(html, /data-acao="dmAbrirAnexo"/);
+  assert.match(html, /dmResponderMensagem/);
+  assert.doesNotMatch(html, /<video|target="_blank"/);
 });
 
-test('real video attachments keep a player and offer a conversation link if playback fails', () => {
+test('real video attachments keep an internal player with an in-app unavailable state', () => {
   const m = mensagemDe({ id: 'video', attachments: [{ type: 'video', url: 'https://cdn.example/video.mp4' }] });
   assert.equal(m.anexos[0].tipo, 'video');
   const html = mensagemHtml(m, { dmSel: { rede: 'instagram', conversa: {} } }, esc);
   assert.match(html, /<video/);
   assert.match(html, /dm-video-falha/);
-  assert.match(html, /https:\/\/www.instagram.com\/direct\/inbox\//);
+  assert.doesNotMatch(html, /target="_blank"/);
   assert.equal(urlConversaInstagram({ dmSel: { conversa: { url: 'javascript:alert(1)' } } }), 'https://www.instagram.com/direct/inbox/');
 });
