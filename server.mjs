@@ -625,7 +625,7 @@ function rotas(ref) {
       }
 
       // a tela
-      const rel = caminho === "/" ? "index.html" : caminho.slice(1);
+      const rel = caminho === "/" ? "conheca.html" : /^\/painel\/?$/.test(caminho) ? "index.html" : caminho.slice(1);
       const alvo = path.resolve(P.publico, rel);
       if (!alvo.startsWith(P.publico + path.sep) && alvo !== path.join(P.publico, "index.html")) return responder(res, 404, { erro: "Não encontrado." });
       return servirArquivo(req, res, alvo);

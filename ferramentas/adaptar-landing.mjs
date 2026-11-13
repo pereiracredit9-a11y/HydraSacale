@@ -123,10 +123,10 @@ html = html.replaceAll('./assets/img/img-003.webp', '/landing/img/escultura.webp
   .replace(/<b class="svelte-qkgp11">Meta<\/b>/, '<b class="svelte-qkgp11">Instagram</b>')
   .replace(/<b class="svelte-qkgp11">Google<\/b>/, '<b class="svelte-qkgp11">YouTube</b>')
   .replace(/<div class="locale svelte-1jzi6qz">[\s\S]*?<\/div>/, '')
-  .replace(/href="https:\/\/wecloaked\.com\/signup"/g, 'href="/?cadastro=1"')
-  .replace(/href="https:\/\/wecloaked\.com\/login"/g, 'href="/"')
+  .replace(/href="https:\/\/wecloaked\.com\/signup"/g, 'href="/painel?cadastro=1"')
+  .replace(/href="https:\/\/wecloaked\.com\/login"/g, 'href="/painel"')
   .replace(/href="https:\/\/wa\.me\/[^\"]+" target="_blank" rel="noopener"/g, 'href="#como-funciona"')
-  .replace(/href="https:\/\/wecloaked\.com\/support"/g, 'href="/"')
+  .replace(/href="https:\/\/wecloaked\.com\/support"/g, 'href="/painel"')
   .replace(/<a href="https:\/\/wecloaked\.com\/privacy"[^>]*>Privacidade<\/a>/, '<a href="#recursos" class="svelte-1py0bvb">A plataforma</a>')
   .replace(/<a href="https:\/\/wecloaked\.com\/terms"[^>]*>Termos de uso<\/a>/, '<a href="#como-funciona" class="svelte-1py0bvb">Como funciona</a>')
   .replace(/<a href="https:\/\/wecloaked\.com\/cookies"[^>]*>Cookies<\/a>/, '<a href="#faq" class="svelte-1py0bvb">Dúvidas</a>')
@@ -144,6 +144,7 @@ const description = 'Organize ideias, prepare publicações em lote, monte Stori
 fs.writeFileSync(path.join(output, 'conheca.html'), `<!doctype html>
 <html lang="pt-BR" class="dark"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="/js/entrada-estudio.js"></script>
 <title>${title}</title><meta name="description" content="${description}">
 <meta name="theme-color" content="#080f20">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Seu Estúdio"><meta property="og:locale" content="pt_BR">
