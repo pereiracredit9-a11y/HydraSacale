@@ -3,7 +3,7 @@ import { estiloSticker, contrasteSticker, VERSAO_COMPANION } from "./story-edito
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
-  const bloqueado = d?.aguardandoPublicacao || d?.publicacaoIndefinida || d?.publicado || d?.editorIndisponivel;
+  const bloqueado = d?.aguardandoPublicacao || d?.publicacaoIndefinida || d?.publicado || d?.agendado || d?.editorIndisponivel;
   return !bloqueado && !!d?.extensaoInstalada && !!d.arquivo && linkSeguro && textoValido;
 }
 
@@ -14,20 +14,20 @@ export function vStoryLink(S, esc, IC) {
   const alvo = abas.find(a => a.id === d.instagramTabId), esperado = (S.estado?.contas?.find(c => c.id === S.contaId && c.rede === "instagram") || S.estado?.contas?.find(c => c.rede === "instagram"))?.usuario || "conta selecionada";
   const podePreparar = podePrepararStory(d);
   const aguardando = !!d.aguardandoPublicacao;
-  const bloqueado = aguardando || !!d.publicacaoIndefinida || !!d.publicado;
+  const bloqueado = aguardando || !!d.publicacaoIndefinida || !!d.publicado || !!d.agendado;
   const estadoPills = [
     extInstalada ? { ok: true, texto: "Companion instalado" } : { ok: false, texto: "Companion não instalado" },
     d.arquivo ? { ok: true, texto: "Imagem escolhida" } : { ok: false, texto: "Falta a imagem" },
     /^https:\/\/\S+$/i.test(d.link || "") ? { ok: true, texto: "Link válido" } : { ok: false, texto: "Falta o link" },
     d.textoBotao?.trim() && d.textoBotao.length <= 30 ? { ok: true, texto: "Texto do sticker ok" } : { ok: false, texto: "Texto do sticker" },
   ].map((x) => `<span class="sl-pill ${x.ok ? "ok" : ""}">${x.ok ? "✓" : "○"} ${esc(x.texto)}</span>`).join("");
-  const textoTopo = d.publicado
-    ? "O Instagram confirmou a publicação do Story."
+  const textoTopo = d.agendado ? "Story agendado neste Chrome. Acompanhe o envio e os resultados na lista abaixo." : d.publicado
+    ? d.linkVerificado ? "O Instagram confirmou o Story e o link clicável." : "O Instagram confirmou a publicação do Story. Confira o link no visualizador."
     : d.publicacaoIndefinida
       ? "A publicação não foi confirmada pelo Instagram."
       : aguardando
         ? "Revise o rascunho no Instagram antes de publicar."
-        : "Prepare a imagem e o link. A preparação automática depende de esta aba do Instagram oferecer o editor de Story com a figurinha Link.";
+        : "Prepare e revise seu Story no Chrome. O Companion usa a conta conectada ao Instagram e só publica depois da sua confirmação.";
 
   return `<div class="story-link-wrap">
     <div class="sl-hero">
@@ -61,7 +61,7 @@ export function vStoryLink(S, esc, IC) {
           <label class="story-range" for="st-tamanhoBotao"><span>Tamanho do botão</span><output data-sticker-valor="tamanhoBotao">${Math.round(estilo.scale)}%</output><input id="st-tamanhoBotao" type="range" data-sticker-campo="tamanhoBotao" min="70" max="160" value="${estilo.scale}"></label>
           <div class="story-design-cor"><label for="stCorTexto">Cor do texto</label><input id="stCorTexto" type="color" data-sticker-campo="corTexto" value="${estilo.corTexto || contrasteSticker(estilo.cor)}"><button type="button" class="btn sm" data-sticker-contraste>Contraste automático</button></div>
           <details class="story-posicao"><summary>Ajustar posição com precisão</summary>${[["stickerX","Posição horizontal",estilo.x],["stickerY","Posição vertical",estilo.y]].map(([key,nome,v])=>`<label class="story-range" for="st-${key}"><span>${nome}</span><output data-sticker-valor="${key}">${Math.round(v)}%</output><input id="st-${key}" type="range" data-sticker-campo="${key}" min="5" max="95" value="${v}"></label>`).join("")}<button class="btn sm" data-acao="storyCentralizar">Centralizar botão</button></details>
-          <p class="ajuda">A prévia atualiza na hora. O Instagram pode limitar cores e ajustes do sticker nativo; o Companion informa o que precisa de revisão no editor.</p>
+          <p class="ajuda">A posição, as cores e o tamanho serão aplicados à imagem preparada. O botão recebe uma área clicável para o link informado.</p>
         </fieldset>
 
         <div class="campo">
@@ -71,29 +71,38 @@ export function vStoryLink(S, esc, IC) {
         </div>
 
         <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
-          ${d.publicado ? `<div class="pill st-publicado" role="status">Publicado no Instagram</div>` : d.publicacaoIndefinida ? `
+          ${d.agendado ? `<div class="pill" role="status">Agendado para ${esc(new Date(d.agendadoQuando).toLocaleString("pt-BR"))}</div>` : d.publicado ? `<div class="pill st-publicado" role="status">Publicado no Instagram</div>` : d.publicacaoIndefinida ? `
             <div class="erro-post" role="alert">O Instagram não confirmou o envio. Confira seu perfil antes de tentar novamente; não clique em publicar outra vez enquanto não verificar.</div>
           ` : aguardando ? `
-            <div class="ajuda" style="flex-basis:100%">Você confirma a publicação. O clique abaixo envia o Story pela sessão atualmente aberta no Instagram.</div>
+            <div class="ajuda" style="flex-basis:100%">Você confirma a publicação. Escolha enviar agora ou agendar para outro horário.</div>
+            <fieldset style="flex-basis:100%;display:grid;gap:10px;border:1px solid #394052;border-radius:12px;padding:14px"><legend>Quando publicar?</legend>
+              <label><input id="stModoAgora" type="radio" name="stModo" value="agora" ${d.modoEnvio!=="agendar"?"checked":""}> Publicar agora</label>
+              <label><input id="stModoAgendar" type="radio" name="stModo" value="agendar" ${d.modoEnvio==="agendar"?"checked":""}> Agendar</label>
+              ${d.modoEnvio==="agendar"?`<label for="stAgendarEm">Data e hora</label><input id="stAgendarEm" type="datetime-local" value="${esc(d.quando || "")}"><small>Horário deste computador: ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}. Mantenha o computador ligado, o Chrome aberto e a conta conectada no horário escolhido.</small>`:""}
+            </fieldset>
             ${d.ajustesManuais ? `<label class="story-confirmar"><input id="stConfirmarAjustes" type="checkbox" ${d.estiloConfirmado?"checked":""}> Conferi posição, cor, tamanho e link no editor do Instagram.</label>` : ""}
-            <button class="btn prim" data-acao="storyPublicar" ${d.ajustesManuais && !d.estiloConfirmado?"disabled":""}>Publicar Story</button>
+            ${d.modoEnvio==="agendar"?`<button class="btn prim" data-acao="storyAgendar" ${!(new Date(d.quando).getTime()>Date.now()+60000)?"disabled":""}>Confirmar agendamento</button>`:`<button class="btn prim" data-acao="storyPublicar" ${d.ajustesManuais && !d.estiloConfirmado?"disabled":""}>Publicar agora</button>`}
           ` : `
             <button class="btn prim" data-acao="storyPreparar" ${podePreparar ? "" : "disabled"} title="${podePreparar ? "Preparar o rascunho no Instagram" : "Instale a extensão, escolha uma imagem e informe um link HTTPS"}">Preparar no Instagram</button>
           `}
           <button class="btn" data-acao="storyLimpar">Limpar</button>
         </div>
-        <section class="sl-passos" aria-label="Concluir Story no aplicativo">
-          <b>${d.editorIndisponivel ? "Editor de Story com Link indisponível nesta aba" : "Concluir no aplicativo do Instagram"}</b>
-          <p>${d.editorIndisponivel ? "A conexão com o Companion funciona, mas esta interface não abriu o editor necessário. Nenhum Story foi publicado." : "Se esta aba não oferecer Story com a figurinha Link, use a imagem original no aplicativo do Instagram."}</p>
+        <section class="sl-passos" aria-label="Agendamentos neste Chrome"><b>Agendamentos neste Chrome</b><button class="btn sm" data-acao="storyAtualizarAgendamentos">Atualizar lista</button>
+          ${S.storyAgendamentosErro?`<p role="alert">${esc(S.storyAgendamentosErro)}</p>`:""}
+          ${(S.storyAgendamentos || []).length?(S.storyAgendamentos || []).map(job=>`<article style="margin-top:12px;padding:12px;border:1px solid #394052;border-radius:10px"><b>${esc(new Date(job.when).toLocaleString("pt-BR"))} · @${esc(job.username)}</b><p>${esc(({scheduled:"Agendado",preparing:"Preparando envio",sending:"Enviando",published:"Publicado",cancelled:"Cancelado",late:"Horário perdido — não publicado",failed:"Falhou — não publicado",uncertain:"Envio não confirmado — confira o Instagram"})[job.status] || job.status)}</p><small>${esc(job.link || "")}</small>${job.note?`<p>${esc(job.note)}</p>`:""}${["scheduled","late","failed"].includes(job.status)?`<button class="btn sm" data-acao="storyCancelarAgendamento" data-job-id="${esc(job.id)}">Cancelar agendamento</button>`:""}</article>`).join(""):'<p>Nenhum agendamento neste Chrome para esta conta.</p>'}
+        </section>
+        <section class="sl-passos" aria-label="Revisar Story no Chrome">
+          <b>${d.editorIndisponivel ? "Atualize o Companion para preparar pelo Chrome" : "Preparação pelo Companion no Chrome"}</b>
+          <p>${d.editorIndisponivel ? "A versão anterior dependia do editor nativo do Instagram. Atualize a extensão e recarregue as duas abas antes de testar novamente." : "O Companion abre uma prévia na aba Instagram, valida o link e envia a imagem sem publicá-la. Confira tudo e confirme a publicação aqui."}</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-acao="storyBaixarOriginal" ${d.arquivo ? "" : "disabled"}>Baixar imagem original</button><button type="button" class="btn sm" data-acao="storyCopiarLink" ${/^https:\/\/\S+$/i.test(d.link || "") ? "" : "disabled"}>Copiar link</button>${d.editorIndisponivel ? '<button type="button" class="btn sm" data-acao="storyReverEditor">Verificar editor novamente</button>' : ""}</div>
-          <p>No celular: abra a imagem em um Story, escolha Figurinhas → Link, cole o endereço e confira antes de publicar. O botão desenhado na prévia é ilustrativo; o link clicável precisa ser adicionado no editor do Instagram.</p>
+          <p>Depois de publicar, o Companion consulta o Story para conferir o link. Se o Instagram não confirmar o envio, confira o perfil antes de repetir.</p>
         </section>
         <div class="sl-passos">
           <div><b>1.</b> Baixe e extraia o ZIP. Em chrome://extensions, ative Modo do desenvolvedor e escolha Carregar sem compactação.</div>
           <div>Selecione a pasta com manifest.json, entre no Instagram no Chrome e recarregue o Estúdio.</div>
           <div><b>2.</b> Escolha a imagem, o link e o texto aqui</div>
           <div><b>3.</b> Preparar no Instagram → confira o rascunho lá</div>
-          <div><b>4.</b> Volte e clique em Publicar Story pra confirmar</div>
+          <div><b>4.</b> Volte, escolha Publicar agora ou Agendar e confirme</div>
         </div>
       </section>
 
@@ -115,7 +124,7 @@ export function vStoryLink(S, esc, IC) {
             </div>
           `}
         </div>
-        <p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Prévia ilustrativa. O sticker final é desenhado pelo Instagram e precisa ser conferido lá.</p>
+        <p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Confira a imagem final na prévia do Companion antes de publicar.</p>
       </section>
     </div>
   </div>`;

@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "2.0.0";
+  const VERSAO = "2.1.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -83,6 +83,17 @@
           requestId: event.data.requestId,
           resultado: { ok: false, published: false, note: error?.message || "Falha ao solicitar publicação." },
         }),
+      );
+    }
+    const scheduled = {
+      ESTUDIO_STORY_AGENDAR:["ESTUDIO_AGENDAR_STORY","ESTUDIO_STORY_AGENDAR_RESULT"],
+      ESTUDIO_STORY_LISTAR_AGENDADOS:["ESTUDIO_LISTAR_STORIES_AGENDADOS","ESTUDIO_STORY_AGENDADOS_RESULT"],
+      ESTUDIO_STORY_CANCELAR_AGENDADO:["ESTUDIO_CANCELAR_STORY_AGENDADO","ESTUDIO_STORY_CANCELAR_RESULT"],
+    }[event.data.tipo];
+    if(scheduled && typeof event.data.requestId === "string") {
+      chrome.runtime.sendMessage({tipo:scheduled[0],draftId:event.data.draftId,when:event.data.when,ownerKey:event.data.ownerKey,jobId:event.data.jobId}).then(
+        resultado=>postar(scheduled[1],{requestId:event.data.requestId,resultado}),
+        error=>postar(scheduled[1],{requestId:event.data.requestId,resultado:{ok:false,note:error.message}})
       );
     }
   });

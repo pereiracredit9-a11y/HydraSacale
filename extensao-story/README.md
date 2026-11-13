@@ -1,30 +1,29 @@
 # Estúdio Story Companion
 
-Extensão experimental do Chrome para preparar um Story com sticker de link no Instagram Web. Depois de preparar o rascunho, a tela do Estúdio mostra um segundo botão **Publicar Story**: ao clicar, o Companion aciona Compartilhar na aba Instagram aberta. O usuário confere previamente conta, mídia e sticker; o Estúdio só mostra sucesso se detectar uma confirmação textual do Instagram.
+Prepara e publica um Story com link pelo Chrome, usando a conta já conectada ao Instagram. O Companion apresenta uma prévia própria na aba Instagram; não depende de o menu Postar oferecer um editor de Story.
 
-Se o Instagram não confirmar, o Estúdio bloqueia novas tentativas até limpar o estado; verifique seu perfil antes de repetir para evitar duplicatas. A confirmação heurística pode falhar mesmo se o Story tiver sido publicado. O Companion usa a sessão já aberta, não lê cookies, não pede senha, não armazena tokens e não contorna CAPTCHA, 2FA ou desafios de segurança. A conexão OAuth Meta do Estúdio é separada e ainda requer `META_APP_SECRET` na Vercel.
+## Usar
 
-## Instalação
+1. Extraia o ZIP e carregue a pasta com `manifest.json` em `chrome://extensions`, com Modo do desenvolvedor ativado.
+2. Abra o Instagram e o Seu Estúdio no mesmo perfil do Chrome. Recarregue as duas páginas depois de atualizar a extensão.
+3. Em Story com link, teste a conexão, escolha um JPEG vertical 9:16 de até 10 MB, informe o link HTTPS e o texto do botão.
+4. Clique em Preparar no Instagram. A extensão valida a conta e o link, compõe a imagem com as opções escolhidas e envia a imagem ao armazenamento do Instagram sem publicá-la.
+5. Confira conta, imagem e destino na prévia aberta no Chrome. Volte ao Estúdio, escolha Publicar agora ou Agendar e confirme.
 
-1. No Estúdio, clique em **Baixar Companion** (ou acesse `https://seuestudio.vercel.app/api/extensao-story/download`) e extraia o ZIP para uma pasta. O arquivo `manifest.json` deve aparecer dentro dela.
-2. Abra `chrome://extensions` e ative **Modo do desenvolvedor**.
-3. Clique em **Carregar sem compactação** e selecione a pasta extraída.
-4. Entre na conta correta em `https://www.instagram.com/`.
-5. Abra ou recarregue `https://seuestudio.vercel.app/`, acesse **Story com link** e clique em **Verificar instalação**. A versão 1.2.1 também mantém compatibilidade com `https://escallehot.vercel.app/`.
-6. Escolha um JPEG vertical 9:16 de até 10 MB, informe um destino HTTPS e clique em **Preparar no Instagram**.
-7. Confira conta, imagem, link e texto no Instagram. Depois de voltar ao Estúdio, clique em **Publicar Story** para confirmar; o Companion não clica em Compartilhar sem essa confirmação.
+## Agendar
 
-## Limites do teste
+Depois de preparar e revisar, escolha Agendar, informe data e hora no fuso do computador e confirme. Os agendamentos aparecem em Agendamentos neste Chrome, com status e cancelamento. A imagem é guardada localmente e reenviada no horário escolhido; a fila não depende de manter a aba do Estúdio aberta.
 
-- O teste aceita somente JPEG 9:16 de até 10 MB e texto de sticker de até 30 caracteres.
-- A interface web do Instagram pode mudar; se um controle não for reconhecido, o fluxo para e informa o erro.
-- O Story não é agendado; a publicação exige seu clique separado no Estúdio.
-- A confirmação é detectada pelo texto visível da página e pode não refletir todos os estados do Instagram.
-- Se o envio ficar indefinido, verifique seu perfil antes de limpar o estado ou tentar outra vez.
-- Confirme visualmente que a conta aberta é a conta correta antes de compartilhar.
+Mantenha o computador ligado, o Chrome aberto e a conta correta conectada no horário do envio. O Chrome não acorda o computador. Se o atraso superar cinco minutos, o job fica como horário perdido e não publica automaticamente. Depois de um envio interrompido, o status pede conferência manual para evitar duplicatas. A fila é restaurada quando o serviço da extensão reinicia; ela pertence a este perfil do Chrome e não é sincronizada entre computadores.
 
-## Correção 1.3.1
+A posição, tamanho, cores e texto são desenhados na imagem; a publicação inclui uma região interativa `story_link` nas mesmas coordenadas. Uma imagem desenhada sem essa região não é considerada Story com link.
 
-Reconhece os nomes dos ícones e botões sem duplicar textos, mostra o andamento e os erros dentro da aba do Instagram. A conta identificada confirma a conexão, mas não garante que o Instagram Web disponibilize o editor de Story ou o sticker Link. Se essas ferramentas não existirem na aba, o Companion interrompe a preparação e explica o motivo, sem publicar uma imagem sem link.
+## Sessão e confirmação
 
-Após substituir a pasta da extensão, clique em Recarregar em chrome://extensions e recarregue tanto o Instagram quanto o Estúdio. O painel da extensão deve mostrar v1.3.1.
+As permissões `cookies` e `declarativeNetRequestWithHostAccess` permitem usar a sessão conectada e o transporte de mídia do Instagram. `alarms` executa os agendamentos e `unlimitedStorage` guarda as imagens da fila local. A extensão lê somente os cookies necessários de `instagram.com`, mantém a autenticação em memória e envia as requisições de publicação diretamente ao Instagram. Senhas e cookies não são enviados ao Seu Estúdio nem gravados nos rascunhos. A regra de compatibilidade de rede se limita às requisições da própria extensão para `i.instagram.com`.
+
+O transporte usa a interface de sessão do Instagram, que não é a API pública Graph e pode mudar. Erros de login, desafios ou rejeições interrompem a operação; a extensão não resolve desafios automaticamente.
+
+Cada publicação fica vinculada à conta, rascunho e imagem preparados. O sucesso exige um identificador de mídia retornado pelo Instagram. A extensão consulta a mídia e os Stories publicados para conferir o destino clicável. Se o envio ficar incerto, bloqueia uma nova tentativa: confira o perfil antes de preparar outra publicação. Não há repetição automática de envios.
+
+Uma prévia preparada comprova validação de conta/link e recebimento da imagem, mas não comprova a publicação nem que o link já está clicável para seguidores. A validação completa exige a publicação e a leitura de volta do Story.

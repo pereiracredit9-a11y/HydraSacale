@@ -28,7 +28,8 @@ test("não oferece publicar antes de preparar o rascunho no Instagram", () => {
 
 test("exige um segundo clique explícito para publicar o rascunho", () => {
   const html = tela({ aguardandoPublicacao: true });
-  assert.match(html, /data-acao="storyPublicar"[^>]*>Publicar Story/);
+  assert.match(html, /data-acao="storyPublicar"[^>]*>Publicar agora/);
+  assert.match(html, /id="stModoAgendar"/);
   assert.match(html, /Você confirma a publicação/);
 });
 

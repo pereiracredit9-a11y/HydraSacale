@@ -39,10 +39,11 @@ test("mantém a preparação desabilitada sem extensão ou campos obrigatórios"
   assert.match(semLink, /data-acao="storyPreparar"[^>]*disabled/);
 });
 
-test("editor de Story indisponível bloqueia automação e oferece imagem original e link sem fingir publicação",()=>{
+test("estado legado exige atualizar Companion e mantém exportação sem fingir publicação",()=>{
  const d={extensaoInstalada:true,arquivo:{name:"foto.jpg"},link:"https://example.com",textoBotao:"Ver mais",editorIndisponivel:true};
  assert.equal(podePrepararStory(d),false);
  const html=vStoryLink({storyLink:d,estado:{}},String,{});
- assert.match(html,/storyBaixarOriginal/);assert.match(html,/storyCopiarLink/);assert.match(html,/Editor de Story com Link indisponível/);
+ assert.match(html,/storyBaixarOriginal/);assert.match(html,/storyCopiarLink/);assert.match(html,/Atualize o Companion/);
+ assert.doesNotMatch(html,/Concluir Story no aplicativo|No celular:/);
  assert.doesNotMatch(html,/data-acao="storyPublicar"/);
 });

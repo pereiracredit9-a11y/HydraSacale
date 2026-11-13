@@ -1,7 +1,9 @@
-const VERSAO = "2.0.0";
-const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY"];
+importScripts("story-transport.js", "story-scheduler.js");
+const VERSAO = "2.1.0";
+const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
 const memoria = new Map();
+const publicacoesEmAndamento = new Set();
 const prazo = (p, ms = 5000) => new Promise((resolve,reject) => { const t=setTimeout(()=>reject(Error("A aba não respondeu a tempo.")),ms); p.then(v=>{clearTimeout(t);resolve(v);},e=>{clearTimeout(t);reject(e);}); });
 async function guardar(k,v) { memoria.set(k,v); if(chrome.storage?.session) await chrome.storage.session.set({[k]:v}); }
 async function ler(k) { return chrome.storage?.session ? (await chrome.storage.session.get(k))[k] : memoria.get(k); }
@@ -38,10 +40,27 @@ async function exigirConta(tab,msg) {
 }
 chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
   if(!tipos.includes(msg?.tipo) || !remetentePermitido(sender)) return false;
+  const publicando = ["ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY"].includes(msg.tipo), lock = sender.tab?.id;
+  if(publicando && publicacoesEmAndamento.has(lock)) { sendResponse({ok:false,published:false,note:"O envio deste Story já está em andamento."}); return false; }
+  if(publicando) publicacoesEmAndamento.add(lock);
+  const terminar = resultado => { if(publicando)publicacoesEmAndamento.delete(lock); sendResponse(resultado); };
   (async()=>{
     if(["ESTUDIO_CHECK_INSTAGRAM_SESSION","ESTUDIO_DIAGNOSTICAR_INSTAGRAM"].includes(msg.tipo)) return diagnosticar(msg);
     if(!sender.tab?.id) throw Error("Abra o Estúdio para preparar o Story.");
     const chave=`story-${sender.tab.id}`;
+    const owner = {ownerOrigin:new URL(sender.url || sender.tab.url).origin, ownerKey:msg.ownerKey};
+    if(msg.tipo === "ESTUDIO_LISTAR_STORIES_AGENDADOS") return EstudioStoryScheduler.list(owner);
+    if(msg.tipo === "ESTUDIO_CANCELAR_STORY_AGENDADO") return EstudioStoryScheduler.cancel(msg.jobId, owner);
+    if(msg.tipo === "ESTUDIO_AGENDAR_STORY") {
+      const salvo = await ler(chave);
+      if(!salvo || salvo.draftId!==msg.draftId || salvo.status!=="preparado") throw Error("Prepare e confira o Story antes de agendar.");
+      const r = await EstudioStoryScheduler.schedule({...owner,tabId:salvo.tabId,draftId:salvo.draftId,expectedUsername:salvo.expectedUsername,when:msg.when});
+      if(r.scheduled) {
+        await guardar(chave,{...salvo,status:"agendado",jobId:r.job.id});
+        chrome.tabs.sendMessage(salvo.tabId,{tipo:"ESTUDIO_STORY_AGENDADO",when:r.job.when}).catch(()=>{});
+      }
+      return r;
+    }
     if(msg.tipo==="ESTUDIO_PUBLICAR_STORY") {
       const salvo=await ler(chave);
       if(!salvo || salvo.draftId!==msg.draftId || salvo.status!=="preparado") throw Error("O rascunho não corresponde a esta aba. Confira o estado no Instagram antes de preparar outro.");
@@ -60,11 +79,31 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     const anterior=await ler(chave);
     if(["envio-solicitado","indefinido"].includes(anterior?.status)) throw Error("Existe um envio sem confirmação. Confira o perfil antes de preparar outra publicação.");
     await chrome.tabs.update(tab.id,{active:true});
+    await guardar(`story-auth-${tab.id}`, {draftId:msg.requestId, ownerTabId:sender.tab.id, expectedUsername:msg.expectedUsername});
     // Uma tentativa de preparar; repetição automática é somente do teste de leitura.
     const r=await prazo(chrome.tabs.sendMessage(tab.id,{...msg,draftId:msg.requestId}),75000);
     if(!r) throw Error("O Instagram não confirmou o início da preparação. Recarregue a aba e confira se a extensão foi atualizada.");
     if(r?.prepared) { await guardar(chave,{tabId:tab.id,draftId:msg.requestId,expectedUsername:msg.expectedUsername,status:"preparado",em:Date.now()}); return {...r,tabId:tab.id,draftId:msg.requestId}; }
     return r;
-  })().then(sendResponse,e=>sendResponse({ok:false,published:false,note:e?.message || "Falha ao comunicar com o Instagram."}));
+  })().then(terminar,e=>terminar({ok:false,published:false,note:e?.message || "Falha ao comunicar com o Instagram."}));
+  return true;
+});
+
+// Only the Instagram content script may call the transport, and only for a
+// preparation/publication already authorized by its originating Studio tab.
+chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
+  if(!["ESTUDIO_TRANSPORT_PREPARE","ESTUDIO_TRANSPORT_PUBLISH"].includes(msg?.tipo)) return false;
+  (async()=>{
+    const origin=new URL(sender.url || sender.tab?.url || "").origin;
+    if(origin!=="https://www.instagram.com" || !sender.tab?.id) throw Error("Origem do Story inválida.");
+    const auth=await ler(`story-auth-${sender.tab.id}`);
+    if(!auth || auth.draftId!==msg.draftId) throw Error("O rascunho não foi solicitado pelo Estúdio.");
+    if(msg.tipo==="ESTUDIO_TRANSPORT_PREPARE") {
+      return EstudioStoryTransport.prepare(sender.tab.id,{...msg,expectedUsername:auth.expectedUsername});
+    }
+    const owner=await ler(`story-${auth.ownerTabId}`);
+    if(owner?.status!=="envio-solicitado" || owner.draftId!==auth.draftId) throw Error("Confirme a publicação no Estúdio.");
+    return EstudioStoryTransport.publish(sender.tab.id,{...msg,expectedUsername:auth.expectedUsername});
+  })().then(sendResponse,e=>sendResponse({ok:false,published:false,note:e.message}));
   return true;
 });

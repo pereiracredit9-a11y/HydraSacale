@@ -1,0 +1,161 @@
+// Instagram session stays in Chrome. Never send credentials to the platform.
+(() => {
+  const API = "https://i.instagram.com";
+  const RULE = 88771;
+  const USER_AGENT = "Instagram 449.0.0.52.84 Android (34/14; 480dpi; 1344x2992; Google/google; Pixel 8 Pro; husky; husky; en_US; 1079242191)";
+  const clean = value => String(value || "").replace(/^@/, "").toLowerCase();
+  const storageKey = (tabId, draftId) => `story-transport-${tabId}-${draftId}`;
+  const cookie = name => chrome.cookies.get({ url: "https://www.instagram.com/", name });
+
+  async function session() {
+    const [auth, uid, csrf, saved] = await Promise.all([cookie("sessionid"), cookie("ds_user_id"), cookie("csrftoken"), chrome.storage.local.get("storyDeviceId")]);
+    if (!auth?.value || !uid?.value) throw Error("Entre no Instagram neste perfil do Chrome antes de preparar o Story.");
+    let deviceId = saved.storyDeviceId;
+    if (!deviceId) { deviceId = crypto.randomUUID(); await chrome.storage.local.set({ storyDeviceId: deviceId }); }
+    await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [RULE], addRules: [{
+      id: RULE, priority: 1,
+      condition: { urlFilter: "||i.instagram.com/", initiatorDomains: [chrome.runtime.id], resourceTypes: ["xmlhttprequest"] },
+      action: { type: "modifyHeaders", requestHeaders: [{ header: "User-Agent", operation: "set", value: USER_AGENT }] },
+    }] });
+    return {
+      uid: uid.value, deviceId,
+      headers: {
+        Authorization: "Bearer IGT:2:" + btoa(JSON.stringify({ ds_user_id: uid.value, sessionid: auth.value, should_use_header_over_cookies: true })),
+        "X-IG-App-ID": "567067343352427", "X-IG-Capabilities": "3brTv10=", "X-IG-WWW-Claim": "0",
+        "X-IG-Device-ID": deviceId, "X-CSRFToken": csrf?.value || "", "Accept-Language": "pt-BR,en-US;q=0.8",
+      },
+    };
+  }
+
+  async function request(s, path, { data, blob, headers = {}, signal, timeoutMs = 18000 } = {}) {
+    if (!/^\/(api\/v1\/|rupload_igphoto\/)/.test(path)) throw Error("Rota de Story inválida.");
+    const body = blob || (data ? new URLSearchParams({ signed_body: "SIGNATURE." + JSON.stringify({ _uid: s.uid, _uuid: s.deviceId, ...data }) }) : undefined);
+    const response = await fetch(API + path, {
+      method: body ? "POST" : "GET", credentials: "omit", redirect: "error",
+      headers: { ...s.headers, ...headers }, body, signal: signal || AbortSignal.timeout(timeoutMs),
+    });
+    let result;
+    try { result = await response.json(); } catch { throw Error(`O Instagram retornou uma resposta inesperada (${response.status}).`); }
+    if (!response.ok || result.status === "fail") {
+      const message = typeof result.message === "string" ? result.message.slice(0, 180) : "Solicitação não aceita";
+      const error = Error(`Instagram (${response.status}): ${message}`);
+      error.rejected = true;
+      throw error;
+    }
+    return result;
+  }
+
+  async function checkAccount(s, expected) {
+    if (!clean(expected)) throw Error("Selecione a conta do Instagram no Estúdio.");
+    const result = await request(s, "/api/v1/accounts/current_user/?edit=true");
+    if (!result.user?.username || clean(result.user.username) !== clean(expected) || String(result.user.pk || result.user.pk_id) !== s.uid) {
+      throw Error("A conta conectada mudou. Confira a conta e teste a conexão novamente.");
+    }
+    return result.user.username;
+  }
+
+  function validateDraft(draft) {
+    const url = new URL(draft.link);
+    if (url.protocol !== "https:" || url.username || url.password) throw Error("Informe um link HTTPS válido.");
+    if (!draft.buttonText?.trim() || draft.buttonText.trim().length > 30) throw Error("Informe um texto de até 30 caracteres.");
+    const g = draft.geometry;
+    if (!g || ![g.x, g.y, g.width, g.height].every(Number.isFinite) || g.width <= 0 || g.height <= 0 || g.x - g.width / 2 < 0 || g.x + g.width / 2 > 1 || g.y - g.height / 2 < 0 || g.y + g.height / 2 > 1) {
+      throw Error("O botão precisa ficar inteiro dentro do Story.");
+    }
+    if (!/^data:image\/jpeg;base64,/.test(draft.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
+    return url.href;
+  }
+
+  async function prepare(tabId, msg) {
+    const draft = msg.draft;
+    const link = validateDraft(draft);
+    const s = await session();
+    const username = await checkAccount(s, msg.expectedUsername);
+    const validation = await request(s, "/api/v1/media/validate_reel_url/", { data: { url: link } });
+    if (validation.is_valid === false || validation.valid === false) throw Error("O Instagram não aceitou este link.");
+    const blob = await (await fetch(draft.imageDataUrl)).blob();
+    if (blob.size > 8 * 1024 * 1024) throw Error("A imagem preparada ultrapassa 8 MB.");
+    const uploadId = String(Date.now());
+    const entity = `${uploadId}_0_${Math.floor(Math.random() * 9e9 + 1e9)}`;
+    const upload = await request(s, `/rupload_igphoto/${entity}`, { blob, timeoutMs: 30000, headers: {
+      "Content-Type": "application/octet-stream", "X-Entity-Type": "image/jpeg", "X-Entity-Name": entity,
+      "X-Entity-Length": String(blob.size), Offset: "0",
+      "X-Instagram-Rupload-Params": JSON.stringify({ upload_id: uploadId, media_type: "1", xsharing_user_ids: "[]", retry_context: JSON.stringify({ num_step_auto_retry: 0, num_reupload: 0, num_step_manual_retry: 0 }) }),
+    } });
+    if (String(upload.upload_id) !== uploadId) throw Error("O Instagram não confirmou o recebimento da imagem.");
+    const key = storageKey(tabId, msg.draftId);
+    await chrome.storage.local.set({ [key + "-image"]: { draft: { ...draft, link }, createdAt: Date.now() } });
+    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), geometry: draft.geometry, createdAt: Date.now(), status: "prepared" } });
+    return { ok: true, prepared: true, published: false, username, linkValidated: true, imageUploaded: true };
+  }
+
+  function linkInMedia(media, link) {
+    const candidates = [media?.tap_models, media?.story_link_stickers, media?.story_cta].filter(Array.isArray).flat();
+    return candidates.some(item => {
+      const values = [item.url, item.story_link?.url, ...(item.links || []).map(l => l.webUri)];
+      return values.some(value => { try { return new URL(value).href === new URL(link).href; } catch { return false; } });
+    });
+  }
+
+  async function publish(tabId, msg) {
+    const key = storageKey(tabId, msg.draftId);
+    const saved = (await chrome.storage.session.get(key))[key];
+    if (!saved || saved.status !== "prepared" || Date.now() - saved.createdAt > 60 * 60 * 1000) throw Error("Prepare e confira o Story novamente antes de publicar.");
+    const s = await session();
+    await checkAccount(s, saved.username);
+    if (s.uid !== saved.uid || clean(msg.expectedUsername) !== clean(saved.username)) throw Error("A conta do rascunho mudou.");
+    saved.status = "sending";
+    await chrome.storage.session.set({ [key]: saved });
+    const sticker = { ...saved.geometry, z: 0, rotation: 0, type: "story_link", is_sticker: true, selected_index: 0, tap_state: 0, tap_state_str_id: "link_sticker_default", link_type: "web", url: saved.link, link_title: saved.text, display_url: saved.text };
+    let result;
+    try {
+      result = await request(s, "/api/v1/media/configure_to_story/", { timeoutMs: 25000, data: {
+        upload_id: saved.uploadId, source_type: "4", configure_mode: "1", creation_surface: "camera", capture_type: "normal",
+        client_timestamp: String(Math.floor(Date.now() / 1000)), timezone_offset: String(-new Date().getTimezoneOffset() * 60),
+        original_media_type: "photo", story_sticker_ids: "link_sticker_default", tap_models: JSON.stringify([sticker]),
+        edits: { crop_original_size: [1080, 1920], crop_center: [0, 0], crop_zoom: 1 }, extra: { source_width: 1080, source_height: 1920 },
+      } });
+    } catch (error) {
+      saved.status = error.rejected ? "rejected" : "uncertain";
+      await chrome.storage.session.set({ [key]: saved });
+      return { ok: false, published: false, uncertain: !error.rejected, note: error.rejected ? error.message : "O envio não foi confirmado. Confira seus Stories antes de repetir." };
+    }
+    const media = result.media;
+    const id = media?.id || media?.pk;
+    saved.status = id ? "published" : "uncertain";
+    saved.mediaId = id;
+    await chrome.storage.session.set({ [key]: saved });
+    if (!id) return { ok: false, published: false, uncertain: true, note: "O Instagram recebeu a solicitação sem retornar o Story. Confira o perfil antes de repetir." };
+    let confirmedMedia = media;
+    try { confirmedMedia = (await request(s, `/api/v1/media/${encodeURIComponent(id)}/info/`)).items?.[0] || media; } catch {}
+    if (!linkInMedia(confirmedMedia, saved.link)) {
+      try {
+        const feed = await request(s, `/api/v1/feed/user/${encodeURIComponent(s.uid)}/story/`);
+        confirmedMedia = feed.reel?.items?.find(item => String(item.id || item.pk).split("_")[0] === String(id).split("_")[0]) || confirmedMedia;
+      } catch {}
+    }
+    const linkVerified = linkInMedia(confirmedMedia, saved.link);
+    await chrome.storage.local.remove(key + "-image");
+    return { ok: true, published: true, mediaId: String(id), linkVerified, note: linkVerified ? "O Instagram confirmou o Story e o link clicável." : "O Instagram confirmou o Story. Confira o link no visualizador antes de considerar o teste concluído." };
+  }
+
+  const busy = new Set();
+  const exclusive = fn => async (tabId, msg) => {
+    const key = storageKey(tabId, msg.draftId);
+    if (busy.has(key)) throw Error("Já existe uma operação em andamento para este Story.");
+    busy.add(key);
+    try { return await fn(tabId, msg); } finally { busy.delete(key); }
+  };
+  async function getPrepared(tabId, draftId) {
+    const key = storageKey(tabId, draftId), saved = (await chrome.storage.session.get(key))[key];
+    const image = (await chrome.storage.local.get(key + "-image"))[key + "-image"];
+    if (saved?.status !== "prepared" || !image?.draft || Date.now() - saved.createdAt > 3600000) throw Error("Prepare e confira o Story novamente antes de agendar.");
+    return { ...saved, draft: image.draft };
+  }
+  async function markScheduled(tabId, draftId) {
+    const key = storageKey(tabId, draftId), saved = (await chrome.storage.session.get(key))[key];
+    if (saved?.status === "prepared") await chrome.storage.session.set({ [key]: { ...saved, status: "scheduled" } });
+    await chrome.storage.local.remove(key + "-image");
+  }
+  globalThis.EstudioStoryTransport = { prepare: exclusive(prepare), publish: exclusive(publish), getPrepared, markScheduled, validateDraft, linkInMedia };
+})();
