@@ -155,8 +155,8 @@ fs.writeFileSync(path.join(output, 'conheca.html'), `<!doctype html>
 <link rel="icon" type="image/png" href="/img/estudio-192.png">
 <link rel="preload" as="image" href="/landing/img/escultura.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="/landing/fonts/font-003.woff2" crossorigin>
-<link rel="stylesheet" href="/landing/reference.css"><link rel="stylesheet" href="/landing/estudio.css?v=2"><link rel="stylesheet" href="/landing/solucoes.css?v=1">
-<script type="module" src="/landing/estudio.mjs?v=2"></script><script type="module" src="/landing/solucoes.mjs?v=1"></script>
+<link rel="stylesheet" href="/landing/reference.css"><link rel="stylesheet" href="/landing/estudio.css?v=2"><link rel="stylesheet" href="/landing/solucoes.css?v=2"><link rel="stylesheet" href="/landing/polimento.css?v=1">
+<script type="module" src="/landing/estudio.mjs?v=2"></script><script type="module" src="/landing/solucoes.mjs?v=2"></script><script type="module" src="/landing/polimento.mjs?v=1"></script>
 </head><body>${html.trim()}</body></html>\n`);
 console.log('Landing criada: public/conheca.html. Estilos e animações da referência preservados.');
 criarPaginas(output, html);

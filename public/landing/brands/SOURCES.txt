@@ -1,0 +1,4 @@
+Brand symbols: Simple Icons (CC0), https://github.com/simple-icons/simple-icons
+Retrieved from icons/ on the develop branch: Instagram, YouTube, TikTok,
+Telegram, Threads, Pinterest, X. Brand names and marks belong to their owners.
+Local SVG assets avoid requests to third-party CDNs when viewing the page.
