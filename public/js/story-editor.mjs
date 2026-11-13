@@ -63,3 +63,20 @@ export function instalarEditorStory(get, avisarMudanca = () => {}) {
     d.stickerY=Math.max(5,Math.min(95,e.y+(ev.key==="ArrowDown"?step:ev.key==="ArrowUp"?-step:0))); pintar(); avisarMudanca();
   });
 }
+
+export function detectarCompanion({win=globalThis.window,doc=globalThis.document,tempo=1500}={}) {
+  const versao=doc?.documentElement?.dataset?.estudioCompanion || win?.__ESTUDIO_COMPANION__?.versao || null;
+  if(versao) return Promise.resolve({instalada:true,versao});
+  if(!win?.addEventListener || !win?.postMessage) return Promise.resolve({instalada:false,versao:null});
+  return new Promise(resolve=>{
+    let timer;
+    const concluir=resultado=>{clearTimeout(timer);win.removeEventListener("message",receber);resolve(resultado);};
+    function receber(ev){
+      if(ev.source!==win || ev.origin!==win.location.origin || ev.data?.tipo!=="ESTUDIO_COMPANION_PONG" || typeof ev.data.versao!=="string")return;
+      concluir({instalada:true,versao:ev.data.versao});
+    }
+    win.addEventListener("message",receber);
+    timer=setTimeout(()=>concluir({instalada:false,versao:null}),tempo);
+    win.postMessage({tipo:"ESTUDIO_COMPANION_PING"},win.location.origin);
+  });
+}

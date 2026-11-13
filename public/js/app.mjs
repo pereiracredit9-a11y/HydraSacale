@@ -22,7 +22,7 @@ import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.0.0";
-import { instalarEditorStory, estiloSticker, pedirCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
+import { instalarEditorStory, estiloSticker, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=2";
@@ -67,6 +67,8 @@ function salvarStoryPublicationState() {
   gravarLocal(chaveStory(),JSON.stringify({aguardandoPublicacao,publicacaoIndefinida,publicado,draftId,instagramTabId,ajustesManuais,estiloConfirmado}));
 }
 async function testarConexaoStory() {
+  await checarExtensaoCompanion();
+  if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
   if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error(`Atualize a extensão para v${VERSAO_COMPANION} e recarregue o Estúdio.`);
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
@@ -2145,6 +2147,7 @@ function irPara(hash) {
   if (aba === "feed") aba = "posts";
   if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
   S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "storylink", "bio-priv", "importar-perfil", "clientes"].includes(aba) ? aba : "semana";
+  if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
   else if (S.aba === "posts" && !id && S.sel && item(S.sel)) abrirEditor(S.sel, false);
@@ -2637,16 +2640,10 @@ document.addEventListener("click", async (ev) => {
   if (a === "storyCor") { S.storyLink.corBotao = el.dataset.cor; render(); return; }
   if (a === "storyCentralizar") { Object.assign(S.storyLink,{stickerX:50,stickerY:70});render();return; }
   if (a === "storyTestarConexao") return comBotao(el,async()=>{const r=await testarConexaoStory();aviso(r.note);});
-  if (a === "storyChecarExtensao") {
-    window.postMessage({ tipo: "ESTUDIO_COMPANION_PING" }, location.origin);
-    setTimeout(() => {
-      checarExtensaoCompanion();
-      const detectado = S.storyLink.extensaoInstalada;
-      render();
-      aviso(detectado ? "Companion detectado nesta página." : "Companion não detectado. Carregue a extensão no Chrome e recarregue esta página.", !detectado);
-    }, 350);
-    return;
-  }
+  if (a === "storyChecarExtensao") return comBotao(el,async()=>{
+    await checarExtensaoCompanion();const detectado=S.storyLink.extensaoInstalada;
+    render();aviso(detectado?"Companion detectado nesta página.":"Companion não respondeu. Recarregue esta página após instalar a extensão e confira o acesso ao site.",!detectado);
+  });
   if (a === "storyLimpar") {
     S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "", extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
     gravarLocal(chaveStory(), "{}");
@@ -3160,10 +3157,10 @@ setInterval(async () => {
     render();
   } catch {}
 }, 20_000);
-function checarExtensaoCompanion() {
-  const detectada = !!(window.__ESTUDIO_COMPANION__?.instalada || document.documentElement.dataset.estudioCompanion);
-  S.storyLink.extensaoInstalada = detectada;
-  S.storyLink.extensaoVersao=document.documentElement.dataset.estudioCompanion || window.__ESTUDIO_COMPANION__?.versao || S.storyLink.extensaoVersao;
+async function checarExtensaoCompanion() {
+  const resultado=await detectarCompanion();
+  Object.assign(S.storyLink,{extensaoInstalada:resultado.instalada,extensaoVersao:resultado.versao});
+  return resultado;
 }
 window.addEventListener("message", (ev) => {
   if (ev.source===window && ev.origin===location.origin && ev.data?.tipo === "ESTUDIO_COMPANION_PONG") {
@@ -3173,8 +3170,7 @@ window.addEventListener("message", (ev) => {
   }
 });
 window.addEventListener("estudio-companion-ready", () => {
-  S.storyLink.extensaoInstalada = true;
-  if (S.aba === "storylink") render();
+  checarExtensaoCompanion().then(()=>{if(S.aba==="storylink" && S.estado)render();});
 });
 
 instalarLixeiraToque(async id=>{try{await api("lixeira",{metodo:"POST",corpo:{id}});await carregar();render();aviso("Post movido para a lixeira. Você pode restaurá-lo.");}catch(e){aviso(e.message,true);}});
