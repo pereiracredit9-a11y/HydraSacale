@@ -20,7 +20,7 @@ function formulario() {
   return `
     <div class="login-card">
       <aside class="login-visual">
-        <div class="login-brand"><img src="/img/estudio-192.png" alt=""><div>Seu estúdio<span>SEU ESPAÇO CRIATIVO</span></div></div>
+        <div class="login-brand"><img src="/img/estudio-192.png?v=raposa-1" alt=""><div>Seu estúdio<span>SEU ESPAÇO CRIATIVO</span></div></div>
         <div class="login-visual-corpo">
           <div class="login-mascote">${vLogoAnimada()}<button class="logo-replay" type="button" data-logo-replay aria-label="Repetir animação da logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Rever animação</button></div>
           <p class="login-visual-frase">Você cria.<br><b>Seu estúdio cuida.</b></p>
@@ -64,7 +64,7 @@ function formulario() {
 export function vLogin() {
   if (S.estado?.precisaConfigurar) {
     const faltando = S.estado.faltando || [];
-    return `<div class="login-fundo"><div class="login-centro"><section class="login-config" role="alert"><div class="login-visual-logo"><img src="/img/estudio-192.png" alt=""></div><span class="rotulo">CONFIGURAÇÃO DO ESTÚDIO</span><h1>Falta configurar o acesso</h1><p>O projeto está publicado, mas faltam variáveis obrigatórias do Supabase no Vercel. Adicione-as em <b>Settings → Environment Variables</b> e faça um novo deploy:</p><ul>${faltando.map((nome) => `<li><code>${esc(nome)}</code></li>`).join("")}</ul><p>Use os valores do seu próprio projeto Supabase. Não publique chaves secretas no GitHub nem em variáveis com prefixo <code>NEXT_PUBLIC_</code>.</p></section></div></div>`;
+    return `<div class="login-fundo"><div class="login-centro"><section class="login-config" role="alert"><div class="login-visual-logo"><img src="/img/estudio-192.png?v=raposa-1" alt=""></div><span class="rotulo">CONFIGURAÇÃO DO ESTÚDIO</span><h1>Falta configurar o acesso</h1><p>O projeto está publicado, mas faltam variáveis obrigatórias do Supabase no Vercel. Adicione-as em <b>Settings → Environment Variables</b> e faça um novo deploy:</p><ul>${faltando.map((nome) => `<li><code>${esc(nome)}</code></li>`).join("")}</ul><p>Use os valores do seu próprio projeto Supabase. Não publique chaves secretas no GitHub nem em variáveis com prefixo <code>NEXT_PUBLIC_</code>.</p></section></div></div>`;
   }
   if (!S.estado?.supabase) return ""; // sem Supabase: sem gate
   if (S.estado?.logado) return "";
@@ -99,13 +99,14 @@ export function montarLogin(recarregar) {
           const r = await fetch("/api/auth/cadastrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha, nome }) });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(d.erro || "Não consegui criar a conta.");
-          if (d.precisaConfirmar) {
-            S.modo = "entrar";
-            S.aviso = "Conta criada! Confira seu email: te mandamos um link de confirmação. Confirme e entre aqui.";
-          } else {
-            S.estado = { supabase: true, logado: true, usuario: { email: d.email } };
-            recarregar();
-          }
+          S.modo = "entrar";
+          S.estado = { supabase: true, logado: false, usuario: null };
+          S.aviso = d.precisaConfirmar
+            ? "Conta criada. A confirmação de email ainda está habilitada no serviço de cadastro."
+            : "Conta criada com sucesso! Entre com seu email e senha.";
+          const url = new URL(location.href);
+          url.searchParams.delete("cadastro");
+          history.replaceState(null, "", url.pathname + url.search + url.hash);
         }
       } catch (err) {
         S.erro = err.message;

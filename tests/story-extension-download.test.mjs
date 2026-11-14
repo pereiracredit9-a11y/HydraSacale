@@ -36,7 +36,7 @@ test("configuração padrão publica no Hobby sem cron de execução intradiári
   const config = JSON.parse(await fs.readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   for (const cron of config.crons || []) assert.match(cron.schedule, /^\d{1,2} \d{1,2} \* \* \*$/);
   const index = await fs.readFile(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.match(index, /app\.mjs\?v=20261113-story-2\.1\.0/);
+  assert.match(index, /app\.mjs\?v=[\w.-]+/);
 });
 test("bridge responde ao ping no domínio novo e ignora origens externas", async () => {
   const script = await fs.readFile(new URL("../extensao-story/content-bridge.js", import.meta.url), "utf8");

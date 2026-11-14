@@ -242,7 +242,7 @@ function aplicarMarca() {
   $("#marcaNome").textContent = nome;
   $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "conteúdo que se publica sozinho";
   const logo = $("#marcaLogo");
-  logo.innerHTML = `<img src="${esc(m.logo || "/img/estudio-192.png")}" alt="Logo do Estúdio">`;
+  logo.innerHTML = `<img src="${esc(m.logo || "/img/estudio-192.png?v=raposa-1")}" alt="Logo do Estúdio">`;
   document.title = `${nome} · Estúdio`;
   $("#chipDemo").hidden = !S.estado.demo;
   $("#chipDemo").title = ehGHL() ? "Nada é publicado de verdade até você colar o token do GoHighLevel em Ajustes" : "Nada é publicado de verdade até você colar a chave do Zernio em Ajustes";
@@ -330,7 +330,7 @@ function blocoProximo(marcados) {
 function blocoComeco() {
   const e = S.estado;
   const temIg = !!contaDe("instagram");
-  if (!e.demo && temIg) return "";
+  if (!e.demo && e.contas.some(c => c.ativa)) return "";
   const feito1 = !e.demo, feito2 = temIg;
   if (ehGHL()) return `<section class="cartao comeco">
     <div>
@@ -346,15 +346,15 @@ function blocoComeco() {
   </section>`;
   return `<section class="cartao comeco">
     <div>
-      <h2>${e.demo ? "Você está no modo demonstração" : "Falta conectar o Instagram"}</h2>
-      <p>${e.demo ? "Pode mexer à vontade: nada é publicado de verdade. Pra publicar, são 3 passos de 5 minutos." : "Conecte o Instagram (e o TikTok, se quiser) e os posts passam a sair sozinhos."}</p>
+      <h2>Conta desconectada</h2>
+      <p>Conecte suas redes sociais para começar. Em Ajustes, siga o passo a passo da Zernio e cole seu token.</p>
       <div class="passos">
-        <span class="passo ${feito1 ? "feito" : ""}"><b>${feito1 ? "✓" : "1"}</b>Conta grátis no Zernio</span>
-        <span class="passo ${feito1 ? "feito" : ""}"><b>${feito1 ? "✓" : "2"}</b>Colar a chave</span>
-        <span class="passo ${feito2 ? "feito" : ""}"><b>${feito2 ? "✓" : "3"}</b>Conectar Instagram e TikTok</span>
+        <span class="passo"><b>1</b>Criar conta na Zernio</span>
+        <span class="passo"><b>2</b>Conectar Instagram, TikTok ou YouTube</span>
+        <span class="passo ${feito1 ? "feito" : ""}"><b>${feito1 ? "✓" : "3"}</b>Colar o token no Estúdio</span>
       </div>
     </div>
-    <a class="btn prim" href="#ajustes">Fazer agora</a>
+    <a class="btn prim" href="#ajustes">Conectar</a>
   </section>`;
 }
 
@@ -2014,7 +2014,7 @@ function vAjustes() {
     </div></div>`;
   }).join("");
   return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-marca","Sua marca"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}
-    ${ehGHL() ? secaoContasGHL() : S.integracoes?.length ? "" : `<section class="cartao secao">
+    ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
       ${e.demo ? `

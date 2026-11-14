@@ -24,6 +24,7 @@ toggle.addEventListener("click", () => abrir(!document.body.classList.contains("
 fundo.addEventListener("click", () => abrir(false, true));
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.body.classList.contains("menu-aberto")) { ev.preventDefault(); abrir(false, true); } });
 menu.addEventListener("click", ev => { if (ev.target.closest(".aba") && mobile.matches) { abrir(false); main.focus({ preventScroll: true }); } });
+conta.addEventListener("click", ev => { if (ev.target.closest('a[href="#ajustes"]') && mobile.matches) { abrir(false); main.focus({ preventScroll: true }); } });
 menu.addEventListener("keydown", ev => {
   const visiveis=abas.filter(b=>!b.hidden),atual = visiveis.indexOf(document.activeElement);
   if (atual < 0 || !["ArrowUp", "ArrowDown", "Home", "End"].includes(ev.key)) return;

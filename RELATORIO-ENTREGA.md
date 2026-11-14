@@ -36,7 +36,7 @@ Revisão de 7 de novembro de 2026. O código e o pacote para GitHub Desktop/Verc
 
 ## Marca, mobile e PWA
 
-Logo de fantasma preto/azul-marinho com olhos azuis aplicada no topo, login, ícones instaláveis e abertura animada. Animação respeita redução de movimento. Arquivos: `public/img/fantasma-original.png`, versões de 192 e 512 px. Imagem criada pela ferramenta de geração de imagens; referência de direção visual: [IP-as-logo skill](https://github.com/s1dashu/ip-as-logo-skill). O usuário autorizou escolher a direção final.
+Marca atualizada em 13/11/2026: raposa laranja com bochechas creme e fundo azul-marinho, aplicada no topo, login, abertura animada, páginas públicas, ícones instaláveis e Story Companion. A animação respeita redução de movimento. Fonte vetorial compartilhada: `public/js/brand-logo.mjs`; ícones em `public/img/raposa.svg` e versões PNG de 180, 192, 512 e 1024 px. Os arquivos antigos do mascote foram removidos. Detalhes em `docs/identidade-visual-prompt.txt`.
 
 Manifest, service worker, atalhos e página offline incluídos. A página offline não guarda mensagens nem conteúdo privado em cache. Notificações são ativadas pelo usuário por conta e dispositivo, com marcos proporcionais ao número de seguidores e uma consulta inicial que evita alertar conquistas antigas.
 

@@ -115,7 +115,7 @@ const copy = new Map([
 // Longest first: frases inteiras antes de palavras curtas.
 for (const [before, after] of [...copy].sort((a, b) => b[0].length - a[0].length)) html = html.replaceAll(before, after);
 html = html.replaceAll('./assets/img/img-003.webp', '/landing/img/escultura.webp')
-  .replaceAll('./assets/img/img-004.svg', '/img/estudio-192.png')
+  .replaceAll('./assets/img/img-004.svg', '/img/estudio-192.png?v=raposa-1')
   .replaceAll('<span>®</span>', '')
   .replaceAll('>wecloaked', '>Seu Estúdio').replaceAll('aria-label="wecloaked"', 'aria-label="Seu Estúdio"')
   .replaceAll('© 2026 wecloaked.', '© 2026 Seu Estúdio.')
@@ -136,10 +136,10 @@ html = html.replaceAll('./assets/img/img-003.webp', '/landing/img/escultura.webp
 
 // A prévia mantém a composição e os estados clicáveis do componente original.
 html = html.replace('<div class="visitor-picker', '<div class="visitor-picker')
-  .replace(/<span class="demo-brand svelte-1pg3bj6">[\s\S]*?<\/span>/, '<span class="demo-brand svelte-1pg3bj6"><img src="/img/estudio-192.png" width="24" height="24" alt=""> Seu Estúdio</span>');
+  .replace(/<span class="demo-brand svelte-1pg3bj6">[\s\S]*?<\/span>/, '<span class="demo-brand svelte-1pg3bj6"><img src="/img/estudio-192.png?v=raposa-1" width="24" height="24" alt=""> Seu Estúdio</span>');
 // Logo do produto no centro e no fechamento, sem trocar a escultura da referência.
-html = html.replace(/<div class="shield-node svelte-1pg3bj6">[\s\S]*?<\/div>/, '<div class="shield-node svelte-1pg3bj6"><img src="/img/estudio-192.png" width="60" height="60" alt=""></div>')
-  .replace(/<div class="trial-art svelte-lflura" aria-hidden="true">[\s\S]*?<\/div>/, '<div class="trial-art svelte-lflura" aria-hidden="true"><img src="/img/estudio-512.png" width="230" height="230" alt=""></div>');
+html = html.replace(/<div class="shield-node svelte-1pg3bj6">[\s\S]*?<\/div>/, '<div class="shield-node svelte-1pg3bj6"><img src="/img/estudio-192.png?v=raposa-1" width="60" height="60" alt=""></div>')
+  .replace(/<div class="trial-art svelte-lflura" aria-hidden="true">[\s\S]*?<\/div>/, '<div class="trial-art svelte-lflura" aria-hidden="true"><img src="/img/estudio-512.png?v=raposa-1" width="230" height="230" alt=""></div>');
 
 const title = 'Seu Estúdio — Você cria. Seu Estúdio cuida.';
 const description = 'Organize ideias, prepare publicações em lote, monte Stories com link e acompanhe conversas e resultados. Seu conteúdo, suas contas e sua operação em um só lugar.';
@@ -152,8 +152,8 @@ fs.writeFileSync(path.join(output, 'conheca.html'), `<!doctype html>
 <meta name="theme-color" content="#080f20">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Seu Estúdio"><meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
-<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="/img/estudio-512.png">
-<link rel="icon" type="image/png" href="/img/estudio-192.png">
+<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="/img/estudio-512.png?v=raposa-1">
+<link rel="icon" type="image/png" href="/img/estudio-192.png?v=raposa-1">
 <link rel="preload" as="image" href="/landing/img/escultura.webp" fetchpriority="high">
 <link rel="preload" as="font" type="font/woff2" href="/landing/fonts/font-003.woff2" crossorigin>
 <link rel="stylesheet" href="/landing/reference.css"><link rel="stylesheet" href="/landing/estudio.css?v=2"><link rel="stylesheet" href="/landing/solucoes.css?v=2"><link rel="stylesheet" href="/landing/polimento.css?v=1">

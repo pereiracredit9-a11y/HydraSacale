@@ -1,4 +1,7 @@
-Asset: public/img/estudio-mascote-original.png
-Method: built-in image generation, editing the original public/img/fantasma-512.png.
-Final prompt:
-Redesign this app icon for the Portuguese content-creation app Seu Estúdio. Preserve the friendly rounded hooded ghost mascot with two oval eyes, a small smile and a small waving arm, but make it far more beautiful, distinctive and readable at small sizes. Single centered mascot fully inside the central 65% of a square canvas with generous maskable icon safe margins. Premium carefully sculpted soft 3D white porcelain body with subtle pale icy blue shading, deep navy face inset, two bright electric blue oval eyes and a tiny kind smile. A restrained cyan edge glow, polished but simple silhouette. Background uniform very dark navy #080f20 with faint blue illumination behind the mascot, full bleed square, no rounded app tile edges. The ghost should feel like a creative studio companion, elegant and friendly rather than spooky. No text, no letters, no watermarks, no mockup, no extra items, no little app icons. Output one clean square app icon at high resolution.
+Identidade atual: raposa do Seu Est?dio (13/11/2026).
+Fonte vetorial: public/js/brand-logo.mjs, export marcaRaposa.
+Gerador dos SVGs: node ferramentas/gerar-marca-raposa.mjs.
+Dire??o: raposa laranja #f58a42, orelhas pontudas, bochechas creme #fff1dd, olhos e focinho azul-marinho #172235, fundo #0c1320.
+A mesma geometria ? usada no login animado, splash, favicon, ?cones PWA e Story Companion.
+PNG: 180, 192, 512 e 1024 px, rasterizados do SVG pelo navegador. A composi??o respeita a ?rea segura circular dos ?cones maskable.
+O azul principal da interface permanece #2952E3.

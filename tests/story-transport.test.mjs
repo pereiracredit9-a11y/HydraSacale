@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 import { webcrypto } from "node:crypto";
 
-async function fixture({ username = "ana", failPublish = false } = {}) {
+async function fixture({ username = "ana", failPublish = false, linkFromFeed = false } = {}) {
   const values = {}, calls = [], rules = [];
   const storage = { get: async key => key===null?{...values}:({ [key]: values[key] }), set: async data => Object.assign(values, data), remove:async key=>{delete values[key];} };
   const chrome = { runtime: { id: "extension-test" }, cookies: { get: async ({ name }) => ({ value: { sessionid: "123:test-only", ds_user_id: "123", csrftoken: "test-only" }[name] }) }, storage: { local: storage, session: storage }, declarativeNetRequest: { updateSessionRules: async data => rules.push(data) } };
@@ -17,9 +17,10 @@ async function fixture({ username = "ana", failPublish = false } = {}) {
     if (url.includes("rupload_igphoto")) return json({ status: "ok", upload_id: JSON.parse(options.headers["X-Instagram-Rupload-Params"]).upload_id });
     if (url.includes("configure_to_story")) {
       if (failPublish) throw Error("connection lost after request");
-      return json({ status: "ok", media: { id: "987_123", tap_models: [{ type: "story_link", url: "https://example.com/offer" }] } });
+      return json({ status: "ok", media: { id: "987_123", tap_models: linkFromFeed?[]:[{ type: "story_link", url: "https://example.com/offer" }] } });
     }
-    if (url.includes("/info/")) return json({ status: "ok", items: [{ id: "987_123", story_link_stickers: [{ story_link: { url: "https://example.com/offer" } }] }] });
+    if (url.includes("/info/")) return json({ status: "ok", items: [{ id: "987_123", story_link_stickers: linkFromFeed?[]:[{ story_link: { url: "https://example.com/offer" } }] }] });
+    if (url.includes("/story/")) return json({status:"ok",reel:{items:[{id:"other_123",story_link_stickers:[{story_link:{url:"https://wrong.example"}}]},{id:"987_123",story_link_stickers:[{story_link:{url:"https://example.com/offer"}}]}]}});
     throw Error("Unexpected network request");
   }
   const ctx = { chrome, fetch: fetcher, crypto: webcrypto, URL, URLSearchParams, AbortSignal, Blob, btoa, console };
@@ -67,4 +68,15 @@ test("duas solicitações simultâneas não duplicam o envio", async () => {
   const result = await Promise.allSettled([f.transport.publish(11, draft()), f.transport.publish(11, draft())]);
   assert.equal(result.filter(r => r.status === "fulfilled").length, 1);
   assert.equal(f.calls.filter(c => c.url.includes("configure_to_story")).length, 1);
+});
+test("confere o link na lista de Stories pelo identificador exato da mídia",async()=>{
+  const f=await fixture({linkFromFeed:true});await f.transport.prepare(11,draft());
+  const result=await f.transport.publish(11,draft());assert.equal(result.linkVerified,true);
+  assert.equal(f.calls.filter(c=>c.url.includes("/story/")).length,1);
+});
+test("imagem de agendamento é local, só sai de rascunho preparado e é removida ao consumir",async()=>{
+  const f=await fixture();await f.transport.prepare(11,draft());
+  const saved=await f.transport.getPrepared(11,"draft-1");assert.equal(saved.draft.imageDataUrl,draft().draft.imageDataUrl);
+  await f.transport.markScheduled(11,"draft-1");await assert.rejects(f.transport.getPrepared(11,"draft-1"),/Prepare e confira/);
+  assert.ok(!JSON.stringify(f.values).includes("data:image/jpeg"));
 });

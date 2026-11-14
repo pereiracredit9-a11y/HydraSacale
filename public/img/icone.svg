@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#2952E3"/><rect x="16" y="18" width="32" height="30" rx="6" fill="none" stroke="#fff" stroke-width="5"/><path d="M16 28h32M25 12v10M39 12v10" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><title>Raposa do Seu Estúdio</title><rect width="200" height="200" fill="#0c1320"/><style>.logo-body{fill:#f58a42}.logo-ear{fill:#6d392e}.logo-face{fill:#fff1dd}.logo-eyes{fill:#172235;stroke:#172235;stroke-width:3;stroke-linecap:round}.logo-eyes path{fill:none}.logo-nose{fill:#172235}.logo-smile{fill:none;stroke:#172235;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}</style><g transform="translate(22 22) scale(.78)">
+  <path class="logo-body" pathLength="100" d="M39 91 32 28Q31 20 39 25L78 53Q100 45 122 53L161 25Q169 20 168 28L161 91Q167 116 146 135L112 160Q100 169 88 160L54 135Q33 116 39 91Z"/>
+  <path class="logo-ear" d="m44 39 8 42 18-21Zm112 0-8 42-18-21Z"/>
+  <path class="logo-face" d="M42 93Q60 85 80 106L100 133 120 106Q140 85 158 93Q159 115 141 130L109 153Q100 160 91 153L59 130Q41 115 42 93Z"/>
+  <g class="logo-look"><g class="logo-eyes"><path d="M65 94q8-5 15 3M120 97q7-8 15-3"/><circle cx="76" cy="101" r="3"/><circle cx="124" cy="101" r="3"/></g></g>
+  <path class="logo-nose" d="M91 129Q100 125 109 129Q108 136 100 140Q92 136 91 129Z"/>
+  <path class="logo-smile" pathLength="100" d="M100 139v5m-8 0q8 8 16 0"/></g></svg>
