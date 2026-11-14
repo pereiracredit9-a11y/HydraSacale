@@ -55,3 +55,9 @@ Uma segunda cena clássica ocupa o bloco “Sua operação”: `public/landing-v
 Ferramenta: ImageGen integrada. Referência visual: a arte renascentista do rodapé. Prompt:
 
 > Create a companion website illustration matching the supplied Renaissance illustration's detailed hand-drawn ink engraving and warm colored-pencil technique. One graceful classical Greek/Renaissance muse woman in flowing ivory and soft cobalt-blue drapery sits on a low carved marble pedestal, looking down thoughtfully at a modern dark blue tablet held in her hands as if creating content. A regal copper-orange fox with cream cheeks and pointed ears sits calmly beside her feet, facing the viewer. Fine engraved hatching, elegant flowing fabric, warm natural tones, rich small cobalt accents, beautiful old master anatomical drawing. Full figures visible, balanced approximately square composition with generous transparent negative space. Isolated true transparent background. No greenery, no avocado, no text, no lettering, no watermark. Intended to accompany the fox-and-classical-women illustration already used in Seu Estúdio, a creative content platform. Keep the same sophisticated antique editorial art feel, not 3D, not cartoon.
+
+## Últimos ajustes do topo e final
+
+O topo recebeu a arte de Atena e raposa em duas colunas no desktop e em sequência no celular. A conversa ilustrativa tem pergunta digitada, indicador de digitação, resposta, roteiro em etapas e logos com movimento discreto. A sequência pausa fora da tela ou com documento oculto, respeita movimento reduzido e não usa dados ou serviços externos.
+
+A arte final foi atualizada para uma versão transparente em largura total, junto ao rodapé, eliminando o cartão claro e seu recorte. Os prompts e caminhos das novas imagens estão em `docs/operacao-dark-visual.md`.

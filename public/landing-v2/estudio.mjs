@@ -63,3 +63,53 @@ function atualizarScroll(){
 }
 addEventListener('scroll',()=>{if(!scrollPending){scrollPending=true;requestAnimationFrame(atualizarScroll);}},{passive:true});
 addEventListener('resize',atualizarScroll);atualizarScroll();
+
+// A conversa é uma demonstração local; anima apenas quando está visível.
+const chatStage=$('.se-ai-stage');
+if(chatStage){
+  chatStage.setAttribute('role','img');
+  chatStage.setAttribute('aria-label','Demonstração animada: uma ideia se transforma em um roteiro de três conteúdos, acompanhada das ferramentas criativas.');
+  const question=chatStage.querySelector('.se-chat-question');
+  const answer=chatStage.querySelector('.se-chat-answer>p');
+  const rows=[...chatStage.querySelectorAll('.se-chat-outline>span')];
+  const typing=document.createElement('div');typing.className='se-chat-typing';typing.setAttribute('aria-hidden','true');typing.innerHTML='<i></i><i></i><i></i>';
+  question.after(typing);
+  const originalQuestion=question.innerText.replace(/\s+/g,' ').trim();
+  const originalAnswer=answer.innerText.replace(/\s+/g,' ').trim();
+  let inView=false,run=0;
+  const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  const alive=id=>id===run&&inView&&!document.hidden&&!motion.matches;
+  async function type(el,text,id,speed){
+    el.textContent='';
+    for(const char of text){if(!alive(id))return false;el.textContent+=char;await pause(speed);}
+    return alive(id);
+  }
+  async function animate(id){
+    while(alive(id)){
+      chatStage.dataset.chatPhase='question';rows.forEach(r=>r.classList.remove('se-chat-row-in'));
+      answer.textContent='';
+      if(!await type(question,originalQuestion,id,26))return;
+      chatStage.dataset.chatPhase='typing';await pause(1100);if(!alive(id))return;
+      chatStage.dataset.chatPhase='answer';
+      if(!await type(answer,originalAnswer,id,20))return;
+      for(const row of rows){if(!alive(id))return;row.classList.add('se-chat-row-in');await pause(420);}
+      if(!alive(id))return;chatStage.dataset.chatPhase='done';await pause(6500);
+      if(!alive(id))return;chatStage.dataset.chatPhase='reset';await pause(550);
+    }
+  }
+  function syncChat(){
+    const id=++run;
+    if(inView&&!document.hidden&&!motion.matches){chatStage.classList.add('se-chat-animated');animate(id);}
+    else {
+      chatStage.classList.remove('se-chat-animated');delete chatStage.dataset.chatPhase;
+      question.textContent=originalQuestion;answer.textContent=originalAnswer;rows.forEach(r=>r.classList.remove('se-chat-row-in'));
+    }
+  }
+  function verificarChatVisivel(){
+    const r=chatStage.getBoundingClientRect();
+    const visible=r.top<innerHeight*.8&&r.bottom>innerHeight*.2;
+    if(visible!==inView){inView=visible;syncChat();}
+  }
+  addEventListener('scroll',verificarChatVisivel,{passive:true});addEventListener('resize',verificarChatVisivel);verificarChatVisivel();
+  document.addEventListener('visibilitychange',syncChat);motion.addEventListener('change',syncChat);
+}
