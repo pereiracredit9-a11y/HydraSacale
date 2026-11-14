@@ -2547,8 +2547,9 @@ document.addEventListener("click", async (ev) => {
   if(a==="dmAbrirAnexo"){
     const m=(S.dmConv?.mensagens||[]).find(m=>(m.platformId||m.id)===el.dataset.mid);
     const anexo=m?.anexos?.[Number(el.dataset.indice)];if(!anexo)return;
-    const direta=anexo.url&&!/^https?:\/\/(?:www\.)?(instagram\.com|tiktok\.com|youtube\.com)\//i.test(anexo.url);
-    S.postAberto={id:m.id,accountId:S.dmSel?.accountId,titulo:anexo.titulo||"Publicação compartilhada",legenda:anexo.titulo||"",capa:anexo.capa||null,midiaUrl:direta?anexo.url:null,tipoMidia:/video/i.test(anexo.originalType||anexo.tipo)?"video":"imagem",origemDm:true,indisponivel:!direta,n:{}};
+    const midia=anexo.midiaUrl || anexo.url;
+    const direta=midia&&!/^https?:\/\/(?:www\.)?(instagram\.com|tiktok\.com|youtube\.com)\//i.test(midia);
+    S.postAberto={id:m.id,accountId:S.dmSel?.accountId,titulo:anexo.titulo||"Publicação compartilhada",legenda:anexo.titulo||"",capa:anexo.capa||null,midiaUrl:direta?midia:null,tipoMidia:anexo.tipoMidia==='video'||/video/i.test(anexo.originalType||anexo.tipo)?"video":"imagem",origemDm:true,indisponivel:!direta,n:{}};
     S.postSlide=0;S.postComentarios=false;render();return;
   }
   if (a === "dmCancelarResposta") { S.dmResposta=null; render(); return; }
@@ -3219,6 +3220,12 @@ instalarLixeiraToque(async id=>{try{await api("lixeira",{metodo:"POST",corpo:{id
 new ResizeObserver(()=>document.documentElement.style.setProperty("--dm-topo-altura",`${document.querySelector(".topo").getBoundingClientRect().height}px`)).observe(document.querySelector(".topo"));
 
 document.addEventListener("error", event => {
+  const previa = event.target;
+  if (previa?.matches?.('.dm-previa-video,.dm-previa-imagem')) {
+    previa.hidden = true;
+    previa.closest('.dm-previa-media')?.classList.add('falhou');
+    return;
+  }
   const video = event.target;
   if (video?.matches?.(".dm-video")) { video.hidden = true; video.closest(".dm-anexo-video")?.classList.add("falhou"); return; }
   if (video?.tagName !== "VIDEO" || !video.dataset.mediaFallback || video.dataset.mediaRetry) return;

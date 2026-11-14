@@ -34,7 +34,10 @@ export function urlConversaInstagram(S) {
 function anexos(m, esc) {
   return (m.anexos || []).map((a,indice) => {
     const acao=`data-acao="dmAbrirAnexo" data-mid="${esc(m.platformId||m.id)}" data-indice="${indice}"`;
-    if(a.tipo==="share")return `<button type="button" class="dm-compartilhado" ${acao}>${a.capa?`<img src="${esc(a.capa)}" alt="Prévia da publicação compartilhada" loading="lazy" referrerpolicy="no-referrer">`:`<span class="dm-compartilhado-icone">${icons.clip}</span>`}<span><b>${esc(a.titulo||"Publicação compartilhada")}</b><small>${a.url&&!/^https?:\/\/(?:www\.)?instagram\.com\//i.test(a.url)?"Ver mídia no Estúdio":"Ver detalhes no Estúdio"}</small></span></button>`;
+    if(a.tipo==="share") {
+      const video = a.midiaUrl && a.tipoMidia === 'video';
+      return `<div class="dm-compartilhado-card">${video ? `<div class="dm-previa-media"><video class="dm-previa-video" controls playsinline preload="metadata" ${a.capa?`poster="${esc(a.capa)}"`:''} src="${esc(a.midiaUrl)}"></video><span class="dm-previa-falha">Prévia indisponível. A mídia pode ter expirado.</span></div>` : ''}<button type="button" class="dm-compartilhado" ${acao}>${!video && (a.capa || a.midiaUrl)?`<img class="dm-previa-imagem" src="${esc(a.capa || a.midiaUrl)}" alt="Prévia da publicação compartilhada" loading="lazy" referrerpolicy="no-referrer">`:!video?`<span class="dm-compartilhado-icone">${icons.clip}</span>`:''}<span><b>${esc(a.titulo||"Publicação compartilhada")}</b><small>Ver mídia no Estúdio</small></span></button></div>`;
+    }
     if(!a.url)return '<span class="dm-conteudo-ausente">Anexo indisponível</span>';
     const u=esc(a.url);
     if(/audio/.test(a.tipo))return `<div class="dm-audio-recebido"><span>Mensagem de áudio</span><audio controls preload="none" playsinline src="${u}"></audio></div>`;
@@ -48,7 +51,10 @@ function selosContexto(m, esc) {
   if (m.respostaStory) itens.push(`<span class="dm-selo story" title="Esta mensagem respondeu a um story seu">${icons.reply} Respondeu seu story</span>`);
   if (m.reacaoStory) itens.push(`<span class="dm-selo story" title="Reagiu a um story seu">🔥 Reagiu ao seu story</span>`);
   if (m.mencaoStory) itens.push(`<span class="dm-selo story" title="Marcou você em um story">✨ Marcou você no story</span>`);
-  return itens.length ? `<div class="dm-msg-topo">${itens.join("")}</div>` : "";
+  const previa = (m.respostaStory || m.reacaoStory || m.mencaoStory) ? m.storyMidia
+    ? `<div class="dm-story-media dm-previa-media">${m.storyTipo === 'video' ? `<video class="dm-previa-video" controls playsinline preload="metadata" ${m.storyCapa?`poster="${esc(m.storyCapa)}"`:''} src="${esc(m.storyMidia)}"></video>` : `<img class="dm-previa-imagem" src="${esc(m.storyMidia)}" alt="Prévia do Story respondido" loading="lazy" referrerpolicy="no-referrer">`}<span class="dm-previa-falha">Story indisponível ou expirado.</span></div>`
+    : '<span class="dm-story-ausente">Prévia do Story indisponível ou expirada.</span>' : '';
+  return itens.length ? `<div class="dm-msg-topo">${itens.join("")}${previa}</div>` : "";
 }
 function entrega(m) {
   if (m.pendente) return m.erroEnvio ? `<span class="dm-entrega falhou" title="Não enviado">${icons.clock} Não enviado</span>` : m.naFila ? `<span class="dm-entrega enviando" title="Aguardando na fila">${icons.clock} Na fila</span>` : `<span class="dm-entrega enviando" title="Enviando">${icons.clock} Enviando</span>`;
@@ -66,12 +72,12 @@ export function mensagemHtml(m, S, esc, extra = {}) {
   const erro = m.erroEnvio ? `<div class="dm-erro-envio"><span>${esc(m.erroEnvio)}</span><button class="dm-erro-acao" data-acao="dmReenviarPendente" data-chave="${esc(m.id)}">Tentar de novo</button><button class="dm-erro-acao" data-acao="dmDescartarPendente" data-chave="${esc(m.id)}">Descartar</button></div>` : "";
   const conversaUrl = urlConversaInstagram(S);
   const resposta = `<button type="button" class="dm-responder" data-acao="dmResponderMensagem" data-mid="${esc(id)}" title="Responder nesta conversa" ${!habilitado ? "disabled" : ""}>${icons.reply}<span>Responder</span></button>`;
-  const rodape = m.pendente ? erro : `<div class="dm-msg-rodape">${reacoes}
+  const rodape = m.pendente ? erro : `<div class="dm-msg-rodape">
       <div class="dm-msg-acoes">${resposta}<button data-acao="dmReacoes" data-mid="${esc(id)}" title="Reagir à mensagem" aria-label="Reagir à mensagem" ${!habilitado ? "disabled" : ""}>${icons.smile}</button></div>
     </div>`;
   return `<article class="${classes}" data-mensagem="${esc(m.id)}">
     ${selosContexto(m, esc)}
-    <div class="dm-balao">${m.citacao ? `<blockquote>${esc(m.citacao)}</blockquote>` : ""}${anexos(m, esc, conversaUrl)}${m.texto ? `<p>${textoComLinks(m.texto, esc)}</p>` : m.indisponivel ? '<p class="dm-conteudo-ausente">Conteúdo não disponibilizado pelo Instagram.</p>' : ""}<div class="dm-balao-meta"><time datetime="${esc(m.quando || "")}">${hora(m.quando)}</time>${entrega(m)}</div></div>
+    <div class="dm-balao-grupo"><div class="dm-balao">${m.citacao ? `<blockquote>${esc(m.citacao)}</blockquote>` : ""}${anexos(m, esc, conversaUrl)}${m.texto ? `<p>${textoComLinks(m.texto, esc)}</p>` : m.indisponivel ? '<p class="dm-conteudo-ausente">Conteúdo não disponibilizado pelo Instagram.</p>' : ""}<div class="dm-balao-meta"><time datetime="${esc(m.quando || "")}">${hora(m.quando)}</time>${entrega(m)}</div></div>${reacoes ? `<div class="dm-reacoes" aria-label="Reações à mensagem">${reacoes}</div>` : ''}</div>
     ${rodape}${picker ? `<div class="dm-picker" role="group" aria-label="Escolher reação">${["❤️", "👍", "😂", "😮", "😢", "🔥"].map((e) => `<button data-acao="dmReagir" data-mid="${esc(id)}" data-emoji="${e}" ${S.dmReagindo ? "disabled" : ""}>${e}</button>`).join("")}</div>` : ""}
   </article>`;
 }
