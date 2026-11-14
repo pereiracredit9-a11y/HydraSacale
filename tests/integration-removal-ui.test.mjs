@@ -22,7 +22,7 @@ async function interfaceComIntegracoes(ids, { falhar = false } = {}) {
     location: { hash: "#ajustes" }, somaDias, diaDaSemana,
     clearTimeout() {}, setTimeout() {}, setInterval() {},
     ResizeObserver: class { observe() {} }, instalarLixeiraToque() {},
-    instalarImportadorPerfil(){},instalarEditorBio(){},instalarEditorStory(){},capturarPublicacao(){return null;},restaurarPublicacao(){},
+    instalarImportadorPerfil(){},instalarEditorBio(){},instalarPainelPagamentos(){},instalarEditorStory(){},capturarPublicacao(){return null;},restaurarPublicacao(){},
     fetch: async (url, opts) => {
       chamadas.push({ url, method: opts.method });
       let data, status = 200;

@@ -25,6 +25,6 @@ test("rotas de alertas persistem preferências, protegem mutações e recusam we
   // O endpoint de eventos ignora cookies e exige HMAC, mesmo sem o cabeçalho x-estudio.
   r = await fetch(base + "/api/zernio-webhook/00000000-0000-0000-0000-000000000000/account-a", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); assert.equal(r.status, 401);
   r = await api("zernio-webhook/00000000-0000-0000-0000-000000000000/account-a"); assert.equal(r.status, 405);
-  const html = await (await fetch(base + "/")).text(); assert.match(html, /css\/alertas.css/);
+  const html = await (await fetch(base + "/painel")).text(); assert.match(html, /css\/alertas.css/);
   assert.equal((await fetch(base + "/js/alertas-view.mjs")).status, 200);
 });

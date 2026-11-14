@@ -1,8 +1,9 @@
 import {iniciarCrescimentoBio} from "./bio-growth-public.mjs?v=5";
 import {iniciarTransicaoBio} from "./bio-transition.mjs";
+import {iniciarNxGateBio} from "./bio-nxgate-public.mjs";
 import {gerarPix} from "./pix-code.mjs";
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
-document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el)return;const botao=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botao)return;
+document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el||dados.pagamento?.provedor==='nxgate')return;const botao=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botao)return;
   document.getElementById("bioPixTitulo").textContent=botao.titulo;document.getElementById("bioPixStatus").textContent="";document.getElementById("bioPixQR").replaceChildren();document.getElementById("bioPixCodigo").value="";
   try{const codigo=gerarPix({...dados.pix,centavos:botao.centavos});document.getElementById("bioPixCodigo").value=codigo;document.getElementById("bioPixValor").textContent=(botao.centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const qr=globalThis.qrcode(0,"M");qr.addData(codigo);qr.make();document.getElementById("bioPixQR").innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});}
   catch(e){document.getElementById("bioPixStatus").textContent=e.message;}
@@ -13,3 +14,4 @@ document.getElementById("bioPixCopiar").addEventListener("click",async()=>{const
 
 iniciarCrescimentoBio(dados);
 iniciarTransicaoBio(dados);
+iniciarNxGateBio(dados);

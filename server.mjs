@@ -14,6 +14,7 @@ import {gerarKitPerfil} from "./lib/profile-kit.mjs";
 import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
 import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
 import {BioGrowth,paginaPublica} from "./lib/bio-growth.mjs";
+import {Payments} from "./lib/payments.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
@@ -48,6 +49,8 @@ const PORTA_INICIAL = Number(process.env.PORTA || 4747);
 const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map();
+const pagamentos=new Payments(integracoes);
+function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'seuestudio.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
 async function responder(res, status, dados) {
   const contexto = contextoHTTP.getStore();
@@ -162,6 +165,13 @@ function rotas(ref) {
         } catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
         finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
       }
+      if(caminho.startsWith('/api/webhooks/nxgate/')){
+        if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
+        const partes=caminho.split('/').filter(Boolean);if(partes.length!==5)return responder(res,404,{erro:'Destino inválido.'});
+        let body;try{body=JSON.parse((await lerCorpo(req,32768)).toString('utf8'));}catch{return responder(res,400,{erro:'Evento inválido.'});}
+        try{return responder(res,200,await pagamentos.webhook(partes[3],partes[4],body));}
+        catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
+      }
       if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
       if(caminho.startsWith("/api/bio-publica/")){
         if(req.method!=="POST")return responder(res,405,{erro:"Use POST."});
@@ -170,6 +180,9 @@ function rotas(ref) {
         const row=await paginaPublica(integracoes,partes[2]),raw=await lerCorpo(req,16*1024);let b;try{b=JSON.parse(raw.toString("utf8"));}catch{return responder(res,400,{erro:"Pedido inválido."});}
         if(partes[3]==="eventos")return responder(res,200,await bioGrowth.eventos(row,b));
         if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));
+        if(partes[3]==="oferta"&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:true},origemPagamentos(req)));
+        if(partes[3]==="pagamento")return responder(res,200,await pagamentos.criarNaPagina(row,b,origemPagamentos(req)));
+        if(partes[3]==="pagamento-status")return responder(res,200,await pagamentos.statusNaPagina(row,b));
         if(partes[3]==="oferta")return responder(res,200,bioGrowth.cupom(row));
         return responder(res,404,{erro:"Ação não encontrada."});
       }
@@ -279,6 +292,14 @@ function rotas(ref) {
           const user = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
+          if(seg[0]==='pagamentos'){
+            if(m==='GET'&&!seg[1])return responder(res,200,await pagamentos.listar(user.id,origemPagamentos(req)));
+            if(m==='PUT'&&seg[1]==='nxgate'&&!seg[2])return responder(res,200,await pagamentos.salvar(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
+            if(m==='POST'&&seg[1]==='nxgate'&&seg[2]==='testar')return responder(res,200,await pagamentos.testar(user.id,(await lerJSONCorpo(req)).id));
+            if(m==='GET'&&seg[1]==='entregas')return responder(res,200,await pagamentos.painel(user.id,Object.fromEntries(url.searchParams)));
+            if(m==='POST'&&seg[1]==='reconciliar')return responder(res,200,await pagamentos.reconciliar(user.id,(await lerJSONCorpo(req)).ambiente));
+            return responder(res,405,{erro:'Ação de pagamentos inválida.'});
+          }
           if(seg[0]==="bio-priv")exigirHot(user);
           if (seg[0] === "integracoes") {
             if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });

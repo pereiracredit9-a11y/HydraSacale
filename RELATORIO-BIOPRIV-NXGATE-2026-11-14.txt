@@ -1,0 +1,115 @@
+RELATÓRIO DE ENTREGA — SEU ESTÚDIO
+Bio Priv, modelos compartilháveis e integração NxGate
+Data: 14/11/2026
+
+1. RESULTADO
+
+O Bio Priv ganhou uma área de modelos, ofertas organizadas em cartões expansíveis e um modelo Priv Premium já incluído. A plataforma ganhou a aba Integrações com conexão NxGate, cobranças Pix e painel de eventos. Os arquivos foram implementados e conferidos localmente. A migração das três tabelas de pagamentos foi aplicada e verificada no Supabase conectado.
+
+O código ainda precisa ser publicado no Vercel para essas funções aparecerem na produção. Não foi feito deploy nesta entrega.
+
+2. BIO PRIV E MODELO PRONTO
+
+- Priv Premium: três planos de exemplo (1 mês, 3 meses e 6 meses), visual laranja, popup de recuperação com 50% no plano mensal, transição de 5 segundos e mapa de calor ativado.
+- O modelo usa os dados de perfil e de pagamento da própria conta. A pessoa revisa preços, configura seus checkouts/Pix e publica.
+- As ofertas ficam ordenadas em cartões com nome, valor e destaque visíveis. Cada cartão abre seus campos e controles de reordenação.
+- Navegação rápida por Modelo, Perfil, Ofertas, Recuperação e Pagamentos.
+- A aplicação altera somente o rascunho e pode ser desfeita. Não altera uma página já publicada automaticamente.
+- O modelo foi validado tecnicamente com configurações próprias de pagamento; não há promessa de conversão ou de aprovação comercial.
+
+3. COMPARTILHAMENTO POR CÓDIGO
+
+- Código portátil BIOPRIV1 com versão, limite de tamanho e verificação de integridade.
+- Compartilha textos, cores, preços, ordem dos planos, popup, rastreamento e transição.
+- Não leva chave Pix, recebedor, nome/usuário do perfil, endereço da página, mídias, tokens ou links de checkout.
+- Importação com resumo dos planos e aplicação explícita no rascunho. Os links de pagamento são deixados vazios para o destinatário configurar seus próprios destinos.
+- Incluído um código pronto em public/modelos/bio-priv-premium.txt.
+
+4. OFERTAS, TRANSIÇÃO E RASTREAMENTO
+
+- Oferta de saída configurável, com opção de fechar; apresentação automática limitada a uma por visita.
+- Sem spam de popups e sem prender o botão Voltar do celular.
+- Transição configurável de 0 a 15 segundos, com destino informado, continuar agora e cancelar.
+- A transição é igual para visitantes e verificadores. Não foi criada camuflagem para burlar análise de redes sociais.
+- Mapa de calor já existente permanece integrado a Clientes, com cliques, arrastes e profundidade de rolagem.
+- As configurações acompanham cada conta e precisam ser salvas/publicadas pelo responsável.
+
+5. INTEGRAÇÃO NXGATE
+
+- Aba geral Integrações, sem dependência de conectar uma rede Zernio para acessar pagamentos.
+- Produção e sandbox separados por usuário.
+- Chave cifrada no servidor com AES-256-GCM; o navegador recebe somente a máscara após salvar.
+- Fluxo Pix dinâmico para planos e ofertas de saída do Bio Priv.
+- Valor e desconto calculados pelo servidor com base na página publicada.
+- Prevenção de cobrança duplicada por idempotência.
+- Confirmação apenas após consulta à API NxGate com referência, valor e moeda correspondentes e status paid.
+- Sem funcionalidades de saque.
+
+6. PAINEL DE EVENTOS
+
+- Filtros de 24 horas, 7 dias e 30 dias.
+- Busca por evento ou referência, filtro por resposta e paginação de 25 registros.
+- Atualização a cada 15 segundos quando a aba está visível, com pausa durante edição do formulário.
+- Registro de Pix pendente, Pix pago, saque pago, falha de saque, estorno de saque e eventos novos.
+- Eventos de saque são informativos e não alteram saldo ou confirmam uma venda.
+- Consulta de pendências para reconciliar pagamentos.
+- O histórico começa nos eventos recebidos pela nossa integração; o histórico antigo do painel NxGate não foi importado.
+
+7. BANCO DE DADOS
+
+Aplicada a migração supabase/migracao-008-pagamentos.sql no Supabase conectado.
+
+Tabelas criadas:
+- estudio_pagamento_integracoes
+- estudio_pagamento_pedidos
+- estudio_pagamento_eventos
+
+Verificação concluída nas três tabelas: RLS ativo; sem leitura direta por anon ou authenticated; escrita permitida ao servidor por service_role.
+
+8. LANDINGS E APRESENTAÇÃO
+
+- Bloco Privacy com a captura de iPhone fornecida, rolagem animada, pausa e identificação de referência ilustrativa.
+- Copy ajustada para “Privacy. Tenha a estrutura real nas suas mãos”.
+- Apresentação de mapa de calor, oferta configurável e transição.
+- Bloco “Escale sem medo” com ilustração de servidor. Os 128 GB de RAM, VPN e proxies continuam identificados como arquitetura proposta, pois a disponibilidade não foi confirmada.
+- Não foi prometido anonimato absoluto ou ausência global de registros de IP.
+
+9. VALIDAÇÃO
+
+Testes focados de Bio Priv, compartilhamento, NxGate e rotas HTTP: 29 aprovados.
+
+Suíte completa: 311 testes; 310 aprovados e 1 falhou.
+A falha restante é a renderização de carrossel Story por Chrome headless: o processo encerra com “GPU process isn't usable” neste ambiente Windows. Não é uma falha de pagamento ou do modelo Bio Priv. O problema não foi ocultado com um skip.
+
+Conferência no navegador local:
+- Modelo, geração/leitura/importação do código e desfazer.
+- Três planos organizados e popup abrindo/fechando.
+- Integrações acessível sem Zernio, produção/sandbox e painel vazio real.
+- Layouts desktop e celular, sem rolagem horizontal.
+- Opção NxGate nos pagamentos do editor.
+
+Nenhuma chave real de NxGate foi configurada, nenhuma cobrança real foi gerada e nenhum saque foi executado. Os testes financeiros usaram respostas controladas.
+
+10. PARA ATIVAR EM PRODUÇÃO
+
+1) Publicar os arquivos atualizados no Vercel.
+2) Conferir as credenciais administrativas do Supabase e a origem HTTPS em SITE_URL.
+3) Em Integrações, colar uma chave NxGate completa da própria conta, preferencialmente com escopo cashin, e testar a consulta.
+4) No Bio Priv, selecionar NxGate e o ambiente, configurar as ofertas como Pix na página e publicar.
+5) Realizar a validação de sandbox com a chave de teste do cliente antes de receber em produção.
+
+A chave mascarada da conversa não permite conectar a conta. Informe a chave diretamente na interface, não no relatório ou em mensagens.
+
+Observações: a confirmação financeira não entrega automaticamente conteúdos ou assinaturas. A entrega continua sendo responsabilidade do criador. Também não foi instalado um cron adicional de reconciliação; há consultas do comprador e a ação de consultar pendências no painel.
+
+11. REFERÊNCIAS E ARQUIVOS PRINCIPAIS
+
+Documentação oficial: https://nxgate.com.br/doc#webhooks
+Guia da integração: docs/nxgate-integracao.md
+Modelo pronto: public/modelos/bio-priv-premium.txt
+Compartilhamento: public/js/bio-model-share.mjs
+Interface dos modelos: public/js/bio-models-view.mjs
+Ofertas: public/js/bio-offers-view.mjs
+Painel: public/js/payments-view.mjs e public/css/payments.css
+Servidor NxGate: lib/nxgate.mjs, lib/payments.mjs e lib/payment-store.mjs
+Migração: supabase/migracao-008-pagamentos.sql
