@@ -17,3 +17,11 @@ Stories respondidos usam storyReply.storyUrl quando h? m?dia direta. Quando s? e
 O selo de Story deixou de herdar aspect-ratio vertical da classe gen?rica story. As rea??es ficam ancoradas no canto inferior do pr?prio bal?o, separadas das a??es.
 
 Valida??o: 22 testes focados passaram. DOM de pr?via simulada confirmou selo com cerca de 20px de altura, pr?via de Story com 200px e rea??o dentro da largura do bal?o, junto ? borda inferior. N?o foi validada a disponibilidade de Stories/Reels reais do usu?rio nem publicado deploy nesta revis?o.
+
+## Reels sem arquivo reproduz?vel
+
+Investiga??o real no site: dois anexos ig_reel retornaram HTTP 404 (Este anexo n?o est? mais dispon?vel), enquanto um ig_post respondeu HTTP 206 image/jpeg. O player n?o recebia bytes de v?deo. A pr?via oficial do Instagram de um dos mesmos Reels carregou capa e controle de reprodu??o em portal.
+
+Adicionada alternativa progressiva: ao falhar o v?deo direto, a conversa carrega a incorpora??o oficial do permalink, validado por dom?nio e formato. O modal de detalhes tamb?m aceita essa incorpora??o. N?o transforma p?ginas HTML em MP4 nem usa URLs de iframe arbitr?rias. Conte?do privado, removido ou com incorpora??o desativada ainda depende do Instagram.
+
+15 testes focados passaram. Valida??o de DOM confirmou a ativa??o autom?tica do iframe ap?s erro de v?deo e oculta??o do aviso antigo. A reprodu??o completa e a implanta??o desta corre??o ainda n?o foram confirmadas.

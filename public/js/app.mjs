@@ -1,3 +1,4 @@
+import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
@@ -841,7 +842,7 @@ function vPostAberto() {
     <div class="modal-post" role="dialog" aria-label="Post publicado">
       <button class="modal-x" data-acao="fecharPostAberto" aria-label="Fechar">×</button>
       <div class="modal-post-midia">
-        ${p.indisponivel ? `${p.capa ? `<img src="${esc(p.capa)}" alt="Prévia da publicação compartilhada">` : ""}<p class="midia-erro">O Instagram não disponibilizou o arquivo desta publicação compartilhada para reprodução.</p>` : video ? `<video controls playsinline webkit-playsinline preload="metadata" src="${esc(midia?.url || p.midiaUrl || midiaProxy)}" data-media-fallback="${esc(midiaProxy)}" poster="${esc(p.capa || "")}"></video>`
+        ${p.embedUrl ? `<iframe class="post-reel-embed" src="${esc(p.embedUrl)}" title="Reel compartilhado no Instagram" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>` : p.indisponivel ? `${p.capa ? `<img src="${esc(p.capa)}" alt="Prévia da publicação compartilhada">` : ""}<p class="midia-erro">O Instagram não disponibilizou o arquivo desta publicação compartilhada para reprodução.</p>` : video ? `<video controls playsinline webkit-playsinline preload="metadata" src="${esc(midia?.url || p.midiaUrl || midiaProxy)}" data-media-fallback="${esc(midiaProxy)}" poster="${esc(p.capa || "")}"></video>`
           : (midia?.url || p.midiaUrl || p.capa) ? `<img src="${esc(midia?.url || p.midiaUrl || p.capa)}" alt="" referrerpolicy="no-referrer">` : `<div class="vazio">Sem prévia desta mídia.</div>`}
       </div>
       <div class="modal-post-lado">
@@ -2549,7 +2550,7 @@ document.addEventListener("click", async (ev) => {
     const anexo=m?.anexos?.[Number(el.dataset.indice)];if(!anexo)return;
     const midia=anexo.midiaUrl || anexo.url;
     const direta=midia&&!/^https?:\/\/(?:www\.)?(instagram\.com|tiktok\.com|youtube\.com)\//i.test(midia);
-    S.postAberto={id:m.id,accountId:S.dmSel?.accountId,titulo:anexo.titulo||"Publicação compartilhada",legenda:anexo.titulo||"",capa:anexo.capa||null,midiaUrl:direta?midia:null,tipoMidia:anexo.tipoMidia==='video'||/video/i.test(anexo.originalType||anexo.tipo)?"video":"imagem",origemDm:true,indisponivel:!direta,n:{}};
+    S.postAberto={id:m.id,accountId:S.dmSel?.accountId,titulo:anexo.titulo||"Publicação compartilhada",legenda:anexo.titulo||"",capa:anexo.capa||null,midiaUrl:direta?midia:null,embedUrl:anexo.tipoMidia==='video'?urlEmbedInstagram(anexo.link):null,tipoMidia:anexo.tipoMidia==='video'||/video/i.test(anexo.originalType||anexo.tipo)?"video":"imagem",origemDm:true,indisponivel:!direta,n:{}};
     S.postSlide=0;S.postComentarios=false;render();return;
   }
   if (a === "dmCancelarResposta") { S.dmResposta=null; render(); return; }
@@ -3224,6 +3225,7 @@ document.addEventListener("error", event => {
   if (previa?.matches?.('.dm-previa-video,.dm-previa-imagem')) {
     previa.hidden = true;
     previa.closest('.dm-previa-media')?.classList.add('falhou');
+    ativarEmbedReel(previa);
     return;
   }
   const video = event.target;

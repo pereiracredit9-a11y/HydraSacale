@@ -12,6 +12,7 @@ const icons = {
   check2: svg('<path d="m2 13 4 4 8-8M12 13l4 4 6-7"/>'),
   clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
 };
+import { urlEmbedInstagram } from './instagram-embed.mjs';
 export function textoComLinks(texto, esc) {
   return String(texto || "").split(/(https?:\/\/[^\s<>]+)/gi).map((p) => /^https?:\/\//i.test(p) ? `<a href="${esc(p)}" target="_blank" rel="noopener noreferrer">${esc(p)}</a>` : esc(p)).join("");
 }
@@ -36,7 +37,10 @@ function anexos(m, esc) {
     const acao=`data-acao="dmAbrirAnexo" data-mid="${esc(m.platformId||m.id)}" data-indice="${indice}"`;
     if(a.tipo==="share") {
       const video = a.midiaUrl && a.tipoMidia === 'video';
-      return `<div class="dm-compartilhado-card">${video ? `<div class="dm-previa-media"><video class="dm-previa-video" controls playsinline preload="metadata" ${a.capa?`poster="${esc(a.capa)}"`:''} src="${esc(a.midiaUrl)}"></video><span class="dm-previa-falha">Prévia indisponível. A mídia pode ter expirado.</span></div>` : ''}<button type="button" class="dm-compartilhado" ${acao}>${!video && (a.capa || a.midiaUrl)?`<img class="dm-previa-imagem" src="${esc(a.capa || a.midiaUrl)}" alt="Prévia da publicação compartilhada" loading="lazy" referrerpolicy="no-referrer">`:!video?`<span class="dm-compartilhado-icone">${icons.clip}</span>`:''}<span><b>${esc(a.titulo||"Publicação compartilhada")}</b><small>Ver mídia no Estúdio</small></span></button></div>`;
+      const permalink = a.link || a.url;
+      const embed = a.tipoMidia === 'video' && urlEmbedInstagram(permalink);
+      const quadro = embed ? `<div class="dm-reel-embed" ${video?'hidden':''}><iframe ${video?'data-src':'src'}="${esc(embed)}" data-permalink="${esc(permalink)}" title="Reel compartilhado no Instagram" loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : '';
+      return `<div class="dm-compartilhado-card">${video ? `<div class="dm-previa-media"><video class="dm-previa-video" controls playsinline preload="metadata" ${a.capa?`poster="${esc(a.capa)}"`:''} src="${esc(a.midiaUrl)}"></video><span class="dm-previa-falha">Prévia indisponível. A mídia pode ter expirado.</span></div>` : ''}${quadro}<button type="button" class="dm-compartilhado" ${acao}>${!video && (a.capa || a.midiaUrl)?`<img class="dm-previa-imagem" src="${esc(a.capa || a.midiaUrl)}" alt="Prévia da publicação compartilhada" loading="lazy" referrerpolicy="no-referrer">`:!video?`<span class="dm-compartilhado-icone">${icons.clip}</span>`:''}<span><b>${esc(a.titulo||"Publicação compartilhada")}</b><small>Ver mídia no Estúdio</small></span></button></div>`;
     }
     if(!a.url)return '<span class="dm-conteudo-ausente">Anexo indisponível</span>';
     const u=esc(a.url);

@@ -26,6 +26,12 @@
 .dm-chat .dm-previa-media.falhou .dm-previa-falha{display:block}
 .dm-chat .dm-previa-media.falhou video,.dm-chat .dm-previa-media.falhou img{display:none}
 .dm-chat .dm-previa-imagem[hidden]{display:none}
+.dm-chat .dm-reel-embed[hidden]{display:none}
+.dm-chat .dm-reel-embed iframe{display:block;width:100%;height:430px;border:0;background:var(--superficie-2)}
+.dm-chat .dm-compartilhado-card:has(.dm-reel-embed:not([hidden])){width:320px;max-width:100%}
+.dm-chat .dm-compartilhado-card.usando-embed .dm-previa-media{display:none}
+.dm-chat .dm-compartilhado-card:has(.dm-reel-embed:not([hidden])) .dm-compartilhado{width:100%}
+.post-reel-embed{display:block;border:0;width:min(100%,420px);height:min(640px,80dvh);background:var(--superficie-2)}
 .dm-chat .dm-balao p,.dm-chat .dm-balao b{overflow-wrap:anywhere}
 .dm-chat .dm-msg-rodape{position:static;width:auto;max-width:100%;min-height:26px;flex-wrap:wrap}
 .dm-chat .dm-msg-acoes{position:static;display:flex;align-items:center;width:auto;max-width:100%;transform:none}

@@ -18,7 +18,7 @@ test('Reel usa vídeo direto e a miniatura fornecida sem carregar uma página co
   const m=mensagemDe({id:'reel',attachments:[{type:'share',url:'https://www.instagram.com/reel/teste/',payload:{media_url:'https://cdn.example/reel.mp4',image_url:'https://cdn.example/capa.jpg'}}]});
   const html=mensagemHtml(m,{},esc);
   assert.match(html,/video class="dm-previa-video"[^>]*poster="https:\/\/cdn.example\/capa.jpg"[^>]*src="https:\/\/cdn.example\/reel.mp4"/);
-  assert.doesNotMatch(html,/src="https:\/\/www.instagram.com/);
+  assert.doesNotMatch(html,/<video[^>]*\ssrc="https:\/\/www.instagram.com/);
 });
 test('histórico recupera Story da própria conta e URL renovável do Reel sem bloquear texto', async () => {
   const e=new Estudio({dados:'unused',conteudo:'unused'});
