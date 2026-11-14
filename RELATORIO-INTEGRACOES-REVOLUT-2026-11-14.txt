@@ -1,0 +1,138 @@
+SEU ESTÚDIO — INTEGRAÇÕES E REVOLUT
+Entrega de 14/11/2026
+
+1. RESULTADO
+
+A área Integrações foi transformada em um catálogo de ferramentas. NxGate,
+Revolut e Zernio aparecem em cards próprios, com descrição, recursos e status
+de configuração. Há busca, filtros por categoria e uma lista de conexões salvas.
+
+Cada conexão de pagamento abre um espaço separado, com configuração, ambiente,
+endpoint e histórico de eventos. A Revolut também tem uma aba de cobranças.
+O filtro da conexão é conferido no servidor e aplicado ao banco: os eventos
+e valores de uma configuração não são misturados com os de outra.
+
+A Zernio continua usando o gerenciamento de tokens e contas sociais existente.
+Seu card abre a configuração e as contas; o histórico financeiro pertence
+somente às integrações de pagamento. Não foi criado um histórico social fictício.
+
+2. VISUAL E NAVEGAÇÃO
+
+- Cards com identidade própria, detalhes em azul e animações discretas ao passar
+  o mouse. A preferência por movimento reduzido é respeitada.
+- Configuração e eventos em abas, sem exibir todos os formulários juntos.
+- Seletor de conexão e ambientes de produção e sandbox separados.
+- Busca de eventos, filtros de resposta, períodos de 24 horas, 7 e 30 dias,
+  paginação de 25 registros e atualização automática quando a aba está visível.
+- A atualização automática não interrompe a digitação de credenciais.
+- Layout conferido no navegador em 1440 e 390 pixels, sem transbordamento
+  horizontal da página. Tabelas grandes têm rolagem dentro do próprio quadro.
+- Compatibilidade com o tema claro e o tema escuro da plataforma.
+
+3. REVOLUT MERCHANT IMPLEMENTADA
+
+- Configuração da Secret API key por usuário e ambiente.
+- Suporte à assinatura Ed25519 quando exigida pela API key, com chave privada
+  cifrada no servidor junto à credencial.
+- Teste de conexão por consulta, sem criar cobrança.
+- Registro do webhook e recuperação do endpoint já existente, evitando registrar
+  outro endpoint em uma tentativa repetida.
+- Eventos registrados: ORDER_COMPLETED, ORDER_AUTHORISED e ORDER_CANCELLED.
+- Conferência HMAC SHA-256 sobre o corpo original e tolerância de cinco minutos
+  para a data da entrega; suporte a múltiplas assinaturas durante rotação.
+- Confirmação financeira por consulta ao pedido na API Merchant, comparando
+  identificador, valor e moeda. Apenas completed confirma o recebimento;
+  authorised permanece pendente.
+- Criação de pedido e link de checkout hospedado na Revolut. Os dados de cartão
+  não são recebidos pelo Seu Estúdio.
+- EUR, GBP e USD disponíveis nesta primeira implementação, com preços explícitos
+  na moeda escolhida. Não ocorre conversão automática de valores em reais.
+- Valores confirmados apresentados por moeda; não há soma de euros, dólares,
+  libras e reais como se fossem a mesma unidade monetária.
+- Consulta individual de pedidos e consulta de pendências da conexão escolhida.
+- Proteção contra criação duplicada em chamadas concorrentes ou repetidas.
+  O pedido é reservado antes da chamada externa. Uma resposta ambígua ou timeout
+  não provoca nova criação automática. Um webhook posterior pode recuperar o
+  vínculo pela referência do pedido.
+
+O link gerado pode ser compartilhado ou usado em um botão de LINK da Bio Priv.
+O Pix dinâmico nativo da Bio Priv permanece usando a NxGate. A opção Revolut
+não foi apresentada como Pix nem como conversão automática dos planos em reais.
+
+4. BANCO E PROTEÇÃO DOS DADOS
+
+A migração supabase/migracao-009-revolut.sql foi aplicada no Supabase do projeto
+e o resultado foi conferido no SQL Editor. Foram confirmadas as novas colunas
+provedor, moeda, checkout_url e provider_state.
+
+A atualização preserva os dados existentes e as permissões privadas da
+migração 008. A configuração de pagamento é única por usuário, provedor e
+ambiente: NxGate e Revolut podem coexistir tanto em produção quanto em sandbox.
+O gerenciamento de múltiplos tokens Zernio continua separado.
+
+Chaves completas, segredo do webhook e chave privada não aparecem na resposta
+da API de listagem, no catálogo ou nos links de pagamento. A resposta mostra
+apenas a máscara e os indicadores de configuração. O formulário limpa os
+campos sensíveis após salvar. O armazenamento de sessão do checkout contém
+somente referência de tentativa e dados do pedido, nunca credenciais.
+
+5. VALIDAÇÃO
+
+20 testes focados passaram: Revolut, catálogo de integrações, rotas HTTP e
+regressão da NxGate. Foram exercitados assinatura inválida, corpo adulterado,
+data fora da tolerância, confirmação duplicada, autorização sem recebimento,
+divergência de valor/moeda, troca de usuário, isolamento de conexão, reserva
+concorrente e recuperação de criação após timeout.
+
+Também passou a regressão de abertura direta do catálogo: as conexões salvas
+são carregadas ao abrir ou recarregar a página, sem consultas repetidas.
+
+Suíte geral final executada: 323 testes, sendo 322 aprovados e 1 com falha.
+A falha já existente é a renderização de carrossel/story pelo Chrome headless:
+o processo encerra com “GPU process isn't usable”, além de erros de criptografia
+do Windows. A falha não é de uma integração de pagamentos. Ela não foi ocultada
+nem transformada em teste ignorado.
+
+A conferência pelo navegador utilizou somente credenciais fictícias em um
+servidor local isolado. Não foi criada cobrança real, movimentado dinheiro
+ou conectado o sistema a uma conta Merchant real durante a execução.
+
+6. COMO ATIVAR DEPOIS DA PUBLICAÇÃO
+
+1) Publicar o código atualizado no servidor/Vercel. Essa publicação não foi
+   executada nesta entrega; a migração do banco já foi aplicada.
+2) Manter o segredo de cifragem existente e configurar SITE_URL com o endereço
+   público HTTPS correto do Seu Estúdio.
+3) Abrir Integrações > Revolut > Sandbox.
+4) Informar uma Secret API key Merchant válida, com permissões de Orders e
+   Webhooks. Se a chave exigir assinatura, informar também a chave privada
+   Ed25519 correspondente à chave pública cadastrada na Revolut.
+5) Salvar, testar a conexão e clicar em Registrar eventos na Revolut.
+6) Na aba Cobranças, gerar um link de teste e validar o checkout com os cenários
+   oficiais de sandbox. Acompanhar o resultado na aba Eventos.
+7) Repetir a configuração com credenciais de produção somente após validar o
+   fluxo na conta Merchant. Conta, região, moedas e meios habilitados dependem
+   da aprovação e configuração da própria Revolut.
+
+Não estão incluídos: saques, reembolsos iniciados pelo Estúdio, recorrência,
+liberação automática de acesso a conteúdo e importação do histórico financeiro
+anterior à conexão. O painel mostra valores brutos confirmados, sem prometer
+saldo disponível, receita líquida ou taxa de aprovação.
+
+7. DOCUMENTAÇÃO OFICIAL CONSULTADA
+
+Merchant API, versão 2026-08-17:
+https://developer.revolut.com/docs/api/merchant/2026-08-17
+
+Assinatura de requisições e separação de ambientes:
+https://developer.revolut.com/docs/guides/api-console/make-a-request
+https://developer.revolut.com/docs/guides/api-console/signing-requirements
+
+Validação das assinaturas dos webhooks:
+https://developer.revolut.com/docs/guides/merchant/monitor-and-observe/webhooks/verify-the-payload-signature
+
+Checklist e testes de sandbox:
+https://developer.revolut.com/docs/guides/merchant/test-and-go-live/testing/implementation-checklists
+https://developer.revolut.com/docs/guides/merchant/test-and-go-live/testing/sandbox-test-scenarios
+
+Este relatório complementa RELATORIO-BIOPRIV-NXGATE-2026-11-14.txt.

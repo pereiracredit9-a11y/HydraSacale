@@ -2146,7 +2146,7 @@ function render() {
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
-  if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")))carregarPagamentos(S,api,render);
+  if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==="clientes" && S.clientes===null)carregarClientes();
   if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes);
 }

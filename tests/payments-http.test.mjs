@@ -16,4 +16,10 @@ test('rotas de Integrações funcionam sem Zernio, não devolvem chave e registr
  r=await fetch(base+'/api/pagamentos/entregas?dias=30');assert.equal(r.status,200);const painel=await r.json();assert.equal(painel.resumo.eventos,1);assert.equal(painel.resumo.pagas,0);assert.equal(painel.eventos[0].nome,'Evento EVENTO_FUTURO');
  r=await fetch(callback.replace(/[^/]+$/,'token-invalido'),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(r.status,401,await r.text());
  r=await fetch(base+'/api/pagamentos/nxgate',{method:'PUT',headers:{'x-estudio':'1','Content-Type':'application/json'},body:JSON.stringify({ambiente:'producao',ativa:false})});assert.equal(r.status,200);assert.equal((await r.json()).integracao.ativa,false);
+ const revKey='sk_fixture_http_nao_real_12345678';
+ r=await fetch(base+'/api/pagamentos/revolut',{method:'PUT',headers:{'x-estudio':'1','Content-Type':'application/json'},body:JSON.stringify({ambiente:'sandbox',chave:revKey,nome:'Revolut teste'})});assert.equal(r.status,200);const revText=await r.text();assert.equal(revText.includes(revKey),false);const rev=JSON.parse(revText).integracao;assert.equal(rev.provedor,'revolut');
+ r=await fetch(base+'/api/pagamentos/entregas?ambiente=sandbox&integracao='+rev.id);assert.equal(r.status,200);assert.equal((await r.json()).resumo.eventos,0);
+ r=await fetch(base+'/api/pagamentos/revolut/pedidos?id='+rev.id);assert.equal(r.status,200);assert.deepEqual((await r.json()).pedidos,[]);
+ r=await fetch(base+'/api/webhooks/revolut/'+rev.id,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(r.status,401);
+ r=await fetch(base+'/api/pagamentos/revolut/checkout',{method:'POST',headers:{'x-estudio':'1','Content-Type':'application/json'},body:JSON.stringify({id:rev.id})});assert.equal(r.status,409);
 });

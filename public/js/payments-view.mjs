@@ -1,39 +1,65 @@
-import {vIntegracoes} from './integrations-view.mjs';
-const money=n=>(Number(n||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+import {vHub,registros,selecionada} from './integrations-hub.mjs';
 const owner=S=>S.loginUsuario?.id||'local';
-const init=S=>S.pagamentos||(S.pagamentos={owner:owner(S),filtros:{ambiente:'producao',dias:1,status:'todos',busca:'',pagina:1},live:true,seq:0});
+const init=S=>S.pagamentos||(S.pagamentos={owner:owner(S),filtros:{ambiente:'producao',dias:1,status:'todos',busca:'',pagina:1},live:true,seq:0,provedor:null,conexao:null,aba:'config',categoria:'todas',pesquisa:''});
 export async function carregarPagamentos(S,api,render){
  if(S.pagamentos&&S.pagamentos.owner!==owner(S))S.pagamentos=null;
- const p=init(S),seq=++p.seq;p.carregando=true;p.erro=null;
- const q=new URLSearchParams(p.filtros);
- try{const [cfg,painel]=await Promise.all([api('pagamentos'),api('pagamentos/entregas?'+q)]);if(S.pagamentos===p&&p.seq===seq&&p.owner===owner(S)){p.integracoes=cfg.integracoes;p.painel=painel;}}
- catch(e){if(S.pagamentos===p&&p.seq===seq)p.erro=e.message;}
+ const p=init(S),seq=++p.seq,selection=p.conexao,provider=p.provedor;p.carregando=true;p.erro=null;
+ try{
+  const cfg=await api('pagamentos');
+  if(S.pagamentos!==p||p.seq!==seq||p.owner!==owner(S))return;
+  p.integracoes=cfg.integracoes;
+  if(selection&&provider!=='zernio'){
+   const r=selecionada(p);
+   if(r){const q=new URLSearchParams({...p.filtros,integracao:r.id,provedor:provider});
+    const [painel,pedidos]=await Promise.all([api('pagamentos/entregas?'+q),provider==='revolut'?api('pagamentos/revolut/pedidos?id='+encodeURIComponent(r.id)):Promise.resolve(null)]);
+    if(S.pagamentos===p&&p.seq===seq){p.painel=painel;p.pedidos=pedidos?.pedidos||[];}
+   }else{p.conexao=null;p.painel=null;p.pedidos=[];}
+  }
+ }catch(e){if(S.pagamentos===p&&p.seq===seq)p.erro=e.message;}
  finally{if(S.pagamentos===p&&p.seq===seq){p.carregando=false;if(S.aba==='integracoes')render();}}
 }
-export function vPainelPagamentos(S,esc){
- if(S.pagamentos&&S.pagamentos.owner!==owner(S))S.pagamentos=null;
- const p=S.pagamentos,f=p?.filtros||{ambiente:'producao',dias:1,status:'todos',busca:'',pagina:1},r=p?.integracoes?.find(r=>r.ambiente===f.ambiente),d=p?.painel;
- return `<div class="pagamentos-wrap"><header class="pagamentos-cab"><div><span class="rotulo">CONEXÕES DA SUA OPERAÇÃO</span><h1>Integrações</h1><p>Redes, pagamentos e eventos com a sua conta no centro.</p></div><a class="btn" href="https://nxgate.com.br/doc#webhooks" target="_blank" rel="noopener noreferrer">Documentação NxGate ↗</a></header><nav class="pagamentos-ambientes" aria-label="Ambiente de pagamentos"><button class="btn ${f.ambiente==='producao'?'prim':''}" data-pag-action="ambiente" data-ambiente="producao">Produção</button><button class="btn ${f.ambiente==='sandbox'?'prim':''}" data-pag-action="ambiente" data-ambiente="sandbox">Sandbox · sem dinheiro real</button></nav>${p?.erro?`<p class="pagamentos-aviso" role="alert">${esc(p.erro)} <button class="btn sm" data-pag-action="refresh">Tentar novamente</button></p>`:''}<section class="pagamentos-conexao cartao"><div class="pagamentos-marca"><span>NX</span><div><h2>NxGate</h2><p>Pix e confirmação pelo servidor</p></div><b class="pagamentos-badge">${r?r.ativa?'Conectada':'Novas cobranças pausadas':'Não conectada'}</b></div><div class="pagamentos-onboarding"><div><b>01 · Crie uma chave para o Seu Estúdio</b><p>No painel NxGate, abra API e gere uma chave de cobrança e consulta (<strong>cashin</strong>). Não é necessária permissão de saque.</p><a href="https://nxgate.com.br/api" target="_blank" rel="noopener noreferrer">Abrir painel NxGate ↗</a></div><div><b>02 · Conecte no ambiente correto</b><p>Sandbox usa a chave de teste; produção usa a chave normal. A chave é cifrada no servidor e não aparece nas páginas públicas ou códigos de modelos.</p></div><div><b>03 · Escolha NxGate no Bio Priv</b><p>Em Pagamentos da Bio Priv, selecione NxGate, configure os planos como Pix na página e publique. As cobranças enviam automaticamente o endpoint abaixo.</p></div></div><div class="pagamentos-form"><label>Nome da integração<input id="pagNome" maxlength="80" value="${esc(r?.nome||'NxGate')}" placeholder="Minha operação"></label><label>Chave API · ${f.ambiente==='sandbox'?'sandbox':'produção'}<input id="pagChave" type="password" autocomplete="new-password" placeholder="${r?'Deixe vazio para manter a chave salva':f.ambiente==='sandbox'?'nxg_test_…':'nx_live_…'}" maxlength="512"></label><label class="pagamentos-ativa"><input id="pagAtiva" type="checkbox" ${r?.ativa!==false?'checked':''}> Permitir novas cobranças neste ambiente</label><button class="btn prim" data-pag-action="save">Salvar conexão</button></div>${r?`<div class="pagamentos-salva"><div><span>CHAVE SALVA</span><b>${esc(r.mascara)}</b><small>${r.verificadaEm?'Consulta conferida em '+esc(new Date(r.verificadaEm).toLocaleString('pt-BR')):'Chave salva · teste a permissão de consulta'}</small></div><button class="btn" data-pag-action="test" data-id="${esc(r.id)}">Testar consulta</button></div><div class="pagamentos-endpoint"><label>Endpoint de eventos desta conexão<input readonly value="${esc(r.webhook)}" id="pagWebhook"></label><button class="btn sm" data-pag-action="copy">Copiar endpoint</button><p>Esta é uma integração multi-cliente: uma venda só é confirmada por consulta com a sua chave. O endpoint também registra os avisos de saque e outros eventos recebidos, sem realizar saques.</p></div>`:''}</section><section class="pagamentos-painel cartao"><div class="pagamentos-painel-cab"><div><span class="rotulo">NXGATE / EVENTOS</span><h2>Da cobrança à confirmação.</h2><p>Histórico recebido pelo Seu Estúdio, a partir da conexão. O histórico anterior do painel NxGate não é importado automaticamente.</p></div><button class="btn" data-pag-action="reconcile" ${!r?'disabled':''}>Consultar pendências</button></div><div class="pagamentos-filtros"><select id="pagPeriodo" aria-label="Período"><option value="1" ${f.dias==1?'selected':''}>24 horas</option><option value="7" ${f.dias==7?'selected':''}>7 dias</option><option value="30" ${f.dias==30?'selected':''}>30 dias</option></select><input id="pagBusca" value="${esc(f.busca)}" placeholder="Buscar evento ou referência…" aria-label="Buscar evento ou referência"><select id="pagStatus" aria-label="Resposta"><option value="todos" ${f.status==='todos'?'selected':''}>Todas as respostas</option><option value="sucesso" ${f.status==='sucesso'?'selected':''}>Entregas processadas</option><option value="falha" ${f.status==='falha'?'selected':''}>Com falha</option></select><button class="btn" data-pag-action="filter">Filtrar</button><button class="btn ${p?.live?'prim':''}" data-pag-action="live" aria-pressed="${p?.live!==false}">${p?.live!==false?'● Ao vivo':'Atualização pausada'}</button><button class="btn" data-pag-action="refresh">Atualizar</button></div><div class="pagamentos-metricas">${[['Eventos recebidos',d?.resumo.eventos],['Processados',d?.resumo.entregues],['Com falha',d?.resumo.falhas],['Vendas confirmadas',d?.resumo.pagas],['Valor bruto confirmado',d?money(d.resumo.receitaCentavos):'—']].map(([t,n])=>`<article><span>${t}</span><b>${esc(n??'—')}</b></article>`).join('')}</div>${p?.carregando?'<p class="pagamentos-atualizando" role="status">Atualizando…</p>':''}<div class="pagamentos-tabela"><table><thead><tr><th>Resposta</th><th>Evento / referência</th><th>Verificação</th><th>Data / duração</th></tr></thead><tbody>${d?.eventos.length?d.eventos.map(e=>`<tr><td><span class="pagamentos-http ${e.resposta>=400?'falha':''}">${esc(e.resposta)}</span></td><td><b>${esc(e.nome)}</b><small>${esc(e.referencia||'Sem referência')} · ${e.origem==='webhook'?'Webhook':'API'}</small></td><td><span>${esc(e.verificacao)}</span></td><td>${esc(new Date(e.criado_em).toLocaleString('pt-BR'))}<small>${esc(e.duracao_ms)} ms</small></td></tr>`).join(''):`<tr><td colspan="4"><div class="pagamentos-vazio"><b>Nenhum evento neste filtro.</b><p>Os registros aparecerão conforme sua operação enviar eventos para este endpoint.</p></div></td></tr>`}</tbody></table></div><footer class="pagamentos-paginacao"><span>${d?.total||0} registro(s) · página ${d?.pagina||1} de ${d?.paginas||1}</span><button class="btn sm" data-pag-action="prev" ${(d?.pagina||1)<=1?'disabled':''}>Anterior</button><button class="btn sm" data-pag-action="next" ${(d?.pagina||1)>=(d?.paginas||1)?'disabled':''}>Próxima</button></footer><p class="ajuda">${f.ambiente==='sandbox'?'Dados de sandbox, sem dinheiro real.':'Valores brutos das cobranças confirmadas; não representam saldo disponível ou receita líquida.'} ${d?.limitado?'O recorte atingiu o limite de registros; reduza o período.':''}</p></section><details class="pagamentos-redes"><summary>Integrações de redes sociais · Zernio</summary>${vIntegracoes(S,esc)}</details></div>`;
-}
+export function vPainelPagamentos(S,esc){if(S.pagamentos&&S.pagamentos.owner!==owner(S))S.pagamentos=null;return vHub(S,init(S),esc);}
 export function instalarPainelPagamentos(S,api,render,aviso){
- const refresh=()=>carregarPagamentos(S,api,render);
- document.addEventListener('input',e=>{const form=e.target.closest('.pagamentos-form');if(form)form.dataset.dirty='true';});
+ const refresh=()=>carregarPagamentos(S,api,render),get=id=>document.getElementById(id);
+ const escolher=(p,id)=>{p.seq++;p.conexao=id||null;const r=selecionada(p);if(r)p.filtros.ambiente=r.ambiente;p.filtros.pagina=1;p.filtros.busca='';p.painel=null;p.pedidos=[];p.checkoutRequest=null;};
+ document.addEventListener('input',e=>{const form=e.target.closest('.pagamentos-form,.integracao-form');if(form)form.dataset.dirty='true';});
+ document.addEventListener('change',e=>{if(e.target.id!=='pagConexao')return;const p=init(S);escolher(p,e.target.value);refresh();});
  document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-pag-action]');if(!b)return;const p=init(S),acao=b.dataset.pagAction;
   try{
-   if(acao==='ambiente'){p.filtros.ambiente=b.dataset.ambiente;p.filtros.pagina=1;return refresh();}
+   if(acao==='voltar'){p.seq++;p.carregando=false;p.provedor=null;p.conexao=null;p.erro=null;return render();}
+   if(acao==='categoria'){p.categoria=b.dataset.categoria;return render();}
+   if(acao==='buscar'){p.pesquisa=get('hubBusca').value.trim().slice(0,100);return render();}
+   if(acao==='abrir'){p.provedor=b.dataset.provedor;p.aba='config';const rs=registros(S,p,p.provedor);escolher(p,b.dataset.id||rs.find(r=>r.ambiente==='producao')?.id||rs[0]?.id);render();return refresh();}
+   if(acao==='aba'){p.aba=b.dataset.aba;render();return;}
+   if(acao==='ambiente'){p.filtros.ambiente=b.dataset.ambiente;escolher(p,registros(S,p,p.provedor).find(r=>r.ambiente===p.filtros.ambiente)?.id);render();return refresh();}
    if(acao==='live'){p.live=!p.live;return render();}
-   if(acao==='filter'){p.filtros={...p.filtros,dias:Number(document.getElementById('pagPeriodo').value),status:document.getElementById('pagStatus').value,busca:document.getElementById('pagBusca').value,pagina:1};return refresh();}
+   if(acao==='filter'){p.filtros={...p.filtros,dias:Number(get('pagPeriodo').value),status:get('pagStatus').value,busca:get('pagBusca').value,pagina:1};return refresh();}
    if(acao==='next'||acao==='prev'){p.filtros.pagina=Math.max(1,p.filtros.pagina+(acao==='next'?1:-1));return refresh();}
    if(acao==='refresh')return refresh();
-   if(acao==='copy'){const f=document.getElementById('pagWebhook');try{await navigator.clipboard.writeText(f.value);aviso('Endpoint copiado. Compartilhe somente com sua configuração de integração.');}catch{f.select();aviso('Selecione e copie o endpoint exibido.');}return;}
-   b.disabled=true;
-   if(acao==='save'){const campo=document.getElementById('pagChave');await api('pagamentos/nxgate',{metodo:'PUT',corpo:{ambiente:p.filtros.ambiente,nome:document.getElementById('pagNome').value,chave:campo.value,ativa:document.getElementById('pagAtiva').checked}});campo.value='';aviso('Conexão salva. A chave não é exibida nas páginas públicas.');}
-   if(acao==='test'){const r=await api('pagamentos/nxgate/testar',{metodo:'POST',corpo:{id:b.dataset.id}});aviso(r.mensagem);}
-   if(acao==='reconcile'){const r=await api('pagamentos/reconciliar',{metodo:'POST',corpo:{ambiente:p.filtros.ambiente}});aviso(`${r.consultadas} cobrança(s) consultada(s), ${r.confirmadas} confirmada(s), ${r.falhas} com falha.`);}
+   if(acao==='copy'){const field=get('pagWebhook');try{await navigator.clipboard.writeText(field.value);aviso('Endpoint copiado.');}catch{field.select();aviso('Selecione e copie o endpoint exibido.');}return;}
+   if(acao==='copy-checkout'){const j=p.pedidos.find(j=>j.pedido===b.dataset.pedido);if(j?.checkoutUrl){await navigator.clipboard.writeText(j.checkoutUrl);aviso('Link de pagamento copiado.');}return;}
+   b.disabled=true;const id=p.conexao,provider=p.provedor;
+   if(acao==='save'){
+    const key=get('pagChave'),pem=get('pagPrivateKey'),result=await api('pagamentos/'+provider,{metodo:'PUT',corpo:{ambiente:p.filtros.ambiente,nome:get('pagNome').value,chave:key.value,ativa:get('pagAtiva').checked,...(provider==='revolut'?{privateKey:pem.value,removerAssinatura:get('pagRemoverAssinatura').checked}:{})}});
+    key.value='';if(pem)pem.value='';if(S.pagamentos===p&&p.provedor===provider)p.conexao=result.integracao.id;aviso('Conexão salva. Credenciais protegidas no servidor.');
+   }
+   if(acao==='test'||acao==='webhook'){const r=await api('pagamentos/'+provider+'/'+(acao==='test'?'testar':'webhook'),{metodo:'POST',corpo:{id}});aviso(r.mensagem);}
+   if(acao==='reconcile'){const r=await api('pagamentos/reconciliar',{metodo:'POST',corpo:{ambiente:p.filtros.ambiente,id}});aviso(`${r.consultadas} cobrança(s) consultada(s), ${r.confirmadas} confirmada(s), ${r.falhas} com falha.`);}
+   if(acao==='checkout'){
+    const value=get('pagValor').value.trim();if(!/^\d{1,6}([,.]\d{1,2})?$/.test(value))throw Error('Informe um valor como 19,90, sem separador de milhar.');
+    const body={id,titulo:get('pagDescricao').value.trim()||'Pagamento',moeda:get('pagMoeda').value,centavos:Math.round(Number(value.replace(',','.'))*100)},fingerprint=JSON.stringify(body);
+    const storage='estudio-checkout/'+p.owner+'/'+id;
+    if(!p.checkoutRequest){try{const saved=JSON.parse(sessionStorage.getItem(storage));if(saved?.fingerprint===fingerprint&&/^[a-f0-9-]{36}$/i.test(saved.id))p.checkoutRequest=saved;}catch{}}
+    if(!p.checkoutRequest||p.checkoutRequest.fingerprint!==fingerprint)p.checkoutRequest={fingerprint,id:crypto.randomUUID()};
+    try{sessionStorage.setItem(storage,JSON.stringify(p.checkoutRequest));}catch{}
+    const j=await api('pagamentos/revolut/checkout',{metodo:'POST',corpo:{...body,requestId:p.checkoutRequest.id}});
+    aviso(j.checkoutUrl?'Link criado. Copie ou abra o checkout na lista de cobranças.':'Pedido reservado. Confira no Merchant antes de criar outro.');
+   }
+   if(acao==='consultar'){await api('pagamentos/revolut/consultar',{metodo:'POST',corpo:{id,pedido:b.dataset.pedido}});aviso('Status consultado na Revolut.');}
    if(S.pagamentos===p&&p.owner===owner(S))await refresh();
   }catch(err){if(S.pagamentos===p)aviso(err.message,true);}finally{if(b.isConnected)b.disabled=false;}
  });
- document.addEventListener('keydown',e=>{if(e.target.id==='pagBusca'&&e.key==='Enter'){e.preventDefault();document.querySelector('[data-pag-action=filter]')?.click();}});
- setInterval(()=>{if(S.aba!=='integracoes'||document.hidden)return;const p=init(S);if(!p.live||p.carregando||document.querySelector('.pagamentos-form[data-dirty]'))return;const ativo=document.activeElement;if(ativo?.matches('input,select,textarea')||document.querySelector('dialog[open]'))return;refresh();},15000);
+ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pagBusca'||e.target.id==='hubBusca'){e.preventDefault();document.querySelector(`[data-pag-action=${e.target.id==='hubBusca'?'buscar':'filter'}]`)?.click();}});
+ setInterval(()=>{if(S.aba!=='integracoes'||document.hidden)return;const p=init(S);if(!p.live||p.carregando||!p.conexao||p.provedor==='zernio'||p.aba==='config'||document.querySelector('.pagamentos-form[data-dirty]'))return;const active=document.activeElement;if(active?.matches('input,select,textarea')||document.querySelector('dialog[open]'))return;refresh();},15000);
 }

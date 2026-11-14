@@ -3,17 +3,19 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { somaDias, diaDaSemana } from "../public/js/agenda.mjs";
+import {carregarPagamentos,vPainelPagamentos} from '../public/js/payments-view.mjs';
 
 // Executa o controlador real com DOM e transporte mínimos, sem servidor ou credenciais.
 async function appIndisponivel(usuario = null) {
   const boasVindas = [];
   const tela = { innerHTML: "" };
-  const elementos = Object.fromEntries(["#marcaNome", "#marcaSub", "#marcaLogo", "#chipDemo", "#contProntos"].map(id => [id, {}]));
+  const elementos = Object.fromEntries(["#marcaNome", "#marcaSub", "#marcaLogo", "#chipDemo", "#contProntos", "#contPauta"].map(id => [id, {}]));
   const eventos = {};
   const abas = ["semana", "pauta", "posts", "biblioteca", "direct", "resultados", "ajustes", "storylink"].map(aba => ({
     dataset: { aba }, atributos: {}, setAttribute(k, v) { this.atributos[k] = v; },
   }));
   const requisicoes = [];
+  const pagamentosPendentes=[];
   let disponivel = false;
   const contexto = vm.createContext({
     document: {
@@ -36,10 +38,12 @@ async function appIndisponivel(usuario = null) {
     mostrarBoasVindas(u) { boasVindas.push(u); }, secaoEdicaoLocal: () => "<section>Editor local</section>",
     lerEstadoLogin: async () => ({ supabase: !!usuario, logado: !!usuario, usuario }),
     vStoryLink: () => "<h1>Story com link</h1>",
+    vPainelPagamentos,
+    carregarPagamentos(S,api,render){const p=carregarPagamentos(S,api,render);pagamentosPendentes.push(p);return p;},
     fetch: async url => {
       requisicoes.push(url);
       const dados = disponivel
-        ? url === "/api/itens" ? { itens: [] } : { agora: "2026-11-07T12:00:00Z", marca: {}, contas: [] }
+        ? url === "/api/pagamentos" ? {integracoes:[{id:'fixture-conexao',nome:'NxGate existente',provedor:'nxgate',ambiente:'producao'}]} : url === "/api/itens" ? { itens: [] } : { agora: "2026-11-07T12:00:00Z", marca: {}, contas: [] }
         : { erro: "Armazenamento indisponível <503>" };
       return { ok: disponivel, status: disponivel ? 200 : 503, json: async () => dados };
     },
@@ -48,7 +52,7 @@ async function appIndisponivel(usuario = null) {
     .replace(/^import .*;\r?\n/gm, "")
     .replace(/\biniciar\(\);\s*$/, "");
   vm.runInContext(fonte, contexto);
-  return { contexto, tela, abas, eventos, requisicoes, boasVindas, recuperar() { disponivel = true; } };
+  return { contexto, tela, abas, eventos, requisicoes, boasVindas,pagamentosPendentes, recuperar() { disponivel = true; } };
 }
 
 test("usuário autenticado recebe boas-vindas mesmo se integrações falharem", async () => {
@@ -56,6 +60,13 @@ test("usuário autenticado recebe boas-vindas mesmo se integrações falharem", 
   const app = await appIndisponivel(usuario);
   await vm.runInContext("iniciar()", app.contexto);
   assert.deepEqual(app.boasVindas, [usuario]);
+});
+
+test('abrir Integrações diretamente carrega as conexões mesmo quando a vista inicializa o estado',async()=>{
+ const app=await appIndisponivel();app.recuperar();app.contexto.location.hash='#integracoes';await vm.runInContext('iniciar()',app.contexto);await Promise.all(app.pagamentosPendentes);
+ assert.equal(app.requisicoes.filter(u=>u==='/api/pagamentos').length,1);
+ assert.match(app.tela.innerHTML,/NxGate existente/);assert.match(app.tela.innerHTML,/data-id="fixture-conexao"/);
+ vm.runInContext('render()',app.contexto);assert.equal(app.requisicoes.filter(u=>u==='/api/pagamentos').length,1);
 });
 
 test("503 na inicialização mantém cada aba navegável sem acessar estado nulo ou exibir a tela anterior", async () => {
