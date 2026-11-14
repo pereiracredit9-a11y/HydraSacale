@@ -14,3 +14,8 @@ if(!motion.matches){
 const animated=$$('.od-shield-demo,.od-steps');
 function scrollState(){const max=root.scrollHeight-innerHeight;root.style.setProperty('--scroll',max>0?String(scrollY/max):'0');animated.forEach(el=>{const r=el.getBoundingClientRect();el.classList.toggle('od-in-view',!motion.matches&&r.top<innerHeight&&r.bottom>0);});}
 let pending=false;addEventListener('scroll',()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;scrollState();});}},{passive:true});addEventListener('resize',scrollState);scrollState();
+const profile=$('.od-privacii-preview'),pause=$('.od-privacii-pause');
+pause?.addEventListener('click',()=>{const paused=profile.classList.toggle('od-preview-paused');pause.setAttribute('aria-pressed',String(paused));pause.textContent=paused?'Retomar prévia':'Pausar prévia';});
+const offer=$('.od-offer-preview');
+$('.od-offer-preview-button')?.addEventListener('click',()=>{if(offer&&!offer.open)offer.showModal();});
+$$('.od-offer-close,.od-offer-close-text').forEach(b=>b.addEventListener('click',()=>offer?.close()));
