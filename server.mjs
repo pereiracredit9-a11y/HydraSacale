@@ -1,4 +1,6 @@
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
+import {Maturador} from './lib/maturador.mjs';
+import {gerarConteudoMaturador} from './lib/maturador-ia.mjs';
 import { gerarKit } from "./lib/video-kit.mjs";
 // Estúdio de conteúdo: servidor local (só no seu computador) com a tela e a API.
 // Sem dependências: precisa só do Node 20 ou mais novo. Rode com: node server.mjs
@@ -341,6 +343,25 @@ function rotas(ref) {
               if (m !== "GET" && m !== "HEAD") return responder(res, 409, { erro: "Conecte uma integração Zernio com conta ativa em Ajustes." });
             }
           }
+        }
+        if(seg[0]==='maturador'){
+          const ctx=contextoHTTP.getStore().ctx;
+          const mat=new Maturador(estudio,{checkpoint:async()=>{if(ctx)await integracoes.commit(ctx);}});
+          if(m==='GET'&&seg.length===1)return responder(res,200,await mat.painel());
+          if(m==='POST'&&seg.length===1)return responder(res,201,await mat.criar(await lerJSONCorpo(req)));
+          if(m==='PATCH'&&seg.length===2)return responder(res,200,await mat.editar(seg[1],await lerJSONCorpo(req)));
+          if(m==='POST'&&seg.length===3){
+            if(seg[2]==='iniciar')return responder(res,200,await mat.iniciar(seg[1]));
+            if(seg[2]==='finalizar')return responder(res,200,await mat.finalizar(seg[1]));
+            if(seg[2]==='pausar')return responder(res,200,await mat.pausar(seg[1]));
+            if(seg[2]==='tarefa')return responder(res,200,await mat.tarefa(seg[1],await lerJSONCorpo(req)));
+          }
+          if(m==='POST'&&seg.length===5&&seg[2]==='slots'){
+            if(seg[4]==='vincular')return responder(res,200,await mat.vincular(seg[1],seg[3],await lerJSONCorpo(req)));
+            if(seg[4]==='agendar')return responder(res,200,await mat.agendar(seg[1],seg[3]));
+            if(seg[4]==='ia')return responder(res,200,await gerarConteudoMaturador(mat,seg[1],seg[3]));
+          }
+          return responder(res,405,{erro:'Ação do Maturador inválida.'});
         }
         if (m === "GET" && seg[0] === "tiktok-criador") return responder(res,200,await estudio.infoCriadorTikTok(url.searchParams.get("tipo")));
         if(seg[0]==="importacao-perfil"){
