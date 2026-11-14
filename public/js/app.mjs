@@ -1,4 +1,5 @@
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
+import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
@@ -105,6 +106,7 @@ instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId
 instalarEditorStory(()=>S.storyLink);
 instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
+instalarMaturador(S,api,render,aviso);
 async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const d=await api("bio-priv/clientes?tela="+(S.clientesTela||"mobile"));if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
@@ -2088,7 +2090,7 @@ function render() {
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2147,6 +2149,7 @@ function render() {
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
+  if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
   if(S.aba==="clientes" && S.clientes===null)carregarClientes();
   if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes);
 }
@@ -2161,7 +2164,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "storylink", "bio-priv", "importar-perfil", "clientes"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "bio-priv", "importar-perfil", "clientes"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);

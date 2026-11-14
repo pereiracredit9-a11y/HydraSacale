@@ -359,6 +359,7 @@ function rotas(ref) {
           if(m==='POST'&&seg.length===5&&seg[2]==='slots'){
             if(seg[4]==='vincular')return responder(res,200,await mat.vincular(seg[1],seg[3],await lerJSONCorpo(req)));
             if(seg[4]==='agendar')return responder(res,200,await mat.agendar(seg[1],seg[3]));
+            if(seg[4]==='revisar')return responder(res,200,await mat.revisar(seg[1],seg[3],await lerJSONCorpo(req)));
             if(seg[4]==='ia')return responder(res,200,await gerarConteudoMaturador(mat,seg[1],seg[3]));
           }
           return responder(res,405,{erro:'Ação do Maturador inválida.'});

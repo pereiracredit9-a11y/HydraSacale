@@ -1,0 +1,71 @@
+SEU ESTÚDIO — MATURADOR E AJUSTES DA LANDING
+14/11/2026
+
+MATURADOR
+Nova seção no menu lateral, em /painel#maturador. Fluxos são privados ao
+contexto já existente de usuário, integração e conta. O armazenamento usa o
+campo maturador da configuração, preservado pelo contexto cifrado da nuvem;
+não é necessária outra migração de banco.
+
+O modelo preserva os dias 0 a 8 informados pelo usuário. Dias seguintes repetem
+o dia 8, com 2 Reels por padrão e opção de 3. Cada ciclo prepara entre 9 e 30
+dias; o padrão é 14. Os campos de nicho, idioma, estilo, horários e tarefas são
+editáveis. Ciclos seguintes precisam de novas mídias e novo planejamento.
+
+É possível enviar fotos/vídeos, usar posts preparados da própria conta ou gerar
+as mídias pendentes com IA. A IA produz roteiros e legendas; o navegador monta
+carrosséis PNG e Reels tipográficos MP4, sem narração. O usuário revisa em Posts.
+A gravação de MP4 depende do suporte do navegador e requer aba visível. Se
+indisponível, a interface orienta enviar um vídeo pronto. Há parada do lote após
+a mídia atual. A geração requer OPENAI_API_KEY no servidor; o modelo pode ser
+alterado em MATURADOR_OPENAI_MODEL. O formulário não recebe nem expõe chaves.
+O nicho começa vazio para cada pessoa configurar seu próprio assunto.
+
+Assistir Reels, seguir perfis, alterar bio/foto e limpar Stories são tarefas
+guiadas, marcadas manualmente. Não há promessa de prevenir bloqueios ou obter
+alcance. Nenhuma automação de interação social foi implementada.
+
+O início confere mídias e horários e exige Instagram conectado via Zernio.
+As publicações são enviadas uma a uma ao agendador. O usuário deve aguardar o
+fim do envio; depois, o provedor mantém a agenda sem depender desta página.
+Retomadas preservam posts enviados. Cada envio faz checkpoint antes da chamada
+externa; resultado ambíguo exige conferência no provedor. A pausa cancela apenas
+posts futuros do fluxo e informa cancelamentos incompletos. Não remove posts
+já publicados. Horários vencidos não são publicados automaticamente.
+
+LANDING
+Privacy/Bio Priv removido de public/conheca.html. A seção detalhada continua
+em /operacao-dark.html#privacii, sem duplicar o conteúdo na landing principal.
+
+Telegram: a arte central gigante foi substituída pela composição de mãos nas
+laterais, texto central e cartões abaixo. A mão esquerda é o asset existente
+img-017.webp; a direita usa a nova versão Telegram. HTML e gerador da página
+foram atualizados; estilos em public/landing-v2/operacao-dark.css, versão 3.
+
+ARTE GERADA
+Ferramenta: ImageGen integrada, modo edição, transparência preservada.
+Referência: public/landing-v2/img/mao-instagram.png.
+Arquivo final: public/landing-v2/img/mao-telegram-lateral.png.
+O original foi preservado.
+
+Prompt final:
+Edit target: the provided engraved Renaissance hand holding an Instagram emblem. Preserve exactly the hand pose, detailed warm ink hatching, orientation entering from the RIGHT edge, framing, scale, and transparent background. Change ONLY the held emblem: replace the Instagram gradient rounded square and glyph with a rich cyan/cobalt blue rounded square tactile emblem with the recognizable clean WHITE TELEGRAM PAPER AIRPLANE glyph. Keep the same rounded-square dimensions, perspective and hand grip. No Instagram glyph or pink gradient remains. Genuine alpha transparency around the hand and emblem. No text, no background, no new hands. Production website asset intended to sit at the right edge beside a centered heading.
+
+VERIFICAÇÃO
+18 testes focados aprovados: Maturador, HTTP, catálogo de integrações,
+configuração de nuvem e regressão de pagamentos. Incluem retomada, chamadas
+concorrentes, pausa, isolamento, tarefas manuais, mídia ausente/incompatível,
+tentativa ambígua e falhas da IA sem vazamento de segredo.
+
+Prévia isolada no navegador, sem credenciais reais: criação e persistência de
+fluxo; versões 1440 e 390 px; geração de arquivos PNG; MP4 reproduzível de
+1080 x 1920, cerca de 12 segundos. Sem transbordamento horizontal.
+Telegram conferido em 1900 e 390 px, com mãos carregadas e sem sobreposição dos
+cartões. Ausência de Privacy na landing principal conferida por leitura do HTML.
+
+Não foram executados pagamentos, publicações reais, chamadas pagas de IA nem
+deploy. A chave de IA não está configurada na prévia. Para disponibilidade no
+site público, publicar os arquivos e configurar OPENAI_API_KEY no servidor.
+
+Referência técnica para a integração de IA:
+https://developers.openai.com/api/reference/resources/responses/methods/create
