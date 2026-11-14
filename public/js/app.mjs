@@ -106,7 +106,7 @@ instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId
 instalarEditorStory(()=>S.storyLink);
 instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
-instalarMaturador(S,api,render,aviso);
+instalarMaturador(S,api,render,aviso,trocarContexto);
 async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const d=await api("bio-priv/clientes?tela="+(S.clientesTela||"mobile"));if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;

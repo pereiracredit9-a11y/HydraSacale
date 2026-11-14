@@ -348,6 +348,8 @@ function rotas(ref) {
           const ctx=contextoHTTP.getStore().ctx;
           const mat=new Maturador(estudio,{checkpoint:async()=>{if(ctx)await integracoes.commit(ctx);}});
           if(m==='GET'&&seg.length===1)return responder(res,200,await mat.painel());
+          if(m==='POST'&&seg.length===2&&seg[1]==='pacote')return responder(res,201,await mat.criarPacote(await lerJSONCorpo(req),origemPagamentos(req)));
+          if(m==='POST'&&seg.length===2&&seg[1]==='sincronizar'){await estudio.sincronizar();return responder(res,200,await mat.painel());}
           if(m==='POST'&&seg.length===1)return responder(res,201,await mat.criar(await lerJSONCorpo(req)));
           if(m==='PATCH'&&seg.length===2)return responder(res,200,await mat.editar(seg[1],await lerJSONCorpo(req)));
           if(m==='POST'&&seg.length===3){
