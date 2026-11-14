@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "2.1.0", BUILD = "session-transport-1";
+  const VERSAO = "2.1.0", BUILD = "session-transport-2-preview";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
@@ -25,10 +25,11 @@
       !!document.querySelector('nav, [role="navigation"], a[href="/direct/inbox/"]');
   }
   function progresso(text, error = false) {
+    if (!error && text.startsWith("Prévia pronta.") && document.getElementById("estudio-story-preview")) { document.getElementById("estudio-story-progresso")?.remove(); return; }
     let box = document.getElementById("estudio-story-progresso");
     if (!box) {
       box = document.createElement("div"); box.id = "estudio-story-progresso"; box.setAttribute("role", "status");
-      box.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:2147483647;max-width:360px;padding:18px;border-radius:16px;background:#101527;color:white;font:14px/1.5 system-ui;border:1px solid #7085ff";
+      box.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:2147483647;width:320px;max-width:calc(100vw - 40px);padding:18px 20px;border-radius:18px;background:#111725;color:#edf0f8;font:13px/1.6 system-ui;border:1px solid #ffffff20;box-shadow:0 16px 50px #0005;box-sizing:border-box";
       const title = document.createElement("strong"); title.textContent = "Seu Estúdio · Story com link";
       const p = document.createElement("p"), close = document.createElement("button"); close.textContent = "Fechar aviso"; close.onclick = () => box.remove();
       close.style.cssText = "color:white;background:transparent;border:1px solid #888;border-radius:8px;padding:6px 10px";
@@ -59,20 +60,48 @@
   }
   function showPreview(draft, imageDataUrl, username) {
     document.getElementById("estudio-story-preview")?.remove();
+    document.getElementById("estudio-story-progresso")?.remove();
+    const anterior = document.activeElement;
     const host = document.createElement("div"); host.id = "estudio-story-preview"; host.style.cssText = "position:fixed;inset:0;z-index:2147483646";
     const shadow = host.attachShadow({ mode: "closed" });
-    const css = document.createElement("style"); css.textContent = ":host{color:white;font:16px system-ui}.backdrop{position:absolute;inset:0;background:#060910ed;display:flex;align-items:center;justify-content:center;padding:20px}.panel{display:flex;gap:30px;max-height:90vh;max-width:900px;background:#101527;border:1px solid #52629b;border-radius:20px;padding:24px;box-sizing:border-box;overflow:auto}img{width:auto;max-width:48vw;max-height:78vh;border-radius:12px;object-fit:contain}.details{max-width:360px}p{line-height:1.6;overflow-wrap:anywhere}a{color:#8ab4ff}button{padding:12px 18px;background:#246bfe;color:white;border:0;border-radius:9px;cursor:pointer}h1{font-size:24px}.badge{color:#6ee7a5}@media(max-width:650px){.panel{flex-direction:column}img{max-width:100%;max-height:45vh}}";
+    const css = document.createElement("style"); css.textContent = `
+      :host{color:#edf0f8;font:14px/1.6 system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color-scheme:dark}*{box-sizing:border-box}
+      .backdrop{position:absolute;inset:0;background:#04070cda;backdrop-filter:blur(12px);display:grid;place-items:center;padding:28px;overflow:auto}
+      .panel{position:relative;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);width:min(860px,100%);max-height:calc(100dvh - 56px);border:1px solid #ffffff16;border-radius:26px;background:#111622;box-shadow:0 32px 100px #0008;overflow:auto;outline:none}
+      .visual{display:flex;align-items:center;justify-content:center;min-width:0;padding:24px;background:radial-gradient(ellipse at 50% 0,#29314855,transparent 65%),#090d15;border-right:1px solid #ffffff0d}
+      .visual img{display:block;width:100%;max-height:min(72dvh,600px);aspect-ratio:9/16;object-fit:contain;border-radius:16px;background:#05080e;box-shadow:0 12px 40px #0005}
+      .details{display:flex;flex-direction:column;justify-content:center;gap:22px;min-width:0;padding:38px 32px 30px}
+      .eyebrow{font-size:10px;font-weight:650;letter-spacing:.16em;color:#a5b1cd;margin:0 0 8px}.details h1{font-size:28px;font-weight:650;letter-spacing:-.045em;line-height:1.16;margin:0 0 12px;padding-right:15px}
+      .badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;padding:5px 10px;border:1px solid #54d7a42b;border-radius:20px;color:#8fe6bc;background:#54d7a40b;font-size:11px;font-weight:550}.badge:before{content:'';width:6px;height:6px;border-radius:50%;background:#70dfab}
+      .fields{display:grid;gap:17px}.field{min-width:0}.label{display:block;margin-bottom:5px;color:#8794af;font-size:9px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}.value{margin:0;color:#e4e9f5;font-size:14px;font-weight:550;overflow-wrap:anywhere}
+      .link{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff03;color:#a9c0ff;font-size:13px;text-decoration:none;overflow-wrap:anywhere;transition:border-color .15s,background .15s}.link:hover{background:#ffffff08;border-color:#83a6ff66}.link:after{content:'↗';flex:none;font-size:18px}.link span{min-width:0}
+      .note{padding:14px 15px;border:1px solid #ffffff0c;border-radius:12px;background:#ffffff03;color:#a7b1c7;font-size:12px;margin:0;line-height:1.7}.note strong{display:block;color:#d7deee;font-weight:550;margin-bottom:4px}
+      .footer{display:grid;gap:10px;margin-top:auto;padding-top:4px}.footer p{color:#7f8ca6;font-size:10px;line-height:1.6;margin:0;text-align:center}
+      button{font:inherit;cursor:pointer;transition:background .15s,transform .15s}button:focus-visible,a:focus-visible{outline:2px solid #94b0ff;outline-offset:4px}
+      .close{width:100%;min-height:44px;border:1px solid #7190f466;border-radius:12px;background:linear-gradient(120deg,#365de0,#3152c2);color:#fff;font-weight:600;font-size:13px;box-shadow:inset 0 1px 0 #ffffff14}.close:hover{background:#4168e9;transform:translateY(-1px)}
+      .dismiss{position:absolute;top:14px;right:14px;width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid #ffffff10;border-radius:10px;color:#a3aec4;background:#111622;font-size:21px;line-height:1;z-index:2}.dismiss:hover{background:#242d40;color:#fff}
+      @media(max-width:650px){.backdrop{padding:14px}.panel{grid-template-columns:1fr;max-height:calc(100dvh - 28px);border-radius:22px}.visual{padding:20px;border-right:0;border-bottom:1px solid #ffffff0d}.visual img{width:auto;max-width:100%;max-height:38dvh;aspect-ratio:9/16}.details{padding:25px 22px;gap:19px}.details h1{font-size:25px}.footer{margin-top:0}}
+      @media(prefers-reduced-motion:reduce){button,a{transition:none}.close:hover{transform:none}}
+    `;
     const backdrop = document.createElement("div"); backdrop.className = "backdrop";
-    const panel = document.createElement("section"); panel.className = "panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", "Revisar Story preparado pelo Companion");
-    const image = document.createElement("img"); image.src = imageDataUrl; image.alt = "Story preparado com a posição, cor e texto escolhidos";
+    const panel = document.createElement("section"); panel.className = "panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", "Revisar Story preparado pelo Companion"); panel.tabIndex = -1;
+    const visual = document.createElement("div"); visual.className = "visual";
+    const image = document.createElement("img"); image.src = imageDataUrl; image.alt = "Story preparado com a posição, cor e texto escolhidos"; visual.append(image);
     const details = document.createElement("div"); details.className = "details";
-    const add = (tag, text, className) => { const el = document.createElement(tag); el.textContent = text; if (className) el.className = className; details.append(el); return el; };
-    add("h1", "Story preparado no Chrome"); add("p", "Conta: @" + username); add("p", "Imagem recebida pelo Instagram · Link validado", "badge");
-    const link = add("a", draft.link); link.href = draft.link; link.target = "_blank"; link.rel = "noopener noreferrer";
-    add("p", "Texto do botão: " + draft.buttonText);
-    add("p", "Confira a prévia. Volte ao Seu Estúdio, escolha Publicar agora ou Agendar e confirme. Nenhum Story foi publicado ainda.");
-    const close = add("button", "Fechar prévia"); close.onclick = () => host.remove();
-    panel.append(image, details); backdrop.append(panel); shadow.append(css, backdrop); document.body.append(host); close.focus();
+    const add = (parent, tag, text, cls) => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; parent.append(el); return el; };
+    const header=add(details,"header","",""); add(header,"p","SEU ESTÚDIO / STORY COM LINK","eyebrow"); add(header,"h1","Seu Story está pronto."); add(header,"span","Imagem recebida · Link validado","badge");
+    const fields=add(details,"div","","fields");
+    const account=add(fields,"div","","field");add(account,"span","Conta selecionada","label");add(account,"p","@"+username,"value");
+    const destination=add(fields,"div","","field");add(destination,"span","Link de destino","label");
+    const link=add(destination,"a","","link");add(link,"span",draft.link);link.href=draft.link;link.target="_blank";link.rel="noopener noreferrer";
+    const sticker=add(fields,"div","","field");add(sticker,"span","Texto do botão","label");add(sticker,"p",draft.buttonText,"value");
+    const note=add(details,"div","","note");add(note,"strong","Confira antes de publicar.");add(note,"span","Revise a imagem e o link. Depois, volte ao Seu Estúdio, escolha Publicar agora ou Agendar e confirme.");
+    const footer=add(details,"footer","","footer");const close=add(footer,"button","Fechar prévia","close");add(footer,"p","Nenhum Story foi publicado ainda.");
+    const dismiss=add(panel,"button","×","dismiss");dismiss.setAttribute("aria-label","Fechar prévia");
+    const fechar=()=>{host.remove();host.removeEventListener("keydown",teclado,true);anterior?.focus?.();};
+    const teclado=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();fechar();}if(e.key==="Tab"){const itens=[dismiss,link,close],atual=shadow.activeElement;const i=itens.indexOf(atual);if(e.shiftKey&&(i<=0)){e.preventDefault();close.focus();}else if(!e.shiftKey&&(i===itens.length-1)){e.preventDefault();dismiss.focus();}}};
+    close.onclick=dismiss.onclick=fechar;host.addEventListener("keydown",teclado,true);
+    panel.append(visual,details);backdrop.append(panel);shadow.append(css,backdrop);document.body.append(host);close.focus();
   }
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if(msg.tipo === "ESTUDIO_STORY_AGENDADO") {

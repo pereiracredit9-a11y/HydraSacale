@@ -244,7 +244,7 @@ function aplicarMarca() {
   $("#marcaNome").textContent = nome;
   $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "conteúdo que se publica sozinho";
   const logo = $("#marcaLogo");
-  logo.innerHTML = `<img src="${esc(m.logo || "/img/estudio-192.png?v=raposa-2")}" alt="Logo do Estúdio">`;
+  logo.innerHTML = `<img src="${esc(m.logo || "/img/raposa-simbolo.svg?v=3")}" alt="Logo do Estúdio">`;
   document.title = `${nome} · Estúdio`;
   $("#chipDemo").hidden = !S.estado.demo;
   $("#chipDemo").title = ehGHL() ? "Nada é publicado de verdade até você colar o token do GoHighLevel em Ajustes" : "Nada é publicado de verdade até você colar a chave do Zernio em Ajustes";

@@ -5,7 +5,9 @@ const conta = topo.querySelector(".topo-dir");
 const recolher=document.getElementById("recolherMenuLateral");
 let compacto=false;try{compacto=localStorage.getItem("estudio-menu-recolhido")==="true";}catch{}
 function compactar(valor){compacto=valor;document.body.classList.toggle("menu-recolhido",valor);recolher?.setAttribute("aria-expanded",String(!valor));recolher?.setAttribute("aria-label",valor?"Expandir menu lateral":"Recolher menu lateral");if(recolher)recolher.title=valor?"Expandir menu":"Recolher menu";try{localStorage.setItem("estudio-menu-recolhido",String(valor));}catch{}}
-recolher?.addEventListener("click",()=>compactar(!compacto));compactar(compacto);
+recolher?.addEventListener("click",()=>{compactar(!compacto);atualizarDicas();});compactar(compacto);
+function atualizarDicas(){abas.forEach(b=>{if(compacto&&!mobile.matches)b.title=b.getAttribute("aria-label")||b.textContent.trim();else b.removeAttribute("title");});}
+atualizarDicas();
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-config-destino]");if(b)document.getElementById(b.dataset.configDestino)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});});
 document.addEventListener("click",ev=>{if(!ev.target.closest(".conta-seletor"))document.querySelectorAll(".conta-seletor[open]").forEach(e=>e.open=false);});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape")document.querySelectorAll(".conta-seletor[open]").forEach(e=>{e.open=false;e.querySelector("summary")?.focus();});});
@@ -38,5 +40,6 @@ function focoAtual() {
   abas.forEach(b => b.tabIndex = !b.hidden && b.dataset.aba === atual ? 0 : -1);
 }
 window.addEventListener("hashchange", focoAtual);
-mobile.addEventListener("change", () => abrir(false));
+mobile.addEventListener("change", () => {abrir(false);atualizarDicas();});
+topo.querySelector(".marca")?.addEventListener("click",()=>{if(mobile.matches)abrir(false);});
 focoAtual(); abrir(false);

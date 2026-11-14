@@ -7,3 +7,6 @@ for (const relative of ['public/img/raposa.svg', 'public/img/icone.svg', 'extens
   await writeFile(new URL('../' + relative, import.meta.url), svg);
 }
 console.log('Marca vetorial da raposa atualizada. Rasterize raposa.svg nos tamanhos 180, 192, 512 e 1024 para os ícones PNG.');
+
+const simbolo=svg.replace('viewBox="0 0 200 200"','viewBox="20 12 160 170"').replace('<rect width="200" height="200" fill="#0c1320"/>','').replace('transform="translate(26 26) scale(.74)"','');
+await writeFile(new URL('../public/img/raposa-simbolo.svg',import.meta.url),simbolo);

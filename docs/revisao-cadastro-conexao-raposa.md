@@ -24,3 +24,11 @@ O arquivo `tests/story-transport.test.mjs` já estava modificado antes desta rev
 ## Refinamento da marca e Ajustes
 
 A pedido do usu?rio, a raposa recebeu geometria angular, olhar firme e planos em cobre e dourado. ?cones e pacotes foram regenerados. A se??o Sua marca, seu atalho e o texto de personaliza??o de nome/cor/logo foram retirados da tela de Ajustes, mantendo os dados j? salvos. Verifica??o de sintaxe e 13 testes focados passaram.
+
+## Sidebar e prévia do Companion
+
+Sidebar redesenhada com logo transparente maior e centralizada, sem nome/subtítulo visíveis. Navegação com estados de foco, hover e seleção, dicas no modo compacto e logo com atalho para o início. Layout adaptado para celular, mantendo navegação por teclado e redução de movimento.
+
+Prévia do Story no Instagram reorganizada em duas colunas: imagem, status, conta, destino e texto do botão. Informações e botão alinhados; aviso flutuante redundante removido durante a revisão. Inclui fechamento por Escape e contenção do foco no diálogo. A prévia continua sem publicar: a confirmação acontece no Estúdio. Pacotes da extensão regenerados.
+
+Validação: 25 testes focados passaram. DOM em desktop e 390×844 sem transbordamento horizontal na prévia; logo centralizada no cabeçalho do celular; recolher/expandir menu e dicas conferidos. É necessário recarregar a extensão e a aba do Instagram para a nova prévia. Alterações locais ainda precisam ser publicadas no site.
