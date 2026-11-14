@@ -18,6 +18,7 @@ import { graficoLinha } from "./grafico.mjs";
 import { montarVariacoes, textoPreview, passosPreviewDirect } from "./direct-preview.mjs";
 import { vPanorama } from "./panorama-view.mjs";
 import { vCaixaDm } from "./dm-view.mjs";
+import { marcarConversaLida, aplicarLeiturasDm } from "./dm-read-state.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
@@ -1210,7 +1211,7 @@ async function carregarDms(forcar = false) {
   if (S.dms && !forcar) return;
   S.dms = { carregando: true, conversas: [], avisos: [], erro: null };
   render();
-  try { S.dms = { ...await api("direct-conversas"), carregando: false }; }
+  try { S.dms = { ...await api("direct-conversas"), carregando: false }; aplicarLeiturasDm(S, S.dms.conversas); }
   catch (e) { S.dms = { carregando: false, conversas: [], avisos: [], erro: e.message }; }
   if (S.aba === "direct" && S.convParte === "dms") render();
 }
@@ -1228,9 +1229,23 @@ async function abrirDm(conversaId, accountId, rede, conversa = null) {
   if (S.dmSel?.conversaId !== conversaId || S.dmSel?.accountId !== accountId) return;
   S.dmConv = conv;
   S.dmForcarFim = true;
-  const ultima=conv.mensagens?.at(-1); if(ultima && S.dmSel.conversa) { S.dmSel.conversa.ultima=ultima.texto || (ultima.anexos?.some(a=>a.tipo==="audio") ? "Mensagem de áudio" : "Anexo"); S.dmSel.conversa.ultimaMinha=ultima.meu; S.dmSel.conversa.naoLida=false; S.dmSel.conversa.nNaoLidas=0; }
+  const ultima=conv.mensagens?.at(-1); if(ultima && S.dmSel.conversa) { S.dmSel.conversa.ultima=ultima.texto || (ultima.anexos?.some(a=>a.tipo==="audio") ? "Mensagem de áudio" : "Anexo"); S.dmSel.conversa.ultimaMinha=ultima.meu; }
   if (conv.participante && S.dmSel.conversa) { const anterior = S.dmSel.conversa.participante || {}; S.dmSel.conversa.participante = { nome: conv.participante.nome !== "Pessoa" ? conv.participante.nome : anterior.nome, usuario: conv.participante.usuario || anterior.usuario, foto: conv.participante.foto || anterior.foto }; }
   if (S.aba === "direct" && S.convParte === "dms") render();
+  if (!conv.erroTela) registrarLeituraDm(S.dmSel);
+}
+const leiturasDmPendentes = new Set();
+async function registrarLeituraDm(sel) {
+  if (!sel || document.hidden || S.aba !== "direct" || S.convParte !== "dms" || S.dmSel !== sel) return;
+  const c = S.dms?.conversas?.find(c => c.id === sel.conversaId && c.accountId === sel.accountId) || sel.conversa;
+  marcarConversaLida(S, c);
+  if (S.aba === "direct") render();
+  const chave = [S.loginUsuario?.id, S.integracaoId, sel.accountId, sel.conversaId].join('/');
+  if (leiturasDmPendentes.has(chave)) return;
+  leiturasDmPendentes.add(chave);
+  try { await api("direct-lida", { metodo: "POST", corpo: { conversa: sel.conversaId, conta: sel.accountId, rede: sel.rede } }); }
+  catch (e) { if (!e.obsoleto && S.dmSel === sel) aviso("A conversa foi aberta, mas não consegui sincronizar a leitura. Atualize para tentar novamente.", true); }
+  finally { leiturasDmPendentes.delete(chave); }
 }
 async function carregarRapidas() {
   try { S.rapidas = (await api("direct-rapidas")).rapidas || []; }
@@ -2518,7 +2533,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "dmAbrir") { const c = (S.dms?.conversas || []).find((x) => x.id === el.dataset.c && (x.accountId || contaDe(x.rede)?.id) === el.dataset.a); abrirDm(el.dataset.c, el.dataset.a, el.dataset.r || "instagram", c || null); return; }
   if (a === "dmFechar") { if(S.dmAudio) return aviso("Envie ou descarte o áudio antes de sair da conversa.",true); S.dmSel = null; S.dmConv = null; render(); return; }
   if (a === "dmMaisMensagens") { return comBotao(el, async()=> { const sel = S.dmSel; if (!sel || !S.dmConv?.cursor) return; const r = await api(`direct-mensagens?${new URLSearchParams({conversa:sel.conversaId, conta:sel.accountId, rede:sel.rede, cursor:S.dmConv.cursor})}`); if (S.dmSel !== sel) return; const ids = new Set(S.dmConv.mensagens.map(m=>m.id)); S.dmConv = {...r, mensagens:[...r.mensagens.filter(m=>!ids.has(m.id)), ...S.dmConv.mensagens]}; render(); const fluxo=document.querySelector(".dm-fluxo"); if(fluxo)fluxo.scrollTop=0; }); }
-  if (a === "dmMaisConversas") { return comBotao(el, async()=> { const r=await api(`direct-conversas?cursor=${encodeURIComponent(S.dms.cursor)}`); const ids=new Set(S.dms.conversas.map(c=>c.accountId+"/"+c.id)); S.dms={...r, conversas:[...S.dms.conversas, ...r.conversas.filter(c=>!ids.has(c.accountId+"/"+c.id))]}; render(); }); }
+  if (a === "dmMaisConversas") { return comBotao(el, async()=> { const r=await api(`direct-conversas?cursor=${encodeURIComponent(S.dms.cursor)}`); const ids=new Set(S.dms.conversas.map(c=>c.accountId+"/"+c.id)); S.dms={...r, conversas:[...S.dms.conversas, ...r.conversas.filter(c=>!ids.has(c.accountId+"/"+c.id))]}; aplicarLeiturasDm(S, S.dms.conversas); render(); }); }
   if (a === "comMaisComentarios") { return comBotao(el, async()=> { const sel=S.cSel; const r=await api(`comentarios/${encodeURIComponent(sel.postId)}?${new URLSearchParams({conta:sel.accountId,cursor:S.cConv.cursor})}`); if(S.cSel !== sel)return; const ids=new Set(S.cConv.comentarios.map(c=>c.id)); S.cConv={...r, comentarios:[...S.cConv.comentarios,...r.comentarios.filter(c=>!ids.has(c.id))]}; render(); }); }
   if (a === "dmReacoes") { S.dmReacaoPara=S.dmReacaoPara===el.dataset.mid ? null : el.dataset.mid; render(); return; }
   if (a === "dmReagir") { await reagirDm(el.dataset.mid,el.dataset.emoji); return; }
@@ -3167,6 +3182,7 @@ setInterval(async () => {
     const chaveDe = (m) => String(m.platformId || m.id || "");
     const assinatura = (l) => l.map((m) => `${chaveDe(m)}:${m.statusEntrega || ""}`).join("|");
     const antesServidor = antes.filter((m) => !chaveDe(m).startsWith("local-"));
+    const novaRecebida = depois.some(m => !m.meu && !antesServidor.some(a => chaveDe(a) === chaveDe(m)));
     const mudou = assinatura(antesServidor) !== assinatura(depois);
     const selosMudaram = S.dmConv.seguindoVoce !== r.seguindoVoce || S.dmConv.voceSegue !== r.voceSegue;
     if (!mudou && !selosMudaram) return;
@@ -3178,8 +3194,9 @@ setInterval(async () => {
     lista.sort((a, b) => String(a.quando || "").localeCompare(String(b.quando || "")));
     S.dmConv = { ...S.dmConv, mensagens: lista, participante: r.participante || S.dmConv.participante, seguindoVoce: r.seguindoVoce, voceSegue: r.voceSegue };
     const c = S.dms?.conversas?.find((x) => x.id === sel.conversaId && x.accountId === sel.accountId);
-    if (c && depois.length && depois.length !== antesServidor.length) { const u = depois.at(-1); c.ultima = u.texto || (u.anexos?.some((a) => a.tipo === "audio") ? "Mensagem de áudio" : "Anexo"); c.ultimaMinha = u.meu; c.statusEntrega = u.meu ? u.statusEntrega || null : null; c.naoLida = false; c.nNaoLidas = 0; }
+    if (c && depois.length && assinatura(depois) !== assinatura(antesServidor)) { const u = depois.at(-1); c.ultima = u.texto || (u.anexos?.some((a) => a.tipo === "audio") ? "Mensagem de áudio" : "Anexo"); c.ultimaMinha = u.meu; c.statusEntrega = u.meu ? u.statusEntrega || null : null; c.naoLida = false; c.nNaoLidas = 0; }
     render();
+    if (novaRecebida) registrarLeituraDm(sel);
   } catch {}
 }, 20_000);
 async function checarExtensaoCompanion() {

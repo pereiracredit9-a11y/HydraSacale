@@ -106,8 +106,10 @@ export function vCaixaDm(S, esc, conta) {
     const contexto = c.respostaStory ? "Respondeu seu story: " : c.reacaoStory ? "Reagiu ao seu story: " : c.mencaoStory ? "Marcou você no story: " : "";
     const rotulo = { sent: "Enviado", delivered: "Entregue", read: "Visualizado" }[c.statusEntrega] || "";
     const tick = c.ultimaMinha && rotulo ? `<span class="dm-entrega ${c.statusEntrega}" title="${rotulo}" aria-label="${rotulo}">${c.statusEntrega === "sent" ? icons.check : icons.check2}</span>` : "";
-    return `<button class="dm-conversa ${c.naoLida && !c.ultimaMinha ? "nao-lida" : ""}" data-acao="dmAbrir" data-c="${esc(c.id)}" data-a="${esc(c.accountId || conta?.id || "")}" data-r="${esc(c.rede)}" aria-current="${sel?.conversaId === c.id && sel?.accountId === (c.accountId || conta?.id)}">
-    <span class="dm-avatar">${avatar(c.participante, esc)}</span><span class="dm-resumo"><span class="dm-nome">${esc(c.participante?.nome || c.participante?.usuario || "Pessoa")}${c.seguindoVoce === true ? '<span class="dm-selo segue">Segue você</span>' : ""}</span><span class="dm-previa">${c.ultimaMinha ? "Você: " : ""}${contexto}${esc(String(c.ultima || "Toque para abrir a conversa").replace(/^\[Attachment\]$/i, "Anexo"))} ${tick}</span></span>${c.naoLida && !c.ultimaMinha ? '<span class="dm-nao-lida" aria-label="Não lida"></span>' : ""}
+    const aberta = sel?.conversaId === c.id && sel?.accountId === (c.accountId || conta?.id) && !!conv && !conv.erroTela;
+    const naoLida = c.naoLida === true && !c.ultimaMinha && !aberta;
+    return `<button class="dm-conversa ${naoLida ? "nao-lida" : ""}" data-acao="dmAbrir" data-c="${esc(c.id)}" data-a="${esc(c.accountId || conta?.id || "")}" data-r="${esc(c.rede)}" aria-current="${sel?.conversaId === c.id && sel?.accountId === (c.accountId || conta?.id)}">
+    <span class="dm-avatar">${avatar(c.participante, esc)}</span><span class="dm-resumo"><span class="dm-nome">${esc(c.participante?.nome || c.participante?.usuario || "Pessoa")}${c.seguindoVoce === true ? '<span class="dm-selo segue">Segue você</span>' : ""}</span><span class="dm-previa">${c.ultimaMinha ? "Você: " : ""}${contexto}${esc(String(c.ultima || "Toque para abrir a conversa").replace(/^\[Attachment\]$/i, "Anexo"))} ${tick}</span></span>${naoLida ? '<span class="dm-nao-lida" aria-label="Não lida"></span>' : ""}
   </button>`;
   }).join("");
   const p = sel?.conversa?.participante;

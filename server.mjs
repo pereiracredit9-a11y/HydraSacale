@@ -438,6 +438,10 @@ function rotas(ref) {
         }
         if (m === "GET" && seg[0] === "direct-conversas") return responder(res, 200, await estudio.directConversas({ nova: url.searchParams.get("novo") === "1", cursor: url.searchParams.get("cursor") }));
         if (m === "GET" && seg[0] === "direct-mensagens") return responder(res, 200, await estudio.directMensagens(url.searchParams.get("conversa"), url.searchParams.get("conta"), url.searchParams.get("rede") || "instagram", url.searchParams.get("cursor")));
+        if (m === "POST" && seg[0] === "direct-lida") {
+          const b = await lerJSONCorpo(req);
+          return responder(res, 200, await estudio.directMarcarLida(b.conversa, b.conta, b.rede || "instagram"));
+        }
         if (m === "POST" && seg[0] === "direct-responder") {
           const b = await lerJSONCorpo(req);
           return responder(res, 200, await estudio.responderDirect(b.conversa, b.conta, b.texto, b.anexoUrl, b.respostaA, b.chaveUnica, b.anexoTipo === "video" ? "video" : b.anexoTipo === "audio" ? "audio" : "image"));
