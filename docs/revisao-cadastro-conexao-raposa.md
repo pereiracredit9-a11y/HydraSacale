@@ -20,3 +20,7 @@
 As alterações de código e imagens estão na pasta local SEUESTUDIO e ainda precisam ser enviadas ao GitHub e publicadas pela Vercel. A consulta `git ls-remote origin refs/heads/main` falhou por impossibilidade de conexão a github.com:443 neste terminal. Nenhum deploy desta revisão foi feito. A configuração de confirmação por email do Supabase já foi salva independentemente do deploy.
 
 O arquivo `tests/story-transport.test.mjs` já estava modificado antes desta revisão e foi preservado.
+
+## Refinamento da marca e Ajustes
+
+A pedido do usu?rio, a raposa recebeu geometria angular, olhar firme e planos em cobre e dourado. ?cones e pacotes foram regenerados. A se??o Sua marca, seu atalho e o texto de personaliza??o de nome/cor/logo foram retirados da tela de Ajustes, mantendo os dados j? salvos. Verifica??o de sintaxe e 13 testes focados passaram.

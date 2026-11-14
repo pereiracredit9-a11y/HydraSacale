@@ -1,7 +1,7 @@
 Identidade atual: raposa do Seu Est?dio (13/11/2026).
 Fonte vetorial: public/js/brand-logo.mjs, export marcaRaposa.
 Gerador dos SVGs: node ferramentas/gerar-marca-raposa.mjs.
-Dire??o: raposa laranja #f58a42, orelhas pontudas, bochechas creme #fff1dd, olhos e focinho azul-marinho #172235, fundo #0c1320.
+Dire??o: raposa facetada em cobre e dourado (#ffc47a, #ed9745, #b8532c), orelhas angulares, olhar firme, bochechas marfim #fff1dd, olhos e focinho azul-marinho #172235, fundo #0c1320.
 A mesma geometria ? usada no login animado, splash, favicon, ?cones PWA e Story Companion.
 PNG: 180, 192, 512 e 1024 px, rasterizados do SVG pelo navegador. A composi??o respeita a ?rea segura circular dos ?cones maskable.
 O azul principal da interface permanece #2952E3.

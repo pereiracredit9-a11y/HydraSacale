@@ -242,7 +242,7 @@ function aplicarMarca() {
   $("#marcaNome").textContent = nome;
   $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "conteúdo que se publica sozinho";
   const logo = $("#marcaLogo");
-  logo.innerHTML = `<img src="${esc(m.logo || "/img/estudio-192.png?v=raposa-1")}" alt="Logo do Estúdio">`;
+  logo.innerHTML = `<img src="${esc(m.logo || "/img/estudio-192.png?v=raposa-2")}" alt="Logo do Estúdio">`;
   document.title = `${nome} · Estúdio`;
   $("#chipDemo").hidden = !S.estado.demo;
   $("#chipDemo").title = ehGHL() ? "Nada é publicado de verdade até você colar o token do GoHighLevel em Ajustes" : "Nada é publicado de verdade até você colar a chave do Zernio em Ajustes";
@@ -1996,7 +1996,7 @@ async function carregarInstagramStatus() {
 }
 
 function vAjustes() {
-  const e = S.estado, m = e.marca;
+  const e = S.estado;
   const conta = (rede, ic) => {
     const c = contaDe(rede);
     // estado vindo do Zernio (token vencido, sem permissão pra postar…)
@@ -2013,7 +2013,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-marca","Sua marca"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2029,26 +2029,6 @@ function vAjustes() {
     </section>`}
     ${secaoMeta()}
     ${secaoEdicaoLocal().replace('<section ','<section id="config-edicao" ')}
-    <section class="cartao secao" id="config-marca">
-      <h2>Sua marca</h2>
-      <p class="desc">O Claude usa isso pra fazer os posts com a sua cara. Fica salvo em dados/marca.json.</p>
-      <div class="linha2">
-        <div class="campo"><label for="mNome">Nome da marca</label><input type="text" id="mNome" value="${esc(m.nome)}" maxlength="80"></div>
-        <div class="campo"><label for="mUsuario">@ do Instagram</label><input type="text" id="mUsuario" value="${esc(m.usuario)}" maxlength="40" placeholder="suamarca"></div>
-      </div>
-      <div class="campo"><label for="mCor">Cor principal</label><div class="cor-l"><input type="color" id="mCor" value="${esc(m.cor)}"><input type="text" id="mCorT" value="${esc(m.cor)}" maxlength="7" style="max-width:120px"></div></div>
-      <div class="campo"><label for="mNicho">O que você vende e pra quem</label><input type="text" id="mNicho" value="${esc(m.nicho)}" maxlength="300" placeholder="Ex.: consultoria de vendas pra clínicas de estética"></div>
-      <div class="campo"><label for="mOferta">Oferta principal (vira a bio da prévia)</label><input type="text" id="mOferta" value="${esc(m.oferta)}" maxlength="300"></div>
-      <div class="linha2">
-        <div class="campo"><label for="mTom">Jeito de falar</label><input type="text" id="mTom" value="${esc(m.tom)}" maxlength="200" placeholder="Ex.: direto, sem enrolação, com humor"></div>
-        <div class="campo"><label for="mCta">Chamada padrão</label><input type="text" id="mCta" value="${esc(m.cta)}" maxlength="200" placeholder="Ex.: Comenta QUERO que eu te mando"></div>
-      </div>
-      <div class="linha2">
-        <div class="campo"><label for="mLink">Link da bio</label><input type="url" id="mLink" value="${esc(m.linkBio)}" maxlength="300" placeholder="https://"></div>
-        <div class="campo"><label for="mLogo">Endereço do logo ou foto (opcional)</label><input type="url" id="mLogo" value="${esc(m.logo)}" maxlength="500" placeholder="https://"></div>
-      </div>
-      <button class="btn prim" data-acao="salvarMarca" style="align-self:flex-start">Salvar marca</button>
-    </section>
     <section class="cartao secao" id="config-publicacao">
       <h2>Grade de horários</h2>
       <p class="desc">Os horários em que seus posts saem. “Encaixar prontos” usa esta grade.</p>
@@ -2066,7 +2046,6 @@ function vAjustes() {
       <div class="seg" role="group" aria-label="Tema">
         ${[["dark", "Escuro"], ["light", "Claro"], ["sistema", "Igual ao computador"]].map(([v, t]) => `<button data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}">${t}</button>`).join("")}
       </div>
-      <p class="desc" style="margin:0">Pra trocar o nome, a cor e o logo, use “Sua marca”. O estúdio é seu: o código fica no seu computador.</p>
     </section>
     ${S.loginUsuario ? `
     <section class="cartao secao">
