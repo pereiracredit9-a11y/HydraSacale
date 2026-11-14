@@ -1,3 +1,4 @@
+import {renderizarMp4} from './maturador-mp4.mjs';
 function linhas(ctx,texto,max){
   const out=[];let linha='';
   for(const palavra of String(texto).split(/\s+/)){const teste=linha?linha+' '+palavra:palavra;if(ctx.measureText(teste).width>max&&linha){out.push(linha);linha=palavra;}else linha=teste;}if(linha)out.push(linha);return out;
@@ -25,11 +26,13 @@ export function desenharTela(canvas,slide,{indice=0,total=3,usuario='Seu Estúdi
   c.fillStyle='#425991';c.fillRect(pad,h*.88,w-pad*2,5);c.fillStyle='#95adff';c.fillRect(pad,h*.88,(w-pad*2)*(indice+progresso)/total,5);
 }
 export async function arquivosDoRoteiro(roteiro,tipo,usuario,validar=()=>{}){
-  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=tipo==='carrossel'?1350:1920;
+  const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=['carrossel','foto'].includes(tipo)?1350:1920;
   let imagem=null;if(roteiro.foto){imagem=new Image();imagem.src='/maturador/kit/'+roteiro.foto;await imagem.decode();}
-  if(tipo==='carrossel'||tipo==='story'){
+  if(['carrossel','story','foto'].includes(tipo)){
     const files=[];for(const [indice,s]of (tipo==='story'?roteiro.slides.slice(0,1):roteiro.slides).entries()){validar();desenharTela(canvas,s,{indice,total:roteiro.slides.length,usuario,imagem});const mime=imagem?'image/jpeg':'image/png',blob=await new Promise(r=>canvas.toBlob(r,mime,.9));if(!blob)throw Error('Não foi possível criar a imagem.');files.push(new File([blob],`${indice+1}.${imagem?'jpg':'png'}`,{type:mime}));}return files;
   }
+  const mp4=await renderizarMp4(canvas,roteiro.slides,(slide,indice,progresso)=>desenharTela(canvas,slide,{indice,total:roteiro.slides.length,usuario,imagem,progresso}),validar);
+  if(mp4)return[new File([mp4],'reel.mp4',{type:'video/mp4'})];
   const mime=['video/mp4;codecs=avc1.424028','video/mp4'].find(m=>globalThis.MediaRecorder?.isTypeSupported(m));
   if(!mime||!canvas.captureStream)throw Error('Este navegador não exporta Reels em MP4. Envie um vídeo pronto ou use um navegador com gravação MP4.');
   desenharTela(canvas,roteiro.slides[0],{usuario,imagem});const stream=canvas.captureStream(25),chunks=[];
@@ -41,4 +44,4 @@ export async function arquivosDoRoteiro(roteiro,tipo,usuario,validar=()=>{}){
     const blob=await resultado;if(!blob.size)throw Error('O vídeo gerado ficou vazio.');return[new File([blob],'reel.mp4',{type:'video/mp4'})];
   }finally{stream.getTracks().forEach(t=>t.stop());}
 }
-export async function capaDoRoteiro(roteiro,tipo){const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=tipo==='carrossel'?1350:1920;const imagem=new Image();imagem.src='/maturador/kit/'+roteiro.foto;await imagem.decode();desenharTela(canvas,roteiro.slides[0],{imagem,total:roteiro.slides.length});return new Promise(r=>canvas.toBlob(r,'image/jpeg',.9));}
+export async function capaDoRoteiro(roteiro,tipo){const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=['carrossel','foto'].includes(tipo)?1350:1920;const imagem=new Image();imagem.src='/maturador/kit/'+roteiro.foto;await imagem.decode();desenharTela(canvas,roteiro.slides[0],{imagem,total:roteiro.slides.length});return new Promise(r=>canvas.toBlob(r,'image/jpeg',.9));}

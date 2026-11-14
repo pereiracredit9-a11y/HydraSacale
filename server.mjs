@@ -353,6 +353,9 @@ function rotas(ref) {
           if(m==='POST'&&seg.length===1)return responder(res,201,await mat.criar(await lerJSONCorpo(req)));
           if(m==='PATCH'&&seg.length===2)return responder(res,200,await mat.editar(seg[1],await lerJSONCorpo(req)));
           if(m==='POST'&&seg.length===3){
+            if(seg[2]==='iniciar-dia'){const b=await lerJSONCorpo(req);await mat.ativarPorDia(seg[1],b);return responder(res,200,await mat.processarDia(seg[1]));}
+            if(seg[2]==='proximo-dia')return responder(res,200,await mat.processarDia(seg[1],{forcar:true}));
+            if(seg[2]==='cancelar')return responder(res,200,await mat.cancelarFluxo(seg[1]));
             if(seg[2]==='iniciar')return responder(res,200,await mat.iniciar(seg[1]));
             if(seg[2]==='finalizar')return responder(res,200,await mat.finalizar(seg[1]));
             if(seg[2]==='pausar')return responder(res,200,await mat.pausar(seg[1]));
@@ -741,6 +744,8 @@ async function atualizarContextos() {
     for await (const ctx of integracoes.todosContextos()) {
       try {
         await ctx.estudio.sincronizar(); await notificacoes(ctx.estudio).conferir();
+        const mat=new Maturador(ctx.estudio,{checkpoint:()=>integracoes.commit(ctx)});
+        for(const f of (await mat.dados()).fluxos)if(f.execucao?.modo==='automatico'&&['ativo','preparando-dia'].includes(f.status)){try{await mat.processarDia(f.id);}catch{falhas++;}}
         await integracoes.commit(ctx);
         await notificacoes(ctx.estudio).entregar(); await integracoes.commit(ctx);
         atualizados++;
@@ -749,7 +754,7 @@ async function atualizarContextos() {
       finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
     }
     if (!integracoes.cloud) {
-      try { await estudio.sincronizar(); await notificacoes(estudio).conferir(); await notificacoes(estudio).entregar(); }
+      try { await estudio.sincronizar();const mat=new Maturador(estudio);for(const f of (await mat.dados()).fluxos)if(f.execucao?.modo==='automatico'&&['ativo','preparando-dia'].includes(f.status))await mat.processarDia(f.id); await notificacoes(estudio).conferir(); await notificacoes(estudio).entregar(); }
       catch { falhas++; }
     }
     return { atualizados, falhas };

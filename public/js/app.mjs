@@ -1831,9 +1831,9 @@ function blocoPublico(r) {
       <div><span class="rotulo">Gênero</span>
         <div class="gen-barra">${p.genero.map((g) => `<i class="gen-${g.chave}" style="width:${g.pct}%" title="${esc(g.rotulo)}: ${pctBR(g.pct)}"></i>`).join("")}</div>
         <div class="gen-leg">${p.genero.map((g) => `<span><i class="bola gen-${g.chave}"></i>${esc(g.rotulo)} <b class="num">${pctBR(g.pct, 0)}</b></span>`).join("")}</div>
-        ${p.pais ? `<div class="pais"><span class="rotulo">País</span><b class="num">${pctBR(p.pais.pct, 0)}</b><span>no ${esc(p.pais.rotulo)}</span></div>` : ""}
       </div>
       <div><span class="rotulo">Principais cidades</span>${barras(p.cidades)}</div>
+      <div class="publico-paises"><span class="rotulo">Países dos seguidores</span>${p.paises?.length?`${barras(p.paises)}<p class="ajuda">Distribuição entre os países retornados pelo Instagram. Países omitidos pela API não são estimados.</p>`:'<p class="ajuda">O Instagram não retornou a distribuição por país desta conta.</p>'}</div>
     </div>
     <p class="ajuda" style="margin:0">Dados do Instagram sobre quem segue o perfil neste mês (podem atrasar até 2 dias).</p>
   </section>`;
