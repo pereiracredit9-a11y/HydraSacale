@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Estúdio Story Companion",
-  "version": "2.1.0",
-  "description": "Prepara Stories com sticker de link; publicação assistida e confirmada pelo usuário.",
+  "version": "2.2.0",
+  "description": "Prepara perfis, acompanha cadastro e navegação e publica Stories com link usando o Instagram aberto.",
   "action": {
     "default_icon": {
       "16": "logo.png",
@@ -47,7 +47,8 @@
       ],
       "js": [
         "story-draft.js",
-        "content-instagram.js"
+        "content-instagram.js",
+        "maturador-content.js"
       ],
       "run_at": "document_idle"
     },
@@ -64,5 +65,8 @@
       ],
       "run_at": "document_start"
     }
+  ],
+  "optional_host_permissions": [
+    "https://mail.google.com/*"
   ]
 }

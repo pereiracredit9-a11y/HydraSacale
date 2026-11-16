@@ -1,4 +1,4 @@
-export const VERSAO_COMPANION = "2.1.0";
+export const VERSAO_COMPANION = "2.2.0";
 export function estiloSticker(d = {}) {
   const num = (n, padrao, min, max) => Number.isFinite(Number(n)) ? Math.max(min, Math.min(max, Number(n))) : padrao;
   return { x: num(d.stickerX ?? 50, 50, 5, 95), y: num(d.stickerY ?? 70, 70, 5, 95), scale: num(d.tamanhoBotao ?? 100, 100, 70, 160), cor: /^#[0-9a-f]{6}$/i.test(d.corBotao || "") ? d.corBotao : "#ffffff", ...(/^#[0-9a-f]{6}$/i.test(d.corTexto || "") ? {corTexto:d.corTexto} : {}) };

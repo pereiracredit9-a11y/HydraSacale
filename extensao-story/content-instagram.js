@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "2.1.0", BUILD = "session-transport-2-preview";
+  const VERSAO = "2.2.0", BUILD = "session-transport-22-maturador";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {

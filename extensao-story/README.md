@@ -1,5 +1,45 @@
 # Estúdio Story Companion
 
+## Preparar Instagram no Maturador · v2.2.0
+
+No Seu Estúdio, abra **Maturador → Preparar Instagram**. Teste a conexão,
+selecione a aba e informe o @usuário. Escolha a foto, escreva a bio, configure
+o tipo de conta profissional e, se desejar, uma sessão de navegação no feed
+ou nos Reels. Revise os dados e clique em **Iniciar preparação**.
+
+O acompanhamento mostra a etapa atual e permite pausar, continuar ou cancelar.
+Se uma alteração ficar sem confirmação, confira o Instagram antes de continuar.
+Foto e conversão profissional podem ser registradas como conferidas por você;
+essa confirmação fica identificada no acompanhamento. A bio é conferida depois
+de recarregar a página. A navegação conta apenas o tempo com a aba visível.
+
+Para cadastrar uma conta, escolha **Cadastrar uma nova conta**, informe seus
+dados e use um perfil do Chrome sem outra conta do Instagram conectada.
+A extensão preenche o formulário e acompanha as telas conhecidas. Quando uma
+tela exigir intervenção, conclua-a no Instagram e continue pelo Maturador.
+A senha e o código de confirmação não são salvos no armazenamento da extensão
+nem enviados ao servidor do Estúdio. Se o Chrome reiniciar, pode ser necessário
+informar a senha novamente.
+
+Para usar o Gmail, clique no ícone da extensão e em **Permitir leitura do código
+no Gmail**. É uma permissão opcional. Deixe uma única aba do Gmail aberta,
+expanda a mensagem de confirmação e os detalhes do destinatário e clique em
+**Ler código da mensagem aberta no Gmail** no Maturador. A extensão verifica
+remetente do Instagram, destinatário do cadastro e código único na mensagem;
+não procura automaticamente na caixa de entrada. Você também pode colar o código.
+
+Uma preparação é executada por vez neste perfil do Chrome. As abas compartilham
+a sessão do Instagram. Fechar a aba ou reiniciar o Chrome pausa o fluxo. Se a
+aba tiver sido fechada, cancele o acompanhamento antigo e inicie uma preparação
+na aba reaberta. O andamento fica neste perfil do Chrome, separado por origem
+do Estúdio, usuário e contexto de conta. Não há sincronização desse andamento
+com outros computadores.
+
+Estas ações dependem das telas do Instagram e ainda requerem validação na conta
+real. Uma tela desconhecida, login, desafio ou ausência de confirmação interrompe
+a sequência. Mantenha o Chrome aberto. Este fluxo é independente da programação
+de conteúdo pelo provedor no Maturador e dos Stories descritos abaixo.
+
 Prepara e publica um Story com link pelo Chrome, usando a conta já conectada ao Instagram. O Companion apresenta uma prévia própria na aba Instagram; não depende de o menu Postar oferecer um editor de Story.
 
 ## Usar

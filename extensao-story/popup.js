@@ -40,3 +40,10 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 document.getElementById("importarPerfil").addEventListener("click",()=>chrome.tabs.create({url:chrome.runtime.getURL("importar.html")}));
+document.getElementById('abrirMaturador').addEventListener('click',()=>abrir('https://seuestudio.vercel.app/painel#maturador'));
+document.getElementById('permitirGmail').addEventListener('click',async()=>{
+  try {
+    const permitido=await chrome.permissions.request({origins:['https://mail.google.com/*']});
+    mostrarStatus(permitido?'Leitura permitida. Abra somente a mensagem de confirmação do Instagram e use Ler código no Maturador.':'Permissão não concedida. Você pode colar o código no Maturador.');
+  } catch {mostrarStatus('Não foi possível habilitar a leitura. Você pode colar o código no Maturador.',true);}
+});

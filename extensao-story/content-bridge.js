@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "2.1.0";
+  const VERSAO = "2.2.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -62,6 +62,13 @@
 
   window.addEventListener("message", (event) => {
     if (event.source !== window || !origemPermitida || event.origin !== location.origin || !event.data) return;
+    if (/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|CONFIRM|OPEN)$/.test(event.data.tipo || "") && typeof event.data.requestId === "string") {
+      const {tipo,requestId,ownerKey,jobId,config,senha,codigo,tabId,confirmado} = event.data;
+      chrome.runtime.sendMessage({tipo,ownerKey,jobId,config,senha,codigo,tabId,confirmado}).then(
+        resultado => postar("ESTUDIO_MAT_RESULT", {requestId,resultado}),
+        () => postar("ESTUDIO_MAT_RESULT", {requestId,resultado:{ok:false,nota:"A extensão foi desconectada. Recarregue o Estúdio e o Instagram."}})
+      ); return;
+    }
     if (event.data.tipo === "ESTUDIO_COMPANION_PING") {
       postar("ESTUDIO_COMPANION_PONG", { versao: VERSAO });
       return;
