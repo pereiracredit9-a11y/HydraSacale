@@ -5,7 +5,7 @@ import {estiloSticker,estiloMencao} from './story-editor.mjs';
 import {relatorioInstagram} from './maturador-rotina.mjs';
 import {STORY_PADRAO_ID,STORY_PADRAO,imagemPretaDataUrl,PRESETS} from './maturador-padroes.mjs';
 import {analisarLista,validarLote,sugerirUsuario,contasPublicas,canonicoGmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='2.5.0';
+const VERSION='2.5.1';
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
 const terminal=j=>!j || ['concluido','concluido-com-erros','cancelado'].includes(j.status);
 const limparUsuario=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();

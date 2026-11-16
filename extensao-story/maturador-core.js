@@ -25,14 +25,18 @@
     if (!plano.length) throw Error('Escolha foto, bio, conta profissional ou navegação.');
     return {config:c, etapas:plano.map(id => ({id, nome:etapas[id], status:'pendente'}))};
   }
+  // Posts the routine liked or saved, for the console and the report (no secrets involved).
+  function postsResumo(j) {
+    return (j.interacoes || []).filter(i => i.estado !== 'enviando').slice(-30).map(i => ({acao:i.acao, estado:i.estado, postKey:i.postKey, url:i.url || '', autor:i.autor || '', legenda:i.legenda || ''}));
+  }
   function resumo(j) {
     if (!j) return null;
-    return {id:j.id, username:j.config.username, email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,precisaCredenciais:!!j.precisaCredenciais,gmailPronto:!!j.gmail?.pronto,lote:resumoLote(j.lote)};
+    return {id:j.id, username:j.config.username, email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,posts:postsResumo(j),precisaCredenciais:!!j.precisaCredenciais,gmailPronto:!!j.gmail?.pronto,lote:resumoLote(j.lote)};
   }
   // Only e-mail, @usuário and per-account outcomes leave the worker; never passwords, photo or Story image.
   function resumoLote(l) {
     if (!l) return null;
-    return {indice:l.indice, total:l.contas.length, contas:l.contas.map(c => ({email:c.email, username:c.username, status:c.status, curtidas:c.resultado?.curtidas ?? null, salvos:c.resultado?.salvos ?? null, etapas:c.resultado?.etapas || null, eventos:(c.resultado?.eventos || []).slice(-40)}))};
+    return {indice:l.indice, total:l.contas.length, contas:l.contas.map(c => ({email:c.email, username:c.username, status:c.status, curtidas:c.resultado?.curtidas ?? null, salvos:c.resultado?.salvos ?? null, posts:c.resultado?.posts || null, etapas:c.resultado?.etapas || null, eventos:(c.resultado?.eventos || []).slice(-40)}))};
   }
   function codigo(texto) {
     const matches = [...String(texto || '').matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m => m[1]);
@@ -40,5 +44,5 @@
     if (unicos.length !== 1) throw Error('Abra somente a mensagem do Instagram que contém o código de seis dígitos, ou cole o código no Maturador.');
     return unicos[0];
   }
-  globalThis.EstudioMaturadorCore = {validar,resumo,codigo,finalizados,terminada};
+  globalThis.EstudioMaturadorCore = {validar,resumo,codigo,finalizados,terminada,postsResumo};
 })();

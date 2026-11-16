@@ -193,3 +193,19 @@ test('abrir Gmail da conta só existe para lista ativa e rejeita jobs de outro c
   const ok=await x.call({tipo:'ESTUDIO_MAT_GMAIL_OPEN',ownerKey:OWNER,jobId:r.job.id});assert.equal(ok.ok,true);
   assert.equal((await x.call({tipo:'ESTUDIO_MAT_GMAIL_OPEN',ownerKey:OWNER,jobId:r.job.id},{url:'https://externo.example',tab:{id:2}})).ignorado,true);
 });
+test('worker guarda autor/legenda do post, reconstrói o link a partir da chave e rejeita campos forjados',async()=>{
+  const x=await fixture({step:()=>({andamento:true})});x.tabs.push({id:11,url:'https://www.instagram.com/',status:'complete'});const orig=x.context.chrome.tabs.sendMessage;x.context.chrome.tabs.sendMessage=async(id,m)=>m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION'?{sessionLooksActive:true,username:'ana'}:orig(id,m);
+  const r=await x.call({tipo:'ESTUDIO_MAT_START',ownerKey:OWNER,config:{modo:'existente',username:'ana',bio:'',navegar:true,minutos:5,intervalo:5,curtir:true,salvarPosts:true},tabId:11});
+  assert.equal(r.ok,true);await x.drain(4);
+  const j0=x.job();const id=j0.id,send=m=>x.call({jobId:id,...m},FROM_IG);
+  const forjado=await send({tipo:'ESTUDIO_MAT_POST_INTENT',acao:'curtir',postKey:'p:postA',info:{url:'https://evil.example/x',autor:'ana<script>',legenda:'oi\u0000\n'+'x'.repeat(500)}});
+  assert.equal(forjado.permitido,true);
+  let item=x.job().interacoes[0];assert.equal(item.url,'https://www.instagram.com/p/postA/');assert.equal(item.autor,'');assert.equal(item.legenda.includes('\u0000'),false);assert.ok(item.legenda.length<=160);
+  await send({tipo:'ESTUDIO_MAT_POST_RESULT',acao:'curtir',postKey:'p:postA',confirmado:true});
+  const ok=await send({tipo:'ESTUDIO_MAT_POST_INTENT',acao:'salvar',postKey:'reel:Reel99xyz',info:{autor:'Criador_1',legenda:'Pão caseiro'}});assert.equal(ok.permitido,true);
+  await send({tipo:'ESTUDIO_MAT_POST_RESULT',acao:'salvar',postKey:'reel:Reel99xyz',confirmado:true});
+  const resumo=await x.status();
+  assert.deepEqual(resumo.posts.map(p=>[p.acao,p.estado,p.url,p.autor]),[['curtir','confirmado','https://www.instagram.com/p/postA/',''],['salvar','confirmado','https://www.instagram.com/reel/Reel99xyz/','criador_1']]);
+  assert.match(resumo.nota,/Post salvo confirmado em reel:Reel99xyz \(@criador_1\) — "Pão caseiro"/);
+  assert.equal(resumo.curtidas,1);assert.equal(resumo.salvos,1);
+});

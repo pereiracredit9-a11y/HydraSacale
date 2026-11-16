@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '2.5.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '2.5.1', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -33,7 +33,7 @@
     try{
       const atual=await ler(k);if(!atual||atual.id!==j.id||atual.status!=='ativo'||(atual.revisao||0)!==(j.revisao||0)||(atual.lote?.indice||0)!==index||atual.lote.trocar)return;
       const item=j.lote.contas[index];
-      if(!item.resultado){item.status=j.status;item.resultado={etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado})),eventos:(j.eventos||[]).slice(-60),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0};}
+      if(!item.resultado){item.status=j.status;item.resultado={etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado})),eventos:(j.eventos||[]).slice(-60),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,posts:C.postsResumo(j),tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0};}
       if(index===j.lote.contas.length-1){
         j.status=j.lote.contas.some(c=>c.status==='concluido-com-erros')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota='Lista finalizada: '+j.lote.contas.length+' conta(s). Confira o relatório de cada conta.';
         await gravar(k,j);await limparCofre(j);await restaurarAba(j);return;
@@ -239,17 +239,19 @@
     // Only this message body is returned to the extension, never the inbox or attachments.
     return {texto:texto.slice(0,16000)};
   }
+  // The post URL is rebuilt from the validated postKey; author and caption are bounded plain text.
+  const infoSegura=(i,key)=>{if(!i||typeof i!=='object')return {};const [t,c]=key.split(':');return {url:'https://www.instagram.com/'+(t.toLowerCase()==='reel'?'reel':'p')+'/'+c+'/',autor:/^[a-z0-9._]{1,30}$/i.test(i.autor||'')?i.autor.toLowerCase():'',legenda:typeof i.legenda==='string'?i.legenda.replace(/[\u0000-\u001f]/g,' ').slice(0,160):''};};
   const actionQueues=new Map();
   function interacao(k,m){const operation=(actionQueues.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{
     let j=await ler(k);if(!j||j.status!=='ativo'||j.etapas.find(e=>!C.terminada(e))?.id!=='navegacao'||!['curtir','salvar'].includes(m.acao)||!/^((p|reel):)[a-z0-9_-]{1,80}$/i.test(m.postKey||''))return {ok:false,permitido:false};
     const enabled=m.acao==='curtir'?j.config.curtir:j.config.salvarPosts,limit=m.acao==='curtir'?j.config.limiteCurtidas:j.config.limiteSalvos;if(!enabled)return {ok:false,permitido:false};
     j.interacoes=j.interacoes||[];const existing=j.interacoes.find(i=>i.postKey===m.postKey&&i.acao===m.acao);
     if(m.tipo==='ESTUDIO_MAT_POST_INTENT'){
-      if(existing||j.interacoes.filter(i=>i.acao===m.acao).length>=limit)return {ok:true,permitido:false};
+      if(existing)return {ok:true,permitido:false};if(j.interacoes.filter(i=>i.acao===m.acao).length>=limit)return {ok:true,permitido:false,limite:true};
       const rev=j.revisao||0;await identificar(j);j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==rev)return {ok:false,permitido:false};
-      j.interacoes=j.interacoes||[];j.interacoes.push({postKey:m.postKey,acao:m.acao,estado:'enviando',em:Date.now()});j.nota=(m.acao==='curtir'?'Curtindo':'Salvando')+' post '+m.postKey+'.';j.nivel='info';const saved=await gravar(k,j);return {ok:true,permitido:saved.status==='ativo'&&(saved.revisao||0)===rev};
+      j.interacoes=j.interacoes||[];const info=infoSegura(m.info,m.postKey);j.interacoes.push({postKey:m.postKey,acao:m.acao,estado:'enviando',em:Date.now(),...info});j.nota=(m.acao==='curtir'?'Curtindo':'Salvando')+' post '+(info.autor?'de @'+info.autor+' ':'')+m.postKey+'.';j.nivel='info';const saved=await gravar(k,j);return {ok:true,permitido:saved.status==='ativo'&&(saved.revisao||0)===rev};
     }
-    if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
+    if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+(existing.autor?' (@'+existing.autor+')':'')+(m.confirmado===true&&existing.legenda?' — "'+existing.legenda.slice(0,80)+'"':'')+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
   });actionQueues.set(k,operation);return operation;}
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|CONFIRM|OPEN)$/.test(m?.tipo || '') || !permitido(s))return false;

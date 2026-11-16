@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.5.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.5.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.5.1')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.5.1',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -102,23 +102,38 @@
     if(/criador de conteudo|creator|conta profissional|professional account/.test(body) && clicar(botao(/^(avancar|continuar|next|continue)$/),id))return {andamento:true,nota:'Avançando na configuração profissional…'};
     return pendente('Conclua as opções profissionais na aba do Instagram e continue. A seleção de categoria, sozinha, não confirma a conversão.');
   }
+  // Reads only what is visible on the post being acted on; the worker re-validates every field.
+  function infoPost(post,postKey){
+    const [tipo,code]=postKey.split(':'),url='https://www.instagram.com/'+(tipo.toLowerCase()==='reel'?'reel':'p')+'/'+code+'/';
+    const autor=[...post.querySelectorAll('a[href]')].filter(a=>!a.closest?.('nav')).map(a=>{try{const m=new URL(a.href,location.origin).pathname.match(/^\/([a-z0-9._]{1,30})\/?$/i);return m&&!/^(explore|reels|direct|accounts|stories|p|reel|about|legal)$/i.test(m[1])?m[1].toLowerCase():null;}catch{return null;}}).find(Boolean)||'';
+    const textos=[...post.querySelectorAll('span[dir="auto"],h1')].map(e=>String(e.innerText||'').replace(/\s+/g,' ').trim()).filter(s=>s.length>3&&s.toLowerCase()!==autor&&!/^(seguir|follow|seguindo|following|curtir|like)$/i.test(normal(s)));
+    return {url,autor,legenda:(textos.sort((a,b)=>b.length-a.length)[0]||'').slice(0,160)};
+  }
   async function interagir(m){
     const c=m.config,id=m.jobId;if(!c.curtir&&!c.salvarPosts)return;
-    const articles=[...document.querySelectorAll('article,[role="article"]')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>80&&r.top<innerHeight;}).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-innerHeight*.25)-Math.abs(b.getBoundingClientRect().top-innerHeight*.25));
-    const post=articles[0];if(!post)return;
-    const link=[...post.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.href,location.origin).pathname.match(/^\/(p|reel)\/([a-z0-9_-]+)\//i);}catch{return null;}}).find(Boolean);if(!link)return;
-    const postKey=link[1]+':'+link[2];
+    // Tells the user why nothing happened, at most once per reason every 30 s.
+    const aviso=(chave,nota)=>{const n=state.navegacao;if(!n)return;n.avisos=n.avisos||{};if(Date.now()-(n.avisos[chave]||0)<30000)return;n.avisos[chave]=Date.now();return relatar(m,nota);};
+    const naTela=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>80&&r.top<innerHeight;};
+    const noEcra=e=>{const r=e.getBoundingClientRect();return !(r.bottom<=0||r.top>=innerHeight);};
+    const articles=[...document.querySelectorAll('article,[role="article"]')].filter(naTela).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-innerHeight*.25)-Math.abs(b.getBoundingClientRect().top-innerHeight*.25));
+    let post=articles[0],postKey='';
+    if(post){const link=[...post.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.href,location.origin).pathname.match(/^\/(p|reel)\/([a-z0-9_-]+)\//i);}catch{return null;}}).find(Boolean);if(link)postKey=link[1]+':'+link[2];}
+    // The Reels viewer has no <article>: the reel in view is identified by the address bar.
+    if(!postKey){const reel=location.pathname.match(/^\/(?:reel|reels)\/([a-z0-9_-]{5,})\/?/i);if(reel){post=document.querySelector('main')||document.body;postKey='reel:'+reel[1];}}
+    if(!post){await aviso('sempost','Curtir/salvar: ainda não há um post visível nesta tela do Instagram.');return;}
+    if(!postKey){await aviso('semlink','Curtir/salvar: o post visível não tem link identificável; seguindo para o próximo.');return;}
     for(const [acao,enabled,re,confirmado] of [['curtir',c.curtir,/^(curtir|like)$/,/^(descurtir|unlike)$/],['salvar',c.salvarPosts,/^(salvar|save)$/,/^(remover|remove|unsave|remover dos salvos)/]]){
       if(!enabled)continue;ativo(id);await conta(c);
-      const labels=()=>[...post.querySelectorAll('[aria-label]')].filter(visible);
-      if(labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))))continue;
-      const icon=labels().find(e=>re.test(normal(e.getAttribute('aria-label')))),button=icon?.closest('button,[role="button"]');if(!button)continue;
-      const auth=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_INTENT',jobId:id,postKey,acao});if(!auth?.permitido)continue;
+      const verbo=acao==='curtir'?'curtido':'salvo',labels=()=>[...post.querySelectorAll('[aria-label]')].filter(e=>visible(e)&&noEcra(e));
+      if(labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label'))))){await aviso('ja-'+acao,'Post '+postKey+' já estava '+verbo+'; mantido sem alterar.');continue;}
+      const icon=labels().find(e=>re.test(normal(e.getAttribute('aria-label')))),button=icon?.closest('button,[role="button"]');
+      if(!button){await aviso('nobtn-'+acao,'Não achei o botão de '+(acao==='curtir'?'curtir':'salvar')+' no post '+postKey+'; tentando no próximo.');continue;}
+      const auth=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_INTENT',jobId:id,postKey,acao,info:infoPost(post,postKey)});
+      if(!auth?.permitido){if(auth?.limite)await aviso('limite-'+acao,'Limite de '+(acao==='curtir'?'curtidas':'posts salvos')+' desta rotina atingido.');continue;}
       ativo(id);button.click();const done=await aguardar(()=>labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))),id,3500);
       await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_RESULT',jobId:id,postKey,acao,confirmado:!!done});
     }
-  }
-  async function navegar(m){
+  }  async function navegar(m){
     const {jobId:id,config:c}=m;await conta(c);
     if(state.navegacao?.jobId===id&&!state.navegacao.parada){state.navegacao.pump();return {andamento:true,nota:c.segundoPlano===false?'Navegação em execução.':'Navegação em execução, inclusive em outras abas.'};}
     const n=state.navegacao={jobId:id,segundos:m.tempoSegundos||0,roladas:m.roladas||0,ultimo:Date.now(),proximo:m.tempoSegundos||0,parada:false,busy:false,heartbeat:0};
@@ -148,7 +163,7 @@
 
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.5.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.5.1'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
