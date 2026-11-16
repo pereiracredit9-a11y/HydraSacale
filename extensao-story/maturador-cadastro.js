@@ -30,7 +30,7 @@
   async function abrir(j){
     if(!await permitido())throw Error('No ícone da extensão, clique em Permitir acesso ao Gmail e ao login Google.');
     let tab;if(j.gmail?.tabId)tab=await chrome.tabs.get(j.gmail.tabId).catch(()=>null);
-    if(!tab)tab=await chrome.tabs.create({url:destino(j.config.email),active:false});
+    if(!tab){tab=await chrome.tabs.create({url:destino(j.config.email),active:false});await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});}
     j.gmail={...(j.gmail||{}),tabId:tab.id};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){

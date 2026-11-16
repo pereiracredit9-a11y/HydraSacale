@@ -45,14 +45,43 @@
       await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!clicar(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
       await espera(1200);return {andamento:true,nota:'Código enviado. Conferindo o resultado do cadastro…'};
     }
-    const form=document.querySelector('input[name="emailOrPhone"]');
+    // Fields are located by name first and then by label/placeholder, because the Meta-account signup page changes names.
+    const info=e=>normal([e.name,e.placeholder,e.getAttribute('aria-label'),e.autocomplete,e.closest('label')?.innerText,e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]')?.innerText,e.parentElement?.innerText].filter(Boolean).join(' '));
+    const entradas=[...document.querySelectorAll('input')].filter(e=>visible(e)&&!['hidden','checkbox','radio','submit','button','file'].includes(e.type));
+    const achar=(sel,re)=>{const e=document.querySelector(sel);return e&&visible(e)?e:entradas.find(x=>re.test(info(x)));};
+    const form=achar('input[name="emailOrPhone"]',/emailorphone|celular ou email|mobile number or email|email/);
     if(form && visible(form)){
       if(m.verificar || m.cadastroEnviado)return pendente('O cadastro anterior ficou sem confirmação. Confira os dados e o resultado no Instagram antes de continuar.');
       if(!m.senha)return pendente('Digite novamente a senha no Maturador para preencher o cadastro.',{precisaSenha:true});
-      const campos=[form,document.querySelector('input[name="fullName"]'),document.querySelector('input[name="username"]'),document.querySelector('input[name="password"]')];
-      if(campos.some(e=>!e))return pendente('O formulário de cadastro mudou. Complete os dados nesta página do Instagram.');
+      const campos=[form,achar('input[name="fullName"]',/fullname|nome completo|full name|\bnome\b(?!.*usuario)/),achar('input[name="username"]',/username|nome de usuario/),achar('input[name="password"]',/password|senha/)];
+      if(campos.some(e=>!e))return pendente('O formulário de cadastro mudou. Complete os dados nesta página do Instagram. Campos vistos: '+entradas.map(info).map(s=>s.slice(0,30)).join(' | ').slice(0,140));
       await relatar(m,'Preenchendo os dados do cadastro no Instagram.');campos.forEach((e,i)=>definir(e,[c.email,c.nome,c.username,m.senha][i]));
-      if(!clicar(botao(/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se)$/),id))return pendente('Dados preenchidos. Confira e envie o cadastro na página do Instagram.');
+      // Same-page birthday (Dia/Mês/Ano) used by the Meta-account signup.
+      const datas=[...document.querySelectorAll('select')].filter(visible);
+      if(datas.length===3&&c.nascimento){
+        const [ano,mes,dia]=c.nascimento.split('-').map(Number);
+        for(const sel of datas){
+          const n=sel.options.length,rotulo=normal(sel.getAttribute('title')||sel.getAttribute('aria-label')||sel.name||'');
+          const valor=/ano|year/.test(rotulo)?ano:/mes|month/.test(rotulo)?mes:/dia|day/.test(rotulo)?dia:n>=28&&n<=33?dia:n>=11&&n<=14?mes:ano;
+          const opt=[...sel.options].find(o=>o.value===String(valor))||[...sel.options].find(o=>Number(o.textContent)===valor);
+          if(opt)definir(sel,opt.value);
+        }
+      }
+      else if(datas.length===0&&c.nascimento){
+        // Custom dropdowns (not <select>): open each one that still shows its placeholder and pick the option by text.
+        const [ano,mes,dia]=c.nascimento.split('-').map(Number);
+        const meses=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+        for(const [rotulo,valor] of [['dia',String(dia)],['mes',meses[mes-1]],['ano',String(ano)]]){
+          const alvo=[...document.querySelectorAll('[role="combobox"],[role="button"],button,div,span')].filter(visible).find(e=>normal(e.innerText)===rotulo&&e.getBoundingClientRect().height<120);
+          if(!alvo)continue;
+          const caixa=alvo.closest('[role="combobox"],[role="button"],button')||alvo;caixa.click();await espera(350);
+          const opcao=[...document.querySelectorAll('[role="option"],[role="listbox"] *,[role="menuitem"],li')].filter(visible).find(e=>{const t=normal(e.innerText);return t===valor||(rotulo==='mes'&&t===String(mes));});
+          if(opcao){opcao.scrollIntoView?.({block:'center'});opcao.click();await espera(250);}
+        }
+      }
+      // "Enviar" stays disabled until the page accepts every field; wait for it briefly.
+      for(let i=0;i<8&&!botao(/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se|avancar|continuar|next|continue|enviar)$/);i++)await espera(400);
+      if(!clicar(botao(/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se|avancar|continuar|next|continue|enviar)$/),id))return pendente('Dados preenchidos. Confira e envie o cadastro na página do Instagram.');
       await espera(1500);return {andamento:true,cadastroEnviado:true,nota:'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
     }
     const selects=[...document.querySelectorAll('select')].filter(visible);
