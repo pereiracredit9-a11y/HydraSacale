@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 import { webcrypto } from "node:crypto";
 
-async function fixture({ username = "ana", failPublish = false, linkFromFeed = false } = {}) {
+async function fixture({ username = "ana", failPublish = false, linkFromFeed = false,mentionFound=true,mentionReturned=true,failDm=false } = {}) {
   const values = {}, calls = [], rules = [];
   const storage = { get: async key => key===null?{...values}:({ [key]: values[key] }), set: async data => Object.assign(values, data), remove:async key=>{delete values[key];} };
   const chrome = { runtime: { id: "extension-test" }, cookies: { get: async ({ name }) => ({ value: { sessionid: "123:test-only", ds_user_id: "123", csrftoken: "test-only" }[name] }) }, storage: { local: storage, session: storage }, declarativeNetRequest: { updateSessionRules: async data => rules.push(data) } };
@@ -12,14 +12,16 @@ async function fixture({ username = "ana", failPublish = false, linkFromFeed = f
   async function fetcher(url, options) {
     if (url.startsWith("data:")) return { blob: async () => new Blob(["test-jpeg"], { type: "image/jpeg" }) };
     calls.push({ url, options });
+    if(url.includes('/direct_v2/threads/broadcast/text/')){if(failDm)throw Error('request outcome unknown');return json({status:'ok',payload:{item_id:'dm1',thread_id:'thread1'}});}
     if (url.includes("current_user")) return json({ status: "ok", user: { pk: "123", username } });
+    if(url.includes('/usernameinfo/'))return json({status:'ok',user:mentionFound?{pk:'456',username:'parceiro'}:{pk:'999',username:'outro'}});
     if (url.includes("validate_reel_url")) return json({ status: "ok", is_valid: true });
     if (url.includes("rupload_igphoto")) return json({ status: "ok", upload_id: JSON.parse(options.headers["X-Instagram-Rupload-Params"]).upload_id });
     if (url.includes("configure_to_story")) {
       if (failPublish) throw Error("connection lost after request");
-      return json({ status: "ok", media: { id: "987_123", tap_models: linkFromFeed?[]:[{ type: "story_link", url: "https://example.com/offer" }] } });
+      return json({ status: "ok", media: { id: "987_123",reel_mentions:mentionReturned?[{user_id:'456'}]:[], tap_models: linkFromFeed?[]:[{ type: "story_link", url: "https://example.com/offer" }] } });
     }
-    if (url.includes("/info/")) return json({ status: "ok", items: [{ id: "987_123", story_link_stickers: linkFromFeed?[]:[{ story_link: { url: "https://example.com/offer" } }] }] });
+    if (url.includes("/info/")) return json({ status: "ok", items: [{ id: "987_123",reel_mentions:mentionReturned?[{user:{pk:'456'}}]:[], story_link_stickers: linkFromFeed?[]:[{ story_link: { url: "https://example.com/offer" } }] }] });
     if (url.includes("/story/")) return json({status:"ok",reel:{items:[{id:"other_123",story_link_stickers:[{story_link:{url:"https://wrong.example"}}]},{id:"987_123",story_link_stickers:[{story_link:{url:"https://example.com/offer"}}]}]}});
     throw Error("Unexpected network request");
   }
@@ -79,4 +81,20 @@ test("imagem de agendamento é local, só sai de rascunho preparado e é removid
   const saved=await f.transport.getPrepared(11,"draft-1");assert.equal(saved.draft.imageDataUrl,draft().draft.imageDataUrl);
   await f.transport.markScheduled(11,"draft-1");await assert.rejects(f.transport.getPrepared(11,"draft-1"),/Prepare e confira/);
   assert.ok(!JSON.stringify(f.values).includes("data:image/jpeg"));
+});
+test('envia menção nativa junto com o link e confere o identificador do perfil publicado',async()=>{
+  const f=await fixture(),d=draft();d.draft.mention={username:'parceiro',x:.5,y:.4,width:.3,height:.06};const p=await f.transport.prepare(11,d);assert.equal(p.mentionUsername,'parceiro');const stored=await f.transport.getPrepared(11,d.draftId);assert.equal(stored.draft.mention.username,'parceiro');const r=await f.transport.publish(11,d);assert.equal(r.mentionVerified,true);const call=f.calls.find(c=>c.url.includes('configure_to_story'));const payload=JSON.parse(call.options.body.get('signed_body').slice('SIGNATURE.'.length));assert.equal(JSON.parse(payload.reel_mentions)[0].user_id,'456');assert.equal(JSON.parse(payload.tap_models).length,2);assert.equal(JSON.parse(payload.tap_models)[0].type,'story_link');
+});
+test('perfil da menção não identificado ou geometria inválida impedem o upload',async()=>{
+  const f=await fixture({mentionFound:false}),d=draft();d.draft.mention={username:'parceiro',x:.5,y:.4,width:.3,height:.06};await assert.rejects(f.transport.prepare(11,d),/perfil da menção/);assert.ok(!f.calls.some(c=>c.url.includes('rupload')));d.draft.mention.x=0;const n=f.calls.length;await assert.rejects(f.transport.prepare(11,d),/inteira/);assert.equal(f.calls.length,n);
+});
+test('menção ausente na leitura não mostra confirmação e não repete publicação',async()=>{
+  const leitura=await fixture();assert.equal(leitura.transport.mentionInMedia({tap_models:[{type:'story_link',user_id:'456'}]},{userId:'456'}),false);
+  const f=await fixture({mentionReturned:false}),d=draft();d.draft.mention={username:'parceiro',x:.5,y:.4,width:.3,height:.06};await f.transport.prepare(11,d);const r=await f.transport.publish(11,d);assert.equal(r.published,true);assert.equal(r.mentionVerified,false);assert.match(r.note,/ainda não foi confirmada/);await assert.rejects(f.transport.publish(11,d));assert.equal(f.calls.filter(c=>c.url.includes('configure_to_story')).length,1);
+});
+test('mensagem de teste é enviada só ao próprio ID autenticado e não repete a mesma operação',async()=>{
+  const f=await fixture();const r=await f.transport.selfMessage('op-1','ana','Meu teste');assert.equal(r.ok,true);const post=f.calls.find(c=>c.url.includes('broadcast/text'));assert.deepEqual(JSON.parse(post.options.body.get('recipient_users')),[['123']]);await f.transport.selfMessage('op-1','ana','Meu teste');assert.equal(f.calls.filter(c=>c.url.includes('broadcast/text')).length,1);
+});
+test('DM sem confirmação fica bloqueada para reenvio e outra conta não recebe mensagem',async()=>{
+  const f=await fixture({failDm:true});assert.equal((await f.transport.selfMessage('op-2','ana','Meu teste')).uncertain,true);await f.transport.selfMessage('op-2','ana','Meu teste');assert.equal(f.calls.filter(c=>c.url.includes('broadcast/text')).length,1);const outra=await fixture({username:'outra'});await assert.rejects(outra.transport.selfMessage('op-3','ana','Meu teste'),/conta conectada mudou/);assert.ok(!outra.calls.some(c=>c.url.includes('broadcast/text')));
 });

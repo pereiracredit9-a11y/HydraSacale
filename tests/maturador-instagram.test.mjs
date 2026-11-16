@@ -8,11 +8,11 @@ import {selecionarAbaInstagram,estadoInstagram} from '../public/js/maturador-ins
 const source=async f=>readFile(new URL('../extensao-story/'+f,import.meta.url),'utf8');
 const base={modo:'existente',username:'ana',bio:'Minha bio',profissional:false,navegar:false};
 const sender={url:'https://seuestudio.vercel.app/painel',tab:{id:100}};
-async function fixture({retorno={concluido:true},username='ana'}={}){
+async function fixture({retorno={concluido:true},username='ana',transport}={}){
   const dados={},listeners=[],timers=[],enviados=[],events={},tabs=[{id:11,url:'https://www.instagram.com/',status:'complete'}];
   const clone=x=>x===undefined?undefined:structuredClone(x);
   const chrome={runtime:{onMessage:{addListener:f=>listeners.push(f)},onStartup:{addListener:f=>events.startup=f}},permissions:{contains:async()=>false},storage:{local:{get:async k=>k===null?clone(dados):{[k]:clone(dados[k])},set:async v=>Object.assign(dados,clone(v))}},scripting:{executeScript:async()=>[]},alarms:{create(){},onAlarm:{addListener:f=>events.alarm=f}},tabs:{query:async()=>tabs,get:async id=>{const tab=tabs.find(t=>t.id===id);if(!tab)throw Error('closed');return tab;},create:async opt=>{const tab={id:12,status:'complete',...opt};tabs.push(tab);return tab;},reload:async()=>{},update:async(id,opt)=>{Object.assign(tabs.find(t=>t.id===id),opt);},sendMessage:async(id,m)=>{enviados.push({id,...m});if(m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION')return {sessionLooksActive:!!username,username};if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true};if(m.tipo==='ESTUDIO_MAT_STOP')return {ok:true};return typeof retorno==='function'?retorno(m):retorno;},onUpdated:{addListener:f=>events.updated=f},onRemoved:{addListener:f=>events.removed=f}}};
-  const context=vm.createContext({chrome,crypto:webcrypto,URL,Map,Set,Promise,Date,Error,Number,setTimeout:f=>{timers.push(f);return timers.length;}});
+  const context=vm.createContext({chrome,crypto:webcrypto,URL,Map,Set,Promise,Date,Error,Number,EstudioStoryTransport:transport,setTimeout:f=>{timers.push(f);return timers.length;}});
   vm.runInContext(await source('maturador-core.js'),context);vm.runInContext(await source('maturador-background.js'),context);
   const call=(m,s=sender)=>new Promise(resolve=>{let accepted=false;for(const f of listeners)if(f(m,s,resolve)===true)accepted=true;if(!accepted)resolve({ignorado:true});});
   async function drain(n=1){for(let i=0;i<n&&timers.length;i++){timers.shift()();await new Promise(r=>setTimeout(r,0));}}
@@ -33,8 +33,8 @@ test('exige conta exata e impede duas preparações simultâneas no mesmo Chrome
 test('salva intenção antes de alterar a página e continua apenas após resultado confirmado',async()=>{
   let persisted=false;const x=await fixture({retorno:m=>{if(m.tipo==='ESTUDIO_MAT_STEP'){persisted=Object.values(x.dados)[0].intent.etapa==='bio';return {concluido:true};}}});const r=await x.start();await x.drain(3);assert.equal(persisted,true);const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(status.job.status,'concluido');assert.equal(status.job.etapas[0].status,'concluido');assert.equal(r.job.username,'ana');
 });
-test('retomada depois de comunicação incerta é somente verificação, sem repetir alteração',async()=>{
-  let chamadas=0;const x=await fixture({retorno:m=>{chamadas++;if(chamadas===1)throw Error('port closed');return {nota:'Conferir'};}});const r=await x.start();await x.drain(2);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'aguardando');await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:'u/i/a',jobId:r.job.id});await x.drain(1);assert.equal(x.enviados.filter(m=>m.tipo==='ESTUDIO_MAT_STEP').at(-1).verificar,true);
+test('queda temporaria retoma automaticamente em modo de verificacao, sem repetir a alteracao',async()=>{
+  let chamadas=0;const x=await fixture({retorno:()=>{chamadas++;if(chamadas===1)throw Error('port closed');return {concluido:true};}});await x.start();await x.drain(4);const steps=x.enviados.filter(m=>m.tipo==='ESTUDIO_MAT_STEP');assert.equal(steps.length,2);assert.equal(steps[1].verificar,true);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido');
 });
 test('cancelamento prevalece sobre resposta atrasada da página',async()=>{
   let responder;const x=await fixture({retorno:()=>new Promise(r=>responder=r)});const r=await x.start();await x.drain(2);await x.call({tipo:'ESTUDIO_MAT_CANCEL',ownerKey:'u/i/a',jobId:r.job.id});responder({concluido:true});await new Promise(r=>setTimeout(r,0));const s=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(s.job.status,'cancelado');assert.notEqual(s.job.etapas[0].status,'concluido');
@@ -49,10 +49,10 @@ test('Gmail exige permissão e código ambíguo é recusado',async()=>{
   const x=await fixture({username:null,retorno:{nota:'Aguardando código'}});const r=await x.call({tipo:'ESTUDIO_MAT_START',ownerKey:'u/i/a',config:{...base,modo:'nova',email:'ana@example.com',nome:'Ana',nascimento:'2000-01-01'},senha:'segredo-123'});assert.equal(r.ok,true);assert.doesNotMatch(JSON.stringify(x.dados),/segredo-123|"senha"/);await x.drain(2);const read=await x.call({tipo:'ESTUDIO_MAT_GMAIL',ownerKey:'u/i/a',jobId:r.job.id});assert.equal(read.ok,false);assert.match(read.nota,/ícone da extensão/);assert.equal(x.core.codigo('Código: 123456'),'123456');assert.throws(()=>x.core.codigo('123456 e 654321'),/mensagem/);
 });
 test('limita avanços consecutivos numa tela profissional que não conclui',async()=>{
-  const x=await fixture({retorno:{andamento:true}});await x.start({...base,bio:'',profissional:true});await x.drain(30);const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(status.job.status,'aguardando');assert.equal(x.enviados.filter(m=>m.tipo==='ESTUDIO_MAT_STEP').length,25);
+  const x=await fixture({retorno:{andamento:true}});await x.start({...base,bio:'',profissional:true});await x.drain(30);const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(status.job.status,'concluido-com-erros');assert.equal(status.job.etapas[0].status,'erro');assert.equal(x.enviados.filter(m=>m.tipo==='ESTUDIO_MAT_STEP').length,25);
 });
 test('confirmação manual exige etapa aguardando, conta correta e aceite explícito',async()=>{
-  const x=await fixture({retorno:{nota:'Confirme no Instagram'}});const r=await x.start({...base,bio:'',profissional:true});await x.drain(2);
+  const x=await fixture({retorno:{bloqueado:true,nota:'Confirme no Instagram'}});const r=await x.start({...base,bio:'',profissional:true});await x.drain(2);
   const m={tipo:'ESTUDIO_MAT_CONFIRM',ownerKey:'u/i/a',jobId:r.job.id};assert.equal((await x.call(m)).ok,false);const ok=await x.call({...m,confirmado:true});assert.equal(ok.ok,true);assert.equal(ok.job.etapas[0].fonte,'confirmado-pelo-usuario');
 });
 test('fechar aba pausa e reinício do Chrome preserva progresso sem repetir ações',async()=>{
@@ -67,4 +67,25 @@ test('seleção usa a conta do Maturador, descarta aba incompatível e exige esc
 });
 test('histórico registra eventos reais só da aba e etapa autorizadas',async()=>{
   const x=await fixture({retorno:{andamento:true}});const r=await x.start();const evento={tipo:'ESTUDIO_MAT_EVENT',jobId:r.job.id,etapa:'bio',nota:'Preenchendo a biografia.'};assert.equal((await x.call(evento,{url:'https://www.instagram.com/',tab:{id:99}})).ok,false);assert.equal((await x.call({...evento,etapa:'foto'},{url:'https://www.instagram.com/',tab:{id:11}})).ok,false);assert.equal((await x.call(evento,{url:'https://www.instagram.com/',tab:{id:11}})).ok,true);const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(status.job.eventos.at(-1).mensagem,'Preenchendo a biografia.');assert.equal(status.job.tabId,11);
+});
+test('erro em uma etapa é relatado e a navegação seguinte inicia sem clique manual',async()=>{
+  const x=await fixture({retorno:m=>m.etapa==='bio'?{erro:true,nota:'Bio sem confirmação'}:{andamento:true}});const r=await x.start({...base,navegar:true});await x.drain(4);const st=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(st.job.status,'ativo');assert.equal(st.job.etapas[0].status,'erro');assert.ok(x.enviados.some(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='navegacao'));await x.call({tipo:'ESTUDIO_MAT_PROGRESS',jobId:r.job.id,segundos:300,roladas:20,concluido:true},{url:'https://www.instagram.com/',tab:{id:11}});assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido-com-erros');
+});
+test('curtidas e salvos exigem opção ativa, respeitam limite concorrente e não repetem intentos',async()=>{
+  const x=await fixture({retorno:{andamento:true}});const r=await x.start({...base,bio:'',navegar:true,curtir:true,limiteCurtidas:1});await x.drain(2);const from={url:'https://www.instagram.com/',tab:{id:11}},msg={tipo:'ESTUDIO_MAT_POST_INTENT',jobId:r.job.id,acao:'curtir',postKey:'p:postA'};const respostas=await Promise.all([x.call(msg,from),x.call({...msg,postKey:'p:postB'},from)]);assert.equal(respostas.filter(r=>r.permitido).length,1);assert.equal((await x.call({...msg,acao:'salvar'},from)).permitido,false);await x.call({...msg,tipo:'ESTUDIO_MAT_POST_RESULT',confirmado:true},from);assert.equal((await x.call(msg,from)).permitido,false);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.curtidas,1);
+});
+test('rotas de navegação não roubam o foco e a aba fica protegida do descarte automático',async()=>{
+  const x=await fixture({retorno:{andamento:true}});await x.start({...base,bio:'',navegar:true});await x.drain(2);assert.equal(x.tabs[0].autoDiscardable,false);assert.notEqual(x.tabs[0].active,true);
+});
+const storyConfig=()=>({...base,bio:'',publicarStory:true,confirmarStory:true,story:{imageDataUrl:'data:image/jpeg;base64,dGVzdA==',link:'https://example.com',buttonText:'Ver oferta',style:{}}});
+test('Story exige autorização na revisão e não publica novamente depois de confirmado',async()=>{
+  let publicacoes=0;const transport={identity:async()=>({username:'ana',checkedAt:Date.now()}),prepare:async()=>({prepared:true}),publish:async()=>{publicacoes++;return {published:true,linkVerified:true,note:'Story confirmado'};}};
+  const x=await fixture({transport,retorno:{ok:true,composed:{geometry:{x:.5,y:.7,width:.3,height:.1},imageDataUrl:'data:image/jpeg;base64,dGVzdA=='}}});assert.equal((await x.start({...storyConfig(),confirmarStory:false})).ok,false);assert.equal(publicacoes,0);await x.start(storyConfig());await x.drain(5);assert.equal(publicacoes,1);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido');
+});
+test('pausa enquanto a imagem está sendo preparada impede a publicação posterior',async()=>{
+  let liberar,publicacoes=0;const transport={identity:async()=>({username:'ana',checkedAt:Date.now()}),prepare:()=>new Promise(r=>liberar=r),publish:async()=>{publicacoes++;return {published:true};}};
+  const x=await fixture({transport,retorno:{ok:true,composed:{}}});const r=await x.start(storyConfig());await x.drain(2);await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:'u/i/a',jobId:r.job.id});liberar({prepared:true});await new Promise(r=>setTimeout(r,0));assert.equal(publicacoes,0);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'pausado');
+});
+test('mensagem de teste usa somente o usuário da rotina e executa uma vez',async()=>{
+  const chamadas=[];const transport={identity:async()=>({username:'ana',checkedAt:Date.now()}),selfMessage:async(...args)=>{chamadas.push(args);return {ok:true,itemId:'123'};}};const x=await fixture({transport});await x.start({...base,bio:'',dm:true,dmTexto:'Meu teste',destinatario:'outra'});await x.drain(5);assert.equal(chamadas.length,1);assert.equal(chamadas[0][1],'ana');assert.equal(chamadas[0][2],'Meu teste');assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido');
 });

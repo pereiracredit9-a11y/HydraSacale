@@ -23,3 +23,7 @@ test("recusa identificação ambígua ou perfil escondido", async () => {
   const hidden = profile("ana"); hidden.getBoundingClientRect = () => ({ left: 12, width: 0, height: 0 });
   assert.equal((await controls([hidden])).usuarioAtual(), null);
 });
+test('barra compacta sem texto alternativo identifica só o avatar da própria navegação',async()=>{
+  const ctx={URL};vm.runInNewContext(await readFile(new URL('../extensao-story/instagram-identity.js',import.meta.url),'utf8'),ctx);
+  const avatar=name=>({href:'https://www.instagram.com/'+name+'/',getAttribute:()=>null,getBoundingClientRect:()=>({left:15,width:40,height:44}),querySelectorAll:()=>[{alt:''}]});const sidebar=avatar('ana'),feed=avatar('outra');feed.getBoundingClientRect=()=>({left:650,width:40,height:44});const get=()=>({visibility:'visible',display:'block'});assert.equal(ctx.EstudioInstagramIdentity.usuario({querySelectorAll:()=>[sidebar,feed]},{origin:'https://www.instagram.com'},get),'ana');
+});

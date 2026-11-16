@@ -1,16 +1,18 @@
 // Tela de preparação assistida do Story com sticker nativo de link.
-import { estiloSticker, contrasteSticker, VERSAO_COMPANION } from "./story-editor.mjs";
+import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION } from "./story-editor.mjs";
+import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
   const bloqueado = d?.aguardandoPublicacao || d?.publicacaoIndefinida || d?.publicado || d?.agendado || d?.editorIndisponivel;
-  return !bloqueado && !!d?.extensaoInstalada && !!d.arquivo && linkSeguro && textoValido;
+  const mencaoValida=!d?.mencao||/^[a-z0-9._]{1,30}$/i.test(d.mencao.trim().replace(/^@/,''));
+  return !bloqueado && !!d?.extensaoInstalada && !!d.arquivo && linkSeguro && textoValido && mencaoValida;
 }
 
 export function vStoryLink(S, esc, IC) {
   const d = S.storyLink;
   const extInstalada = !!d.extensaoInstalada;
-  const estilo = estiloSticker(d), abas = d.diagnostico?.abas || [];
+  const estilo = estiloSticker(d),mencaoPos=estiloMencao(d),abas = d.diagnostico?.abas || [];
   const alvo = abas.find(a => a.id === d.instagramTabId), esperado = (S.estado?.contas?.find(c => c.id === S.contaId && c.rede === "instagram") || S.estado?.contas?.find(c => c.rede === "instagram"))?.usuario || "conta selecionada";
   const podePreparar = podePrepararStory(d);
   const aguardando = !!d.aguardandoPublicacao;
@@ -22,7 +24,7 @@ export function vStoryLink(S, esc, IC) {
     d.textoBotao?.trim() && d.textoBotao.length <= 30 ? { ok: true, texto: "Texto do sticker ok" } : { ok: false, texto: "Texto do sticker" },
   ].map((x) => `<span class="sl-pill ${x.ok ? "ok" : ""}">${x.ok ? "✓" : "○"} ${esc(x.texto)}</span>`).join("");
   const textoTopo = d.agendado ? "Story agendado neste Chrome. Acompanhe o envio e os resultados na lista abaixo." : d.publicado
-    ? d.linkVerificado ? "O Instagram confirmou o Story e o link clicável." : "O Instagram confirmou a publicação do Story. Confira o link no visualizador."
+    ? d.mencao&&!d.mencaoVerificada?'Story publicado. Confira a menção e o link no visualizador do Instagram.':d.linkVerificado ? "O Instagram confirmou o Story e o link clicável." : "O Instagram confirmou a publicação do Story. Confira o link no visualizador."
     : d.publicacaoIndefinida
       ? "A publicação não foi confirmada pelo Instagram."
       : aguardando
@@ -70,6 +72,8 @@ export function vStoryLink(S, esc, IC) {
           <span class="ajuda">Até 30 caracteres. Aparece dentro do sticker do Instagram.</span>
         </div>
 
+        <fieldset class="story-design story-mention-config" ${bloqueado?'disabled':''}><legend>Mencionar um perfil · opcional</legend><label for="stMencao">Usuário do Instagram<input id="stMencao" value="${esc(d.mencao||'')}" placeholder="@perfil" maxlength="31" autocomplete="off"></label><p class="ajuda">A extensão identifica o perfil antes de preparar a menção clicável. Confira o resultado no Instagram depois de publicar.</p><details><summary>Posição da menção</summary>${[['mencaoX','Horizontal',mencaoPos.x],['mencaoY','Vertical',mencaoPos.y]].map(([k,l,v])=>`<label class="story-range"><span>${l}</span><output data-sticker-valor="${k}">${Math.round(v)}%</output><input type="range" data-sticker-campo="${k}" min="5" max="95" value="${v}"></label>`).join('')}</details></fieldset>
+        ${vSalvarRascunhoStory(d,esc)}
         <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
           ${d.agendado ? `<div class="pill" role="status">Agendado para ${esc(new Date(d.agendadoQuando).toLocaleString("pt-BR"))}</div>` : d.publicado ? `<div class="pill st-publicado" role="status">Publicado no Instagram</div>` : d.publicacaoIndefinida ? `
             <div class="erro-post" role="alert">O Instagram não confirmou o envio. Confira seu perfil antes de tentar novamente; não clique em publicar outra vez enquanto não verificar.</div>
@@ -115,7 +119,7 @@ export function vStoryLink(S, esc, IC) {
             <button type="button" class="story-sticker-overlay" data-story-sticker aria-label="Arrastar sticker. Use as setas para ajustar a posição." style="left:${estilo.x}%;top:${estilo.y}%;transform:translate(-50%,-50%) scale(${estilo.scale/100});background:${estilo.cor};color:${estilo.corTexto || contrasteSticker(estilo.cor)}" ${bloqueado?"disabled":""}>
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l-3 3a5 5 0 0 0-7.07-7.07l1.72-1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               <span>${esc(d.textoBotao || "Ver mais")}</span>
-            </button>
+            </button><button type="button" class="story-mention-overlay" data-story-mention aria-label="Arrastar menção. Use as setas para ajustar." ${!d.mencao?'hidden':''} style="left:${mencaoPos.x}%;top:${mencaoPos.y}%" ${bloqueado?'disabled':''}>@${esc(String(d.mencao||'').replace(/^@/,''))}</button>
           ` : `
             <div class="story-drop-placeholder">
               ${IC.upload || "↑"}
@@ -126,6 +130,6 @@ export function vStoryLink(S, esc, IC) {
         </div>
         <p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Confira a imagem final na prévia do Companion antes de publicar.</p>
       </section>
-    </div>
+    </div>${vRascunhosStory(S,esc)}
   </div>`;
 }

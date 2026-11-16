@@ -25,8 +25,8 @@ import { marcarConversaLida, aplicarLeiturasDm } from "./dm-read-state.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.1.0";
-import { instalarEditorStory, estiloSticker, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.3.0";
+import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=2";
@@ -67,8 +67,8 @@ function lerLocal(k) { try { return localStorage.getItem(k); } catch { return nu
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
 function lerStoryPublicationState() { try { return JSON.parse(lerLocal(chaveStory()) || "{}"); } catch { return {}; } }
 function salvarStoryPublicationState() {
-  const { aguardandoPublicacao=false, publicacaoIndefinida=false, publicado=false,draftId=null,instagramTabId=null,ajustesManuais=false,estiloConfirmado=false,linkVerificado=false,mediaId=null,agendado=false,agendadoQuando=null,jobId=null,modoEnvio="agora",quando="" } = S.storyLink;
-  gravarLocal(chaveStory(),JSON.stringify({aguardandoPublicacao,publicacaoIndefinida,publicado,draftId,instagramTabId,ajustesManuais,estiloConfirmado,linkVerificado,mediaId,agendado,agendadoQuando,jobId,modoEnvio,quando}));
+  const { aguardandoPublicacao=false, publicacaoIndefinida=false, publicado=false,draftId=null,instagramTabId=null,ajustesManuais=false,estiloConfirmado=false,linkVerificado=false,mediaId=null,agendado=false,agendadoQuando=null,jobId=null,modoEnvio="agora",quando="",mencao="",mencaoVerificada=false } = S.storyLink;
+  gravarLocal(chaveStory(),JSON.stringify({aguardandoPublicacao,publicacaoIndefinida,publicado,draftId,instagramTabId,ajustesManuais,estiloConfirmado,linkVerificado,mediaId,agendado,agendadoQuando,jobId,modoEnvio,quando,mencao,mencaoVerificada}));
 }
 async function carregarAgendamentosStory() {
   if(!S.storyLink.extensaoInstalada || S.storyLink.extensaoVersao!==VERSAO_COMPANION) return;
@@ -81,7 +81,7 @@ async function carregarAgendamentosStory() {
     S.storyAgendamentos=r.jobs || []; S.storyAgendamentosErro="";
     const atual=S.storyAgendamentos.find(job=>job.id===S.storyLink.jobId);
     if(atual && S.storyLink.agendado && ["published","cancelled","failed","late","uncertain"].includes(atual.status)) {
-      Object.assign(S.storyLink,{agendado:false,publicado:atual.status==="published",publicacaoIndefinida:atual.status==="uncertain",mediaId:atual.mediaId || null,linkVerificado:!!atual.linkVerified});salvarStoryPublicationState();
+      Object.assign(S.storyLink,{agendado:false,publicado:atual.status==="published",publicacaoIndefinida:atual.status==="uncertain",mediaId:atual.mediaId || null,mencaoVerificada:!!atual.mentionVerified,linkVerificado:!!atual.linkVerified});salvarStoryPublicationState();
     }
     if(mudou && S.aba==="storylink")render();
   }catch(e){if(ownerKey===chaveStory() && S.storyAgendamentosErro!==e.message){S.storyAgendamentosErro=e.message;if(S.aba==="storylink")render();}}
@@ -103,7 +103,11 @@ async function testarConexaoStory() {
   finally { d.conexaoTestando=false; render(); }
 }
 instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId)||S.estado?.contas?.find(c=>c.ativa);return{usuario:S.loginUsuario?.id,integracao:S.integracaoId,conta:S.contaId,rede:c?.rede,nomeConta:c?.usuario,uploadDireto:!!S.estado?.uploadDireto,hot:S.modoHot};},render,api,async()=>{S.bioPriv=null;await carregar();});
-instalarEditorStory(()=>S.storyLink);
+instalarEditorStory(()=>S.storyLink,()=>{S.storyLink.rascunhoAlterado=true;},{rascunhos:{getOwner:chaveStory,render,aviso,aplicar:dados=>{
+  const {extensaoInstalada,extensaoVersao}=S.storyLink;
+  S.storyLink={...dados,extensaoInstalada,extensaoVersao,aguardandoPublicacao:false,publicacaoIndefinida:false,publicado:false,agendado:false,draftId:null,jobId:null,instagramTabId:null,diagnostico:null,confirmarConta:false,quando:'',rascunhoAlterado:false};
+  gravarLocal(chaveStory(),'{}');
+}}});
 instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
 instalarMaturador(S,api,render,aviso,trocarContexto);
@@ -2693,12 +2697,14 @@ document.addEventListener("click", async (ev) => {
   }
   if (a === "storyPreparar") {
     const d = S.storyLink;
+    const ownerPreparacao=chaveStory();
     if (!S.storyLink.extensaoInstalada) return aviso("Instale o Companion e recarregue esta página.", true);
     if (!d.arquivo) return aviso("Escolha uma imagem JPEG para o Story.", true);
     if (!/^https:\/\/\S+$/i.test(d.link || "")) return aviso("O link do sticker precisa começar com https://.", true);
     if (!d.textoBotao?.trim() || d.textoBotao.trim().length > 30) return aviso("Informe um texto de sticker com até 30 caracteres.", true);
     return comBotao(el, async () => {
       await testarConexaoStory();
+      if(chaveStory()!==ownerPreparacao||S.storyLink!==d)throw Error('A conta mudou durante a preparação. Abra o rascunho na conta correta.');
       if(!d.instagramTabId) throw Error("Selecione a aba do Instagram no teste de conexão.");
       if(!d.diagnostico?.abas?.find(a=>a.id===d.instagramTabId)?.username && !d.confirmarConta) throw Error("Confirme a conta aberta no Instagram antes de preparar.");
       const requestId = globalThis.crypto?.randomUUID?.() || `story-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -2718,9 +2724,10 @@ document.addEventListener("click", async (ev) => {
           tipo: "ESTUDIO_STORY_PREPARAR",
           requestId,
           tabId:d.instagramTabId,expectedUsername:contaDe("instagram")?.usuario,confirmAccount:!!d.confirmarConta,
-          draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style:estiloSticker(d) },
+          draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style:estiloSticker(d),mention:d.mencao?{username:d.mencao,...estiloMencao(d)}:null },
         }, location.origin);
       });
+      if(chaveStory()!==ownerPreparacao||S.storyLink!==d)throw Error('A conta mudou. A imagem não foi publicada; confira a preparação na aba do Instagram.');
       if (!resultado?.ok) {
         if(/botão Criar|opção Story|ferramenta Figurinhas|figurinha de link/i.test(resultado?.note||"")){d.editorIndisponivel=true;render();}
         throw new Error(resultado?.note || "Não foi possível preparar o Story.");
@@ -2757,6 +2764,7 @@ document.addEventListener("click", async (ev) => {
         S.storyLink.aguardandoPublicacao = false;
         S.storyLink.publicado = true;
         S.storyLink.linkVerificado = resultado.linkVerified === true;
+        S.storyLink.mencaoVerificada = resultado.mentionVerified === true;
         S.storyLink.mediaId = resultado.mediaId || null;
         salvarStoryPublicationState();
         render();
@@ -2836,6 +2844,7 @@ document.addEventListener("change", async (ev) => {
   if (t.id === "nSeg") { lerNovaAuto(); render(); return; }
   if (t.id === "stArquivoInput" && t.files && t.files[0]) {
     const f = t.files[0];
+    const owner=chaveStory(),destino=S.storyLink;
     if (f.type !== "image/jpeg") { aviso("Escolha uma imagem JPEG para o Companion.", true); t.value = ""; return; }
     if (f.size > 10 * 1024 * 1024) { aviso("A imagem precisa ter até 10 MB.", true); t.value = ""; return; }
     let bitmap;
@@ -2843,11 +2852,12 @@ document.addEventListener("change", async (ev) => {
     catch { aviso("Não foi possível ler esta imagem.", true); t.value = ""; return; }
     const proporcaoValida = Math.abs(bitmap.width / bitmap.height - 9 / 16) <= 0.005;
     bitmap.close();
+    if(chaveStory()!==owner||S.storyLink!==destino)return;
     if (!proporcaoValida) { aviso("A imagem precisa estar na proporção 9:16.", true); t.value = ""; return; }
     S.storyLink.tipoMidia = "image";
     S.storyLink.arquivo = f;
     const leitor = new FileReader();
-    leitor.onload = (e) => { S.storyLink.midiaPreview = e.target.result; render(); };
+    leitor.onload = (e) => {if(chaveStory()!==owner||S.storyLink!==destino)return;destino.midiaPreview = e.target.result; render();};
     leitor.readAsDataURL(f);
     return;
   }

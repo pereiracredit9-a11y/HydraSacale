@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.2.1')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.2.1',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.4.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.4.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -8,6 +8,7 @@
   function ativo(id){if(state.parado || state.jobId!==id)throw Error('Preparação pausada.');}
   async function aguardar(fn,id,ms=10000){const inicio=Date.now();while(Date.now()-inicio<ms){ativo(id);const r=fn();if(r)return r;await espera(250);}return null;}
   function usuario(){
+    if(globalThis.EstudioInstagramIdentity)return EstudioInstagramIdentity.usuario(document,location,getComputedStyle);
     const nomes=[...document.querySelectorAll('a[href]')].flatMap(a=>{
       if(!visible(a))return [];
       const m=new URL(a.href,location.origin).pathname.match(/^\/([a-z0-9._]+)\/?$/i);if(!m || /^(explore|reels|direct|accounts|stories|p|reel)$/i.test(m[1]))return [];
@@ -16,7 +17,7 @@
       return labels.some(l=>/^(perfil|profile)$/.test(normal(l))) || own && a.getBoundingClientRect().left<260 ? [m[1].toLowerCase()] : [];
     });const unicos=[...new Set(nomes)];return unicos.length===1?unicos[0]:null;
   }
-  function conta(c){const u=usuario();if(u!==c.username)throw Error(u?'A conta mudou para @'+u+'. Volte à conta @'+c.username+'.':'Não consegui confirmar a conta. Abra o Instagram completo e confira o perfil antes de continuar.');}
+  async function conta(c){const u=usuario();if(u&&u!==c.username){const e=Error('A conta mudou para @'+u+'. Volte à conta @'+c.username+'.');e.bloqueado=true;throw e;}if(state.identity?.username===c.username&&Date.now()-state.identity.checkedAt<15000)return state.identity;const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:state.jobId});if(!r?.ok||r.identity?.username!==c.username){const e=Error(r?.nota||'A sessão não pôde ser confirmada. Confira o login do Instagram.');e.bloqueado=true;throw e;}state.identity=r.identity;return r.identity;}
   function desafio(){return /\/(challenge|checkpoint)\//.test(location.pathname) || /captcha|confirme sua identidade|verifique sua identidade|confirm your identity|suspensa|suspended/.test(normal(document.querySelector('main h1,main h2,[role="alert"]')?.innerText));}
   function definir(el,value){const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
   const botao=re=>[...document.querySelectorAll('button,[role="button"],input[type="submit"]')].find(e=>visible(e) && !e.disabled && re.test(text(e) || normal(e.value)));
@@ -57,28 +58,31 @@
   }
   function fotoAtual(){return [...document.querySelectorAll('img')].find(i=>visible(i) && /foto.*perfil|profile.*picture/i.test(i.alt) && i.getBoundingClientRect().left>180)?.src || '';}
   async function foto(m){
-    const {jobId:id,config:c}=m;conta(c);
+    const {jobId:id,config:c}=m;await conta(c);
     if(m.verificar)return pendente('O envio da foto ficou sem confirmação. Confira a foto no Instagram antes de continuar.');
     await relatar(m,'Localizando o campo de foto de perfil.');const antes=fotoAtual();let input=document.querySelector('input[type="file"][accept*="image"]');
     if(!input){clicar(botao(/^(mudar foto|alterar foto|change photo|change profile photo|alterar foto do perfil)$/),id);input=await aguardar(()=>document.querySelector('input[type="file"][accept*="image"]'),id,3000);}
     if(!input)return pendente('O Instagram não apresentou o campo de foto. Abra Mudar foto e clique em Continuar no Maturador.');
-    await relatar(m,'Enviando a foto escolhida para o perfil.');const blob=await (await fetch(c.foto)).blob();ativo(id);conta(c);const transfer=new DataTransfer();transfer.items.add(new File([blob],'perfil.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    await relatar(m,'Enviando a foto escolhida para o perfil.');const blob=await (await fetch(c.foto)).blob();ativo(id);await conta(c);const transfer=new DataTransfer();transfer.items.add(new File([blob],'perfil.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
     const ok=await aguardar(()=>{const src=fotoAtual();return src && src!==antes && /^https:/.test(src);},id,12000);
     return ok?{concluido:true,nota:'O Instagram exibiu a nova foto de perfil.'}:pendente('Foto enviada ao formulário. Confira o recorte e o resultado no Instagram; depois continue.');
   }
   async function bio(m){
-    const {jobId:id,config:c}=m;conta(c);
-    const area=[...document.querySelectorAll('textarea')].find(e=>visible(e) && (e.name==='biography' || e.id==='pepBio' || /bio/i.test(e.getAttribute('aria-label')||'') || document.querySelectorAll('textarea').length===1));
-    if(!area)return pendente('Não encontrei o campo Bio. Abra Editar perfil e continue.');
+    const {jobId:id,config:c}=m;const identity=await conta(c),normalBio=s=>String(s||'').replace(/\r\n/g,'\n').trim();
+    if(typeof identity.biography==='string'&&normalBio(identity.biography)===normalBio(c.bio))return {concluido:true,nota:'Biografia conferida na conta conectada.'};
+    const area=await aguardar(()=>[...document.querySelectorAll('textarea')].find(e=>visible(e) && (e.name==='biography' || e.id==='pepBio' || /bio/i.test(e.getAttribute('aria-label')||'') || document.querySelectorAll('textarea').length===1)),id,8000);
+    if(!area)return {tentarNovamente:true,nota:'Aguardando o Instagram carregar o campo de biografia…'};
     if(area.value===c.bio && m.verificar)return {concluido:true,nota:'Bio conferida após recarregar o Instagram.'};
-    if(m.verificar)return pendente('A bio salva não corresponde ao texto escolhido. Confira o Instagram antes de tentar novamente.');
+    if(m.verificar)return {tentarNovamente:true,nota:'Aguardando a confirmação da biografia salva. Nenhum novo envio foi feito.'};
     if(area.value===c.bio)return {concluido:true,nota:'A bio já corresponde ao texto escolhido.'};
-    await relatar(m,'Preenchendo e salvando a nova biografia.');definir(area,c.bio);await espera(350);conta(c);
+    if(typeof identity.biography==='string'&&normalBio(area.value)!==normalBio(identity.biography)){const pronto=await aguardar(()=>normalBio(area.value)===normalBio(identity.biography),id,4000);if(!pronto)return {tentarNovamente:true,nota:'Aguardando os dados atuais do perfil terminarem de carregar…'};}
+    await relatar(m,'Preenchendo e salvando a nova biografia.');definir(area,c.bio);await espera(350);await conta(c);
     if(!clicar(botao(/^(enviar|salvar|submit|save|concluir|done)$/),id))return pendente('Bio preenchida. Confira e salve no Instagram antes de continuar.');
     await espera(1400);return {recarregar:true,nota:'Bio enviada. Recarregando para conferir o texto salvo…'};
   }
   async function profissional(m){
-    const {jobId:id,config:c}=m;conta(c);
+    const {jobId:id,config:c}=m;const identity=await conta(c);
+    if(Number(identity.accountType)===(c.tipo==='business'?2:3))return {concluido:true,nota:'A conta já é do tipo profissional selecionado.'};
     const body=normal(document.body.innerText);
     if(/sua conta profissional esta pronta|your professional account is ready|agora voce tem uma conta profissional|you now have a professional account/.test(body))return {concluido:true,nota:'O Instagram confirmou a conta profissional.'};
     if(m.verificar)return pendente('Confira o resultado da conversão no Instagram. Continue para verificar a etapa atual.');
@@ -98,37 +102,58 @@
     if(/criador de conteudo|creator|conta profissional|professional account/.test(body) && clicar(botao(/^(avancar|continuar|next|continue)$/),id))return {andamento:true,nota:'Avançando na configuração profissional…'};
     return pendente('Conclua as opções profissionais na aba do Instagram e continue. A seleção de categoria, sozinha, não confirma a conversão.');
   }
-  function navegar(m){
-    const {jobId:id,config:c}=m;conta(c);
-    if(state.navegacao?.jobId===id && !state.navegacao.parada)return {andamento:true};
-    const n=state.navegacao={jobId:id,segundos:m.tempoSegundos||0,roladas:m.roladas||0,ultimo:performance.now(),proximo:0,parada:false};
-    async function ciclo(){
-      if(state.parado || state.jobId!==id){n.parada=true;return;}
-      try {
-        conta(c);if(desafio())throw Error('O Instagram pediu uma verificação.');
-        const agora=performance.now(),delta=Math.min(2,(agora-n.ultimo)/1000);n.ultimo=agora;
-        if(document.visibilityState==='visible'){
+  async function interagir(m){
+    const c=m.config,id=m.jobId;if(!c.curtir&&!c.salvarPosts)return;
+    const articles=[...document.querySelectorAll('article,[role="article"]')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>80&&r.top<innerHeight;}).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-innerHeight*.25)-Math.abs(b.getBoundingClientRect().top-innerHeight*.25));
+    const post=articles[0];if(!post)return;
+    const link=[...post.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.href,location.origin).pathname.match(/^\/(p|reel)\/([a-z0-9_-]+)\//i);}catch{return null;}}).find(Boolean);if(!link)return;
+    const postKey=link[1]+':'+link[2];
+    for(const [acao,enabled,re,confirmado] of [['curtir',c.curtir,/^(curtir|like)$/,/^(descurtir|unlike)$/],['salvar',c.salvarPosts,/^(salvar|save)$/,/^(remover|remove|unsave|remover dos salvos)/]]){
+      if(!enabled)continue;ativo(id);await conta(c);
+      const labels=()=>[...post.querySelectorAll('[aria-label]')].filter(visible);
+      if(labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))))continue;
+      const icon=labels().find(e=>re.test(normal(e.getAttribute('aria-label')))),button=icon?.closest('button,[role="button"]');if(!button)continue;
+      const auth=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_INTENT',jobId:id,postKey,acao});if(!auth?.permitido)continue;
+      ativo(id);button.click();const done=await aguardar(()=>labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))),id,3500);
+      await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_RESULT',jobId:id,postKey,acao,confirmado:!!done});
+    }
+  }
+  async function navegar(m){
+    const {jobId:id,config:c}=m;await conta(c);
+    if(state.navegacao?.jobId===id&&!state.navegacao.parada){state.navegacao.pump();return {andamento:true,nota:c.segundoPlano===false?'Navegação em execução.':'Navegação em execução, inclusive em outras abas.'};}
+    const n=state.navegacao={jobId:id,segundos:m.tempoSegundos||0,roladas:m.roladas||0,ultimo:Date.now(),proximo:m.tempoSegundos||0,parada:false,busy:false,heartbeat:0};
+    n.pump=async()=>{
+      if(n.busy||state.parado||state.jobId!==id){if(state.parado)n.parada=true;return;}n.busy=true;clearTimeout(n.timer);
+      try{
+        await conta(c);if(desafio()){const e=Error('O Instagram pediu uma verificação de identidade.');e.bloqueado=true;throw e;}
+        const agora=Date.now(),delta=Math.max(0,Math.min(10,(agora-n.ultimo)/1000));n.ultimo=agora;
+        if(c.segundoPlano!==false||document.visibilityState==='visible'){
           n.segundos=Math.min(c.minutos*60,n.segundos+delta);
-          if(n.segundos>=n.proximo && n.segundos<c.minutos*60){
-            if(c.destino==='reels'){const next=botao(/^(proximo|next|proximo reel|next reel)$/);if(!next)throw Error('Não encontrei o botão do próximo Reel. Confira a página antes de continuar.');clicar(next,id);}
-            else window.scrollBy({top:Math.round(innerHeight*.7),behavior:'smooth'});
+          if(n.segundos>=n.proximo&&n.segundos<c.minutos*60){
+            await interagir(m);ativo(id);
+            if(c.destino==='reels'){
+              const next=botao(/^(proximo|next|proximo reel|next reel)$/);if(next)clicar(next,id);else window.scrollBy({top:Math.round(innerHeight*.9),behavior:'instant'});
+            }else window.scrollBy({top:Math.round(innerHeight*.85),behavior:'instant'});
             n.roladas++;n.proximo=n.segundos+c.intervalo;
           }
         }
         const done=n.segundos>=c.minutos*60;
-        aviso((done?'Navegação concluída.':document.hidden?'Navegação pausada enquanto esta aba está oculta.':'Navegando em @'+c.username+'…')+' '+Math.floor(n.segundos)+' / '+c.minutos*60+' segundos · '+n.roladas+' avanços',id,!done);
-        if(done || Math.floor(n.segundos)%5===0){const result=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_PROGRESS',jobId:id,segundos:n.segundos,roladas:n.roladas,concluido:done});if(!result?.ok){n.parada=true;return;}}
-        if(done){n.parada=true;return;}n.timer=setTimeout(ciclo,1000);
-      } catch {n.parada=true;aviso('Navegação interrompida. Confira a conta e a página antes de continuar.',id,false);await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:id}).catch(()=>{});}
-    }ciclo();return {andamento:true,nota:'Navegação iniciada. Mantenha a aba do Instagram visível.'};
+        aviso((done?'Navegação concluída.':'Executando em @'+c.username+' · '+(document.hidden?'segundo plano':'aba aberta'))+' · '+Math.floor(n.segundos)+' / '+c.minutos*60+' s · '+n.roladas+' avanços',id,!done);
+        if(done||agora-n.heartbeat>=4000){n.heartbeat=agora;const result=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_PROGRESS',jobId:id,segundos:n.segundos,roladas:n.roladas,concluido:done});if(!result?.ok){n.parada=true;return;}}
+        if(done){n.parada=true;return;}
+      }catch(e){n.parada=true;aviso(e.message||'Navegação interrompida.',id,false);await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:id,nota:e.message,bloqueado:!!e.bloqueado}).catch(()=>{});}
+      finally{n.busy=false;if(!n.parada&&!state.parado)n.timer=setTimeout(n.pump,1000);}
+    };n.pump();return {andamento:true,nota:'Navegação iniciada. Você pode usar outras abas; o Chrome precisa permanecer aberto.'};
   }
+
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.2.1'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.4.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
-    if(state.ocupado){r(pendente('A etapa anterior ainda está sendo executada. Confira o Instagram.'));return false;}
-    state.ocupado=true;state.jobId=m.jobId;state.parado=false;
-    (async()=>{if(location.origin!=='https://www.instagram.com')throw Error('Abra o Instagram oficial.');if(desafio())return pendente('O Instagram pediu uma verificação. Resolva-a na página e depois continue no Maturador.');aviso('Preparando '+m.etapa+' para @'+m.config.username+'…',m.jobId);return await ({cadastro,foto,bio,profissional,navegacao:navegar}[m.etapa]?.(m) || pendente('Etapa desconhecida.'));})().then(r,e=>r(pendente(e.message))).finally(()=>{state.ocupado=false;});return true;
+    if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}
+    state.ocupado=true;state.jobId=m.jobId;state.parado=false;state.identity=m.identity||null;
+    (async()=>{if(location.origin!=='https://www.instagram.com')throw Error('Abra o Instagram oficial.');if(desafio())return {bloqueado:true,nota:'O Instagram pediu uma verificação. Resolva-a na página e depois continue no Maturador.'};aviso('Preparando '+m.etapa+' para @'+m.config.username+'…',m.jobId);return await ({cadastro,foto,bio,profissional,navegacao:navegar}[m.etapa]?.(m) || pendente('Etapa desconhecida.'));})().then(r,e=>r(pendente(e.message,{bloqueado:!!e.bloqueado}))).finally(()=>{state.ocupado=false;});return true;
   });
 })();

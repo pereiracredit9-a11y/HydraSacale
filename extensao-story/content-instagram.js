@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "2.2.1", BUILD = "session-transport-221-maturador";
+  const VERSAO = "2.4.0", BUILD = "session-transport-240-runner";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
@@ -8,6 +8,7 @@
     return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
   }
   function usuarioAtual() {
+    if(globalThis.EstudioInstagramIdentity)return EstudioInstagramIdentity.usuario(document,location,getComputedStyle);
     const nomes = [...document.querySelectorAll('a[href]')].flatMap(a => {
       if (!visible(a)) return [];
       const match = new URL(a.href, location.origin).pathname.match(/^\/([a-z0-9._]+)\/?$/i);
@@ -42,7 +43,7 @@
   async function compose(draft) {
     if (!/^data:image\/jpeg;base64,/.test(draft?.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
     const blob = await (await fetch(draft.imageDataUrl)).blob(), bitmap = await createImageBitmap(blob);
-    const valid = EstudioStoryDraft.validar({ mimeType: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height, link: draft.link, buttonText: draft.buttonText });
+    const valid = EstudioStoryDraft.validar({ mimeType: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height, link: draft.link, buttonText: draft.buttonText,mention:draft.mention });
     if (!valid.ok) { bitmap.close(); throw Error(valid.errors.join(" ")); }
     const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1920;
     const ctx = canvas.getContext("2d"); ctx.drawImage(bitmap, 0, 0, 1080, 1920); bitmap.close();
@@ -56,8 +57,17 @@
     ctx.fillStyle = background; ctx.beginPath(); ctx.roundRect(x - width / 2, y - height / 2, width, height, height / 2); ctx.fill();
     ctx.fillStyle = foreground; ctx.textBaseline = "middle"; ctx.textAlign = "left";
     ctx.fillText("↗", x - width / 2 + 35 * scale, y); ctx.fillText(draft.buttonText.trim(), x - width / 2 + 100 * scale, y, Math.max(1, width - 130 * scale));
-    return { imageDataUrl: canvas.toDataURL("image/jpeg", .92), geometry: { x: x / 1080, y: y / 1920, width: width / 1080, height: height / 1920 } };
+    let mention=null;
+    if(draft.mention){
+      const username=String(draft.mention.username).trim().replace(/^@/,'').toLowerCase();ctx.font='700 42px system-ui';
+      const mw=Math.min(980,ctx.measureText('@'+username).width+80),mh=100;
+      const mx=Math.max(mw/2,Math.min(1080-mw/2,number(draft.mention.x,50,0,100)*10.8)),my=Math.max(mh/2,Math.min(1920-mh/2,number(draft.mention.y,45,0,100)*19.2));
+      ctx.fillStyle='#ffffff';ctx.beginPath();ctx.roundRect(mx-mw/2,my-mh/2,mw,mh,22);ctx.fill();ctx.fillStyle='#111827';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('@'+username,mx,my,mw-50);
+      mention={username,x:mx/1080,y:my/1920,width:mw/1080,height:mh/1920};
+    }
+    return { imageDataUrl: canvas.toDataURL("image/jpeg", .92), geometry: { x: x / 1080, y: y / 1920, width: width / 1080, height: height / 1920 },mention };
   }
+  globalThis.EstudioStoryComposer={compose};
   function showPreview(draft, imageDataUrl, username) {
     document.getElementById("estudio-story-preview")?.remove();
     document.getElementById("estudio-story-progresso")?.remove();
@@ -92,6 +102,7 @@
     const header=add(details,"header","",""); add(header,"p","SEU ESTÚDIO / STORY COM LINK","eyebrow"); add(header,"h1","Seu Story está pronto."); add(header,"span","Imagem recebida · Link validado","badge");
     const fields=add(details,"div","","fields");
     const account=add(fields,"div","","field");add(account,"span","Conta selecionada","label");add(account,"p","@"+username,"value");
+    if(draft.mention){const mention=add(fields,'div','','field');add(mention,'span','Perfil mencionado','label');add(mention,'p','@'+String(draft.mention.username).replace(/^@/,''),'value');}
     const destination=add(fields,"div","","field");add(destination,"span","Link de destino","label");
     const link=add(destination,"a","","link");add(link,"span",draft.link);link.href=draft.link;link.target="_blank";link.rel="noopener noreferrer";
     const sticker=add(fields,"div","","field");add(sticker,"span","Texto do botão","label");add(sticker,"p",draft.buttonText,"value");

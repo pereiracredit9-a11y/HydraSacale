@@ -1,6 +1,58 @@
 # Estúdio Story Companion
 
-## Preparar Instagram no Maturador · v2.2.1
+## Rotina e console · v2.4.0
+
+No Maturador, a etapa Rotina reúne: converter a conta profissional, publicar
+um Story salvo, enviar uma mensagem para a própria conta e navegar no feed ou
+Reels, com opções de curtir e salvar posts. Escolha as ações antes de iniciar.
+O Story precisa estar completo em Rascunhos e sua publicação é confirmada na
+revisão final. A mensagem usa somente o ID autenticado da própria conta e é
+enviada uma vez por rotina. Curtidas e salvos respeitam os limites escolhidos
+(até cinco de cada) e pulam interações já feitas.
+
+A configuração e a foto escolhida são salvas automaticamente neste navegador,
+por usuário e contexto. Senha, código de e-mail e confirmação de publicação
+nunca entram nesse rascunho automático. O progresso da execução é salvo pela
+extensão. O console mostra resultados, alertas, erros e contadores confirmados;
+Baixar relatório exporta as etapas e eventos em texto.
+
+O modo Segundo plano permite continuar enquanto você usa outras abas. O Chrome
+e a aba Instagram precisam permanecer abertos. A extensão evita o descarte
+automático da aba durante a rotina, sem trocar o foco a cada etapa. O Chrome
+ainda pode reduzir temporizadores ou congelar páginas; nesses casos a execução
+pode atrasar. O alarme da extensão confere e recupera a execução periodicamente.
+O intervalo padrão é cinco segundos, ajustável de dois a sessenta segundos.
+
+A identificação reconhece a barra compacta e também consulta a conta conectada.
+Carregamento de página e reconexões temporárias são aguardados automaticamente.
+Falhas de uma etapa aparecem no relatório e a rotina segue para as próximas
+ações independentes. Conta diferente, login perdido, desafio de identidade ou
+pergunta obrigatória do cadastro exigem intervenção. Envios de DM e Story sem
+confirmação não são repetidos automaticamente.
+
+## Stories: rascunhos e menção · v2.3.0
+
+Em **Story com link**, escolha a imagem e use **Salvar rascunho** para guardar
+o original, link, texto, menção opcional, cores, tamanho e posições. Você pode
+dar um nome, fechar a página e continuar depois na seção **Rascunhos**. Ao abrir,
+confira a conta e prepare novamente no Instagram. Salvar não publica, não cria
+alarme e não exige instalar a extensão. É possível atualizar ou excluir o rascunho.
+
+Os rascunhos ficam no armazenamento do navegador do Estúdio, separados por
+usuário, integração e conta. Não são rascunhos internos do Instagram nem uma
+sincronização na nuvem. Use o mesmo navegador e endereço do Estúdio para retomá-los;
+limpar os dados do site remove esse armazenamento. A imagem original é preservada,
+sem incorporar permanentemente o botão e a menção.
+
+Para mencionar, preencha o @usuário e ajuste sua posição na prévia. O Companion
+identifica o perfil, desenha sua identificação na imagem e envia metadados de
+menção junto com o sticker de link. O ID do perfil precisa corresponder ao nome
+informado antes do upload. Ao publicar, a extensão lê o Story para conferir a
+menção e o link. Se a menção não voltar na leitura, a tela pede conferência no
+Instagram e não repete a publicação. Os testes locais cobrem a carga e a leitura
+dos metadados; o comportamento clicável ainda requer teste em uma publicação real.
+
+## Preparar Instagram no Maturador · v2.3.0
 
 A configuração tem quatro etapas: Conta, Identidade, Rotina e Revisão. O Estúdio
 usa o @usuário selecionado como referência e procura abas conectadas nessa conta.
@@ -22,7 +74,7 @@ O acompanhamento mostra a etapa atual e permite pausar, continuar ou cancelar.
 Se uma alteração ficar sem confirmação, confira o Instagram antes de continuar.
 Foto e conversão profissional podem ser registradas como conferidas por você;
 essa confirmação fica identificada no acompanhamento. A bio é conferida depois
-de recarregar a página. A navegação conta apenas o tempo com a aba visível.
+de recarregar a página. A navegação pode continuar em outras abas quando Segundo plano estiver ativado.
 
 Para cadastrar uma conta, escolha **Cadastrar uma nova conta**, informe seus
 dados e use um perfil do Chrome sem outra conta do Instagram conectada.

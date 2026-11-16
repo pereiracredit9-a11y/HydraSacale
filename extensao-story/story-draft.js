@@ -27,6 +27,7 @@
     const buttonText = String(draft.buttonText || "").trim();
     if (!buttonText) errors.push("Informe o texto do sticker.");
     else if (buttonText.length > MAX_BUTTON_TEXT) errors.push("O texto do sticker deve ter até 30 caracteres.");
+    if(draft.mention&&!/^[a-z0-9._]{1,30}$/i.test(String(draft.mention.username||'').trim().replace(/^@/,'')))errors.push('Informe somente o @usuário da menção, com até 30 caracteres.');
 
     return { ok: errors.length === 0, errors };
   }

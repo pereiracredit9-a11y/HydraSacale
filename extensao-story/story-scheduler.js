@@ -63,7 +63,7 @@
       job.status = "sending"; job.updatedAt = Date.now(); await save(job);
       const result = await EstudioStoryTransport.publish("schedule", { draftId: id, expectedUsername: job.username });
       job.status = result.published ? "published" : result.uncertain ? "uncertain" : "failed";
-      job.mediaId = result.mediaId || null; job.linkVerified = !!result.linkVerified; job.note = result.note; job.updatedAt = Date.now();
+      job.mediaId = result.mediaId || null; job.linkVerified = !!result.linkVerified;job.mentionVerified=result.mentionVerified??null; job.note = result.note; job.updatedAt = Date.now();
       if (result.published) delete job.draft;
       await save(job);
     } catch (error) {

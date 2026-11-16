@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "2.2.1";
+  const VERSAO = "2.4.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -37,6 +37,7 @@
         height: bitmap.height,
         link: draft.link,
         buttonText: draft.buttonText,
+        mention:draft.mention,
       });
       bitmap.close();
       if (!validation.ok) throw new Error(validation.errors.join(" "));
@@ -49,6 +50,7 @@
           link: draft.link,
           buttonText: draft.buttonText,
           style: draft.style,
+          mention:draft.mention,
         },
       });
       postar("ESTUDIO_STORY_PREPARAR_RESULT", { requestId, resultado });

@@ -1,5 +1,5 @@
 importScripts("story-transport.js", "story-scheduler.js", "maturador-core.js", "maturador-background.js");
-const VERSAO = "2.2.1";
+const VERSAO = "2.4.0";
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
 const memoria = new Map();
@@ -17,7 +17,7 @@ async function verificarAba(tab) {
       return {id:tab.id,title:tab.title || "Instagram",ok:false,sessionLooksActive:false,note:"A aba está usando uma versão antiga do Companion. Recarregue o Instagram e o Estúdio após atualizar a extensão."};
     }
     if(!status?.versao) {
-      await chrome.scripting.executeScript({target:{tabId:tab.id},files:["story-draft.js","content-instagram.js"]});
+      await chrome.scripting.executeScript({target:{tabId:tab.id},files:["instagram-identity.js","story-draft.js","content-instagram.js"]});
       status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:"ESTUDIO_CHECK_INSTAGRAM_SESSION"}));
     }
     return {id:tab.id,title:tab.title || "Instagram",url:tab.url,ativa:!!tab.active,...status};
@@ -26,6 +26,7 @@ async function verificarAba(tab) {
 async function diagnosticar(msg) {
   const tabs=(await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]})).slice(0,10);
   const abas=await Promise.all(tabs.map(verificarAba)), expected=limpo(msg.expectedUsername);
+  if(abas.some(a=>!a.username)&&globalThis.EstudioStoryTransport?.identity){try{const actual=await EstudioStoryTransport.identity();for(const a of abas)if(!a.username){a.username=actual.username;a.sessionLooksActive=true;a.ok=true;a.note='Conta identificada pela sessao conectada.';}}catch{}}
   const candidatas=abas.filter(a=>a.sessionLooksActive && (!expected || limpo(a.username)===expected));
   const selecionada=candidatas.find(a=>a.id===msg.tabId) || (candidatas.length===1?candidatas[0]:null);
   return {ok:true,versao:VERSAO,abas,selecionada:selecionada?.id || null,instagramTab:abas.length>0,sessionLooksActive:!!selecionada?.sessionLooksActive,username:selecionada?.username || null,note:!abas.length?"Abra o Instagram no mesmo perfil do Chrome usado pelo Estúdio.":selecionada?.username?`Perfil identificado: @${selecionada.username}.`:"Selecione a aba e confira o perfil aberto no Instagram."};

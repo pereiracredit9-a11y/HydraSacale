@@ -63,6 +63,7 @@
       throw Error("O botão precisa ficar inteiro dentro do Story.");
     }
     if (!/^data:image\/jpeg;base64,/.test(draft.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
+    if(draft.mention){const m=draft.mention;if(!/^[a-z0-9._]{1,30}$/i.test(String(m.username||'').replace(/^@/,'')))throw Error('Informe um @usuário válido para a menção.');if(![m.x,m.y,m.width,m.height].every(Number.isFinite)||m.width<=0||m.height<=0||m.x-m.width/2<0||m.x+m.width/2>1||m.y-m.height/2<0||m.y+m.height/2>1)throw Error('A menção precisa ficar inteira dentro do Story.');}
     return url.href;
   }
 
@@ -73,6 +74,8 @@
     const username = await checkAccount(s, msg.expectedUsername);
     const validation = await request(s, "/api/v1/media/validate_reel_url/", { data: { url: link } });
     if (validation.is_valid === false || validation.valid === false) throw Error("O Instagram não aceitou este link.");
+    let mention=null;
+    if(draft.mention){const target=clean(draft.mention.username);const result=await request(s,`/api/v1/users/${encodeURIComponent(target)}/usernameinfo/`);const uid=String(result.user?.pk||result.user?.pk_id||'');if(!/^\d+$/.test(uid)||clean(result.user?.username)!==target)throw Error('Não foi possível identificar o perfil da menção. Confira o @usuário.');mention={...draft.mention,username:target,userId:uid};}
     const blob = await (await fetch(draft.imageDataUrl)).blob();
     if (blob.size > 8 * 1024 * 1024) throw Error("A imagem preparada ultrapassa 8 MB.");
     const uploadId = String(Date.now());
@@ -85,8 +88,8 @@
     if (String(upload.upload_id) !== uploadId) throw Error("O Instagram não confirmou o recebimento da imagem.");
     const key = storageKey(tabId, msg.draftId);
     await chrome.storage.local.set({ [key + "-image"]: { draft: { ...draft, link }, createdAt: Date.now() } });
-    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), geometry: draft.geometry, createdAt: Date.now(), status: "prepared" } });
-    return { ok: true, prepared: true, published: false, username, linkValidated: true, imageUploaded: true };
+    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), geometry: draft.geometry,mention, createdAt: Date.now(), status: "prepared" } });
+    return { ok: true, prepared: true, published: false, username, linkValidated: true, imageUploaded: true,mentionUsername:mention?.username||null };
   }
 
   function linkInMedia(media, link) {
@@ -97,6 +100,7 @@
     });
   }
 
+  function mentionInMedia(media,mention){return ['reel_mentions','story_mentions','tap_models'].some(k=>{let values=media?.[k];if(typeof values==='string'){try{values=JSON.parse(values);}catch{return false;}}return Array.isArray(values)&&values.some(m=>(k!=='tap_models'||m.type==='mention')&&String(m.user_id||m.user?.pk||m.user?.id||'')===String(mention.userId));});}
   async function publish(tabId, msg) {
     const key = storageKey(tabId, msg.draftId);
     const saved = (await chrome.storage.session.get(key))[key];
@@ -107,12 +111,15 @@
     saved.status = "sending";
     await chrome.storage.session.set({ [key]: saved });
     const sticker = { ...saved.geometry, z: 0, rotation: 0, type: "story_link", is_sticker: true, selected_index: 0, tap_state: 0, tap_state_str_id: "link_sticker_default", link_type: "web", url: saved.link, link_title: saved.text, display_url: saved.text };
+    // Mention metadata follows photo_configure_to_story in the upstream implementation:
+    // https://github.com/subzeroid/instagrapi/blob/master/instagrapi/mixins/photo.py
+    const mention=saved.mention?{x:saved.mention.x,y:saved.mention.y,width:saved.mention.width,height:saved.mention.height,z:0,rotation:0,type:'mention',user_id:saved.mention.userId,is_sticker:false,display_type:'mention_username'}:null;
     let result;
     try {
       result = await request(s, "/api/v1/media/configure_to_story/", { timeoutMs: 25000, data: {
         upload_id: saved.uploadId, source_type: "4", configure_mode: "1", creation_surface: "camera", capture_type: "normal",
         client_timestamp: String(Math.floor(Date.now() / 1000)), timezone_offset: String(-new Date().getTimezoneOffset() * 60),
-        original_media_type: "photo", story_sticker_ids: "link_sticker_default", tap_models: JSON.stringify([sticker]),
+        original_media_type: "photo", story_sticker_ids: "link_sticker_default", tap_models: JSON.stringify(mention?[sticker,mention]:[sticker]),...(mention?{reel_mentions:JSON.stringify([mention])}:{}),
         edits: { crop_original_size: [1080, 1920], crop_center: [0, 0], crop_zoom: 1 }, extra: { source_width: 1080, source_height: 1920 },
       } });
     } catch (error) {
@@ -128,15 +135,16 @@
     if (!id) return { ok: false, published: false, uncertain: true, note: "O Instagram recebeu a solicitação sem retornar o Story. Confira o perfil antes de repetir." };
     let confirmedMedia = media;
     try { confirmedMedia = (await request(s, `/api/v1/media/${encodeURIComponent(id)}/info/`)).items?.[0] || media; } catch {}
-    if (!linkInMedia(confirmedMedia, saved.link)) {
+    if (!linkInMedia(confirmedMedia, saved.link) || saved.mention&&!mentionInMedia(confirmedMedia,saved.mention)) {
       try {
         const feed = await request(s, `/api/v1/feed/user/${encodeURIComponent(s.uid)}/story/`);
         confirmedMedia = feed.reel?.items?.find(item => String(item.id || item.pk).split("_")[0] === String(id).split("_")[0]) || confirmedMedia;
       } catch {}
     }
     const linkVerified = linkInMedia(confirmedMedia, saved.link);
+    const mentionVerified=saved.mention?mentionInMedia(confirmedMedia,saved.mention):null;
     await chrome.storage.local.remove(key + "-image");
-    return { ok: true, published: true, mediaId: String(id), linkVerified, note: linkVerified ? "O Instagram confirmou o Story e o link clicável." : "O Instagram confirmou o Story. Confira o link no visualizador antes de considerar o teste concluído." };
+    return { ok: true, published: true, mediaId: String(id), linkVerified,mentionVerified, note: saved.mention&&!mentionVerified?'O Instagram confirmou o Story. Confira o link e a menção no visualizador; a menção ainda não foi confirmada na leitura.':linkVerified ? saved.mention?'O Instagram confirmou o Story, o link e a menção.':"O Instagram confirmou o Story e o link clicável." : "O Instagram confirmou o Story. Confira o link no visualizador antes de considerar o teste concluído." };
   }
 
   const busy = new Set();
@@ -157,5 +165,20 @@
     if (saved?.status === "prepared") await chrome.storage.session.set({ [key]: { ...saved, status: "scheduled" } });
     await chrome.storage.local.remove(key + "-image");
   }
-  globalThis.EstudioStoryTransport = { prepare: exclusive(prepare), publish: exclusive(publish), getPrepared, markScheduled, validateDraft, linkInMedia };
+  async function identity(expected){const s=await session();const result=await request(s,'/api/v1/accounts/current_user/?edit=true');const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,checkedAt:Date.now()};}
+  const dmLocks=new Set();
+  async function selfMessage(operationId,expected,text){
+    if(!/^[a-z0-9-]{1,100}$/i.test(operationId)||!text?.trim()||text.length>400)throw Error('Mensagem de teste inválida.');
+    const key='estudio-self-dm-'+operationId;if(dmLocks.has(key))return {ok:false,uncertain:true,note:'Envio da mensagem já iniciado.'};dmLocks.add(key);
+    try{const old=(await chrome.storage.local.get(key))[key];if(old){if(old.username!==clean(expected))throw Error('Esta mensagem pertence a outra conta.');return old.result||{ok:false,uncertain:true,note:'Envio anterior sem confirmação. Não será repetido.'};}
+      const s=await session();await checkAccount(s,expected);const token=String(Date.now())+String(Math.floor(Math.random()*1e6)).padStart(6,'0');await chrome.storage.local.set({[key]:{status:'sending',username:clean(expected),createdAt:Date.now()}});
+      let result;try{
+        const body=new URLSearchParams({_uid:s.uid,_uuid:s.deviceId,action:'send_item',text:text.trim(),recipient_users:JSON.stringify([[s.uid]]),client_context:token,mutation_token:token,offline_threading_id:token,send_attribution:'inbox',is_shh_mode:'0',device_id:s.deviceId});
+        const res=await fetch(API+'/api/v1/direct_v2/threads/broadcast/text/',{method:'POST',credentials:'omit',redirect:'error',headers:s.headers,body,signal:AbortSignal.timeout(18000)});const data=await res.json();const id=data.payload?.item_id||data.payload?.id;
+        result=res.ok&&data.status==='ok'&&id?{ok:true,itemId:String(id),threadId:data.payload?.thread_id?String(data.payload.thread_id):null,note:'Mensagem confirmada na própria conta.'}:{ok:false,uncertain:!res.ok?res.status>=500:true,note:'O Instagram não confirmou a mensagem para você. Não haverá repetição automática.'};
+      }catch{result={ok:false,uncertain:true,note:'Envio da mensagem sem confirmação. Confira o Direct; não será reenviado.'};}
+      await chrome.storage.local.set({[key]:{status:result.ok?'sent':'uncertain',username:clean(expected),result,createdAt:Date.now()}});return result;
+    }finally{dmLocks.delete(key);}
+  }
+  globalThis.EstudioStoryTransport = { prepare: exclusive(prepare), publish: exclusive(publish), getPrepared, markScheduled, validateDraft, linkInMedia,mentionInMedia,identity,selfMessage };
 })();
