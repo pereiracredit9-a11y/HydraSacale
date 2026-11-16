@@ -34,8 +34,12 @@
     j.gmail={...(j.gmail||{}),tabId:tab.id};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
-    const tab=await abrir(j);if(tab.status==='loading')return {esperar:true,nota:'Aguardando o Gmail carregar…'};
-    const u=new URL(tab.url),g=j.gmail;
+    const tab=await abrir(j),g=j.gmail;
+    // Gmail keeps connections open and a background tab can stay "loading"; after 15 s read it anyway.
+    g.carregandoDesde=g.carregandoDesde||Date.now();
+    if(tab.status==='loading'&&Date.now()-g.carregandoDesde<15000)return {esperar:true,nota:'Aguardando o Gmail carregar…'};
+    const url=tab.url||tab.pendingUrl;if(!url)return {esperar:true,nota:'Aguardando o endereço da aba do Gmail…'};
+    const u=new URL(url);
     if(u.origin==='https://accounts.google.com'){
       if(!credencial)return {bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:loginGoogle,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada}]});
@@ -44,7 +48,9 @@
       return result;
     }
     if(u.origin!=='https://mail.google.com')return {bloqueado:true,nota:'A aba de e-mail saiu do Gmail oficial. Confira a aba antes de continuar.'};
-    const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:lerGmail,args:[j.config.email,j.inicioConta||j.criadoEm,buscarCodigo,g.buscaAberta]});
+    let r;
+    try{[r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:lerGmail,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo,!!g.buscaAberta]});}
+    catch(e){return {bloqueado:true,nota:'Não consegui ler o Gmail desta aba ('+String(e?.message||e).slice(0,140)+'). Confira se a aba mostra a caixa de entrada de '+j.config.email+' e clique em Continuar.'};}
     const result=r?.result||{esperar:true,nota:'Aguardando os controles do Gmail…'};
     if(result.entrar){
       if(g.loginAberto)return {bloqueado:true,nota:'Entre no Gmail indicado na aba aberta e clique em Continuar.'};
@@ -90,7 +96,9 @@
     const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
     const contas=[...document.querySelectorAll('a[href*="SignOutOptions"],a[aria-label*="Google"],button[aria-label*="Google"]')].filter(visible).map(e=>e.getAttribute('aria-label')||e.getAttribute('title')||'');
     const emails=contas.flatMap(s=>s.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
-    if(!emails.includes(email))return emails.length?{entrar:true}:{esperar:true,nota:'Conferindo a identidade da conta aberta no Gmail…'};
+    // The Gmail tab title ("Inbox - user@gmail.com - Gmail") also names the open account, in any UI language.
+    const titulo=(String(document.title||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
+    if(!emails.includes(email)&&!titulo.includes(email))return emails.length||titulo.length?{entrar:true}:{esperar:true,nota:'Conferindo a identidade da conta aberta no Gmail…'};
     if(!buscar)return {pronto:true,nota:'Gmail confirmado: '+email+'. Iniciando o cadastro no Instagram…'};
     const esperado='after:'+Math.floor(inicio/1000-5),query=decodeURIComponent(location.hash);
     if(!buscaAberta||!query.startsWith('#search/')||!query.includes(esperado)||!query.includes('to:'+email))return {buscar:true};

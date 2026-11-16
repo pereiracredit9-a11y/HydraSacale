@@ -140,7 +140,7 @@
     }catch(e){
       const j=await ler(k);if(j?.status==='ativo'){
         if(/conta.*mudou|sessão|login|challenge|checkpoint|saiu do Instagram|entre no instagram|recarregue|versão/i.test(e.message)){j.status='aguardando';j.nota=e.message;j.nivel='error';}
-        else{j.falhasComunicacao=(j.falhasComunicacao||0)+1;j.nota='Reconectando à aba do Instagram ('+j.falhasComunicacao+'/3)…';j.nivel='warn';if(j.falhasComunicacao>3){j.status='aguardando';j.nota='A aba não respondeu. Confira se o Instagram está aberto; o progresso foi salvo.';}}
+        else{j.falhasComunicacao=(j.falhasComunicacao||0)+1;const noGmail=j.lote&&(!j.gmail?.pronto||j.emailPendente);j.nota=(noGmail?'Erro ao acompanhar o Gmail: '+String(e.message||e).slice(0,160)+' — tentativa ':'Reconectando à aba do Instagram (')+j.falhasComunicacao+(noGmail?'/3.':'/3)…');j.nivel='warn';if(j.falhasComunicacao>3){j.status='aguardando';j.nota='A aba não respondeu. Confira se o Instagram está aberto; o progresso foi salvo.';}}
         await gravar(k,j);if(j.status==='ativo')agendar(k);
       }
     }finally{locks.delete(k);}
