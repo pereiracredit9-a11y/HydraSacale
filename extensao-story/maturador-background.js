@@ -6,7 +6,7 @@
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
   const todos = async () => Object.entries(await chrome.storage.local.get(null)).filter(([k]) => k.startsWith(PREFIX));
   const ler = async k => (await chrome.storage.local.get(k))[k];
-  const gravar = async (k,j) => {j.atualizadoEm=Date.now(); await chrome.storage.local.set({[k]:j}); return j;};
+  const gravar = async (k,j) => {j.atualizadoEm=Date.now();const assinatura=j.status+':'+j.nota;if(j.nota&&j.ultimoEvento!==assinatura){j.eventos=[...(j.eventos||[]),{id:crypto.randomUUID(),em:j.atualizadoEm,etapa:j.acaoEtapa||j.etapas.find(e=>e.status!=='concluido')?.id||null,status:j.status,mensagem:j.nota}].slice(-100);j.ultimoEvento=assinatura;}await chrome.storage.local.set({[k]:j}); return j;};
   function chave(m,s) {if(typeof m.ownerKey!=='string' || !m.ownerKey || m.ownerKey.length>240)throw Error('Entre no Seu Estúdio para identificar o fluxo.');return PREFIX+origem(s)+':'+m.ownerKey;}
   async function enviar(tabId,m) {
     try {await chrome.tabs.sendMessage(tabId,{tipo:'ESTUDIO_MAT_PING'});} catch {await chrome.scripting.executeScript({target:{tabId},files:['maturador-content.js']});}
@@ -25,7 +25,7 @@
       if(tab.status==='loading')return;
       if(j.rota!==s.id){
         const paths={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',navegacao:j.config.destino==='reels'?'/reels/':'/'};
-        j.rota=s.id;await gravar(k,j);await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+paths[s.id],active:true});agendar(k);return;
+        j.rota=s.id;j.acaoEtapa=s.id;j.nota='Abrindo o Instagram para '+s.nome.toLowerCase()+'…';await gravar(k,j);await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+paths[s.id],active:true});agendar(k);return;
       }
       const verificar=!!j.intent || !!j.verificarEtapa, revisao=j.revisao||0;
       // Save the intent before dispatch. A worker restart only inspects an uncertain mutation.
@@ -45,7 +45,7 @@
   }
   async function executar(m,sender) {
     const k=chave(m,sender), j=await ler(k);
-    if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:'2.2.0',job:C.resumo(j),gmail:await chrome.permissions.contains({origins:['https://mail.google.com/*']})};
+    if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:'2.2.1',job:C.resumo(j),gmail:await chrome.permissions.contains({origins:['https://mail.google.com/*']})};
     if(m.tipo==='ESTUDIO_MAT_START') {
       if(criando)throw Error('Uma preparação já está sendo iniciada.');criando=true;
       try {
@@ -120,9 +120,10 @@
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!['ESTUDIO_MAT_PROGRESS','ESTUDIO_MAT_TAB_PAUSE'].includes(m?.tipo) || origem(s)!=='https://www.instagram.com' || !s.tab?.id)return false;
+    if(!['ESTUDIO_MAT_PROGRESS','ESTUDIO_MAT_TAB_PAUSE','ESTUDIO_MAT_EVENT'].includes(m?.tipo) || origem(s)!=='https://www.instagram.com' || !s.tab?.id)return false;
     (async()=>{const entry=(await todos()).find(([,j])=>j.id===m.jobId && j.tabId===s.tab.id);if(!entry)return {ok:false};const [k,j]=entry;if(j.status!=='ativo')return {ok:false};
-      if(m.tipo==='ESTUDIO_MAT_TAB_PAUSE'){j.status='pausado';j.revisao=(j.revisao||0)+1;j.nota='Pausado no Instagram.';await gravar(k,j);await stop(j);}
+      if(m.tipo==='ESTUDIO_MAT_EVENT'){if(m.etapa!==j.etapas.find(e=>e.status!=='concluido')?.id || typeof m.nota!=='string' || m.nota.length>240)return {ok:false};j.acaoEtapa=m.etapa;j.nota=m.nota;await gravar(k,j);}
+      else if(m.tipo==='ESTUDIO_MAT_TAB_PAUSE'){j.status='pausado';j.revisao=(j.revisao||0)+1;j.nota='Pausado no Instagram.';await gravar(k,j);await stop(j);}
       else if(j.etapas.find(e=>e.status!=='concluido')?.id==='navegacao'){
         j.tempoSegundos=Math.max(j.tempoSegundos||0,Math.min(j.config.minutos*60,Number(m.segundos)||0));j.roladas=Math.max(j.roladas||0,Math.min(10000,Number(m.roladas)||0));
         if(m.concluido && j.tempoSegundos>=j.config.minutos*60){j.etapas.find(e=>e.id==='navegacao').status='concluido';j.status='concluido';j.nota='Navegação e preparação concluídas.';delete j.intent;}await gravar(k,j);

@@ -22,7 +22,7 @@
   }
   function resumo(j) {
     if (!j) return null;
-    return {id:j.id, username:j.config.username, email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => s.status !== 'concluido')?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha};
+    return {id:j.id, username:j.config.username, email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => s.status !== 'concluido')?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-40)};
   }
   function codigo(texto) {
     const matches = [...String(texto || '').matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m => m[1]);

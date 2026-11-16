@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "2.2.0", BUILD = "session-transport-22-maturador";
+  const VERSAO = "2.2.1", BUILD = "session-transport-221-maturador";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
@@ -110,7 +110,7 @@
       sendResponse({ok:true}); return false;
     }
     if (msg.tipo === "ESTUDIO_CHECK_INSTAGRAM_SESSION") {
-      sendResponse({ ok: true, versao: VERSAO, username: usuarioAtual(), editorAberto: !!document.getElementById("estudio-story-preview"), instagramTab: true, sessionLooksActive: sessionLooksActive(), storyTransport: true }); return false;
+      sendResponse({ ok: true, versao: VERSAO, username: usuarioAtual(), editorAberto: !!document.getElementById("estudio-story-preview"), instagramTab: true, sessionLooksActive: sessionLooksActive(), storyTransport: true, profileCompanion: !!globalThis.__ESTUDIO_MATURADOR__ }); return false;
     }
     if (msg.tipo === "ESTUDIO_PREPARAR_STORY_COM_LINK") {
       if (estado.ocupado) { sendResponse({ ok: false, note: "Já existe uma preparação em andamento." }); return false; }

@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.2.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.2.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.2.1')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.2.1',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -25,6 +25,7 @@
     let host=document.getElementById('estudio-maturador-status');if(!host){host=document.createElement('div');host.id='estudio-maturador-status';host.style.cssText='position:fixed;right:18px;bottom:18px;z-index:2147483647;width:300px;max-width:calc(100vw - 36px)';const sh=host.attachShadow({mode:'open'});sh.innerHTML='<style>*{box-sizing:border-box}section{font:13px/1.6 system-ui;background:#111827;color:#f1f5ff;border:1px solid #718ef766;border-radius:16px;padding:18px;box-shadow:0 15px 50px #0005}b{font-size:12px}p{margin:8px 0 12px}button{border:1px solid #7892d4;background:#253968;color:white;border-radius:9px;padding:8px 12px;cursor:pointer}</style><section><b>Seu Estúdio · Preparar Instagram</b><p role="status"></p><button type="button">Pausar preparação</button></section>';sh.querySelector('button').onclick=()=>{state.parado=true;clearTimeout(state.navegacao?.timer);chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:state.jobId}).catch(()=>{});sh.querySelector('p').textContent='Pausado. Continue no Maturador quando quiser.';};document.documentElement.append(host);}host.shadowRoot.querySelector('p').textContent=nota;host.shadowRoot.querySelector('button').hidden=!pausar;
   }
   const pendente=(nota,extra={})=>({nota,...extra});
+  const relatar=(m,nota)=>chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_EVENT',jobId:m.jobId,etapa:m.etapa,nota}).catch(()=>{});
   async function cadastro(m){
     const {config:c,jobId:id}=m;
     if(usuario()===c.username)return {concluido:true,nota:'Cadastro confirmado: @'+c.username+' está conectado.'};
@@ -32,7 +33,7 @@
     const code=document.querySelector('input[name="email_confirmation_code"],input[name="security_code"],input[name="confirmationCode"],input[autocomplete="one-time-code"]');
     if(code && visible(code)){
       if(!m.codigo)return pendente('Aguardando o código enviado ao e-mail. Abra a mensagem no Gmail ou cole o código no Maturador.');
-      definir(code,m.codigo);if(!clicar(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
+      await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!clicar(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
       await espera(1200);return {andamento:true,nota:'Código enviado. Conferindo o resultado do cadastro…'};
     }
     const form=document.querySelector('input[name="emailOrPhone"]');
@@ -41,7 +42,7 @@
       if(!m.senha)return pendente('Digite novamente a senha no Maturador para preencher o cadastro.',{precisaSenha:true});
       const campos=[form,document.querySelector('input[name="fullName"]'),document.querySelector('input[name="username"]'),document.querySelector('input[name="password"]')];
       if(campos.some(e=>!e))return pendente('O formulário de cadastro mudou. Complete os dados nesta página do Instagram.');
-      campos.forEach((e,i)=>definir(e,[c.email,c.nome,c.username,m.senha][i]));
+      await relatar(m,'Preenchendo os dados do cadastro no Instagram.');campos.forEach((e,i)=>definir(e,[c.email,c.nome,c.username,m.senha][i]));
       if(!clicar(botao(/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se)$/),id))return pendente('Dados preenchidos. Confira e envie o cadastro na página do Instagram.');
       await espera(1500);return {andamento:true,cadastroEnviado:true,nota:'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
     }
@@ -58,10 +59,10 @@
   async function foto(m){
     const {jobId:id,config:c}=m;conta(c);
     if(m.verificar)return pendente('O envio da foto ficou sem confirmação. Confira a foto no Instagram antes de continuar.');
-    const antes=fotoAtual();let input=document.querySelector('input[type="file"][accept*="image"]');
+    await relatar(m,'Localizando o campo de foto de perfil.');const antes=fotoAtual();let input=document.querySelector('input[type="file"][accept*="image"]');
     if(!input){clicar(botao(/^(mudar foto|alterar foto|change photo|change profile photo|alterar foto do perfil)$/),id);input=await aguardar(()=>document.querySelector('input[type="file"][accept*="image"]'),id,3000);}
     if(!input)return pendente('O Instagram não apresentou o campo de foto. Abra Mudar foto e clique em Continuar no Maturador.');
-    const blob=await (await fetch(c.foto)).blob();ativo(id);conta(c);const transfer=new DataTransfer();transfer.items.add(new File([blob],'perfil.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    await relatar(m,'Enviando a foto escolhida para o perfil.');const blob=await (await fetch(c.foto)).blob();ativo(id);conta(c);const transfer=new DataTransfer();transfer.items.add(new File([blob],'perfil.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
     const ok=await aguardar(()=>{const src=fotoAtual();return src && src!==antes && /^https:/.test(src);},id,12000);
     return ok?{concluido:true,nota:'O Instagram exibiu a nova foto de perfil.'}:pendente('Foto enviada ao formulário. Confira o recorte e o resultado no Instagram; depois continue.');
   }
@@ -72,7 +73,7 @@
     if(area.value===c.bio && m.verificar)return {concluido:true,nota:'Bio conferida após recarregar o Instagram.'};
     if(m.verificar)return pendente('A bio salva não corresponde ao texto escolhido. Confira o Instagram antes de tentar novamente.');
     if(area.value===c.bio)return {concluido:true,nota:'A bio já corresponde ao texto escolhido.'};
-    definir(area,c.bio);await espera(350);conta(c);
+    await relatar(m,'Preenchendo e salvando a nova biografia.');definir(area,c.bio);await espera(350);conta(c);
     if(!clicar(botao(/^(enviar|salvar|submit|save|concluir|done)$/),id))return pendente('Bio preenchida. Confira e salve no Instagram antes de continuar.');
     await espera(1400);return {recarregar:true,nota:'Bio enviada. Recarregando para conferir o texto salvo…'};
   }
@@ -85,14 +86,14 @@
     if(radios.length){
       const alvo=c.tipo==='creator'?/criador de conteudo|creator/:/comercial|business/;
       const r=radios.find(e=>alvo.test(normal(e.getAttribute('aria-label') || e.closest('label')?.innerText || e.parentElement?.innerText)));
-      if(r){if(r.getAttribute('aria-checked')!=='true' && !r.checked)clicar(r,id);await espera(250);if(clicar(botao(/^(avancar|continuar|next|continue)$/),id))return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};}
+      if(r){await relatar(m,'Selecionando o tipo de conta profissional.');if(r.getAttribute('aria-checked')!=='true' && !r.checked)clicar(r,id);await espera(250);if(clicar(botao(/^(avancar|continuar|next|continue)$/),id))return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};}
     }
     if(/selecione uma categoria|select a category|choose a category/.test(body)){
       const search=document.querySelector('input[type="search"],input[placeholder*="Pesquisar"],input[placeholder*="Search"]');if(search && !search.value){definir(search,c.categoria);await espera(700);}
       const options=[...document.querySelectorAll('label,[role="radio"],[role="option"]')].filter(visible);
       const option=options.find(e=>text(e)===normal(c.categoria));
       if(!option)return pendente('Selecione a categoria “'+c.categoria+'” no Instagram e conclua a conversão. Depois clique em Continuar.');
-      clicar(option,id);await espera(250);if(clicar(botao(/^(concluir|done|continuar|continue)$/),id))return {andamento:true,nota:'Categoria escolhida. Aguardando confirmação da conta profissional…'};
+      await relatar(m,'Selecionando a categoria e aguardando a confirmação do Instagram.');clicar(option,id);await espera(250);if(clicar(botao(/^(concluir|done|continuar|continue)$/),id))return {andamento:true,nota:'Categoria escolhida. Aguardando confirmação da conta profissional…'};
     }
     if(/criador de conteudo|creator|conta profissional|professional account/.test(body) && clicar(botao(/^(avancar|continuar|next|continue)$/),id))return {andamento:true,nota:'Avançando na configuração profissional…'};
     return pendente('Conclua as opções profissionais na aba do Instagram e continue. A seleção de categoria, sozinha, não confirma a conversão.');
@@ -123,7 +124,7 @@
   }
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.2.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.2.1'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
     if(state.ocupado){r(pendente('A etapa anterior ainda está sendo executada. Confira o Instagram.'));return false;}

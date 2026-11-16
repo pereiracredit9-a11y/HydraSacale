@@ -1,6 +1,17 @@
 # Estúdio Story Companion
 
-## Preparar Instagram no Maturador · v2.2.0
+## Preparar Instagram no Maturador · v2.2.1
+
+A configuração tem quatro etapas: Conta, Identidade, Rotina e Revisão. O Estúdio
+usa o @usuário selecionado como referência e procura abas conectadas nessa conta.
+Quando mais de uma aba corresponde, você escolhe qual usar. Uma aba de outra
+conta não é usada automaticamente. O perfil e o número da aba ficam visíveis.
+
+Durante a execução, o painel mostra a ação atual, etapas confirmadas, tempo de
+navegação e histórico com horário dos eventos recebidos da extensão. O histórico
+não inclui senha, código de e-mail nem o conteúdo da biografia. Os eventos são
+guardados neste perfil do Chrome junto com o andamento e podem ser vistos ao
+reabrir o acompanhamento.
 
 No Seu Estúdio, abra **Maturador → Preparar Instagram**. Teste a conexão,
 selecione a aba e informe o @usuário. Escolha a foto, escreva a bio, configure

@@ -1,5 +1,5 @@
 importScripts("story-transport.js", "story-scheduler.js", "maturador-core.js", "maturador-background.js");
-const VERSAO = "2.2.0";
+const VERSAO = "2.2.1";
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
 const memoria = new Map();
@@ -27,7 +27,7 @@ async function diagnosticar(msg) {
   const tabs=(await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]})).slice(0,10);
   const abas=await Promise.all(tabs.map(verificarAba)), expected=limpo(msg.expectedUsername);
   const candidatas=abas.filter(a=>a.sessionLooksActive && (!expected || limpo(a.username)===expected));
-  const selecionada=abas.find(a=>a.id===msg.tabId) || (candidatas.length===1?candidatas[0]:null);
+  const selecionada=candidatas.find(a=>a.id===msg.tabId) || (candidatas.length===1?candidatas[0]:null);
   return {ok:true,versao:VERSAO,abas,selecionada:selecionada?.id || null,instagramTab:abas.length>0,sessionLooksActive:!!selecionada?.sessionLooksActive,username:selecionada?.username || null,note:!abas.length?"Abra o Instagram no mesmo perfil do Chrome usado pelo Estúdio.":selecionada?.username?`Perfil identificado: @${selecionada.username}.`:"Selecione a aba e confira o perfil aberto no Instagram."};
 }
 async function exigirConta(tab,msg) {

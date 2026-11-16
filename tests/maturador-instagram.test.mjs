@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {webcrypto} from 'node:crypto';
 import {vMaturador} from '../public/js/maturador-view.mjs';
+import {selecionarAbaInstagram,estadoInstagram} from '../public/js/maturador-instagram.mjs';
 const source=async f=>readFile(new URL('../extensao-story/'+f,import.meta.url),'utf8');
 const base={modo:'existente',username:'ana',bio:'Minha bio',profissional:false,navegar:false};
 const sender={url:'https://seuestudio.vercel.app/painel',tab:{id:100}};
@@ -59,4 +60,11 @@ test('fechar aba pausa e reinício do Chrome preserva progresso sem repetir aç�
 });
 test('painel de preparação funciona sem conta de publicação conectada e escapa a bio',()=>{
   const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');let html=vMaturador(S,escape);assert.match(html,/Preparar Instagram/);S.maturador.instagram.aberto=true;S.maturador.instagram.config.bio='<img src=x onerror=alert(1)>';html=vMaturador(S,escape);assert.match(html,/matInstagramForm/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/Cadastrar uma nova conta/);
+});
+test('seleção usa a conta do Maturador, descarta aba incompatível e exige escolha quando ambígua',()=>{
+  const abas=[{id:1,username:'outra',sessionLooksActive:true},{id:2,username:'ana',sessionLooksActive:true},{id:3,username:'ana',sessionLooksActive:false}];assert.equal(selecionarAbaInstagram(abas,'@Ana',1).id,2);assert.equal(selecionarAbaInstagram(abas,'inexistente',2),null);abas.push({id:4,username:'ana',sessionLooksActive:true});assert.equal(selecionarAbaInstagram(abas,'ana'),null);assert.equal(selecionarAbaInstagram(abas,'ana',4).id,4);
+  const S={integracaoId:'i',contaId:'c',integracoes:[{id:'i',contas:[{id:'c',usuario:'Ana'}]}],maturador:{}};assert.equal(estadoInstagram(S).config.username,'ana');
+});
+test('histórico registra eventos reais só da aba e etapa autorizadas',async()=>{
+  const x=await fixture({retorno:{andamento:true}});const r=await x.start();const evento={tipo:'ESTUDIO_MAT_EVENT',jobId:r.job.id,etapa:'bio',nota:'Preenchendo a biografia.'};assert.equal((await x.call(evento,{url:'https://www.instagram.com/',tab:{id:99}})).ok,false);assert.equal((await x.call({...evento,etapa:'foto'},{url:'https://www.instagram.com/',tab:{id:11}})).ok,false);assert.equal((await x.call(evento,{url:'https://www.instagram.com/',tab:{id:11}})).ok,true);const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(status.job.eventos.at(-1).mensagem,'Preenchendo a biografia.');assert.equal(status.job.tabId,11);
 });
