@@ -51,33 +51,48 @@
     const achar=(sel,re)=>{const e=document.querySelector(sel);return e&&visible(e)?e:entradas.find(x=>re.test(info(x)));};
     const form=achar('input[name="emailOrPhone"]',/emailorphone|celular ou email|mobile number or email|email/);
     if(form && visible(form)){
-      if(m.verificar || m.cadastroEnviado)return pendente('O cadastro anterior ficou sem confirmação. Confira os dados e o resultado no Instagram antes de continuar.');
+      if(m.verificar)return pendente('O cadastro anterior ficou sem confirmação. Confira os dados e o resultado no Instagram antes de continuar.');
+      if(m.cadastroEnviado){
+        // The form is still on screen after "Enviar": give a slow submit a few seconds, then retry (the page rejected it).
+        await espera(3500);
+        const ainda=document.querySelector('input[name="emailOrPhone"]')||entradas.find(x=>/celular ou email|mobile number or email/.test(info(x)));
+        if(!ainda||!visible(ainda))return {andamento:true,nota:'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
+        state.cadTent=(state.cadTent||0)+1;
+        if(state.cadTent>3){const erros=[...document.querySelectorAll('[role="alert"],[aria-live]')].filter(visible).map(e=>e.innerText.trim()).filter(Boolean).join(' · ').slice(0,160);return pendente('O Instagram não aceitou o cadastro'+(erros?': '+erros:'')+'. Confira os dados na página.');}
+      }
       if(!m.senha)return pendente('Digite novamente a senha no Maturador para preencher o cadastro.',{precisaSenha:true});
       const campos=[form,achar('input[name="fullName"]',/fullname|nome completo|full name|\bnome\b(?!.*usuario)/),achar('input[name="username"]',/username|nome de usuario/),achar('input[name="password"]',/password|senha/)];
       if(campos.some(e=>!e))return pendente('O formulário de cadastro mudou. Complete os dados nesta página do Instagram. Campos vistos: '+entradas.map(info).map(s=>s.slice(0,30)).join(' | ').slice(0,140));
       await relatar(m,'Preenchendo os dados do cadastro no Instagram.');campos.forEach((e,i)=>definir(e,[c.email,c.nome,c.username,m.senha][i]));
-      // Same-page birthday (Dia/Mês/Ano) used by the Meta-account signup.
-      const datas=[...document.querySelectorAll('select')].filter(visible);
-      if(datas.length===3&&c.nascimento){
-        const [ano,mes,dia]=c.nascimento.split('-').map(Number);
-        for(const sel of datas){
-          const n=sel.options.length,rotulo=normal(sel.getAttribute('title')||sel.getAttribute('aria-label')||sel.name||'');
-          const valor=/ano|year/.test(rotulo)?ano:/mes|month/.test(rotulo)?mes:/dia|day/.test(rotulo)?dia:n>=28&&n<=33?dia:n>=11&&n<=14?mes:ano;
-          const opt=[...sel.options].find(o=>o.value===String(valor))||[...sel.options].find(o=>Number(o.textContent)===valor);
-          if(opt)definir(sel,opt.value);
-        }
-      }
-      else if(datas.length===0&&c.nascimento){
-        // Custom dropdowns (not <select>): open each one that still shows its placeholder and pick the option by text.
+      // Birthday on the same page. The Meta signup uses div[role=combobox] (options live in a hidden listbox
+      // named by aria-controls and only react to the full pointer sequence); older pages use native <select>.
+      if(c.nascimento){
         const [ano,mes,dia]=c.nascimento.split('-').map(Number);
         const meses=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-        for(const [rotulo,valor] of [['dia',String(dia)],['mes',meses[mes-1]],['ano',String(ano)]]){
-          const alvo=[...document.querySelectorAll('[role="combobox"],[role="button"],button,div,span')].filter(visible).find(e=>normal(e.innerText)===rotulo&&e.getBoundingClientRect().height<120);
-          if(!alvo)continue;
-          const caixa=alvo.closest('[role="combobox"],[role="button"],button')||alvo;caixa.click();await espera(350);
-          const opcao=[...document.querySelectorAll('[role="option"],[role="listbox"] *,[role="menuitem"],li')].filter(visible).find(e=>{const t=normal(e.innerText);return t===valor||(rotulo==='mes'&&t===String(mes));});
-          if(opcao){opcao.scrollIntoView?.({block:'center'});opcao.click();await espera(250);}
-        }
+        const clique=e=>['pointerdown','mousedown','pointerup','mouseup','click'].forEach(t=>e.dispatchEvent(new (t.startsWith('p')?PointerEvent:MouseEvent)(t,{bubbles:true,cancelable:true,view:window,button:0})));
+        const combos=[...document.querySelectorAll('[role="combobox"]')].filter(e=>visible(e)&&/^(dia|mes|ano|day|month|year)$/.test(normal((e.innerText||'').split('\n')[0])));
+        const selects3=[...document.querySelectorAll('select')].filter(visible);
+        let faltou=false;
+        if(combos.length===3){
+          for(const box of combos){
+            const r=normal((box.innerText||'').split('\n')[0]),qual=/^(dia|day)$/.test(r)?'dia':/^(mes|month)$/.test(r)?'mes':'ano',alvo=qual==='dia'?String(dia):qual==='mes'?meses[mes-1]:String(ano);
+            if(box.getAttribute('aria-expanded')!=='true'){clique(box);await espera(450);}
+            const lista=document.getElementById(box.getAttribute('aria-controls')||'')||document.querySelector('[role="listbox"]');
+            const ops=[...(lista?.querySelectorAll('[role="option"]')||[])];
+            const op=ops.find(o=>normal(o.innerText)===alvo)||(qual==='mes'?ops[mes-1]:null);
+            if(!op){faltou=true;continue;}
+            op.scrollIntoView?.({block:'center'});await espera(120);clique(op);await espera(450);
+            if(!normal(box.innerText).includes(normal(op.innerText)))faltou=true;
+          }
+        }else if(selects3.length===3){
+          for(const sel of selects3){
+            const n=sel.options.length,rotulo=normal(sel.getAttribute('title')||sel.getAttribute('aria-label')||sel.name||'');
+            const valor=/ano|year/.test(rotulo)?ano:/mes|month/.test(rotulo)?mes:/dia|day/.test(rotulo)?dia:n>=28&&n<=33?dia:n>=11&&n<=14?mes:ano;
+            const opt=[...sel.options].find(o=>o.value===String(valor))||[...sel.options].find(o=>Number(o.textContent)===valor);
+            if(opt)definir(sel,opt.value);else faltou=true;
+          }
+        }else if(/data de nascimento|date of birth|birthday/.test(normal(document.body.innerText)))faltou=true;
+        if(faltou)return pendente('Não consegui escolher a data de nascimento nesta tela. Escolha Dia, Mês e Ano no Instagram e clique em Continuar.');
       }
       // "Enviar" stays disabled until the page accepts every field; wait for it briefly.
       for(let i=0;i<8&&!botao(/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se|avancar|continuar|next|continue|enviar)$/);i++)await espera(400);
