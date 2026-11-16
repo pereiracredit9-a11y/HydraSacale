@@ -218,3 +218,32 @@
 .mat-hist-runs{margin-top:8px}.mat-hist-runs>summary{cursor:pointer;font-size:12px;color:var(--mp-mut)}
 .mat-hist-run{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--mp-line);margin-top:6px;font-size:12px}.mat-hist-run small{flex:1;color:var(--mp-mut)}
 .mat-console-footer [data-mat-auto="refazer-falhas"]{color:var(--mp-warn);border-color:rgb(245 165 36/40%)}
+/* ===== v3.0 · console legível e cartões de contas criadas ===== */
+.mat-console-log>div p{color:#b4bfd8}
+.mat-console-log>div time{color:#6b7694}
+.mat-console-log>div.info>span{color:#6d94ff}
+.mat-console-log>div.key{background:linear-gradient(90deg,#3b6dff1f,transparent);border-left:2px solid #3b6dff;margin-left:-8px;padding-left:6px;border-radius:4px}
+.mat-console-log>div.key p{color:#fff;font-weight:600}
+.mat-console-log>div.success p{color:#4ade80}
+.mat-console-log>div.warn p{color:#fbbf24}
+.mat-console-log>div.error p{color:#f87171}
+.mat-console-status,.mat-console-body .status{color:#e6ecff}
+.mat-criadas{margin:0 0 18px;padding:16px;border:1px solid #7da2ff26;border-radius:22px;background:linear-gradient(160deg,#101a34,#0a0f1e)}
+.mat-criadas-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mat-criadas-topo b{font-size:14px;letter-spacing:-.2px}
+.mat-criada{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px;margin-top:10px;border:1px solid #7da2ff1f;border-radius:18px;background:#0c1325}
+.mat-criada.ok{border-color:#22c55e55;background:linear-gradient(160deg,#0f2a1d,#0b1424)}
+.mat-criada.warn{border-color:#f59e0b55}
+.mat-criada.bad{border-color:#ef444455}
+.mat-criada-dados b{display:block;font-size:15px;color:#fff}
+.mat-criada-dados small{display:block;margin-top:2px;color:#9db0d6;overflow-wrap:anywhere}
+.mat-criada-senha{display:flex;align-items:center;gap:8px;margin-top:8px}
+.mat-criada-senha span{font-size:10px;letter-spacing:.8px;color:#7f8fb3;text-transform:uppercase}
+.mat-criada-senha code{padding:4px 10px;border-radius:999px;background:#05070f;border:1px solid #7da2ff33;font:600 12px "JetBrains Mono",monospace;color:#dbe6ff;overflow-wrap:anywhere}
+.mat-criada-estado{display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
+.mat-criada-estado small{color:#8b9bbd;font-size:10.5px}
+.mat-criada-chip{padding:5px 11px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid transparent}
+.mat-criada-chip.ok{background:#22c55e22;color:#4ade80;border-color:#22c55e66}
+.mat-criada-chip.warn{background:#f59e0b22;color:#fbbf24;border-color:#f59e0b66}
+.mat-criada-chip.bad{background:#ef444422;color:#f87171;border-color:#ef444466}
+@media(max-width:700px){.mat-criada{grid-template-columns:auto 1fr}.mat-criada-estado{grid-column:1/-1;align-items:flex-start;text-align:left}}

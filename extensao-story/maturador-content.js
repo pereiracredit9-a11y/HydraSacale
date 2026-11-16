@@ -139,21 +139,38 @@
     const body=normal(document.body.innerText);
     if(/sua conta profissional esta pronta|your professional account is ready|agora voce tem uma conta profissional|you now have a professional account/.test(body))return {concluido:true,nota:'O Instagram confirmou a conta profissional.'};
     if(m.verificar)return pendente('Confira o resultado da conversão no Instagram. Continue para verificar a etapa atual.');
-    const radios=[...document.querySelectorAll('[role="radio"],input[type="radio"]')].filter(visible);
-    if(radios.length){
-      const alvo=c.tipo==='creator'?/criador de conteudo|creator/:/comercial|business/;
-      const r=radios.find(e=>alvo.test(normal(e.getAttribute('aria-label') || e.closest('label')?.innerText || e.parentElement?.innerText)));
-      if(r){await relatar(m,'Selecionando o tipo de conta profissional.');if(r.getAttribute('aria-checked')!=='true' && !r.checked)clicar(r,id);await espera(250);if(clicar(botao(/^(avancar|continuar|next|continue)$/),id))return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};}
+    // The flow is a wizard: type (creator/business) -> category -> contact info -> done. Each tick answers the screen in view.
+    const itens=()=>[...document.querySelectorAll('[role="radio"],[role="option"],[role="button"],[role="menuitem"],button,label,li,div[tabindex="0"]')].filter(e=>visible(e)&&text(e).length<260);
+    const menor=lista=>lista.sort((a,b)=>text(a).length-text(b).length)[0];
+    const CTA=/^(avancar|continuar|next|continue|concluir|done|comecar|get started|mudar para conta profissional|switch to professional account|ok|salvar|save|enviar|submit)$/;
+    state.profTent=(state.profTent||0);
+    const tela=()=>String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,50);
+    // 1) Creator / business choice (cards, radios or buttons).
+    const tipoRe=c.tipo==='creator'?/criador de conteudo|^criador|creator/:/empresa|comercial|business/;
+    if(/voce e (um )?criador|qual (opcao )?descreve|que tipo de conta|which (best )?describes|creator or business|criador de conteudo ou|empresa/.test(body)&&!/selecione uma categoria|select a category|choose a category|qual categoria/.test(body)){
+      const cartao=menor(itens().filter(e=>tipoRe.test(text(e))));
+      if(cartao){await relatar(m,'Selecionando o tipo de conta profissional.');if(cartao.getAttribute('aria-checked')!=='true')clicar(cartao,id);await espera(350);if(clicar(botao(CTA),id))return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};return {andamento:true,nota:'Tipo de conta selecionado.'};}
     }
-    if(/selecione uma categoria|select a category|choose a category/.test(body)){
-      const search=document.querySelector('input[type="search"],input[placeholder*="Pesquisar"],input[placeholder*="Search"]');if(search && !search.value){definir(search,c.categoria);await espera(700);}
-      const options=[...document.querySelectorAll('label,[role="radio"],[role="option"]')].filter(visible);
-      const option=options.find(e=>text(e)===normal(c.categoria));
-      if(!option)return pendente('Selecione a categoria “'+c.categoria+'” no Instagram e conclua a conversão. Depois clique em Continuar.');
-      await relatar(m,'Selecionando a categoria e aguardando a confirmação do Instagram.');clicar(option,id);await espera(250);if(clicar(botao(/^(concluir|done|continuar|continue)$/),id))return {andamento:true,nota:'Categoria escolhida. Aguardando confirmação da conta profissional…'};
+    // 2) Category: search, pick the closest option (or the first suggestion) and confirm.
+    if(/selecione uma categoria|select a category|choose a category|qual categoria|which category|categoria/.test(body)){
+      const busca=document.querySelector('input[type="search"],input[placeholder*="esquis"],input[placeholder*="earch"]');
+      if(busca&&!busca.value&&state.profTent<2){definir(busca,c.categoria);await espera(900);}
+      const alvo=normal(c.categoria);
+      let op=menor(itens().filter(e=>text(e).includes(alvo)&&!CTA.test(text(e))));
+      if(!op)op=itens().filter(e=>/^(radio|option)$/.test(e.getAttribute('role')||'')||e.matches('input[type=radio]'))[0];
+      if(op){await relatar(m,'Selecionando a categoria "'+c.categoria+'".');clicar(op,id);await espera(350);if(clicar(botao(CTA),id))return {andamento:true,nota:'Categoria escolhida. Avançando…'};return {andamento:true,nota:'Categoria escolhida.'};}
     }
-    if(/criador de conteudo|creator|conta profissional|professional account/.test(body) && clicar(botao(/^(avancar|continuar|next|continue)$/),id))return {andamento:true,nota:'Avançando na configuração profissional…'};
-    return pendente('Conclua as opções profissionais na aba do Instagram e continue. A seleção de categoria, sozinha, não confirma a conversão.');
+    // 3) Contact details: skip sharing them.
+    if(/informacoes de contato|contact (info|details)|revise suas informacoes|review your contact/.test(body)){
+      const pular=botao(/^(nao usar|don.?t use|pular|skip|nao compartilhar|agora nao|not now)/)||botao(CTA);
+      if(clicar(pular,id))return {andamento:true,nota:'Informações de contato dispensadas. Avançando…'};
+    }
+    // 4) Any other intro / confirmation screen of the wizard.
+    if(/conta profissional|professional account|ferramentas profissionais|professional tools/.test(body)&&clicar(botao(CTA),id)){state.profTent=0;return {andamento:true,nota:'Avançando na configuração profissional…'};}
+    state.profTent++;
+    const botoes=[...new Set(itens().map(e=>text(e).slice(0,22)).filter(Boolean))].slice(0,6).join(', ');
+    if(state.profTent<=4)return {tentarNovamente:true,nota:'Aguardando a tela da conta profissional carregar…'};
+    return pendente(('Não reconheci esta tela da conta profissional [Tela: '+tela()+'; botões: '+botoes+']. Conclua na aba e continue.').slice(0,235));
   }
   // Reads only what is visible on the post being acted on; the worker re-validates every field.
   function infoPost(post,postKey){
@@ -201,15 +218,18 @@
       const rotulos=[...new Set([...document.querySelectorAll('svg[aria-label],[role="button"][aria-label]')].filter(visible).map(e=>String(e.getAttribute('aria-label')).slice(0,22)))].slice(0,7).join(', ');
       await aviso('sempost',('Curtir/salvar: não encontrei um post na tela (artigos '+document.querySelectorAll('article').length+', links de post '+document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"]').length+', página '+location.pathname.slice(0,24)+'). Rótulos visíveis: '+(rotulos||'nenhum')+'.').slice(0,235));return;
     }
-    for(const [acao,enabled,re,confirmado] of [['curtir',c.curtir,/^(curtir|like)$/,/^(descurtir|unlike)$/],['salvar',c.salvarPosts,/^(salvar|save)$/,/^(remover|remove|unsave|remover dos salvos)/]]){
+    for(const [acao,enabled,re,confirmado] of [['curtir',c.curtir,/^(curtir|like|gostei)$/,/^(descurtir|unlike|curtido)$/],['salvar',c.salvarPosts,/^(salvar|save|adicionar aos salvos|add to saved)$/,/^(remover|remove|unsave|remover dos salvos|salvo)/]]){
       if(!enabled)continue;ativo(id);await conta(c);
-      const verbo=acao==='curtir'?'curtido':'salvo',labels=()=>[...post.querySelectorAll('[aria-label]')].filter(e=>visible(e)&&noEcra(e));
+      // The action bar sits below the image and is often under the fold: look at the whole post, then scroll the icon into view.
+      const verbo=acao==='curtir'?'curtido':'salvo',labels=()=>[...post.querySelectorAll('[aria-label]')].filter(e=>visible(e));
       if(labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label'))))){await aviso('ja-'+acao,'Post '+postKey+' já estava '+verbo+'; mantido sem alterar.');continue;}
-      const icon=labels().find(e=>re.test(normal(e.getAttribute('aria-label')))),button=icon?.closest('button,[role="button"]');
-      if(!button){await aviso('nobtn-'+acao,'Não achei o botão de '+(acao==='curtir'?'curtir':'salvar')+' no post '+postKey+'; tentando no próximo.');continue;}
+      const icon=labels().find(e=>re.test(normal(e.getAttribute('aria-label'))));
+      // Some builds wrap the icon in a plain div without role="button": fall back to the closest clickable ancestor, then the icon itself.
+      const button=icon&&(icon.closest('button,[role="button"],a[role="link"],[tabindex]')||icon.parentElement||icon);
+      if(!button){const vistos=[...new Set(labels().map(e=>String(e.getAttribute('aria-label')).slice(0,18)))].slice(0,8).join(', ');await aviso('nobtn-'+acao,('Não achei o botão de '+(acao==='curtir'?'curtir':'salvar')+' no post '+postKey+'. Rótulos do post: '+(vistos||'nenhum')+'.').slice(0,235));continue;}
       const auth=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_INTENT',jobId:id,postKey,acao,info:infoPost(post,postKey)});
       if(!auth?.permitido){if(auth?.limite)await aviso('limite-'+acao,'Limite de '+(acao==='curtir'?'curtidas':'posts salvos')+' desta rotina atingido.');continue;}
-      ativo(id);button.click();const done=await aguardar(()=>labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))),id,3500);
+      ativo(id);if(!noEcra(icon)){icon.scrollIntoView?.({block:'center'});await espera(500);}button.click();const done=await aguardar(()=>labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))),id,3500);
       await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_RESULT',jobId:id,postKey,acao,confirmado:!!done});
     }
   }  async function navegar(m){

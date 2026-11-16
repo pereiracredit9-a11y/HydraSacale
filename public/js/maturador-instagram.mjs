@@ -8,6 +8,8 @@ import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefa
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {analisarLista,validarLote,sugerirUsuario,contasPublicas,canonicoGmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
 const VERSION='3.0.0';
+// Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
+let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
 const terminal=j=>!j || ['concluido','concluido-com-erros','cancelado'].includes(j.status);
 const limparUsuario=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
@@ -20,7 +22,7 @@ export function vPreparacaoInstagram(S,u,esc){
   const a=estadoInstagram(S),j=a.job,c=a.config,ocupado=!terminal(j),download=`<a class="btn sm" href="/api/extensao-story/download?v=${VERSION}" download>Baixar extensão · v${VERSION}</a>`;
   if(!a.aberto)return `<section class="mat-instagram-intro mat-panel"><span class="mat-instagram-icon" aria-hidden="true">↗</span><div><span class="mat-kicker">CONTA E ROTINA</span><h2>Seu perfil, pronto para começar.</h2><p>Foto, bio, conta profissional e navegação no Instagram. Tudo acompanhado pela extensão.</p></div>${botao('abrir',ocupado?'Acompanhar preparação →':'Preparar Instagram →','','prim')}</section>`;
   return `<section class="mat-instagram mat-panel" aria-label="Preparar Instagram"><div class="mat-title"><div><span class="mat-kicker">PREPARAR INSTAGRAM / EXTENSÃO</span><h2>${ocupado?'Acompanhe cada etapa.':'Do cadastro à primeira rotina.'}</h2><p>Use o mesmo perfil do Chrome para o Seu Estúdio e o Instagram.</p></div>${botao('fechar','Recolher','','sm')}</div><div class="mat-instagram-connection"><span class="mat-connection-dot ${a.conectado?'on':''}"></span><span>${a.conectado?'Companion '+VERSION+' conectado':'Conecte a extensão para executar as etapas'}</span><span class="mat-ig-verified ${a.perfilVerificado?'verified':''}">${a.perfilVerificado?'@'+esc(a.perfilVerificado.username)+' / aba '+a.perfilVerificado.tabId:'Perfil n\u00e3o verificado'}</span>${botao('conectar','Testar conexão',a.busy?'disabled':'','sm')}${download}</div>${a.mensagem?`<p class="mat-instagram-message" role="status">${esc(a.mensagem)}</p>`:''}
-  ${j?vAndamentoInstagram(a,esc):''}
+  ${j?vAndamentoInstagram({...a,senhaEntrega:entrega&&entrega.owner===owner(S)?entrega.senha:'',revelarSenha:!!a.revelarSenha},esc):''}
   ${!ocupado?vWizardInstagram(S,a,esc):''}${vHistoricoInstagram(a,esc)}</section>`;
 }
 export function instalarPreparacaoInstagram(S,renderBase,aviso){
@@ -35,7 +37,6 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso){
   const seg={key:'',senhas:[],padrao:''};
   // Only in memory: the Instagram password of the running list, used solely for the "contas criadas" file the user asks for.
   // The extension never receives it back and it is dropped on reload.
-  let entrega=null;
   function contasCriadasTxt(job){
     if(!entrega||entrega.owner!==owner(S))return null;
     const ok=(job?.lote?.contas||[]).filter(c=>(c.etapas||[]).some(e=>e.id==='cadastro'&&e.status==='concluido')||(c.status==='concluido'));
@@ -92,6 +93,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso){
     salvarAutomatico();trabalhar(async(state,key)=>{try{const {contas:_lista,...resto}=state.config;const config={...resto,foto:state.foto||'',confirmarStory};if(config.publicarStory)config.story=await storyDaRotina(state,key);if(owner(S)!==key)return;const r=await request('ESTUDIO_MAT_START',lista?{config,confirmarLista:true,contas:lista.contas,senha:lista.senha}:{config,tabId:Number(state.tabId)});if(owner(S)===key){state.job=r.job;if(lista){entrega={owner:key,senha:lista.senha,contas:lista.contas.map(x=>({email:x.email,username:x.username}))};limparSegredos();}state.mensagem='Rotina iniciada. Acompanhe o console.';}}finally{lista=null;}});});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-mat-auto]');if(!b)return;const state=a();if(!state)return;const acao=b.dataset.matAuto;preservar(get('matInstagramForm'));if(['passo','proximo','anterior','remover-foto','fechar'].includes(acao))salvarAutomatico();
     if(acao==='fechar'){state.aberto=false;return render();}
+    if(acao==='revelar-senha'){const st=a();st.revelarSenha=!st.revelarSenha;return render();}
     if(acao==='contas-criadas'){const txt=contasCriadasTxt(a().job);if(!txt){state.mensagem='A senha só fica nesta aba enquanto ela não for recarregada. Veja as contas no Instagram ou refaça a lista.';return render();}return baixarTxt(txt,'Contas-criadas-'+new Date().toISOString().slice(0,10)+'.txt');}
     if(acao==='hist-relatorio'){const reg=state.historico?.find(r=>r.chave===b.dataset.chave);if(!reg)return;return baixarTxt(relatorioInstagram(reg),'Relatorio-'+reg.username+'-'+new Date(reg.atualizadoEm).toISOString().slice(0,10)+'.txt');}
     if(acao==='hist-limpar'){if(!confirm('Apagar o histórico de execuções deste navegador?'))return;return limparHistorico(owner(S)).then(()=>{state.historico=[];render();}).catch(()=>aviso('Não foi possível limpar o histórico.',true));}
