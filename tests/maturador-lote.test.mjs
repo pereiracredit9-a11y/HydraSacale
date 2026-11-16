@@ -6,6 +6,8 @@ import {analisarLista,validarLote,sugerirUsuario,canonicoGmail,contasPublicas} f
 import {configPublicaMaturador} from '../public/js/maturador-autosave.mjs';
 import {vMaturador} from '../public/js/maturador-view.mjs';
 import {relatorioInstagram} from '../public/js/maturador-rotina.mjs';
+import {STORY_PADRAO,STORY_PADRAO_ID,STORY_PADRAO_LINK,listaStories,PRESETS,presetAtivo} from '../public/js/maturador-padroes.mjs';
+import {avatar} from '../public/js/maturador-instagram-wizard.mjs';
 
 test('lista colada aceita separadores comuns, mantém a senha inteira e recusa linhas inválidas',()=>{
   const r=analisarLista('ana@gmail.com senha com espaço\r\nbia@gmail.com:abc:def\n\n  caio@googlemail.com;x1y2z3\nruim@outlook.com 12345678\nsemsenha@gmail.com');
@@ -57,4 +59,29 @@ test('ponte do site sanitiza a lista: só strings, no máximo 20 itens, sem enca
   send({tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',contas:Array.from({length:21},()=>({email:'a@gmail.com'})),confirmarLista:'sim'});assert.equal(enviados[1].contas,undefined);assert.equal(enviados[1].confirmarLista,false);
   send({tipo:'ESTUDIO_MAT_GMAIL_OPEN',requestId:'r3',ownerKey:'k',jobId:'j'});assert.equal(enviados[2].tipo,'ESTUDIO_MAT_GMAIL_OPEN');
   send({tipo:'ESTUDIO_MAT_QUALQUER',requestId:'r4'});assert.equal(enviados.length,3);
+});
+test('importação em massa organiza texto bagunçado: rótulos em linhas separadas, @usuário, planilha e lixo',()=>{
+  const r=analisarLista('Email: dani@gmail.com\nSenha: Pa@ss1234\nEmail: edu@gmail.com\nSenha: outra-senha\n@edu.oficial\nlixo qualquer\nfe@gmail.com\t@fe.ig\tsegredo123');
+  assert.deepEqual(r.itens,[{email:'dani@gmail.com',senha:'Pa@ss1234'},{email:'edu@gmail.com',senha:'outra-senha',username:'edu.oficial'},{email:'fe@gmail.com',senha:'segredo123',username:'fe.ig'}]);
+  assert.equal(r.erros.length,0);assert.equal(r.ignoradas,1);
+  const ruim=analisarLista('ruim@outlook.com 12345678\nsemsenha@gmail.com');assert.equal(ruim.itens.length,0);assert.equal(ruim.erros.length,2);
+});
+test('Story padrão é igual para toda a plataforma: preto, link do YouTube, botão curto e sem duplicar',()=>{
+  assert.equal(STORY_PADRAO.id,STORY_PADRAO_ID);assert.match(STORY_PADRAO_LINK,/^https:\/\/www\.youtube\.com\//);assert.ok(STORY_PADRAO.textoBotao.length<=30);
+  const l=listaStories([{id:'meu',titulo:'Meu'},{id:STORY_PADRAO_ID,titulo:'copia'}]);assert.deepEqual(l.map(s=>s.id),[STORY_PADRAO_ID,'meu']);assert.equal(listaStories(null)[0].id,STORY_PADRAO_ID);
+});
+test('presets são válidos para o worker e o ativo é reconhecido',async()=>{
+  const {EstudioMaturadorCore:core}=await (async()=>{const ctx=vm.createContext({});vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js',import.meta.url),'utf8'),ctx);return {EstudioMaturadorCore:ctx.EstudioMaturadorCore};})();
+  for(const p of PRESETS){const c={modo:'existente',username:'ana',bio:'x',profissional:false,...p.valores};assert.doesNotThrow(()=>core.validar(c),p.id);}
+  assert.equal(presetAtivo(PRESETS[0].valores),'padrao');assert.equal(presetAtivo({navegar:true,minutos:99}),'');
+});
+test('assistente mostra presets, chaves, Story padrão selecionável, painel em massa e avatar da conta',()=>{
+  const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+  vMaturador(S,esc);const a=S.maturador.instagram;a.aberto=true;a.conectado=true;a.config.publicarStory=true;a.config.username='ana';
+  a.abas=[{id:7,username:'ana',sessionLooksActive:true,nome:'Ana <b>',fotoUrl:'https://scontent.cdninstagram.com/x.jpg'}];a.tabId=7;a.perfilVerificado={username:'ana',tabId:7,nome:'Ana <b>',fotoUrl:'https://scontent.cdninstagram.com/x.jpg'};
+  let html=vMaturador(S,esc);
+  assert.match(html,/data-mat-auto="preset" data-preset="padrao"/);assert.match(html,/Padrão · fundo preto \+ YouTube/);assert.match(html,/mat-profile-card/);assert.match(html,/Conta conectada/);
+  assert.match(html,/<img data-avatar[^>]*src="https:\/\/scontent\.cdninstagram\.com\/x\.jpg"/);assert.doesNotMatch(html,/Ana <b>/);assert.match(html,/data-progress-bar/);
+  a.config.modo='nova';html=vMaturador(S,esc);assert.match(html,/id="matIgColar"/);assert.match(html,/Organizar e adicionar/);assert.doesNotMatch(html,/<details class="mat-lote-colar"/);
+  assert.doesNotMatch(avatar({username:'x',fotoUrl:'javascript:alert(1)'},esc),/<img/);assert.match(avatar({username:'zed'},esc),/>Z</);
 });

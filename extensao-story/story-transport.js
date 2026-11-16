@@ -165,7 +165,7 @@
     if (saved?.status === "prepared") await chrome.storage.session.set({ [key]: { ...saved, status: "scheduled" } });
     await chrome.storage.local.remove(key + "-image");
   }
-  async function identity(expected){const s=await session();const result=await request(s,'/api/v1/accounts/current_user/?edit=true');const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,checkedAt:Date.now()};}
+  async function identity(expected){const s=await session();const result=await request(s,'/api/v1/accounts/current_user/?edit=true');const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,nome:String(u.full_name||'').slice(0,80),fotoUrl:/^https:\/\/[^/]*(?:cdninstagram\.com|fbcdn\.net)\//.test(String(u.profile_pic_url||''))?String(u.profile_pic_url):'',checkedAt:Date.now()};}
   const dmLocks=new Set();
   async function selfMessage(operationId,expected,text){
     if(!/^[a-z0-9-]{1,100}$/i.test(operationId)||!text?.trim()||text.length>400)throw Error('Mensagem de teste inválida.');

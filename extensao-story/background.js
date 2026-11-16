@@ -27,6 +27,8 @@ async function diagnosticar(msg) {
   const tabs=(await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]})).slice(0,10);
   const abas=await Promise.all(tabs.map(verificarAba)), expected=limpo(msg.expectedUsername);
   if(abas.some(a=>!a.username)&&globalThis.EstudioStoryTransport?.identity){try{const actual=await EstudioStoryTransport.identity();for(const a of abas)if(!a.username){a.username=actual.username;a.sessionLooksActive=true;a.ok=true;a.note='Conta identificada pela sessao conectada.';}}catch{}}
+  // Photo and display name of the connected profile, shown in the Maturador; failures are harmless.
+  try{if(abas.some(a=>a.username)&&globalThis.EstudioStoryTransport?.identity){const who=await EstudioStoryTransport.identity();for(const a of abas)if(a.username&&limpo(a.username)===who.username){a.fotoUrl=who.fotoUrl||'';a.nome=who.nome||'';}}}catch{}
   const candidatas=abas.filter(a=>a.sessionLooksActive && (!expected || limpo(a.username)===expected));
   const selecionada=candidatas.find(a=>a.id===msg.tabId) || (candidatas.length===1?candidatas[0]:null);
   return {ok:true,versao:VERSAO,abas,selecionada:selecionada?.id || null,instagramTab:abas.length>0,sessionLooksActive:!!selecionada?.sessionLooksActive,username:selecionada?.username || null,note:!abas.length?"Abra o Instagram no mesmo perfil do Chrome usado pelo Estúdio.":selecionada?.username?`Perfil identificado: @${selecionada.username}.`:"Selecione a aba e confira o perfil aberto no Instagram."};

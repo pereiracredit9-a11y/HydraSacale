@@ -9,20 +9,45 @@ export function sugerirUsuario(email,usados=new Set()){
   let base=String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replace(/[^a-z0-9._]/g,'').replace(/\.{2,}/g,'.').replace(/^\.+|\.+$/g,'').slice(0,26)||'conta';
   let nome=base,n=1;while(usados.has(nome)){n++;nome=base.slice(0,26)+n;}return nome;
 }
-// Accepts "gmail senha", "gmail:senha", "gmail;senha", "gmail,senha", "gmail<TAB>senha" or "gmail|senha".
-// The e-mail never contains whitespace or separators, so the password is everything after the first one.
-export function analisarLista(texto){
-  const itens=[],erros=[];let i=0;
-  for(const bruta of String(texto||'').split(/\r?\n/)){
-    const linha=bruta.replace(/^\s+/,'');if(!linha.trim())continue;i++;
-    const m=linha.match(/^([^\s:;,|]+)\s*[:;,|\t ]\s*(\S.*?)\s*$/);
-    if(!m||!GMAIL.test(m[1].toLowerCase())){erros.push('Linha '+i+': use "gmail senha" com um Gmail válido.');continue;}
-    itens.push({email:m[1].toLowerCase(),senha:m[2]});
-  }
-  if(itens.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');
-  return {itens:itens.slice(0,MAX_CONTAS),erros};
+// Bulk import: accepts messy pasted text and organizes it. Per account it understands
+// "gmail senha", "gmail:senha", "gmail;senha;@usuario", tab-separated spreadsheet columns,
+// "Email: x" / "Senha: y" on separate lines and labelled forms. The e-mail never contains
+// whitespace or separators, so the password is everything left after the e-mail, optional
+// @usuario token and labels are removed. Returns {itens,erros,ignoradas}.
+const EMAIL=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const ROTULO=/(?:^|(?<=[\s:;,|\t=-]))(?:senha(?:\s+do\s+gmail)?|password|pass|pwd|e-?mail|gmail|login)\s*[:=-]\s*/gi;
+const SEP=/^[\s:;,|\t=>-]+|[\s:;,|\t]+$/g;
+const TOKEN_USUARIO=/(?:^|[\s,;|\t])@([A-Za-z0-9._]{1,30})(?=$|[\s,;|\t])/;
+function extrair(restante){
+  let texto=restante.replace(ROTULO,' ');let username='';
+  const u=texto.match(TOKEN_USUARIO);
+  if(u){const sem=(texto.slice(0,u.index)+' '+texto.slice(u.index+u[0].length)).replace(SEP,'');if(sem){username=u[1].toLowerCase();texto=sem;}}
+  return {senha:texto.replace(SEP,''),username};
 }
-// Returns a list of human-readable problems; empty means the list can be reviewed/submitted.
+export function analisarLista(texto){
+  const itens=[],erros=[];let ignoradas=0,n=0,pendente=null;
+  const fechar=()=>{
+    if(!pendente)return;const {email,senha,username,linha}=pendente;pendente=null;
+    if(!GMAIL.test(email)){erros.push('Linha '+linha+': só Gmail é aceito ('+email+').');return;}
+    if(!senha){erros.push('Linha '+linha+': falta a senha de '+email+'.');return;}
+    itens.push({email,senha,...(username?{username}:{})});
+  };
+  for(const bruta of String(texto||'').split(/\r?\n/)){
+    const linha=bruta.trim();if(!linha)continue;n++;
+    const m=linha.match(EMAIL);
+    if(m){
+      fechar();const {senha,username}=extrair(linha.slice(0,m.index)+' '+linha.slice(m.index+m[0].length));
+      pendente={email:m[0].toLowerCase(),senha,username,linha:n};
+    }else if(pendente&&!pendente.senha){
+      // "Email: x" followed by "Senha: y" on the next line.
+      const {senha,username}=extrair(linha);if(senha){pendente.senha=senha;if(username&&!pendente.username)pendente.username=username;}else ignoradas++;
+    }else if(pendente&&!pendente.username&&/^@[A-Za-z0-9._]{1,30}$/.test(linha)){pendente.username=linha.slice(1).toLowerCase();}
+    else ignoradas++;
+  }
+  fechar();
+  if(itens.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');
+  return {itens:itens.slice(0,MAX_CONTAS),erros,ignoradas};
+}// Returns a list of human-readable problems; empty means the list can be reviewed/submitted.
 export function validarLote(contas,{senhaPadrao,senhas=[]}={}){
   const erros=[];if(!Array.isArray(contas)||!contas.length)return ['Adicione ao menos uma conta.'];if(contas.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');
   if(typeof senhaPadrao!=='string'||senhaPadrao.length<8||senhaPadrao.length>200)erros.push('A senha padrão do Instagram deve ter de 8 a 200 caracteres.');
