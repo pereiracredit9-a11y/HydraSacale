@@ -7,7 +7,7 @@ import {STORY_PADRAO_ID,STORY_PADRAO,imagemPretaDataUrl,PRESETS} from './maturad
 import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefazer,aplicarPlano,finalizado} from './maturador-historico.mjs';
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {analisarLista,validarLote,sugerirUsuario,contasPublicas,canonicoGmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='2.5.2';
+const VERSION='3.0.0';
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
 const terminal=j=>!j || ['concluido','concluido-com-erros','cancelado'].includes(j.status);
 const limparUsuario=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();

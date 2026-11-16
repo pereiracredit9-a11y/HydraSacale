@@ -1,6 +1,6 @@
 # Estúdio Story Companion
 
-## Rotina e console · v2.5.2
+## Rotina e console · v3.0.0
 
 No Maturador, a etapa Rotina reúne: converter a conta profissional, publicar
 um Story salvo, enviar uma mensagem para a própria conta e navegar no feed ou
@@ -131,7 +131,7 @@ Cada publicação fica vinculada à conta, rascunho e imagem preparados. O suces
 
 Uma prévia preparada comprova validação de conta/link e recebimento da imagem, mas não comprova a publicação nem que o link já está clicável para seguidores. A validação completa exige a publicação e a leitura de volta do Story.
 
-## Cadastro em lista (Gmail + Instagram) · v2.5.2
+## Cadastro em lista (Gmail + Instagram) · v3.0.0
 
 - Em **Criar conta**, informe Gmail e senha do Gmail lado a lado, um @usuário por linha e uma senha padrão do Instagram. Aceita de 1 a 20 contas.
 - Antes de iniciar, clique no ícone da extensão em **Permitir Gmail e login Google** (permissão opcional restrita a `mail.google.com` e `accounts.google.com`).

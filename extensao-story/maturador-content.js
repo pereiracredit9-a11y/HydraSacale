@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.5.2')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.5.2',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='3.0.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'3.0.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -31,7 +31,7 @@
   const botao=re=>[...document.querySelectorAll('button,[role="button"],input[type="submit"]')].find(e=>visible(e) && !e.disabled && re.test(text(e) || normal(e.value)));
   function clicar(e,id){ativo(id);if(!e)return false;e.click();return true;}
   function aviso(nota,id,pausar=true){
-    let host=document.getElementById('estudio-maturador-status');if(!host){host=document.createElement('div');host.id='estudio-maturador-status';host.style.cssText='position:fixed;right:18px;bottom:18px;z-index:2147483647;width:300px;max-width:calc(100vw - 36px)';const sh=host.attachShadow({mode:'open'});sh.innerHTML='<style>*{box-sizing:border-box}section{font:13px/1.6 system-ui;background:#111827;color:#f1f5ff;border:1px solid #718ef766;border-radius:16px;padding:18px;box-shadow:0 15px 50px #0005}b{font-size:12px}p{margin:8px 0 12px}button{border:1px solid #7892d4;background:#253968;color:white;border-radius:9px;padding:8px 12px;cursor:pointer}</style><section><b>Seu Estúdio · Preparar Instagram</b><p role="status"></p><button type="button">Pausar preparação</button></section>';sh.querySelector('button').onclick=()=>{state.parado=true;clearTimeout(state.navegacao?.timer);chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:state.jobId}).catch(()=>{});sh.querySelector('p').textContent='Pausado. Continue no Maturador quando quiser.';};document.documentElement.append(host);}host.shadowRoot.querySelector('p').textContent=nota;host.shadowRoot.querySelector('button').hidden=!pausar;
+    let host=document.getElementById('estudio-maturador-status');if(!host){host=document.createElement('div');host.id='estudio-maturador-status';host.style.cssText='position:fixed;right:18px;bottom:18px;z-index:2147483647;width:300px;max-width:calc(100vw - 36px)';const sh=host.attachShadow({mode:'open'});sh.innerHTML='<style>*{box-sizing:border-box}section{font:13px/1.55 Onest,system-ui,sans-serif;background:linear-gradient(160deg,#111b36,#080d1b);color:#eef3ff;border:1px solid #7da2ff33;border-radius:22px;padding:16px 18px;box-shadow:0 14px 44px #000a,0 0 30px #3b6dff22}b{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.4px}b::before{content:"";width:8px;height:8px;border-radius:50%;background:#3b6dff;box-shadow:0 0 0 3px #3b6dff44}p{margin:9px 0 13px;color:#c7d4f2;font-size:12px}button{border:1px solid #7da2ff66;background:linear-gradient(135deg,#3b6dff,#2a52e6);color:#fff;border-radius:999px;padding:8px 15px;font:600 11px inherit;cursor:pointer}button:hover{filter:brightness(1.12)}</style><section><b>Seu Estúdio · Instagram</b><p role="status"></p><button type="button">Pausar preparação</button></section>';sh.querySelector('button').onclick=()=>{state.parado=true;clearTimeout(state.navegacao?.timer);chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:state.jobId}).catch(()=>{});sh.querySelector('p').textContent='Pausado. Continue no Maturador quando quiser.';};document.documentElement.append(host);}host.shadowRoot.querySelector('p').textContent=nota;host.shadowRoot.querySelector('button').hidden=!pausar;
   }
   const pendente=(nota,extra={})=>({nota,...extra});
   const relatar=(m,nota)=>chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_EVENT',jobId:m.jobId,etapa:m.etapa,nota}).catch(()=>{});
@@ -39,7 +39,8 @@
     const {config:c,jobId:id}=m;
     if(usuario()===c.username)return {concluido:true,nota:'Cadastro confirmado: @'+c.username+' está conectado.'};
     if(usuario())return pendente('Há outra conta conectada neste perfil do Chrome. Saia dela antes de cadastrar.');
-    const code=document.querySelector('input[name="email_confirmation_code"],input[name="security_code"],input[name="confirmationCode"],input[autocomplete="one-time-code"]');
+    const rotuloCodigo=e=>/codigo de confirmacao|confirmation code|security code|codigo de seguranca/.test(normal([e.name,e.placeholder,e.getAttribute('aria-label'),e.parentElement?.innerText].filter(Boolean).join(' ')));
+    const code=document.querySelector('input[name="email_confirmation_code"],input[name="security_code"],input[name="confirmationCode"],input[autocomplete="one-time-code"]')||[...document.querySelectorAll('input')].find(e=>visible(e)&&!['hidden','checkbox','radio','submit','button','password'].includes(e.type)&&rotuloCodigo(e));
     if(code && visible(code)){
       if(!m.codigo)return pendente('Aguardando o código enviado ao e-mail. Abra a mensagem no Gmail ou cole o código no Maturador.',{codigoEmail:true});
       await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!clicar(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
@@ -106,7 +107,7 @@
       if(preenchidos===3 && !m.verificar && clicar(botao(/^(avancar|continuar|next|continue)$/),id)){await espera(1000);return {andamento:true,nota:'Data de nascimento preenchida. Aguardando confirmação do e-mail…'};}
       return pendente('Confira a data de nascimento no Instagram, avance e continue no Maturador.');
     }
-    return pendente('Conclua a tela de cadastro aberta no Instagram e clique em Continuar. A preparação seguirá quando @'+c.username+' estiver conectado.');
+    return pendente('Conclua a tela de cadastro aberta no Instagram e clique em Continuar. A preparação seguirá quando @'+c.username+' estiver conectado. [Tela: '+String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,60)+']');
   }
   function fotoAtual(){return [...document.querySelectorAll('img')].find(i=>visible(i) && /foto.*perfil|profile.*picture/i.test(i.alt) && i.getBoundingClientRect().left>180)?.src || '';}
   async function foto(m){
@@ -242,7 +243,7 @@
 
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.5.2'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'3.0.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;

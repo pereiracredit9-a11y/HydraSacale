@@ -100,6 +100,17 @@
     const titulo=(String(document.title||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
     if(!emails.includes(email)&&!titulo.includes(email))return emails.length||titulo.length?{entrar:true}:{esperar:true,nota:'Conferindo a identidade da conta aberta no Gmail…'};
     if(!buscar)return {pronto:true,nota:'Gmail confirmado: '+email+'. Iniciando o cadastro no Instagram…'};
+    // Fast path: Instagram puts the code in the subject ("740690 is your Instagram code"), so read the list row.
+    // Only the newest matching row from Instagram, addressed to this inbox and not older than this signup, is accepted.
+    const padrao=/(?:^|\D)(\d{6})\s+(?:is your Instagram code|é seu código do Instagram|e seu codigo do Instagram)|código do Instagram[^\d]{0,24}(\d{6})/i;
+    for(const row of [...document.querySelectorAll('tr.zA')].filter(visible)){
+      const t=row.innerText||'',hit=t.match(padrao);
+      if(!hit||!/instagram/i.test(t.split('\n')[0]+' '+(row.querySelector('.yW')?.innerText||'')))continue;
+      if(/(?:signed up|sign up|cadastr)/i.test(t)&&!t.toLowerCase().includes(email.split('@')[0]))continue;
+      const quando=[...row.querySelectorAll('span[title]')].map(s=>Date.parse(s.getAttribute('title'))).find(n=>!Number.isNaN(n));
+      if(quando&&quando<inicio-90000)continue;
+      return {codigo:hit[1]||hit[2],nota:'Código encontrado no assunto do e-mail do Instagram.'};
+    }
     const esperado='after:'+Math.floor(inicio/1000-5),query=decodeURIComponent(location.hash);
     if(!buscaAberta||!query.startsWith('#search/')||!query.includes(esperado)||!query.includes('to:'+email))return {buscar:true};
     const bodies=[...document.querySelectorAll('.adn .a3s')].filter(visible);
