@@ -27,7 +27,12 @@
   }
   function resumo(j) {
     if (!j) return null;
-    return {id:j.id, username:j.config.username, email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo};
+    return {id:j.id, username:j.config.username, email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,precisaCredenciais:!!j.precisaCredenciais,gmailPronto:!!j.gmail?.pronto,lote:resumoLote(j.lote)};
+  }
+  // Only e-mail, @usuário and per-account outcomes leave the worker; never passwords, photo or Story image.
+  function resumoLote(l) {
+    if (!l) return null;
+    return {indice:l.indice, total:l.contas.length, contas:l.contas.map(c => ({email:c.email, username:c.username, status:c.status, curtidas:c.resultado?.curtidas ?? null, salvos:c.resultado?.salvos ?? null, etapas:c.resultado?.etapas || null, eventos:(c.resultado?.eventos || []).slice(-40)}))};
   }
   function codigo(texto) {
     const matches = [...String(texto || '').matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m => m[1]);

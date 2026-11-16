@@ -1,6 +1,6 @@
 # Estúdio Story Companion
 
-## Rotina e console · v2.4.0
+## Rotina e console · v2.5.0
 
 No Maturador, a etapa Rotina reúne: converter a conta profissional, publicar
 um Story salvo, enviar uma mensagem para a própria conta e navegar no feed ou
@@ -130,3 +130,12 @@ O transporte usa a interface de sessão do Instagram, que não é a API pública
 Cada publicação fica vinculada à conta, rascunho e imagem preparados. O sucesso exige um identificador de mídia retornado pelo Instagram. A extensão consulta a mídia e os Stories publicados para conferir o destino clicável. Se o envio ficar incerto, bloqueia uma nova tentativa: confira o perfil antes de preparar outra publicação. Não há repetição automática de envios.
 
 Uma prévia preparada comprova validação de conta/link e recebimento da imagem, mas não comprova a publicação nem que o link já está clicável para seguidores. A validação completa exige a publicação e a leitura de volta do Story.
+
+## Cadastro em lista (Gmail + Instagram) · v2.5.0
+
+- Em **Criar conta**, informe Gmail e senha do Gmail lado a lado, um @usuário por linha e uma senha padrão do Instagram. Aceita de 1 a 20 contas.
+- Antes de iniciar, clique no ícone da extensão em **Permitir Gmail e login Google** (permissão opcional restrita a `mail.google.com` e `accounts.google.com`).
+- Use um perfil do Chrome **sem Instagram conectado**. A extensão nunca remove uma sessão que ela não criou.
+- As senhas ficam apenas em `chrome.storage.session` (memória da extensão, contextos confiáveis). Não vão para autosave, relatório, status do site nem para o conteúdo do Instagram. São apagadas ao terminar ou cancelar; se o Chrome reiniciar, o Maturador pede para digitá-las de novo.
+- 2FA, CAPTCHA, consentimento do Google e conta divergente interrompem o fluxo e aguardam você. Nada é contornado.
+- Os seletores do Gmail e do login Google foram validados apenas com DOM de teste; podem variar na página real.

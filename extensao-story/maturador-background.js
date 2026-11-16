@@ -1,17 +1,17 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const locks = new Set(), segredos = new Map();
+  const VERSAO = '2.5.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
   const todos = async () => Object.entries(await chrome.storage.local.get(null)).filter(([k]) => k.startsWith(PREFIX));
   const ler = async k => (await chrome.storage.local.get(k))[k];
   const writes=new Map();
-  function gravar(k,j){const op=(writes.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{const old=await ler(k);if(old?.id===j.id&&(old.revisao||0)>(j.revisao||0))return old;if(old?.id===j.id){j.eventos=old.eventos||j.eventos;const merged=new Map((old.interacoes||[]).map(i=>[i.postKey+'/'+i.acao,i]));for(const i of j.interacoes||[]){const key=i.postKey+'/'+i.acao,prev=merged.get(key);if(!prev||prev.estado==='enviando')merged.set(key,i);}j.interacoes=[...merged.values()];j.tempoSegundos=Math.max(j.tempoSegundos||0,old.tempoSegundos||0);j.roladas=Math.max(j.roladas||0,old.roladas||0);j.etapas=j.etapas.map(e=>{const prev=old.etapas.find(p=>p.id===e.id);return prev&&C.terminada(prev)&&!C.terminada(e)?prev:e;});}j.atualizadoEm=Date.now();const assinatura=j.status+':'+j.nota;if(j.nota&&j.ultimoEvento!==assinatura){j.eventos=[...(j.eventos||[]),{id:crypto.randomUUID(),em:j.atualizadoEm,etapa:j.acaoEtapa||j.etapas.find(e=>!C.terminada(e))?.id||null,status:j.status,nivel:j.nivel||'info',mensagem:j.nota}].slice(-200);j.ultimoEvento=assinatura;}await chrome.storage.local.set({[k]:j});return j;});writes.set(k,op);return op;}
+  function gravar(k,j){const op=(writes.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{const old=await ler(k);if(old?.id===j.id&&((old.revisao||0)>(j.revisao||0)||(old.lote?.indice||0)>(j.lote?.indice||0)))return old;if(old?.id===j.id&&(old.lote?.indice||0)===(j.lote?.indice||0)){j.eventos=old.eventos||j.eventos;const merged=new Map((old.interacoes||[]).map(i=>[i.postKey+'/'+i.acao,i]));for(const i of j.interacoes||[]){const key=i.postKey+'/'+i.acao,prev=merged.get(key);if(!prev||prev.estado==='enviando')merged.set(key,i);}j.interacoes=[...merged.values()];j.tempoSegundos=Math.max(j.tempoSegundos||0,old.tempoSegundos||0);j.roladas=Math.max(j.roladas||0,old.roladas||0);j.etapas=j.etapas.map(e=>{const prev=old.etapas.find(p=>p.id===e.id);return prev&&C.terminada(prev)&&!C.terminada(e)?prev:e;});}j.atualizadoEm=Date.now();const assinatura=j.status+':'+j.nota;if(j.nota&&j.ultimoEvento!==assinatura){j.eventos=[...(j.eventos||[]),{id:crypto.randomUUID(),em:j.atualizadoEm,etapa:j.acaoEtapa||j.etapas.find(e=>!C.terminada(e))?.id||null,status:j.status,nivel:j.nivel||'info',mensagem:j.nota}].slice(-200);j.ultimoEvento=assinatura;}await chrome.storage.local.set({[k]:j});return j;});writes.set(k,op);return op;}
   function chave(m,s) {if(typeof m.ownerKey!=='string' || !m.ownerKey || m.ownerKey.length>240)throw Error('Entre no Seu Estúdio para identificar o fluxo.');return PREFIX+origem(s)+':'+m.ownerKey;}
   async function enviar(tabId,m) {
     let status;try {status=await chrome.tabs.sendMessage(tabId,{tipo:'ESTUDIO_MAT_PING'});} catch {await chrome.scripting.executeScript({target:{tabId},files:['instagram-identity.js','story-draft.js','content-instagram.js','maturador-content.js']});}
-    if(status?.versao&&status.versao!=='2.4.0')throw Error('Recarregue o Instagram para carregar a nova versão da extensão.');
+    if(status?.versao&&status.versao!==VERSAO)throw Error('Recarregue o Instagram para carregar a nova versão da extensão.');
     return chrome.tabs.sendMessage(tabId,m);
   }
   const stop = j => chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_MAT_STOP',jobId:j.id}).catch(()=>{});
@@ -25,12 +25,73 @@
     }
   }
   async function restaurarAba(j){if(typeof j.autoDiscardableAnterior==='boolean')await chrome.tabs.update(j.tabId,{autoDiscardable:j.autoDiscardableAnterior}).catch(()=>{});}
+  const finais=new Set();
+  async function limparCofre(j){segredos.delete(j.id);if(j.lote)await EstudioCadastro.apagar(j.id).catch(()=>{});}
+  async function finalizar(k,j){
+    if(!j.lote){segredos.delete(j.id);await gravar(k,j);await restaurarAba(j);return;}
+    const index=j.lote.indice,guard=k+':'+index;if(finais.has(guard))return;finais.add(guard);
+    try{
+      const atual=await ler(k);if(!atual||atual.id!==j.id||atual.status!=='ativo'||(atual.revisao||0)!==(j.revisao||0)||(atual.lote?.indice||0)!==index||atual.lote.trocar)return;
+      const item=j.lote.contas[index];
+      if(!item.resultado){item.status=j.status;item.resultado={etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado})),eventos:(j.eventos||[]).slice(-60),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0};}
+      if(index===j.lote.contas.length-1){
+        j.status=j.lote.contas.some(c=>c.status==='concluido-com-erros')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota='Lista finalizada: '+j.lote.contas.length+' conta(s). Confira o relatório de cada conta.';
+        await gravar(k,j);await limparCofre(j);await restaurarAba(j);return;
+      }
+      // A checkpoint precedes the session switch. No unrelated signed-in account is removed.
+      j.status='ativo';j.nivel='info';j.lote.trocar=true;j.nota='Rotina desta conta finalizada. Preparando a próxima conta da lista…';await gravar(k,j);agendar(k);
+    }finally{finais.delete(guard);}
+  }
+  async function proximaConta(k,j){
+    const revisao=j.revisao||0;
+    await EstudioStoryTransport.identity(j.config.username);
+    const current=await ler(k);if(current.status!=='ativo'||(current.revisao||0)!==revisao)return;
+    // Checkpoint makes a worker interruption during cleanup recoverable.
+    j.lote.limpando=true;j=await gravar(k,j);if(j.status!=='ativo')return;
+    const aindaAtivo=async()=>{const f=await ler(k);return f?.status==='ativo'&&(f.revisao||0)===revisao;};
+    if(!await EstudioCadastro.sairInstagram(j.config.username,j.tabId,aindaAtivo))return;
+    await ativarProxima(k,j,revisao);
+  }
+  async function ativarProxima(k,j,revisao){
+    j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
+    await stop(j);segredos.delete(j.id);const n=++j.lote.indice,item=j.lote.contas[n];
+    const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username});
+    Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+'.'});
+    for(const key of ['gmail','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento'])delete j[key];
+    delete j.lote.trocar;delete j.lote.limpando;item.status='ativo';await gravar(k,j);await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});agendar(k);
+  }
+  async function acompanharGmail(k,j,buscar=false){
+    const cofre=await EstudioCadastro.ler(j.id),credencial=cofre?.contas[j.lote.indice],rev=j.revisao||0;
+    if(!credencial){j.status='aguardando';j.precisaCredenciais=true;j.nota='As senhas temporárias expiraram. Digite novamente as senhas das contas restantes para continuar.';await gravar(k,j);return;}
+    const r=await EstudioCadastro.passo(j,credencial,buscar);
+    const fresh=await ler(k);if(fresh.status!=='ativo'||(fresh.revisao||0)!==rev)return;
+    fresh.gmail=j.gmail;fresh.nota=r.nota;fresh.nivel=r.bloqueado?'warn':'info';
+    if(r.pronto){fresh.gmail.pronto=true;fresh.tentativasGmail=0;}
+    if(r.codigo){segredos.set(j.id,{codigo:r.codigo});delete fresh.emailPendente;fresh.tentativasGmail=0;}
+    if(r.bloqueado){fresh.status='aguardando';fresh.precisaCredenciais=!!r.credenciais;}
+    else if(!r.pronto&&!r.codigo){
+      fresh.tentativasGmail=(fresh.tentativasGmail||0)+1;
+      if(fresh.tentativasGmail>90){fresh.status='aguardando';fresh.nota='O Gmail não concluiu esta etapa. Confira a aba de e-mail e continue.';}
+      // Refresh the same scoped search instead of repeatedly opening unrelated messages.
+      else if(r.semMensagem&&fresh.tentativasGmail%6===0)await chrome.tabs.reload(fresh.gmail.tabId);
+    }
+    await gravar(k,fresh);if(fresh.status==='ativo')agendar(k);
+  }
   async function tick(k) {
     if(locks.has(k))return;locks.add(k);
     try{
       let j=await ler(k);if(!j||j.status!=='ativo')return;
+      if(j.lote?.trocar){
+        if(j.lote.limpando){
+          // If cleanup already removed the old session, resume the next account;
+          // an unexpected current account still blocks, rather than deleting it.
+          try{await EstudioStoryTransport.identity(j.config.username);}catch(e){if(/sessão.*não confirmada|entre no instagram|login_required/i.test(e.message)){await ativarProxima(k,j,j.revisao||0);return;}throw e;}
+        }
+        await proximaConta(k,j);return;
+      }
+      if(j.lote&&(!j.gmail?.pronto||j.emailPendente)){await acompanharGmail(k,j,!!j.emailPendente);return;}
       const step=j.etapas.find(s=>!C.terminada(s));
-      if(!step){j.status=j.etapas.some(s=>s.status==='erro')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada com erros. Confira os resultados no relatório.';segredos.delete(j.id);await gravar(k,j);await restaurarAba(j);return;}
+      if(!step){j.status=j.etapas.some(s=>s.status==='erro')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada com erros. Confira os resultados no relatório.';await finalizar(k,j);return;}
       const tab=await chrome.tabs.get(j.tabId);
       if(new URL(tab.url).origin!=='https://www.instagram.com')throw Error('A aba saiu do Instagram. Volte à conta correta antes de continuar.');
       if(tab.status==='loading'||tab.frozen){j.nota=tab.frozen?'O Chrome congelou a aba. Aguardando a aba voltar a responder.':'Aguardando o Instagram terminar de carregar…';j.nivel='info';await gravar(k,j);agendar(k);return;}
@@ -46,7 +107,7 @@
       let r;
       if(step.id==='dm'){
         j.nota='Enviando uma mensagem para a própria conta @'+j.config.username+'.';j=await gravar(k,j);if(j.status!=='ativo')return;
-        const sent=await EstudioStoryTransport.selfMessage(j.id,j.config.username,j.config.dmTexto);
+        const sent=await EstudioStoryTransport.selfMessage(j.lote?j.id+'-'+j.lote.indice:j.id,j.config.username,j.config.dmTexto);
         r=sent.ok?{concluido:true,nota:'Mensagem confirmada para a própria conta. ID '+sent.itemId}:{erro:true,nota:sent.note};
       }else if(step.id==='story'){
         if(j.storyPhase==='sending')r={erro:true,nota:'Story com envio sem confirmação. Confira o Instagram; não será publicado novamente.'};
@@ -54,19 +115,22 @@
           const composition=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STORY_COMPOSE',jobId:j.id,config:j.config,identity});
           if(!composition?.ok)r={erro:true,nota:composition?.nota||'Não foi possível preparar o Story.'};
           else{
-            await EstudioStoryTransport.prepare('routine',{draftId:j.id,expectedUsername:j.config.username,draft:{...j.config.story,...composition.composed}});
+            const draftId=j.lote?j.id+'-'+j.lote.indice:j.id;
+            await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...j.config.story,...composition.composed}});
             j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
             j.storyPhase='sending';j.nota='Imagem preparada. Publicando o Story autorizado na revisão…';j=await gravar(k,j);if(j.status!=='ativo')return;
-            const published=await EstudioStoryTransport.publish('routine',{draftId:j.id,expectedUsername:j.config.username});r=published.published&&published.linkVerified===true&&(!j.config.story.mention||published.mentionVerified===true)?{concluido:true,nota:published.note}:{erro:true,nota:published.note};
+            const published=await EstudioStoryTransport.publish('routine',{draftId,expectedUsername:j.config.username});r=published.published&&published.linkVerified===true&&(!j.config.story.mention||published.mentionVerified===true)?{concluido:true,nota:published.note}:{erro:true,nota:published.note};
           }
         }
       }else{
-        const secret=segredos.get(j.id);segredos.delete(j.id);
+        let secret=segredos.get(j.id);segredos.delete(j.id);
+        if(j.lote&&step.id==='cadastro'){const cofre=await EstudioCadastro.ler(j.id);secret={...secret,senha:cofre?.senha};}
         r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STEP',jobId:j.id,etapa:step.id,config:j.config,identity,verificar,cadastroEnviado:!!j.cadastroEnviado,senha:secret?.senha,codigo:secret?.codigo,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0});
       }
       j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
       const atual=j.etapas.find(s=>s.id===step.id);delete j.intent;delete j.verificarEtapa;j.falhasComunicacao=0;
       if(r?.cadastroEnviado)j.cadastroEnviado=true;
+      if(r?.codigoEmail&&j.lote){j.emailPendente=true;j.nota='O Instagram solicitou o código. Consultando o Gmail desta conta…';await gravar(k,j);agendar(k);return;}
       if(r?.recarregar){j.verificarEtapa=true;j.nota=r.nota;j.nivel='info';await gravar(k,j);await chrome.tabs.reload(j.tabId);agendar(k);return;}
       if(r?.tentarNovamente){if(verificar)j.verificarEtapa=true;j.tentativas=(j.tentativas||0)+1;if(j.tentativas<=12){j.nota=r.nota||'Aguardando o carregamento da etapa…';j.nivel='info';await gravar(k,j);agendar(k);return;}r={erro:true,nota:'A página não disponibilizou os controles desta etapa após as tentativas de carregamento.'};}
       if(r?.concluido){atual.status='concluido';atual.resultado=r.nota;j.nivel='success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;await gravar(k,j);agendar(k);}
@@ -84,12 +148,18 @@
 
   async function executar(m,sender) {
     const k=chave(m,sender), j=await ler(k);
-    if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:'2.4.0',job:C.resumo(j),gmail:await chrome.permissions.contains({origins:['https://mail.google.com/*']})};
+    if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:VERSAO,job:C.resumo(j),gmail:await Promise.resolve(globalThis.EstudioCadastro?.permitido()).catch(()=>false)};
     if(m.tipo==='ESTUDIO_MAT_START') {
       if(criando)throw Error('Uma preparação já está sendo iniciada.');criando=true;
       try {
         if((await todos()).some(([,v])=>!C.finalizados.includes(v.status)))throw Error('Conclua ou cancele a preparação atual neste Chrome antes de iniciar outra.');
-        const {config,etapas}=C.validar(m.config);
+        let contas;
+        if(m.contas){
+          if(m.config?.modo!=='nova'||m.confirmarLista!==true)throw Error('Revise a lista de cadastros e confirme o uso dos seus e-mails.');
+          contas=EstudioCadastro.validar(m.contas,m.senha);
+          if(!await EstudioCadastro.permitido())throw Error('No ícone da extensão, clique em Permitir acesso ao Gmail e ao login Google.');
+        }
+        const {config,etapas}=C.validar(contas?{...m.config,email:contas[0].email,username:contas[0].username}:m.config);
         if(config.modo==='nova' && (typeof m.senha!=='string' || m.senha.length<8 || m.senha.length>200))throw Error('Informe uma senha de 8 a 200 caracteres para o cadastro.');
         let tab;
         if(config.modo==='existente'){
@@ -97,19 +167,28 @@
           tab=tabs.find(t=>t.id===Number(m.tabId));if(!tab)throw Error('Teste a conexão e selecione a aba do Instagram.');
           await identificar({tabId:tab.id,config});
         } else {
+          if(contas&&(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value))throw Error('Comece esta lista em um perfil do Chrome sem conta conectada ao Instagram. Nenhuma sessão existente será removida.');
           const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*']});
           for(const t of tabs){let status;try{status=await chrome.tabs.sendMessage(t.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'});}catch{}if(status?.sessionLooksActive)throw Error('Este perfil do Chrome já está conectado ao Instagram. Use uma sessão sem conta conectada para cadastrar uma nova.');}
           tab=await chrome.tabs.create({url:'https://www.instagram.com/accounts/emailsignup/',active:true});
         }
         const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[]};
-        await chrome.tabs.update(tab.id,{autoDiscardable:false});
-        if(m.senha)segredos.set(job.id,{senha:m.senha});await gravar(k,job);agendar(k);return {ok:true,job:C.resumo(job)};
+        try{
+          if(contas){
+            job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente'}))};job.inicioConta=job.criadoEm;
+            await EstudioCadastro.guardar(job.id,contas,m.senha);
+          }
+          await chrome.tabs.update(tab.id,{autoDiscardable:false});
+          if(m.senha&&!contas)segredos.set(job.id,{senha:m.senha});await gravar(k,job);
+        }catch(e){await limparCofre(job);throw e;}
+        agendar(k);return {ok:true,job:C.resumo(job)};
       }finally{criando=false;}
     }
     if(!j || j.id!==m.jobId)throw Error('Este fluxo não pertence ao contexto selecionado. Atualize o acompanhamento.');
+    if(m.tipo==='ESTUDIO_MAT_GMAIL_OPEN'){if(!j.lote||C.finalizados.includes(j.status))throw Error('Esta rotina não tem Gmail vinculado.');const tab=await EstudioCadastro.abrir(j);await gravar(k,j);await chrome.tabs.update(tab.id,{active:true});return {ok:true,job:C.resumo(j)};}
     if(m.tipo==='ESTUDIO_MAT_OPEN'){await chrome.tabs.update(j.tabId,{active:true});return {ok:true};}
     if(m.tipo==='ESTUDIO_MAT_PAUSE' || m.tipo==='ESTUDIO_MAT_CANCEL'){
-      j.status=m.tipo==='ESTUDIO_MAT_CANCEL'?'cancelado':'pausado';j.revisao=(j.revisao||0)+1;j.nivel='warn';j.nota=j.status==='cancelado'?'Preparação cancelada. As alterações já concluídas foram preservadas.':'Preparação pausada por você. O progresso foi salvo.';segredos.delete(j.id);await gravar(k,j);await stop(j);await restaurarAba(j);return {ok:true,job:C.resumo(j)};
+      j.status=m.tipo==='ESTUDIO_MAT_CANCEL'?'cancelado':'pausado';j.revisao=(j.revisao||0)+1;j.nivel='warn';j.nota=j.status==='cancelado'?'Preparação cancelada. As alterações já concluídas foram preservadas.':'Preparação pausada por você. O progresso foi salvo.';segredos.delete(j.id);await gravar(k,j);if(j.status==='cancelado')await limparCofre(j);await stop(j);await restaurarAba(j);return {ok:true,job:C.resumo(j)};
     }
     if(C.finalizados.includes(j.status))throw Error('Esta preparação já terminou.');
     if(m.tipo==='ESTUDIO_MAT_GMAIL') {
@@ -130,11 +209,17 @@
     }
     if(m.tipo==='ESTUDIO_MAT_RESUME') {
       if(!['pausado','aguardando'].includes(j.status))throw Error('Esta preparação já está em execução.');
-      if((m.codigo || m.senha) && j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')throw Error('Código e senha são usados somente no cadastro.');
+      if((m.codigo || (m.senha&&!j.lote)) && j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')throw Error('Código e senha são usados somente no cadastro.');
       if(m.codigo && !/^\d{6}$/.test(m.codigo))throw Error('O código deve ter seis dígitos.');
       if(m.senha && (typeof m.senha!=='string' || m.senha.length<8 || m.senha.length>200))throw Error('Informe uma senha de 8 a 200 caracteres.');
+      if(j.lote&&!m.contas&&!await EstudioCadastro.ler(j.id)){j.precisaCredenciais=true;await gravar(k,j);throw Error('As senhas temporárias expiraram. Digite novamente as senhas das contas restantes para continuar.');}
+      if(j.lote&&m.contas){
+        const contas=EstudioCadastro.validar(m.contas,m.senha),esperadas=j.lote.contas.slice(j.lote.indice);
+        if(contas.length!==esperadas.length||contas.some((c,i)=>c.email!==esperadas[i].email||c.username!==esperadas[i].username))throw Error('Digite as senhas das mesmas contas pendentes, na mesma ordem.');
+        const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;}
+      }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
-      j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+      j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }
     throw Error('Comando não reconhecido.');
   }
@@ -167,7 +252,7 @@
     if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
   });actionQueues.set(k,operation);return operation;}
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|CONFIRM|OPEN)$/.test(m?.tipo || '') || !permitido(s))return false;
+    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|CONFIRM|OPEN)$/.test(m?.tipo || '') || !permitido(s))return false;
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{
@@ -179,6 +264,10 @@
       else if(m.tipo==='ESTUDIO_MAT_TAB_PAUSE'){j.status=m.bloqueado?'aguardando':'pausado';j.revisao=(j.revisao||0)+1;j.nota=m.nota?String(m.nota).slice(0,240):'Pausado por você no Instagram.';j.nivel=m.bloqueado?'error':'warn';await gravar(k,j);await stop(j);}
       else if(j.etapas.find(e=>!C.terminada(e))?.id==='navegacao'){
         j.tempoSegundos=Math.max(j.tempoSegundos||0,Math.min(j.config.minutos*60,Number(m.segundos)||0));j.roladas=Math.max(j.roladas||0,Math.min(10000,Number(m.roladas)||0));
+        if(m.concluido && j.tempoSegundos>=j.config.minutos*60 && j.lote){
+          // The list finalizer (in tick) records this account's result and moves on exactly once.
+          const nav=j.etapas.find(e=>e.id==='navegacao');nav.status='concluido';nav.resultado='Navegação concluída com '+j.roladas+' avanços.';delete j.intent;j.nota=nav.resultado;j.nivel='success';await gravar(k,j);agendar(k);return {ok:true};
+        }
         if(m.concluido && j.tempoSegundos>=j.config.minutos*60){j.etapas.find(e=>e.id==='navegacao').status='concluido';j.etapas.find(e=>e.id==='navegacao').resultado='Navegação concluída com '+j.roladas+' avanços.';j.status=j.etapas.some(e=>e.status==='erro')||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nota=j.status==='concluido'?'Rotina concluída. Progresso salvo automaticamente.':'Rotina finalizada. Há ações sem confirmação; confira o relatório.';j.nivel=j.status==='concluido'?'success':'warn';delete j.intent;}await gravar(k,j);if(C.finalizados.includes(j.status))await restaurarAba(j);
     }return {ok:true};})().then(r,e=>r({ok:false,nota:e.message}));return true;
   });

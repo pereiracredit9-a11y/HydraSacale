@@ -1,0 +1,156 @@
+# Continuidade do Seu Estúdio — 16/11/2026
+
+## Leia primeiro
+
+O usuário pediu explicitamente conectar o terminal Claude Code que ele abriu no Maestri a todos os recursos e explicar o projeto, para continuar caso o Codex alcance o limite. Este arquivo é um repasse de trabalho real, não uma descrição de funcionalidade concluída.
+
+Repositório: `C:/Users/devzxx/Documents/CLAUDE CODE/estudio-de-conteudo02/SEUESTUDIO`.
+Projeto Node + módulos JS nativos, frontend vanilla em `public/`, extensão Chrome MV3 em `extensao-story/`.
+Idioma da interface e das respostas: português brasileiro. O usuário prefere ação e não quer confirmações repetidas.
+Há mudanças anteriores no mesmo checkout. Não fazer reset, checkout de arquivos, clean, stash ou reverter mudanças alheias. Sem deploy/publicação sem pedido. Não exibir `.env`, tokens, senhas ou credenciais.
+
+## Pedido ATUAL que falta terminar
+
+Na opção **Criar conta** do Maturador, usuário quer lista com **Gmail de um lado / senha do Gmail do outro**, e **uma senha padrão do Instagram** para todos os cadastros. Quer que a extensão entre no Gmail, crie a conta Instagram usando aquele e-mail, encontre o código e siga automaticamente com foto, bio, profissional e rotina selecionada; depois próxima conta.
+
+O Codex começou o backend desse pedido, mas NÃO terminou nem testou esse novo fluxo. Frontend ainda é o cadastro individual antigo. Não dizer que o cadastro em lista está pronto.
+
+Sem credenciais reais fornecidas. Não houve login em Gmail, criação de contas reais, curtidas, salvos, DMs ou Stories reais nesta sessão: os testes foram fixtures e demonstrações locais.
+2FA, CAPTCHA, mudança de conta, consentimento Google e outras confirmações obrigatórias devem aguardar o usuário; não contornar. Verificar conta exata antes de agir. Resultado incerto de publicação/DM não pode causar reenvio.
+
+## O que já estava pronto antes do novo pedido (versão 2.4.0)
+
+- Wizard do Maturador com 4 passos: Conta, Identidade, Rotina, Revisão.
+- Preparação de conta existente ou cadastro individual, foto, bio, conversão profissional.
+- Identificação da conta/aba por helper DOM e identidade autoritativa da sessão Instagram. Corrigido sidebar compacto sem alt e espera de hidratação da bio.
+- Navegação em Feed/Reels com intervalo 2–60 s, duração 1–30 min, segundo plano opcional e prevenção de descarte automático da aba. Chrome/aba precisam permanecer abertos; congelamento/throttling ainda podem atrasar.
+- Curtidas e salvamentos opcionais, limite 1–5 cada, checkpoint antes do clique e confirmação pelo estado do ícone; nunca desfaz curtir/salvar já existente.
+- DM opcional apenas para o próprio ID autenticado, uma operação por rotina, sem reenvio incerto.
+- Story com link/menção opcional usando rascunho salvo e confirmação específica na revisão; prepara e confirma leitura após publicar, sem reenvio incerto.
+- Rascunhos de Story em IndexedDB, por conta, preservam arquivo e ajustes; abrir/atualizar/excluir/publicar depois.
+- Autosave da configuração do Maturador em IndexedDB; nunca guarda senha nem autorização de Story.
+- Console estilo CMD com eventos reais, etapas OK/ERRO, progresso e download de relatório; scrollbar minimalista.
+- Falha não fatal de uma etapa é registrada e etapas independentes seguintes continuam; login/conta divergente/verificação obrigatória aguardam.
+
+Pacote válido antes do pedido atual: `public/Seu-Estudio-Story-Companion-2.4.0.zip` (145467 bytes). O servidor tinha sido reiniciado e o download API foi comparado SHA256: idêntico ao arquivo. Os fontes agora têm WIP do cadastro: NÃO gerar nova distribuição antes de terminar e validar.
+Versões anteriores 2.2.0/2.2.1/2.3.0 não devem ser removidas.
+
+## Arquivos principais
+
+- `public/js/maturador-instagram.mjs`: estado, bridge window.postMessage, seleção de aba, wizard, autosave, submit, polling.
+- `public/js/maturador-instagram-wizard.mjs`: HTML dos 4 passos. Cadastro individual atual tem email/nome/nascimento/senha.
+- `public/js/maturador-rotina.mjs`: opções da rotina, console e relatório TXT.
+- `public/js/maturador-autosave.mjs`: whitelist explícita; nenhuma senha.
+- `public/css/maturador-console.css`: console, opções e scrollbar.
+- `public/js/story-drafts.mjs`, `story-link.mjs`, `story-editor.mjs`: rascunhos e editor.
+- `extensao-story/maturador-core.js`: validação do plano e DTO de resumo sem segredos.
+- `extensao-story/maturador-background.js`: orquestrador, persistência/checkpoints, alarmes, identidade, ponte de comandos.
+- `extensao-story/maturador-content.js`: ações DOM Instagram, cadastro, bio, foto, profissional e navegação/interações.
+- `extensao-story/instagram-identity.js`: helper de perfil no sidebar normal/compacto.
+- `extensao-story/story-transport.js`: identidade da sessão, publicação de Story, DM self, idempotência.
+- `extensao-story/content-bridge.js`: whitelist website→worker. Precisa atualizar para payload/comandos novos.
+- `extensao-story/background.js`: importScripts; addon de cadastro novo ainda NÃO importado de propósito (ver abaixo).
+- `extensao-story/manifest.json`, `popup.js/html`: versões e permissões Google opcionais.
+- `lib/story-extension.mjs`: whitelist explícita de arquivos do ZIP. Não esquecer novos módulos!
+- `server.mjs`, `vercel.json`: aliases de download com regex de versões.
+
+## WIP já escrito nesta última etapa — revisar antes de continuar
+
+Novo `extensao-story/maturador-cadastro.js` (não empacotado/importado ainda):
+
+- `EstudioCadastro.validar(contas,senha)` aceita 1–20 linhas Gmail/senha/@usuario; normaliza, rejeita duplicação de mailbox Gmail (pontos/+), usuários duplicados e formatos inválidos.
+- Cofre `chrome.storage.session`, nível TRUSTED_CONTEXTS, contém senhas só na memória da extensão. Apagar no cancelamento/fim/reinício relevante. Não devolver ao site/status, não salvar em local/sync/IndexedDB/relatório.
+- Abre Gmail e login oficial `accounts.google.com/AddSession`. Script de login preenche e-mail/senha uma vez, verifica conta exata antes de senha, para em desafios/2FA/erros.
+- `lerGmail` confirma conta pelo seletor de conta Google, usa busca escopada por remetente Instagram, destinatário e `after:<epoch>` do início do cadastro, abre mensagem, confere sender/recipient/code único. Testar de verdade em DOM fixture; seletores Google/Gmail podem variar. Se não conseguir conferir, aguardar; nunca pegar código de outra conta.
+- `sairInstagram` verifica identidade do cadastro anterior e limpa somente cookies Instagram no store daquela aba para passar à próxima conta. Não pode apagar sessão pessoal anterior: início da lista deve exigir Chrome sem Instagram conectado; verificação exata obrigatória antes da limpeza.
+
+WIP em `maturador-background.js`:
+
+- Funções novas `finalizar`, `proximaConta`, `ativarProxima`, `acompanharGmail`.
+- START aceita `m.contas` + `confirmarLista`, guarda apenas metadados no job.lote, senha em cofre de sessão.
+- Antes do cadastro confirma Gmail; quando content retorna `codigoEmail` consulta Gmail e injeta o código; ID de Story/DM inclui índice da lista.
+- RESUME tem rascunho de reposição de credenciais restantes; GMAIL_OPEN tem rascunho de handler.
+- `maturador-content.js` agora retorna `codigoEmail:true` ao pedir código.
+
+PROBLEMAS CONHECIDOS DO WIP A RESOLVER:
+
+1. `gravar` mescla etapas/eventos/interações do mesmo job.id. Ao passar para outra conta também deve exigir mesmo índice do lote, senão etapas concluídas da conta anterior são herdadas indevidamente. Manter rejeição de revisões antigas independente do índice.
+2. Fim da navegação em `ESTUDIO_MAT_PROGRESS` ainda finaliza o job pelo caminho antigo; deve chamar finalizador da lista. Evitar duplicação concorrente de finalização/transição. Persistir último relatório por conta, sem senhas e sem recursão no resumo.
+3. Cancelamento ainda não chama `EstudioCadastro.apagar`; adicionar. Limpeza em erros de START após cofre criado e no fim. Verificar pausa/cancelamento concorrente durante Google/login/cookie cleanup. Nenhum passo posterior deve executar após pausa.
+4. A transição marca `lote.limpando` e limpa cookies; recuperação após interrupção ainda precisa testes, e não pode remover outra identidade. Adicionar reset de `tentativasGmail` ao ativar próxima conta; campos de verificação precisam revisão.
+5. `maturador-core.resumo` ainda não inclui metadados seguros da lista/índice/resultados/precisaCredenciais/Gmail. Nunca retornar cofre/modelo com imagem ou senhas.
+6. `content-bridge` ainda descarta `contas`, `confirmarLista` e não permite GMAIL_OPEN. Worker regex também não permite GMAIL_OPEN. Atualizar whitelist e validação de origem/contexto, sem forwarding genérico.
+7. Frontend inteiro da lista falta: linhas Gmail/senha lado a lado, @usuario individual revisável, senha padrão, nome/nascimento/identidade comum, revisão das contas, credenciais temporárias fora de autosave. Preservar senhas só em campos/closure ao redesenhar wizard e limpar ao enviar/cancelar/trocar contexto. Recuperação após Chrome reiniciar precisa pedir senhas restantes de forma utilizável.
+8. Autosave pode guardar metadados email/@username, nunca senhas. Não adicionar lista inteira à whitelist sem sanitizar itens. Não embutir senha em HTML/value/string do render ou eventos/erros.
+9. Manifest só tem optional_host_permissions mail.google.com; adicionar accounts.google.com opcional. Popup hoje pede apenas Gmail: botão deve pedir ambos e explicar escopo. Nunca dar permissão Google ampla sem necessidade.
+10. Novo addon não está em importScripts nem na whitelist ZIP, deliberadamente para não quebrar a distribuição 2.4 ao parar a edição no handoff. Só ligar ao final quando worker/UI/testes estiverem prontos.
+11. Escolher nova versão (p.ex. 2.5.0) em todos os pontos de bridge/content/background/popup/editor; atualizar regex aliases server/vercel/testes. Não reutilizar 2.4.0 para este novo fluxo.
+12. Cadastro atual possui `m.verificar || cadastroEnviado` para impedir reenvio do formulário. A tela de data de nascimento usa `!m.verificar`, o que pode indevidamente impedir avanço depois do primeiro envio: revisar com fixtures. Um cadastro incerto nunca deve ser reenviado automaticamente.
+13. Verificar identidade da conta criada por sessão autoritativa (o content cadastro atual primeiro olha DOM); não confiar só em nome solicitado. Não continuar maturação com conta errada.
+14. Busca Gmail: UI pode ter hash da busca + thread, timing de resultados e controles conta diferentes. Implementar testes de stale code/wrong account/missing details/2FA, não declarar integração real validada sem testar.
+
+## Testes e evidência existentes
+
+Antes do WIP do lote: **82 testes focados, 82 passaram**.
+Log: `C:/Users/devzxx/Documents/Codex/video-analysis/rotina-final-focused.log`.
+Comando (rodar no repo com node):
+
+    node --test tests/maturador-content.test.mjs tests/maturador-instagram.test.mjs tests/maturador-autosave.test.mjs tests/story-controls.test.mjs tests/story-transport.test.mjs tests/story-connection.test.mjs tests/story-extension-download.test.mjs tests/story-drafts.test.mjs tests/story-scheduler.test.mjs tests/story-publication.test.mjs tests/story-link-view.test.mjs tests/companion-detection.test.mjs
+
+Suite completa antes do WIP: 381 testes, 368 passaram, 13 falhas que já existiam: 1 render Chrome/GPU de carrossel + 12 harnesses VM antigos sem stub instalarMaturador. Não esconder e não alegar suíte completa verde. Log `.../rotina-completa-tests.log`.
+
+QA browser anterior: autosave sobreviveu reload, senha ausente, Story exige confirmação específica, console e layout sem overflow em desktop e mobile 390px. Só fixtures, nenhuma ação social real.
+Servidor QA arquivo: `C:/Users/devzxx/Documents/Codex/video-analysis/maturador-qa.cjs`, porta 57917. A sessão QA antiga foi encerrada; para usar novamente iniciar. Outro fixture antigo 57918 pode estar parado. Não matar processos desconhecidos.
+Screenshots portais às vezes falham porque janela minimizada; DOM/snapshot/evaluate funcionam. Não perder tempo repetindo.
+
+## Ambiente local e execução
+
+Servidor principal rodando em `http://127.0.0.1:57841/painel`, sessão exec do Codex 92843. Foi iniciado pelo Codex com `$env:PORTA='57841'; node server.mjs`. Não matar servidor do usuário sem identificar. Antigo PID29164 já foi encerrado e substituído.
+Fontes estáticos servem mudanças na hora. Módulos importados do servidor (como whitelist ZIP) exigem restart para atualizar. `.env` carregado pelo servidor automaticamente; não imprimir.
+
+Binários:
+
+- Node `C:/Program Files/nodejs/node.exe`
+- Git `C:/Users/devzxx/AppData/Local/GitHubDesktop/app-3.6.11/resources/app/git/cmd/git.exe`
+- Python `C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1112-611-0_26.1112.611.0_x64__3k8sg7r9htsxt/dependencies/python/python.exe`
+
+Usar rg/rg --files para buscas. PowerShell here-string canalizado para Python pode transformar acentos em `?`: preferir apply_patch ou ReadAllText/WriteAllText UTF8. Não interpolar senhas ou strings não confiáveis no shell.
+
+Empacotar ao terminar:
+
+    node --input-type=module -e "import {gerarExtensaoStory} from './lib/story-extension.mjs';import {writeFile} from 'node:fs/promises';const p=await gerarExtensaoStory();await writeFile('public/'+p.nome,p.bytes);console.log(p.nome+' '+p.bytes.length+' bytes');"
+
+Comparar ZIP servido `/api/extensao-story/download?v=<versao>` com artefato local, conteúdo/manifest/arquivos novos. SHA idêntico foi possível em 2.4.0.
+
+## Maestri / recursos no canvas
+
+O Codex se chama `Codex`, maestro=true. Rodar `maestri list` primeiro. A nova janela Claude ainda não estava ligada ao Codex quando este documento foi escrito. CLI só conecta endpoints já na árvore; controle da própria janela Maestri é tecnicamente recusado pelo produto. Usuário foi informado de ligar Codex↔Claude com um fio. Não recrutar terminal duplicado nem substituir/reiniciar Claude existente.
+
+Após conectado, compartilhar com Claude:
+
+- Nota `ESCALLEHOT — Estado do projeto` (ler, preservar conteúdo).
+- `Supabase ESCALLEHOT` e `Auditoria callback Instagram`.
+- `Meta Developers VocalisIA`.
+- `Configuração Vercel SEUESTUDIO`.
+- `Seu Estúdio — raposa e cadastro`, `Seu Estúdio — Operação Dark` (57841).
+- `Maturador — preparação Instagram` e `Extensão — validação de perfil` (URLs inventário podem continuar apontando 57917; navegar para app real ou reiniciar QA).
+- `Stories — rascunhos e menção` (inventário pode mostrar 57918).
+- `Teste de falha de conexão` (4750, fixture antigo).
+
+Não fechar portais/notas. Não publicar nem enviar mensagens externas. Não modificar Supabase/Meta/Vercel só por estarem conectados.
+Manter `maestri floor status` atualizado. Ao assumir, avisar Codex via `maestri ask "Codex" "Li CONTINUIDADE-CLAUDE.md, contexto recebido..."` e combinar posse dos arquivos antes de editar para evitar concorrência.
+
+## Próxima entrega esperada
+
+Terminar lista de cadastros e Gmail de forma testada, criar testes significativos de isolamento/checkpoints/não vazamento/recuperação, QA do wizard, gerar nova versão de extensão. Responder honestamente o que é fixture vs integração real e orientar atualização/reload. Não afirmar que 2FA/CAPTCHA ou toda mudança de tela será resolvida automaticamente.
+
+
+---
+
+## ATUALIZAÇÃO (Claude Code, 16/11/2026) — cadastro em lista implementado, validado só com fixtures
+
+Feito: lote Gmail/senha (1–20), senha padrão IG, cofre em chrome.storage.session apagado no fim/cancelamento/erro de START, isolamento por índice em `gravar`, finalização única por conta (`finalizar`, guarda por conta), limpeza de cookies que para ao pausar, bridge/worker com GMAIL_OPEN e `contas` sanitizadas, `resumo` com metadados seguros, manifest/popup com Gmail + accounts.google.com opcionais, wizard com linhas Gmail|senha|@usuário + colar lista, recuperação pedindo senhas, relatório por conta, versão 2.5.0, ZIP `public/Seu-Estudio-Story-Companion-2.5.0.zip`, aliases server/vercel até 2.5.0.
+Testes: tests/maturador-lote.test.mjs (7) e tests/maturador-cadastro.test.mjs (13); focados 102/102. Suíte completa 402: 12 falhas pré-existentes (ReferenceError instalarMaturador nos harnesses VM antigos), nenhuma nova.
+QA no portal com fixture (57917): importar lista, senhas preservadas ao redesenhar, remoção alinhada, duplicidade por ponto/+, autosave sem senha, payload START correto, senhas limpas após enviar, mobile 390px sem overflow.
+NÃO validado: Gmail/Google/Instagram reais (seletores só em DOM falso), 2FA/CAPTCHA, extensão carregada no Chrome. O servidor 57841 em execução ainda serve a whitelist antiga do ZIP até reiniciar.
+Pendência conhecida: item 12 (data de nascimento com `verificar`) mantido conservador; item 13 (identidade da conta criada por sessão autoritativa no cadastro) segue pelo DOM + identity() nas etapas seguintes.

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Estúdio Story Companion",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Prepara perfis, acompanha cadastro e navegação e publica Stories com link usando o Instagram aberto.",
   "action": {
     "default_icon": {
@@ -68,6 +68,7 @@
     }
   ],
   "optional_host_permissions": [
-    "https://mail.google.com/*"
+    "https://mail.google.com/*",
+    "https://accounts.google.com/*"
   ]
 }

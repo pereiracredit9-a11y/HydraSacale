@@ -1,0 +1,195 @@
+// Fixture tests: the REAL worker/cadastro code runs in a VM against a fake Chrome and a fake
+// Gmail/Google DOM keyed by the exact selectors the code uses. They prove the logic (isolation,
+// checkpoints, no secret leakage, stop-on-uncertainty). They do NOT prove the live Google/Gmail
+// markup; that needs a manual run with real accounts.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+import {webcrypto} from 'node:crypto';
+const source=f=>readFile(new URL('../extensao-story/'+f,import.meta.url),'utf8');
+const SENDER={url:'https://seuestudio.vercel.app/painel',tab:{id:100}},OWNER='u/i/a',FROM_IG={url:'https://www.instagram.com/',tab:{id:11}};
+const SEGREDOS=['gmail-pass-1','gmail-pass-2','gmail-pass-3','ig-default-pass'];
+const vaza=x=>SEGREDOS.some(s=>JSON.stringify(x??null).includes(s));
+const base={modo:'nova',nome:'Ana',nascimento:'2000-01-01',bio:'Minha bio',profissional:false,navegar:false};
+const contasPadrao=()=>[{email:'ana@gmail.com',username:'ana1',senha:'gmail-pass-1'},{email:'bia@gmail.com',username:'bia2',senha:'gmail-pass-2'}];
+const lista=(o={})=>({tipo:'ESTUDIO_MAT_START',ownerKey:OWNER,config:base,contas:contasPadrao(),senha:'ig-default-pass',confirmarLista:true,...o});
+
+// ---- fake DOM ---------------------------------------------------------------------------
+function el(o={}){
+  const e={attrs:o.attrs||{},text:o.text||'',kids:o.kids||{},up:o.up||{},clicked:0,disabled:!!o.disabled,_v:'',
+    getBoundingClientRect:()=>({width:o.hidden?0:10,height:o.hidden?0:10}),getAttribute:n=>e.attrs[n]??null,
+    get textContent(){return e.text;},get innerText(){return e.text;},closest:s=>e.up[s]??null,
+    querySelector:s=>(e.kids[s]||[])[0]||null,querySelectorAll:s=>e.kids[s]||[],click(){e.clicked++;},dispatchEvent(){return true;}};
+  return e;
+}
+const docDe=map=>({querySelectorAll:s=>map[s]||[],querySelector:s=>(map[s]||[])[0]||null});
+const SEL={contas:'a[href*="SignOutOptions"],a[aria-label*="Google"],button[aria-label*="Google"]',corpos:'.adn .a3s',linhas:'.zA',
+  emailInput:'input[type="email"]',emailNext:'#identifierNext button,#identifierNext',senhaInput:'input[type="password"]',senhaNext:'#passwordNext button,#passwordNext',
+  ativo:'[data-email]',perfil:'#profileIdentifier',desafio:'iframe[src*="recaptcha"],input[name="totpPin"],input[name="idvPin"],input[name="ootpPin"]',alerta:'[role="alert"],[aria-live="assertive"]',escolher:'[data-identifier]'};
+const contaGoogle=email=>el({attrs:{'aria-label':'Conta do Google: Fulana ('+email+')'}});
+function mensagem({remetente='security@mail.instagram.com',para='ana@gmail.com',texto='Instagram: seu código de confirmação é 123456',data}={}){
+  const msg=el({attrs:data?{'data-internal-date':String(data)}:{},kids:{'.gD[email]':[el({attrs:{email:remetente}})],'[email]':[el({attrs:{email:remetente}}),el({attrs:{email:para}})],'[data-internal-date]':[]}});
+  const corpo=el({text:texto,up:{'.adn':msg}});return {msg,corpo};
+}
+
+// ---- fake chrome + worker -----------------------------------------------------------------
+async function fixture({script,step,perm=true,instagramLogado=false}={}){
+  const local={},session={},listeners=[],timers=[],events={},niveis=[],removidos=[],chamadas={scripts:[],mensagens:[],identidades:[]};
+  const clone=x=>x===undefined?undefined:structuredClone(x);
+  const world={doc:docDe({}),loc:{origin:'https://mail.google.com',hash:'',pathname:'/'},identidade:null,cookies:instagramLogado?[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/',storeId:'0'}]:[],onRemove:null,permitido:perm};
+  let proximoTab=11;const tabs=[];
+  const casa=(url,padroes)=>padroes.some(p=>url.startsWith(p.replace(/\*$/,'')));
+  const chrome={runtime:{onMessage:{addListener:f=>listeners.push(f)},onStartup:{addListener:f=>events.startup=f}},
+    permissions:{contains:async()=>world.permitido},
+    storage:{local:{get:async k=>k===null?clone(local):{[k]:clone(local[k])},set:async v=>Object.assign(local,clone(v))},
+      session:{get:async k=>({[k]:clone(session[k])}),set:async v=>Object.assign(session,clone(v)),remove:async k=>{delete session[k];},setAccessLevel:async o=>{niveis.push(o.accessLevel);}}},
+    scripting:{executeScript:async o=>{chamadas.scripts.push({tabId:o.target.tabId,args:clone(o.args)});if(script){const r=await script(o);return [{result:r}];}return o.func?[{result:o.func(...(o.args||[]))}]:[];}},
+    alarms:{create(){},onAlarm:{addListener:f=>events.alarm=f}},
+    cookies:{getAllCookieStores:async()=>[{id:'0',tabIds:tabs.map(t=>t.id)}],getAll:async q=>world.cookies.filter(c=>c.domain.includes(q.domain)),remove:async d=>{if(world.onRemove)await world.onRemove(d);removidos.push(d);world.cookies=world.cookies.filter(c=>c.name!==d.name);}},
+    tabs:{query:async q=>tabs.filter(t=>casa(t.url,q.url||[''])),get:async id=>{const t=tabs.find(x=>x.id===id);if(!t)throw Error('closed');return t;},
+      create:async o=>{const t={id:proximoTab++,status:'complete',...o};tabs.push(t);return t;},reload:async()=>{},update:async(id,o)=>{Object.assign(tabs.find(t=>t.id===id),o);},
+      sendMessage:async(id,m)=>{chamadas.mensagens.push({id,...clone(m)});if(m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION')return {sessionLooksActive:false,username:null};if(['ESTUDIO_MAT_PING','ESTUDIO_MAT_STOP'].includes(m.tipo))return {ok:true};return step?step(m):{concluido:true};},
+      onUpdated:{addListener:f=>events.updated=f},onRemoved:{addListener:f=>events.removed=f}}};
+  const transport={identity:async u=>{chamadas.identidades.push(u);if(world.identidade)throw Error(world.identidade);return {username:u,checkedAt:Date.now()};}};
+  const sandbox={chrome,crypto:webcrypto,URL,Map,Set,Promise,Date,Error,Number,Math,structuredClone,Event:class{},EstudioStoryTransport:transport,
+    HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this._v=v;},get(){return this._v;}})},setTimeout:f=>{timers.push(f);return timers.length;}};
+  Object.defineProperty(sandbox,'document',{get:()=>world.doc});Object.defineProperty(sandbox,'location',{get:()=>world.loc});
+  const context=vm.createContext(sandbox);
+  for(const f of ['maturador-core.js','maturador-cadastro.js','maturador-background.js'])vm.runInContext(await source(f),context);
+  const call=(m,s=SENDER)=>new Promise(r=>{let ok=false;for(const f of listeners)if(f(m,s,r)===true)ok=true;if(!ok)r({ignorado:true});});
+  const tick=()=>new Promise(r=>setTimeout(r,0));
+  async function drain(n=300){for(let i=0;i<n&&timers.length;i++){timers.shift()();await tick();await tick();}}
+  const status=async()=>(await call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:OWNER})).job;
+  const job=()=>Object.values(local).find(v=>v&&v.id);
+  return {call,drain,tick,status,job,local,session,tabs,world,niveis,removidos,chamadas,timers,events,context,start:o=>call(lista(o))};
+}
+const GMAIL_OK=()=>({pronto:true,nota:'Gmail confirmado'});
+
+test('lista exige confirmação, permissão Google, sessão limpa e rejeita Gmail/usuário repetidos',async()=>{
+  const x=await fixture();
+  assert.match((await x.start({confirmarLista:false})).nota,/confirme/i);
+  assert.match((await x.start({contas:[{email:'a.na@gmail.com',username:'a',senha:'s'},{email:'ana+x@gmail.com',username:'b',senha:'s'}]})).nota,/mesmo Gmail/);
+  assert.match((await x.start({contas:[{email:'a@gmail.com',username:'igual',senha:'s'},{email:'b@gmail.com',username:'igual',senha:'s'}]})).nota,/usuário diferente/);
+  assert.match((await x.start({senha:'curta'})).nota,/8 a 200/);
+  assert.match((await x.start({contas:[{email:'a@outlook.com',username:'a',senha:'s'}]})).nota,/Gmail válido/);
+  assert.equal(Object.keys(x.session).length,0);assert.equal(x.tabs.length,0);
+  const sem=await fixture({perm:false});assert.match((await sem.start()).nota,/Permitir acesso ao Gmail/);assert.equal(sem.tabs.length,0);
+  const logado=await fixture({instagramLogado:true});assert.match((await logado.start()).nota,/sem conta conectada/);assert.equal(logado.tabs.length,0);
+});
+test('senhas ficam só no cofre de sessão (contextos confiáveis): nunca em storage local, resposta, status ou conteúdo do Instagram',async()=>{
+  const x=await fixture({script:GMAIL_OK});const r=await x.start();assert.equal(r.ok,true);
+  assert.deepEqual(x.niveis,['TRUSTED_CONTEXTS']);assert.ok(vaza(x.session),'o cofre guarda as senhas na memória da extensão');
+  assert.equal(vaza(x.local),false);assert.equal(vaza(r),false);assert.equal(vaza(await x.status()),false);await x.drain();assert.equal(vaza(x.local),false);
+  for(const m of x.chamadas.mensagens){if(m.id===11&&m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro')assert.equal(m.senha,'ig-default-pass');assert.equal(JSON.stringify(m).includes('gmail-pass'),false);}
+  assert.ok(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa!=='cadastro').every(m=>!m.senha));
+  const resumo=await x.status();assert.equal(resumo.lote.total,2);assert.equal('modelo' in resumo.lote,false);assert.equal(JSON.stringify(resumo).includes('data:image'),false);
+});
+test('percorre a lista na ordem: resultado por conta, sessão do Instagram trocada e nada herdado da conta anterior',async()=>{
+  const x=await fixture({script:GMAIL_OK,step:m=>({concluido:true,nota:'ok '+m.etapa})});
+  x.world.cookies=[];await x.start();
+  // The Instagram session appears only after the signup of account 1 (the worker created it).
+  const original=x.context.chrome.tabs.sendMessage;x.context.chrome.tabs.sendMessage=async(id,m)=>{if(m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro')x.world.cookies=[{name:'sessionid',domain:'.instagram.com',path:'/',storeId:'0'},{name:'g',domain:'.google.com',path:'/',storeId:'0'}];return original(id,m);};
+  await x.drain();
+  const j=x.job();assert.equal(j.status,'concluido');assert.equal(j.lote.indice,1);
+  assert.deepEqual(j.lote.contas.map(c=>c.status),['concluido','concluido']);
+  assert.deepEqual(j.lote.contas[0].resultado.etapas.map(e=>e.status),['concluido','concluido']);
+  assert.ok(x.removidos.length>=1&&x.removidos.every(d=>/instagram\.com/.test(d.url)),'só cookies do Instagram são removidos');
+  assert.deepEqual(x.chamadas.identidades.filter((u,i,a)=>a.indexOf(u)===i),['ana1','bia2']);
+  assert.equal(j.config.username,'bia2');assert.equal(j.config.email,'bia@gmail.com');
+  const eventosConta2=j.eventos.map(e=>e.mensagem).join('|');assert.doesNotMatch(eventosConta2,/ana1/);
+  assert.equal(Object.keys(x.session).length,0,'cofre apagado ao final');assert.equal(vaza(x.local),false);
+  assert.equal((await x.status()).lote.contas[0].etapas.length,2);
+});
+test('conta seguinte começa do zero: etapas pendentes, sem eventos/interações herdados e Gmail reconfirmado',async()=>{
+  const x=await fixture({script:GMAIL_OK,step:m=>m.config.username==='ana1'?{concluido:true,nota:'feito ana1'}:{andamento:true,nota:'andando '+m.config.username}});
+  await x.start();x.world.cookies=[{name:'sessionid',domain:'.instagram.com',path:'/',storeId:'0'}];
+  await x.drain(40);const j=x.job();
+  assert.equal(j.lote.indice,1);assert.equal(j.config.username,'bia2');assert.equal(j.status,'ativo');
+  assert.equal(j.lote.contas[0].status,'concluido');assert.ok(j.lote.contas[0].resultado.eventos.some(e=>/ana1/.test(e.mensagem)));
+  assert.notEqual(j.etapas[0].status,'concluido','cadastro da conta 2 não herda o resultado da conta 1');assert.doesNotMatch(String(j.etapas[0].resultado||''),/feito ana1/);assert.notEqual(j.etapas[1].status,'concluido');
+  assert.equal(j.eventos.some(e=>/ana1|feito/.test(e.mensagem)),false,'eventos da conta anterior não vazam para a seguinte');
+  assert.deepEqual(j.interacoes,[]);assert.equal(j.lote.contas[1].status,'ativo');assert.equal(j.gmail.pronto,true);
+  assert.ok(x.chamadas.scripts.some(s=>s.args?.[0]==='bia2@gmail.com'.replace('bia2','bia')),'Gmail da conta 2 foi conferido');
+});test('finalização concorrente não pula conta: PROGRESS duplicado vira uma única transição',async()=>{
+  const x=await fixture({script:GMAIL_OK,step:m=>m.etapa==='navegacao'?{andamento:true}:{concluido:true}});
+  await x.start({config:{...base,bio:'',navegar:true,minutos:1}});await x.drain(40);
+  assert.equal(x.job().lote.indice,0);x.world.cookies=[{name:'sessionid',domain:'.instagram.com',path:'/',storeId:'0'}];
+  const msg={tipo:'ESTUDIO_MAT_PROGRESS',jobId:x.job().id,segundos:60,roladas:3,concluido:true};
+  await Promise.all([x.call(msg,FROM_IG),x.call(msg,FROM_IG),x.call(msg,FROM_IG)]);await x.drain(60);
+  const j=x.job();assert.ok(j.lote.indice<=1,'nunca avança duas contas por um fim de navegação');assert.equal(j.lote.contas[0].status,'concluido');assert.equal(j.lote.contas[2],undefined);
+});
+test('pausa durante a limpeza para antes do próximo cookie e não ativa a próxima conta',async()=>{
+  const x=await fixture({script:GMAIL_OK});await x.start();
+  x.world.cookies=[{name:'a',domain:'.instagram.com',path:'/',storeId:'0'},{name:'b',domain:'.instagram.com',path:'/',storeId:'0'},{name:'c',domain:'.instagram.com',path:'/',storeId:'0'}];
+  let pausou=false;x.world.onRemove=async()=>{if(!pausou){pausou=true;await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:OWNER,jobId:x.job().id});}};
+  await x.drain(60);const j=x.job();
+  assert.equal(j.status,'pausado');assert.equal(j.lote.indice,0,'a próxima conta não foi ativada');assert.equal(x.removidos.length,1,'nenhum cookie removido depois da pausa');
+  assert.equal(j.lote.contas[1].status,'pendente');
+});
+test('cancelar apaga o cofre; pausar mantém; reinício do Chrome exige digitar de novo, na mesma ordem',async()=>{
+  const x=await fixture({script:GMAIL_OK});const r=await x.start();const id=r.job.id;await x.drain(3);
+  await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:OWNER,jobId:id});assert.equal(Object.keys(x.session).length,1);
+  for(const k of Object.keys(x.session))delete x.session[k];// Chrome restart clears session storage
+  const sem=await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:id});assert.equal(sem.ok,false);assert.match(sem.nota,/expiraram/);assert.equal((await x.status()).precisaCredenciais,true);
+  const errada=await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:id,senha:'ig-default-pass',contas:[...contasPadrao()].reverse()});assert.equal(errada.ok,false);assert.match(errada.nota,/mesma ordem/);
+  assert.equal(Object.keys(x.session).length,0);
+  const ok=await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:id,senha:'ig-default-pass',contas:contasPadrao()});assert.equal(ok.ok,true);assert.equal(Object.keys(x.session).length,1);assert.equal(vaza(ok),false);assert.equal(vaza(x.local),false);
+  await x.call({tipo:'ESTUDIO_MAT_CANCEL',ownerKey:OWNER,jobId:id});assert.equal(Object.keys(x.session).length,0);assert.equal((await x.status()).status,'cancelado');
+});
+test('erro ao iniciar depois de criar o cofre apaga o cofre',async()=>{
+  const x=await fixture();x.context.chrome.tabs.update=async()=>{throw Error('aba fechada');};
+  const r=await x.start();assert.equal(r.ok,false);assert.equal(Object.keys(x.session).length,0);assert.equal(Object.keys(x.local).length,0);
+});
+test('Google pedindo verificação, e-mail errado ou erro para tudo e pede ação do usuário, sem repetir senha',async()=>{
+  const cenarios=[
+    ['2FA',()=>({doc:docDe({[SEL.desafio]:[el({})]}),loc:{origin:'https://accounts.google.com',pathname:'/v3/signin/challenge/totp'}}),/verificação/],
+    ['outra conta',()=>({doc:docDe({[SEL.ativo]:[el({attrs:{'data-email':'outra@gmail.com'}})]}),loc:{origin:'https://accounts.google.com',pathname:'/v3/signin/challenge/pwd'}}),/outra conta/],
+    ['erro visível',()=>({doc:docDe({[SEL.alerta]:[el({text:'Senha incorreta'})]}),loc:{origin:'https://accounts.google.com',pathname:'/'}}),/erro no login/]];
+  for(const [nome,montar,re] of cenarios){
+    const x=await fixture();await x.start();const {doc,loc}=montar();
+    x.tabs.find(t=>t.id===11).url='https://www.instagram.com/accounts/emailsignup/';
+    await x.drain(2);const gmail=x.tabs.find(t=>t.url?.startsWith('https://mail.google.com'));gmail.url='https://accounts.google.com/v3/signin';x.world.doc=doc;x.world.loc=loc;
+    await x.drain(4);const j=x.job();assert.equal(j.status,'aguardando',nome);assert.match(j.nota,re,nome);
+    assert.equal(x.chamadas.scripts.filter(s=>s.args?.[1]==='gmail-pass-1').length,1,nome+': a senha do Google é entregue no máximo uma vez');
+    assert.equal(vaza(j),false);
+  }
+});
+test('login Google: preenche e-mail uma vez, confere a conta antes da senha e envia a senha só para a conta exata',async()=>{
+  const x=await fixture();await x.start();await x.drain(2);const gmail=x.tabs.find(t=>t.url?.startsWith('https://mail.google.com'));gmail.url='https://accounts.google.com/v3/signin';
+  const idInput=el({}),next=el({});
+  x.world.loc={origin:'https://accounts.google.com',pathname:'/v3/signin/identifier'};x.world.doc=docDe({[SEL.emailInput]:[idInput],[SEL.emailNext]:[next]});
+  await x.drain(2);assert.equal(idInput._v,'ana@gmail.com');assert.equal(next.clicked,1);
+  // Wrong account on the password screen: password is never typed.
+  const pw=el({}),pnext=el({});x.world.doc=docDe({[SEL.senhaInput]:[pw],[SEL.senhaNext]:[pnext],[SEL.ativo]:[el({attrs:{'data-email':'bia@gmail.com'}})]});
+  await x.drain(3);assert.equal(pw._v,'');assert.equal(pnext.clicked,0);assert.equal(x.job().status,'aguardando');
+});
+test('Gmail: só lê o código da conta aberta confirmada, com remetente/destinatário do Instagram e do cadastro atual',async()=>{
+  const x=await fixture();await x.start();await x.drain(2);
+  const inicio=x.job().inicioConta,busca='#search/'+encodeURIComponent('from:(security@mail.instagram.com OR no-reply@mail.instagram.com) to:ana@gmail.com after:'+Math.floor(inicio/1000-5));
+  const gmailTab=x.tabs.find(t=>t.url?.startsWith('https://mail.google.com'));
+  const roda=(args,doc,loc)=>{gmailTab.url='https://mail.google.com/mail/u/0/';x.world.doc=doc;x.world.loc={origin:'https://mail.google.com',pathname:'/mail/u/0/',...loc};return x.context.EstudioCadastro.passo({config:{email:'ana@gmail.com'},inicioConta:inicio,gmail:{tabId:gmailTab.id,buscaAberta:true,...args}},{senha:'x'},true);};
+  const certa=mensagem();
+  assert.equal((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[certa.corpo]}),{hash:busca})).codigo,'123456');
+  const outraConta=await roda({},docDe({[SEL.contas]:[contaGoogle('bia@gmail.com')],[SEL.corpos]:[certa.corpo]}),{hash:busca});assert.equal(outraConta.codigo,undefined);assert.match(gmailTab.url,/accounts\.google\.com\/AddSession.*ana%40gmail\.com/);
+  const falso=mensagem({remetente:'golpe@exemplo.com'});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[falso.corpo]}),{hash:busca})).nota,/remetente/);
+  const outroDest=mensagem({para:'bia@gmail.com'});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[outroDest.corpo]}),{hash:busca})).nota,/remetente e o destinat/);
+  const velha=mensagem({data:inicio-3600000});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[velha.corpo]}),{hash:busca})).nota,/anterior ao cadastro/);
+  velha.msg.attrs['data-internal-date']=String(inicio-3600000);
+  const ambigua=mensagem({texto:'Instagram código 123456 ou 654321'});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[ambigua.corpo]}),{hash:busca})).nota,/único código/);
+  const buscaErrada=await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[certa.corpo]}),{hash:'#inbox'});assert.equal(buscaErrada.codigo,undefined);
+  const semMsg=await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')]}),{hash:busca});assert.equal(semMsg.semMensagem,true);
+});
+test('código pedido pelo Instagram aciona a leitura do Gmail e o código é entregue só ao Instagram da conta atual',async()=>{
+  let pediu=0;const x=await fixture({script:o=>{const a=o.args||[];return a[2]===true?{codigo:'654321',nota:'Código encontrado'}:{pronto:true,nota:'Gmail confirmado'};},
+    step:m=>{if(m.etapa!=='cadastro')return {concluido:true};if(!m.codigo&&++pediu===1)return {nota:'Aguardando o código',codigoEmail:true};return m.codigo==='654321'?{concluido:true,nota:'cadastro ok'}:{nota:'sem código'};}});
+  await x.start({contas:[contasPadrao()[0]]});await x.drain(60);
+  const comCodigo=x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.codigo);assert.ok(comCodigo.length>=1);assert.ok(comCodigo.every(m=>m.id===11&&m.codigo==='654321'));
+  assert.equal(x.job().status,'concluido');assert.equal(vaza(x.local),false);assert.equal(Object.keys(x.session).length,0);
+});
+test('abrir Gmail da conta só existe para lista ativa e rejeita jobs de outro contexto',async()=>{
+  const x=await fixture({script:GMAIL_OK});const r=await x.start();await x.drain(2);
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_GMAIL_OPEN',ownerKey:'outro',jobId:r.job.id})).ok,false);
+  const ok=await x.call({tipo:'ESTUDIO_MAT_GMAIL_OPEN',ownerKey:OWNER,jobId:r.job.id});assert.equal(ok.ok,true);
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_GMAIL_OPEN',ownerKey:OWNER,jobId:r.job.id},{url:'https://externo.example',tab:{id:2}})).ignorado,true);
+});

@@ -43,7 +43,8 @@ document.getElementById("importarPerfil").addEventListener("click",()=>chrome.ta
 document.getElementById('abrirMaturador').addEventListener('click',()=>abrir('https://seuestudio.vercel.app/painel#maturador'));
 document.getElementById('permitirGmail').addEventListener('click',async()=>{
   try {
-    const permitido=await chrome.permissions.request({origins:['https://mail.google.com/*']});
-    mostrarStatus(permitido?'Leitura permitida. Abra somente a mensagem de confirmação do Instagram e use Ler código no Maturador.':'Permissão não concedida. Você pode colar o código no Maturador.');
+    // Scope: Gmail (read the Instagram confirmation code) and the official Google sign-in page.
+    const permitido=await chrome.permissions.request({origins:['https://mail.google.com/*','https://accounts.google.com/*']});
+    mostrarStatus(permitido?'Acesso permitido apenas ao Gmail e ao login do Google. A extensão só abre o Gmail das contas da sua lista e lê o código do Instagram.':'Permissão não concedida. Você pode colar o código no Maturador.');
   } catch {mostrarStatus('Não foi possível habilitar a leitura. Você pode colar o código no Maturador.',true);}
 });

@@ -1,0 +1,127 @@
+// Only the worker reads credentials. Session storage is memory-only and is never
+// exposed to content scripts, reports, autosave or the website status response.
+(() => {
+  const PREFIX='estudio-cadastro-secret:', origins=['https://mail.google.com/*','https://accounts.google.com/*'];
+  const user=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
+  function validar(contas,senha){
+    if(!Array.isArray(contas)||!contas.length||contas.length>20)throw Error('Informe de 1 a 20 contas nesta lista.');
+    if(typeof senha!=='string'||senha.length<8||senha.length>200)throw Error('A senha padrão do Instagram deve ter de 8 a 200 caracteres.');
+    const emails=new Set(),usuarios=new Set();
+    return contas.map((item,i)=>{
+      const email=String(item.email||'').trim().toLowerCase(),username=user(item.username);
+      if(!/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(email))throw Error('Linha '+(i+1)+': informe um Gmail válido.');
+      const canonical=email.split('@')[0].split('+')[0].replaceAll('.','');
+      if(emails.has(canonical))throw Error('A lista contém o mesmo Gmail mais de uma vez.');emails.add(canonical);
+      if(!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username)||username.includes('..'))throw Error('Linha '+(i+1)+': confira o usuário do Instagram.');
+      if(usuarios.has(username))throw Error('Cada conta precisa de um usuário diferente.');usuarios.add(username);
+      if(typeof item.senha!=='string'||!item.senha||item.senha.length>200)throw Error('Linha '+(i+1)+': informe a senha do Gmail.');
+      return {email,username,senha:item.senha};
+    });
+  }
+  async function guardar(id,contas,senha){
+    if(!chrome.storage.session)throw Error('Atualize o Chrome para usar credenciais temporárias.');
+    await chrome.storage.session.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
+    await chrome.storage.session.set({[PREFIX+id]:{contas,senha}});
+  }
+  const ler=async id=>(await chrome.storage.session.get(PREFIX+id))[PREFIX+id];
+  const apagar=async id=>chrome.storage.session?.remove(PREFIX+id);
+  async function permitido(){return chrome.permissions.contains({origins});}
+  const destino=email=>'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(email);
+  async function abrir(j){
+    if(!await permitido())throw Error('No ícone da extensão, clique em Permitir acesso ao Gmail e ao login Google.');
+    let tab;if(j.gmail?.tabId)tab=await chrome.tabs.get(j.gmail.tabId).catch(()=>null);
+    if(!tab)tab=await chrome.tabs.create({url:destino(j.config.email),active:false});
+    j.gmail={...(j.gmail||{}),tabId:tab.id};return tab;
+  }
+  async function passo(j,credencial,buscarCodigo=false){
+    const tab=await abrir(j);if(tab.status==='loading')return {esperar:true,nota:'Aguardando o Gmail carregar…'};
+    const u=new URL(tab.url),g=j.gmail;
+    if(u.origin==='https://accounts.google.com'){
+      if(!credencial)return {bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
+      const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:loginGoogle,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada}]});
+      const result=r?.result||{bloqueado:true,nota:'O login Google não respondeu.'};
+      if(result.emailEnviado)g.emailEnviado=true;if(result.senhaEnviada)g.senhaEnviada=true;
+      return result;
+    }
+    if(u.origin!=='https://mail.google.com')return {bloqueado:true,nota:'A aba de e-mail saiu do Gmail oficial. Confira a aba antes de continuar.'};
+    const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:lerGmail,args:[j.config.email,j.inicioConta||j.criadoEm,buscarCodigo,g.buscaAberta]});
+    const result=r?.result||{esperar:true,nota:'Aguardando os controles do Gmail…'};
+    if(result.entrar){
+      if(g.loginAberto)return {bloqueado:true,nota:'Entre no Gmail indicado na aba aberta e clique em Continuar.'};
+      g.loginAberto=true;
+      await chrome.tabs.update(tab.id,{url:'https://accounts.google.com/AddSession?service=mail&Email='+encodeURIComponent(j.config.email)+'&continue='+encodeURIComponent(destino(j.config.email))});
+      return {esperar:true,nota:'Abrindo o login de '+j.config.email+' no Google…'};
+    }
+    if(result.buscar){
+      const query='from:(security@mail.instagram.com OR no-reply@mail.instagram.com) to:'+j.config.email+' after:'+Math.floor((j.inicioConta||j.criadoEm)/1000-5);
+      g.buscaAberta=true;await chrome.tabs.update(tab.id,{url:destino(j.config.email)+'#search/'+encodeURIComponent(query)});
+      return {esperar:true,nota:'Buscando o novo código do Instagram neste Gmail…'};
+    }
+    return result;
+  }
+  function loginGoogle(email,senha,enviado){
+    if(location.origin!=='https://accounts.google.com')return {bloqueado:true,nota:'Origem de login inválida.'};
+    const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    const set=(el,value)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));};
+    const emailAtivo=document.querySelector('[data-email]')?.getAttribute('data-email')||document.querySelector('#profileIdentifier')?.textContent?.trim();
+    if(emailAtivo&&/^[^\s@]+@[^\s@]+$/.test(emailAtivo)&&emailAtivo.toLowerCase()!==email)return {bloqueado:true,nota:'O Google está mostrando outra conta. Selecione o Gmail informado antes de continuar.'};
+    if(document.querySelector('iframe[src*="recaptcha"],input[name="totpPin"],input[name="idvPin"],input[name="ootpPin"]')||/\/challenge\/(?!pwd(?:\/|$))/.test(location.pathname))return {bloqueado:true,nota:'O Google pediu uma verificação. Resolva a confirmação na aba do Gmail e clique em Continuar.'};
+    const erro=[...document.querySelectorAll('[role="alert"],[aria-live="assertive"]')].find(e=>visible(e)&&e.textContent.trim());
+    if(erro)return {bloqueado:true,nota:'O Google informou um erro no login. Confira a mensagem diretamente na aba.'};
+    const id=document.querySelector('input[type="email"]');
+    if(visible(id)){
+      if(enviado.email)return {bloqueado:true,nota:'O Google não avançou após o e-mail. Confira a aba de login.'};
+      const next=document.querySelector('#identifierNext button,#identifierNext');if(!next||next.disabled)return {esperar:true,nota:'Aguardando o campo de e-mail do Google…'};
+      set(id,email);next.click();return {esperar:true,emailEnviado:true,nota:'E-mail preenchido no login Google. Aguardando a senha…'};
+    }
+    const pw=[...document.querySelectorAll('input[type="password"]')].find(visible);
+    if(pw){
+      if(!emailAtivo||emailAtivo.toLowerCase()!==email)return {bloqueado:true,nota:'Não consegui confirmar o Gmail desta tela de senha. Confira a conta no Google.'};
+      if(enviado.senha)return {bloqueado:true,nota:'O Google não confirmou o login. Confira a senha ou a verificação na aba.'};
+      const next=document.querySelector('#passwordNext button,#passwordNext');if(!next||next.disabled)return {esperar:true,nota:'Aguardando o botão de login do Google…'};
+      set(pw,senha);next.click();return {esperar:true,senhaEnviada:true,nota:'Senha preenchida no Google. Aguardando o acesso ao Gmail…'};
+    }
+    const account=[...document.querySelectorAll('[data-identifier]')].find(e=>visible(e)&&e.getAttribute('data-identifier')?.toLowerCase()===email);
+    if(account){account.click();return {esperar:true,nota:'Selecionando o Gmail informado…'};}
+    return {bloqueado:true,nota:'O Google apresentou uma etapa adicional. Conclua o login na aba aberta e continue.'};
+  }
+  function lerGmail(email,inicio,buscar,buscaAberta){
+    if(location.origin!=='https://mail.google.com')return {bloqueado:true,nota:'Origem de e-mail inválida.'};
+    const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    const contas=[...document.querySelectorAll('a[href*="SignOutOptions"],a[aria-label*="Google"],button[aria-label*="Google"]')].filter(visible).map(e=>e.getAttribute('aria-label')||e.getAttribute('title')||'');
+    const emails=contas.flatMap(s=>s.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
+    if(!emails.includes(email))return emails.length?{entrar:true}:{esperar:true,nota:'Conferindo a identidade da conta aberta no Gmail…'};
+    if(!buscar)return {pronto:true,nota:'Gmail confirmado: '+email+'. Iniciando o cadastro no Instagram…'};
+    const esperado='after:'+Math.floor(inicio/1000-5),query=decodeURIComponent(location.hash);
+    if(!buscaAberta||!query.startsWith('#search/')||!query.includes(esperado)||!query.includes('to:'+email))return {buscar:true};
+    const bodies=[...document.querySelectorAll('.adn .a3s')].filter(visible);
+    if(bodies.length===1){
+      const message=bodies[0].closest('.adn'),sender=message.querySelector('.gD[email]')?.getAttribute('email')?.toLowerCase();
+      const recipients=[...message.querySelectorAll('[email]')].map(e=>e.getAttribute('email')?.toLowerCase());
+      if(!/^[^@]+@(?:mail\.)?instagram\.com$/.test(sender||'')||!recipients.includes(email))return {bloqueado:true,nota:'Não consegui conferir o remetente e o destinatário do código. Expanda os detalhes da mensagem no Gmail.'};
+      const timestamp=message.getAttribute('data-internal-date')||message.querySelector('[data-internal-date]')?.getAttribute('data-internal-date');
+      if(timestamp&&Number(timestamp)<inicio-5000)return {bloqueado:true,nota:'A mensagem aberta é anterior ao cadastro atual. Abra o novo código.'};
+      const text=bodies[0].innerText||'',codes=[...new Set([...text.matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m=>m[1]))];
+      if(!/instagram/i.test(text)||!/c[oó]digo|code|confirm|verifica/i.test(text)||codes.length!==1)return {bloqueado:true,nota:'Não consegui identificar um único código nesta mensagem. Cole o código no Maturador.'};
+      return {codigo:codes[0],nota:'Código encontrado na mensagem do cadastro atual.'};
+    }
+    const row=[...document.querySelectorAll('.zA')].find(visible);
+    if(row){row.click();return {esperar:true,nota:'Abrindo a mensagem de confirmação mais recente…'};}
+    return {esperar:true,semMensagem:true,nota:'Aguardando a mensagem de confirmação chegar ao Gmail…'};
+  }
+  // Returns false when the job stopped being active; no cookie is touched afterwards.
+  async function sairInstagram(username,tabId,aindaAtivo=async()=>true){
+    await EstudioStoryTransport.identity(username);
+    const store=(await chrome.cookies.getAllCookieStores()).find(s=>s.tabIds.includes(tabId));
+    if(!store)throw Error('Não consegui identificar a sessão do Instagram para a próxima conta.');
+    const cookies=await chrome.cookies.getAll({domain:'instagram.com',storeId:store.id});
+    // Only the batch-created Instagram session is reset; Google stays connected.
+    for(const c of cookies){
+      if(!/(^|\.)instagram\.com$/.test(c.domain))continue;
+      if(!await aindaAtivo())return false;
+      await chrome.cookies.remove({url:'https://'+c.domain.replace(/^\./,'')+c.path,name:c.name,storeId:c.storeId,...(c.partitionKey?{partitionKey:c.partitionKey}:{})});
+    }
+    return aindaAtivo();
+  }
+  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,passo,sairInstagram};
+})();
