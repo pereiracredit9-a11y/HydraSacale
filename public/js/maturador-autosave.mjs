@@ -1,4 +1,4 @@
-const keys=['modo','username','bio','profissional','tipo','categoria','navegar','destino','minutos','intervalo','email','nome','nascimento','segundoPlano','curtir','salvarPosts','limiteCurtidas','limiteSalvos','dm','dmTexto','publicarStory','storyId'];
+const keys=['modo','username','bio','profissional','tipo','categoria','navegar','destino','minutos','intervalo','email','nome','nascimento','segundoPlano','ritmoHumano','curtir','salvarPosts','limiteCurtidas','limiteSalvos','dm','dmTexto','publicarStory','storyId'];
 import {contasPublicas} from './maturador-lote.mjs';
 // Whitelist: scalar fields plus the list reduced to {email,username}; no password is ever read.
 export function configPublicaMaturador(config){const out=Object.fromEntries(keys.filter(k=>['string','number','boolean'].includes(typeof config[k])).map(k=>[k,config[k]]));if(Array.isArray(config.contas))out.contas=contasPublicas(config.contas);return out;}

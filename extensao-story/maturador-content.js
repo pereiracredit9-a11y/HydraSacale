@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.5.1')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.5.1',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='2.5.2')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'2.5.2',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -19,6 +19,14 @@
   }
   async function conta(c){const u=usuario();if(u&&u!==c.username){const e=Error('A conta mudou para @'+u+'. Volte à conta @'+c.username+'.');e.bloqueado=true;throw e;}if(state.identity?.username===c.username&&Date.now()-state.identity.checkedAt<15000)return state.identity;const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:state.jobId});if(!r?.ok||r.identity?.username!==c.username){const e=Error(r?.nota||'A sessão não pôde ser confirmada. Confira o login do Instagram.');e.bloqueado=true;throw e;}state.identity=r.identity;return r.identity;}
   function desafio(){return /\/(challenge|checkpoint)\//.test(location.pathname) || /captcha|confirme sua identidade|verifique sua identidade|confirm your identity|suspensa|suspended/.test(normal(document.querySelector('main h1,main h2,[role="alert"]')?.innerText));}
+  // Instagram's "try again later / action blocked" notices appear in dialogs; keep going would worsen the limit.
+  function acaoBloqueada(){
+    const texto=[...document.querySelectorAll('[role="dialog"],[role="alert"]')].filter(visible).map(e=>normal(e.innerText)).join(' ');
+    return /tente novamente mais tarde|try again later|acao bloqueada|action blocked|restringimos determinadas atividades|we restrict certain activity|temporariamente bloquead|temporarily blocked/.test(texto);
+  }
+  // Human-like pacing: random interval (60%-150%), varied scroll and the occasional longer pause. Opt-in per run.
+  const ritmo=(c,base)=>{if(c.ritmoHumano!==true)return base;const f=.6+Math.random()*.9;return Math.max(2,base*f)+(Math.random()<.12?3+Math.random()*7:0);};
+  const rolagem=(c,f)=>c.ritmoHumano===true?f*(.7+Math.random()*.3):f;
   function definir(el,value){const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
   const botao=re=>[...document.querySelectorAll('button,[role="button"],input[type="submit"]')].find(e=>visible(e) && !e.disabled && re.test(text(e) || normal(e.value)));
   function clicar(e,id){ativo(id);if(!e)return false;e.click();return true;}
@@ -109,6 +117,28 @@
     const textos=[...post.querySelectorAll('span[dir="auto"],h1')].map(e=>String(e.innerText||'').replace(/\s+/g,' ').trim()).filter(s=>s.length>3&&s.toLowerCase()!==autor&&!/^(seguir|follow|seguindo|following|curtir|like)$/i.test(normal(s)));
     return {url,autor,legenda:(textos.sort((a,b)=>b.length-a.length)[0]||'').slice(0,160)};
   }
+  const linksDePost=el=>[...el.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.href,location.origin).pathname.match(/^\/(?:[a-z0-9._]+\/)?(p|reels?)\/([a-z0-9_-]+)\//i);}catch{return null;}}).filter(Boolean);
+  // Finds the post from its own Like/Save icons when the feed has no <article>. The container is the
+  // smallest ancestor holding exactly one post code; an ambiguous container (several posts) is never used.
+  function postPorIcones(noEcra){
+    const rotulos=/^(curtir|like|descurtir|unlike|salvar|save|remover dos salvos|remove|unsave)/;
+    const icones=[...document.querySelectorAll('[aria-label]')].filter(e=>visible(e)&&noEcra(e)&&rotulos.test(normal(e.getAttribute('aria-label'))));
+    const achados=[];
+    for(const ic of icones){
+      let el=ic.parentElement;
+      for(let d=0;el&&d<16;d++,el=el.parentElement){
+        const links=linksDePost(el);if(!links.length)continue;
+        const codigos=new Set(links.map(l=>l[2]));
+        if(codigos.size===1){
+          let melhor=el;const code=links[0][2];
+          for(let g=0;g<5&&melhor.parentElement;g++){const sobe=melhor.parentElement,cs=new Set(linksDePost(sobe).map(l=>l[2]));if(cs.size===1&&cs.has(code))melhor=sobe;else break;}
+          achados.push({post:melhor,postKey:(links[0][1].toLowerCase().startsWith('reel')?'reel':'p')+':'+code,dist:Math.abs(ic.getBoundingClientRect().top-innerHeight*.4)});
+        }
+        break;
+      }
+    }
+    achados.sort((a,b)=>a.dist-b.dist);return achados[0]||null;
+  }
   async function interagir(m){
     const c=m.config,id=m.jobId;if(!c.curtir&&!c.salvarPosts)return;
     // Tells the user why nothing happened, at most once per reason every 30 s.
@@ -118,10 +148,14 @@
     const articles=[...document.querySelectorAll('article,[role="article"]')].filter(naTela).sort((a,b)=>Math.abs(a.getBoundingClientRect().top-innerHeight*.25)-Math.abs(b.getBoundingClientRect().top-innerHeight*.25));
     let post=articles[0],postKey='';
     if(post){const link=[...post.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.href,location.origin).pathname.match(/^\/(p|reel)\/([a-z0-9_-]+)\//i);}catch{return null;}}).find(Boolean);if(link)postKey=link[1]+':'+link[2];}
-    // The Reels viewer has no <article>: the reel in view is identified by the address bar.
+    // Feed without <article>: locate the post from its own Like/Save icons.
+    if(!postKey){const alt=postPorIcones(noEcra);if(alt){post=alt.post;postKey=alt.postKey;}}
+    // The Reels viewer: the reel in view is identified by the address bar.
     if(!postKey){const reel=location.pathname.match(/^\/(?:reel|reels)\/([a-z0-9_-]{5,})\/?/i);if(reel){post=document.querySelector('main')||document.body;postKey='reel:'+reel[1];}}
-    if(!post){await aviso('sempost','Curtir/salvar: ainda não há um post visível nesta tela do Instagram.');return;}
-    if(!postKey){await aviso('semlink','Curtir/salvar: o post visível não tem link identificável; seguindo para o próximo.');return;}
+    if(!post||!postKey){
+      const rotulos=[...new Set([...document.querySelectorAll('svg[aria-label],[role="button"][aria-label]')].filter(visible).map(e=>String(e.getAttribute('aria-label')).slice(0,22)))].slice(0,7).join(', ');
+      await aviso('sempost',('Curtir/salvar: não encontrei um post na tela (artigos '+document.querySelectorAll('article').length+', links de post '+document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"]').length+', página '+location.pathname.slice(0,24)+'). Rótulos visíveis: '+(rotulos||'nenhum')+'.').slice(0,235));return;
+    }
     for(const [acao,enabled,re,confirmado] of [['curtir',c.curtir,/^(curtir|like)$/,/^(descurtir|unlike)$/],['salvar',c.salvarPosts,/^(salvar|save)$/,/^(remover|remove|unsave|remover dos salvos)/]]){
       if(!enabled)continue;ativo(id);await conta(c);
       const verbo=acao==='curtir'?'curtido':'salvo',labels=()=>[...post.querySelectorAll('[aria-label]')].filter(e=>visible(e)&&noEcra(e));
@@ -141,29 +175,30 @@
       if(n.busy||state.parado||state.jobId!==id){if(state.parado)n.parada=true;return;}n.busy=true;clearTimeout(n.timer);
       try{
         await conta(c);if(desafio()){const e=Error('O Instagram pediu uma verificação de identidade.');e.bloqueado=true;throw e;}
+        if(acaoBloqueada()){const e=Error('O Instagram limitou temporariamente esta atividade (ação bloqueada). A rotina parou: aguarde algumas horas antes de tentar de novo.');e.bloqueado=true;e.acaoBloqueada=true;throw e;}
         const agora=Date.now(),delta=Math.max(0,Math.min(10,(agora-n.ultimo)/1000));n.ultimo=agora;
         if(c.segundoPlano!==false||document.visibilityState==='visible'){
           n.segundos=Math.min(c.minutos*60,n.segundos+delta);
           if(n.segundos>=n.proximo&&n.segundos<c.minutos*60){
             await interagir(m);ativo(id);
             if(c.destino==='reels'){
-              const next=botao(/^(proximo|next|proximo reel|next reel)$/);if(next)clicar(next,id);else window.scrollBy({top:Math.round(innerHeight*.9),behavior:'instant'});
-            }else window.scrollBy({top:Math.round(innerHeight*.85),behavior:'instant'});
-            n.roladas++;n.proximo=n.segundos+c.intervalo;
+              const next=botao(/^(proximo|next|proximo reel|next reel)$/);if(next)clicar(next,id);else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.9)),behavior:'instant'});
+            }else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.85)),behavior:'instant'});
+            n.roladas++;n.proximo=n.segundos+ritmo(c,c.intervalo);
           }
         }
         const done=n.segundos>=c.minutos*60;
         aviso((done?'Navegação concluída.':'Executando em @'+c.username+' · '+(document.hidden?'segundo plano':'aba aberta'))+' · '+Math.floor(n.segundos)+' / '+c.minutos*60+' s · '+n.roladas+' avanços',id,!done);
         if(done||agora-n.heartbeat>=4000){n.heartbeat=agora;const result=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_PROGRESS',jobId:id,segundos:n.segundos,roladas:n.roladas,concluido:done});if(!result?.ok){n.parada=true;return;}}
         if(done){n.parada=true;return;}
-      }catch(e){n.parada=true;aviso(e.message||'Navegação interrompida.',id,false);await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:id,nota:e.message,bloqueado:!!e.bloqueado}).catch(()=>{});}
+      }catch(e){n.parada=true;aviso(e.message||'Navegação interrompida.',id,false);await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:id,nota:e.message,bloqueado:!!e.bloqueado,acaoBloqueada:!!e.acaoBloqueada}).catch(()=>{});}
       finally{n.busy=false;if(!n.parada&&!state.parado)n.timer=setTimeout(n.pump,1000);}
     };n.pump();return {andamento:true,nota:'Navegação iniciada. Você pode usar outras abas; o Chrome precisa permanecer aberto.'};
   }
 
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.5.1'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'2.5.2'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;

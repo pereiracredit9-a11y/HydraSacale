@@ -39,9 +39,47 @@ test('Reels sem <article>: identifica o reel pelo endereço, curte/salva e envia
 test('quando não há post ou botão, a extensão avisa o motivo no console, no máximo uma vez a cada 30 s',async()=>{
   const x=await fixture();x.api.state.navegacao={jobId:'job'};const m={jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}};
   await x.api.interagir(m);await x.api.interagir(m);
-  const avisos=x.messages.filter(a=>a.tipo==='ESTUDIO_MAT_EVENT');assert.equal(avisos.length,1);assert.match(avisos[0].nota,/ainda não há um post visível/);
+  const avisos=x.messages.filter(a=>a.tipo==='ESTUDIO_MAT_EVENT');assert.equal(avisos.length,1);assert.match(avisos[0].nota,/não encontrei um post na tela/);
   // Post visible but without a like button.
   const article={getBoundingClientRect:()=>({width:500,top:100,bottom:800}),querySelectorAll:q=>q==='a[href]'?[{href:'https://www.instagram.com/p/postB/',closest:()=>null}]:[]};
   x.doc.querySelectorAll=q=>q==='article,[role="article"]'?[article]:[];x.advance(31000);
   await x.api.interagir(m);const ultimo=x.messages.filter(a=>a.tipo==='ESTUDIO_MAT_EVENT').at(-1);assert.match(ultimo.nota,/Não achei o botão de curtir no post p:postB/);
+});
+function feedSemArtigo(x,{ambiguo=false}={}){
+  const rect=top=>({width:24,height:24,top,bottom:top+24});
+  const icone=(rotulo,top,estado)=>({getBoundingClientRect:()=>rect(top),getAttribute:()=>estado.v?estado.on:rotulo,closest:()=>({click(){estado.v=true;estado.cliques=(estado.cliques||0)+1;}})});
+  const mk=(code,top)=>{const like={v:false,on:'Descurtir'},save={v:false,on:'Remover dos salvos'};const li=icone('Curtir',top,like),sa=icone('Salvar',top,save);
+    const footer={querySelectorAll:()=>[]},container={querySelectorAll:q=>q==='a[href]'?[{href:'https://www.instagram.com/p/'+code+'/'}]:[li,sa]};
+    li.parentElement=footer;sa.parentElement=footer;footer.parentElement=container;return {li,sa,container,like,save};};
+  const A=mk('AAA',300),B=mk('BBB',700),raiz={querySelectorAll:()=>[{href:'https://www.instagram.com/p/AAA/'},{href:'https://www.instagram.com/p/BBB/'}]};
+  A.container.parentElement=raiz;B.container.parentElement=raiz;
+  if(ambiguo){const comum={querySelectorAll:q=>q==='a[href]'?raiz.querySelectorAll():[]};for(const k of [A,B]){k.li.parentElement=comum;k.sa.parentElement=comum;}comum.parentElement=raiz;}
+  x.doc.querySelectorAll=q=>q==='[aria-label]'?[A.li,A.sa,B.li,B.sa]:[];return {A,B};
+}
+test('Feed sem <article>: acha o post pelos próprios botões, escolhe o mais próximo do centro e não toca no outro',async()=>{
+  const x=await fixture();x.api.state.navegacao={jobId:'job'};const {A,B}=feedSemArtigo(x);
+  await x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,salvarPosts:true,destino:'feed'}});
+  assert.equal(A.like.cliques,1);assert.equal(A.save.cliques,1);assert.equal(B.like.cliques,undefined);assert.equal(B.save.cliques,undefined);
+  assert.deepEqual(x.messages.filter(m=>m.tipo==='ESTUDIO_MAT_POST_INTENT').map(m=>m.postKey),['p:AAA','p:AAA']);
+});
+test('container ambíguo (dois posts no mesmo bloco) nunca é usado: avisa em vez de agir',async()=>{
+  const x=await fixture();x.api.state.navegacao={jobId:'job'};const {A}=feedSemArtigo(x,{ambiguo:true});
+  await x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}});
+  assert.equal(A.like.cliques,undefined);assert.equal(x.messages.filter(m=>m.tipo==='ESTUDIO_MAT_POST_INTENT').length,0);
+  assert.match(x.messages.find(m=>m.tipo==='ESTUDIO_MAT_EVENT').nota,/não encontrei um post na tela/);
+});
+test('aviso de "ação bloqueada" do Instagram para a rotina e sinaliza o bloqueio ao worker',async()=>{
+  const x=await fixture();x.doc.querySelectorAll=q=>q==='[role="dialog"],[role="alert"]'?[{getBoundingClientRect:()=>({width:300,height:100}),innerText:'Tente novamente mais tarde. Restringimos determinadas atividades para proteger a comunidade.'}]:[];
+  await x.api.navegar({jobId:'job',config:{username:'ana',minutos:1,intervalo:5,segundoPlano:true}});await x.flush();
+  const pausa=x.messages.find(m=>m.tipo==='ESTUDIO_MAT_TAB_PAUSE');assert.ok(pausa);assert.equal(pausa.acaoBloqueada,true);assert.equal(pausa.bloqueado,true);assert.match(pausa.nota,/limitou temporariamente/);assert.equal(x.scrolls.length,0);
+});
+test('ritmo humano varia o intervalo e a rolagem; desligado, mantém o intervalo exato',async()=>{
+  const original=Math.random;
+  try{
+    const proximo=async(ritmoHumano,r)=>{Math.random=()=>r;const x=await fixture();await x.api.navegar({jobId:'job',config:{username:'ana',minutos:5,intervalo:10,segundoPlano:true,ritmoHumano}});await x.flush();return {p:x.api.state.navegacao.proximo,scroll:x.scrolls[0].top};};
+    assert.equal((await proximo(false,0)).p,10);
+    const curto=await proximo(true,0),longo=await proximo(true,.99);
+    assert.ok(curto.p>=2&&curto.p<10&&longo.p>10&&longo.p<20,'intervalo entre 60% e 150% (mais pausa ocasional)');
+    assert.notEqual(curto.scroll,(await proximo(false,0)).scroll);
+  }finally{Math.random=original;}
 });

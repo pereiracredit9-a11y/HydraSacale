@@ -209,3 +209,13 @@ test('worker guarda autor/legenda do post, reconstrói o link a partir da chave 
   assert.match(resumo.nota,/Post salvo confirmado em reel:Reel99xyz \(@criador_1\) — "Pão caseiro"/);
   assert.equal(resumo.curtidas,1);assert.equal(resumo.salvos,1);
 });
+test('bloqueio do Instagram marca a rotina, aparece no status e some ao continuar',async()=>{
+  const x=await fixture({step:()=>({andamento:true})});x.tabs.push({id:11,url:'https://www.instagram.com/',status:'complete'});const orig=x.context.chrome.tabs.sendMessage;x.context.chrome.tabs.sendMessage=async(id,m)=>m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION'?{sessionLooksActive:true,username:'ana'}:orig(id,m);
+  const r=await x.call({tipo:'ESTUDIO_MAT_START',ownerKey:OWNER,config:{modo:'existente',username:'ana',bio:'',navegar:true,minutos:5,intervalo:5},tabId:11});assert.equal(r.ok,true);
+  assert.equal(r.job.ritmoHumano,true);await x.drain(3);
+  await x.call({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:r.job.id,nota:'Instagram limitou',bloqueado:true,acaoBloqueada:true},FROM_IG);
+  let s=await x.status();assert.equal(s.status,'aguardando');assert.equal(s.bloqueioInstagram,true);
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:r.job.id})).ok,true);s=await x.status();assert.equal(s.bloqueioInstagram,false);
+  // A page cannot forge the flag with a non-boolean value.
+  await x.call({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:r.job.id,nota:'x',bloqueado:true,acaoBloqueada:'sim'},FROM_IG);assert.equal((await x.status()).bloqueioInstagram,false);
+});

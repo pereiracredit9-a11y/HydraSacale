@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Estúdio Story Companion",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "description": "Prepara perfis, acompanha cadastro e navegação e publica Stories com link usando o Instagram aberto.",
   "action": {
     "default_icon": {

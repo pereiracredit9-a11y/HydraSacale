@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '2.5.1', locks = new Set(), segredos = new Map();
+  const VERSAO = '2.5.2', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -57,7 +57,7 @@
     await stop(j);segredos.delete(j.id);const n=++j.lote.indice,item=j.lote.contas[n];
     const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+'.'});
-    for(const key of ['gmail','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento'])delete j[key];
+    for(const key of ['gmail','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram'])delete j[key];
     delete j.lote.trocar;delete j.lote.limpando;item.status='ativo';await gravar(k,j);await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});agendar(k);
   }
   async function acompanharGmail(k,j,buscar=false){
@@ -219,7 +219,7 @@
         const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;}
       }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
-      j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+      delete j.bloqueioInstagram;j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }
     throw Error('Comando não reconhecido.');
   }
@@ -263,7 +263,7 @@
       if(m.tipo==='ESTUDIO_MAT_ACCOUNT')return {ok:true,identity:await identificar(j)};
       if(['ESTUDIO_MAT_POST_INTENT','ESTUDIO_MAT_POST_RESULT'].includes(m.tipo))return interacao(k,m);
       if(m.tipo==='ESTUDIO_MAT_EVENT'){if(m.etapa!==j.etapas.find(e=>!C.terminada(e))?.id || typeof m.nota!=='string' || m.nota.length>240)return {ok:false};j.acaoEtapa=m.etapa;j.nota=m.nota;j.nivel='info';await gravar(k,j);}
-      else if(m.tipo==='ESTUDIO_MAT_TAB_PAUSE'){j.status=m.bloqueado?'aguardando':'pausado';j.revisao=(j.revisao||0)+1;j.nota=m.nota?String(m.nota).slice(0,240):'Pausado por você no Instagram.';j.nivel=m.bloqueado?'error':'warn';await gravar(k,j);await stop(j);}
+      else if(m.tipo==='ESTUDIO_MAT_TAB_PAUSE'){if(m.acaoBloqueada===true)j.bloqueioInstagram=true;j.status=m.bloqueado?'aguardando':'pausado';j.revisao=(j.revisao||0)+1;j.nota=m.nota?String(m.nota).slice(0,240):'Pausado por você no Instagram.';j.nivel=m.bloqueado?'error':'warn';await gravar(k,j);await stop(j);}
       else if(j.etapas.find(e=>!C.terminada(e))?.id==='navegacao'){
         j.tempoSegundos=Math.max(j.tempoSegundos||0,Math.min(j.config.minutos*60,Number(m.segundos)||0));j.roladas=Math.max(j.roladas||0,Math.min(10000,Number(m.roladas)||0));
         if(m.concluido && j.tempoSegundos>=j.config.minutos*60 && j.lote){
