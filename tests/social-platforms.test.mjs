@@ -1,4 +1,4 @@
-﻿import test from 'node:test';import assert from 'node:assert/strict';import {mkdtemp}from'node:fs/promises';import os from'node:os';import path from'node:path';
+import test from 'node:test';import assert from 'node:assert/strict';import {mkdtemp}from'node:fs/promises';import os from'node:os';import path from'node:path';
 import {normalizar} from '../lib/itens.mjs';import {conferir,temErro}from'../public/js/conferencia.mjs';import{configuracaoTikTok,niveisTikTok,youtubePadrao}from'../public/js/platform-settings.mjs';import{vPublicacao}from'../public/js/publication-view.mjs';import{vIntegracoes}from'../public/js/integrations-view.mjs';import{Estudio}from'../lib/estudio.mjs';import{IntegrationManager}from'../lib/integration-manager.mjs';import{pastas}from'../lib/util.mjs';
 const y={title:'Vídeo do meu canal',visibility:'private',madeForKids:false,tags:['tutorial'],categoryId:'27',containsSyntheticMedia:false};
 const t={privacy_level:'SELF_ONLY',allow_comment:true,allow_duet:true,allow_stitch:true,content_preview_confirmed:true,express_consent_given:true};

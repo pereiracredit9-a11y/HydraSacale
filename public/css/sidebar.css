@@ -1,4 +1,4 @@
-﻿:root{--largura-menu:260px}
+:root{--largura-menu:260px}
 body{padding-left:var(--largura-menu)}
 .topo{position:fixed;inset:0 auto 0 0;width:var(--largura-menu);height:100dvh;border:0;border-right:1px solid var(--linha);border-radius:0;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--marca) 9%,transparent),transparent 40%),var(--fundo);backdrop-filter:none;-webkit-backdrop-filter:none;z-index:40}
 .topo .topo-in{height:100%;width:100%;max-width:none;margin:0;padding:20px 16px 16px;display:flex;flex-flow:column nowrap;align-items:stretch;gap:14px}

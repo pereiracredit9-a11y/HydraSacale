@@ -1,4 +1,4 @@
-﻿// Canvas de funil: monte o conteúdo (posts, carrosséis, Reels, Stories, esperas), ligue os blocos e escolha em quais contas roda.
+// Canvas de funil: monte o conteúdo (posts, carrosséis, Reels, Stories, esperas), ligue os blocos e escolha em quais contas roda.
 // Tela imperativa (arrastar, ligar, zoom) com estado próprio: o app pode redesenhar a página sem perder o desenho.
 import { TIPOS, normalizarFluxo, planejar, novoId } from "./canvas-plano.mjs";
 

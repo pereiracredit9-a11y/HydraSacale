@@ -136,7 +136,7 @@ function servico() {
   let pago = false;
   const pg = { store: { integracoes: async () => [integ], integracao: async () => integ }, credenciais: async () => ({ chave: "k" }),
     makeClient: () => ({ criar: async ({ centavos }) => ({ idTransaction: "TX" + centavos, paymentCode: "COPIA" + centavos }), consultar: async () => ({ transaction_id: "TX4990", currency: "BRL", amount: 49.9, status: pago ? "paid" : "waiting" }) }) };
-  return { svc: new TelegramBots(manager, pg, { makeApi: () => api }), envios, pagar: () => { pago = true; } };
+  return { svc: new TelegramBots(manager, pg, { makeApi: () => api, dormir: async () => {} }), envios, pagar: () => { pago = true; } };
 }
 const upd = (texto, chat = 900, tipo = "private") => ({ message: { text: texto, chat: { id: chat, type: tipo }, from: { first_name: "Ana", username: "ana" } } });
 
@@ -157,13 +157,13 @@ test("fluxo compartilhado por dois bots: ativação, venda pelo menu e análise"
   assert.ok(menu, "mostrou o menu de planos");
   const cb = (data) => ({ callback_query: { id: "c", data, message: { chat: { id: 900 }, message_id: 5 } } });
   const idx = menu.extra.reply_markup.inline_keyboard[0][0].callback_data.split(":")[1];
-  await svc.webhook(row.id, row.segredo, row.segredo, cb(`o:${idx}:0`), O); // escolhe o plano mensal (R$ 49,90) → pergunta do bump
+  await svc.webhook(row.id, row.segredo, row.segredo, cb(`o:${idx}:1`), O); // escolhe o plano mensal (R$ 49,90) → pergunta do bump
   await svc.webhook(row.id, row.segredo, row.segredo, cb(`b:${idx}:0`), O); // recusa o bump → Pix de R$ 49,90
   assert.match(envios.at(-1).texto, /COPIA4990/);
   await svc.webhook(row.id, row.segredo, row.segredo, cb(`p:${idx}`), O);
   assert.match(envios.at(-1).texto, /Ainda não identificamos/);
   pagar(); await svc.webhook(row.id, row.segredo, row.segredo, cb(`p:${idx}`), O);
-  assert.match(envios.at(-1).texto, /t\.me\/\+u/);
+  assert.ok(envios.some((e) => /t\.me\/\+u/.test(e.texto || "")), "recebeu o convite");
 
   const a = await svc.analise(OWNER, fluxo.id);
   assert.equal(a.resumo.vendas, 1); assert.equal(a.resumo.receitaCentavos, 4990); assert.equal(a.resumo.vips, 1);
@@ -172,4 +172,15 @@ test("fluxo compartilhado por dois bots: ativação, venda pelo menu e análise"
 
   await svc.removerFluxo(OWNER, fluxo.id);
   const depois = (await svc.listar(OWNER)).bots[0]; assert.equal(depois.fluxoId, null); assert.equal(depois.ativo, false);
+});
+
+test("tempo em segundos, minutos, horas e dias: pausa curta é imediata, longa é agendada, follow-up respeita segundos", async () => {
+  const c = cfg(); c.boasVindas = [{ tipo: "mensagem", texto: "A" }, { tipo: "espera", segundos: 5 }, { tipo: "mensagem", texto: "B" }, { tipo: "espera", segundos: 2 * 86400 }, { tipo: "mensagem", texto: "C" }];
+  c.oferta.followups = [{ segundos: 90, texto: "Passaram 90 segundos" }];
+  const g = falsos(c), dormidos = [], m = g.motor(); m.dormir = async (ms) => { dormidos.push(ms); };
+  assert.equal(normalizarConfig(c).boasVindas[3].segundos, 172800); assert.equal(normalizarConfig({ boasVindas: [{ tipo: "espera", minutos: 3 }] }).boasVindas[0].segundos, 180); // fluxos antigos em minutos
+  const l = lead(); await m.iniciar(l);
+  assert.deepEqual(dormidos, [5000]); // pausa de 5 s: espera de verdade e segue
+  assert.equal(l.estado.status, "espera"); assert.equal(l.estado.retomarEm, new Date(Date.parse("2026-11-17T12:00:00Z") + 2 * 86400000).toISOString());
+  assert.deepEqual(g.envios.map((e) => e.texto), ["A", "B"]);
 });

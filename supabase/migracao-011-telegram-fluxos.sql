@@ -1,4 +1,4 @@
-﻿-- Fluxos de Telegram: o funil passa a ser um cadastro próprio, reutilizável por vários bots.
+-- Fluxos de Telegram: o funil passa a ser um cadastro próprio, reutilizável por vários bots.
 create table if not exists public.estudio_telegram_fluxos (
  id uuid primary key,
  usuario_id uuid not null references auth.users(id) on delete cascade,

@@ -28,6 +28,7 @@
     "https://*.instagram.com/*",
     "https://escallehot.vercel.app/*",
     "https://seuestudio.vercel.app/*",
+    "https://web.telegram.org/*",
     "http://127.0.0.1/*",
     "http://localhost/*"
   ],
@@ -65,6 +66,15 @@
         "content-bridge.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://web.telegram.org/*"
+      ],
+      "js": [
+        "telegram-clonador.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "optional_host_permissions": [

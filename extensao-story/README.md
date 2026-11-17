@@ -1,5 +1,25 @@
 # Estúdio Story Companion
 
+## Clonador de fluxo do Telegram
+
+Abra o Telegram Web (web.telegram.org) e a conversa com o bot que você quer
+copiar. No canto inferior direito aparece o painel **Clonar fluxo**:
+
+1. Clique em **Iniciar gravação** e use o bot normalmente (envie /start, toque
+   nos botões, avance o funil). Se a conversa já está na tela, use **Capturar a
+   tela**.
+2. A cada mudança de etapa, marque a seção (Boas-vindas, Prévias, Planos, Order
+   bump, Upsell, Downsell, Packs, Entrega, Assinatura). Menus com preço são
+   reconhecidos sozinhos.
+3. Clique em **Copiar código** (ou **Baixar**) e cole em Bot Telegram > Fluxos >
+   Importar de outro bot, no Seu Estúdio.
+
+A gravação é local: a extensão só lê as mensagens da tela e não envia nada a
+nenhum servidor. Fotos, vídeos e áudios vêm sem o arquivo (apenas o tipo e a
+legenda); envie-os de novo no fluxo importado. Copie apenas conteúdo que você
+tem direito de usar. Ao atualizar a extensão, o Chrome pede para aprovar o novo
+acesso ao web.telegram.org.
+
 ## Rotina e console · v3.0.0
 
 No Maturador, a etapa Rotina reúne: converter a conta profissional, publicar

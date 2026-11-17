@@ -9,6 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
 import { clonarPost, normalizarClonador, contasDoDono } from "./lib/clonador.mjs";
 import { TelegramBots } from "./lib/telegram-bots.mjs";
+import { modeloConfig } from "./lib/telegram-motor.mjs";
 import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-fluxo.mjs";
 import { agoraNoFuso } from "./public/js/agenda.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
@@ -321,6 +322,7 @@ function rotas(ref) {
             const id=seg[2],origin=origemPagamentos(req);
             if(m==='GET'&&seg.length===1)return responder(res,200,{...await telegram.listar(user.id),integracaoPix:!!await telegram.integracaoPix(user.id),cron:'/api/telegram/cron'});
             if(m==='POST'&&seg[1]==='verificar'&&seg.length===2)return responder(res,200,await telegram.verificar(user.id,await lerJSONCorpo(req)));
+            if(m==='GET'&&seg[1]==='modelo'&&seg.length===2)return responder(res,200,{config:modeloConfig()});
             if(seg[1]==='fluxos'){
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criarFluxo(user.id,await lerJSONCorpo(req)));
               if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvarFluxo(user.id,id,await lerJSONCorpo(req)));
