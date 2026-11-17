@@ -148,3 +148,13 @@ test("fluxo real: quem não responde cai nos lembretes, e quem não paga recebe 
   assert.equal(b.pedidos[0].centavos, 1200); assert.match(b.pedidos[0].descricao, /VITALICIO/);
   b.andar(601); await b.motor().tempo(lb); assert.ok(b.textos().includes("o que foi meu bem? deu algum problema ?"), "caiu no caminho de 'não pagou'");
 });
+
+test("modelo Foxpriv embutido: o servidor cria o fluxo em grafo pronto para usar, sem precisar do arquivo", async () => {
+  const { TelegramBots } = await import("../lib/telegram-bots.mjs");
+  const manager = { base: { dados: fs.mkdtempSync(path.join(os.tmpdir(), "fx-")) }, cloud: false, db: null, segredo: async () => "s".repeat(40) };
+  const svc = new TelegramBots(manager, { store: {}, credenciais: async () => ({}), makeClient: () => ({}) }, { makeApi: () => ({}) });
+  const dono = "11111111-1111-4111-8111-111111111111", { fluxo } = await svc.criarFluxo(dono, { nome: "Foxpriv", modelo: "foxpriv" });
+  assert.equal(fluxo.config.versao, 3); assert.equal(fluxo.config.grafo.nos.length, 133); assert.equal(fluxo.config.grafo.arestas.length, 178);
+  assert.deepEqual(problemas(normalizarFluxo(fluxo.config), { vip_chat_id: "-1" }), []);
+  assert.ok(!JSON.stringify(fluxo.config).includes("1003132890706"), "o ID do grupo original não vai junto");
+});

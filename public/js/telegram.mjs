@@ -1,6 +1,7 @@
 // Bot Telegram: bots, fluxos reutilizáveis e editor da jornada com prévia da conversa.
 import { lerEntrada, converter } from "./telegram-importar.mjs?v=2";
 import { ehFluxoShark, converterShark } from "./shark-importar.mjs";
+import { htmlCanvas, iniciarCanvas } from "./telegram-canvas.mjs?v=4";
 
 const SVG = {
   bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><path d="M9 13v1.5M15 13v1.5"/>',
@@ -34,6 +35,12 @@ const SVG = {
   back: '<path d="m15 5-7 7 7 7"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  fit: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>',
+  full: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
   download: '<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/>',
 };
 const ico = (n, t = 18) => `<svg class="tg-svg" viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVG[n] || ""}</svg>`;
@@ -54,7 +61,7 @@ const ANALISE = ["pagamentos", "top", "conversoes", "botoes"];
 const ehGrafo = () => tg.rasc?.config?.versao === 3;
 const menuAtual = () => ehGrafo() ? MENU_GRAFO : MENU;
 const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando escolha", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
-const tg = { foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [] };
+const tg = { visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [] };
 const reais = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = (p) => p + Math.random().toString(36).slice(2, 10);
@@ -89,6 +96,7 @@ function desenhar(S, api, aviso) {
   const nav = raiz.querySelector(".tg-nav"), selecionada = nav?.querySelector(".sel");
   if (selecionada && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += selecionada.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - selecionada.offsetWidth) / 2;
   if (t === "editor") atualizarFone();
+  if (t === "editor" && ehGrafo() && tg.secao === "roteiro" && tg.visao === "canvas") montarCanvas();
 }
 const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg-config-ic">${ico("db", 26)}</div><h2>Falta criar as tabelas no Supabase</h2><p class="tg-ajuda">${esc(msg)}</p>
   <ol class="tg-passos"><li>Abra o <b>Supabase</b>, depois <b>SQL Editor</b> e <b>New query</b>.</li><li>Cole o conteúdo de <code>supabase/${arq}</code> e clique em <b>Run</b>.</li><li>Volte aqui e clique em <b>Tentar de novo</b>.</li></ol>
@@ -166,6 +174,9 @@ function telaFluxos() {
   return `<section class="tg-vidro tg-destaque"><div class="tg-destaque-tx"><span class="tg-selo">${ico("spark", 14)} Pronto para usar</span><h2>Funil completo</h2><p class="tg-ajuda">Um funil inteiro já montado: é só trocar os textos e os preços, vincular o bot e ativar.</p>
       <ul class="tg-lista-ck">${itens.map((x) => `<li>${ico("check", 14)} ${x}</li>`).join("")}</ul></div>
       <button class="btn prim" data-tg="usarmodelo" ${tg.ocupado ? "disabled" : ""}>Usar este funil</button></section>
+    <section class="tg-vidro tg-destaque"><div class="tg-destaque-tx"><span class="tg-selo">${ico("flow", 14)} Roteiro completo</span><h2>Foxpriv</h2><p class="tg-ajuda">Conversa passo a passo, com esperas pela resposta, lembretes, 4 cobranças Pix e entrega do grupo VIP. Depois de criar, use Copiar mídias para o Telegram.</p>
+      <ul class="tg-lista-ck"><li>${ico("check", 14)} 133 blocos já ligados</li><li>${ico("check", 14)} Caminho de quem não responde</li><li>${ico("check", 14)} Caminho de quem não paga</li><li>${ico("check", 14)} 7 mídias para copiar</li></ul></div>
+      <button class="btn prim" data-tg="usarfoxpriv" ${tg.ocupado ? "disabled" : ""}>Usar este funil</button></section>
     <div class="tg-duas tg-duas-iguais">
       <form id="tgFluxoNovo" class="tg-vidro tg-bloco"><h3>Criar do zero</h3><label class="tg-f"><span>Nome do fluxo</span><input id="tgFluxoNome" maxlength="40" placeholder="Ex.: Conversão VIP" required></label><button class="btn" type="submit" ${tg.ocupado ? "disabled" : ""}>Criar fluxo vazio</button></form>
       <form id="tgImportar" class="tg-vidro tg-bloco"><h3>Importar de outro bot</h3><p class="tg-ajuda">Escolha o arquivo do fluxo n8n do Shark Bot (.json), ou cole o código da extensão (STG1…) ou o JSON do Telegram Desktop.</p>
@@ -393,10 +404,12 @@ async function acao(e, S, api, aviso) {
   if (a === "rm") { valor(el.dataset.lista).splice(Number(el.dataset.i), 1); sujar(); return redesenha(); }
   if (a === "mv") { const l = valor(el.dataset.lista), i = Number(el.dataset.i), j = i + Number(el.dataset.d); if (l[j]) { [l[i], l[j]] = [l[j], l[i]]; sujar(); redesenha(); } return; }
   if (a === "salvar") return atualizar(S, api, aviso, () => gravar(api), "Fluxo salvo.");
+  if (a === "visao") { tg.visao = el.dataset.v; return redesenha(); }
   if (a === "foco") { tg.foco = Number(el.dataset.ix); document.querySelectorAll(".tg-bn-foco").forEach((x) => x.classList.remove("tg-bn-foco")); el.closest(".tg-item")?.classList.add("tg-bn-foco"); return atualizarFone(); }
   if (a === "irno") { const alvo = document.getElementById("tgno-" + el.dataset.i); alvo?.scrollIntoView({ behavior: "smooth", block: "center" }); alvo?.classList.add("tg-piscar"); setTimeout(() => alvo?.classList.remove("tg-piscar"), 1400); return; }
   if (a === "copiarmidias") return copiarMidias(S, api, aviso);
   if (a === "usarmodelo") return criarFluxo(S, api, aviso, { nome: "Funil completo", modelo: true });
+  if (a === "usarfoxpriv") return criarFluxo(S, api, aviso, { nome: "Foxpriv", modelo: "foxpriv" });
   if (a === "modelo") { if (tg.sujo || valor("boasVindas").length || valor("oferta.planos").length) if (!confirm("Isto substitui o conteúdo atual deste fluxo pelo funil completo de exemplo. Continuar?")) return; return atualizar(S, api, aviso, async () => { const r = await api("telegram/modelo"); tg.rasc.config = r.config; tg.sujo = true; }, "Funil completo carregado. Salve para guardar."); }
   if (a === "vincular") { const v = document.getElementById("tgAddBot")?.value; return v && ligarFluxo(S, api, aviso, v, tg.fluxoId); }
   if (a === "desvincular") return ligarFluxo(S, api, aviso, id, null);
@@ -407,7 +420,7 @@ async function acao(e, S, api, aviso) {
   if (a === "rmfluxo") { const f = tg.fluxos.find((x) => x.id === id); if (!confirm(`Excluir o fluxo “${f.nome}”? Os bots ligados a ele serão desligados.`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/fluxos/${id}`, { metodo: "DELETE" }); await carregar(api); }, "Fluxo excluído."); }
 }
 function abrirEditor(S, api, aviso, id) {
-  tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = "bots"; tg.analise = null; tg.tela = "editor"; desenhar(S, api, aviso);
+  tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = tg.rasc.config.versao === 3 ? "roteiro" : "bots"; tg.analise = null; tg.tela = "editor"; desenhar(S, api, aviso);
 }
 
 async function atualizar(S, api, aviso, fn, ok) {
@@ -430,7 +443,7 @@ async function carregarAnalise(S, api, aviso) {
 async function criarFluxo(S, api, aviso, corpo) {
   return atualizar(S, api, aviso, async () => { const r = await api("telegram/fluxos", { metodo: "POST", corpo }); await carregar(api); abrirEditorSilencioso(r.fluxo.id, corpo.modelo ? [] : []); }, corpo.modelo ? "Funil completo criado. Vincule um bot, ajuste os textos e salve." : "Fluxo criado.");
 }
-function abrirEditorSilencioso(id, avisos) { tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = "bots"; tg.analise = null; tg.avisosImport = avisos; tg.tela = "editor"; }
+function abrirEditorSilencioso(id, avisos) { tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = tg.rasc.config.versao === 3 ? "roteiro" : "bots"; tg.analise = null; tg.avisosImport = avisos; tg.tela = "editor"; }
 
 // Importa um fluxo capturado de outro bot (código da extensão ou JSON exportado do Telegram Desktop).
 async function importar(S, api, aviso) {
@@ -506,9 +519,12 @@ function ordemGrafo(g) { // blocos na ordem em que a pessoa os encontra (largura
 function secRoteiro() {
   const g = tg.rasc.config.grafo, ord = ordemGrafo(g), pos = new Map(ord.map((ix, k) => [g.nos[ix].id, k + 1]));
   const cont = (t) => g.nos.filter((n) => n.tipo === t).length, externas = g.nos.filter((n) => n.tipo === "midia" && n.midia.url && !n.midia.fileId).length;
-  return `${dica("Roteiro importado bloco por bloco: cada cartão é um passo do funil, com as ligações para o que acontece depois. Edite textos, tempos, preços e mídias. Use Ver no celular para ver a conversa até aquele ponto.")}
+  const alternar = `<div class="tg-alternar"><button class="${tg.visao === "canvas" ? "sel" : ""}" data-tg="visao" data-v="canvas">${ico("flow", 15)} Canvas</button><button class="${tg.visao === "lista" ? "sel" : ""}" data-tg="visao" data-v="lista">${ico("chat", 15)} Lista</button></div>`;
+  const avisoMidias = externas ? `<div class="tg-aviso tg-aviso-acao"><div><b>${externas} mídia${externas > 1 ? "s" : ""} ainda no servidor de origem.</b> Copie para o seu bot para o funil não depender de outro serviço (precisa do seu Telegram vinculado com /admin).</div><button class="btn prim" data-tg="copiarmidias">Copiar mídias para o Telegram</button></div>` : "";
+  if (tg.visao === "canvas") return `${alternar}${avisoMidias}${htmlCanvas(ico)}`;
+  return `${alternar}${dica("Roteiro importado bloco por bloco: cada cartão é um passo do funil, com as ligações para o que acontece depois. Edite textos, tempos, preços e mídias. Use Ver no celular para ver a conversa até aquele ponto.")}
     <div class="tg-kpis">${kpi("chat", "Mensagens", cont("mensagem") + cont("botoes"))}${kpi("image", "Mídias", cont("midia"))}${kpi("clock", "Esperas e pausas", cont("pausa") + cont("digitando") + cont("resposta"))}${kpi("cash", "Cobranças Pix", cont("pix"))}</div>
-    ${externas ? `<div class="tg-aviso tg-aviso-acao"><div><b>${externas} mídia${externas > 1 ? "s" : ""} ainda no servidor de origem.</b> Copie para o seu bot para o funil não depender de outro serviço (precisa do seu Telegram vinculado com /admin).</div><button class="btn prim" data-tg="copiarmidias">Copiar mídias para o Telegram</button></div>` : ""}
+    ${avisoMidias}
     <div class="tg-lista tg-roteiro">${ord.map((ix) => cartaoNo(g, ix, pos)).join("")}</div>`;
 }
 function rotuloPorta(n, porta) {
@@ -569,4 +585,16 @@ async function copiarMidias(S, api, aviso) {
   }
   tg.ocupado = ""; desenhar(S, api, aviso);
   aviso(falhas.length ? `${feitas} copiada(s); ${falhas.length} falharam (${falhas[0]}). Tente de novo.` : `${feitas} mídia(s) copiada(s) para o seu Telegram. Salve o fluxo.`, falhas.length > 0);
+}
+
+// ---------- canvas do roteiro ----------
+function painelNo(ix) { const g = tg.rasc.config.grafo, ord = ordemGrafo(g), pos = new Map(ord.map((i, k) => [g.nos[i].id, k + 1])); return cartaoNo(g, ix, pos); }
+function montarCanvas() {
+  iniciarCanvas({
+    chave: tg.fluxoId, ico, esc, fmtDur, reais,
+    grafo: () => tg.rasc.config.grafo,
+    definirGrafo: (novo) => { tg.rasc.config.grafo = novo; },
+    painel: painelNo,
+    mudou: () => { sujar(); },
+  });
 }
