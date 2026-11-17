@@ -1,0 +1,150 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { MotorGrafo, normalizarGrafoConfig, compilarGrafo, problemasGrafo } from "../lib/telegram-grafo.mjs";
+import { normalizarConfig, normalizarFluxo, problemas } from "../lib/telegram-motor.mjs";
+import { converterShark, ehFluxoShark } from "../public/js/shark-importar.mjs";
+import { baixarPublico, ipPrivado } from "../lib/baixar-publico.mjs";
+
+const T0 = Date.parse("2026-11-17T12:00:00Z");
+function falsos(config, { orcamentoMs } = {}) {
+  const envios = [], dormidos = []; let relogio = T0, convites = 0;
+  const api = {
+    enviarTexto: async (chat, texto, extra) => { envios.push({ t: "texto", texto, extra }); },
+    enviarMidia: async (chat, tipo, m, leg) => { envios.push({ t: "midia", tipo, m, leg }); },
+    acaoChat: async (chat, acao) => { envios.push({ t: "acao", acao }); },
+    criarConvite: async () => ({ invite_link: "https://t.me/+g" + (++convites) }),
+    removerMembro: async (c, u) => { envios.push({ t: "remover", u }); },
+  };
+  const pedidos = [], pix = { criar: async ({ centavos, etapa, descricao }) => { const p = { pedidoId: "ped-" + (pedidos.length + 1), codigo: "PIX" + (pedidos.length + 1), centavos, etapa, descricao }; pedidos.push(p); return p; } };
+  const motor = () => new MotorGrafo({ bot: { vip_chat_id: "-100", fluxo: normalizarFluxo(config) }, api, pix, agora: () => new Date(relogio), dormir: async (ms) => { dormidos.push(ms); }, ...(orcamentoMs !== undefined ? { orcamentoMs } : {}) });
+  return { envios, pedidos, dormidos, motor, andar: (seg) => { relogio += seg * 1000; }, textos: () => envios.filter((e) => e.t === "texto").map((e) => e.texto) };
+}
+const lead = () => ({ id: "l1", chat_id: "55", nome: "Maria Silva", estado: {} });
+const g = (nos, arestas, extra = {}) => ({ versao: 3, ...extra, grafo: { inicio: nos[0].id, nos, arestas } });
+const A = (de, para, porta = "") => ({ de, para, porta });
+
+test("normalização do grafo: ids, portas únicas, ligações órfãs e limites", () => {
+  const c = normalizarGrafoConfig(g([{ id: "a", tipo: "inicio" }, { id: "b", tipo: "mensagem", texto: "oi" }, { id: "b", tipo: "mensagem", texto: "repetido" }, { id: "x y", tipo: "mensagem" }, { id: "p", tipo: "pix", centavos: 5, dias: 99999 }],
+    [A("a", "b"), A("a", "p"), A("b", "nao-existe"), A("a", "b", "ok")]));
+  assert.deepEqual(c.grafo.nos.map((n) => n.id), ["a", "b", "p"]);
+  assert.deepEqual(c.grafo.arestas, [{ de: "a", para: "b", porta: "" }, { de: "a", para: "b", porta: "ok" }]); // a mesma porta não liga a dois destinos
+  assert.equal(c.grafo.nos[2].centavos, 100); assert.equal(c.grafo.nos[2].dias, 0); // mínimo do Pix e 99999 = vitalício
+  assert.equal(normalizarConfig(g([{ id: "a", tipo: "inicio" }], [])).versao, 3);
+});
+
+test("espera por resposta: responder segue por 'ok'; sem resposta o relógio segue por 'tempo'", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "q", tipo: "resposta", texto: "Tudo bem?", timeoutSeg: 60 }, { id: "ok", tipo: "mensagem", texto: "Que bom, {nome}!" }, { id: "no", tipo: "mensagem", texto: "Sumiu?" }, { id: "fim", tipo: "mensagem", texto: "Tchau" }],
+    [A("s", "q"), A("q", "ok", "ok"), A("q", "no", "tempo"), A("ok", "fim"), A("no", "fim")]);
+  const a = falsos(cfg), m = a.motor(), l = lead();
+  await m.iniciar(l);
+  assert.deepEqual(a.textos(), ["Tudo bem?"]); assert.equal(l.estado.status, "resposta"); assert.equal(l.proximo_em, new Date(T0 + 60000).toISOString());
+  assert.equal(await m.responder(l, "sim!"), true); assert.deepEqual(a.textos(), ["Tudo bem?", "Que bom, Maria!", "Tchau"]); assert.equal(l.estado.status, "fim"); assert.equal(l.estado.respondeu, true);
+  assert.equal(await m.responder(l, "de novo"), false); // fora da espera, é ignorado
+
+  const b = falsos(cfg), mb = b.motor(), lb = lead();
+  await mb.iniciar(lb); b.andar(30); await mb.tempo(lb); assert.equal(lb.estado.status, "resposta"); // ainda dentro do prazo
+  b.andar(31); await mb.tempo(lb); assert.deepEqual(b.textos(), ["Tudo bem?", "Sumiu?", "Tchau"]); assert.equal(lb.estado.status, "fim");
+});
+
+test("pausas e 'digitando': curtas dormem na hora; as que passam do orçamento são agendadas e retomadas", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "d", tipo: "digitando", segundos: 4, acao: "record_voice" }, { id: "m1", tipo: "mensagem", texto: "um" }, { id: "p", tipo: "pausa", segundos: 40 }, { id: "m2", tipo: "mensagem", texto: "dois" }],
+    [A("s", "d"), A("d", "m1"), A("m1", "p"), A("p", "m2")]);
+  const a = falsos(cfg), m = a.motor(), l = lead();
+  await m.iniciar(l);
+  assert.deepEqual(a.dormidos, [4000]); assert.deepEqual(a.envios.filter((e) => e.t === "acao"), [{ t: "acao", acao: "record_voice" }]);
+  assert.deepEqual(a.textos(), ["um"]); assert.equal(l.estado.status, "espera"); assert.equal(l.estado.retomarEm, new Date(T0 + 40000).toISOString());
+  a.andar(41); await a.motor().tempo(l); assert.deepEqual(a.textos(), ["um", "dois"]); assert.equal(l.estado.status, "fim"); // retoma do bloco seguinte, sem repetir "um"
+});
+
+test("botões ramificam; clique repetido ou de outro bloco é ignorado", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "b", tipo: "botoes", texto: "Qual plano?", botoes: [{ id: "x1", texto: "Simples" }, { id: "x2", texto: "VIP" }, { id: "x3", texto: "Site", url: "https://exemplo.com" }] }, { id: "ms", tipo: "mensagem", texto: "Escolheu simples" }, { id: "mv", tipo: "mensagem", texto: "Escolheu VIP" }],
+    [A("s", "b"), A("b", "ms", "x1"), A("b", "mv", "x2")]);
+  const a = falsos(cfg), m = a.motor(), l = lead();
+  await m.iniciar(l);
+  const teclado = a.envios[0].extra.reply_markup.inline_keyboard.flat(); assert.deepEqual(teclado.map((b) => b.callback_data || b.url), ["n:1:0", "n:1:1", "https://exemplo.com"]);
+  assert.equal(l.estado.status, "clique"); assert.equal(await m.clicarNo(l, 1, 2), false); // botão de link não segue o fluxo
+  assert.equal(await m.clicarNo(l, 1, 1), true); assert.deepEqual(a.textos().slice(1), ["Escolheu VIP"]);
+  assert.equal(await m.clicarNo(l, 1, 0), false); assert.equal(l.estado.cliq["b:VIP"], 1);
+});
+
+test("Pix: pago segue por 'pago' e entrega o grupo com validade; 'não pagou' segue por 'naopago' sem perder o Pix", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "px", tipo: "pix", nome: "VIP mensal", centavos: 900, dias: 30, textoAntes: "Pague:", naoPagoSeg: 600 }, { id: "ent", tipo: "entrega", texto: "", botao: "Acessar grupo" }, { id: "fim", tipo: "mensagem", texto: "Obrigada!" }, { id: "dn", tipo: "mensagem", texto: "Ainda quer?" }],
+    [A("s", "px"), A("px", "ent", "pago"), A("ent", "fim"), A("px", "dn", "naopago")]);
+  const a = falsos(cfg), m = a.motor(), l = lead();
+  await m.iniciar(l);
+  assert.equal(a.pedidos[0].centavos, 900); assert.equal(a.pedidos[0].etapa, 1); assert.equal(l.estado.status, "pix"); assert.match(a.textos()[0], /R\$\s?9,00[\s\S]*PIX1/);
+  assert.equal(a.envios[0].extra.reply_markup.inline_keyboard[0][0].callback_data, "p:1");
+  a.andar(601); await a.motor().tempo(l); assert.deepEqual(a.textos().slice(1), ["Ainda quer?"]);
+  await a.motor().pago(l, { id: "ped-1", etapa: 1 }); // pagou depois de já ter caído no 'não pagou'
+  const entrega = a.envios.at(-2); assert.equal(entrega.extra.reply_markup.inline_keyboard[0][0].url, "https://t.me/+g1"); assert.equal(entrega.extra.reply_markup.inline_keyboard[0][0].text, "Acessar grupo");
+  assert.equal(a.textos().at(-1), "Obrigada!"); assert.equal(l.estado.status, "fim"); assert.equal(l.estado.vipExpiraEm, new Date(T0 + 601000 + 30 * 86400000).toISOString());
+  const n = a.envios.length; await a.motor().pago(l, { id: "ped-1", etapa: 1 }); assert.equal(a.envios.length, n); // aviso repetido não entrega de novo
+  a.andar(31 * 86400); await a.motor().tempo(l); assert.ok(a.envios.some((e) => e.t === "remover")); // expira e remove do grupo
+});
+
+test("laço de cobrança sem espera é cortado em vez de repetir sem fim", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "m", tipo: "mensagem", texto: "oi" }], [A("s", "m"), A("m", "s")]);
+  const a = falsos(cfg), l = lead(); await a.motor().iniciar(l);
+  assert.equal(l.estado.status, "fim"); assert.match(l.estado.erro, /laço/); assert.ok(a.textos().length <= 301);
+});
+
+test("problemas do grafo: sem Pix, mídia sem arquivo, entrega sem grupo", () => {
+  const f = compilarGrafo(g([{ id: "s", tipo: "inicio" }, { id: "m", tipo: "midia", midia: { tipo: "video" } }, { id: "e", tipo: "entrega" }], [A("s", "m"), A("m", "e")]));
+  const p = problemas(f, {}); assert.ok(p.some((x) => /mídia/.test(x)) && p.some((x) => /Pix/.test(x)) && p.some((x) => /grupo VIP/.test(x)));
+  assert.equal(problemasGrafo(compilarGrafo(g([{ id: "s", tipo: "inicio" }], [])), {})[0], "O fluxo não tem nenhum bloco de Pix: ninguém conseguiria pagar.");
+});
+
+test("cópia de mídia: só https público, bloqueia rede privada, redirecionamento e tamanho", async () => {
+  assert.ok(ipPrivado("10.1.2.3") && ipPrivado("127.0.0.1") && ipPrivado("192.168.0.5") && ipPrivado("172.20.0.1") && ipPrivado("::1") && ipPrivado("fd00::1") && !ipPrivado("8.8.8.8"));
+  const ok = { resolver: async () => ["93.184.216.34"] };
+  await assert.rejects(baixarPublico("http://exemplo.com/a.mp4", ok), /https/);
+  await assert.rejects(baixarPublico("https://localhost/a.mp4", ok), /não permitido/);
+  await assert.rejects(baixarPublico("https://127.0.0.1/a.mp4", ok), /não permitido/);
+  await assert.rejects(baixarPublico("https://interno.exemplo.com/a.mp4", { resolver: async () => ["10.0.0.7"] }), /não permitido/);
+  const resposta = (corpo, h = {}, status = 200) => ({ status, ok: status < 400, headers: { get: (k) => h[k.toLowerCase()] ?? null }, body: (async function* () { yield corpo; })() });
+  const r = await baixarPublico("https://exemplo.com/a.mp4", { ...ok, fetcher: async () => resposta(Buffer.from("abc"), { "content-type": "video/mp4; x=y" }) }); assert.equal(r.bytes.toString(), "abc"); assert.equal(r.mime, "video/mp4");
+  let n = 0; const pulando = async (u) => ++n === 1 ? resposta(Buffer.alloc(0), { location: "https://127.0.0.1/x" }, 302) : resposta(Buffer.from("z"));
+  await assert.rejects(baixarPublico("https://exemplo.com/a", { ...ok, fetcher: pulando, resolver: async (h) => h === "exemplo.com" ? ["93.184.216.34"] : ["127.0.0.1"] }), /não permitido/); // redirecionamento para rede privada
+  await assert.rejects(baixarPublico("https://exemplo.com/a", { ...ok, limite: 2, fetcher: async () => resposta(Buffer.from("abcdef")) }), /limite/);
+});
+
+// ---------- o fluxo real exportado do Shark Bot ----------
+const REAL = path.join(os.homedir(), "Downloads", "caroline-n8n-sharkbot.json");
+test("fluxo real do Shark Bot: importa bloco por bloco e roda do /start até a entrega do grupo", { skip: !fs.existsSync(REAL) }, async () => {
+  const bruto = JSON.parse(fs.readFileSync(REAL, "utf8")); assert.ok(ehFluxoShark(bruto));
+  const { config, resumo } = converterShark(bruto), cfg = normalizarConfig(config);
+  assert.deepEqual([resumo.original, resumo.blocos, resumo.ignorados], [135, 133, 2]);
+  assert.deepEqual(problemas(normalizarFluxo(cfg), { vip_chat_id: "-1" }), []);
+  const a = falsos(cfg), l = lead(); let m = a.motor();
+  await m.iniciar(l);
+  // responde a cada pergunta até aparecer o menu de planos
+  for (let i = 0; i < 40 && l.estado.status !== "clique" && l.estado.status !== "fim"; i++) {
+    if (l.estado.status === "resposta") { m = a.motor(); await m.responder(l, "sim"); }
+    else if (l.estado.status === "espera") { a.andar(120); m = a.motor(); await m.tempo(l); }
+    else break;
+  }
+  assert.equal(l.estado.status, "clique", "chegou ao menu de planos: " + JSON.stringify(l.estado));
+  const menu = a.envios.filter((e) => e.t === "texto").at(-1); assert.match(menu.texto, /escolhe um amor/); assert.equal(menu.extra.reply_markup.inline_keyboard.length, 2);
+  m = a.motor(); await m.clicarNo(l, menu.extra.reply_markup.inline_keyboard[0][0].callback_data.split(":")[1] * 1, 0);
+  assert.equal(l.estado.status, "pix"); assert.equal(a.pedidos[0].centavos, 900); assert.match(a.pedidos[0].descricao, /VIP SIMPLES/);
+  await a.motor().pago(l, { id: a.pedidos[0].pedidoId, etapa: a.pedidos[0].etapa });
+  assert.ok(a.envios.some((e) => e.extra?.reply_markup?.inline_keyboard?.[0]?.[0]?.url?.startsWith("https://t.me/+g")), "entregou o link do grupo");
+  assert.match(a.textos().at(-1), /Obrigadinha/); assert.equal(l.estado.status, "fim");
+  assert.ok(a.envios.some((e) => e.t === "midia" && e.tipo === "voz"), "áudios .ogg saem como mensagem de voz"); assert.ok(a.envios.some((e) => e.t === "midia" && e.tipo === "video"));
+});
+
+test("fluxo real: quem não responde cai nos lembretes, e quem não paga recebe as ofertas com desconto", { skip: !fs.existsSync(REAL) }, async () => {
+  const cfg = normalizarConfig(converterShark(JSON.parse(fs.readFileSync(REAL, "utf8"))).config), a = falsos(cfg), l = lead();
+  await a.motor().iniciar(l);
+  for (let i = 0; i < 12; i++) { a.andar(1000); await a.motor().tempo(l); }
+  const t = a.textos(); assert.ok(t.includes("Oiiee amore") && t.includes("ta ai meu bem?") && t.includes("vai me deixar falando sozinha meu bem?"), "lembretes de quem não responde: " + t.join(" | "));
+  // caminho de compra com Pix não pago: 10 min depois cai em "o que foi meu bem?" e nas ofertas de 8 e 6 reais
+  const b = falsos(cfg), lb = lead(); await b.motor().iniciar(lb);
+  for (let i = 0; i < 60 && lb.estado.status !== "clique"; i++) { if (lb.estado.status === "resposta") await b.motor().responder(lb, "oi"); else { b.andar(120); await b.motor().tempo(lb); } }
+  await b.motor().clicarNo(lb, b.envios.filter((e) => e.t === "texto").at(-1).extra.reply_markup.inline_keyboard[1][0].callback_data.split(":")[1] * 1, 1);
+  assert.equal(b.pedidos[0].centavos, 1200); assert.match(b.pedidos[0].descricao, /VITALICIO/);
+  b.andar(601); await b.motor().tempo(lb); assert.ok(b.textos().includes("o que foi meu bem? deu algum problema ?"), "caiu no caminho de 'não pagou'");
+});

@@ -336,6 +336,7 @@ function rotas(ref) {
               if(m==='GET'&&seg[3]==='leads')return responder(res,200,await telegram.leads(user.id,id));
               if(m==='POST'&&seg[3]==='codigo')return responder(res,200,await telegram.novoCodigo(user.id,id));
               if(m==='POST'&&seg[3]==='testar')return responder(res,200,await telegram.testar(user.id,id,origin));
+              if(m==='POST'&&seg[3]==='midia-url')return responder(res,200,await telegram.copiarMidia(user.id,id,await lerJSONCorpo(req)));
               if(m==='POST'&&seg[3]==='midia')return responder(res,200,await telegram.subirMidia(user.id,id,{tipo:url.searchParams.get('tipo'),nome:nomeSeguro(url.searchParams.get('nome')||'arquivo'),mime:req.headers['content-type'],bytes:await lerCorpo(req,48*1024*1024)}));
             }
             return responder(res,404,{erro:'Rota do Telegram não encontrada.'});

@@ -370,3 +370,15 @@
 .tg-fone{height:480px}.tg-tela{background:#11151b}.tg-tela-topo{background:#1c222b}.tg-bolha-c{background:#222a35}.tg-bbtn span{background:#29364a}.tg-tela-in{background:#191e26}
 @container(max-width:420px){.tg-kpi{padding:12px 9px;gap:7px}.tg-kpi b{font-size:19px}.tg-kpi-ic{display:none}.tg-kpi small{font-size:10px}}
 @media(max-width:700px){.tg-pagina{padding:14px}.tg-hero{flex-wrap:wrap;gap:12px}.tg-hero-tx{flex-basis:auto;flex:1 1 180px}.tg-hero h1{font-size:22px}.tg-hero p{font-size:11px}.tg-hero>.btn{font-size:11px}.tg-lista-ck{grid-template-columns:1fr 1fr}.tg-destaque{padding:16px}.tg-conteudo{padding:16px}.tg-kpi{padding:12px 9px}.tg-kpi b{font-size:20px}.tg-corpo{gap:16px}.tg-nav{padding:12px}.tg-barra .tg-espaco{display:none}.tg-barra .tg-nome{max-width:100%;min-width:0}.tg-estado{font-size:10px}.tg-fone-box{padding:14px}}
+
+/* roteiro em grafo */
+.tg-roteiro{gap:12px}
+.tg-bn>header .tg-svg{color:#7dd3fc}.tg-num{min-width:34px;padding:2px 8px;border-radius:8px;background:#ffffff14;color:#cfe3ff;font-size:12px;font-weight:700;text-align:center}
+.tg-bn-pix>header .tg-svg,.tg-bn-entrega>header .tg-svg{color:#86efac}.tg-bn-resposta>header .tg-svg{color:#fde68a}.tg-bn-botoes>header .tg-svg{color:#f0abfc}
+.tg-bn-pix{border-color:#22c55e44}.tg-bn-entrega{border-color:#22c55e44}.tg-bn-botoes{border-color:#a855f755}
+.tg-bn-foco{border-color:#22d3ee!important;box-shadow:0 0 0 2px #22d3ee40,0 12px 34px #22d3ee1f}
+.tg-piscar{animation:tgpisca 1.4s ease}@keyframes tgpisca{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px #a855f7aa,0 0 34px #a855f766}}
+.tg-saidas{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 14px;border-top:1px solid #ffffff10;background:#ffffff05}
+.tg-saida{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;border:1px solid #ffffff2a;background:#ffffff0a;color:#c9d6f2;font:inherit;font-size:12.5px;cursor:pointer;transition:.15s}
+.tg-saida b{color:#fff;font-weight:700}.tg-saida:hover{background:#6366f133;border-color:#6366f1;color:#fff}
+.tg-aviso-acao{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}.tg-aviso-acao>div{flex:1;min-width:240px}
