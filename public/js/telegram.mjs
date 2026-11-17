@@ -1,4 +1,4 @@
-// Bot Telegram: robôs, fluxos (funis reutilizáveis) e o editor da jornada do cliente, com prévia num iPhone ao lado.
+// Bot Telegram: bots, fluxos reutilizáveis e editor da jornada com prévia da conversa.
 import { lerEntrada, converter } from "./telegram-importar.mjs?v=2";
 
 const SVG = {
@@ -78,6 +78,8 @@ function desenhar(S, api, aviso) {
   const t = tg.tela;
   raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
   ligar(raiz, S, api, aviso);
+  const nav = raiz.querySelector(".tg-nav"), selecionada = nav?.querySelector(".sel");
+  if (selecionada && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += selecionada.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - selecionada.offsetWidth) / 2;
   if (t === "editor") atualizarFone();
 }
 const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg-config-ic">${ico("db", 26)}</div><h2>Falta criar as tabelas no Supabase</h2><p class="tg-ajuda">${esc(msg)}</p>
@@ -86,19 +88,21 @@ const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg
 
 function hero() {
   const t = tg.tela === "fluxos" ? "fluxos" : "robos";
-  return `<header class="tg-hero"><div class="tg-hero-tx"><span class="tg-selo">${ico("send", 14)} Vendas no Telegram</span><h1>Bot <em>Telegram</em></h1><p>Funil de vendas, Pix, upsell e acesso VIP no automático.</p></div>
-    <nav class="tg-tabs" aria-label="Seções"><button class="${t === "robos" ? "sel" : ""}" data-tg="tela" data-v="robos">${ico("bot", 16)} Robôs</button><button class="${t === "fluxos" ? "sel" : ""}" data-tg="tela" data-v="fluxos">${ico("flow", 16)} Fluxos</button></nav></header>`;
+  return `<header class="tg-hero"><div class="tg-hero-tx"><span class="tg-assinatura">SEU ESTÚDIO <span>/</span> TELEGRAM</span><h1>Conversas que <em>movem sua operação.</em></h1><p>Organize seus bots, desenhe a jornada e acompanhe cada venda.</p></div>
+    <button class="btn prim tg-btn-ic" data-tg="novobot">${ico("plus", 17)} Conectar bot</button></header>
+    <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
 }
 
 // ---------- Robôs ----------
-const kpi = (ic, rot, v) => `<div class="tg-kpi"><span class="tg-kpi-ic">${ico(ic, 20)}</span><div><small>${rot}</small><b>${v}</b></div></div>`;
+const kpi = (ic, rot, v) => `<div class="tg-kpi"><span class="tg-kpi-ic">${ico(ic, 20)}</span><div><small>${rot}</small><b>${v ?? "—"}</b></div></div>`;
 function telaRobos() {
   if (!tg.bots.length) return `<section class="tg-vidro tg-vazio-c"><div class="tg-vazio-ic">${ico("send", 28)}</div><h2>Conecte seu primeiro bot</h2>
     <p class="tg-ajuda">Crie um bot no @BotFather, cole o token e monte o funil de vendas: planos, Pix, upsell e acesso ao grupo VIP.</p>
     <ol class="tg-passos"><li>Abra o <b>@BotFather</b> no Telegram e envie <code>/newbot</code></li><li>Copie o token que ele enviar</li><li>Cole o token aqui: o nome do bot aparece sozinho</li></ol>
     <button class="btn prim" data-tg="novobot">Conectar bot</button></section>`;
   const ativos = tg.bots.filter((b) => b.ativo).length, vendas = tg.bots.reduce((s, b) => s + (b.resumo?.vendas || 0), 0), receita = tg.bots.reduce((s, b) => s + (b.resumo?.receitaCentavos || 0), 0);
-  return `<div class="tg-kpis">${kpi("bot", "Bots", tg.bots.length)}${kpi("spark", "Online agora", ativos)}${kpi("bag", "Vendas", vendas)}${kpi("cash", "Receita", reais(receita))}</div>
+  return `<div class="tg-kpis">${kpi("bot", "Bots conectados", tg.bots.length)}${kpi("spark", "Bots ativos", ativos)}${kpi("bag", "Vendas realizadas", vendas)}${kpi("cash", "Receita total", reais(receita))}</div>
+    <div class="tg-secao-topo"><div><span class="tg-assinatura">SUA OPERAÇÃO</span><h2>Cada bot, um ponto de encontro.</h2></div><span class="tg-ajuda">${tg.bots.length} de 5 bots conectados</span></div>
     <div class="tg-grid">${tg.bots.map(cartaoBot).join("")}
       <button class="tg-vidro tg-novo-cartao" data-tg="novobot"><span class="tg-mais">${ico("plus", 18)}</span><span><b>Conectar novo bot</b><small>${tg.bots.length}/5 bots utilizados</small></span></button></div>`;
 }
@@ -178,12 +182,12 @@ function telaEditor() {
       <input class="tg-nome" data-nome="1" value="${esc(tg.rasc.nome)}" maxlength="40" aria-label="Nome do fluxo"><span class="tg-estado ${tg.sujo ? "sujo" : ""}" id="tgEstado">${tg.sujo ? "Alterações não salvas" : "Tudo salvo"}</span><span class="tg-espaco"></span>
       <button class="btn tg-btn-ic" data-tg="modelo">${ico("spark", 15)} Carregar funil completo</button>
       <button class="btn prim" id="tgSalvar" data-tg="salvar" ${tg.sujo && !tg.ocupado ? "" : "disabled"}>Salvar alterações</button></header>
-    <div class="tg-corpo"><nav class="tg-vidro tg-nav" aria-label="Seções do fluxo">${MENU.map(([g, l]) => `<p class="tg-grupo">${g}</p><div class="tg-trilha">${l.map(([id, nome, ic]) => { const ok = configurada(id); return `<button class="${tg.secao === id ? "sel" : ""}" data-tg="secao" data-s="${id}"><i class="tg-no">${ico(ic, 15)}</i><span>${nome}</span>${ok === true ? `<em class="on">${ico("check", 11)}</em>` : ok === false ? `<em></em>` : ""}</button>`; }).join("")}</div>`).join("")}</nav>
+    <div class="tg-corpo"><nav class="tg-vidro tg-nav" aria-label="Seções do fluxo">${MENU.map(([g, l]) => `<div class="tg-nav-secao"><p class="tg-grupo">${g}</p><div class="tg-trilha">${l.map(([id, nome, ic]) => { const ok = configurada(id); return `<button class="${tg.secao === id ? "sel" : ""}" data-tg="secao" data-s="${id}"><i class="tg-no">${ico(ic, 15)}</i><span>${nome}</span>${ok === true ? `<em class="on">${ico("check", 11)}</em>` : ok === false ? `<em></em>` : ""}</button>`; }).join("")}</div></div>`).join("")}</nav>
       <div class="tg-vidro tg-conteudo"><div class="tg-titulo"><h2>${atual[1]}</h2></div>
         ${tg.avisosImport.length ? `<div class="tg-aviso"><b>Importado. Revise:</b><ul>${tg.avisosImport.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         ${pend.length && !ANALISE.includes(tg.secao) ? `<div class="tg-aviso"><b>Falta resolver para ativar:</b><ul>${pend.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         ${secao(tg.secao, f)}</div>
-      <aside class="tg-fone-box" aria-label="Prévia no celular"><div class="tg-fone"><span class="tg-ilha"></span><div class="tg-tela">
+      <aside class="tg-fone-box" aria-label="Prévia da conversa"><header class="tg-previa-cab"><span class="tg-assinatura">DO OUTRO LADO DA TELA</span><h3>Veja como chega.</h3><p>Prévia do conteúdo desta etapa</p></header><div class="tg-fone"><div class="tg-tela">
         <div class="tg-tela-topo"><span class="tg-tela-av">${ico("bot", 16)}</span><div><b>${esc(f.botIds.map((id) => tg.bots.find((b) => b.id === id)?.nome).find(Boolean) || "Seu bot")}</b><small>bot</small></div></div>
         <div class="tg-chat" id="tgChat"></div><div class="tg-tela-in"><span>Mensagem</span></div></div></div><p class="tg-fone-leg">Prévia ao vivo: ${esc(atual[1])}</p></aside></div></div>`;
 }
