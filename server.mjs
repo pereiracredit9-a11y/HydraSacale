@@ -7,7 +7,9 @@ import { gerarKit } from "./lib/video-kit.mjs";
 import http from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
-import { clonarPost, normalizarClonador } from "./lib/clonador.mjs";
+import { clonarPost, normalizarClonador, contasDoDono } from "./lib/clonador.mjs";
+import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-fluxo.mjs";
+import { agoraNoFuso } from "./public/js/agenda.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
@@ -362,8 +364,7 @@ function rotas(ref) {
         if (seg[0] === "clonador" && seg.length === 1) {
           const sc = estudio.scopeContext, dono = contextoHTTP.getStore().owner;
           if (!sc || !dono) return responder(res, 409, { erro: "O clonador precisa de uma conta conectada em Ajustes." });
-          const todas = await integracoes.listar(dono, principal);
-          const contas = todas.flatMap((i) => i.contas.filter((c) => c.ativa).map((c) => ({ integracao: i.id, conta: c.id, rede: c.rede, usuario: c.usuario, integracaoNome: i.nome, atual: i.id === sc.integracao && c.id === sc.accountId })));
+          const contas = await contasDoDono(integracoes, dono, principal, sc);
           if (m === "GET") return responder(res, 200, { clonador: normalizarClonador((await estudio.config()).clonador), contas });
           if (m === "PUT") {
             const novo = normalizarClonador(await lerJSONCorpo(req));
@@ -373,6 +374,27 @@ function rotas(ref) {
             return responder(res, 200, { clonador: novo });
           }
           return responder(res, 405, { erro: "Método não permitido." });
+        }
+        // Canvas de funil: desenhar blocos, ligar e rodar (um bloco por requisição).
+        if (seg[0] === "canvas") {
+          const sc = estudio.scopeContext, dono = contextoHTTP.getStore().owner;
+          const idValido = (v) => /^[A-Za-z0-9_-]{1,64}$/.test(String(v || ""));
+          if (m === "GET" && seg.length === 1) {
+            const contas = sc && dono ? await contasDoDono(integracoes, dono, principal, sc) : [];
+            return responder(res, 200, { ...(await lerCanvas(estudio)), contas, podeClonar: !!sc });
+          }
+          if (m === "PUT" && seg.length === 2 && idValido(seg[1])) {
+            const b = await lerJSONCorpo(req);
+            return responder(res, 200, { fluxo: await salvarFluxo(estudio, { ...b, id: seg[1] }) });
+          }
+          if (m === "DELETE" && seg.length === 2 && idValido(seg[1])) return responder(res, 200, await removerFluxo(estudio, seg[1]));
+          if (m === "POST" && seg.length === 4 && seg[2] === "rodar" && idValido(seg[1]) && idValido(seg[3])) {
+            const b = await lerJSONCorpo(req);
+            const cfg = await estudio.config();
+            const r = await rodarNo({ estudio, integracoes, owner: dono, principal, origem: sc ? { estudio, integracao: sc.integracao, conta: sc.accountId } : null, fluxoId: seg[1], noId: seg[3], agoraLocal: agoraNoFuso(cfg.fuso), reagendar: b?.reagendar === true });
+            return responder(res, 200, { resultado: r });
+          }
+          return responder(res, 404, { erro: "Rota do canvas não encontrada." });
         }
         if(seg[0]==='maturador'){
           const ctx=contextoHTTP.getStore().ctx;

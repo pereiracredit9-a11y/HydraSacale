@@ -26,6 +26,7 @@ import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.3.0";
+import { vCanvas, montarCanvas } from "./canvas.mjs?v=3";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
@@ -223,7 +224,7 @@ async function carregarClonador() {
   S.clonador = { carregando: true };
   try { const r = await api("clonador"); if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { ...r.clonador, contas: r.contas }; }
   catch (e) { if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { erro: e.message }; }
-  if (S.aba === "ajustes") render();
+  if (S.aba === "clonador") render();
 }
 async function salvarClonador(patch) {
   const c = S.clonador; if (!c || c.carregando || c.erro) return;
@@ -243,7 +244,7 @@ function avisoClones(clones) {
   if (!falhas.length) return aviso(`Cópia agendada em ${ok} conta${ok > 1 ? "s" : ""}.`);
   aviso(`Clonador: ${ok} de ${clones.length} contas. ${falhas[0].erro || "Uma conta falhou."}`, true);
 }
-function secaoClonador() {
+function vClonador() {
   const c = S.clonador;
   const atual = c?.contas?.find((x) => x.atual);
   let corpo;
@@ -259,7 +260,14 @@ function secaoClonador() {
         <div class="campo"><label for="clnAtraso">Intervalo entre as contas (minutos)</label><input type="number" id="clnAtraso" min="0" max="120" step="1" value="${Number(c.atrasoMin) || 0}"></div>
         <p class="ajuda">Cada conta sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante). Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas.</p>`;
   }
-  return `<section class="cartao secao" id="config-clonador"><h2>Clonador</h2><p class="desc">Tudo o que você agendar ou publicar${atual ? ` em <b>@${esc(atual.usuario || atual.conta)}</b>` : ""} pode sair igual em outras contas suas, de uma vez.</p>${corpo}</section>`;
+  const pronto = c && !c.carregando && !c.erro;
+  const resumo = pronto ? `<div class="clonador-resumo"><div><span>Estado</span><b class="${c.ligado ? "ok" : ""}">${c.ligado ? "Ligado" : "Desligado"}</b></div><div><span>Contas que recebem</span><b>${c.destinos.length}</b></div><div><span>Intervalo</span><b>${Number(c.atrasoMin) || 0} min</b></div></div>` : "";
+  const nomeConta = (d) => { const x = c?.contas?.find((y) => y.integracao === d.integracao && y.conta === d.conta); return x ? `@${x.usuario || x.conta}` : "conta removida"; };
+  const hist = pronto ? (S.itens || []).filter((i) => i.clones?.length).sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || "")).slice(0, 15) : [];
+  const historico = pronto ? `<section class="cartao secao"><h2>Últimas cópias</h2>${hist.length
+    ? hist.map((i) => `<article class="clonador-hist"><div><b>${esc(i.titulo)}</b>${i.quando ? `<small>${esc(quandoLegivel(i.quando))}</small>` : ""}</div><ul>${i.clones.map((k) => `<li class="${k.ok ? "ok" : "ruim"}"><span>${esc(nomeConta(k))}</span><small>${k.ok ? (k.quando ? `agendado ${esc(quandoLegivel(k.quando))}` : "enviado") : esc(k.erro || "falhou")}</small></li>`).join("")}</ul></article>`).join("")
+    : '<p class="desc">Quando você agendar ou publicar com o clonador ligado, as cópias aparecem aqui.</p>'}</section>` : "";
+  return `<div class="ajustes clonador-pagina"><header class="ajustes-cab"><span class="rotulo">MULTIPLICAR</span><h1>Clonador</h1><p>Tudo o que você agendar ou publicar${atual ? ` em <b>@${esc(atual.usuario || atual.conta)}</b>` : ""} sai igual em outras contas suas, de uma vez.</p></header>${resumo}<section class="cartao secao" id="config-clonador"><h2>Configuração</h2>${corpo}</section>${historico}</div>`;
 }
 async function carregarAlertas() {
   const contexto = S.integracaoId + "/" + S.contaId;
@@ -2081,7 +2089,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-clonador","Clonador"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${secaoClonador()}${vPwa()}${vAlertas(S,esc)}
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2133,12 +2141,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC) }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc) }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2195,7 +2203,8 @@ function render() {
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
-  if (S.aba === "ajustes" && S.clonador === null) carregarClonador();
+  if (S.aba === "clonador" && S.clonador === null) carregarClonador();
+  if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
@@ -2213,7 +2222,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "bio-priv", "importar-perfil", "clientes"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "bio-priv", "importar-perfil", "clientes"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
