@@ -2,7 +2,7 @@
 // Tela imperativa (arrastar, ligar, zoom) com estado próprio: o app pode redesenhar a página sem perder o desenho.
 import { TIPOS, normalizarFluxo, planejar, novoId } from "./canvas-plano.mjs";
 
-const LARG = 250, PORTA_Y = 34;
+const LARG = 300, PORTA_Y = 30, PASSO_X = 360, PASSO_Y = 400;
 const PALETA = [
   ["post", "Post de imagem", "Uma foto no feed"],
   ["carrossel", "Carrossel", "Várias imagens"],
@@ -44,8 +44,8 @@ async function montarModelo(S, api, nome = "Funil pronto") {
   const f = fluxoNovo(S, nome);
   const inicio = f.nos.find((n) => n.tipo === "inicio"), contas = f.nos.find((n) => n.tipo === "contas");
   // 4 blocos por fileira, da esquerda para a direita (a sequência continua na fileira de baixo)
-  const pos = (s) => ({ x: 40 + 300 * (s % 4), y: 120 + 300 * Math.floor(s / 4) });
-  Object.assign(inicio, pos(0)); Object.assign(contas, { x: 40 + 300 * 3, y: 120 + 300 * 2 });
+  const pos = (s) => ({ x: 40 + PASSO_X * (s % 4), y: 60 + PASSO_Y * Math.floor(s / 4) });
+  Object.assign(inicio, pos(0)); Object.assign(contas, { x: 40 + PASSO_X * 3, y: 60 + PASSO_Y * 2 });
   let anterior = inicio;
   for (let k = 0; k < MODELO.length; k++) {
     const m = MODELO[k], p = pos(k + 1);
@@ -125,10 +125,14 @@ function htmlNo(n, f, plano, esc) {
   else if (n.tipo === "contas") {
     const nomes = n.dados.destinos.map((d) => cv.contas.find((c) => c.integracao === d.integracao && c.conta === d.conta)).filter(Boolean).map((c) => "@" + (c.usuario || c.conta));
     corpo = `<div class="cv-contas"><b>Esta conta</b>${nomes.map((x) => `<span>${esc(x)}</span>`).join("") || '<small>Nenhuma outra conta marcada</small>'}</div>`;
-  } else if (n.tipo === "storylink") corpo = `<div class="cv-link">${n.dados.link ? esc(n.dados.link) : "Falta o link"}</div><small>Botão: ${esc(n.dados.textoBotao)}</small>`;
-  else {
+  } else if (n.tipo === "storylink") {
+    const link = n.dados.link, host = link ? link.replace(/^https:\/\/(www\.)?/, "").split("/")[0] : "youtube.com/seu-video";
+    corpo = `<div class="cv-tela"><div class="cv-story">${n.dados.mencao ? `<span class="cv-mencao">@${esc(n.dados.mencao)}</span>` : ""}<span class="cv-sticker${link ? "" : " exemplo"}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l-3 3a5 5 0 0 0-7.07-7.07l1.72-1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>${esc(n.dados.textoBotao)}</span><small class="cv-host">${esc(host)}</small></div></div><p class="cv-leg">${esc((n.dados.legenda || "").slice(0, 110)) || '<em>Sem legenda — clique para escrever</em>'}</p>${link ? "" : '<small class="cv-alerta">Falta o link: clique para editar</small>'}`;
+  } else {
     const m = item?.midias?.[0], url = m ? `/midia/${item.id}/${encodeURIComponent(item.capa && m.tipo === "video" ? item.capa : m.arquivo)}` : "";
-    corpo = `<div class="cv-midia">${url ? (m.tipo === "video" && !item.capa ? `<video src="${url}#t=0.5" muted preload="metadata"></video>` : `<img src="${url}" alt="">`) : '<span class="cv-vazio">Sem mídia</span>'}${item?.midias?.length > 1 ? `<i>${item.midias.length}</i>` : ""}</div><p class="cv-leg">${esc((item?.legenda?.instagram || "").slice(0, 90)) || '<em>Sem legenda</em>'}</p>`;
+    const vert = n.tipo === "story" || n.tipo === "reels", enq = n.tipo === "post" || n.tipo === "carrossel" ? "cv-quad" : "cv-vert";
+    const menc = n.tipo === "story" && n.dados.mencao ? `<span class="cv-mencao">@${esc(n.dados.mencao)}</span>` : "";
+    corpo = `<div class="cv-tela ${enq}"><div class="cv-midia">${url ? (m.tipo === "video" && !item.capa ? `<video src="${url}#t=0.5" muted preload="metadata"></video>` : `<img src="${url}" alt="">`) : `<span class="cv-vazio">${vert ? "▷" : "▣"}<br>Solte a mídia aqui<br><small>clique para enviar</small></span>`}${menc}${item?.midias?.length > 1 ? `<i>${item.midias.length}</i>` : ""}</div></div><p class="cv-leg">${esc((item?.legenda?.instagram || "").slice(0, 110)) || '<em>Sem legenda — clique para escrever</em>'}</p>`;
   }
   const hora = passo ? `<span class="cv-hora${passo.problemas.length ? " ruim" : ""}">${fmt(passo.quando)}</span>` : "";
   const est = exec ? (exec.pulado ? '<span class="cv-st aviso">extensão</span>' : exec.ok ? '<span class="cv-st ok">✓ agendado</span>' : `<span class="cv-st ruim" title="${esc(exec.erro || "")}">✗ erro</span>`) : "";
@@ -156,6 +160,7 @@ function desenhar(S, api, aviso) {
       <button class="btn sm" data-cv="excluir-funil">Excluir</button>
       <span class="cv-status" id="cvStatus" data-s="${cv.status}">${cv.status === "salvo" ? "Salvo" : cv.status === "salvando" ? "Salvando…" : "Erro ao salvar"}</span>
       <span class="cv-espaco"></span>
+      <button class="btn" data-cv="tela-cheia" id="cvTelaCheia">${document.fullscreenElement ? "⤢ Sair da tela cheia" : "⛶ Tela cheia"}</button>
       <button class="btn prim" data-cv="rodar">Rodar funil ▸</button>
     </div>
     <div class="cv-corpo">
@@ -187,7 +192,7 @@ function ajustarVista() {
   const x0 = Math.min(...f.nos.map((n) => n.x)), y0 = Math.min(...f.nos.map((n) => n.y));
   const x1 = Math.max(...f.nos.map((n) => n.x + LARG)), y1 = Math.max(...f.nos.map((n) => n.y + alturaNo(n.id)));
   const w = sup.clientWidth || 900, h = sup.clientHeight || 600;
-  const z = Math.max(0.2, Math.min(1, (w - 60) / (x1 - x0), (h - 60) / (y1 - y0)));
+  const z = Math.max(0.45, Math.min(1, (w - 60) / (x1 - x0), (h - 60) / (y1 - y0)));
   cv.vista = { z, x: (w - (x1 - x0) * z) / 2 - x0 * z, y: Math.max(20, (h - (y1 - y0) * z) / 2) - y0 * z };
   aplicarVista();
 }
@@ -223,17 +228,22 @@ function desenharPainel(S, api, aviso, esc) {
       <div class="cv-lista">${outras.map((c) => `<label class="cv-chk"><input type="checkbox" data-cv-campo="destino" data-i="${esc(c.integracao)}" data-c="${esc(c.conta)}" ${n.dados.destinos.some((d) => d.integracao === c.integracao && d.conta === c.conta) ? "checked" : ""}><span><b>@${esc(c.usuario || c.conta)}</b><small>${esc(c.integracaoNome || "")}</small></span></label>`).join("") || '<p class="cv-ajuda">Você não tem outras contas conectadas.</p>'}</div>
       <label>Intervalo entre as contas (min)<input type="number" min="0" max="120" data-cv-campo="atraso" value="${n.dados.atrasoMin}"></label>
       <p class="cv-ajuda">Cada conta sai com esse intervalo de diferença. Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de limitação no Instagram.</p>`;
-  } else if (n.tipo === "storylink") corpo = `<label>Link (https://)<input type="url" data-cv-campo="link" value="${esc(n.dados.link)}" placeholder="https://"></label><label>Texto do botão<input type="text" maxlength="30" data-cv-campo="botao" value="${esc(n.dados.textoBotao)}"></label><label>Anotação<input type="text" maxlength="200" data-cv-campo="nota" value="${esc(n.dados.nota || "")}" placeholder="Ex.: imagem da oferta"></label><p class="cv-ajuda">Story com link é publicado pela <b>extensão no Chrome</b> (precisa do navegador aberto e logado no Instagram). Prepare a imagem na página <b>Story com link</b>; o funil só marca o ponto e o horário.</p>`;
+  } else if (n.tipo === "storylink") corpo = `<label>Link (https://)<input type="url" data-cv-campo="link" value="${esc(n.dados.link)}" placeholder="https://www.youtube.com/watch?v=..."></label><label>Texto do botão<input type="text" maxlength="30" data-cv-campo="botao" value="${esc(n.dados.textoBotao)}"></label><label>Mencionar perfil no Story<input type="text" maxlength="31" data-cv-campo="mencao" value="${n.dados.mencao ? "@" + esc(n.dados.mencao) : ""}" placeholder="@perfil"></label>
+    <label>Legenda<textarea rows="5" data-cv-campo="legenda-sl" maxlength="2200" placeholder="Escreva a legenda…">${esc(n.dados.legenda || "")}</textarea></label>${htmlInserir()}
+    <label>Anotação<input type="text" maxlength="200" data-cv-campo="nota" value="${esc(n.dados.nota || "")}" placeholder="Ex.: imagem da oferta"></label><p class="cv-ajuda">Story com link é publicado pela <b>extensão no Chrome</b> (navegador aberto e logado no Instagram). Prepare a imagem na página <b>Story com link</b>; o funil guarda o link, o texto, a menção e o horário.</p>`;
   else {
     const video = n.tipo === "reels", multi = n.tipo === "carrossel";
     corpo = `<div class="cv-arq">${(item?.midias || []).map((m) => `<div class="cv-th">${m.tipo === "video" ? `<video src="/midia/${item.id}/${encodeURIComponent(m.arquivo)}#t=0.5" muted preload="metadata"></video>` : `<img src="/midia/${item.id}/${encodeURIComponent(m.arquivo)}" alt="">`}<button data-cv="tirar-arq" data-arq="${esc(m.arquivo)}" aria-label="Remover">×</button></div>`).join("")}</div>
       <label class="cv-envio">${item?.midias?.length ? "Adicionar mais" : video ? "Enviar o vídeo" : multi ? "Enviar as imagens" : "Enviar a imagem"}<input type="file" data-cv-campo="arquivo" ${multi ? "multiple" : ""} accept="${video ? "video/mp4,video/quicktime" : n.tipo === "story" ? "image/*,video/mp4,video/quicktime" : "image/*"}"></label>
-      ${n.tipo === "story" ? '<p class="cv-ajuda">Story não tem legenda.</p>' : `<label>Legenda<textarea rows="6" data-cv-campo="legenda" maxlength="2200" placeholder="Escreva a legenda…">${esc(item?.legenda?.instagram || "")}</textarea></label>`}
-      <p class="cv-ajuda">Este bloco vira um rascunho na sua lista de Posts e é agendado quando você roda o funil.</p>`;
+      ${n.tipo === "story" ? `<label>Mencionar perfil no Story<input type="text" maxlength="31" data-cv-campo="mencao" value="${n.dados.mencao ? "@" + esc(n.dados.mencao) : ""}" placeholder="@perfil"></label>` : ""}
+      <label>Legenda<textarea rows="6" data-cv-campo="legenda" maxlength="2200" placeholder="Escreva a legenda…">${esc(item?.legenda?.instagram || "")}</textarea></label>${htmlInserir()}
+      <p class="cv-ajuda">Este bloco vira um rascunho na sua lista de Posts e é agendado quando você roda o funil.${n.tipo === "story" ? " O Instagram não exibe legenda em Story; o texto fica guardado no rascunho." : ""}</p>`;
   }
   el.innerHTML = `<div class="cv-painel-topo cv-t-${n.tipo}"><span class="cv-ic">${ICONE[n.tipo]}</span><b>${esc(t.nome)}</b></div><div class="cv-painel-corpo">${corpo}</div>
     ${n.tipo === "inicio" || n.tipo === "contas" ? "" : '<button class="btn sm cv-apagar" data-cv="apagar-no">Apagar bloco</button>'}`;
 }
+
+const htmlInserir = () => `<div class="cv-inserir"><input type="text" id="cvIns" maxlength="60" placeholder="marketing, vendas  ou  @perfil"><div class="cv-linha"><button type="button" class="btn sm" data-cv="inserir" data-t="hash"># Hashtags</button><button type="button" class="btn sm" data-cv="inserir" data-t="mencao">@ Mencionar</button></div></div>`;
 
 function htmlRodar(S, f, esc) {
   const plano = planejar(f, S.estado?.agora || null);
@@ -262,6 +272,7 @@ const aplicarVista = () => { const c = document.getElementById("cvCena"); if (c)
 function ligarEventos(raiz, S, api, aviso) {
   if (!cv.teclado) {
     cv.teclado = true;
+    document.addEventListener("fullscreenchange", () => { const b = document.getElementById("cvTelaCheia"); if (b) b.textContent = document.fullscreenElement ? "⤢ Sair da tela cheia" : "⛶ Tela cheia"; setTimeout(ajustarVista, 80); });
     document.addEventListener("keydown", (e) => {
       if (S.aba !== "canvas" || !["Delete", "Backspace"].includes(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
       const f = fluxoAtivo(); if (!f) return;
@@ -354,6 +365,15 @@ async function acaoClique(e, S, api, aviso) {
   if (a === "recarregar") return carregar(S, api, aviso);
   if (a === "add") return adicionarNo(S, api, aviso, b.dataset.tipo);
   if (a === "zoom") return zoom(Number(b.dataset.d));
+  if (a === "tela-cheia") { const r = document.getElementById("cvRaiz"); try { if (document.fullscreenElement) await document.exitFullscreen(); else await r.requestFullscreen(); } catch { aviso("O navegador não permitiu a tela cheia.", true); } return; }
+  if (a === "inserir") {
+    const campo = document.querySelector('[data-cv-campo="legenda"], [data-cv-campo="legenda-sl"]'), bruto = document.getElementById("cvIns")?.value || "";
+    const termos = bruto.split(/[\s,;]+/).map((x) => x.replace(/^[#@]+/, "").replace(/[^\p{L}\p{N}_.]/gu, "")).filter(Boolean);
+    if (!campo || !termos.length) return aviso("Digite as palavras primeiro.", true);
+    const marca = b.dataset.t === "hash" ? "#" : "@", txt = termos.map((x) => marca + x).join(" ");
+    campo.value = (campo.value.trimEnd() + (campo.value.trim() ? (marca === "#" ? "\n\n" : " ") : "") + txt).slice(0, 2200);
+    document.getElementById("cvIns").value = ""; campo.dispatchEvent(new Event("input", { bubbles: true })); return;
+  }
   if (a === "tirar-lig") { const [de, para] = (cv.selLig || "").split(">"); f.ligacoes = f.ligacoes.filter((l) => !(l.de === de && l.para === para)); cv.selLig = null; agendarSalvar(S, api, aviso); return desenhar(S, api, aviso); }
   if (a === "apagar-no") return apagarNo(S, api, aviso, cv.selNo);
   if (a === "funil-pronto") {
@@ -393,6 +413,8 @@ async function acaoCampo(e, S, api, aviso, final) {
   }
   if (campo === "link") { n.dados.link = t.value.trim(); return marcar(false); }
   if (campo === "botao") { n.dados.textoBotao = t.value.slice(0, 30) || "Ver mais"; return marcar(false); }
+  if (campo === "legenda-sl") { n.dados.legenda = t.value.slice(0, 2200); return marcar(false); }
+  if (campo === "mencao") { n.dados.mencao = t.value.trim().replace(/^@/, "").replace(/[^A-Za-z0-9._]/g, "").slice(0, 30); return marcar(false); }
   if (campo === "nota") { n.dados.nota = t.value.slice(0, 200); return marcar(false); }
   if (campo === "atraso" && final) { n.dados.atrasoMin = Math.max(0, Math.min(120, Math.round(Number(t.value) || 0))); return marcar(false); }
   if (campo === "destino" && final) {

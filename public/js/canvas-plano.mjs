@@ -33,7 +33,9 @@ export function normalizarNo(n) {
     dados.link = /^https:\/\/\S{1,480}$/.test(String(d.link || "")) ? String(d.link) : "";
     dados.textoBotao = String(d.textoBotao || "Ver mais").trim().slice(0, 30) || "Ver mais";
     dados.nota = String(d.nota || "").slice(0, 200);
+    dados.legenda = String(d.legenda || "").slice(0, 2200);
   }
+  if (n.tipo === "storylink" || n.tipo === "story") dados.mencao = String(d.mencao || "").trim().replace(/^@/, "").replace(/[^A-Za-z0-9._]/g, "").slice(0, 30);
   if (n.tipo === "contas") {
     const vistos = new Set(); dados.destinos = [];
     for (const x of Array.isArray(d.destinos) ? d.destinos : []) {
