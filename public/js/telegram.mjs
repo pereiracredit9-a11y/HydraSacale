@@ -88,7 +88,7 @@ const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg
 
 function hero() {
   const t = tg.tela === "fluxos" ? "fluxos" : "robos";
-  return `<header class="tg-hero"><div class="tg-hero-tx"><span class="tg-assinatura">SEU ESTÚDIO <span>/</span> TELEGRAM</span><h1>Conversas que <em>movem sua operação.</em></h1><p>Organize seus bots, desenhe a jornada e acompanhe cada venda.</p></div>
+  return `<header class="tg-hero"><div class="tg-hero-tx"><h1>Bots de Telegram</h1><p>Bots, fluxos e vendas em um só lugar.</p></div>
     <button class="btn prim tg-btn-ic" data-tg="novobot">${ico("plus", 17)} Conectar bot</button></header>
     <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
 }
@@ -110,9 +110,15 @@ function cartaoBot(b) {
   const r = b.resumo || {};
   return `<article class="tg-vidro tg-bot ${b.ativo ? "on" : ""}"><div class="tg-bot-topo"><div class="tg-av">${ico("bot", 20)}</div><div class="tg-bot-id"><h3>${esc(b.nome)}</h3><span class="tg-user">@${esc(b.username)}</span></div><span class="tg-chip ${b.ativo ? "on" : ""}">${b.ativo ? "Online" : "Offline"}</span></div>
     <div class="tg-mini"><div><b>${r.leads || 0}</b><small>Leads</small></div><div><b>${r.vendas || 0}</b><small>Vendas</small></div><div><b>${reais(r.receitaCentavos)}</b><small>Receita</small></div></div>
-    <label class="tg-sel"><span>Fluxo</span><select data-tg-fluxo="${b.id}"><option value="">Escolher fluxo…</option>${tg.fluxos.map((f) => `<option value="${f.id}" ${f.id === b.fluxoId ? "selected" : ""}>${esc(f.nome)}</option>`).join("")}</select></label>
+    <div class="tg-sel"><span>Fluxo</span>${menuFluxo(b)}</div>
     ${b.problemas.length ? `<p class="tg-pend">${ico("alert", 14)} <span>${esc(b.problemas[0])}${b.problemas.length > 1 ? ` <i>+${b.problemas.length - 1}</i>` : ""}</span></p>` : `<p class="tg-pend ok">${ico("check", 14)} Pronto para vender</p>`}
     <div class="tg-acoes"><button class="btn" data-tg="bot" data-id="${b.id}">Configurar</button><button class="btn ${b.ativo ? "" : "prim"}" data-tg="ligar" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>${b.ativo ? "Desligar" : "Ativar"}</button></div></article>`;
+}
+
+function menuFluxo(b) {
+  const atual = tg.fluxos.find((f) => f.id === b.fluxoId);
+  const opcoes = [{ id: "", nome: "Sem fluxo" }, ...tg.fluxos];
+  return `<details class="tg-dropdown" name="tg-escolher-fluxo"><summary aria-label="Fluxo de ${esc(b.nome)}"><span>${esc(atual?.nome || "Escolher fluxo")}</span>${ico("back", 14)}</summary><div class="tg-dropdown-lista" aria-label="Fluxos disponíveis">${opcoes.map((f) => `<button type="button" data-tg="escolherfluxo" data-id="${esc(b.id)}" data-fluxo="${esc(f.id)}" aria-pressed="${(b.fluxoId || "") === f.id}" ${tg.ocupado ? "disabled" : ""}><span>${esc(f.nome)}</span>${(b.fluxoId || "") === f.id ? ico("check", 14) : ""}</button>`).join("")}${tg.fluxos.length ? "" : '<p>Crie seu primeiro fluxo na aba Fluxos.</p>'}</div></details>`;
 }
 
 function telaNovoBot() {
@@ -321,7 +327,8 @@ const tabela = (cab, linhas, vazio) => `<div class="tg-vidro tg-tabela"><table><
 
 // ---------- eventos ----------
 function ligar(raiz, S, api, aviso) {
-  raiz.onclick = (e) => acao(e, S, api, aviso);
+  raiz.onclick = (e) => { raiz.querySelectorAll(".tg-dropdown[open]").forEach((menu) => { if (!menu.contains(e.target)) menu.open = false; }); return acao(e, S, api, aviso); };
+  raiz.onkeydown = (e) => { if (e.key === "Escape") { const menu = e.target.closest(".tg-dropdown[open]"); if (menu) { menu.open = false; menu.querySelector("summary").focus(); e.preventDefault(); } } };
   raiz.onchange = (e) => mudou(e, S, api, aviso, true);
   raiz.oninput = (e) => { if (e.target.id === "tgToken") return reconhecer(api); if (e.target.id === "tgNome") e.target.dataset.mexeu = "1"; mudou(e, S, api, aviso, false); };
   raiz.onsubmit = (e) => { e.preventDefault(); const id = e.target.id; if (id === "tgForm") criarBot(S, api, aviso); if (id === "tgFluxoNovo") criarFluxo(S, api, aviso, { nome: document.getElementById("tgFluxoNome").value.trim() }); if (id === "tgImportar") importar(S, api, aviso); };
@@ -361,6 +368,7 @@ const NOVO = {
 async function acao(e, S, api, aviso) {
   const el = e.target.closest("[data-tg]"); if (!el) return;
   const a = el.dataset.tg, id = el.dataset.id, redesenha = () => desenhar(S, api, aviso);
+  if (a === "escolherfluxo") { if (tg.ocupado) return; el.closest("details").open = false; if ((tg.bots.find((b) => b.id === id)?.fluxoId || "") === el.dataset.fluxo) return; return ligarFluxo(S, api, aviso, id, el.dataset.fluxo || null); }
   if (a === "recarregar") { tg.carregado = false; return montarTelegram(S, api, aviso); }
   if (a === "tela") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.tela = el.dataset.v; tg.sujo = false; tg.analise = null; tg.avisosImport = []; return redesenha(); }
   if (a === "novobot") { tg.tela = "novobot"; return redesenha(); }
