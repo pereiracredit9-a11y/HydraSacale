@@ -109,3 +109,11 @@
 .cv-painel-corpo input:not([type=checkbox]):not([type=file]),.cv-painel-corpo textarea,.cv-painel-corpo select{padding:11px;font-size:14px}
 .cv-add{padding:12px}.cv-add b{font-size:14px}.cv-add small{font-size:12px}
 @media(max-width:1300px){.cv-corpo{grid-template-columns:190px minmax(0,1fr) 300px}}
+
+/* Story com link: celular preto com sticker e link logo abaixo do botão */
+.cv-tela-sl{background:linear-gradient(160deg,#1a1d2e,#07080f);padding:14px}
+.cv-tela.cv-tela-sl .cv-story-sl{width:150px;aspect-ratio:9/16;background:radial-gradient(circle at 50% 35%,#15182a,#000 70%);border:2px solid #ffffff26;border-radius:22px;box-shadow:0 12px 30px #000a,inset 0 0 0 5px #000;gap:6px}
+.cv-story-sl::before{content:"";position:absolute;top:9px;left:50%;width:34px;height:4px;border-radius:4px;background:#ffffff33;transform:translateX(-50%)}
+.cv-story-sl .cv-sticker{max-width:128px;padding:9px 15px;font-size:13px;background:linear-gradient(#fff,#e9edf7);box-shadow:0 6px 18px #0009}
+.cv-story-sl .cv-host{max-width:128px;font-size:11px;color:#c4cde6;background:#ffffff14;padding:2px 8px;border-radius:999px;margin-top:2px}
+.cv-story-sl .cv-mencao{top:20%}
