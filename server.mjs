@@ -334,9 +334,22 @@ function rotas(ref) {
             if (selecionada && !atual) return responder(res, 404, { erro: "Integração não encontrada na sua conta." });
             if (atual?.contas.some((c) => c.ativa)) {
               const conta = String(req.headers["x-estudio-conta"] || url.searchParams.get("conta") || atual.contas.find((c) => c.ativa).id);
-              const ctx = await integracoes.contexto(user.id, atual.id, conta, principal);
-              estudio = ctx.estudio; Object.assign(contextoHTTP.getStore(), { ctx, mutating: m !== "GET" && m !== "HEAD" });
-              if (ctx.cloud) res.once("finish", () => fs.rm(ctx.raiz, { recursive: true, force: true }).catch(() => {}));
+              let ctx = null;
+              try { ctx = await integracoes.contexto(user.id, atual.id, conta, principal); }
+              catch (e) {
+                // Token/contexto ilegível (ex.: chave de criptografia diferente da que gravou): o painel abre normal, só sem dados.
+                if (e?.status !== 503) throw e;
+                console.error("[integracao] contexto indisponível:", e.message);
+                res.setHeader("x-estudio-integracao-erro", "reconectar");
+              }
+              if (ctx) {
+                estudio = ctx.estudio; Object.assign(contextoHTTP.getStore(), { ctx, mutating: m !== "GET" && m !== "HEAD" });
+                if (ctx.cloud) res.once("finish", () => fs.rm(ctx.raiz, { recursive: true, force: true }).catch(() => {}));
+              } else if (protegido) {
+                const base = path.join(P.dados, "sem-integracao", user.id.replace(/[^a-zA-Z0-9-]/g, ""));
+                estudio = new Estudio(pastas(base));
+                if (m !== "GET" && m !== "HEAD") return responder(res, 409, { erro: "Não consegui abrir a conexão desta conta. Reconecte a integração em Ajustes." });
+              }
             } else if (protegido) {
               const base = path.join(P.dados, "sem-integracao", user.id.replace(/[^a-zA-Z0-9-]/g, ""));
               estudio = new Estudio(pastas(base));
