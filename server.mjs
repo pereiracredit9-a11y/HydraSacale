@@ -320,6 +320,13 @@ function rotas(ref) {
           if(seg[0]==='telegram'){
             const id=seg[2],origin=origemPagamentos(req);
             if(m==='GET'&&seg.length===1)return responder(res,200,{...await telegram.listar(user.id),integracaoPix:!!await telegram.integracaoPix(user.id),cron:'/api/telegram/cron'});
+            if(m==='POST'&&seg[1]==='verificar'&&seg.length===2)return responder(res,200,await telegram.verificar(user.id,await lerJSONCorpo(req)));
+            if(seg[1]==='fluxos'){
+              if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criarFluxo(user.id,await lerJSONCorpo(req)));
+              if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvarFluxo(user.id,id,await lerJSONCorpo(req)));
+              if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.removerFluxo(user.id,id));
+              if(m==='GET'&&seg[3]==='analise')return responder(res,200,await telegram.analise(user.id,id));
+            }
             if(seg[1]==='bots'){
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criar(user.id,await lerJSONCorpo(req),origin));
               if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvar(user.id,id,await lerJSONCorpo(req),origin));

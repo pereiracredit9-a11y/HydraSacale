@@ -1,144 +1,287 @@
-// Bots de Telegram: cadastre o bot, monte o funil (mensagem, mídia, botões, Pix, follow-up, grupo VIP) e acompanhe as vendas.
-const TIPOS = {
-  mensagem: ["💬", "Mensagem", "Texto simples"],
-  midia: ["🖼️", "Foto / vídeo / áudio", "Entrega mídia"],
-  botoes: ["🔘", "Botões", "Espera o clique e faz follow-up"],
-  espera: ["⏱️", "Espera", "Pausa antes da próxima etapa"],
-  pix: ["💸", "Cobrança Pix", "Gera o código e espera o pagamento"],
-  vip: ["👑", "Liberar grupo VIP", "Convite de uso único"],
-};
-const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando clique", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
-const MODELO = () => [
-  { tipo: "mensagem", texto: "Oi {nome}! Seja bem-vindo(a) 👋" },
-  { tipo: "midia", texto: "Veja o que você vai encontrar lá dentro:", midia: { tipo: "video", url: "", fileId: "" } },
-  { tipo: "botoes", texto: "Quer entrar no grupo VIP?", botoes: [{ texto: "Quero entrar 🔥" }], followups: [{ minutos: 10, texto: "{nome}, ainda dá tempo de garantir sua vaga 👀" }] },
-  { tipo: "pix", titulo: "Acesso VIP", centavos: 4990, texto: "Pague o Pix abaixo para liberar seu acesso na hora.", followups: [{ minutos: 15, texto: "Seu Pix ainda está aberto. Falta pouco!" }, { minutos: 120, texto: "Última chance: o Pix expira em breve." }] },
-  { tipo: "vip", texto: "Pagamento confirmado ✅\nEntre no grupo por aqui:\n{link}\n\nO link é só seu e expira em 24 horas." },
+﻿// Bot Telegram: robôs (cartões), fluxos (funis reutilizáveis) e o editor por seções
+// (boas-vindas, planos, order bump, upsell, downsell, packs, prévias, assinatura e análises).
+const SECOES = [
+  ["Estrutura", [["bots", "Bots", "🤖", "azul"], ["boas", "Boas-vindas", "💬", "verde"], ["planos", "Planos", "💳", "roxo"]]],
+  ["Conversão", [["bump", "Order Bump", "🛒", "ambar"], ["upsell", "Upsell", "📈", "verde"], ["downsell", "Downsell", "📉", "rosa"], ["packs", "Packs", "📦", "azul"], ["previas", "Prévias", "👀", "roxo"]]],
+  ["Operação", [["assinatura", "Assinatura", "🔄", "azul"], ["pagamentos", "Pagamentos", "💰", "verde"], ["top", "Top assinantes", "🏆", "ambar"]]],
+  ["Análise", [["conversoes", "Conversões", "📊", "roxo"], ["botoes", "Botões", "🔘", "rosa"]]],
 ];
-const tg = { carregado: false, carregando: false, erro: null, bots: [], integracaoPix: false, id: null, rascunho: null, sujo: false, aba: "funil", leads: null, ocupado: "" };
-const reais = (c) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const ANALISE = ["pagamentos", "top", "conversoes", "botoes"];
+const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando escolha", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
+const tg = { carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", problemas: [] };
+const reais = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const ativo = () => tg.bots.find((b) => b.id === tg.id) || null;
-const uid = () => "e" + Math.random().toString(36).slice(2, 10);
+const rid = (p) => p + Math.random().toString(36).slice(2, 10);
+const bot = () => tg.bots.find((b) => b.id === tg.botId) || null;
+const fluxo = () => tg.fluxos.find((f) => f.id === tg.fluxoId) || null;
+const data = (iso) => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
 
-export function vTelegram() { return `<div class="tg-pagina"><div id="tgRaiz" class="tg-raiz"><p class="tg-vazio">Carregando os bots…</p></div></div>`; }
+export function vTelegram() { return `<div class="tg-pagina"><div id="tgRaiz" class="tg-raiz"><p class="tg-vazio">Carregando…</p></div></div>`; }
 
 export async function montarTelegram(S, api, aviso) {
   if (!tg.carregado && !tg.carregando) {
     tg.carregando = true;
-    try { const r = await api("telegram"); tg.bots = r.bots; tg.integracaoPix = r.integracaoPix; tg.carregado = true; tg.erro = null; tg.id = tg.bots.some((b) => b.id === tg.id) ? tg.id : tg.bots[0]?.id || null; copiar(); }
-    catch (e) { tg.erro = e.message; }
+    try { await carregar(api); tg.erro = null; tg.carregado = true; } catch (e) { tg.erro = e.message; }
     tg.carregando = false;
   }
   desenhar(S, api, aviso);
 }
-function copiar() { const b = ativo(); tg.rascunho = b ? JSON.parse(JSON.stringify({ nome: b.nome, fluxo: b.fluxo })) : null; tg.sujo = false; tg.leads = null; }
-const sujar = () => { tg.sujo = true; const el = document.getElementById("tgSalvar"); if (el) { el.disabled = false; el.textContent = "Salvar funil"; } };
+async function carregar(api) {
+  const r = await api("telegram");
+  tg.bots = r.bots || []; tg.fluxos = r.fluxos || []; tg.integracaoPix = !!r.integracaoPix; tg.aviso011 = r.avisoFluxos || "";
+  if (tg.fluxoId && !fluxo()) { tg.fluxoId = null; if (tg.tela === "editor") tg.tela = "fluxos"; }
+  if (tg.botId && !bot()) { tg.botId = null; if (tg.tela === "bot") tg.tela = "robos"; }
+}
 
+// ---------- estrutura geral ----------
 function desenhar(S, api, aviso) {
   const raiz = document.getElementById("tgRaiz"); if (!raiz) return;
-  if (tg.erro) { raiz.innerHTML = `<div class="tg-cartao tg-novo"><h2>Falta criar as tabelas do bot</h2><p class="tg-ajuda">${esc(tg.erro)}</p><ol class="tg-passos"><li>Abra o <b>Supabase</b> → seu projeto → <b>SQL Editor</b> → <b>New query</b>.</li><li>Cole o conteúdo do arquivo <code>supabase/migracao-010-telegram.sql</code> e clique em <b>Run</b>.</li><li>Volte aqui e clique em <b>Tentar de novo</b>.</li></ol><div><button class="btn sm" data-tg="recarregar">Tentar de novo</button></div></div>`; return ligar(raiz, S, api, aviso); }
-  const b = ativo();
-  raiz.innerHTML = `
-    <div class="tg-topo">
-      <select id="tgBot" aria-label="Bot">${tg.bots.map((x) => `<option value="${x.id}" ${x.id === tg.id ? "selected" : ""}>${esc(x.nome)} ${x.username ? "· @" + esc(x.username) : ""}</option>`).join("") || "<option>Nenhum bot ainda</option>"}</select>
-      <button class="btn sm" data-tg="novo">+ Novo bot</button>
-      ${b ? `<button class="btn sm" data-tg="excluir">Excluir</button>` : ""}
-      <span class="tg-espaco"></span>
-      ${b ? `<span class="tg-chip ${b.ativo ? "on" : ""}">${b.ativo ? "● Bot ativo" : "○ Bot desligado"}</span>
-      <button class="btn" data-tg="testar" ${tg.ocupado ? "disabled" : ""}>Testar no meu Telegram</button>
-      <button class="btn ${b.ativo ? "" : "prim"}" data-tg="ligar" ${tg.ocupado ? "disabled" : ""}>${b.ativo ? "Desligar bot" : "Ativar bot"}</button>` : ""}
-    </div>
-    ${b ? corpo(b) : vazio()}`;
+  if (tg.erro) { raiz.innerHTML = configurar(tg.erro, "migracao-010-telegram.sql"); return ligar(raiz, S, api, aviso); }
+  const t = tg.tela;
+  raiz.innerHTML = t === "editor" ? telaEditor() : `${hero()}${t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`;
   ligar(raiz, S, api, aviso);
 }
+const configurar = (msg, arq) => `<div class="tg-cartao tg-config"><div class="tg-config-ic">🗄️</div><h2>Falta criar as tabelas no Supabase</h2><p class="tg-ajuda">${esc(msg)}</p>
+  <ol class="tg-passos"><li>Abra o <b>Supabase</b> → seu projeto → <b>SQL Editor</b> → <b>New query</b>.</li><li>Cole o conteúdo de <code>supabase/${arq}</code> e clique em <b>Run</b>.</li><li>Volte aqui e clique em <b>Tentar de novo</b>.</li></ol>
+  <div class="tg-linha"><button class="btn prim" data-tg="recarregar">Tentar de novo</button></div></div>`;
 
-const vazio = () => `<div class="tg-cartao tg-novo"><h2>Crie seu bot de vendas no Telegram</h2>
-  <ol class="tg-passos"><li>No Telegram, abra o <b>@BotFather</b> e envie <code>/newbot</code>.</li><li>Escolha um nome e um usuário que termine em <code>bot</code>.</li><li>Copie o <b>token</b> que ele enviar e cole abaixo.</li></ol>
-  <form id="tgForm" class="tg-linha"><input id="tgToken" type="password" autocomplete="off" placeholder="123456789:ABC-DEF…" required><input id="tgNome" type="text" maxlength="80" placeholder="Nome interno (opcional)"><button class="btn prim" type="submit" ${tg.ocupado ? "disabled" : ""}>${tg.ocupado === "criar" ? "Conectando…" : "Conectar bot"}</button></form>
-  <p class="tg-ajuda">O token fica guardado criptografado no servidor e nunca é exibido de novo.</p></div>`;
+function hero() {
+  const t = tg.tela === "fluxos" ? "fluxos" : "robos";
+  return `<header class="tg-hero"><div class="tg-hero-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3.5 2.8 10.7c-.9.4-.9 1.6.1 1.9l4.7 1.5 1.8 5.6c.3.9 1.4 1.1 2 .4l2.6-2.9 4.6 3.4c.7.5 1.7.1 1.9-.8L22.9 5c.2-1-.7-1.9-1.4-1.5Z"/><path d="m8 14 9.5-7.5"/></svg></div>
+    <div class="tg-hero-tx"><h1>Bot Telegram</h1><p>Funil de vendas, Pix, upsell e acesso VIP — tudo no automático.</p></div>
+    <nav class="tg-tabs" aria-label="Seções"><button class="${t === "robos" ? "sel" : ""}" data-tg="tela" data-v="robos">Robôs</button><button class="${t === "fluxos" ? "sel" : ""}" data-tg="tela" data-v="fluxos">Fluxos</button></nav></header>`;
+}
 
-function corpo(b) {
-  const f = tg.rascunho.fluxo, p = b.problemas;
+// ---------- Robôs ----------
+function telaRobos() {
+  const ativos = tg.bots.filter((b) => b.ativo).length, vendas = tg.bots.reduce((s, b) => s + (b.resumo?.vendas || 0), 0), receita = tg.bots.reduce((s, b) => s + (b.resumo?.receitaCentavos || 0), 0);
+  return `<div class="tg-kpis">${kpi("🤖", "Total de bots", tg.bots.length, "azul")}${kpi("✅", "Bots ativos", ativos, "verde")}${kpi("🛍️", "Vendas", vendas, "roxo")}${kpi("💰", "Receita", reais(receita), "ambar")}</div>
+    <div class="tg-grid">${tg.bots.map(cartaoBot).join("")}
+      <button class="tg-bot tg-novo-cartao" data-tg="novobot"><span class="tg-mais">+</span><b>Conectar novo bot</b><small>${tg.bots.length}/5 bots utilizados</small></button></div>`;
+}
+const kpi = (ic, rot, v, cor) => `<div class="tg-kpi tg-${cor}"><span class="tg-ic">${ic}</span><div><small>${rot}</small><b>${v}</b></div></div>`;
+
+function cartaoBot(b) {
+  const r = b.resumo || {};
+  return `<article class="tg-bot ${b.ativo ? "on" : ""}"><div class="tg-bot-topo"><div class="tg-av">🤖</div><span class="tg-chip ${b.ativo ? "on" : ""}">${b.ativo ? "● Online" : "○ Offline"}</span></div>
+    <h3>${esc(b.nome)}</h3><code class="tg-user">@${esc(b.username)}</code>
+    <div class="tg-mini"><div><b>${r.leads || 0}</b><small>Leads</small></div><div><b>${r.vendas || 0}</b><small>Vendas</small></div><div><b>${reais(r.receitaCentavos)}</b><small>Receita</small></div></div>
+    <label class="tg-sel"><span>Fluxo</span><select data-tg-fluxo="${b.id}"><option value="">Escolher fluxo…</option>${tg.fluxos.map((f) => `<option value="${f.id}" ${f.id === b.fluxoId ? "selected" : ""}>${esc(f.nome)}</option>`).join("")}</select></label>
+    ${b.problemas.length ? `<p class="tg-pend">⚠ ${esc(b.problemas[0])}${b.problemas.length > 1 ? ` <i>+${b.problemas.length - 1}</i>` : ""}</p>` : `<p class="tg-pend ok">✓ Pronto para vender</p>`}
+    <div class="tg-acoes"><button class="btn" data-tg="bot" data-id="${b.id}">Configurar</button><button class="btn ${b.ativo ? "" : "prim"}" data-tg="ligar" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>${b.ativo ? "Desligar" : "Ativar"}</button></div></article>`;
+}
+
+function telaNovoBot() {
+  return `<div class="tg-cartao tg-novo"><button class="tg-voltar" data-tg="tela" data-v="robos">← Voltar</button><h2>Conectar um bot</h2>
+    <ol class="tg-passos"><li>No Telegram, abra o <b>@BotFather</b> e envie <code>/newbot</code>.</li><li>Escolha um nome e um usuário que termine em <code>bot</code>.</li><li>Copie o <b>token</b> que ele enviar e cole abaixo — o nome aparece sozinho.</li></ol>
+    <div id="tgVer" class="tg-ver" hidden></div>
+    <form id="tgForm" class="tg-form"><label class="tg-f tg-largo"><span>Token do bot</span><input id="tgToken" type="text" autocomplete="off" spellcheck="false" placeholder="123456789:ABC-DEF…" required></label>
+      <label class="tg-f tg-largo"><span>Nome do bot</span><input id="tgNome" type="text" maxlength="80" placeholder="Preenchido automaticamente pelo token"></label>
+      <button class="btn prim" id="tgIr" type="submit" ${tg.ocupado ? "disabled" : ""}>${tg.ocupado === "criar" ? "Conectando…" : "Conectar bot"}</button></form>
+    <p class="tg-ajuda">🔒 O token fica criptografado no servidor e nunca é exibido de novo.</p></div>`;
+}
+
+function telaBot() {
+  const b = bot(); if (!b) return "";
   const passos = [
     [true, "Bot conectado", `@${esc(b.username)}`],
-    [b.adminVinculado, "Vincular o seu Telegram", b.adminVinculado ? "Vinculado — dá para testar e enviar mídias" : `Abra o bot e envie <code>/admin ${esc(b.codigoAdmin)}</code>`],
-    [b.vipVinculado, "Vincular o grupo VIP", b.vipVinculado ? "Grupo vinculado" : `Adicione o bot como <b>administrador</b> do grupo e envie lá <code>/vincular ${esc(b.codigoAdmin)}</code>`],
+    [!!b.fluxoId, "Fluxo escolhido", b.fluxoId ? esc(tg.fluxos.find((f) => f.id === b.fluxoId)?.nome || "") : "Escolha um fluxo na lista de robôs"],
+    [b.adminVinculado, "Seu Telegram vinculado", b.adminVinculado ? "Dá para testar e enviar mídias pelo painel" : `Abra o bot e envie <code>/admin ${esc(b.codigoAdmin)}</code>`],
+    [b.vipVinculado, "Grupo VIP vinculado", b.vipVinculado ? "Convites de uso único prontos" : `Adicione o bot como <b>administrador</b> do grupo e envie lá <code>/vincular ${esc(b.codigoAdmin)}</code>`],
     [tg.integracaoPix, "NxGate (Pix) conectada", tg.integracaoPix ? "Pronta para cobrar" : "Conecte em Integrações para cobrar por Pix"],
   ];
-  return `
-    <div class="tg-grade">
-      <aside class="tg-lado">
-        <div class="tg-cartao"><h3>Configuração</h3>
-          <ul class="tg-check">${passos.map(([ok, t, d]) => `<li class="${ok ? "ok" : ""}"><span>${ok ? "✓" : "○"}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ul>
-          ${b.link ? `<a class="btn sm" href="${esc(b.link)}" target="_blank" rel="noopener noreferrer">Abrir o bot no Telegram</a>` : ""}
-          <button class="btn sm" data-tg="codigo">Gerar novo código</button>
-        </div>
-        <div class="tg-cartao"><h3>Adicionar etapa</h3>
-          ${Object.entries(TIPOS).map(([t, [ic, nome, desc]]) => `<button class="tg-add" data-tg="add" data-tipo="${t}"><span>${ic}</span><span><b>${nome}</b><small>${desc}</small></span></button>`).join("")}
-          ${f.etapas.length ? "" : `<button class="btn sm prim" data-tg="modelo">Usar funil pronto</button>`}
-        </div>
-        <div class="tg-cartao"><h3>Follow-up automático</h3><p class="tg-ajuda">Para as mensagens de follow-up e a expiração do VIP saírem na hora certa, chame <code>/api/telegram/cron</code> a cada minuto com o cabeçalho <code>Authorization: Bearer SEU_CRON_SECRET</code> (ex.: cron-job.org). Sem isso, o follow-up só roda 1 vez por dia.</p></div>
-      </aside>
-      <section class="tg-centro">
-        <nav class="tg-abas"><button class="${tg.aba === "funil" ? "sel" : ""}" data-tg="aba" data-a="funil">Funil</button><button class="${tg.aba === "vendas" ? "sel" : ""}" data-tg="aba" data-a="vendas">Contatos e vendas</button></nav>
-        ${tg.aba === "funil" ? funil(b, f, p) : vendas()}
-      </section>
-    </div>`;
+  return `<button class="tg-voltar" data-tg="tela" data-v="robos">← Robôs</button>
+    <div class="tg-duas"><section class="tg-cartao"><h3>Configuração de ${esc(b.nome)}</h3><ul class="tg-check">${passos.map(([ok, t, d]) => `<li class="${ok ? "ok" : ""}"><span>${ok ? "✓" : "○"}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ul></section>
+    <section class="tg-cartao"><h3>Ações</h3><div class="tg-pilha">
+      ${b.link ? `<a class="btn" href="${esc(b.link)}" target="_blank" rel="noopener noreferrer">Abrir o bot no Telegram</a>` : ""}
+      <button class="btn" data-tg="testar" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>Testar no meu Telegram</button>
+      <button class="btn ${b.ativo ? "" : "prim"}" data-tg="ligar" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>${b.ativo ? "Desligar bot" : "Ativar bot"}</button>
+      <button class="btn" data-tg="codigo" data-id="${b.id}">Gerar novo código</button><button class="btn tg-perigo" data-tg="excluir" data-id="${b.id}">Excluir bot</button></div>
+      ${b.problemas.length ? `<div class="tg-aviso"><b>Antes de ativar:</b><ul>${b.problemas.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}</section></div>
+    <section class="tg-cartao"><h3>Follow-up e renovação automáticos</h3><p class="tg-ajuda">Para lembretes, downsell por tempo, renovação e expiração do VIP saírem na hora certa, chame <code>/api/telegram/cron</code> a cada minuto com o cabeçalho <code>Authorization: Bearer SEU_CRON_SECRET</code> (ex.: cron-job.org). Sem isso, essas ações só rodam uma vez por dia.</p></section>`;
 }
 
-function funil(b, f, p) {
-  return `${p.length ? `<div class="tg-aviso"><b>Antes de ativar:</b><ul>${p.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><small>Salve o funil para atualizar esta lista.</small></div>` : ""}
-    <div class="tg-cartao tg-cfg"><label>Nome interno<input data-tg-geral="nome" value="${esc(tg.rascunho.nome)}" maxlength="80"></label>
-      <label>Duração do acesso VIP (dias, 0 = vitalício)<input type="number" min="0" max="3650" data-tg-geral="vipDias" value="${f.vipDias}"></label>
-      <label class="tg-largo">Mensagem quando o acesso expira<input data-tg-geral="mensagemExpirou" value="${esc(f.mensagemExpirou)}" maxlength="1000"></label></div>
-    <div class="tg-etapas">${f.etapas.map((e, i) => etapa(e, i, f.etapas.length)).join("") || '<p class="tg-vazio">Nenhuma etapa. Adicione na coluna da esquerda ou use o funil pronto.</p>'}</div>
-    <div class="tg-rodape"><button class="btn prim" id="tgSalvar" data-tg="salvar" ${tg.sujo ? "" : "disabled"}>${tg.sujo ? "Salvar funil" : "Funil salvo"}</button>
-    <span class="tg-ajuda">Variáveis nos textos: <code>{nome}</code> primeiro nome · <code>{valor}</code> preço · <code>{link}</code> convite do VIP</span></div>`;
+// ---------- Fluxos ----------
+function telaFluxos() {
+  if (tg.aviso011) return configurar(tg.aviso011, "migracao-011-telegram-fluxos.sql");
+  return `<form id="tgFluxoNovo" class="tg-cartao tg-criar"><div><h3>Criar novo fluxo</h3><p class="tg-ajuda">Um fluxo é o funil completo de vendas. Depois você escolhe quais bots vão usá-lo.</p></div>
+      <label class="tg-f"><span>Nome do fluxo</span><input id="tgFluxoNome" maxlength="40" placeholder="Ex.: Conversão VIP" required></label>
+      <label class="tg-sw"><input type="checkbox" id="tgFluxoModelo" checked><i></i><span>Começar com um modelo pronto</span></label>
+      <button class="btn prim" type="submit" ${tg.ocupado ? "disabled" : ""}>Criar fluxo</button></form>
+    <div class="tg-grid">${tg.fluxos.map(cartaoFluxo).join("") || '<p class="tg-vazio">Nenhum fluxo ainda. Crie o primeiro acima.</p>'}</div>`;
+}
+function cartaoFluxo(f) {
+  const bots = f.botIds.map((id) => tg.bots.find((b) => b.id === id)).filter(Boolean);
+  return `<article class="tg-bot tg-fluxo"><div class="tg-bot-topo"><div class="tg-av tg-roxo">⚙️</div><span class="tg-chip">${bots.length} bot${bots.length === 1 ? "" : "s"}</span></div><h3>${esc(f.nome)}</h3>
+    <p class="tg-ajuda">${bots.map((b) => "@" + esc(b.username)).join(" · ") || "Nenhum bot vinculado ainda"}</p>
+    <div class="tg-mini"><div><b>${f.resumo.leads}</b><small>Leads</small></div><div><b>${f.resumo.vips}</b><small>VIPs</small></div><div><b>${reais(f.resumo.receitaCentavos)}</b><small>Receita</small></div></div>
+    <div class="tg-acoes"><button class="btn prim" data-tg="editar" data-id="${f.id}">Editar fluxo</button><button class="btn tg-perigo" data-tg="rmfluxo" data-id="${f.id}" aria-label="Excluir fluxo">Excluir</button></div></article>`;
 }
 
-function etapa(e, i, total) {
-  const [ic, nome] = TIPOS[e.tipo];
-  let campos = "";
-  const c = (k, rotulo, v, extra = "") => `<label>${rotulo}<input data-tg-campo="${k}" value="${esc(v)}" ${extra}></label>`;
-  const area = (k, rotulo, v, ph = "") => `<label class="tg-largo">${rotulo}<textarea rows="3" maxlength="4000" data-tg-campo="${k}" placeholder="${esc(ph)}">${esc(v)}</textarea></label>`;
-  if (e.tipo === "mensagem") campos = area("texto", "Texto", e.texto, "Escreva a mensagem…");
-  if (e.tipo === "midia") campos = `<label>Tipo<select data-tg-campo="midia.tipo">${[["foto", "Foto"], ["video", "Vídeo"], ["audio", "Áudio"], ["documento", "Arquivo"]].map(([v, n]) => `<option value="${v}" ${e.midia.tipo === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-    <label>Link público (https)<input data-tg-campo="midia.url" value="${esc(e.midia.url)}" placeholder="https://…/video.mp4"></label>
-    <label class="tg-envio">${e.midia.fileId ? "✓ Arquivo enviado — trocar" : "Ou envie o arquivo"}<input type="file" data-tg-arquivo="${i}" accept="image/*,video/*,audio/*,.pdf,.zip"></label>
-    ${area("texto", "Legenda (opcional)", e.texto)}`;
-  if (e.tipo === "botoes") campos = `${area("texto", "Texto acima dos botões", e.texto)}
-    <div class="tg-largo tg-botoes"><b>Botões</b> <small>sem link = espera o clique e segue o funil · com link = abre o site</small>${e.botoes.map((x, k) => `<div class="tg-linha"><input data-tg-botao="${k}" data-f="texto" value="${esc(x.texto)}" placeholder="Texto do botão" maxlength="40"><input data-tg-botao="${k}" data-f="url" value="${esc(x.url)}" placeholder="https:// (opcional)"><button class="btn sm" data-tg="rm-botao" data-k="${k}" aria-label="Remover botão">×</button></div>`).join("")}${e.botoes.length < 6 ? `<button class="btn sm" data-tg="add-botao">+ Botão</button>` : ""}</div>${follow(e)}`;
-  if (e.tipo === "espera") campos = c("minutos", "Esperar (minutos)", e.minutos, 'type="number" min="1" max="43200"');
-  if (e.tipo === "pix") campos = `${c("titulo", "Nome do produto", e.titulo, 'maxlength="80"')}${c("reais", "Valor (R$)", (e.centavos / 100).toFixed(2).replace(".", ","), 'inputmode="decimal"')}${area("texto", "Mensagem antes do Pix", e.texto, "Padrão: instruções para copiar e pagar")}${follow(e, "O Pix é reenviado junto de cada lembrete enquanto não for pago.")}`;
-  if (e.tipo === "vip") campos = area("texto", "Mensagem com o convite", e.texto, "Use {link} onde o convite deve aparecer");
-  return `<article class="tg-etapa tg-t-${e.tipo}" data-i="${i}"><header><span class="tg-n">${i + 1}</span><span class="tg-ic">${ic}</span><b>${nome}</b><span class="tg-espaco"></span>
-    <button class="btn sm" data-tg="sobe" ${i === 0 ? "disabled" : ""} aria-label="Subir">↑</button><button class="btn sm" data-tg="desce" ${i === total - 1 ? "disabled" : ""} aria-label="Descer">↓</button><button class="btn sm" data-tg="rm" aria-label="Remover etapa">Remover</button></header>
-    <div class="tg-campos">${campos}</div></article>`;
+// ---------- Editor ----------
+function telaEditor() {
+  const f = fluxo(); if (!f || !tg.rasc) return "";
+  const todas = SECOES.flatMap(([, l]) => l), atual = todas.find((s) => s[0] === tg.secao) || todas[0];
+  const pend = [...new Set(f.botIds.flatMap((id) => tg.bots.find((b) => b.id === id)?.problemas || []))];
+  return `<div class="tg-editor">
+    <header class="tg-barra"><button class="btn" data-tg="tela" data-v="fluxos">← Fluxos</button>
+      <input class="tg-nome" data-nome="1" value="${esc(tg.rasc.nome)}" maxlength="40" aria-label="Nome do fluxo"><span class="tg-estado ${tg.sujo ? "sujo" : ""}" id="tgEstado">${tg.sujo ? "● Alterações não salvas" : "● Tudo salvo"}</span><span class="tg-espaco"></span>
+      <button class="btn prim" id="tgSalvar" data-tg="salvar" ${tg.sujo && !tg.ocupado ? "" : "disabled"}>Salvar alterações</button></header>
+    <div class="tg-corpo"><nav class="tg-nav" aria-label="Seções do fluxo">${SECOES.map(([g, l]) => `<p class="tg-grupo">${g}</p>${l.map(([id, nome, ic, cor]) => `<button class="${tg.secao === id ? "sel" : ""}" data-tg="secao" data-s="${id}"><span class="tg-ic tg-${cor}">${ic}</span>${nome}</button>`).join("")}`).join("")}</nav>
+      <div class="tg-conteudo"><div class="tg-titulo"><span class="tg-ic tg-${atual[3]}">${atual[2]}</span><h2>${atual[1]}</h2></div>
+        ${pend.length && !ANALISE.includes(tg.secao) ? `<div class="tg-aviso"><b>Falta resolver para ativar:</b><ul>${pend.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+        ${secao(tg.secao, f)}</div></div></div>`;
 }
 
-const follow = (e, dica = "") => `<div class="tg-largo tg-follow"><b>Follow-up</b> <small>se a pessoa não agir. ${dica}</small>${(e.followups || []).map((x, k) => `<div class="tg-linha"><input type="number" min="1" max="43200" data-tg-follow="${k}" data-f="minutos" value="${x.minutos}" aria-label="Minutos"><span>min depois →</span><input data-tg-follow="${k}" data-f="texto" value="${esc(x.texto)}" placeholder="Mensagem de lembrete" maxlength="1000"><button class="btn sm" data-tg="rm-follow" data-k="${k}" aria-label="Remover">×</button></div>`).join("")}${(e.followups || []).length < 6 ? `<button class="btn sm" data-tg="add-follow">+ Follow-up</button>` : ""}</div>`;
+const valor = (path) => path.split(".").reduce((o, k) => o?.[k], tg.rasc.config);
+const mostrar = (path, t) => { const v = valor(path); return t === "reais" ? (Number(v || 0) / 100).toFixed(2).replace(".", ",") : v ?? ""; };
+const entrada = (rot, path, o = {}) => `<label class="tg-f ${o.largo ? "tg-largo" : ""}"><span>${rot}</span><input data-p="${path}" data-t="${o.t || "txt"}" value="${esc(mostrar(path, o.t))}" placeholder="${esc(o.ph || "")}" ${o.attr || ""}></label>`;
+const area = (rot, path, o = {}) => `<label class="tg-f tg-largo"><span>${rot}</span><textarea rows="${o.linhas || 2}" maxlength="${o.max || 2000}" data-p="${path}" data-t="txt" placeholder="${esc(o.ph || "")}">${esc(mostrar(path))}</textarea></label>`;
+const chave = (rot, path, dica = "") => `<label class="tg-sw tg-largo"><input type="checkbox" data-p="${path}" data-t="bool" ${valor(path) ? "checked" : ""}><i></i><span>${rot}${dica ? `<small>${dica}</small>` : ""}</span></label>`;
+const dica = (t) => `<p class="tg-dica">${t}</p>`;
+const VARS = dica("Variáveis nos textos: <code>{nome}</code> primeiro nome · <code>{valor}</code> preço · <code>{link}</code> convite do VIP · <code>{suporte}</code> seu @ de suporte");
 
-function vendas() {
-  const l = tg.leads;
-  if (!l) return '<p class="tg-vazio">Carregando contatos…</p>';
-  return `<div class="tg-resumo"><div><b>${l.resumo.leads}</b><small>Contatos</small></div><div><b>${l.resumo.aguardando}</b><small>Aguardando Pix</small></div><div><b>${l.resumo.pagos}</b><small>Vendas</small></div><div><b>${reais(l.resumo.receitaCentavos)}</b><small>Receita</small></div></div>
-    <div class="tg-cartao tg-tabela"><table><thead><tr><th>Contato</th><th>Situação</th><th>Etapa</th><th>Último movimento</th></tr></thead><tbody>${l.leads.map((x) => `<tr><td>${esc(x.nome || "—")}${x.username ? ` <small>@${esc(x.username)}</small>` : ""}</td><td><span class="tg-st tg-st-${x.status}">${STATUS[x.status] || x.status}</span>${x.erro ? `<small class="tg-erro"> ${esc(x.erro)}</small>` : ""}</td><td>${x.etapa}</td><td>${new Date(x.atualizadoEm).toLocaleString("pt-BR")}</td></tr>`).join("") || '<tr><td colspan="4">Ninguém falou com o bot ainda.</td></tr>'}</tbody></table></div>`;
+function secao(s, f) {
+  const c = tg.rasc.config;
+  if (s === "bots") return secBots(f);
+  if (s === "boas") return `${dica("A primeira coisa que a pessoa recebe quando envia /start. Combine mensagens, mídias e pausas.")}${passos("boasVindas")}${VARS}`;
+  if (s === "previas") return `${dica("Mostre uma amostra do conteúdo antes de apresentar os planos. Chega depois das boas-vindas.")}${passos("previas")}`;
+  if (s === "planos") return secPlanos(c);
+  if (s === "packs") return `${dica("Conteúdos vendidos avulsos. Aparecem no mesmo menu dos planos e são entregues assim que o Pix é pago.")}
+    <div class="tg-lista">${c.oferta.packs.map((p, i) => `<article class="tg-item"><header><b>Pack ${i + 1}</b>${mover("oferta.packs", i, c.oferta.packs.length)}</header><div class="tg-campos">
+      ${entrada("Nome", `oferta.packs.${i}.nome`, { ph: "Ex.: Pack de fotos" })}${entrada("Valor (R$)", `oferta.packs.${i}.centavos`, { t: "reais", attr: 'inputmode="decimal"' })}
+      ${area("Mensagem de entrega", `oferta.packs.${i}.texto`, { ph: "Texto enviado depois do pagamento" })}<div class="tg-largo">${midias(`oferta.packs.${i}.midias`, "Mídias entregues")}</div></div></article>`).join("")}</div>
+    ${c.oferta.packs.length < 8 ? botaoAdd("oferta.packs", "pack", "+ Adicionar pack") : ""}`;
+  if (s === "bump") return `${dica("Uma oferta extra feita no momento da compra: a pessoa escolhe o plano e o bot pergunta se quer adicionar o bônus ao mesmo Pix.")}
+    <div class="tg-campos">${chave("Ativar order bump", "oferta.bump.ativo")}${c.oferta.bump.ativo ? `${entrada("Nome do bônus", "oferta.bump.nome", { ph: "Ex.: Pack bônus" })}${entrada("Valor adicional (R$)", "oferta.bump.centavos", { t: "reais", attr: 'inputmode="decimal"' })}
+      ${area("Pergunta ao cliente", "oferta.bump.texto", { ph: "Quer levar também o Pack bônus por {valor}?" })}${area("Mensagem de entrega", "oferta.bump.entrega", { ph: "Aqui está o seu bônus 🎁" })}<div class="tg-largo">${midias("oferta.bump.midias", "Mídias entregues")}</div>` : ""}</div>`;
+  if (s === "upsell" || s === "downsell") return secExtra(s, c);
+  if (s === "assinatura") return `${dica("A duração vem do plano escolhido. Aqui você liga o aviso de renovação: antes de vencer, o bot envia um novo Pix; ao pagar, o acesso é estendido. Quem deixa vencer é removido do grupo.")}
+    <div class="tg-campos">${chave("Avisar e cobrar a renovação", "assinatura.renovar")}${c.assinatura.renovar ? `${entrada("Avisar quantos dias antes", "assinatura.avisoDias", { t: "int", attr: 'type="number" min="1" max="30"' })}${area("Mensagem de renovação", "assinatura.texto", { ph: "Seu acesso VIP vence em breve. Renove agora com o Pix abaixo:" })}` : ""}
+      ${area("Mensagem quando o acesso expira", "mensagemExpirou", { linhas: 2, max: 1000 })}</div>`;
+  return analiseSecao(s, f);
 }
 
+function passos(caminho) {
+  const l = valor(caminho) || [];
+  return `<div class="tg-lista">${l.map((e, i) => `<article class="tg-item tg-p-${e.tipo}"><header><span class="tg-ic">${e.tipo === "mensagem" ? "💬" : e.tipo === "midia" ? "🖼️" : "⏱️"}</span><b>${e.tipo === "mensagem" ? "Mensagem" : e.tipo === "midia" ? "Foto / vídeo / áudio" : "Pausa"}</b>${mover(caminho, i, l.length)}</header>
+    <div class="tg-campos">${e.tipo === "mensagem" ? area("Texto", `${caminho}.${i}.texto`, { max: 4000, ph: "Escreva a mensagem…" }) : e.tipo === "espera" ? entrada("Esperar (minutos)", `${caminho}.${i}.minutos`, { t: "int", attr: 'type="number" min="1" max="43200"' }) : `${midiaCampos(`${caminho}.${i}.midia`, e.midia)}${area("Legenda (opcional)", `${caminho}.${i}.texto`, { linhas: 2, max: 1024 })}`}</div></article>`).join("") || '<p class="tg-vazio">Nada aqui ainda.</p>'}</div>
+    <div class="tg-add-linha"><button class="btn" data-tg="add" data-lista="${caminho}" data-novo="msg">+ Mensagem</button><button class="btn" data-tg="add" data-lista="${caminho}" data-novo="midia">+ Mídia</button><button class="btn" data-tg="add" data-lista="${caminho}" data-novo="espera">+ Pausa</button></div>`;
+}
+const mover = (lista, i, n) => `<span class="tg-espaco"></span><button class="btn sm" data-tg="mv" data-lista="${lista}" data-i="${i}" data-d="-1" ${i === 0 ? "disabled" : ""} aria-label="Subir">↑</button><button class="btn sm" data-tg="mv" data-lista="${lista}" data-i="${i}" data-d="1" ${i === n - 1 ? "disabled" : ""} aria-label="Descer">↓</button><button class="btn sm tg-perigo" data-tg="rm" data-lista="${lista}" data-i="${i}" aria-label="Remover">Remover</button>`;
+const botaoAdd = (lista, novo, rot) => `<div class="tg-add-linha"><button class="btn" data-tg="add" data-lista="${lista}" data-novo="${novo}">${rot}</button></div>`;
+
+function midiaCampos(path, m) {
+  return `<label class="tg-f"><span>Tipo</span><select data-p="${path}.tipo" data-t="midiatipo">${[["foto", "Foto"], ["video", "Vídeo"], ["audio", "Áudio"], ["documento", "Arquivo"]].map(([v, n]) => `<option value="${v}" ${m.tipo === v ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    <label class="tg-f"><span>Link público (https)</span><input data-p="${path}.url" data-t="midiaurl" value="${esc(m.url)}" placeholder="https://…/video.mp4"></label>
+    <label class="tg-envio tg-largo"><span>${m.fileId ? "✓ Arquivo enviado — trocar" : "📎 Ou envie o arquivo do computador"}</span><input type="file" data-up="${path}" accept="image/*,video/*,audio/*,.pdf,.zip"></label>`;
+}
+function midias(lista, rot) {
+  const l = valor(lista) || [];
+  return `<div class="tg-sub"><b>${rot}</b>${l.map((m, i) => `<div class="tg-midia"><div class="tg-campos">${midiaCampos(`${lista}.${i}`, m)}</div><button class="btn sm tg-perigo" data-tg="rm" data-lista="${lista}" data-i="${i}" aria-label="Remover mídia">×</button></div>`).join("")}${l.length < 10 ? `<button class="btn sm" data-tg="add" data-lista="${lista}" data-novo="midiaitem">+ Mídia</button>` : ""}</div>`;
+}
+function followups(lista) {
+  const l = valor(lista) || [];
+  return `<div class="tg-sub"><b>Follow-up</b><small>Mensagens enviadas se a pessoa não agir. Se houver Pix aberto, ele é reenviado junto.</small>${l.map((x, i) => `<div class="tg-linha"><input type="number" min="1" max="43200" data-p="${lista}.${i}.minutos" data-t="int" value="${x.minutos}" aria-label="Minutos"><span>min depois →</span><input data-p="${lista}.${i}.texto" data-t="txt" value="${esc(x.texto)}" placeholder="Mensagem de lembrete" maxlength="1000"><button class="btn sm tg-perigo" data-tg="rm" data-lista="${lista}" data-i="${i}" aria-label="Remover">×</button></div>`).join("")}${l.length < 6 ? `<button class="btn sm" data-tg="add" data-lista="${lista}" data-novo="follow">+ Follow-up</button>` : ""}</div>`;
+}
+
+function secPlanos(c) {
+  const o = c.oferta;
+  return `${dica("A vitrine de vendas: o bot apresenta os planos em botões, gera o Pix do plano escolhido e libera o grupo VIP depois da confirmação do pagamento.")}
+    <div class="tg-campos">${area("Mensagem que apresenta os planos", "oferta.texto", { ph: "Escolha o seu acesso:" })}${area("Mensagem acima do Pix", "oferta.textoPix", { linhas: 2, ph: "Pague o Pix abaixo e o acesso é liberado na hora." })}
+      ${area("Mensagem ao pagar (com o convite)", "oferta.aoPagar", { linhas: 3, ph: "Pagamento confirmado ✅ Entre no grupo: {link}" })}</div>
+    <div class="tg-lista">${o.planos.map((p, i) => `<article class="tg-item"><header><b>Plano ${i + 1}</b>${mover("oferta.planos", i, o.planos.length)}</header><div class="tg-campos tg-tres">
+      ${entrada("Nome", `oferta.planos.${i}.nome`, { ph: "Ex.: VIP mensal" })}${entrada("Valor (R$)", `oferta.planos.${i}.centavos`, { t: "reais", attr: 'inputmode="decimal"' })}${entrada("Duração (dias, 0 = vitalício)", `oferta.planos.${i}.dias`, { t: "int", attr: 'type="number" min="0" max="3650"' })}</div></article>`).join("")}</div>
+    ${o.planos.length < 8 ? botaoAdd("oferta.planos", "plano", "+ Adicionar plano") : ""}${followups("oferta.followups")}${VARS}`;
+}
+
+function secExtra(s, c) {
+  const x = c[s], d = s === "upsell";
+  return `${dica(d ? "Depois do pagamento do plano, o bot oferece algo a mais. Se a pessoa aceitar, gera um novo Pix e entrega na hora." : "A oferta menor, para quem não comprou. Aparece para quem recusou o upsell e, se você quiser, para quem não pagou a oferta principal a tempo.")}
+    <div class="tg-campos">${chave(`Ativar ${d ? "upsell" : "downsell"}`, `${s}.ativo`)}${x.ativo ? `${entrada("Nome da oferta", `${s}.nome`, { ph: "Ex.: Pacote extra" })}${entrada("Valor (R$)", `${s}.centavos`, { t: "reais", attr: 'inputmode="decimal"' })}
+      ${area("Mensagem da oferta", `${s}.texto`, { ph: "Quer levar o pacote extra por {valor}?" })}${entrada("Botão de aceitar", `${s}.botaoSim`, { ph: "Quero! (preço)" })}${entrada("Botão de recusar", `${s}.botaoNao`, { ph: "Agora não" })}
+      ${d ? "" : entrada("Oferecer também a quem não pagar em (minutos, 0 = só quem recusar)", "downsell.apos", { t: "int", attr: 'type="number" min="0" max="43200"', largo: true })}
+      ${area("Mensagem de entrega", `${s}.entrega`, { ph: "Aqui está o seu conteúdo 🔥" })}<div class="tg-largo">${midias(`${s}.midias`, "Mídias entregues")}</div><div class="tg-largo">${followups(`${s}.followups`)}</div>` : ""}</div>`;
+}
+
+function secBots(f) {
+  const ligados = f.botIds.map((id) => tg.bots.find((b) => b.id === id)).filter(Boolean), livres = tg.bots.filter((b) => b.fluxoId !== f.id);
+  return `<div class="tg-kpis">${kpi("👥", "Leads", f.resumo.leads, "azul")}${kpi("👑", "VIPs ativos", f.resumo.vips, "ambar")}${kpi("🛍️", "Vendas", f.resumo.vendas, "roxo")}${kpi("💰", "Receita", reais(f.resumo.receitaCentavos), "verde")}</div>
+    <h3 class="tg-sub-t">Bots vinculados <small>${ligados.length}/5</small></h3>
+    <div class="tg-lista">${ligados.map((b) => `<div class="tg-linha-bot"><div class="tg-av">🤖</div><div><b>${esc(b.nome)}</b><small>@${esc(b.username)}</small></div><span class="tg-chip ${b.ativo ? "on" : ""}">${b.ativo ? "● Online" : "○ Offline"}</span><span class="tg-espaco"></span><button class="btn sm" data-tg="bot" data-id="${b.id}">Configurar</button><button class="btn sm" data-tg="desvincular" data-id="${b.id}">Remover do fluxo</button></div>`).join("") || '<p class="tg-vazio">Nenhum bot usa este fluxo ainda.</p>'}</div>
+    ${livres.length ? `<div class="tg-linha"><select id="tgAddBot">${livres.map((b) => `<option value="${b.id}">${esc(b.nome)} · @${esc(b.username)}</option>`).join("")}</select><button class="btn prim" data-tg="vincular">Vincular ao fluxo</button></div>` : `<p class="tg-dica">Todos os seus bots já usam este fluxo. Conecte outro na aba Robôs.</p>`}
+    <div class="tg-campos">${entrada("Seu @ de suporte (opcional)", "suporte", { ph: "@seusuporte", largo: true })}</div>${dica("Use <code>{suporte}</code> nos textos para mostrar o seu contato.")}`;
+}
+
+// ---------- análises ----------
+function analiseSecao(s, f) {
+  const a = tg.analise;
+  const topo = `<div class="tg-linha"><button class="btn sm" data-tg="atualizar">↻ Atualizar</button></div>`;
+  if (!a) return '<p class="tg-vazio">Carregando…</p>';
+  if (s === "pagamentos") return `${topo}<div class="tg-kpis">${kpi("💰", "Receita", reais(a.resumo.receitaCentavos), "verde")}${kpi("🛍️", "Vendas", a.resumo.vendas, "roxo")}${kpi("⏳", "Aguardando Pix", a.resumo.aguardando, "ambar")}${kpi("👑", "VIPs ativos", a.resumo.vips, "azul")}</div>
+    ${tabela(["Cliente", "Valor", "Situação", "Data"], a.pagamentos.map((p) => [`${esc(p.nome)}${p.username ? ` <small>@${esc(p.username)}</small>` : ""}${p.renovacao ? ' <em class="tg-tag">renovação</em>' : ""}`, reais(p.centavos), `<span class="tg-st tg-st-${p.status === "paid" ? "fim" : "pix"}">${p.status === "paid" ? "Pago" : "Aguardando"}</span>`, data(p.pagoEm || p.criadoEm)]), "Nenhuma cobrança ainda.")}`;
+  if (s === "top") return `${topo}${tabela(["#", "Cliente", "Total pago", "Compras", "Acesso até"], a.ranking.map((r, i) => [i + 1, `${esc(r.nome)}${r.username ? ` <small>@${esc(r.username)}</small>` : ""}`, `<b>${reais(r.totalCentavos)}</b>`, r.compras, r.ativo ? (r.vipExpiraEm ? data(r.vipExpiraEm) : "Vitalício") : "Sem acesso"]), "Ainda não há compradores.")}`;
+  if (s === "botoes") { const max = Math.max(1, ...a.botoes.map((b) => b.cliques)); return `${topo}<div class="tg-barras">${a.botoes.map((b) => `<div class="tg-barra-l"><span>${esc(b.nome)}</span><div><i style="width:${Math.round(b.cliques / max * 100)}%"></i></div><b>${b.cliques}</b></div>`).join("") || '<p class="tg-vazio">Nenhum clique registrado ainda.</p>'}</div>`; }
+  const max = Math.max(1, a.conversoes[0]?.total || 1);
+  return `${topo}<div class="tg-funil">${a.conversoes.map((c, i) => `<div class="tg-etapa-f"><div class="tg-fb" style="width:${Math.max(6, Math.round(c.total / max * 100))}%"><b>${c.total}</b></div><span>${esc(c.nome)}${i ? ` <small>${Math.round(c.total / max * 100)}%</small>` : ""}</span></div>`).join("")}</div>
+    <h3 class="tg-sub-t">Contatos</h3>${tabela(["Contato", "Situação", "Etapa", "Último movimento"], a.leads.map((l) => [`${esc(l.nome || "—")}${l.username ? ` <small>@${esc(l.username)}</small>` : ""}`, `<span class="tg-st tg-st-${l.status}">${STATUS[l.status] || l.status}</span>${l.erro ? ` <small class="tg-erro">${esc(l.erro)}</small>` : ""}`, l.etapa, data(l.atualizadoEm)]), "Ninguém falou com o bot ainda.")}`;
+}
+const tabela = (cab, linhas, vazio) => `<div class="tg-cartao tg-tabela"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${linhas.map((l) => `<tr>${l.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cab.length}">${vazio}</td></tr>`}</tbody></table></div>`;
+
+// ---------- eventos ----------
 function ligar(raiz, S, api, aviso) {
   raiz.onclick = (e) => acao(e, S, api, aviso);
-  raiz.onchange = (e) => campo(e, S, api, aviso, true);
-  raiz.oninput = (e) => campo(e, S, api, aviso, false);
-  raiz.onsubmit = (e) => { if (e.target.id === "tgForm") { e.preventDefault(); criar(S, api, aviso); } };
+  raiz.onchange = (e) => mudou(e, S, api, aviso, true);
+  raiz.oninput = (e) => { if (e.target.id === "tgToken") return reconhecer(api); if (e.target.id === "tgNome") e.target.dataset.mexeu = "1"; mudou(e, S, api, aviso, false); };
+  raiz.onsubmit = (e) => { e.preventDefault(); if (e.target.id === "tgForm") criarBot(S, api, aviso); if (e.target.id === "tgFluxoNovo") criarFluxo(S, api, aviso); };
+}
+const sujar = () => { tg.sujo = true; const el = document.getElementById("tgEstado"), b = document.getElementById("tgSalvar"); if (el) { el.textContent = "● Alterações não salvas"; el.classList.add("sujo"); } if (b) b.disabled = false; };
+
+function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduce((o, k) => o[k], tg.rasc.config)[ult] = v; }
+
+function mudou(e, S, api, aviso, final) {
+  const t = e.target;
+  if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
+  if (t.dataset.nome) { tg.rasc.nome = t.value; return sujar(); }
+  if (t.dataset.up !== undefined) { if (final && t.files?.[0]) enviarArquivo(t, S, api, aviso); return; }
+  const p = t.dataset.p; if (!p || !tg.rasc) return;
+  const k = t.dataset.t;
+  if (k === "bool") { if (!final) return; definir(p, t.checked); sujar(); return desenhar(S, api, aviso); }
+  if (k === "reais") definir(p, Math.max(100, Math.round((parseFloat(String(t.value).replace(/\./g, "").replace(",", ".")) || 0) * 100)));
+  else if (k === "int") definir(p, Math.max(0, Math.round(Number(t.value) || 0)));
+  else if (k === "midiatipo") { definir(p, t.value); definir(p.replace(/\.tipo$/, ".fileId"), ""); if (final) { sujar(); return desenhar(S, api, aviso); } }
+  else if (k === "midiaurl") { definir(p, t.value); if (t.value) definir(p.replace(/\.url$/, ".fileId"), ""); }
+  else definir(p, t.value);
+  sujar();
 }
 
-async function criar(S, api, aviso) {
-  const token = document.getElementById("tgToken").value.trim(), nome = document.getElementById("tgNome").value.trim();
-  tg.ocupado = "criar"; desenhar(S, api, aviso);
-  try { const r = await api("telegram/bots", { metodo: "POST", corpo: { token, nome } }); tg.bots.push(r.bot); tg.id = r.bot.id; copiar(); aviso("Bot conectado. Agora monte o funil."); }
-  catch (e) { aviso(e.message, true); }
-  tg.ocupado = ""; desenhar(S, api, aviso);
+const NOVO = {
+  msg: () => ({ tipo: "mensagem", texto: "" }), midia: () => ({ tipo: "midia", texto: "", midia: { tipo: "foto", url: "", fileId: "" } }), espera: () => ({ tipo: "espera", minutos: 10 }),
+  plano: () => ({ id: rid("p"), nome: "", centavos: 4990, dias: 30 }), pack: () => ({ id: rid("k"), nome: "", centavos: 1990, texto: "", midias: [] }),
+  midiaitem: () => ({ tipo: "foto", url: "", fileId: "" }), follow: () => ({ minutos: 30, texto: "" }),
+};
+
+async function acao(e, S, api, aviso) {
+  const el = e.target.closest("[data-tg]"); if (!el) return;
+  const a = el.dataset.tg, id = el.dataset.id, redesenha = () => desenhar(S, api, aviso);
+  if (a === "recarregar") { tg.carregado = false; return montarTelegram(S, api, aviso); }
+  if (a === "tela") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.tela = el.dataset.v; tg.sujo = false; tg.analise = null; return redesenha(); }
+  if (a === "novobot") { tg.tela = "novobot"; return redesenha(); }
+  if (a === "bot") { tg.botId = id; tg.tela = "bot"; return redesenha(); }
+  if (a === "editar") { tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = "bots"; tg.analise = null; tg.tela = "editor"; return redesenha(); }
+  if (a === "secao") { tg.secao = el.dataset.s; redesenha(); if (ANALISE.includes(tg.secao) && !tg.analise) await carregarAnalise(S, api, aviso); return; }
+  if (a === "atualizar") { tg.analise = null; redesenha(); return carregarAnalise(S, api, aviso); }
+  if (a === "add") { const l = valor(el.dataset.lista); l.push(NOVO[el.dataset.novo]()); sujar(); return redesenha(); }
+  if (a === "rm") { valor(el.dataset.lista).splice(Number(el.dataset.i), 1); sujar(); return redesenha(); }
+  if (a === "mv") { const l = valor(el.dataset.lista), i = Number(el.dataset.i), j = i + Number(el.dataset.d); if (l[j]) { [l[i], l[j]] = [l[j], l[i]]; sujar(); redesenha(); } return; }
+  if (a === "salvar") return atualizar(S, api, aviso, () => gravar(api), "Fluxo salvo.");
+  if (a === "vincular") { const v = document.getElementById("tgAddBot")?.value; return v && ligarFluxo(S, api, aviso, v, tg.fluxoId); }
+  if (a === "desvincular") return ligarFluxo(S, api, aviso, id, null);
+  if (a === "ligar") return atualizar(S, api, aviso, async () => { const b = tg.bots.find((x) => x.id === id); await api(`telegram/bots/${id}`, { metodo: "PUT", corpo: { ativo: !b.ativo } }); await carregar(api); }, "Pronto!");
+  if (a === "testar") return atualizar(S, api, aviso, () => api(`telegram/bots/${id}/testar`, { metodo: "POST", corpo: {} }), "Funil enviado para o seu Telegram.");
+  if (a === "codigo") { if (!confirm("Gerar um novo código desvincula o seu Telegram deste bot. Continuar?")) return; return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${id}/codigo`, { metodo: "POST", corpo: {} }); await carregar(api); }); }
+  if (a === "excluir") { const b = tg.bots.find((x) => x.id === id); if (!confirm(`Excluir o bot “${b.nome}” e todos os contatos dele?`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${id}`, { metodo: "DELETE" }); tg.tela = "robos"; await carregar(api); }, "Bot excluído."); }
+  if (a === "rmfluxo") { const f = tg.fluxos.find((x) => x.id === id); if (!confirm(`Excluir o fluxo “${f.nome}”? Os bots ligados a ele serão desligados.`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/fluxos/${id}`, { metodo: "DELETE" }); await carregar(api); }, "Fluxo excluído."); }
 }
 
 async function atualizar(S, api, aviso, fn, ok) {
@@ -146,66 +289,59 @@ async function atualizar(S, api, aviso, fn, ok) {
   try { await fn(); if (ok) aviso(ok); } catch (e) { aviso(e.message, true); }
   tg.ocupado = ""; desenhar(S, api, aviso);
 }
-const substituir = (bot) => { const i = tg.bots.findIndex((x) => x.id === bot.id); if (i >= 0) tg.bots[i] = bot; };
-async function gravar(api) { const b = ativo(); const r = await api(`telegram/bots/${b.id}`, { metodo: "PUT", corpo: { nome: tg.rascunho.nome, fluxo: tg.rascunho.fluxo } }); substituir(r.bot); tg.rascunho = JSON.parse(JSON.stringify({ nome: r.bot.nome, fluxo: r.bot.fluxo })); tg.sujo = false; }
-
-async function acao(e, S, api, aviso) {
-  const el = e.target.closest("[data-tg]"); if (!el) return;
-  const a = el.dataset.tg, b = ativo(), f = tg.rascunho?.fluxo, art = el.closest(".tg-etapa"), i = art ? Number(art.dataset.i) : -1;
-  if (a === "recarregar") { tg.carregado = false; return montarTelegram(S, api, aviso); }
-  if (a === "novo") { tg.id = null; tg.rascunho = null; return desenhar(S, api, aviso); }
-  if (a === "aba") { tg.aba = el.dataset.a; desenhar(S, api, aviso); if (tg.aba === "vendas" && !tg.leads) { try { tg.leads = await api(`telegram/bots/${b.id}/leads`); } catch (err) { aviso(err.message, true); } desenhar(S, api, aviso); } return; }
-  if (a === "add") { f.etapas.push(novaEtapa(el.dataset.tipo)); sujar(); return desenhar(S, api, aviso); }
-  if (a === "modelo") { f.etapas = MODELO().map((x) => ({ id: uid(), ...x })); sujar(); return desenhar(S, api, aviso); }
-  if (a === "sobe" && i > 0) { [f.etapas[i - 1], f.etapas[i]] = [f.etapas[i], f.etapas[i - 1]]; sujar(); return desenhar(S, api, aviso); }
-  if (a === "desce" && i < f.etapas.length - 1) { [f.etapas[i + 1], f.etapas[i]] = [f.etapas[i], f.etapas[i + 1]]; sujar(); return desenhar(S, api, aviso); }
-  if (a === "rm") { f.etapas.splice(i, 1); sujar(); return desenhar(S, api, aviso); }
-  if (a === "add-botao") { f.etapas[i].botoes.push({ texto: "Novo botão", url: "" }); sujar(); return desenhar(S, api, aviso); }
-  if (a === "rm-botao") { f.etapas[i].botoes.splice(Number(el.dataset.k), 1); sujar(); return desenhar(S, api, aviso); }
-  if (a === "add-follow") { (f.etapas[i].followups ||= []).push({ minutos: 30, texto: "" }); sujar(); return desenhar(S, api, aviso); }
-  if (a === "rm-follow") { f.etapas[i].followups.splice(Number(el.dataset.k), 1); sujar(); return desenhar(S, api, aviso); }
-  if (a === "salvar") return atualizar(S, api, aviso, () => gravar(api), "Funil salvo.");
-  if (a === "ligar") return atualizar(S, api, aviso, async () => { if (tg.sujo) await gravar(api); const r = await api(`telegram/bots/${b.id}`, { metodo: "PUT", corpo: { ativo: !b.ativo } }); substituir(r.bot); }, b.ativo ? "Bot desligado." : "Bot ativo! Quem enviar /start já entra no funil.");
-  if (a === "testar") return atualizar(S, api, aviso, async () => { if (tg.sujo) await gravar(api); await api(`telegram/bots/${b.id}/testar`, { metodo: "POST", corpo: {} }); }, "Funil enviado para o seu Telegram.");
-  if (a === "codigo") { if (!confirm("Gerar um novo código desvincula o seu Telegram deste bot. Continuar?")) return; return atualizar(S, api, aviso, async () => { substituir((await api(`telegram/bots/${b.id}/codigo`, { metodo: "POST", corpo: {} })).bot); }); }
-  if (a === "excluir") { if (!confirm(`Excluir o bot “${b.nome}” e todos os contatos dele?`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${b.id}`, { metodo: "DELETE" }); tg.bots = tg.bots.filter((x) => x.id !== b.id); tg.id = tg.bots[0]?.id || null; copiar(); }, "Bot excluído."); }
+async function gravar(api) {
+  const r = await api(`telegram/fluxos/${tg.fluxoId}`, { metodo: "PUT", corpo: { nome: tg.rasc.nome, config: tg.rasc.config } });
+  await carregar(api); tg.rasc = JSON.parse(JSON.stringify({ nome: r.fluxo.nome, config: r.fluxo.config })); tg.sujo = false;
+}
+async function ligarFluxo(S, api, aviso, botId, fluxoId) {
+  return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${botId}`, { metodo: "PUT", corpo: { fluxoId } }); await carregar(api); }, fluxoId ? "Bot vinculado ao fluxo." : "Bot desvinculado.");
+}
+async function carregarAnalise(S, api, aviso) {
+  try { tg.analise = await api(`telegram/fluxos/${tg.fluxoId}/analise`); } catch (e) { aviso(e.message, true); tg.analise = { resumo: { leads: 0, vips: 0, vendas: 0, receitaCentavos: 0, aguardando: 0 }, conversoes: [], botoes: [], ranking: [], pagamentos: [], leads: [] }; }
+  desenhar(S, api, aviso);
 }
 
-function novaEtapa(t) {
-  const base = { id: uid(), tipo: t };
-  if (t === "mensagem" || t === "vip") return { ...base, texto: t === "vip" ? "Pagamento confirmado ✅\nEntre no grupo por aqui:\n{link}" : "" };
-  if (t === "midia") return { ...base, texto: "", midia: { tipo: "foto", url: "", fileId: "" } };
-  if (t === "botoes") return { ...base, texto: "", botoes: [{ texto: "Quero!", url: "" }], followups: [] };
-  if (t === "espera") return { ...base, minutos: 10 };
-  return { ...base, titulo: "Acesso VIP", centavos: 4990, texto: "", followups: [] };
+async function criarFluxo(S, api, aviso) {
+  const nome = document.getElementById("tgFluxoNome").value.trim(), modelo = document.getElementById("tgFluxoModelo").checked;
+  return atualizar(S, api, aviso, async () => { const r = await api("telegram/fluxos", { metodo: "POST", corpo: { nome, modelo } }); await carregar(api); tg.fluxoId = r.fluxo.id; tg.rasc = JSON.parse(JSON.stringify({ nome: r.fluxo.nome, config: r.fluxo.config })); tg.sujo = false; tg.secao = "bots"; tg.analise = null; tg.tela = "editor"; }, "Fluxo criado. Vincule um bot e ajuste as seções.");
 }
 
-function campo(e, S, api, aviso, final) {
-  const t = e.target;
-  if (t.id === "tgBot" && final) { tg.id = t.value; tg.aba = "funil"; copiar(); return desenhar(S, api, aviso); }
-  const f = tg.rascunho?.fluxo; if (!f) return;
-  if (t.dataset.tgGeral) { const k = t.dataset.tgGeral; if (k === "nome") tg.rascunho.nome = t.value; else f[k] = k === "vipDias" ? Math.max(0, Math.round(Number(t.value) || 0)) : t.value; return sujar(); }
-  const art = t.closest(".tg-etapa"); if (!art) return;
-  const et = f.etapas[Number(art.dataset.i)]; if (!et) return;
-  if (t.dataset.tgArquivo !== undefined) { if (final && t.files?.[0]) enviarArquivo(t, et, S, api, aviso); return; }
-  if (t.dataset.tgBotao !== undefined) { et.botoes[Number(t.dataset.tgBotao)][t.dataset.f] = t.value; return sujar(); }
-  if (t.dataset.tgFollow !== undefined) { const x = et.followups[Number(t.dataset.tgFollow)]; x[t.dataset.f] = t.dataset.f === "minutos" ? Math.max(1, Math.round(Number(t.value) || 1)) : t.value; return sujar(); }
-  const k = t.dataset.tgCampo; if (!k) return;
-  if (k === "midia.tipo") { et.midia.tipo = t.value; et.midia.fileId = ""; } // trocar o tipo invalida o arquivo já enviado
-  else if (k === "midia.url") { et.midia.url = t.value; if (t.value) et.midia.fileId = ""; }
-  else if (k === "reais") et.centavos = Math.max(100, Math.round((parseFloat(String(t.value).replace(/\./g, "").replace(",", ".")) || 0) * 100));
-  else if (k === "minutos") et.minutos = Math.max(1, Math.round(Number(t.value) || 1));
-  else et[k] = t.value;
-  sujar();
+async function criarBot(S, api, aviso) {
+  const token = document.getElementById("tgToken").value.trim(), nome = document.getElementById("tgNome").value.trim();
+  return atualizar(S, api, aviso, async () => { const r = await api("telegram/bots", { metodo: "POST", corpo: { token, nome } }); await carregar(api); tg.botId = r.bot.id; tg.tela = "bot"; }, "Bot conectado! Escolha um fluxo para ele.");
 }
 
-async function enviarArquivo(input, et, S, api, aviso) {
-  const file = input.files[0], tipo = et.midia.tipo;
-  if (file.size > 48 * 1024 * 1024) return aviso("Arquivos grandes: use o campo de link. O envio direto funciona até cerca de 4 MB na versão publicada (48 MB no computador local).", true);
+async function enviarArquivo(input, S, api, aviso) {
+  const file = input.files[0], path = input.dataset.up, m = valor(path);
+  const b = tg.bots.find((x) => x.fluxoId === tg.fluxoId && x.adminVinculado);
+  if (!b) return aviso("Para enviar arquivos, vincule um bot a este fluxo e envie /admin CÓDIGO nele. Ou cole um link público.", true);
+  if (file.size > 48 * 1024 * 1024) return aviso("Arquivos grandes: use o campo de link. O envio direto funciona até cerca de 4 MB na versão publicada.", true);
   input.disabled = true;
   try {
-    const r = await api(`telegram/bots/${tg.id}/midia?tipo=${tipo}&nome=${encodeURIComponent(file.name)}`, { metodo: "POST", bruto: file, tipo: file.type || "application/octet-stream" });
-    et.midia.fileId = r.fileId; et.midia.url = ""; sujar(); aviso("Arquivo enviado ao Telegram.");
+    const r = await api(`telegram/bots/${b.id}/midia?tipo=${m.tipo}&nome=${encodeURIComponent(file.name)}`, { metodo: "POST", bruto: file, tipo: file.type || "application/octet-stream" });
+    m.fileId = r.fileId; m.url = ""; sujar(); aviso("Arquivo enviado ao Telegram.");
   } catch (e) { aviso(e.message, true); }
   desenhar(S, api, aviso);
+}
+
+// Ao colar o token, confere no Telegram e mostra nome e @ do bot na hora.
+let tempoVer = 0, seqVer = 0;
+function reconhecer(api) {
+  const campoTok = document.getElementById("tgToken"), caixa = document.getElementById("tgVer"), nome = document.getElementById("tgNome");
+  if (!campoTok || !caixa) return;
+  const token = campoTok.value.trim(), eu = ++seqVer;
+  clearTimeout(tempoVer); caixa.hidden = true;
+  if (!/^\d{6,12}:[A-Za-z0-9_-]{30,50}$/.test(token)) return;
+  caixa.hidden = false; caixa.className = "tg-ver"; caixa.innerHTML = `<span class="tg-ver-ic">…</span><div><b>Verificando token…</b></div>`;
+  tempoVer = setTimeout(async () => {
+    try {
+      const r = await api("telegram/verificar", { metodo: "POST", corpo: { token } });
+      if (eu !== seqVer) return;
+      caixa.className = "tg-ver ok"; caixa.innerHTML = `<span class="tg-ver-ic">✓</span><div><b>${esc(r.nome || r.username)} <em>Token válido</em></b><small>@${esc(r.username)}</small></div>`;
+      if (nome && !nome.dataset.mexeu) nome.value = r.nome || r.username;
+    } catch (e) {
+      if (eu !== seqVer) return;
+      caixa.className = "tg-ver erro"; caixa.innerHTML = `<span class="tg-ver-ic">!</span><div><b>Token não reconhecido</b><small>${esc(e.message)}</small></div>`;
+    }
+  }, 350);
 }

@@ -183,8 +183,18 @@ function desenhar(S, api, aviso) {
   desenharLigacoes();
   desenharPainel(S, api, aviso, esc);
   ligarEventos(raiz, S, api, aviso);
+  encaixarAltura();
   if (cv.ajustar) { cv.ajustar = false; ajustarVista(); }
 }
+
+// O canvas ocupa exatamente o que sobra da tela (sem faixa vazia embaixo).
+function encaixarAltura() {
+  const r = document.getElementById("cvRaiz"); if (!r) return;
+  if (document.fullscreenElement || window.innerWidth <= 1100) { r.style.height = ""; return; }
+  const topo = r.getBoundingClientRect().top + window.scrollY;
+  r.style.height = Math.max(460, Math.round(window.innerHeight - topo - 16)) + "px";
+}
+if (!window.__cvAltura) { window.__cvAltura = true; window.addEventListener("resize", () => { encaixarAltura(); }); }
 
 // Enquadra todos os blocos na tela (aproxima ou afasta o necessário).
 function ajustarVista() {

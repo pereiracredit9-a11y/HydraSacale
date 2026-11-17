@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { Motor, normalizarEtapas, normalizarFluxo, problemas } from "../lib/telegram-motor.mjs";
 
@@ -92,5 +92,5 @@ test("normalização e validação do funil", () => {
   assert.equal(e[1].botoes.length, 1); assert.equal(e[1].botoes[0].url, "");
   const p = problemas({ etapas: [...e, { tipo: "vip", texto: "" }] }, {});
   assert.ok(p.some((x) => /envie o arquivo/.test(x)) && p.some((x) => /vincule o grupo/.test(x)));
-  assert.deepEqual(problemas({ etapas: [] }, {}), ["Adicione pelo menos uma etapa ao funil."]);
+  assert.deepEqual(problemas({ etapas: [] }, {}), ["Adicione ao menos uma mensagem de boas-vindas ou um plano."]);
 });
