@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { MotorGrafo, normalizarGrafoConfig, compilarGrafo, problemasGrafo } from "../lib/telegram-grafo.mjs";
 import { normalizarConfig, normalizarFluxo, problemas } from "../lib/telegram-motor.mjs";
-import { converterShark, ehFluxoShark } from "../public/js/shark-importar.mjs";
+import { converterShark, ehFluxoShark, codificarShark, decodificarShark, ehCodigoInterno } from "../public/js/shark-importar.mjs";
 import { baixarPublico, ipPrivado } from "../lib/baixar-publico.mjs";
 
 const T0 = Date.parse("2026-11-17T12:00:00Z");
@@ -157,4 +157,58 @@ test("modelo Foxpriv embutido: o servidor cria o fluxo em grafo pronto para usar
   assert.equal(fluxo.config.versao, 3); assert.equal(fluxo.config.grafo.nos.length, 133); assert.equal(fluxo.config.grafo.arestas.length, 178);
   assert.deepEqual(problemas(normalizarFluxo(fluxo.config), { vip_chat_id: "-1" }), []);
   assert.ok(!JSON.stringify(fluxo.config).includes("1003132890706"), "o ID do grupo original não vai junto");
+});
+test("código SHK1 da extensão: ida e volta comprimida; código interno SHK-/RVN- é explicado, não aceito", async () => {
+  const mini = { name: "Mini", nodes: [{ id: "start", type: "start", position: { x: 0, y: 0 }, data: {} }, { id: "m1", type: "message", position: { x: 0, y: 100 }, data: { mediaType: "none", message: "Olá, ação!" } }], edges: [{ id: "e", source: "start", target: "m1" }] };
+  const cod = await codificarShark(mini); assert.match(cod, /^SHK1\./);
+  const volta = await decodificarShark(cod); assert.equal(volta.nodes[1].data.message, "Olá, ação!");
+  assert.equal(converterShark(volta).resumo.blocos, 2);
+  assert.ok(ehCodigoInterno("SHK-tuEaYxTC") && ehCodigoInterno(" RVN-AB12CD34 ") && !ehCodigoInterno("SHK1.abc"));
+  await assert.rejects(decodificarShark("SHK-tuEaYxTC"), /código interno[\s\S]*extensão/);
+  await assert.rejects(decodificarShark("SHK1.@@@"), /Não consegui ler/);
+});
+
+test("fluxo real em SHK1: o código comprimido cabe em ~20 KB e reproduz os 133 blocos", { skip: !fs.existsSync(REAL) }, async () => {
+  const f = JSON.parse(fs.readFileSync(REAL, "utf8")).data?.flow ?? JSON.parse(fs.readFileSync(REAL, "utf8")).flow ?? JSON.parse(fs.readFileSync(REAL, "utf8"));
+  const cod = await codificarShark(f); assert.ok(cod.length < 30000, "tamanho do código: " + cod.length);
+  assert.equal(converterShark(await decodificarShark(cod)).resumo.blocos, 133);
+});
+// ---------- exportar por código (FOX-) e biblioteca da plataforma ----------
+async function servicoLocal() {
+  const { TelegramBots } = await import("../lib/telegram-bots.mjs");
+  const manager = { base: { dados: fs.mkdtempSync(path.join(os.tmpdir(), "bib-")) }, cloud: false, db: null, segredo: async () => "s".repeat(40) };
+  return new TelegramBots(manager, { store: {}, credenciais: async () => ({}), makeClient: () => ({}) }, { makeApi: () => ({}) });
+}
+const UA = "11111111-1111-4111-8111-111111111111", UB = "22222222-2222-4222-8222-222222222222";
+
+test("exportar fluxo: o código leva o funil inteiro; outra conta importa só com o código; file_id vira link de origem", async () => {
+  const svc = await servicoLocal();
+  const { fluxo } = await svc.criarFluxo(UA, { nome: "Foxpriv", modelo: "foxpriv" });
+  const f = await svc.store.fluxo(fluxo.id), m = f.config.grafo.nos.find((n) => n.tipo === "midia");
+  m.midia.origem = "https://origem.exemplo.com/video.mp4"; m.midia.url = ""; m.midia.fileId = "AgADabc123"; await svc.store.salvarFluxo(f); // já copiada para o Telegram do bot A
+  const ex = await svc.exportarFluxo(UA, fluxo.id);
+  assert.match(ex.codigo, /^FOX-[A-HJ-NP-Z2-9]{10}$/); assert.equal(ex.config.grafo.nos.length, 133); assert.equal(ex.config.grafo.arestas.length, 178);
+  const noEx = ex.config.grafo.nos.find((n) => n.id === m.id); assert.equal(noEx.midia.fileId, ""); assert.equal(noEx.midia.url, "https://origem.exemplo.com/video.mp4");
+  await assert.rejects(svc.exportarFluxo(UB, fluxo.id), /não encontrado/i); // só o dono exporta
+  const r = await svc.importarCodigo(UB, " " + ex.codigo.toLowerCase() + " ", "");
+  assert.equal(r.fluxo.nome, "Foxpriv"); assert.equal(r.fluxo.config.grafo.nos.length, 133);
+  assert.equal((await svc.store.fluxos(UB)).length, 1); assert.equal((await svc.store.fluxos(UA)).length, 1);
+  assert.equal((await svc.store.codigo(ex.codigo)).usos, 1);
+  await assert.rejects(svc.importarCodigo(UB, "FOX-AAAAAAAAAA"), /não encontrado/i); await assert.rejects(svc.importarCodigo(UB, "ABC"), /inválido/i);
+  assert.ok(!JSON.stringify(ex.config).includes("AgADabc123"), "o file_id do bot de origem não vai no código");
+});
+
+test("biblioteca da plataforma: só administrador publica; qualquer conta usa; remover não afeta quem já usou", async () => {
+  process.env.ESTUDIO_ADMIN_EMAILS = "dono@exemplo.com, outro@exemplo.com";
+  try {
+    const svc = await servicoLocal(), { fluxo } = await svc.criarFluxo(UA, { nome: "Meu funil", modelo: "foxpriv" });
+    assert.ok(svc.ehAdmin("DONO@exemplo.com") && !svc.ehAdmin("curioso@exemplo.com") && !svc.ehAdmin(""));
+    await assert.rejects(svc.publicar(UA, "curioso@exemplo.com", { fluxoId: fluxo.id }), /administradores/);
+    const p = await svc.publicar(UA, "dono@exemplo.com", { fluxoId: fluxo.id, nome: "Funil Foxpriv", descricao: "Roteiro completo com Pix" });
+    const lista = await svc.biblioteca(); assert.equal(lista.length, 1); assert.deepEqual([lista[0].nome, lista[0].roteiro, lista[0].blocos, lista[0].usos], ["Funil Foxpriv", true, 133, 0]);
+    const usado = await svc.usarBiblioteca(UB, p.id, ""); assert.equal(usado.fluxo.nome, "Funil Foxpriv"); assert.equal(usado.fluxo.config.grafo.nos.length, 133); assert.equal((await svc.biblioteca())[0].usos, 1);
+    await assert.rejects(svc.despublicar("curioso@exemplo.com", p.id), /administradores/);
+    await svc.despublicar("outro@exemplo.com", p.id); assert.equal((await svc.biblioteca()).length, 0);
+    assert.equal((await svc.store.fluxos(UB)).length, 1, "quem já usou continua com a cópia"); await assert.rejects(svc.usarBiblioteca(UB, p.id), /não está mais/);
+  } finally { delete process.env.ESTUDIO_ADMIN_EMAILS; }
 });

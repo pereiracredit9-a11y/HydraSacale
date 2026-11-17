@@ -159,3 +159,17 @@ Uma prévia preparada comprova validação de conta/link e recebimento da imagem
 - As senhas ficam apenas em `chrome.storage.session` (memória da extensão, contextos confiáveis). Não vão para autosave, relatório, status do site nem para o conteúdo do Instagram. São apagadas ao terminar ou cancelar; se o Chrome reiniciar, o Maturador pede para digitá-las de novo.
 - 2FA, CAPTCHA, consentimento do Google e conta divergente interrompem o fluxo e aguardam você. Nada é contornado.
 - Os seletores do Gmail e do login Google foram validados apenas com DOM de teste; podem variar na página real.
+## Exportar fluxos do Shark Bot
+
+Com a extensão instalada, o Shark Bot (sharkbot.com.br) ganha um painel **Exportar para o Seu Estúdio** no canto
+inferior esquerdo:
+
+- **Copiar código**: copia um código `SHK1…` com o fluxo inteiro (blocos, textos, tempos, preços e ligações).
+  Cole em Bot Telegram > Fluxos > Importar de outro bot.
+- **Baixar todos os fluxos**: baixa um arquivo `.json` com todos os fluxos que aparecem em Meus Fluxos.
+  Escolha esse arquivo no mesmo importador e cada fluxo n8n vira um fluxo seu.
+
+O código curto do Shark Bot (`SHK-XXXXXXXX`) e o da Raven (`RVN-…`) só funcionam dentro das próprias plataformas, que
+exigem o seu login; por isso a extensão lê o fluxo pela sua sessão. Nada é enviado a servidores: o código e o arquivo
+ficam com você. A extensão remove identificadores da conta, do bot e do grupo, e nunca lê a lista de bots (onde ficam os
+tokens). Mídias vêm só com o link; use "Copiar mídias para o Telegram" depois de importar.

@@ -320,9 +320,16 @@ function rotas(ref) {
           contextoHTTP.getStore().owner=user.id;
           if(seg[0]==='telegram'){
             const id=seg[2],origin=origemPagamentos(req);
-            if(m==='GET'&&seg.length===1)return responder(res,200,{...await telegram.listar(user.id),integracaoPix:!!await telegram.integracaoPix(user.id),cron:'/api/telegram/cron'});
+            if(m==='GET'&&seg.length===1)return responder(res,200,{...await telegram.listar(user.id),integracaoPix:!!await telegram.integracaoPix(user.id),cron:'/api/telegram/cron',admin:telegram.ehAdmin(user.email),biblioteca:await telegram.biblioteca().catch(()=>[])});
             if(m==='POST'&&seg[1]==='verificar'&&seg.length===2)return responder(res,200,await telegram.verificar(user.id,await lerJSONCorpo(req)));
+            if(seg[1]==='biblioteca'){
+              if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.publicar(user.id,user.email,await lerJSONCorpo(req)));
+              if(m==='POST'&&seg[3]==='usar')return responder(res,201,await telegram.usarBiblioteca(user.id,id,(await lerJSONCorpo(req)).nome));
+              if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.despublicar(user.email,id));
+            }
             if(m==='GET'&&seg[1]==='modelo'&&seg.length===2)return responder(res,200,{config:modeloConfig()});
+            if(m==='POST'&&seg[1]==='fluxos'&&seg[2]==='importar-codigo'){const b=await lerJSONCorpo(req);return responder(res,201,await telegram.importarCodigo(user.id,b.codigo,b.nome));}
+            if(m==='POST'&&seg[1]==='fluxos'&&seg[3]==='exportar')return responder(res,200,await telegram.exportarFluxo(user.id,id));
             if(seg[1]==='fluxos'){
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criarFluxo(user.id,await lerJSONCorpo(req)));
               if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvarFluxo(user.id,id,await lerJSONCorpo(req)));

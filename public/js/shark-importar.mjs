@@ -85,3 +85,22 @@ export function converterShark(obj) {
   const resumo = { blocos: nos.length, original: f.nodes.length, ligacoes: arestas.length, ligacoesOriginais: f.edges.length, ignorados: derrubados.size, porTipo: contagem, midiasParaCopiar: semMidiaUrl };
   return { nome: "Foxpriv", config: { versao: 3, suporte, grafo: { inicio, nos, arestas } }, avisos, resumo };
 }
+
+// ---------- código gerado pela extensão (SHK1.<gzip em base64url>) ----------
+export const PREFIXO_SHARK = "SHK1.";
+const paraB64 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const deB64 = (t) => { const b = atob(t.replace(/-/g, "+").replace(/_/g, "/")), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
+export async function codificarShark(fluxo) {
+  const gz = new Response(new Blob([new TextEncoder().encode(JSON.stringify(fluxo))]).stream().pipeThrough(new CompressionStream("gzip")));
+  return PREFIXO_SHARK + paraB64(new Uint8Array(await gz.arrayBuffer()));
+}
+export const ehCodigoInterno = (t) => /^\s*(SHK|RVN)-[A-Za-z0-9]{4,}\s*$/.test(String(t || ""));
+export const ehCodigoShark = (t) => String(t || "").trim().startsWith(PREFIXO_SHARK);
+export async function decodificarShark(texto) {
+  const t = String(texto || "").trim();
+  if (ehCodigoInterno(t)) throw new Error("Esse é o código interno do Shark Bot/Raven: ele só funciona dentro da plataforma, que exige o seu login. Use a extensão do Seu Estúdio no Shark Bot (botão Copiar código) e cole aqui o código SHK1….");
+  try {
+    const bytes = deB64(t.slice(PREFIXO_SHARK.length)), txt = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    return JSON.parse(txt);
+  } catch { throw new Error("Não consegui ler esse código. Copie de novo, inteiro, a partir de " + PREFIXO_SHARK); }
+}
