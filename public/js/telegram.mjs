@@ -37,7 +37,7 @@ const sujar = () => { tg.sujo = true; const el = document.getElementById("tgSalv
 
 function desenhar(S, api, aviso) {
   const raiz = document.getElementById("tgRaiz"); if (!raiz) return;
-  if (tg.erro) { raiz.innerHTML = `<p class="tg-vazio">${esc(tg.erro)} <button class="btn sm" data-tg="recarregar">Tentar de novo</button></p>`; return ligar(raiz, S, api, aviso); }
+  if (tg.erro) { raiz.innerHTML = `<div class="tg-cartao tg-novo"><h2>Falta criar as tabelas do bot</h2><p class="tg-ajuda">${esc(tg.erro)}</p><ol class="tg-passos"><li>Abra o <b>Supabase</b> → seu projeto → <b>SQL Editor</b> → <b>New query</b>.</li><li>Cole o conteúdo do arquivo <code>supabase/migracao-010-telegram.sql</code> e clique em <b>Run</b>.</li><li>Volte aqui e clique em <b>Tentar de novo</b>.</li></ol><div><button class="btn sm" data-tg="recarregar">Tentar de novo</button></div></div>`; return ligar(raiz, S, api, aviso); }
   const b = ativo();
   raiz.innerHTML = `
     <div class="tg-topo">
