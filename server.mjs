@@ -7,6 +7,7 @@ import { gerarKit } from "./lib/video-kit.mjs";
 import http from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
+import { clonarPost, normalizarClonador } from "./lib/clonador.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
@@ -357,6 +358,22 @@ function rotas(ref) {
             }
           }
         }
+        // Clonador: liga/desliga e escolhe as contas que recebem cópia de tudo que esta conta agenda ou publica.
+        if (seg[0] === "clonador" && seg.length === 1) {
+          const sc = estudio.scopeContext, dono = contextoHTTP.getStore().owner;
+          if (!sc || !dono) return responder(res, 409, { erro: "O clonador precisa de uma conta conectada em Ajustes." });
+          const todas = await integracoes.listar(dono, principal);
+          const contas = todas.flatMap((i) => i.contas.filter((c) => c.ativa).map((c) => ({ integracao: i.id, conta: c.id, rede: c.rede, usuario: c.usuario, integracaoNome: i.nome, atual: i.id === sc.integracao && c.id === sc.accountId })));
+          if (m === "GET") return responder(res, 200, { clonador: normalizarClonador((await estudio.config()).clonador), contas });
+          if (m === "PUT") {
+            const novo = normalizarClonador(await lerJSONCorpo(req));
+            const validos = new Set(contas.filter((c) => !c.atual).map((c) => c.integracao + "/" + c.conta));
+            novo.destinos = novo.destinos.filter((d) => validos.has(d.integracao + "/" + d.conta));
+            await estudio.gravarConfig({ ...(await estudio.config()), clonador: novo });
+            return responder(res, 200, { clonador: novo });
+          }
+          return responder(res, 405, { erro: "Método não permitido." });
+        }
         if(seg[0]==='maturador'){
           const ctx=contextoHTTP.getStore().ctx;
           const mat=new Maturador(estudio,{checkpoint:async()=>{if(ctx)await integracoes.commit(ctx);}});
@@ -617,7 +634,14 @@ function rotas(ref) {
           if (m === "POST" && seg[2] === "agendar") {
             const b = await lerJSONCorpo(req);
             const it = await estudio.agendar(id, { quando: b.quando || null, agora: !!b.agora });
-            return responder(res, 200, { item: { ...it, conferencia: conferir(it, R) } });
+            // Clonador ligado: o mesmo post sai nas outras contas escolhidas (falha numa não derruba a original).
+            let clones = [];
+            const sc = estudio.scopeContext, cc = sc ? normalizarClonador((await estudio.config()).clonador) : null;
+            if (sc && cc.ligado && cc.destinos.length && b.clonar !== false && !it.cloneDe && it.status !== "erro") {
+              clones = await clonarPost({ integracoes, owner: contextoHTTP.getStore().owner, principal, origem: { estudio, integracao: sc.integracao, conta: sc.accountId }, item: it, quando: it.quando, agora: !!b.agora, config: cc });
+              if (clones.length) { it.clones = clones; await estudio.itens.salvar(it); }
+            }
+            return responder(res, 200, { item: { ...it, conferencia: conferir(it, R) }, ...(clones.length ? { clones } : {}) });
           }
           if (m === "POST" && seg[2] === "cancelar") {
             const it = await estudio.cancelar(id);

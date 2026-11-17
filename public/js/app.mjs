@@ -61,7 +61,7 @@ const S = {
   },
   storiesFila: [], storyAgendamentos: [], storyAgendamentosErro: "",
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null, bioPriv:null, modoHot:false, clientes:null,
+  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -196,7 +196,7 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 // ---------- dados ----------
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
-  S.alertas = null;
+  S.alertas = null; S.clonador = null;
   S.bioPriv=null;S.clientes=null;
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
@@ -217,6 +217,50 @@ async function trocarContexto(integracao,conta) {
   await carregar(); irPara(location.hash || "#semana"); aviso("Conta alterada. Você está gerenciando @"+(S.estado.contas[0]?.usuario || "sua conta")+".");
 }
 async function carregarPanorama(novo=false) { S.panorama={carregando:true}; try { S.panorama=await api("panorama"+(novo?"?novo=1":"")); } catch(e) { S.panorama={erro:e.message}; } if(S.aba==="semana")render(); }
+// ---------- clonador: o que esta conta posta também sai nas contas escolhidas ----------
+async function carregarClonador() {
+  const contexto = S.integracaoId + "/" + S.contaId;
+  S.clonador = { carregando: true };
+  try { const r = await api("clonador"); if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { ...r.clonador, contas: r.contas }; }
+  catch (e) { if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { erro: e.message }; }
+  if (S.aba === "ajustes") render();
+}
+async function salvarClonador(patch) {
+  const c = S.clonador; if (!c || c.carregando || c.erro) return;
+  const antes = { ligado: c.ligado, atrasoMin: c.atrasoMin, destinos: c.destinos };
+  const novo = { ...antes, ...patch };
+  Object.assign(c, novo); render();
+  try {
+    const r = await api("clonador", { metodo: "PUT", corpo: novo });
+    Object.assign(c, r.clonador);
+    aviso("ligado" in patch ? (c.ligado ? `Clonador ligado para ${c.destinos.length} conta(s).` : "Clonador desligado.") : "Clonador salvo.");
+  } catch (e) { Object.assign(c, antes); aviso(e.message, true); }
+  render();
+}
+function avisoClones(clones) {
+  if (!clones?.length) return;
+  const ok = clones.filter((c) => c.ok).length, falhas = clones.filter((c) => !c.ok);
+  if (!falhas.length) return aviso(`Cópia agendada em ${ok} conta${ok > 1 ? "s" : ""}.`);
+  aviso(`Clonador: ${ok} de ${clones.length} contas. ${falhas[0].erro || "Uma conta falhou."}`, true);
+}
+function secaoClonador() {
+  const c = S.clonador;
+  const atual = c?.contas?.find((x) => x.atual);
+  let corpo;
+  if (!c || c.carregando) corpo = '<p class="desc">Carregando…</p>';
+  else if (c.erro) corpo = `<p class="desc">${esc(c.erro)}</p>`;
+  else {
+    const outras = c.contas.filter((x) => !x.atual);
+    const marcada = (x) => c.destinos.some((d) => d.integracao === x.integracao && d.conta === x.conta);
+    corpo = !outras.length
+      ? '<p class="desc">Você ainda não tem outra conta conectada. Conecte mais contas em Integrações para usar o clonador.</p>'
+      : `<label class="clonador-chave"><input type="checkbox" id="clnLigado" ${c.ligado ? "checked" : ""}><span><b>${c.ligado ? "Clonador ligado" : "Clonador desligado"}</b><small>${c.ligado ? "Cada post que você agendar ou publicar aqui também sai nas contas marcadas abaixo." : "Ligue para copiar automaticamente tudo o que você postar aqui."}</small></span></label>
+        <div class="clonador-lista" role="group" aria-label="Contas que recebem a cópia">${outras.map((x) => `<label class="clonador-conta"><input type="checkbox" class="cln-dest" data-i="${esc(x.integracao)}" data-c="${esc(x.conta)}" ${marcada(x) ? "checked" : ""}><span><b>@${esc(x.usuario || x.conta)}</b><small>${esc(NOME_REDE[x.rede] || x.rede)} · ${esc(x.integracaoNome || "Integração")}</small></span></label>`).join("")}</div>
+        <div class="campo"><label for="clnAtraso">Intervalo entre as contas (minutos)</label><input type="number" id="clnAtraso" min="0" max="120" step="1" value="${Number(c.atrasoMin) || 0}"></div>
+        <p class="ajuda">Cada conta sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante). Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas.</p>`;
+  }
+  return `<section class="cartao secao" id="config-clonador"><h2>Clonador</h2><p class="desc">Tudo o que você agendar ou publicar${atual ? ` em <b>@${esc(atual.usuario || atual.conta)}</b>` : ""} pode sair igual em outras contas suas, de uma vez.</p>${corpo}</section>`;
+}
 async function carregarAlertas() {
   const contexto = S.integracaoId + "/" + S.contaId;
   S.alertas = { carregando: true };
@@ -2037,7 +2081,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-clonador","Clonador"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${secaoClonador()}${vPwa()}${vAlertas(S,esc)}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2151,6 +2195,7 @@ function render() {
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
+  if (S.aba === "ajustes" && S.clonador === null) carregarClonador();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
@@ -2347,9 +2392,10 @@ document.addEventListener("click", async (ev) => {
   if (a === "agendar" || a === "agora") {
     return comBotao(el, async () => {
       await salvarAgora();
-      const { item: novo } = await api(`itens/${S.ed.id}/agendar`, { metodo: "POST", corpo: a === "agora" ? { agora: true } : { quando: S.ed.quando || null } });
+      const { item: novo, clones } = await api(`itens/${S.ed.id}/agendar`, { metodo: "POST", corpo: a === "agora" ? { agora: true } : { quando: S.ed.quando || null } });
       trocarItem(novo); abrirEditor(novo.id);
       aviso(a === "agora" ? (novo.status === "publicado" ? "Publicado!" : "Enviado. Em instantes aparece no ar.") : `Agendado pra ${quandoLegivel(novo.quando)}.`);
+      avisoClones(clones);
       aplicarMarca();
     });
   }
@@ -2828,6 +2874,12 @@ document.addEventListener("change", async (ev) => {
     if (S.estado.grade.some((s) => s.dia === dia && s.hora === t.value)) return aviso("Esse horário já está na grade.");
     return salvarGrade([...S.estado.grade, { dia, hora: t.value }]);
   }
+  if (t.id === "clnLigado") return salvarClonador({ ligado: t.checked });
+  if (t.id === "clnAtraso") return salvarClonador({ atrasoMin: Math.min(120, Math.max(0, Math.round(Number(t.value) || 0))) });
+  if (t.classList.contains("cln-dest")) {
+    const resto = (S.clonador?.destinos || []).filter((d) => !(d.integracao === t.dataset.i && d.conta === t.dataset.c));
+    return salvarClonador({ destinos: t.checked ? [...resto, { integracao: t.dataset.i, conta: t.dataset.c }] : resto });
+  }
   if (t.id === "ajFuso") { try { S.estado = await api("ajustes", { metodo: "POST", corpo: { fuso: t.value } }); render(); aviso("Fuso salvo."); } catch (e) { aviso(e.message, true); } return; }
   if (t.id === "mCor") { $("#mCorT").value = t.value; document.documentElement.style.setProperty("--marca", t.value); return; }
   if (t.id === "cSoSem") { S.cSoSem = t.checked; render(); return; }
@@ -3051,8 +3103,8 @@ document.addEventListener("drop", async (ev) => {
     if (quando === it.quando && it.status === "agendado") return;
     if (quando <= somaMinutos(S.estado.agora, 5)) return aviso("Esse horário já passou.", true);
     try {
-      const { item: novo } = await api(`itens/${it.id}/agendar`, { metodo: "POST", corpo: { quando } });
-      trocarItem(novo); render(); aplicarMarca(); aviso(`Agendado pra ${quandoLegivel(novo.quando)}.`);
+      const { item: novo, clones } = await api(`itens/${it.id}/agendar`, { metodo: "POST", corpo: { quando } });
+      trocarItem(novo); render(); aplicarMarca(); aviso(`Agendado pra ${quandoLegivel(novo.quando)}.`); avisoClones(clones);
     } catch (e) {
       aviso(e.message, true);
       if (e.conferencia) abrirEditor(it.id);
@@ -3087,8 +3139,8 @@ function abrirEscolha(quando, prontos) {
     ev.stopPropagation();
     b.disabled = true;
     try {
-      const { item: novo } = await api(`itens/${b.dataset.id}/agendar`, { metodo: "POST", corpo: { quando } });
-      trocarItem(novo); d.close(); render(); aplicarMarca(); aviso(`Agendado pra ${quandoLegivel(novo.quando)}.`);
+      const { item: novo, clones } = await api(`itens/${b.dataset.id}/agendar`, { metodo: "POST", corpo: { quando } });
+      trocarItem(novo); d.close(); render(); aplicarMarca(); aviso(`Agendado pra ${quandoLegivel(novo.quando)}.`); avisoClones(clones);
     } catch (e) { b.disabled = false; aviso(e.message, true); }
   });
 }

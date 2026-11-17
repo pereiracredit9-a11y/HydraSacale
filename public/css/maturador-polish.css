@@ -293,3 +293,13 @@
 .mat-v2 .mat-model-intro{flex-direction:column;align-items:flex-start;gap:6px}
 .mat-v2 .mat-flow-grid{grid-template-columns:1fr}
 }
+/* ===== Clonador (Ajustes) ===== */
+.clonador-chave{display:flex;align-items:flex-start;gap:14px;padding:16px 18px;margin:14px 0;border:1px solid #7da2ff26;border-radius:16px;background:linear-gradient(160deg,#101a34,#0a0f1e);cursor:pointer}
+.clonador-chave input{width:20px;height:20px;margin-top:2px;accent-color:#5b7bff;flex-shrink:0}
+.clonador-chave b{display:block;font-size:15px;color:#fff}
+.clonador-chave small,.clonador-conta small{display:block;margin-top:3px;font-size:12.5px;color:#9db0d6;line-height:1.5}
+.clonador-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:0 0 16px}
+.clonador-conta{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #7da2ff1f;border-radius:14px;background:#0c1325;cursor:pointer;transition:border-color .2s}
+.clonador-conta:hover{border-color:#7da2ff66}
+.clonador-conta input{width:18px;height:18px;accent-color:#5b7bff;flex-shrink:0}
+.clonador-conta b{font-size:14px;color:#fff;overflow-wrap:anywhere}
