@@ -1,4 +1,4 @@
-// Canvas de funil: monte o conteúdo (posts, carrosséis, Reels, Stories, esperas), ligue os blocos e escolha em quais contas roda.
+﻿// Canvas de funil: monte o conteúdo (posts, carrosséis, Reels, Stories, esperas), ligue os blocos e escolha em quais contas roda.
 // Tela imperativa (arrastar, ligar, zoom) com estado próprio: o app pode redesenhar a página sem perder o desenho.
 import { TIPOS, normalizarFluxo, planejar, novoId } from "./canvas-plano.mjs";
 
@@ -11,7 +11,18 @@ const PALETA = [
   ["storylink", "Story com link", "Pela extensão do Chrome"],
   ["espera", "Espera", "Pausa entre blocos"],
 ];
-const ICONE = { inicio: "▶", post: "▣", carrossel: "❏", reels: "▷", story: "◔", storylink: "🔗", espera: "⏱", contas: "⧉" };
+const sv = (d) => `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block">${d}</svg>`;
+const ICONE = {
+  inicio: sv('<path d="M7 5v14l11-7L7 5Z"/>'),
+  post: sv('<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m5 18 5-5 3 3 2-2 4 4"/>'),
+  carrossel: sv('<rect x="7" y="5" width="13" height="13" rx="2.5"/><path d="M4 8v9a2.5 2.5 0 0 0 2.5 2.5H15"/>'),
+  reels: sv('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m10 9 5 3-5 3V9Z"/>'),
+  story: sv('<circle cx="12" cy="12" r="8" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="3"/>'),
+  storylink: sv('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  espera: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  contas: sv('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>'),
+};
+const SV_OK = sv('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), SV_X = sv('<path d="M6 6l12 12M18 6 6 18"/>'), SV_PULA = sv('<path d="M5 12h14M14 7l5 5-5 5"/>');
 const fmt = (q) => (q ? `${q.slice(8, 10)}/${q.slice(5, 7)} ${q.slice(11, 16)}` : "—");
 const cv = { ctx: null, carregando: false, erro: null, fluxos: [], contas: [], podeClonar: false, ativoId: null, selNo: null, selLig: null, vista: { x: 40, y: 30, z: 1 }, itens: new Map(), status: "salvo", rodando: null, painelRodar: false, timer: null, timerLeg: null, teclado: false };
 
@@ -135,7 +146,7 @@ function htmlNo(n, f, plano, esc) {
     corpo = `<div class="cv-tela ${enq}"><div class="cv-midia">${url ? (m.tipo === "video" && !item.capa ? `<video src="${url}#t=0.5" muted preload="metadata"></video>` : `<img src="${url}" alt="">`) : `<span class="cv-vazio">${vert ? "▷" : "▣"}<br>Solte a mídia aqui<br><small>clique para enviar</small></span>`}${menc}${item?.midias?.length > 1 ? `<i>${item.midias.length}</i>` : ""}</div></div><p class="cv-leg">${esc((item?.legenda?.instagram || "").slice(0, 110)) || '<em>Sem legenda — clique para escrever</em>'}</p>`;
   }
   const hora = passo ? `<span class="cv-hora${passo.problemas.length ? " ruim" : ""}">${fmt(passo.quando)}</span>` : "";
-  const est = exec ? (exec.pulado ? '<span class="cv-st aviso">extensão</span>' : exec.ok ? '<span class="cv-st ok">✓ agendado</span>' : `<span class="cv-st ruim" title="${esc(exec.erro || "")}">✗ erro</span>`) : "";
+  const est = exec ? (exec.pulado ? '<span class="cv-st aviso">extensão</span>' : exec.ok ? '<span class="cv-st ok">agendado</span>' : `<span class="cv-st ruim" title="${esc(exec.erro || "")}">erro</span>`) : "";
   return `<div class="cv-no cv-t-${n.tipo}${sel}" data-id="${n.id}" style="left:${n.x}px;top:${n.y}px;width:${LARG}px">
     ${n.tipo !== "inicio" && n.tipo !== "contas" ? `<span class="cv-porta ent" data-porta="ent" data-no="${n.id}"></span>` : ""}
     ${n.tipo !== "contas" ? `<span class="cv-porta sai" data-porta="sai" data-no="${n.id}"></span>` : ""}
@@ -160,8 +171,8 @@ function desenhar(S, api, aviso) {
       <button class="btn sm" data-cv="excluir-funil">Excluir</button>
       <span class="cv-status" id="cvStatus" data-s="${cv.status}">${cv.status === "salvo" ? "Salvo" : cv.status === "salvando" ? "Salvando…" : "Erro ao salvar"}</span>
       <span class="cv-espaco"></span>
-      <button class="btn" data-cv="tela-cheia" id="cvTelaCheia">${document.fullscreenElement ? "⤢ Sair da tela cheia" : "⛶ Tela cheia"}</button>
-      <button class="btn prim" data-cv="rodar">Rodar funil ▸</button>
+      <button class="btn" data-cv="tela-cheia" id="cvTelaCheia">${document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia"}</button>
+      <button class="btn prim" data-cv="rodar">Rodar funil</button>
     </div>
     <div class="cv-corpo">
       <aside class="cv-paleta" aria-label="Blocos">
@@ -263,11 +274,11 @@ function htmlRodar(S, f, esc) {
   for (const p of plano.passos) { const it = p.itemId ? cv.itens.get(p.itemId) : null; if (p.itemId && it && !it.midias?.length) p.problemas.push("Falta enviar a mídia."); }
   const lista = plano.passos.map((p) => {
     const n = noPorId(f, p.noId), ex = f.execucao[p.noId], feito = r?.resultados?.[p.noId] || ex;
-    const marca = r?.atual === p.noId ? "…" : feito ? (feito.pulado ? "↷" : feito.ok ? "✓" : "✗") : "•";
+    const marca = r?.atual === p.noId ? "…" : feito ? (feito.pulado ? SV_PULA : feito.ok ? SV_OK : SV_X) : "•";
     return `<li class="${feito ? (feito.ok ? "ok" : feito.pulado ? "aviso" : "ruim") : ""}"><span class="m">${marca}</span><div><b>${esc(TIPOS[n.tipo].nome)}</b> <small>${fmt(p.quando)}</small>${p.problemas.length ? `<em>${esc(p.problemas.join(" "))}</em>` : ""}${feito?.erro ? `<em>${esc(feito.erro)}</em>` : ""}${(feito?.clones || []).filter((c) => !c.ok).map((c) => `<em>Cópia: ${esc(c.erro || "falhou")}</em>`).join("")}</div></li>`;
   }).join("");
   const bloqueado = plano.erros.length || plano.passos.some((p) => !p.extensao && p.problemas.length);
-  return `<div class="cv-painel-topo cv-t-inicio"><span class="cv-ic">▶</span><b>Rodar funil</b></div><div class="cv-painel-corpo">
+  return `<div class="cv-painel-topo cv-t-inicio"><span class="cv-ic">${ICONE.inicio}</span><b>Rodar funil</b></div><div class="cv-painel-corpo">
     <p class="cv-ajuda">Vai agendar <b>${plano.passos.filter((p) => !p.extensao).length} publicação(ões)</b> nesta conta${contas ? ` e copiar em mais <b>${contas}</b> conta(s)` : ""}. Nada é publicado antes do horário de cada bloco.</p>
     ${plano.erros.map((e) => `<p class="cv-erro">${esc(e)}</p>`).join("")}
     <ol class="cv-passos">${lista || "<li><div>Nenhum bloco ligado ao Início.</div></li>"}</ol>
@@ -282,7 +293,7 @@ const aplicarVista = () => { const c = document.getElementById("cvCena"); if (c)
 function ligarEventos(raiz, S, api, aviso) {
   if (!cv.teclado) {
     cv.teclado = true;
-    document.addEventListener("fullscreenchange", () => { const b = document.getElementById("cvTelaCheia"); if (b) b.textContent = document.fullscreenElement ? "⤢ Sair da tela cheia" : "⛶ Tela cheia"; setTimeout(ajustarVista, 80); });
+    document.addEventListener("fullscreenchange", () => { const b = document.getElementById("cvTelaCheia"); if (b) b.textContent = document.fullscreenElement ? "Sair da tela cheia" : "Tela cheia"; setTimeout(ajustarVista, 80); });
     document.addEventListener("keydown", (e) => {
       if (S.aba !== "canvas" || !["Delete", "Backspace"].includes(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) return;
       const f = fluxoAtivo(); if (!f) return;
