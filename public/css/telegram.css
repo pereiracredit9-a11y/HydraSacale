@@ -1,0 +1,50 @@
+/* Bots de Telegram */
+.tg-pagina{margin:-6px 0 0}
+.tg-raiz{display:flex;flex-direction:column;gap:14px}
+.tg-vazio{padding:32px;color:#9db0d6;font-size:14px;text-align:center}
+.tg-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tg-topo select{max-width:300px;padding:10px 12px;border-radius:10px;border:1px solid #7da2ff33;background:#0c1325;color:#e8eeff;font:inherit}
+.tg-espaco{flex:1}
+.tg-chip{font-size:12px;padding:5px 12px;border-radius:999px;background:#ffffff12;color:#9db0d6}.tg-chip.on{background:#22c55e26;color:#86efac}
+.tg-cartao{background:linear-gradient(160deg,#0f1830,#0a0f1e);border:1px solid #7da2ff22;border-radius:16px;padding:16px;display:grid;gap:12px;align-content:start}
+.tg-cartao h2{margin:0;font-size:20px;color:#fff}.tg-cartao h3{margin:0;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#8da2d6}
+.tg-novo{max-width:760px;margin:20px auto}
+.tg-passos{margin:0;padding-left:20px;line-height:1.9;color:#c4d0ea}
+.tg-ajuda{margin:0;font-size:12px;line-height:1.6;color:#8b9bbd}
+.tg-ajuda code,.tg-passos code,.tg-check code{background:#ffffff14;padding:1px 6px;border-radius:6px;color:#fcd34d;font-size:12px;user-select:all}
+.tg-linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tg-linha input{flex:1;min-width:120px}
+.tg-grade{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.tg-lado{display:grid;gap:14px;position:sticky;top:12px}
+.tg-check{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tg-check li{display:flex;gap:10px;font-size:13px;color:#c4d0ea}.tg-check li>span{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#ffffff14;font-size:11px;flex-shrink:0;margin-top:1px}
+.tg-check li.ok>span{background:#22c55e33;color:#86efac}
+.tg-check b{display:block;color:#fff}.tg-check small{display:block;color:#8b9bbd;line-height:1.6;margin-top:2px}
+.tg-add{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;text-align:left;border:1px solid #7da2ff22;border-radius:12px;background:#0c1325;color:#e8eeff;font:inherit;cursor:pointer}
+.tg-add:hover{border-color:#7da2ff88}.tg-add>span:first-child{font-size:18px}.tg-add b{display:block;font-size:13px}.tg-add small{display:block;font-size:11px;color:#8b9bbd;margin-top:1px}
+.tg-centro{display:grid;gap:14px;min-width:0}
+.tg-abas{display:flex;gap:6px}.tg-abas button{padding:8px 16px;border-radius:10px;border:1px solid #7da2ff22;background:#0c1325;color:#9db0d6;font:inherit;cursor:pointer}.tg-abas .sel{background:#1d3a8a;color:#fff;border-color:#7da2ff66}
+.tg-aviso{padding:12px 16px;border-radius:12px;background:#f59e0b1f;border:1px solid #f59e0b55;color:#fcd34d;font-size:13px}.tg-aviso ul{margin:6px 0;padding-left:20px}
+.tg-cfg{grid-template-columns:1fr 1fr}
+.tg-cfg label,.tg-campos label{display:grid;gap:6px;font-size:12px;color:#9db0d6}
+.tg-largo{grid-column:1/-1}
+.tg-cartao input:not([type=checkbox]):not([type=file]),.tg-cartao textarea,.tg-cartao select,.tg-etapa input:not([type=file]),.tg-etapa textarea,.tg-etapa select{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #7da2ff33;background:#0c1325;color:#e8eeff;font:inherit;font-size:13.5px}
+.tg-etapas{display:grid;gap:12px}
+.tg-etapa{background:#0f172c;border:1px solid #7da2ff2a;border-radius:16px;overflow:hidden}
+.tg-etapa header{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#16213f;border-bottom:1px solid #7da2ff22}
+.tg-etapa header b{color:#fff;font-size:14px}
+.tg-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#7da2ff33;color:#fff;font-size:12px;font-weight:700}
+.tg-ic{font-size:18px}
+.tg-t-pix header{background:#14532d55}.tg-t-vip header{background:#854d0e66}.tg-t-botoes header{background:#3730a355}.tg-t-midia header{background:#9d174d44}.tg-t-espera header{background:#7f1d1d55}
+.tg-campos{padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tg-botoes,.tg-follow{display:grid;gap:8px;padding:10px;border:1px dashed #7da2ff33;border-radius:12px}.tg-botoes small,.tg-follow small{color:#8b9bbd;font-size:11.5px}
+.tg-envio{padding:12px;border:1px dashed #7da2ff66;border-radius:12px;text-align:center;cursor:pointer;color:#c4d0ea;align-content:center}.tg-envio input{margin-top:8px;font-size:12px}
+.tg-rodape{display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,#070b16 40%)}
+.tg-resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tg-resumo>div{background:#0f1830;border:1px solid #7da2ff22;border-radius:14px;padding:14px}.tg-resumo b{display:block;font-size:22px;color:#fff}.tg-resumo small{color:#8b9bbd}
+.tg-tabela{padding:0;overflow:auto}.tg-tabela table{width:100%;border-collapse:collapse;font-size:13px}
+.tg-tabela th{text-align:left;padding:12px 14px;color:#8da2d6;font-size:11px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid #7da2ff22}
+.tg-tabela td{padding:11px 14px;border-bottom:1px solid #7da2ff14;color:#c4d0ea}
+.tg-st{padding:3px 10px;border-radius:999px;background:#ffffff14;font-size:12px}.tg-st-fim{background:#22c55e26;color:#86efac}.tg-st-pix{background:#f59e0b26;color:#fcd34d}.tg-st-bloqueado{background:#ef444433;color:#fca5a5}
+.tg-erro{color:#fca5a5}
+@media(max-width:1000px){.tg-grade{grid-template-columns:1fr}.tg-lado{position:static}.tg-resumo{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.tg-campos,.tg-cfg{grid-template-columns:1fr}}

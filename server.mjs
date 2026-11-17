@@ -8,6 +8,7 @@ import http from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
 import { clonarPost, normalizarClonador, contasDoDono } from "./lib/clonador.mjs";
+import { TelegramBots } from "./lib/telegram-bots.mjs";
 import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-fluxo.mjs";
 import { agoraNoFuso } from "./public/js/agenda.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
@@ -55,6 +56,7 @@ const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map();
 const pagamentos=new Payments(integracoes);
+const telegram=new TelegramBots(integracoes,pagamentos);
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'seuestudio.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
 async function responder(res, status, dados) {
@@ -183,6 +185,18 @@ function rotas(ref) {
         try{return responder(res,200,await pagamentos.webhook(partes[3],partes[4],body));}
         catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
       }
+      if(caminho.startsWith('/api/webhooks/telegram/')){
+        if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
+        const partes=caminho.split('/').filter(Boolean),pix=partes[3]==='pix',ids=pix?partes.slice(4):partes.slice(3);if(ids.length!==2||partes.length!==ids.length+3+(pix?1:0))return responder(res,404,{erro:'Destino inválido.'});
+        let body;try{body=JSON.parse((await lerCorpo(req,65536)).toString('utf8'));}catch{return responder(res,400,{erro:'Evento inválido.'});}
+        try{return responder(res,200,pix?await telegram.webhookPix(ids[0],ids[1],body,origemPagamentos(req)):await telegram.webhook(ids[0],ids[1],req.headers['x-telegram-bot-api-secret-token'],body,origemPagamentos(req)));}
+        catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
+      }
+      if(caminho==='/api/telegram/cron'){
+        const chave=process.env.CRON_SECRET,recebido=String(req.headers.authorization||''),esperado=chave?`Bearer ${chave}`:'';
+        if(!esperado||Buffer.byteLength(recebido)!==Buffer.byteLength(esperado)||!timingSafeEqual(Buffer.from(recebido),Buffer.from(esperado)))return responder(res,401,{erro:'Não autorizado.'});
+        try{return responder(res,200,await telegram.processarPendentes(origemPagamentos(req)));}catch(e){return responder(res,e.status||503,{erro:e.message});}
+      }
       if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
       if(caminho.startsWith("/api/bio-publica/")){
         if(req.method!=="POST")return responder(res,405,{erro:"Use POST."});
@@ -208,7 +222,7 @@ function rotas(ref) {
         const chave = process.env.CRON_SECRET, recebido = String(req.headers.authorization || "");
         const esperado = chave ? `Bearer ${chave}` : "";
         if (!esperado || Buffer.byteLength(recebido) !== Buffer.byteLength(esperado) || !timingSafeEqual(Buffer.from(recebido), Buffer.from(esperado))) return responder(res, 401, { erro: "Não autorizado." });
-        return responder(res, 200, await atualizarContextos());
+        const resultado = await atualizarContextos(); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } return responder(res, 200, resultado);
       }
       if (await instagramRoutes(req, res, url)) return;
 
@@ -303,6 +317,20 @@ function rotas(ref) {
           const user = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
+          if(seg[0]==='telegram'){
+            const id=seg[2],origin=origemPagamentos(req);
+            if(m==='GET'&&seg.length===1)return responder(res,200,{...await telegram.listar(user.id),integracaoPix:!!await telegram.integracaoPix(user.id),cron:'/api/telegram/cron'});
+            if(seg[1]==='bots'){
+              if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criar(user.id,await lerJSONCorpo(req),origin));
+              if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvar(user.id,id,await lerJSONCorpo(req),origin));
+              if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.remover(user.id,id));
+              if(m==='GET'&&seg[3]==='leads')return responder(res,200,await telegram.leads(user.id,id));
+              if(m==='POST'&&seg[3]==='codigo')return responder(res,200,await telegram.novoCodigo(user.id,id));
+              if(m==='POST'&&seg[3]==='testar')return responder(res,200,await telegram.testar(user.id,id,origin));
+              if(m==='POST'&&seg[3]==='midia')return responder(res,200,await telegram.subirMidia(user.id,id,{tipo:url.searchParams.get('tipo'),nome:nomeSeguro(url.searchParams.get('nome')||'arquivo'),mime:req.headers['content-type'],bytes:await lerCorpo(req,48*1024*1024)}));
+            }
+            return responder(res,404,{erro:'Rota do Telegram não encontrada.'});
+          }
           if(seg[0]==='pagamentos'){
             if(m==='GET'&&!seg[1])return responder(res,200,await pagamentos.listar(user.id,origemPagamentos(req)));
             if(m==='PUT'&&seg[1]==='nxgate'&&!seg[2])return responder(res,200,await pagamentos.salvar(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
