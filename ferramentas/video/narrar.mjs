@@ -66,7 +66,7 @@ export async function narrar(arquivoTexto, { nome, voz = null, audio = null } = 
   if (!existsSync(arquivoTexto)) throw new Error(`Roteiro não encontrado: ${arquivoTexto}`);
   const buf = await fs.readFile(arquivoTexto);
   let texto = buf.toString("utf8");
-  if (texto.includes("�")) texto = buf.toString("latin1"); // arquivo salvo fora do UTF-8 (Bloco de Notas antigo)
+  if (texto.includes("\uFFFD")) texto = buf.toString("latin1"); // arquivo salvo fora do UTF-8 (Bloco de Notas antigo)
   texto = texto.replace(/^﻿/, "").trim();
   if (texto.length < 20) throw new Error("Roteiro curto demais.");
   const { id, dir } = await novoProjeto(nome || texto.slice(0, 40));

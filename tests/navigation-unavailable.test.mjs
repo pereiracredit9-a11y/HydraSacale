@@ -32,7 +32,7 @@ async function appIndisponivel(usuario = null) {
     somaDias, diaDaSemana,
     setTimeout() {}, setInterval() {},
     ResizeObserver: class { observe() {} },
-    instalarLixeiraToque() {}, iniciarPwa() {},
+    instalarLixeiraToque() {}, iniciarPwa() {}, instalarMaturador() {},
     instalarImportadorPerfil(){},instalarEditorBio(){},instalarPainelPagamentos(){},instalarEditorStory() {}, capturarPublicacao(){return null;}, restaurarPublicacao(){},
     vBibliotecaVideos: () => "<h1>Biblioteca de vídeos</h1>",
     mostrarBoasVindas(u) { boasVindas.push(u); }, secaoEdicaoLocal: () => "<section>Editor local</section>",

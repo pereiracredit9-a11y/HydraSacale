@@ -1,7 +1,7 @@
 {
   "name": "estudio-de-conteudo",
   "version": "1.7.0",
-  "description": "EstÃºdio de conteÃºdo: o Claude produz, vocÃª revisa, o Zernio publica no Instagram e no TikTok.",
+  "description": "Estúdio de conteúdo: o Claude produz, você revisa, o Zernio publica no Instagram e no TikTok.",
   "private": true,
   "type": "module",
   "engines": {
