@@ -295,3 +295,19 @@ O código curto do Shark Bot (`SHK-XXXXXXXX`) e o da Raven (`RVN-…`) só funci
 exigem o seu login; por isso a extensão lê o fluxo pela sua sessão. Nada é enviado a servidores: o código e o arquivo
 ficam com você. A extensão remove identificadores da conta, do bot e do grupo, e nunca lê a lista de bots (onde ficam os
 tokens). Mídias vêm só com o link; use "Copiar mídias para o Telegram" depois de importar.
+
+## Tracker Instagram · v3.5.0
+
+1. Entre no Instagram neste Chrome. Abra **Tracker → Acervo do Instagram** no Companion.
+2. Use o perfil aberto ou informe o @/URL. Adicione quantos perfis de origem precisar.
+3. Escolha vídeos, fotos ou ambos, além de foto de perfil e biografia. Clique em **Baixar acervos em ZIP** e escolha uma pasta.
+4. Em **Seu Estúdio → Importar perfil**, selecione todos os ZIPs e todas as partes geradas. O navegador reúne os carrosséis e mantém as origens separadas.
+5. Marque os seus destinos conectados. Escolha rascunhos ou programação, informe início e intervalo e revise as contas, horários e fusos antes de confirmar.
+
+O download usa a sessão já conectada; não exige Python, credenciais de API ou outro programa. Percorre as páginas do feed e dos Reels acessíveis. Não inclui Stories/destaques nesta captura. Restrição de acesso, paginação interrompida e falhas de mídia aparecem como pendências no resultado e nos manifestos. Uma captura parcial não comprova que todos os posts do perfil foram baixados.
+
+Cada mídia tem limite técnico de 400 MB. Acervos grandes são divididos automaticamente em ZIPs menores; não há uma quantidade fixa de posts por download. O importador abre cada arquivo sob demanda e aceita até 20.000 posts / 50.000 arquivos por perfil em uma seleção. Partes faltantes deixam carrosséis incompletos desmarcados.
+
+Foto e bio podem ser guardadas para cada destino no Maturador deste navegador. Para aplicá-las no Instagram, selecione o destino, conecte a sessão correspondente e revise/inicie o preparo. Isso não troca o @usuário nem publica durante a captura. Duas origens podem alimentar os posts de um destino, mas o preparo de foto/bio exige uma única origem por destino.
+
+Posts já importados no destino são preservados e não são reagendados. Após um erro de agendamento, confira o status em Posts antes de repetir; não há repetição automática de um envio sem confirmação. Os arquivos ZIP não incluem cookies nem credenciais da sessão.

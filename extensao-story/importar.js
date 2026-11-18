@@ -1,19 +1,35 @@
-const el=id=>document.getElementById(id);let perfil=null;
-const status=t=>el("status").textContent=t;
-async function ler(){
-  const tabs=await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]});
-  const candidatas=tabs.filter(t=>{try{return /^\/[a-zA-Z0-9._]+\/?$/.test(new URL(t.url).pathname)&&!/^\/(explore|reels|direct|accounts|stories)\/?$/.test(new URL(t.url).pathname);}catch{return false;}});
-  const tab=candidatas.find(t=>t.active)||(candidatas.length===1?candidatas[0]:null);
-  if(!tab)throw Error("Abra o perfil desejado em uma aba do Instagram. Se houver várias, mantenha o perfil desejado ativo.");
-  const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-    const usuario=location.pathname.split("/").filter(Boolean)[0],header=document.querySelector("main header"),meta=document.querySelector('meta[property="og:description"]')?.content||"";
-    const bio=header?.querySelector('h1')?.innerText || meta.match(/Instagram:\s*["“]([\s\S]*)["”]$/)?.[1] || "";
-    const foto=header?.querySelector('img[alt*="profile picture"],img[alt*="foto do perfil"],img')?.src || document.querySelector('meta[property="og:image"]')?.content || "";
-    return{usuario,bio,foto};
-  }});if(!r?.result?.usuario)throw Error("Não foi possível ler o perfil desta aba.");perfil=r.result;el("origem").value="@"+perfil.usuario;status("Perfil aberto: @"+perfil.usuario+". Para bio completa e foto original, use o importador Instaloader.");
+import {ZipPerfil,usuarioPerfil,urlMidiaInstagram,planejarPerfil} from './profile-zip.mjs';
+const el=id=>document.getElementById(id),fontes=[],params=new URLSearchParams(location.search);
+let ocupado=false,parar=false,actor=null;
+const status=t=>el('status').textContent=t;
+async function pedir(dados){const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_PERFIL_CAPTURA',dados});if(!r?.ok)throw Error(r?.erro||'Atualize a extensão e entre no Instagram neste Chrome.');if(actor&&r.actor!==actor)throw Error('A conta conectada mudou. A captura foi interrompida.');actor=r.actor;return r;}
+function desenhar(){el('fontes').replaceChildren();for(const f of fontes){const card=document.createElement('article');card.className='captura-perfil';if(f.fotoUrl){const img=document.createElement('img');try{img.src=urlMidiaInstagram(f.fotoUrl);}catch{}img.alt='Foto de @'+f.usuario;card.append(img);}const text=document.createElement('div'),b=document.createElement('b'),bio=document.createElement('p');b.textContent='@'+f.usuario+' · '+f.nome;bio.textContent=f.bio||'Sem biografia.';text.append(b,bio);card.append(text);const rm=document.createElement('button');rm.textContent='Remover';rm.disabled=ocupado;rm.onclick=()=>{fontes.splice(fontes.indexOf(f),1);desenhar();};card.append(rm);el('fontes').append(card);}el('exportar').disabled=ocupado||!fontes.length;el('adicionar').disabled=el('lerPerfil').disabled=ocupado;el('cancelar').hidden=!ocupado;for(const id of ['origem','tipo','incluirFoto','incluirBio'])el(id).disabled=ocupado;}
+async function adicionar(raw){if(ocupado)return;ocupado=true;desenhar();try{const username=usuarioPerfil(raw);if(fontes.some(f=>f.usuario===username))return status('Esse perfil já está na lista.');status('Lendo @'+username+'…');const r=await pedir({section:'profile',username,actor});if(!/^\d+$/.test(r.perfil.id))throw Error('O Instagram não confirmou a identificação do perfil.');fontes.push(r.perfil);el('origem').value='';desenhar();status('@'+username+' adicionado. Escolha outros perfis ou baixe o acervo.');}finally{ocupado=false;desenhar();}}
+el('adicionar').onclick=()=>adicionar(el('origem').value).catch(e=>status(e.message));
+el('lerPerfil').onclick=async()=>{try{const windowId=Number(params.get('origem'))||undefined,tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*'],...(windowId?{windowId}:{})});const anterior=tabs.find(t=>t.id===Number(params.get('tab'))&&(()=>{try{usuarioPerfil(t.url);return true;}catch{return false;}})()),perfis=tabs.filter(t=>{try{usuarioPerfil(t.url);return true;}catch{return false;}}),tab=perfis.find(t=>t.active)||anterior||(perfis.length===1?perfis[0]:null);if(!tab)throw Error('Abra o perfil desejado no Instagram. Se houver várias abas, deixe esse perfil ativo na janela original.');await adicionar(tab.url);}catch(e){status(e.message);}};
+el('cancelar').onclick=()=>{parar=true;status('Parando após fechar a parte atual do ZIP…');};
+async function listar(f){const posts=new Map(),avisos=[];for(const section of ['feed','reels']){let cursor='',vistos=new Set();while(!parar){status('Carregando @'+f.usuario+': '+posts.size+' publicação(ões) identificada(s)…');try{const r=await pedir({section,username:f.usuario,userId:f.id,cursor,actor});for(const p of r.posts)if(!posts.has(p.id))posts.set(p.id,p);if(!r.more)break;if(vistos.has(r.cursor))throw Error('O Instagram repetiu a paginação.');vistos.add(r.cursor);cursor=r.cursor;}catch(e){avisos.push(section+': '+e.message);break;}await new Promise(r=>setTimeout(r,700));}}return{posts:[...posts.values()].sort((a,b)=>a.data-b.data),avisos};}
+async function baixar(url){const r=await fetch(urlMidiaInstagram(url),{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(90000)});if(!r.ok)throw Error('A mídia respondeu com erro '+r.status+'.');if(!/^(image\/|video\/|application\/octet-stream)/i.test(r.headers.get('content-type')||''))throw Error('A origem não devolveu uma imagem ou vídeo.');if(Number(r.headers.get('content-length'))>400*1024**2)throw Error('Mídia acima de 400 MB; não foi incluída.');return r;}
+async function exportarPerfil(dir,f,job){
+  const captura=await listar(f),plano=planejarPerfil(f,captura.posts,{tipo:el('tipo').value,foto:el('incluirFoto').checked});if(!el('incluirBio').checked)plano.perfil.bio='';plano.avisos.push(...captura.avisos);
+  let zip=null,parte=0,partPosts=new Map(),arquivos=0,falhas=0;const saidas=[];
+  async function abrir(){const nome=f.usuario+'-'+job+'-parte-'+String(++parte).padStart(3,'0')+'.zip',handle=await dir.getFileHandle(nome,{create:true});zip=new ZipPerfil(await handle.createWritable());partPosts=new Map();saidas.push(nome);}
+  async function fechar(){if(!zip)return;const manifest={formato:'seu-estudio-perfil',versao:1,perfil:plano.perfil,parte,posts:[...partPosts.values()],avisos:plano.avisos};await zip.adicionar(f.usuario+'/perfil-estudio.json',new Blob([JSON.stringify(manifest)],{type:'application/json'}),{maxBytes:16*1024**2});await zip.fechar();zip=null;}
+  await abrir();
+  if(plano.fotoUrl&&!parar){try{const r=await baixar(plano.fotoUrl);await zip.adicionar(f.usuario+'/profile_pic.jpg',r.body,{cancelado:()=>parar});arquivos++;}catch(e){plano.perfil.foto='';plano.avisos.push('Foto: '+e.message);falhas++;}}
+  const total=plano.posts.reduce((n,p)=>n+p.midias.length,0);let feitas=0;
+  try{for(const p of plano.posts){for(const m of p.midias){if(parar)break;status('@'+f.usuario+': baixando mídia '+(feitas+1)+' de '+total+'…');try{
+    const r=await baixar(m.url),size=Number(r.headers.get('content-length'))||400*1024**2;
+    if(zip.pos+size>1.3*1024**3||partPosts.size>=100&&!partPosts.has(p.id)){await fechar();await abrir();}
+    await zip.adicionar(f.usuario+'/'+m.nome,r.body,{cancelado:()=>parar});if(!partPosts.has(p.id))partPosts.set(p.id,{id:p.id,legenda:p.legenda,data:p.data,tipo:p.tipo,midias:[],midiasEsperadas:p.midias.length});partPosts.get(p.id).midias.push(m.nome);arquivos++;
+  }catch(e){falhas++;plano.avisos.push(p.id+': '+e.message);}feitas++;el('progresso').max=Math.max(1,total);el('progresso').value=feitas;}if(parar)break;}}finally{if(parar)plano.avisos.push('Captura interrompida pelo usuário; este acervo pode estar incompleto.');await fechar();}
+  return{usuario:f.usuario,arquivos,falhas,partes:saidas.length,avisos:plano.avisos};
 }
-el("lerPerfil").onclick=()=>ler().catch(e=>status(e.message));
-el("tudo").onclick=()=>document.querySelectorAll("[data-opcao]").forEach(e=>e.checked=true);
-el("foto").onclick=async()=>{try{await ler();const u=new URL(perfil.foto);if(u.protocol!=="https:"||!/(^|\.)(cdninstagram\.com|fbcdn\.net|instagram\.com)$/.test(u.hostname))throw Error("A foto visível não está disponível. Use o importador para baixar a foto do perfil.");await chrome.downloads.download({url:u.href,filename:"Seu-Estudio/"+perfil.usuario+"-perfil.jpg",saveAs:true});status("Download da foto visível solicitado.");}catch(e){status(e.message);}};
-el("bio").onclick=async()=>{try{await ler();if(!perfil.bio)throw Error("A bio completa não está visível nesta página. Use o importador Instaloader.");await navigator.clipboard.writeText(perfil.bio);status("Texto visível da bio copiado. Confira antes de usar na sua plataforma.");}catch(e){status(e.message);}};
-el("preparar").onclick=async()=>{try{const origem=el("origem").value.trim();if(!origem)throw Error("Informe um perfil ou link de um post.");const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);try{const r=await fetch("http://127.0.0.1:4769/health",{signal:controller.signal});if(!r.ok)throw Error("Importador indisponível.");}finally{clearTimeout(timer);}const opcoes=Object.fromEntries([...document.querySelectorAll("[data-opcao]")].map(e=>[e.dataset.opcao,e.checked]));const url=new URL("http://127.0.0.1:4769/");url.searchParams.set("perfil",origem);url.searchParams.set("opcoes",JSON.stringify(opcoes));await chrome.tabs.create({url:url.href});status("Confira e inicie o download na página do importador local.");}catch{status("Abra Iniciar-Importador.bat no computador. Se ainda não instalou, baixe o kit abaixo e execute Preparar-Importador.bat.");}};
+el('exportar').onclick=async()=>{
+  if(ocupado||!fontes.length)return;ocupado=true;parar=false;desenhar();let dir;
+  try{if(!window.showDirectoryPicker)throw Error('Abra esta página no Chrome atualizado para escolher a pasta dos ZIPs.');dir=await showDirectoryPicker({mode:'readwrite'});}catch(e){if(e.name!=='AbortError')status(e.message);ocupado=false;desenhar();return;}
+  ocupado=true;parar=false;desenhar();el('resultado').replaceChildren();const job=Date.now().toString(36);
+  try{for(const f of fontes){if(parar)break;const r=await exportarPerfil(dir,f,job),p=document.createElement('p');p.textContent='@'+r.usuario+': '+r.arquivos+' arquivo(s), '+r.partes+' ZIP(s), '+r.falhas+' falha(s).'+(r.avisos.length?' Pendências: '+r.avisos.join(' · '):'');el('resultado').append(p);}status(parar?'Exportação interrompida. Confira as partes já concluídas.':'Exportação finalizada. Importe juntas todas as partes de cada perfil no Estúdio.');}
+  catch(e){status('Exportação interrompida: '+e.message);}finally{ocupado=false;desenhar();}
+};
+desenhar();

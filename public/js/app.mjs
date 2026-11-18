@@ -3,6 +3,7 @@ import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.m
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
+import {prepararAcervoInstagram,guardarIdentidadeAcervo} from './maturador-instagram.mjs';
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
@@ -27,7 +28,7 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.3.0";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261122-editor";
+import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261118-importacao-midias";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
@@ -104,7 +105,15 @@ async function testarConexaoStory() {
   } catch(e) { d.diagnostico={ok:false,note:e.message,conferidoEm:new Date().toISOString(),abas:[]}; throw e; }
   finally { d.conexaoTestando=false; render(); }
 }
-instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId)||S.estado?.contas?.find(c=>c.ativa);return{usuario:S.loginUsuario?.id,integracao:S.integracaoId,conta:S.contaId,rede:c?.rede,nomeConta:c?.usuario,uploadDireto:!!S.estado?.uploadDireto,hot:S.modoHot};},render,api,async()=>{S.bioPriv=null;await carregar();});
+instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId)||S.estado?.contas?.find(c=>c.ativa);return{usuario:S.loginUsuario?.id,integracao:S.integracaoId,conta:S.contaId,rede:c?.rede,nomeConta:c?.usuario,uploadDireto:!!S.estado?.uploadDireto,hot:S.modoHot};},render,api,async()=>{S.bioPriv=null;await carregar();},async (d,destino)=>{
+  const contexto=chaveStory(),c=destino||contaDe('instagram');if(!c)throw Error('Selecione sua conta Instagram de destino na barra lateral.');
+  let foto='';
+  if(d.perfil.foto){const f=await d.abrir(d.perfil.foto),b=await createImageBitmap(f),canvas=document.createElement('canvas'),r=Math.min(1,400/Math.max(b.width,b.height));canvas.width=Math.max(1,Math.round(b.width*r));canvas.height=Math.max(1,Math.round(b.height*r));canvas.getContext('2d').drawImage(b,0,0,canvas.width,canvas.height);b.close();foto=canvas.toDataURL('image/jpeg',.85);}
+  if(contexto!==chaveStory())throw Error('A conta mudou. Escolha o destino novamente.');
+  if(destino&&(destino.integracao!==S.integracaoId||destino.conta!==S.contaId)){await guardarIdentidadeAcervo([S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/'),destino.usuario,{bio:d.perfil.bio,foto});return;}
+  await carregarMaturador(S,api,()=>{});if(contexto!==chaveStory())throw Error('A conta mudou.');
+  await prepararAcervoInstagram(S,{bio:d.perfil.bio,foto});if(!destino)irPara('#maturador');
+});
 instalarEditorStory(()=>S.storyLink,()=>{S.storyLink.rascunhoAlterado=true;},{rascunhos:{getOwner:chaveStory,render,aviso,aplicar:dados=>{
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={...dados,extensaoInstalada,extensaoVersao,aguardandoPublicacao:false,publicacaoIndefinida:false,publicado:false,agendado:false,draftId:null,jobId:null,instagramTabId:null,diagnostico:null,confirmarConta:false,quando:'',rascunhoAlterado:false};

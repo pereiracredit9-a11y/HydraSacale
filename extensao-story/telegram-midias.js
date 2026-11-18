@@ -2,8 +2,8 @@
 (() => {
   "use strict";
   document.getElementById("estudio-telegram-midias")?.remove();
-  if (globalThis.__estudioTelegramMidias === "3.4.1") return;
-  globalThis.__estudioTelegramMidias = "3.4.1";
+  if (globalThis.__estudioTelegramMidias === "3.5.0") return;
+  globalThis.__estudioTelegramMidias = "3.5.0";
   const C = globalThis.EstudioTelegramMidias;
   let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Nova transferência. Escolha a origem e o destino pela lista.", erro = false;
   const sessao = crypto.randomUUID();

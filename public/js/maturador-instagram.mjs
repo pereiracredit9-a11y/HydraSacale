@@ -7,7 +7,7 @@ import {STORY_PADRAO_ID,STORY_PADRAO,imagemPretaDataUrl,PRESETS} from './maturad
 import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefazer,aplicarPlano,finalizado} from './maturador-historico.mjs';
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {analisarLista,validarLote,sugerirUsuario,contasPublicas,canonicoGmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='3.4.1';
+const VERSION='3.5.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -16,6 +16,18 @@ const limparUsuario=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
 const usuarioSelecionado=S=>limparUsuario(S.integracoes?.find(i=>i.id===S.integracaoId)?.contas.find(c=>c.id===S.contaId)?.usuario||S.maturador?.dados?.conta);
 export function selecionarAbaInstagram(abas,username,tabId){const esperado=limparUsuario(username),compativeis=abas.filter(t=>t.sessionLooksActive&&t.username&&(!esperado||limparUsuario(t.username)===esperado));return compativeis.find(t=>t.id===Number(tabId))||(compativeis.length===1?compativeis[0]:null);}
 const defaults=()=>({modo:'existente',username:'',bio:'',profissional:true,tipo:'creator',categoria:'Criador de conteúdo',navegar:true,destino:'feed',minutos:5,intervalo:5,email:'',contas:[{email:'',username:''}],nome:'',nascimento:'',segundoPlano:true,ritmoHumano:true,curtir:false,salvarPosts:false,limiteCurtidas:3,limiteSalvos:3,dm:false,dmTexto:'Olá! Esta é uma mensagem de teste para minha própria conta.',publicarStory:false,storyId:''});
+export async function prepararAcervoInstagram(S,{bio='',foto=''}={}){
+  const a=estadoInstagram(S);if(!a||a.busy||!terminal(a.job))throw Error('Termine a preparação atual antes de trocar foto e bio.');
+  a.config={...defaults(),modo:'existente',username:usuarioSelecionado(S),bio:String(bio),profissional:false,navegar:false};
+  a.foto=foto;a.aberto=true;a.passo=1;a.editouConfig=true;a.configCarregada=true;a.tabId=null;a.perfilVerificado=null;
+  a.mensagem='Foto e bio vieram do acervo. Confira o perfil de destino e revise as etapas antes de iniciar.';
+  await salvarConfigMaturador(owner(S),configPublicaMaturador(a.config),foto,1);
+}
+export async function guardarIdentidadeAcervo(owner,username,{bio='',foto=''}={}){
+  const config={...defaults(),modo:'existente',username:limparUsuario(username),bio:String(bio),profissional:false,navegar:false};
+  if(!config.username)throw Error('O destino precisa ter um usuário Instagram identificado.');
+  await salvarConfigMaturador(owner,config,foto,1);
+}
 export function estadoInstagram(S){const u=S.maturador;if(!u)return null;if(!u.instagram)u.instagram={aberto:false,config:{...defaults(),username:usuarioSelecionado(S)},passo:0,job:null,abas:[],mensagem:'',conectado:false,busy:false};if(u.instagram.config.modo==='existente'&&!u.instagram.config.username&&!u.instagram.editouUsuario)u.instagram.config.username=usuarioSelecionado(S);return u.instagram;}
 const botao=(a,label,attrs='',cls='')=>`<button type="button" class="btn ${cls}" data-mat-auto="${a}" ${attrs}>${label}</button>`;
 export function vPreparacaoInstagram(S,u,esc){

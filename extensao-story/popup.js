@@ -78,6 +78,7 @@ agir("abrirTelegram", () => abrir("https://web.telegram.org/k/")); agir("abrirSh
 agir("abrirImportar", () => abrir("https://seuestudio.vercel.app/painel#telegram"));
 
 document.getElementById("importarPerfil").addEventListener("click",()=>abrir(chrome.runtime.getURL("importar.html")));
+document.getElementById('trackerPerfil').addEventListener('click',async()=>{const t=await abaAtiva(),win=await EstudioPopupBrowserWindowId();const u=new URL(chrome.runtime.getURL('importar.html'));u.searchParams.set('origem',win);if(t?.id)u.searchParams.set('tab',t.id);await abrir(u.href);});
 document.getElementById('abrirMaturador').addEventListener('click',()=>abrir('https://seuestudio.vercel.app/painel#maturador'));
 document.getElementById('permitirGmail').addEventListener('click',async()=>{
   try {
