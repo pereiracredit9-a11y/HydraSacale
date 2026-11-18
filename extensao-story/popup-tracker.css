@@ -48,3 +48,4 @@
 .trk .nota{margin-top:12px;font-size:9.5px;line-height:1.7;color:#7d93b8}
 @media(prefers-reduced-motion:reduce){#tgGravar.gravando:before{animation:none}}
 @media(max-width:330px){.trk{padding:14px 12px}.trk-card{grid-template-columns:38px minmax(0,1fr);gap:10px}.trk-card em{display:none}.trk-stats b{font-size:20px}}
+.trk-bot-card{align-items:center}.trk-avatar{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #6f93ff55;box-shadow:0 4px 14px #0a1e5a55}

@@ -162,3 +162,28 @@ test("LGPD: exporta os dados da própria conta e só exclui com o e-mail digitad
   await assert.rejects(adm.excluirConta(u, "ana@exemplo.com"), (e) => e.status === 503); // sem Supabase administrativo
   await assert.rejects(adm.excluirConta({ id: "x", email: ADMIN }, ADMIN), (e) => e.status === 403);
 }));
+
+test("admin exclui usuário só com o e-mail digitado e nunca a própria conta de admin", async () => comAdmin(async () => {
+  const apagados = [], usuarios = { [U1]: "ana@exemplo.com", [U2]: ADMIN };
+  const { adm } = montar();
+  adm.m.db = { auth: { admin: { getUserById: async (id) => ({ data: { user: { id, email: usuarios[id] } } }), deleteUser: async (id) => (apagados.push(id), { error: null }), updateUserById: async () => ({ error: null }) } } };
+  await assert.rejects(adm.acaoUsuario(ADMIN, U1, "excluir", { valor: "errado@x.com" }), (e) => e.status === 400);
+  await assert.rejects(adm.acaoUsuario("outro@exemplo.com", U1, "excluir", { valor: "ana@exemplo.com" }), (e) => e.status === 403);
+  await assert.rejects(adm.acaoUsuario(ADMIN, U2, "excluir", { valor: ADMIN }), (e) => e.status === 403);
+  assert.deepEqual(apagados, []);
+  assert.equal((await adm.acaoUsuario(ADMIN, U1, "excluir", { valor: "ANA@exemplo.com" })).ok, true); assert.deepEqual(apagados, [U1]);
+}));
+
+test("painel conta contas por rede (ativas x desconectadas) e classifica cada função", async () => comAdmin(async () => {
+  const { adm } = montar();
+  const linhas = [{ usuario_id: U1, contas: [{ platform: "instagram", isActive: true }, { platform: "instagram", isActive: false }, { platform: "youtube", isActive: true }] }, { usuario_id: U2, contas: [{ platform: "instagram" }, { platform: "tiktok", isActive: false }] }];
+  adm.m.db = { from: () => ({ select: () => Promise.resolve({ data: linhas, count: 0, error: null }) }), auth: { admin: { listUsers: async () => ({ data: { users: [{ id: U1, email: "a@x.com", created_at: "2026-01-01" }, { id: U2, email: "b@x.com", created_at: "2026-01-02" }] }, error: null }) } } };
+  const c = await adm.conexoes();
+  assert.deepEqual(c.totais.redes.instagram, { total: 3, ativas: 2 }); assert.deepEqual(c.totais.redes.tiktok, { total: 1, ativas: 0 }); assert.equal(c.totais.integracoes, 2); assert.equal(c.get(U1).instagramAtivas, 1);
+  const r = await adm.resumo(ADMIN);
+  assert.equal(r.instagram.contas, 3); assert.equal(r.instagram.desconectadas, 1); assert.equal(r.usuarios.total, 2);
+  const f = Object.fromEntries(r.funcoes.map((x) => [x.id, x]));
+  assert.equal(f.instagram.estado, "problema"); assert.match(f.instagram.detalhe, /Faltam/); // sem variáveis do Instagram neste teste
+  assert.equal(f.ia.estado, "inativo"); assert.equal(f.manutencao.estado, "ok"); assert.equal(f.cron.estado === "ok", false);
+  assert.equal(r.resumoFuncoes.ok + r.resumoFuncoes.atencao + r.resumoFuncoes.problema + r.resumoFuncoes.inativo, r.funcoes.length);
+}));

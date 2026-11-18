@@ -11,7 +11,7 @@
   const CHAVE = "stgCaptura";
   const SECOES = [["boas", "Boas-vindas"], ["previas", "Prévias"], ["planos", "Planos"], ["bump", "Order bump"], ["upsell", "Upsell"], ["downsell", "Downsell"], ["packs", "Packs"], ["entrega", "Entrega"], ["assinatura", "Assinatura"]];
   const LIMITE_ARQUIVO = 150 * 1024 * 1024, LIMITE_TOTAL = 600 * 1024 * 1024;
-  const est = { gravando: false, sec: "boas", itens: [], vistos: new Map(), min: false, seq: 0, porId: new Map(), midias: new Map(), fila: Promise.resolve(), bytes: 0 };
+  const est = { gravando: false, sec: "boas", itens: [], vistos: new Map(), min: false, seq: 0, porId: new Map(), midias: new Map(), fila: Promise.resolve(), bytes: 0, foto: null, fotoUrl: "", usuario: "" };
 
   // ---------- leitura da página ----------
   const limpar = (s) => String(s || "").replace(/​/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -125,8 +125,9 @@
     for (const m of ler()) { if (est.vistos.get(m.id) !== assinatura(m)) novo = registrar(m, Date.now()) || novo; coletar(m); }
     if (novo) { salvar(); pintar(); }
   }
-  function iniciar() { est.vistos.clear(); for (const m of ler()) est.vistos.set(m.id, assinatura(m)); est.gravando = true; pintar(); }
+  function iniciar() { capturarIdentidade(); est.vistos.clear(); for (const m of ler()) est.vistos.set(m.id, assinatura(m)); est.gravando = true; pintar(); }
   function capturarVisivel() {
+    capturarIdentidade();
     const base = Date.now(), lista = ler(); let n = 0;
     lista.forEach((m, i) => { if (est.vistos.get(m.id) !== assinatura(m) || !est.itens.length) if (registrar(m, m.ts || base + i)) n++; coletar(m); });
     salvar(); pintar(n ? `${n} mensagens capturadas da tela` : "Nenhuma mensagem nova na tela");
@@ -148,6 +149,28 @@
   function b64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   const gerarCodigo = () => "STG1." + b64(new TextEncoder().encode(JSON.stringify({ v: 1, origem: "extensao", bot: nomeDoBot(), itens: est.itens.map(({ n, arquivos, ...resto }) => resto) })));
   function limparTudo() { est.itens = []; est.vistos.clear(); est.porId.clear(); est.midias.clear(); est.bytes = 0; est.seq = 0; salvar(); pintar("Gravação limpa"); }
+
+  // ---------- identidade do bot: @usuario e foto de perfil ----------
+  const usuarioDoBot = () => {
+    const h = typeof location !== "undefined" ? decodeURIComponent(location.hash || "") : "", m = /@([A-Za-z][A-Za-z0-9_]{3,31})/.exec(h);
+    if (m) return m[1];
+    const lado = document.querySelector(".sidebar-right, #column-right, .RightColumn"), k = /@([A-Za-z][A-Za-z0-9_]{2,28}bot)\b/i.exec(lado?.textContent || "");
+    return k ? k[1] : "";
+  };
+  const avatarImg = () => document.querySelector(".chat-info img.avatar-photo, .chat-info .avatar img, .chat-info avatar-element img, .ChatInfo .Avatar img, .MiddleHeader .Avatar img, #column-center .chat-info img");
+  const EXT_FOTO = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  async function capturarIdentidade() {
+    est.usuario = usuarioDoBot() || est.usuario;
+    if (est.foto) return;
+    const img = avatarImg(), src = img?.currentSrc || img?.src || "";
+    if (!/^(blob:|data:image|https:\/\/web\.telegram\.org\/)/.test(src)) return;
+    try {
+      const r = await fetch(src); if (!r.ok) return;
+      const blob = await r.blob(); if (!blob.size || blob.size > 3_000_000) return;
+      const ext = EXT_FOTO[blob.type] || "jpg"; est.foto = { blob, ext };
+      est.fotoUrl = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result || "")); fr.onerror = () => ok(""); fr.readAsDataURL(blob); });
+    } catch { /* sem foto: segue sem ela */ }
+  }
 
   // ---------- resumo e ZIP ----------
   function resumo() {
@@ -175,30 +198,34 @@
     fim.setUint32(0, 0x06054b50, true); fim.setUint16(8, arquivos.length, true); fim.setUint16(10, arquivos.length, true); fim.setUint32(12, tamCentral, true); fim.setUint32(16, desloc, true);
     return new Blob([...partes, ...central, fim], { type: "application/zip" });
   }
+  const medianaSeg = (v) => { if (!v.length) return 0; const s = [...v].sort((a, b) => a - b), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
   async function gerarZip() {
     if (!est.itens.some((i) => i.d === "in" || i.d === "out")) throw Error("Nada gravado ainda. Inicie a gravação e rode o funil.");
-    await est.fila;
-    const r = resumo(), pz = pausas(), arquivos = [], passos = [];
-    let ordem = 0;
+    await est.fila; await capturarIdentidade();
+    const r = resumo(), pz = pausas(), arquivos = [], passos = [], lat = [];
+    let ordem = 0, ant = null;
     for (const i of est.itens) {
-      if (i.d === "marca") { passos.push({ marca: (SECOES.find(([k]) => k === i.sec) || [, i.sec])[1] }); continue; }
+      if (i.d === "marca") { passos.push({ tipo: "marca", secao: i.sec, marca: (SECOES.find(([k]) => k === i.sec) || [, i.sec])[1] }); continue; }
       ordem++;
-      if (i.d === "click") passos.push({ ordem, origem: "você clicou", botao: i.texto, pausaSegundos: pz.get(i) });
-      else passos.push({ ordem, origem: i.d === "in" ? "bot" : "você", pausaSegundos: pz.get(i), texto: i.texto || "", ...(i.botoes?.length ? { botoes: i.botoes } : {}), ...(i.midia ? { tipoMidia: i.midia, arquivos: i.arquivos || [] } : {}) });
+      const aposAcao = !!ant && (ant.d === "out" || ant.d === "click"), pausa = pz.get(i);
+      if (i.d === "in" && aposAcao && ant.t && i.t) lat.push(pausa);
+      if (i.d === "click") passos.push({ ordem, tipo: "clique", origem: "você clicou", botao: i.texto, pausaSegundos: pausa });
+      else passos.push({ ordem, tipo: i.d === "in" ? "bot" : "voce", origem: i.d === "in" ? "bot" : "você", pausaSegundos: pausa, aposAcaoDoUsuario: aposAcao, texto: i.texto || "", ...(i.botoes?.length ? { botoes: i.botoes } : {}), ...(i.midia ? { tipoMidia: i.midia, arquivos: i.arquivos || [] } : {}) });
+      ant = i;
     }
     for (const reg of est.midias.values()) if (reg.estado === "ok" && reg.blob) arquivos.push([reg.nome, reg.blob]);
-    const primeira = passos.find((p) => p.origem === "bot");
+    const fotoNome = est.foto ? "foto-bot." + est.foto.ext : null; if (est.foto) arquivos.push([fotoNome, est.foto.blob]);
+    const mediana = medianaSeg(lat), primeira = passos.find((p) => p.tipo === "bot");
     const faltam = r.semArquivo ? `\r\n\r\nATENÇÃO: ${r.semArquivo} mídia(s) não tinham arquivo carregado no momento da gravação (vídeos e áudios só existem depois que o Telegram os carrega: dê play ou abra a mídia durante a gravação). Elas aparecem em funil.json sem arquivo.` : "";
-    const meta = { versao: 1, bot: r.bot || "bot", gravadoEm: new Date().toISOString(), primeiraMensagem: primeira ? { texto: primeira.texto, botoes: primeira.botoes || [], tipoMidia: primeira.tipoMidia || "", arquivos: primeira.arquivos || [] } : null, resumo: { mensagens: r.mensagens, midias: r.midias, midiasSalvas: r.midiasSalvas, midiasSemArquivo: r.semArquivo }, passos };
-    arquivos.unshift(["funil.json", JSON.stringify(meta, null, 2)], ["codigo-stg1.txt", gerarCodigo()], ["LEIA-ME.txt", `Funil gravado do bot "${r.bot || "bot"}" pelo Seu Estúdio Companion.\r\n\r\n- funil.json: todas as mensagens na ordem, com o tempo de pausa (em segundos) entre elas, botões e os arquivos de cada mídia.\r\n- codigo-stg1.txt: cole em Bot Telegram > Fluxos > Importar de outro bot no Seu Estúdio.\r\n- midias/: fotos, vídeos e áudios, numerados pela ordem da conversa.\r\n\r\nUse apenas conteúdo que você tem direito de usar.${faltam}`]);
+    const meta = { formato: "estudio-funil-telegram", versao: 2, gravadoEm: new Date().toISOString(), bot: { nome: r.bot || "", usuario: est.usuario || "", foto: fotoNome }, respostaImediata: lat.length ? mediana <= 2.5 : null, latenciaMedianaSeg: Number(mediana.toFixed(1)), primeiraMensagem: primeira ? { texto: primeira.texto, botoes: primeira.botoes || [], tipoMidia: primeira.tipoMidia || "", arquivos: primeira.arquivos || [] } : null, resumo: { mensagens: r.mensagens, midias: r.midias, midiasSalvas: r.midiasSalvas, midiasSemArquivo: r.semArquivo }, passos };
+    arquivos.unshift(["funil.json", JSON.stringify(meta, null, 2)], ["codigo-stg1.txt", gerarCodigo()], ["LEIA-ME.txt", `Funil gravado do bot "${r.bot || "bot"}"${est.usuario ? " (@" + est.usuario + ")" : ""} pelo Seu Estúdio Companion.\r\n\r\nPara clonar: no Seu Estúdio, vá em Bot Telegram > Fluxos > Clonar fluxo Telegram e escolha este ZIP.\r\n\r\n- funil.json: nome e @ do bot, foto, se ele responde na hora, todas as mensagens na ordem, pausas (em segundos), botões e os arquivos de cada mídia.\r\n- foto-bot: foto de perfil do bot.\r\n- codigo-stg1.txt: alternativa em texto (Fluxos > Importar de outro bot).\r\n- midias/: fotos, vídeos e áudios, numerados pela ordem da conversa.\r\n\r\nUse apenas conteúdo que você tem direito de usar.${faltam}`]);
     const blob = await montarZip(arquivos), url = URL.createObjectURL(blob);
-    const nome = `${r.bot || "funil"} - ${new Date().toISOString().slice(0, 10)}`;
+    const nome = `Funil Telegram - ${r.bot || "bot sem nome"}${est.usuario ? " (@" + est.usuario + ")" : ""}`;
     let resp; try { resp = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_FUNIL_ZIP", url, nome }); } catch { /* sem resposta */ }
     setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
     if (!resp?.ok) throw Error(resp?.erro || "Não consegui abrir a janela de salvar. Atualize a extensão e recarregue o Telegram.");
-    return { ok: true, arquivos: arquivos.length, midias: r.midiasSalvas, semArquivo: r.semArquivo, bytes: blob.size, bot: r.bot };
+    return { ok: true, arquivos: arquivos.length, midias: r.midiasSalvas, semArquivo: r.semArquivo, bytes: blob.size, bot: r.bot, usuario: est.usuario, foto: !!est.foto, respostaImediata: meta.respostaImediata, nomeArquivo: nome + ".zip" };
   }
-
   // ---------- persistência (sobrevive a recarregar a página; os arquivos de mídia ficam só na memória desta aba) ----------
   const arm = typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
   function salvar() { try { if (arm) chrome.storage.local.set({ [CHAVE]: { itens: est.itens.slice(-1500), sec: est.sec } }); } catch { /* sem armazenamento */ } }
@@ -214,6 +241,7 @@
     else if (m.acao === "tela") capturarVisivel();
     else if (m.acao === "secao" && SECOES.some(([k]) => k === m.sec)) marcar(m.sec);
     else if (m.acao === "limpar") limparTudo();
-    responder({ ok: true, gravando: est.gravando, itens: est.itens.length, secao: est.sec, ...resumo(), ...(m.acao === "codigo" && est.itens.length ? { codigo: gerarCodigo() } : {}) });
+    if (m.acao === "estado") capturarIdentidade();
+    responder({ ok: true, gravando: est.gravando, itens: est.itens.length, secao: est.sec, usuario: est.usuario, foto: est.fotoUrl, ...resumo(), ...(m.acao === "codigo" && est.itens.length ? { codigo: gerarCodigo() } : {}) });
   });
 })();

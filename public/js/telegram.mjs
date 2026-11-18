@@ -1,5 +1,6 @@
 // Bot Telegram: bots, fluxos reutilizáveis e editor da jornada com prévia da conversa.
-import { lerEntrada, converter } from "./telegram-importar.mjs?v=2";
+import { lerEntrada, converter } from "./telegram-importar.mjs?v=3";
+import { abrirFunilZip, midiasDoFunil, converterFunil, mimeDe, fotoPequena } from "./telegram-clonar.mjs";
 import { ehFluxoShark, converterShark, decodificarShark, ehCodigoShark, ehCodigoInterno } from "./shark-importar.mjs?v=3";
 import { htmlCanvas, iniciarCanvas, focarNo } from "./telegram-canvas.mjs?v=6";
 import {copiarMidiasFluxo} from './telegram-media-import.mjs?v=1';
@@ -179,6 +180,11 @@ function telaFluxos() {
     <section class="tg-vidro tg-destaque"><div class="tg-destaque-tx"><span class="tg-selo">${ico("flow", 14)} Roteiro completo</span><h2>Foxpriv</h2><p class="tg-ajuda">Conversa passo a passo, com esperas pela resposta, lembretes, 4 cobranças Pix e entrega do grupo VIP. Depois de criar, use Copiar mídias para o Telegram.</p>
       <ul class="tg-lista-ck"><li>${ico("check", 14)} 133 blocos já ligados</li><li>${ico("check", 14)} Caminho de quem não responde</li><li>${ico("check", 14)} Caminho de quem não paga</li><li>${ico("check", 14)} 7 mídias para copiar</li></ul></div>
       <button class="btn prim" data-tg="usarfoxpriv" ${tg.ocupado ? "disabled" : ""}>Usar este funil</button></section>
+    <form id="tgClonar" class="tg-vidro tg-destaque tg-clonar"><div class="tg-destaque-tx"><span class="tg-selo">${ico("flow", 14)} Do Companion</span><h2>Clonar fluxo Telegram</h2><p class="tg-ajuda">Escolha o ZIP gerado pela extensão (Tracker &gt; Telegram Funil). O Estúdio monta o fluxo inteiro: mensagens, pausas, preços e Pix, entregas, sobe as mídias e guarda o nome, o @ e a foto do bot.</p>
+      <label class="tg-envio"><span>${ico("clip", 15)} <span id="tgClonArqNome">${tg.clonArq ? esc(tg.clonArq.name) + " (" + Math.round(tg.clonArq.size / 1024) + " KB)" : "Escolher o ZIP do funil"}</span></span><input type="file" id="tgClonArq" accept=".zip,application/zip"></label>
+      <label class="tg-f"><span>Nome do fluxo (opcional)</span><input id="tgClonNome" maxlength="40" placeholder="Em branco: usa o nome do bot gravado"></label>
+      <p class="tg-ajuda" id="tgClonProg" role="status" aria-live="polite">${esc(tg.clonMsg || "")}</p></div>
+      <button class="btn prim" type="submit" ${tg.ocupado ? "disabled" : ""}>Clonar fluxo</button></form>
     <div class="tg-duas tg-duas-iguais">
       <form id="tgFluxoNovo" class="tg-vidro tg-bloco"><h3>Criar do zero</h3><label class="tg-f"><span>Nome do fluxo</span><input id="tgFluxoNome" maxlength="40" placeholder="Ex.: Conversão VIP" required></label><button class="btn" type="submit" ${tg.ocupado ? "disabled" : ""}>Criar fluxo vazio</button></form>
       <form id="tgImportar" class="tg-vidro tg-bloco"><h3>Importar de outro bot</h3><p class="tg-ajuda">Cole o código gerado pela extensão no Shark Bot (SHK1…), escolha o arquivo do fluxo (.json), ou use o código STG1… / o JSON do Telegram Desktop.</p>
@@ -189,9 +195,13 @@ function telaFluxos() {
     <h3 class="tg-sub-t">Meus fluxos <small>${tg.fluxos.length}/20</small></h3>
     <div class="tg-grid">${tg.fluxos.map(cartaoFluxo).join("") || '<p class="tg-vazio">Nenhum fluxo ainda. Use o funil completo acima.</p>'}</div>`;
 }
+function cartaoIdentidade(i) {
+  const resp = i.respostaImediata === true ? "Responde na hora" : i.respostaImediata === false ? "Responde com atraso (as pausas foram copiadas)" : "";
+  return `<div class="tg-identidade">${i.foto ? `<img src="${esc(i.foto)}" alt="Foto do bot clonado">` : `<span class="tg-id-vazio">${ico("flow", 20)}</span>`}<div><b>${esc(i.nome || "Bot clonado")}</b><small>${i.usuario ? "@" + esc(i.usuario) : "sem @ capturado"}${resp ? " · " + resp : ""}</small></div>${i.foto ? `<button class="btn tg-btn-ic" data-tg="baixarfoto">${ico("download", 15)} Baixar foto</button>` : ""}</div>`;
+}
 function cartaoFluxo(f) {
   const bots = f.botIds.map((id) => tg.bots.find((b) => b.id === id)).filter(Boolean);
-  return `<article class="tg-vidro tg-bot tg-fluxo"><div class="tg-bot-topo"><div class="tg-av">${ico("flow", 20)}</div><div class="tg-bot-id"><h3>${esc(f.nome)}</h3><span class="tg-user">${f.config?.versao === 3 ? `Roteiro · ${f.config.grafo.nos.length} blocos · ` : ""}${bots.length} bot${bots.length === 1 ? "" : "s"} vinculado${bots.length === 1 ? "" : "s"}</span></div></div>
+  return `<article class="tg-vidro tg-bot tg-fluxo"><div class="tg-bot-topo"><div class="tg-av">${f.config?.identidade?.foto ? `<img class="tg-av-foto" src="${esc(f.config.identidade.foto)}" alt="">` : ico("flow", 20)}</div><div class="tg-bot-id"><h3>${esc(f.nome)}</h3><span class="tg-user">${f.config?.versao === 3 ? `Roteiro · ${f.config.grafo.nos.length} blocos · ` : ""}${bots.length} bot${bots.length === 1 ? "" : "s"} vinculado${bots.length === 1 ? "" : "s"}</span></div></div>
     <p class="tg-ajuda">${bots.map((b) => "@" + esc(b.username)).join(" · ") || "Nenhum bot vinculado ainda"}</p>
     <div class="tg-mini"><div><b>${f.resumo.leads}</b><small>Leads</small></div><div><b>${f.resumo.vips}</b><small>VIPs</small></div><div><b>${reais(f.resumo.receitaCentavos)}</b><small>Receita</small></div></div>
     <div class="tg-acoes"><button class="btn prim" data-tg="editar" data-id="${f.id}">Editar fluxo</button><button class="btn tg-perigo" data-tg="rmfluxo" data-id="${f.id}" aria-label="Excluir fluxo">Excluir</button></div></article>`;
@@ -216,6 +226,7 @@ function telaEditor() {
       <button class="btn prim" id="tgSalvar" data-tg="salvar" ${tg.sujo && !tg.ocupado ? "" : "disabled"}>Salvar alterações</button></header>
     <div class="tg-corpo"><nav class="tg-vidro tg-nav" aria-label="Seções do fluxo">${menuAtual().map(([g, l]) => `<div class="tg-nav-secao"><p class="tg-grupo">${g}</p><div class="tg-trilha">${l.map(([id, nome, ic]) => { const ok = configurada(id); return `<button class="${tg.secao === id ? "sel" : ""}" data-tg="secao" data-s="${id}"><i class="tg-no">${ico(ic, 15)}</i><span>${nome}</span>${ok === true ? `<em class="on">${ico("check", 11)}</em>` : ok === false ? `<em></em>` : ""}</button>`; }).join("")}</div></div>`).join("")}</nav>
       <div class="tg-vidro tg-conteudo"><div class="tg-titulo"><h2>${atual[1]}</h2></div>
+        ${tg.rasc.config.identidade ? cartaoIdentidade(tg.rasc.config.identidade) : ""}
         ${tg.avisosImport.length ? `<div class="tg-aviso"><b>Importado. Revise:</b><ul>${tg.avisosImport.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         ${pend.length && !ANALISE.includes(tg.secao) ? `<div class="tg-aviso"><b>Falta resolver para ativar:</b><ul>${pend.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         <div id="tgImportacaoMidias">${statusImportacaoMidias()}</div>${secao(tg.secao, f)}</div>
@@ -361,7 +372,7 @@ function ligar(raiz, S, api, aviso) {
   raiz.onkeydown = (e) => { if (e.key === "Escape") { const menu = e.target.closest(".tg-dropdown[open]"); if (menu) { menu.open = false; menu.querySelector("summary").focus(); e.preventDefault(); } } };
   raiz.onchange = (e) => mudou(e, S, api, aviso, true);
   raiz.oninput = (e) => { if (e.target.id === "tgToken") return reconhecer(api); if (e.target.id === "tgNome") e.target.dataset.mexeu = "1"; mudou(e, S, api, aviso, false); };
-  raiz.onsubmit = (e) => { e.preventDefault(); const id = e.target.id; if (id === "tgForm") criarBot(S, api, aviso); if (id === "tgFluxoNovo") criarFluxo(S, api, aviso, { nome: document.getElementById("tgFluxoNome").value.trim() }); if (id === "tgImportar") importar(S, api, aviso); };
+  raiz.onsubmit = (e) => { e.preventDefault(); const id = e.target.id; if (id === "tgForm") criarBot(S, api, aviso); if (id === "tgFluxoNovo") criarFluxo(S, api, aviso, { nome: document.getElementById("tgFluxoNome").value.trim() }); if (id === "tgImportar") importar(S, api, aviso); if (id === "tgClonar") clonarZip(S, api, aviso); };
 }
 const sujar = () => { tg.sujo = true; const el = document.getElementById("tgEstado"), b = document.getElementById("tgSalvar"); if (el) { el.textContent = "Alterações não salvas"; el.classList.add("sujo"); } if (b) b.disabled = false; atualizarFone(); };
 function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduce((o, k) => o[k], tg.rasc.config)[ult] = v; }
@@ -372,6 +383,7 @@ function mudou(e, S, api, aviso, final) {
   if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
   if (t.id === "tgGrBot" && final) { tg.gr.botId = t.value; tg.gr.msg = ""; carregarGrupos(S, api, aviso); return; }
   if (t.id === "tgImpArq") { lerArquivoImport(t, S, api, aviso); return; }
+  if (t.id === "tgClonArq") { tg.clonArq = t.files?.[0] || null; tg.clonMsg = ""; const el = document.getElementById("tgClonArqNome"); if (el) el.textContent = tg.clonArq ? `${tg.clonArq.name} (${Math.round(tg.clonArq.size / 1024)} KB)` : "Escolher o ZIP do funil"; return; }
   if (t.dataset.nome) { tg.rasc.nome = t.value; return sujar(); }
   if (t.dataset.up !== undefined) { if (final && t.files?.[0]) enviarArquivo(t, S, api, aviso); return; }
   if (!tg.rasc) return;
@@ -417,6 +429,7 @@ async function acao(e, S, api, aviso) {
   if (a === "salvar") return atualizar(S, api, aviso, () => gravar(api), "Fluxo salvo.");
   if (a === "usarbib") { const it = tg.biblioteca.find((x) => x.id === id); return atualizar(S, api, aviso, async () => { const r = await api(`telegram/biblioteca/${id}/usar`, { metodo: "POST", corpo: {} }); await carregar(api); abrirEditorSilencioso(r.fluxo.id, r.midiasSemLink ? [`${r.midiasSemLink} mídia(s) vieram sem arquivo: envie de novo.`] : []); }, `Fluxo “${it?.nome || ""}” adicionado aos seus fluxos.`); }
   if (a === "rmbib") { const it = tg.biblioteca.find((x) => x.id === id); if (!confirm(`Remover “${it?.nome}” da biblioteca? Quem já usou continua com a cópia.`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/biblioteca/${id}`, { metodo: "DELETE" }); await carregar(api); }, "Removido da biblioteca."); }
+  if (a === "baixarfoto") { const i = tg.rasc?.config?.identidade; if (!i?.foto) return; const l = document.createElement("a"); l.href = i.foto; l.download = `foto-${i.usuario || "bot"}.jpg`; document.body.append(l); l.click(); l.remove(); return; }
   if (a === "publicar") { const nome = prompt("Nome do fluxo na biblioteca:", tg.rasc.nome); if (nome === null) return; const descricao = prompt("Descrição curta (opcional):", "") ?? ""; return atualizar(S, api, aviso, async () => { if (tg.sujo) await gravar(api); await api("telegram/biblioteca", { metodo: "POST", corpo: { fluxoId: tg.fluxoId, nome, descricao } }); await carregar(api); }, "Publicado na biblioteca: qualquer pessoa já pode usar."); }
   if (a === "exportar") return atualizar(S, api, aviso, async () => { if (tg.sujo) await gravar(api); tg.codigoExport = await api(`telegram/fluxos/${tg.fluxoId}/exportar`, { metodo: "POST", corpo: {} }); }, "");
   if (a === "copiarcodigo") { try { await navigator.clipboard.writeText(tg.codigoExport.codigo); aviso("Código copiado."); } catch { aviso("Não consegui copiar: selecione o código e copie.", true); } return; }
@@ -467,6 +480,45 @@ async function criarFluxo(S, api, aviso, corpo) {
   return atualizar(S, api, aviso, async () => { const r = await api("telegram/fluxos", { metodo: "POST", corpo }); await carregar(api); abrirEditorSilencioso(r.fluxo.id, corpo.modelo ? [] : []); }, corpo.modelo ? "Funil completo criado. Vincule um bot, ajuste os textos e salve." : "Fluxo criado.");
 }
 function abrirEditorSilencioso(id, avisos) { tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = tg.rasc.config.versao === 3 ? "roteiro" : "bots"; tg.analise = null; tg.avisosImport = avisos; tg.tela = "editor"; }
+
+// Clonar fluxo Telegram a partir do ZIP da extensão: lê, sobe as mídias, monta o fluxo e abre o editor.
+async function clonarZip(S, api, aviso) {
+  const arq = tg.clonArq; if (!arq) return aviso("Escolha o ZIP gerado pela extensão.", true);
+  if (arq.size > 400 * 1024 * 1024) return aviso("ZIP grande demais (máximo 400 MB).", true);
+  const nomeCampo = document.getElementById("tgClonNome")?.value.trim() || "";
+  const prog = (t) => { tg.clonMsg = t; const el = document.getElementById("tgClonProg"); if (el) el.textContent = t; };
+  tg.ocupado = "clonar"; desenhar(S, api, aviso); prog("Lendo o ZIP…");
+  const avisos = [];
+  try {
+    const { meta, arq: zip } = await abrirFunilZip(await arq.arrayBuffer());
+    let foto = ""; const fotoZip = meta.bot?.foto && zip.get(meta.bot.foto);
+    if (fotoZip) foto = await fotoPequena(await fotoZip.ler(), mimeDe(meta.bot.foto) || "image/jpeg");
+    const urls = new Map(), lista = midiasDoFunil(meta); let feitas = 0, semNuvem = false;
+    for (const m of lista) {
+      const item = zip.get(m.arquivo), mime = mimeDe(m.arquivo);
+      if (!item) { avisos.push(`${m.arquivo}: não estava no ZIP.`); continue; }
+      if (!mime) { avisos.push(`${m.arquivo}: formato não suportado (use foto JPG/PNG/WebP, vídeo MP4/WebM ou áudio OGG/MP3/M4A).`); continue; }
+      if (item.tamanho > 50 * 1024 * 1024) { avisos.push(`${m.arquivo}: passa de 50 MB, envie esse pelo editor.`); continue; }
+      if (semNuvem) continue;
+      prog(`Enviando mídias ${feitas + 1} de ${lista.length}…`);
+      try {
+        const bytes = await item.ler(), up = await api("telegram/fluxos/midia-upload", { metodo: "POST", corpo: { tipo: mime, bytes: bytes.length } });
+        const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mime }, body: new Blob([bytes], { type: mime }), credentials: "omit" });
+        if (!r.ok) throw new Error("O upload falhou (HTTP " + r.status + ").");
+        urls.set(m.arquivo, up.publicUrl);
+      } catch (e) { if (e.status === 501) { semNuvem = true; avisos.push("Subir as mídias só funciona na versão publicada. Envie-as depois pelo editor."); } else avisos.push(`${m.arquivo}: ${e.message}`); }
+      feitas++;
+    }
+    prog("Montando o fluxo…");
+    const c = converterFunil(meta, { urls, foto }); avisos.unshift(...c.avisos);
+    if (urls.size) avisos.push("As mídias foram guardadas com link próprio. Em Mídias, use Copiar mídias para o Telegram depois de vincular o seu bot.");
+    if (foto) avisos.push("A foto do bot clonado ficou guardada no fluxo. Para usar no seu bot, baixe a foto no topo do editor e envie pelo @BotFather (/setuserpic).");
+    const r = await api("telegram/fluxos", { metodo: "POST", corpo: { nome: (nomeCampo || c.nome).slice(0, 40), config: c.config } });
+    tg.ocupado = ""; tg.clonArq = null; tg.clonMsg = "";
+    await carregar(api); abrirEditorSilencioso(r.fluxo.id, avisos);
+    desenhar(S, api, aviso); aviso(`Fluxo clonado: ${c.resumo.passos} passos, ${c.resumo.planos} plano(s), ${urls.size} mídia(s) enviada(s).`);
+  } catch (e) { tg.ocupado = ""; tg.clonMsg = ""; desenhar(S, api, aviso); aviso(e.message || "Não consegui clonar o fluxo.", true); }
+}
 
 // Importa um fluxo capturado de outro bot (código da extensão ou JSON exportado do Telegram Desktop).
 async function importar(S, api, aviso) {

@@ -11,6 +11,7 @@ import { clonarPost, normalizarClonador, contasDoDono } from "./lib/clonador.mjs
 import { TelegramBots } from "./lib/telegram-bots.mjs";
 import { LicencaExtensao } from "./lib/extensao-licenca.mjs";
 import { Admin } from "./lib/admin.mjs";
+import { uploadMidiaFluxo } from "./lib/telegram-midia-upload.mjs";
 import { verificarTurnstile, turnstileSiteKey } from "./lib/turnstile.mjs";
 import { modeloConfig } from "./lib/telegram-motor.mjs";
 import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-fluxo.mjs";
@@ -385,6 +386,7 @@ function rotas(ref) {
               if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.despublicar(user.email,id));
             }
             if(m==='GET'&&seg[1]==='modelo'&&seg.length===2)return responder(res,200,{config:modeloConfig()});
+            if(m==='POST'&&seg[1]==='fluxos'&&seg[2]==='midia-upload')return responder(res,200,await uploadMidiaFluxo(integracoes,user.id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='fluxos'&&seg[2]==='importar-codigo'){const b=await lerJSONCorpo(req);return responder(res,201,await telegram.importarCodigo(user.id,b.codigo,b.nome));}
             if(m==='POST'&&seg[1]==='fluxos'&&seg[3]==='exportar')return responder(res,200,await telegram.exportarFluxo(user.id,id));
             if(seg[1]==='fluxos'){

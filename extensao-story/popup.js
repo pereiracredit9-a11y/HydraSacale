@@ -62,7 +62,8 @@ async function atualizarFunil() {
   let r = null; try { r = await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "estado" }); } catch { /* página sem a extensão ainda */ }
   if (!r?.ok) { $("clSite").textContent = "Telegram Web"; $("clTexto").textContent = "Recarregue a aba (F5) para a extensão ler a conversa."; return; }
   funilGravando = !!r.gravando; pintarGravar();
-  $("clSite").textContent = r.bot ? "Bot: " + r.bot : "Telegram Web";
+  $("clSite").textContent = r.bot ? r.bot + (r.usuario ? " · @" + r.usuario : "") : "Telegram Web";
+  const foto = $("fnFoto"); if (r.foto) { if (foto.src !== r.foto) foto.src = r.foto; foto.hidden = false; $("clDot").hidden = true; } else { foto.hidden = true; $("clDot").hidden = false; }
   $("clTexto").textContent = r.gravando ? "Gravando: use o bot normalmente. Eu anoto mensagens, pausas e mídias." : "Abra a conversa com o bot e ligue a gravação antes de rodar o funil.";
   $("fnMsgs").textContent = r.mensagens ?? 0; $("fnMidias").textContent = r.midias ?? 0; $("fnSalvas").textContent = (r.midiasSalvas ?? 0) + (r.baixando ? "…" : "");
   if (r.secao) $("tgSecao").value = r.secao;
@@ -100,7 +101,7 @@ agir("tgTela", async () => { const r = await pedir("telegram", "tela"); status2(
 agir("tgZip", async () => {
   status2("Preparando o ZIP…"); const r = await pedir("telegram", "zip");
   if (!r?.ok) throw new Error(r?.erro || "Não consegui gerar o ZIP.");
-  status2(`ZIP pronto (${bytesLegivel(r.bytes)}): escolha a pasta na janela de salvar. ${r.midias} mídia(s) incluída(s)${r.semArquivo ? `, ${r.semArquivo} sem arquivo` : ""}.`);
+  status2(`ZIP pronto: “${r.nomeArquivo}” (${bytesLegivel(r.bytes)}). Escolha a pasta na janela de salvar. ${r.midias} mídia(s)${r.semArquivo ? `, ${r.semArquivo} sem arquivo` : ""}${r.foto ? ", foto do bot incluída" : ", sem foto do bot (abra a conversa para ela carregar)"}. ${r.respostaImediata === true ? "O bot responde na hora." : r.respostaImediata === false ? "O bot demora para responder: as pausas foram anotadas." : ""} No Estúdio: Bot Telegram > Fluxos > Clonar fluxo Telegram.`);
 });
 agir("tgCopiar", async () => { const r = await pedir("telegram", "codigo"); if (!r?.codigo) throw new Error("Nada gravado ainda. Ligue a gravação ou capture a tela."); await copiarTexto(r.codigo); status2(`Código copiado (${r.itens} itens). Cole em Fluxos > Importar de outro bot.`); });
 agir("shCopiar", async () => { const r = await pedir("shark", "codigo"); if (r?.erro) throw new Error(r.erro); await copiarTexto(r.codigo); status2(`Código copiado: ${r.blocos} blocos. Cole em Fluxos > Importar de outro bot.`); });

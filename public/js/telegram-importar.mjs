@@ -61,14 +61,15 @@ const nomeOferta = (sim, texto) => {
 };
 const ehPix = (t) => /000201[0-9A-Za-z.]{20,}/.test(String(t || "")) || /pix\s*copia\s*e\s*cola/i.test(String(t || ""));
 const trocarLinks = (t) => String(t || "").replace(/https?:\/\/t\.me\/\S+/g, "{link}");
-const passoMidia = (tipo, texto) => ({ tipo: "midia", texto: String(texto || "").slice(0, 1024), midia: { tipo, url: "", fileId: "" } });
+const passoMidia = (tipo, texto, url = "") => ({ tipo: "midia", texto: String(texto || "").slice(0, 1024), midia: { tipo, url, fileId: "" } });
+const LIM_PASSOS = 15; // o motor guarda até 15 passos em Boas-vindas e 15 em Prévias
 
 // ---------- conversão ----------
-export function converter(cap) {
-  const itens = arrayDe(cap?.itens), avisos = [];
+export function converter(cap, opc = {}) {
+  const itens = arrayDe(cap?.itens), avisos = [], urlDe = (it) => (opc.urls?.get?.(arrayDe(it.arquivos)[0]) || "");
   const c = { boasVindas: [], previas: [], oferta: { texto: "", textoPix: "", aoPagar: "", planos: [], packs: [], followups: [], bump: { ativo: false } }, upsell: {}, downsell: {}, assinatura: { renovar: false } };
   const comMarca = itens.some((i) => i.d === "marca"), usados = new Set();
-  let sec = "boas", alvo = "", viuMenu = false, ultimoIn = 0, houveAcao = true, semMidia = 0, jaAvisouPrevia = false;
+  let sec = "boas", alvo = "", viuMenu = false, ultimoIn = 0, houveAcao = true, semMidia = 0, jaAvisouPrevia = false, viuPix = false, nExtras = 0;
   const passos = () => sec === "previas" ? c.previas : c.boasVindas;
 
   for (const it of itens) {
@@ -76,12 +77,19 @@ export function converter(cap) {
     if (it.d !== "in") { houveAcao = true; continue; }
     const texto = String(it.texto || "").trim(), botoes = arrayDe(it.botoes).filter((b) => b?.texto), midia = it.midia || "", t = Number(it.t) || 0;
     if ((sec === "boas" || sec === "previas") && !viuMenu && botoes.some((b) => centavosDe(b.texto))) { sec = "planos"; alvo = "planos"; } // menu com preços: começa a seção de planos, mesmo sem marcador
-    if ((sec === "boas" || sec === "previas") && ultimoIn && t && !houveAcao && t - ultimoIn >= 45000) passos().push({ tipo: "espera", segundos: Math.max(1, Math.round((t - ultimoIn) / 1000)) });
+    if (opc.pausas) { if ((sec === "boas" || sec === "previas") && Number(it.pausa) >= 2) passos().push({ tipo: "espera", segundos: Math.min(3600, Math.round(Number(it.pausa))) }); }
+    else if ((sec === "boas" || sec === "previas") && ultimoIn && t && !houveAcao && t - ultimoIn >= 45000) passos().push({ tipo: "espera", segundos: Math.max(1, Math.round((t - ultimoIn) / 1000)) });
+    // Sem marcadores, descobre sozinho onde começam o order bump, o upsell/downsell e a entrega (heurística: texto, preço e botões).
+    if (opc.auto && !comMarca) {
+      if (sec === "planos" && viuMenu && !viuPix && /adicion|levar tamb|incluir|aproveit/i.test(texto) && centavosDe(texto)) { sec = "bump"; alvo = "bump"; }
+      else if ((sec === "planos" || sec === "bump") && viuPix && /pagamento (?:confirmado|aprovado|recebido)|acesso liberado|parab[eé]ns|aqui est[aá] (?:o |seu )?(?:link|acesso)|t\.me\/(?:\+|joinchat)/i.test(texto + " " + botoes.map((b) => b.url).join(" "))) { sec = "entrega"; alvo = "planos"; }
+      else if (sec === "entrega" && centavosDe(texto) && botoes.length >= 2) { nExtras++; sec = nExtras === 1 ? "upsell" : "downsell"; alvo = sec; }
+    }
     ultimoIn = t || ultimoIn; houveAcao = false;
-    if (ehPix(texto)) { if (alvo === "planos" && !c.oferta.textoPix) c.oferta.textoPix = texto.split(/000201/)[0].replace(/pix\s*copia\s*e\s*cola\s*:?\s*$/i, "").trim().slice(0, 1000); continue; }
+    if (ehPix(texto)) { viuPix = true; if (opc.auto && !comMarca) { sec = "planos"; alvo = "planos"; } if (alvo === "planos" && !c.oferta.textoPix) c.oferta.textoPix = texto.split(/000201/)[0].replace(/pix\s*copia\s*e\s*cola\s*:?\s*$/i, "").trim().slice(0, 1000); continue; }
 
     if (sec === "boas" || sec === "previas") {
-      if (midia) { passos().push(passoMidia(midia, texto)); semMidia++; } else if (texto) passos().push({ tipo: "mensagem", texto: texto.slice(0, 4000) });
+      if (midia) { passos().push(passoMidia(midia, texto, urlDe(it))); if (!urlDe(it)) semMidia++; } else if (texto) passos().push({ tipo: "mensagem", texto: texto.slice(0, 4000) });
       if (botoes.length && !botoes.some((b) => b.url)) usados.add("botao-continuar");
     } else if (sec === "planos") {
       const vals = todosValores(texto), porBotao = botoes.some((b) => centavosDe(b.texto)), porTexto = !porBotao && botoes.length >= 2 && vals.length === botoes.length;
@@ -95,7 +103,7 @@ export function converter(cap) {
         usados.add("planos");
       } else if (!viuMenu && (texto || midia)) {
         if (!jaAvisouPrevia) { avisos.push("Mensagens antes do menu de planos foram colocadas em Prévias."); jaAvisouPrevia = true; }
-        if (midia) { c.previas.push(passoMidia(midia, texto)); semMidia++; } else c.previas.push({ tipo: "mensagem", texto: texto.slice(0, 4000) });
+        if (midia) { c.previas.push(passoMidia(midia, texto, urlDe(it))); if (!urlDe(it)) semMidia++; } else c.previas.push({ tipo: "mensagem", texto: texto.slice(0, 4000) });
       }
     } else if (sec === "bump") {
       if (!c.oferta.bump.ativo && texto) {
@@ -111,11 +119,11 @@ export function converter(cap) {
       }
     } else if (sec === "packs") {
       const centavos = centavosDe(texto) || botoes.map((b) => centavosDe(b.texto)).find(Boolean);
-      if (centavos) c.oferta.packs.push({ nome: limpar(texto.split("\n")[0]).slice(0, 60) || "Pack", centavos, texto: "", midias: midia ? [{ tipo: midia, url: "", fileId: "" }] : [] });
-      if (midia) semMidia++;
+      if (centavos) c.oferta.packs.push({ nome: limpar(texto.split("\n")[0]).slice(0, 60) || "Pack", centavos, texto: "", midias: midia ? [{ tipo: midia, url: urlDe(it), fileId: "" }] : [] });
+      if (midia && !urlDe(it)) semMidia++;
     } else if (sec === "entrega") {
-      const midiaItem = midia ? { tipo: midia, url: "", fileId: "" } : null;
-      if (midia) semMidia++;
+      const midiaItem = midia ? { tipo: midia, url: urlDe(it), fileId: "" } : null;
+      if (midia && !urlDe(it)) semMidia++;
       if (alvo === "planos") { if (texto && !c.oferta.aoPagar) c.oferta.aoPagar = trocarLinks(texto).slice(0, 1000); }
       else if (alvo === "packs") { const p = c.oferta.packs.at(-1); if (p) { if (texto && !p.texto) p.texto = texto.slice(0, 2000); if (midiaItem) p.midias.push(midiaItem); } }
       else if (alvo === "bump") { const b = c.oferta.bump; if (texto && !b.entrega) b.entrega = texto.slice(0, 2000); if (midiaItem) (b.midias ||= []).push(midiaItem); }
@@ -125,7 +133,11 @@ export function converter(cap) {
     }
   }
 
-  if (!comMarca) avisos.push("Sem marcadores: só as mensagens até o menu de planos foram aproveitadas. Na extensão, use os botões de seção para marcar upsell, downsell, packs e entrega.");
+  // O motor guarda no máximo 15 passos em cada uma das duas listas: o que passar de 15 em Boas-vindas vai para Prévias.
+  if (c.boasVindas.length > LIM_PASSOS) { c.previas.unshift(...c.boasVindas.splice(LIM_PASSOS)); avisos.push("Boas-vindas passou de 15 passos: o excedente foi para Prévias."); }
+  if (c.previas.length > LIM_PASSOS) { avisos.push(`${c.previas.length - LIM_PASSOS} passo(s) além do limite de 15 em Prévias ficaram de fora. Divida em mais fluxos se precisar.`); c.previas.length = LIM_PASSOS; }
+  if (cap?.identidade) c.identidade = cap.identidade;
+  if (!comMarca && !opc.auto) avisos.push("Sem marcadores: só as mensagens até o menu de planos foram aproveitadas. Na extensão, use os botões de seção para marcar upsell, downsell, packs e entrega.");
   if (semMidia) avisos.push(`${semMidia} mídia${semMidia > 1 ? "s" : ""} (foto/vídeo/áudio) vieram sem o arquivo: envie de novo no fluxo, nas seções com mídia.`);
   if (!c.oferta.planos.length && !c.oferta.packs.length) avisos.push("Nenhum plano com preço foi encontrado. Cadastre os planos na seção Planos.");
   const passosTotal = c.boasVindas.length + c.previas.length;
