@@ -50,6 +50,7 @@
         "https://*.instagram.com/*"
       ],
       "js": [
+        "licenca-gate.js",
         "instagram-identity.js",
         "story-draft.js",
         "content-instagram.js",
@@ -65,6 +66,7 @@
         "http://localhost/*"
       ],
       "js": [
+        "licenca-gate.js",
         "story-draft.js",
         "content-bridge.js"
       ],
@@ -75,6 +77,7 @@
         "https://web.telegram.org/*"
       ],
       "js": [
+        "licenca-gate.js",
         "telegram-clonador.js",
         "telegram-midias-core.js",
         "telegram-midias.js"
@@ -86,6 +89,7 @@
         "https://sharkbot.com.br/*"
       ],
       "js": [
+        "licenca-gate.js",
         "sharkbot-exportar.js"
       ],
       "run_at": "document_idle"

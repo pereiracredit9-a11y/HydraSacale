@@ -1,7 +1,7 @@
 // Clonador de fluxo: grava a conversa com um bot no Telegram Web (K ou A) e gera um código (STG1…) para importar
 // em "Bot Telegram > Fluxos > Importar de outro bot" no Seu Estúdio. Tudo acontece localmente, no seu navegador:
 // o script só lê as mensagens da tela e não envia nada para nenhum servidor.
-(() => {
+(async () => { if (!(await globalThis.EstudioLicenca?.liberado())) return;
   "use strict";
   document.getElementById("stg-clonador")?.remove();
   if (window.__stgClonador) return;

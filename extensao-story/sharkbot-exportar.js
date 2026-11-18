@@ -1,7 +1,7 @@
 // Exporta um fluxo do Shark Bot para o Seu Estúdio. Roda só na sua aba do Shark Bot, com a sua sessão: lê o fluxo da própria
 // página (mesma chamada que o editor faz) e gera um código (SHK1…) para colar em Bot Telegram > Fluxos > Importar de outro bot.
 // Nada é enviado para servidores: o código fica na sua área de transferência (ou num arquivo).
-(() => {
+(async () => { if (!(await globalThis.EstudioLicenca?.liberado())) return;
   "use strict";
   if (window.__shkExportar) return;
   window.__shkExportar = true;

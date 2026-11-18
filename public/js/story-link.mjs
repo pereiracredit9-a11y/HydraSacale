@@ -1,3 +1,4 @@
+import { vChaveExtensao } from "./chave-extensao.mjs";
 // Tela de preparação assistida do Story com sticker nativo de link.
 import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION } from "./story-editor.mjs";
 import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
@@ -44,6 +45,7 @@ export function vStoryLink(S, esc, IC) {
         <button class="btn sm" data-acao="storyChecarExtensao">${extInstalada ? "Atualizar verificação" : "Verificar instalação"}</button>
       </div>
     </div>
+    ${vChaveExtensao(S, esc)}
 
     <div class="story-layout-grade">
       <section class="cartao story-form">
@@ -128,7 +130,7 @@ export function vStoryLink(S, esc, IC) {
             </div>
           `}
         </div>
-        <p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Confira a imagem final na prévia do Companion antes de publicar.</p>
+        <p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Quando o Companion confirmar, publique por aqui: você não precisa abrir o Instagram.</p>
       </section>
     </div>${vRascunhosStory(S,esc)}
   </div>`;

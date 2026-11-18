@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 const core=fs.readFileSync(new URL('../extensao-story/telegram-midias-core.js',import.meta.url),'utf8');
-const engine=fs.readFileSync(new URL('../extensao-story/telegram-midias.js',import.meta.url),'utf8');
+const engine='globalThis.EstudioLicenca={liberado:async()=>true};'+fs.readFileSync(new URL('../extensao-story/telegram-midias.js',import.meta.url),'utf8');
 const downloads=fs.readFileSync(new URL('../extensao-story/telegram-downloads.js',import.meta.url),'utf8');
 let geracao=0;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -31,7 +31,7 @@ async function montar({protegido=false,interromper=false}={}){
   vm.runInNewContext(downloads,{chrome:bgChrome,URL,crypto:{randomUUID:()=>String(++geracao)},setTimeout});
   const runtime={id:'ours',getURL:p=>'chrome-extension://ours/'+p,onMessage:{addListener:f=>listener=f},sendMessage:m=>new Promise(resolve=>bg(m,{id:'ours',url:'https://web.telegram.org/k/',tab:{id:7}},resolve))};
   const ctx=vm.createContext({document:doc,location:{href:'https://web.telegram.org/k/',pathname:'/k/',search:''},sessionStorage:{getItem:()=>null,removeItem(){}},crypto:{randomUUID:()=>String(++geracao)},chrome:{runtime,storage:{local:{remove:async()=>{}}}},URL,MutationObserver:class{constructor(f){observer=f;}observe(){}disconnect(){observer=null;}},MouseEvent:class{},Date:class extends Date{static now(){return Date.now()*100;}},getComputedStyle:()=>({visibility:'visible',overflowY:'auto'}),setTimeout:f=>setTimeout(f,1),clearTimeout,confirm:()=>false});
-  vm.runInContext(core,ctx);vm.runInContext(engine,ctx);
+  vm.runInContext(core,ctx);vm.runInContext(engine,ctx);await new Promise(r=>setTimeout(r,0));
   const rpc=(acao,extra={})=>{let r;listener({tipo:'ESTUDIO_MIDIAS_ACAO',acao,...extra},{id:'ours',url:'chrome-extension://ours/popup.html'},x=>r=x);return r;};
   const esperar=async()=>{const fim=Date.now()+2500;while(rpc('estado').estado.ativo&&Date.now()<fim)await delay(5);assert.equal(rpc('estado').estado.ativo,false);};
   rpc('grupo',{campo:'origem',id:'-1'});await esperar();

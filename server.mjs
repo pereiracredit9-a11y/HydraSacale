@@ -9,6 +9,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
 import { clonarPost, normalizarClonador, contasDoDono } from "./lib/clonador.mjs";
 import { TelegramBots } from "./lib/telegram-bots.mjs";
+import { LicencaExtensao } from "./lib/extensao-licenca.mjs";
 import { modeloConfig } from "./lib/telegram-motor.mjs";
 import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-fluxo.mjs";
 import { agoraNoFuso } from "./public/js/agenda.mjs";
@@ -58,6 +59,7 @@ const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map();
 const pagamentos=new Payments(integracoes);
 const telegram=new TelegramBots(integracoes,pagamentos);
+const licencas=new LicencaExtensao(integracoes);
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'seuestudio.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
 async function responder(res, status, dados) {
@@ -198,6 +200,13 @@ function rotas(ref) {
         if(!esperado||Buffer.byteLength(recebido)!==Buffer.byteLength(esperado)||!timingSafeEqual(Buffer.from(recebido),Buffer.from(esperado)))return responder(res,401,{erro:'Não autorizado.'});
         try{return responder(res,200,await telegram.processarPendentes(origemPagamentos(req)));}catch(e){return responder(res,e.status||503,{erro:e.message});}
       }
+      // Ativação e revalidação da extensão: vêm da própria extensão (sem cookie), autenticadas pela chave pessoal.
+      if (caminho === "/api/extensao-licenca/ativar" || caminho === "/api/extensao-licenca/validar") {
+        if (req.method !== "POST") return responder(res, 405, { erro: "Use POST." });
+        const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
+        try { return responder(res, 200, await licencas.verificar(await lerJSONCorpo(req), ip, { registrar: caminho.endsWith("/ativar") })); }
+        catch (e) { return responder(res, e.status || 503, { erro: e.message }); }
+      }
       if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
       if(caminho.startsWith("/api/bio-publica/")){
         if(req.method!=="POST")return responder(res,405,{erro:"Use POST."});
@@ -318,6 +327,13 @@ function rotas(ref) {
           const user = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
+          if (seg[0] === "extensao-licenca") {
+            if (m === "GET" && seg.length === 1) return responder(res, 200, { ...(await licencas.minha(user.id, user.email)), admin: licencas.ehAdmin(user.email) });
+            if (m === "POST" && seg[1] === "regenerar") return responder(res, 200, { ...(await licencas.regenerar(user.id, user.email)), admin: licencas.ehAdmin(user.email) });
+            if (m === "GET" && seg[1] === "admin") return responder(res, 200, { chaves: await licencas.painel(user.email) });
+            if (m === "POST" && seg[1] === "admin") { const b = await lerJSONCorpo(req); return responder(res, 200, await licencas.admin(user.email, b.id, b.acao, b.valor)); }
+            return responder(res, 404, { erro: "Rota não encontrada." });
+          }
           if(seg[0]==='telegram'){
             const id=seg[2],origin=origemPagamentos(req);
             if(m==='GET'&&seg.length===1)return responder(res,200,{...await telegram.listar(user.id),integracaoPix:!!await telegram.integracaoPix(user.id),cron:'/api/telegram/cron',admin:telegram.ehAdmin(user.email),biblioteca:await telegram.biblioteca().catch(()=>[])});

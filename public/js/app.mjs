@@ -4,6 +4,7 @@ import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import { vCofre, montarCofre } from "./cofre.mjs";
+import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {prepararAcervoInstagram,guardarIdentidadeAcervo} from './maturador-instagram.mjs';
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
@@ -2259,6 +2260,7 @@ function render() {
   if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
   if (S.aba === "telegram" && S.estado) montarTelegram(S, api, aviso);
   if (S.aba === "cofre") montarCofre(S, aviso);
+  if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
@@ -2377,6 +2379,7 @@ document.addEventListener("click", async (ev) => {
   if (["conectarEventosAlertas","conferirAlertas","testarAlertas"].includes(a)) return comBotao(el,async()=>{ const rota={conectarEventosAlertas:"eventos",conferirAlertas:"conferir",testarAlertas:"teste"}[a]; const r=await api("notificacoes/"+rota,{metodo:"POST"}); await carregarAlertas(); aviso(r.avisoEntrega || (rota==="eventos"?"Eventos do Zernio conectados.":rota==="teste"?"Teste processado. Confira o histórico de entrega.":"Alertas verificados."),!!r.avisoEntrega); });
   if (el.classList.contains("modal-fundo") && ev.target !== el) return;
   if (a === "criarIntegracao") { return comBotao(el,async()=>{ const nome=document.querySelector("#integracaoNome").value,token=document.querySelector("#integracaoToken").value.trim(); const r=await api("integracoes",{metodo:"POST",corpo:{nome,token}}); document.querySelector("#integracaoToken").value=""; await carregarIntegracoes(); const c=r.integracao.contas.find(c=>c.ativa); if(c) await trocarContexto(r.integracao.id,c.id); else { render(); aviso("Token conectado. Conecte uma conta no Zernio para começar."); } }); }
+  if (a.startsWith("chaveExt")) { await acaoChaveExt(a, el, S, api, render, aviso); return; }
   if (a === "tornarMae") { await tornarMae(el.dataset.integracao, el.dataset.conta); return; }
   if (a === "trocarIntegracao") { await trocarContexto(el.dataset.integracao,el.dataset.conta); return; }
   if (a === "panoramaAtualizar") { await carregarPanorama(true); return; }

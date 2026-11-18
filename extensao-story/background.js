@@ -1,3 +1,4 @@
+importScripts("licenca-gate.js", "licenca.js");
 importScripts("story-transport.js", "story-scheduler.js", "maturador-core.js", "maturador-cadastro.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js");
 const VERSAO = "3.5.0";
 importScripts('profile-capture-background.js');
@@ -69,7 +70,7 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
       const salvo=await ler(chave);
       if(!salvo || salvo.draftId!==msg.draftId || salvo.status!=="preparado") throw Error("O rascunho não corresponde a esta aba. Confira o estado no Instagram antes de preparar outro.");
       const tab=await chrome.tabs.get(salvo.tabId); await exigirConta(tab,{...msg,expectedUsername:salvo.expectedUsername});
-      await guardar(chave,{...salvo,status:"envio-solicitado"}); await chrome.tabs.update(tab.id,{active:true});
+      await guardar(chave,{...salvo,status:"envio-solicitado"}); // a aba não precisa ir para o primeiro plano: o envio sai pela sessão, sem clicar na página.
       let r;try{r=await chrome.tabs.sendMessage(tab.id,{...msg,expectedUsername:salvo.expectedUsername});}catch{
         await guardar(chave,{...salvo,status:"indefinido"});return {ok:false,published:false,uncertain:true,note:"A comunicação caiu durante o envio. Confira o perfil antes de tentar novamente."};
       }
@@ -78,11 +79,18 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     const tabs=await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]});
     let tab=tabs.find(t=>t.id===msg.tabId);
     if(!tab) { const diag=await diagnosticar(msg); tab=tabs.find(t=>t.id===diag.selecionada); }
+    if(!tab&&!tabs.length){
+      // Sem aba do Instagram aberta: abre uma em segundo plano (sem tirar você da tela) e espera carregar.
+      tab=await chrome.tabs.create({url:"https://www.instagram.com/",active:false});
+      await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});
+      for(let i=0;i<40;i++){const t=await chrome.tabs.get(tab.id);if(t.status==="complete")break;await new Promise(r=>setTimeout(r,500));}
+      await new Promise(r=>setTimeout(r,2500));
+    }
     if(!tab) throw Error("Selecione a aba correta no teste de conexão antes de preparar o Story.");
     await exigirConta(tab,msg);
     const anterior=await ler(chave);
     if(["envio-solicitado","indefinido"].includes(anterior?.status)) throw Error("Existe um envio sem confirmação. Confira o perfil antes de preparar outra publicação.");
-    await chrome.tabs.update(tab.id,{active:true});
+    // Não rouba o foco: a prévia é montada na aba do Instagram mesmo em segundo plano.
     await guardar(`story-auth-${tab.id}`, {draftId:msg.requestId, ownerTabId:sender.tab.id, expectedUsername:msg.expectedUsername});
     // Uma tentativa de preparar; repetição automática é somente do teste de leitura.
     const r=await prazo(chrome.tabs.sendMessage(tab.id,{...msg,draftId:msg.requestId}),75000);

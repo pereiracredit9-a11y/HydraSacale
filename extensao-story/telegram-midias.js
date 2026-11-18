@@ -1,5 +1,5 @@
 /* Telegram Web K: inventário e download pela interface nativa. Não envia nem apaga mensagens. */
-(() => {
+(async () => { if (!(await globalThis.EstudioLicenca?.liberado())) return;
   "use strict";
   document.getElementById("estudio-telegram-midias")?.remove();
   if (globalThis.__estudioTelegramMidias === "3.5.0") return;

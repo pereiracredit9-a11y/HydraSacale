@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const core=fs.readFileSync(new URL('../extensao-story/telegram-midias-core.js',import.meta.url),'utf8');
-const engine=fs.readFileSync(new URL('../extensao-story/telegram-midias.js',import.meta.url),'utf8');
+const engine='globalThis.EstudioLicenca={liberado:async()=>true};'+fs.readFileSync(new URL('../extensao-story/telegram-midias.js',import.meta.url),'utf8');
 async function montar(raw,{linhas=[]}={}){
   let handler,appends=0;const campos=new Map(),writes=[],removed=[];
   const elem=()=>({style:{},hidden:false,disabled:false,value:'',checked:false,textContent:'',querySelectorAll:()=>[],getClientRects:()=>[]});

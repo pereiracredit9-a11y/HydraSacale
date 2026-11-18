@@ -134,8 +134,8 @@
         const result = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_TRANSPORT_PREPARE", draftId: msg.draftId, draft: { ...msg.draft, ...composed } });
         if (!result?.ok) throw Error(result?.note || "O Instagram não confirmou a preparação.");
         estado.draftId = msg.draftId; estado.enviado = false; showPreview(msg.draft, composed.imageDataUrl, result.username);
-        progresso("Prévia pronta. Revise o Story e confirme a publicação no Seu Estúdio.");
-        return { ...result, ajustes: { posicao: true, cor: true, tamanho: true }, ajustesManuais: false, note: "Imagem recebida e link validado pelo Instagram. Confira a prévia no Chrome e confirme a publicação no Estúdio." };
+        progresso("Prévia pronta. Confirme a publicação no Seu Estúdio.");
+        return { ...result, ajustes: { posicao: true, cor: true, tamanho: true }, ajustesManuais: false, note: "Tudo pronto: imagem recebida e link validado pelo Instagram. Confira aqui e confirme a publicação no Seu Estúdio; não precisa abrir o Instagram." };
       })().then(sendResponse, error => { progresso(error.message, true); sendResponse({ ok: false, published: false, note: error.message }); }).finally(() => { estado.ocupado = false; }); return true;
     }
     if (msg.tipo === "ESTUDIO_PUBLICAR_STORY") {
