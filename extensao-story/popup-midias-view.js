@@ -1,8 +1,7 @@
 /* Envio próprio pela sessão do Telegram Web K. Sem importador ou outro login. */
 (() => {
-  const tab=document.createElement('button');tab.type='button';tab.dataset.modo='midias';tab.textContent='Mídias';document.querySelector('.modos').append(tab);
-  const view=document.createElement('div');view.id='modoMidias';view.className='corpo mm';view.hidden=true;
-  view.innerHTML=`<div class="mm-topo"><span class="eyebrow">TELEGRAM / ENVIO PRÓPRIO</span><h2>Transferir mídias</h2><button type="button" id="mm-conectar">Conectar aba</button></div><p class="mm-nota">Abra o grupo de origem no Telegram e selecione abaixo. Os originais são mantidos; o destino recebe mensagens novas.</p>
+    const view=document.createElement('div');view.id='modoMidias';view.className='corpo mm';view.hidden=true;
+  view.innerHTML=`<button type="button" class="trk-voltar" id="mm-voltar">← Tracker</button><div class="mm-topo"><span class="eyebrow">TELEGRAM IMPORT</span><h2>Transferir mídias</h2><button type="button" id="mm-conectar">Conectar aba</button></div><p class="mm-nota">Abra o grupo de origem no Telegram e selecione abaixo. Os originais são mantidos; o destino recebe mensagens novas.</p>
   <button type="button" id="mm-aberto">Selecionar origem aberta no Telegram</button>
   <div class="mm-grupos">${['origem','destino'].map(c=>`<div class="mm-campo"><span>${c==='origem'?'Origem':'Meu grupo de destino'}</span><details class="mm-menu" id="mm-${c}-menu"><summary><span id="mm-${c}">Escolher grupo</span><i>⌄</i></summary><div class="mm-opcoes"><input data-busca="${c}" placeholder="Buscar grupo…" aria-label="Buscar grupo de ${c}"><div id="mm-${c}-lista"></div></div></details></div>`).join('')}</div>
   <div class="mm-grupos-nota"><span id="mm-grupos-total">Conecte o Telegram para identificar os grupos.</span><button type="button" id="mm-grupos">Atualizar lista</button></div>
@@ -62,8 +61,8 @@
   view.querySelectorAll('[data-busca]').forEach(i=>i.oninput=()=>$(i.dataset.busca+'-lista').querySelectorAll('button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(i.value.trim().toLowerCase())));
   view.addEventListener('keydown',e=>{if(e.key==='Escape')view.querySelectorAll('details.mm-menu[open]').forEach(d=>d.open=false);});
   async function atualizar(){if(ocupado||consultando||(view.hidden&&!ultimo?.ativo)||!aba)return;consultando=true;try{ultimo=(await pedir('estado')).estado;pintar();}catch(e){status(e.message,true);}finally{consultando=false;}}
-  tab.onclick=()=>trocarModo('midias');window.addEventListener('estudio-modo-midias',()=>contexto?atualizar():conectar());setInterval(atualizar,1000);
+  document.getElementById('mm-voltar').onclick=()=>trk('menu');window.addEventListener('estudio-modo-midias',()=>contexto?atualizar():conectar());setInterval(atualizar,1000);
   chrome.tabs.onUpdated.addListener((id,c)=>{if(id===aba&&c.status==='loading'){origem=destino='';filtro='video';$('quantidade').value=$('legenda').value='';ultimo=null;contexto=null;pintar();status('Telegram recarregado. Conecte a aba e selecione a origem novamente.');}});
   window.addEventListener('pagehide',()=>{if(aba&&ultimo?.ativo)chrome.runtime.sendMessage({tipo:'ESTUDIO_TELEGRAM_DIRETO',acao:'parar',tabId:aba}).catch(()=>{});});
-  pintar();chrome.storage.local.get('modoPopup').then(r=>{if(r.modoPopup==='midias')trocarModo('midias');}).catch(()=>{});
+  pintar();
 })();

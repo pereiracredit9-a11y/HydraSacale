@@ -10,6 +10,7 @@ test('cadastro volta ao login sem abrir o painel nem marcar a sessão como auten
     '#loginForm': { addEventListener: (tipo, fn) => { enviar = fn; } },
     '#lgEmail': { value: 'nova@example.com' }, '#lgSenha': { value: 'senha-de-teste', addEventListener() {} },
     '#lgNome': { value: 'Nova pessoa' },
+    '#lgTermos': { checked: true },
   };
   const contexto = vm.createContext({
     location: { search: '?cadastro=1', href: 'https://estudio.test/painel?cadastro=1' },

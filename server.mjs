@@ -10,6 +10,8 @@ import { IntegrationManager } from "./lib/integration-manager.mjs";
 import { clonarPost, normalizarClonador, contasDoDono } from "./lib/clonador.mjs";
 import { TelegramBots } from "./lib/telegram-bots.mjs";
 import { LicencaExtensao } from "./lib/extensao-licenca.mjs";
+import { Admin } from "./lib/admin.mjs";
+import { verificarTurnstile, turnstileSiteKey } from "./lib/turnstile.mjs";
 import { modeloConfig } from "./lib/telegram-motor.mjs";
 import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-fluxo.mjs";
 import { agoraNoFuso } from "./public/js/agenda.mjs";
@@ -60,6 +62,8 @@ const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map();
 const pagamentos=new Payments(integracoes);
 const telegram=new TelegramBots(integracoes,pagamentos);
 const licencas=new LicencaExtensao(integracoes);
+const admin=new Admin(integracoes,licencas);
+const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'seuestudio.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
 async function responder(res, status, dados) {
@@ -147,6 +151,7 @@ function rotas(ref) {
     const porta = ref.porta;
     const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`);
     const caminho = decodeURIComponent(url.pathname);
+    if (caminho.startsWith("/api/")) { const t0 = Date.now(); res.on?.("finish", () => admin.contar(res.statusCode, Date.now() - t0)); }
     try {
       if(caminho.startsWith("/bio/")){
         if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
@@ -200,14 +205,16 @@ function rotas(ref) {
         if(!esperado||Buffer.byteLength(recebido)!==Buffer.byteLength(esperado)||!timingSafeEqual(Buffer.from(recebido),Buffer.from(esperado)))return responder(res,401,{erro:'Não autorizado.'});
         try{return responder(res,200,await telegram.processarPendentes(origemPagamentos(req)));}catch(e){return responder(res,e.status||503,{erro:e.message});}
       }
+      if (caminho.startsWith("/api/") && await admin.ipBloqueado(ipDe(req))) return responder(res, 403, { erro: "Acesso bloqueado pelo administrador." });
+      if (caminho === "/api/status") { if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET." }); const sp = await admin.saudePublica(); return responder(res, sp.ok ? 200 : 503, sp); }
       // Ativação e revalidação da extensão: vêm da própria extensão (sem cookie), autenticadas pela chave pessoal.
       if (caminho === "/api/extensao-licenca/ativar" || caminho === "/api/extensao-licenca/validar") {
         if (req.method !== "POST") return responder(res, 405, { erro: "Use POST." });
         const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
-        try { return responder(res, 200, await licencas.verificar(await lerJSONCorpo(req), ip, { registrar: caminho.endsWith("/ativar") })); }
+        try { return responder(res, 200, await licencas.verificar(await lerJSONCorpo(req), ip, { registrar: caminho.endsWith("/ativar") }).catch((e) => { if ([401, 403, 429].includes(e.status)) admin.registrar(e.status === 429 ? "licenca.bloqueada" : "licenca.invalida", ip, null, {}); throw e; })); }
         catch (e) { return responder(res, e.status || 503, { erro: e.message }); }
       }
-      if (!origemOk(req, ref)) return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." });
+      if (!origemOk(req, ref)) { admin.registrar("csrf.bloqueado", ipDe(req), null, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." }); }
       if(caminho.startsWith("/api/bio-publica/")){
         if(req.method!=="POST")return responder(res,405,{erro:"Use POST."});
         const partes=caminho.split("/").filter(Boolean);if(partes.length!==4)return responder(res,404,{erro:"Destino inválido."});
@@ -232,7 +239,7 @@ function rotas(ref) {
         const chave = process.env.CRON_SECRET, recebido = String(req.headers.authorization || "");
         const esperado = chave ? `Bearer ${chave}` : "";
         if (!esperado || Buffer.byteLength(recebido) !== Buffer.byteLength(esperado) || !timingSafeEqual(Buffer.from(recebido), Buffer.from(esperado))) return responder(res, 401, { erro: "Não autorizado." });
-        const resultado = await atualizarContextos(); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } return responder(res, 200, resultado);
+        const resultado = await atualizarContextos(); resultado.admin = await admin.verificarAlertas().catch((e) => ({ erro: e.message })); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } return responder(res, 200, resultado);
       }
       if (await instagramRoutes(req, res, url)) return;
 
@@ -275,19 +282,26 @@ function rotas(ref) {
               supabase: !!supabaseDisponivel(),
               precisaConfigurar: process.env.VERCEL === "1" && (!supabaseDisponivel() || faltando.length > 0),
               faltando: process.env.VERCEL === "1" ? faltando : [],
-              logado: !!usuario,
+              logado: !!usuario, turnstile: turnstileSiteKey(), manutencao: await admin.manutencaoPara(usuario).catch(() => null), admin: !!usuario && admin.ehAdmin(usuario.email), bloqueio: usuario ? await admin.situacao(usuario).then((s) => (s.status === "aprovado" ? null : { status: s.status, motivo: s.motivo })).catch(() => null) : null,
               modo:modoUsuario(usuario || (!supabaseDisponivel() ? usuarioLocal() : null)),
               usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario) } : null,
             });
           }
           if (m === "POST" && seg[1] === "cadastrar") {
             const b = await lerJSONCorpo(req);
+            if (supabaseDisponivel()) {
+              if (b.termos !== true) return responder(res, 400, { erro: "Aceite os Termos de Uso e a Política de Privacidade para criar a conta." });
+              const cap = await verificarTurnstile(b.turnstile, ipDe(req));
+              if (!cap.ok) { admin.registrar("captcha.falha", ipDe(req), null, {}); return responder(res, 400, { erro: cap.indisponivel ? "Não consegui validar o captcha agora. Tente de novo." : "Não conseguimos confirmar que você é uma pessoa. Tente de novo." }); }
+            }
             const r = await cadastrarUsuario(b.email, b.senha, b.nome);
+            r.aprovacao = await admin.aoCadastrar(r.id, r.email, ipDe(req), b.termos === true).catch(() => "aprovado");
             return responder(res, 201, r);
           }
           if (m === "POST" && seg[1] === "entrar") {
             const b = await lerJSONCorpo(req);
-            const r = await entrarUsuario(b.email, b.senha);
+            if (await admin.loginBloqueado(ipDe(req))) return responder(res, 429, { erro: "Muitas tentativas de entrada. Aguarde alguns minutos e tente de novo." });
+            let r; try { r = await entrarUsuario(b.email, b.senha); } catch (e) { admin.loginFalhou(ipDe(req), b.email); throw e; }
             if (r.token) {
               await registrarEvento(r.id, "sessao.criada", {});
               res.setHeader("Set-Cookie", cookiesAoEntrar(req, r.token, r.refresh, b.manterConectado === true));
@@ -327,11 +341,38 @@ function rotas(ref) {
           const user = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
+          if (protegido && seg[0] !== "minha-conta") { try { await admin.checar(user, ipDe(req)); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); } }
           if (seg[0] === "extensao-licenca") {
             if (m === "GET" && seg.length === 1) return responder(res, 200, { ...(await licencas.minha(user.id, user.email)), admin: licencas.ehAdmin(user.email) });
             if (m === "POST" && seg[1] === "regenerar") return responder(res, 200, { ...(await licencas.regenerar(user.id, user.email)), admin: licencas.ehAdmin(user.email) });
             if (m === "GET" && seg[1] === "admin") return responder(res, 200, { chaves: await licencas.painel(user.email) });
             if (m === "POST" && seg[1] === "admin") { const b = await lerJSONCorpo(req); return responder(res, 200, await licencas.admin(user.email, b.id, b.acao, b.valor)); }
+            return responder(res, 404, { erro: "Rota não encontrada." });
+          }
+          if (seg[0] === "minha-conta") {
+            if (m === "GET" && seg[1] === "exportar") return responder(res, 200, await admin.exportarConta(user));
+            if (m === "POST" && seg[1] === "excluir") { const r = await admin.excluirConta(user, (await lerJSONCorpo(req)).confirmacao); res.setHeader("Set-Cookie", cookiesAoSair(req)); return responder(res, 200, r); }
+            return responder(res, 404, { erro: "Rota não encontrada." });
+          }
+          if (seg[0] === "avisos" && m === "GET") return responder(res, 200, { avisos: await admin.avisosAtivos() });
+          if (seg[0] === "admin") {
+            const e = user.email; if (!admin.ehAdmin(e)) { admin.registrar("admin.tentativa", ipDe(req), user.id, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Só o administrador da plataforma pode fazer isso." }); }
+            const b = m === "POST" ? await lerJSONCorpo(req) : {};
+            if (m === "GET" && seg[1] === "resumo") return responder(res, 200, await admin.resumo(e));
+            if (m === "GET" && seg[1] === "saude") return responder(res, 200, await admin.saude(e));
+            if (m === "GET" && seg[1] === "backup") return responder(res, 200, await admin.backup(e));
+            if (m === "GET" && seg[1] === "push") return responder(res, 200, await admin.pushInfo(e));
+            if (m === "POST" && seg[1] === "push") return responder(res, 200, await admin.pushAssinar(e, b.subscription, b.desativar === true));
+            if (m === "POST" && seg[1] === "alerta-teste") return responder(res, 200, await admin.alertaTeste(e));
+            if (m === "GET" && seg[1] === "usuarios") return responder(res, 200, { usuarios: await admin.usuarios(e) });
+            if (m === "POST" && seg[1] === "usuario") return responder(res, 200, await admin.acaoUsuario(e, b.id, b.acao, b));
+            if (m === "POST" && seg[1] === "chave") return responder(res, 200, await admin.acaoChave(e, b.usuarioId, b.acao, b.valor));
+            if (m === "POST" && seg[1] === "link") return responder(res, 200, await admin.link(e, b.tipo, b.email, new URL("/", origemPagamentos(req)).href));
+            if (m === "GET" && seg[1] === "avisos") return responder(res, 200, { avisos: await admin.listarAvisos(e) });
+            if (m === "POST" && seg[1] === "avisos") return responder(res, 200, await admin.acaoAviso(e, b));
+            if (m === "GET" && seg[1] === "seguranca") return responder(res, 200, await admin.seguranca(e));
+            if (m === "POST" && seg[1] === "ip") return responder(res, 200, await admin.ip(e, b.ip, b.acao));
+            if (m === "POST" && seg[1] === "config") return responder(res, 200, await admin.salvarConfig(e, b));
             return responder(res, 404, { erro: "Rota não encontrada." });
           }
           if(seg[0]==='telegram'){

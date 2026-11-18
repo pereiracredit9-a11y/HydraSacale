@@ -50,6 +50,7 @@ function formulario() {
               <button type="button" class="login-ver" data-acao="verSenha" aria-label="Mostrar senha">👁</button>
             </div>
           </div>
+          ${entrar ? "" : `<label style="display:flex;align-items:flex-start;gap:8px;margin:12px 0;font-size:13px;line-height:1.5"><input type="checkbox" id="lgTermos" style="margin-top:3px"> <span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>${S.estado?.turnstile ? `<div id="lgCaptcha" style="margin:8px 0 12px"></div>` : ""}`}
           ${entrar ? `<label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input type="checkbox" id="lgManter" ${S.manterConectado ? "checked" : ""}> Manter conectado neste dispositivo</label>` : ""}
           ${S.erro ? `<div class="login-erro" role="alert">${esc(S.erro)}</div>` : ""}
           ${S.aviso ? `<div class="login-aviso" role="status">${esc(S.aviso)}</div>` : ""}
@@ -57,6 +58,7 @@ function formulario() {
         </form>
         <p class="login-troca">${entrar ? "Ainda não tem conta?" : "Já tem conta?"} <button type="button" id="loginTroca">${entrar ? "Criar agora" : "Entrar"}</button></p>
         <div class="login-assinatura"><span></span> Um espaço seu. Do seu jeito.<span></span></div>
+        <p style="text-align:center;font-size:12px;margin:10px 0 0;opacity:.75"><a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
       </section>
     </div>`;
 }
@@ -96,12 +98,17 @@ export function montarLogin(recarregar) {
           S.estado = { supabase: true, logado: true, usuario: { email: d.email } };
           recarregar();
         } else {
-          const r = await fetch("/api/auth/cadastrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha, nome }) });
+          if (!$l("#lgTermos")?.checked) throw new Error("Aceite os Termos de Uso e a Política de Privacidade para criar a conta.");
+          const captcha = S.estado?.turnstile ? (window.turnstile?.getResponse?.(captchaId) || "") : "";
+          if (S.estado?.turnstile && !captcha) throw new Error("Confirme que você não é um robô.");
+          const r = await fetch("/api/auth/cadastrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha, nome, termos: true, turnstile: captcha }) });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(d.erro || "Não consegui criar a conta.");
           S.modo = "entrar";
           S.estado = { supabase: true, logado: false, usuario: null };
-          S.aviso = d.precisaConfirmar
+          S.aviso = d.aprovacao === "pendente"
+            ? "Conta criada! Ela está aguardando a aprovação do administrador. Assim que for liberada, é só entrar."
+            : d.precisaConfirmar
             ? "Conta criada. A confirmação de email ainda está habilitada no serviço de cadastro."
             : "Conta criada com sucesso! Entre com seu email e senha.";
           const url = new URL(location.href);
@@ -109,13 +116,14 @@ export function montarLogin(recarregar) {
           history.replaceState(null, "", url.pathname + url.search + url.hash);
         }
       } catch (err) {
-        S.erro = err.message;
+        S.erro = err.message; try { window.turnstile?.reset?.(captchaId); } catch { /* sem captcha */ }
       } finally {
         S.carregando = false;
         atualizarLogin(recarregar);
       }
     });
   }
+  if (S.modo === "cadastrar" && S.estado?.turnstile && $l("#lgCaptcha")) carregarCaptcha(S.estado.turnstile);
   const troca = $l("#loginTroca");
   if (troca) troca.addEventListener("click", () => { S.modo = S.modo === "entrar" ? "cadastrar" : "entrar"; S.erro = ""; S.aviso = ""; atualizarLogin(recarregar); });
   const ver = $l('[data-acao="verSenha"]');
@@ -123,6 +131,14 @@ export function montarLogin(recarregar) {
     const campo = $l("#lgSenha");
     if (campo) { campo.type = campo.type === "password" ? "text" : "password"; ver.classList.toggle("ativo"); }
   });
+}
+
+let captchaId = null;
+function carregarCaptcha(siteKey) {
+  const pintar = () => { const el = document.getElementById("lgCaptcha"); if (el && window.turnstile) captchaId = window.turnstile.render(el, { sitekey: siteKey, theme: "dark" }); };
+  if (window.turnstile) return pintar();
+  if (document.getElementById("cf-turnstile-api")) return;
+  const s = document.createElement("script"); s.id = "cf-turnstile-api"; s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; s.async = true; s.onload = pintar; document.head.append(s);
 }
 
 function atualizarLogin(recarregar) {

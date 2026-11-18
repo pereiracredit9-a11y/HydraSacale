@@ -4,6 +4,7 @@ import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import { vCofre, montarCofre } from "./cofre.mjs";
+import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {prepararAcervoInstagram,guardarIdentidadeAcervo} from './maturador-instagram.mjs';
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
@@ -34,7 +35,7 @@ import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261118-importacao-
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
-import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=2";
+import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=3";
 
 const S = {
   estado: null, erroCarregamento: null, itens: [], aba: "semana", sel: null, ed: null, filtro: "todos",
@@ -173,6 +174,7 @@ async function api(caminho, { metodo = "GET", corpo, bruto, tipo, cabecalhos } =
   });
   const d = await r.json().catch(() => ({}));
   if (contexto !== S.integracaoId + "/" + S.contaId) throw Object.assign(new Error("A conta selecionada mudou. Atualize esta seção."), { obsoleto: true });
+  if ((r.status === 403 && /^conta_/.test(d.codigo || "")) || (r.status === 503 && d.codigo === "manutencao")) location.reload();
   if (!r.ok) throw Object.assign(new Error(d.erro || (caminho.startsWith("instagram/") && d.error ? instagramLoginErrorMessage(d.error) : `Erro ${r.status}`)), { conferencia: d.conferencia, status: r.status, code: d.code || d.error, retryAfter: Number(d.retryAfter || r.headers?.get?.("Retry-After")) || 0 });
   return d;
 }
@@ -2194,12 +2196,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2260,6 +2262,7 @@ function render() {
   if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
   if (S.aba === "telegram" && S.estado) montarTelegram(S, api, aviso);
   if (S.aba === "cofre") montarCofre(S, aviso);
+  if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
@@ -2278,7 +2281,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes", "cofre"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
@@ -3231,7 +3234,14 @@ async function iniciar() {
   const q = new URLSearchParams(location.search);
   // Login: sem Supabase ou já logado, nada muda. Não logado, o gate cobre a tela.
   const estadoLogin = await lerEstadoLogin();
-  S.loginUsuario = estadoLogin.logado ? estadoLogin.usuario : null;
+  S.loginUsuario = estadoLogin.logado ? estadoLogin.usuario : null; S.ehAdmin = !!estadoLogin.admin;
+  if (estadoLogin.logado && (estadoLogin.bloqueio || estadoLogin.manutencao)) {
+    tela.innerHTML = ""; document.body.insertAdjacentHTML("beforeend", estadoLogin.bloqueio ? vBloqueio(estadoLogin.bloqueio) : vManutencao(estadoLogin.manutencao));
+    document.querySelector("[data-bloqueio=recarregar]")?.addEventListener("click", () => location.reload());
+    document.querySelector("[data-bloqueio=sair]")?.addEventListener("click", async () => { try { await fetch("/api/auth/sair", { method: "POST", headers: { "x-estudio": "1" } }); } catch {} location.reload(); });
+    return;
+  }
+  document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = estadoLogin.admin ? "" : "none"; });
   S.modoHot=(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);
   if (estadoLogin.precisaConfigurar || estadoLogin.supabase && !estadoLogin.logado) {
     tela.innerHTML = "";
@@ -3270,6 +3280,7 @@ async function iniciar() {
   }
   irPara(location.hash || "#semana");
   if (S.pauta === null) carregarPauta();
+  mostrarAvisos(api); setInterval(() => mostrarAvisos(api), 10 * 60_000);
   carregarSaude(); // sem esperar: a tela abre antes e a faixa aparece se alguma conta desconectou
   setInterval(carregarSaude, 30 * 60_000);
   api("sincronizar", { metodo: "POST" }).then(async (r) => { if (r.mudou) { await carregar(); if (!document.activeElement?.closest?.("#editor")) render(); } }).catch(() => {});

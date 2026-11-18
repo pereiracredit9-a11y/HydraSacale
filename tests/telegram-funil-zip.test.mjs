@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import fs from "node:fs";
+
+const clon = fs.readFileSync(new URL("../extensao-story/telegram-clonador.js", import.meta.url), "utf8");
+const fundo = fs.readFileSync(new URL("../extensao-story/funil-zip-background.js", import.meta.url), "utf8");
+
+function montar() {
+  const msgEl = { cloneNode: () => ({ querySelectorAll: () => [], textContent: "Oi, veja o vídeo" }) };
+  const videoNode = { closest: () => null, currentSrc: "blob:https://web.telegram.org/abc", src: "blob:https://web.telegram.org/abc", getAttribute: () => "x" };
+  const bubble = { dataset: { mid: "7", timestamp: "100" }, classList: { contains: () => false }, querySelector: (s) => (s.startsWith("video, .media-video") || s === ".bubble-content" ? {} : s === ".message" ? msgEl : null), querySelectorAll: (s) => (s.startsWith("video[src]") ? [videoNode] : []) };
+  const document = { getElementById: () => null, querySelector: () => ({ textContent: "ACESS - DANY" }), querySelectorAll: (s) => (s === ".bubble[data-mid]" ? [bubble] : []), addEventListener() {}, documentElement: {} };
+  let handler; const enviados = []; let blobGerado;
+  const ctx = {
+    window: {}, document, MutationObserver: class { observe() {} }, setTimeout: (f, ms) => (ms > 10000 ? 0 : setTimeout(f, ms)), clearTimeout, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), Blob, Uint8Array, Uint32Array, DataView, ArrayBuffer, Date, Math, Number, String, Map, Set, Promise, JSON, Error,
+    fetch: async () => ({ ok: true, status: 200, headers: { get: () => "video/mp4" }, blob: async () => new Blob(["VIDEO-BYTES"]) }),
+    URL: { createObjectURL: (b) => { blobGerado = b; return "blob:https://web.telegram.org/zip"; }, revokeObjectURL() {} },
+    chrome: { storage: { local: { get: (k, fn) => fn({}), set() {} } }, runtime: { onMessage: { addListener: (f) => (handler = f) }, sendMessage: async (m) => { enviados.push(m); return { ok: true }; } } },
+  };
+  vm.runInNewContext("globalThis.EstudioLicenca={liberado:async()=>true};" + clon, ctx);
+  return { ctx, enviar: (acao) => new Promise((r) => { const x = handler({ alvo: "estudio", acao }, null, r); if (x !== true) { /* resposta síncrona já chamou r */ } }), enviados, blob: () => blobGerado };
+}
+
+test("funil: captura a mídia carregada, anota o bot e gera um ZIP com funil.json e a pasta midias", async () => {
+  const h = montar(); await new Promise((r) => setTimeout(r, 5));
+  const tela = await h.enviar("tela"); assert.equal(tela.ok, true); assert.equal(tela.bot, "ACESS - DANY");
+  await new Promise((r) => setTimeout(r, 20));
+  const estado = await h.enviar("estado"); assert.equal(estado.midias, 1); assert.equal(estado.midiasSalvas, 1); assert.equal(estado.semArquivo, 0);
+  const r = await h.enviar("zip"); assert.equal(r.ok, true); assert.equal(r.midias, 1);
+  assert.equal(h.enviados[0].tipo, "ESTUDIO_FUNIL_ZIP"); assert.match(h.enviados[0].nome, /^ACESS - DANY - \d{4}-\d{2}-\d{2}$/);
+  const bytes = Buffer.from(await h.blob().arrayBuffer());
+  assert.equal(bytes.readUInt32LE(0), 0x04034b50);
+  const fim = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])), total = bytes.readUInt16LE(fim + 10), nomes = [];
+  let p = bytes.readUInt32LE(fim + 16);
+  for (let i = 0; i < total; i++) { const n = bytes.readUInt16LE(p + 28); nomes.push(bytes.toString("utf8", p + 46, p + 46 + n)); p += 46 + n; }
+  assert.deepEqual(nomes.sort(), ["LEIA-ME.txt", "codigo-stg1.txt", "funil.json", "midias/001-video.mp4"]);
+  assert.ok(bytes.includes(Buffer.from("VIDEO-BYTES")));
+  const json = JSON.parse(bytes.toString("utf8").match(/\{\n  "versao": 1[\s\S]*?\n\}/)[0]);
+  assert.equal(json.bot, "ACESS - DANY"); assert.equal(json.primeiraMensagem.tipoMidia, "video"); assert.deepEqual(json.primeiraMensagem.arquivos, ["midias/001-video.mp4"]);
+});
+
+test("funil: sem nada gravado não gera ZIP", async () => {
+  const h = montar(); await new Promise((r) => setTimeout(r, 5));
+  const r = await h.enviar("zip"); assert.equal(r.ok, false); assert.match(r.erro, /Nada gravado/);
+});
+
+test("download do ZIP só aceita blob da página do Telegram Web e pede a pasta ao usuário", async () => {
+  let ouvinte; const baixados = [];
+  const chrome = { runtime: { id: "ext", onMessage: { addListener: (f) => (ouvinte = f) } }, downloads: { download: async (o) => (baixados.push(o), 5) } };
+  vm.runInNewContext(fundo, { chrome, URL, Number, String, globalThis: {} });
+  const chamar = (m, sender) => new Promise((r) => ouvinte(m, sender, r));
+  const bom = { id: "ext", url: "https://web.telegram.org/k/", tab: { id: 3 } };
+  assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "Bot/../x" }, bom)).ok, true);
+  assert.equal(baixados[0].saveAs, true); assert.match(baixados[0].filename, /^Seu Estudio\/Funis\/[^/]+\.zip$/);
+  assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "https://evil.example/a.zip", nome: "x" }, bom)).ok, false);
+  assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "x" }, { id: "ext", url: "https://evil.example/", tab: { id: 3 } })).ok, false);
+  assert.equal(baixados.length, 1);
+});

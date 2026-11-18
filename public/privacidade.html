@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070b18"><title>Política de Privacidade · Seu Estúdio</title><link rel="stylesheet" href="/css/legal.css"></head>
+<body><main>
+<a class="voltar" href="/painel">← Voltar ao Seu Estúdio</a>
+<h1>Política de Privacidade</h1>
+<p class="data">Última atualização: novembro de 2026 · Lei Geral de Proteção de Dados (LGPD)</p>
+<p class="aviso">Este é um modelo-base escrito para o Seu Estúdio. Antes de cobrar de terceiros, peça a um advogado para revisar e ajustar ao seu negócio.</p>
+
+<h2>Quais dados tratamos</h2>
+<ul>
+<li><b>Conta:</b> nome, e-mail e senha (a senha é guardada de forma protegida pelo provedor de autenticação; nós não a vemos).</li>
+<li><b>Uso:</b> data e horário do último acesso, endereço IP, eventos de segurança (tentativas de login, chaves inválidas) e contadores de tráfego.</li>
+<li><b>Integrações:</b> contas de redes sociais que você conecta. Os tokens de acesso são guardados cifrados e nunca aparecem no painel.</li>
+<li><b>Extensão:</b> a chave pessoal e o identificador dos computadores onde ela foi ativada.</li>
+<li><b>Aceite:</b> a data em que você aceitou os Termos de Uso.</li>
+</ul>
+
+<h2>Para que usamos</h2>
+<p>Para fornecer a plataforma, proteger contas contra abuso, aprovar e administrar acessos, enviar avisos do serviço e cumprir obrigações legais. Não vendemos seus dados.</p>
+
+<h2>Com quem compartilhamos</h2>
+<p>Com provedores necessários ao funcionamento: hospedagem e banco de dados (Vercel e Supabase), serviços de publicação conectados por você e, se ativado, verificação anti-robô (Cloudflare Turnstile).</p>
+
+<h2>Por quanto tempo guardamos</h2>
+<p>Enquanto sua conta existir. Registros de tráfego são mantidos por poucos dias. Ao excluir a conta, seus dados cadastrais, integrações, chaves e registros vinculados são apagados.</p>
+
+<h2>Seus direitos</h2>
+<p>Você pode confirmar o tratamento, acessar, corrigir, exportar e pedir a exclusão dos seus dados. Duas dessas ações você faz agora mesmo, abaixo.</p>
+
+<section class="card" id="conta" hidden>
+  <h2 style="margin-top:0">Meus dados</h2>
+  <p id="quem"></p>
+  <div class="linha"><button class="pri" id="baixar">Baixar meus dados (JSON)</button></div>
+  <h2>Excluir minha conta</h2>
+  <p>Isso apaga sua conta, integrações, chave da extensão e registros. <b>Não dá para desfazer.</b> Para confirmar, digite o seu e-mail.</p>
+  <input id="confirmacao" type="email" placeholder="seu@email.com" autocomplete="off" aria-label="Digite seu e-mail para confirmar">
+  <div class="linha"><button class="perigo" id="excluir">Excluir minha conta definitivamente</button></div>
+  <p class="msg" id="msg" role="status"></p>
+</section>
+<p id="semlogin" class="aviso" hidden>Entre na sua conta para baixar ou excluir seus dados. <a href="/painel">Entrar</a></p>
+
+<h2>Contato</h2>
+<p>Dúvidas ou pedidos sobre seus dados: fale com o administrador da plataforma. Veja também os <a href="/termos.html">Termos de Uso</a>.</p>
+</main><script type="module" src="/js/minha-conta.mjs"></script></body></html>

@@ -38,7 +38,7 @@ async function appIndisponivel(usuario = null) {
     mostrarBoasVindas(u) { boasVindas.push(u); }, secaoEdicaoLocal: () => "<section>Editor local</section>",
     lerEstadoLogin: async () => ({ supabase: !!usuario, logado: !!usuario, usuario }),
     vStoryLink: () => "<h1>Story com link</h1>",
-    carregarChaveExt() {}, acaoChaveExt: async () => true,
+    carregarChaveExt() {}, acaoChaveExt: async () => true, vAdmin: () => "", montarAdmin() {}, mostrarAvisos() {}, vBloqueio: () => "", vManutencao: () => "",
     vPainelPagamentos,
     carregarPagamentos(S,api,render){const p=carregarPagamentos(S,api,render);pagamentosPendentes.push(p);return p;},
     fetch: async url => {
