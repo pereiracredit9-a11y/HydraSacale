@@ -1,5 +1,18 @@
 # Estúdio Story Companion
 
+## Iniciar envio e começar limpo · v3.1.4
+
+O botão **Iniciar envio** prepara o lote escolhido e abre o encaminhamento
+nativo em uma única ação. O destino e o envio final são confirmados no Telegram.
+Não é necessário procurar outro botão para iniciar o lote.
+
+Recarregar o Telegram inicia uma transferência nova: origem, destino, filtro,
+quantidade, inventário, lote e contadores são zerados. Esses dados ficam apenas
+na memória da página; seleções antigas não são restauradas. Se já tiver enviado
+algumas mídias, confira o destino antes de começar uma nova transferência,
+pois a recarga também descarta o contador local de recebimentos. Nada é
+reenviado automaticamente após recarregar.
+
 ## Seleção padrão de grupos · v3.1.3
 
 Escolha **Origem** e **Destino** diretamente nas listas da aba Mídias. Não é

@@ -2,19 +2,18 @@
 (() => {
   "use strict";
   document.getElementById("estudio-telegram-midias")?.remove();
-  if (globalThis.__estudioTelegramMidias === "3.1.3") return;
-  globalThis.__estudioTelegramMidias = "3.1.3";
+  if (globalThis.__estudioTelegramMidias === "3.1.4") return;
+  globalThis.__estudioTelegramMidias = "3.1.4";
   const C = globalThis.EstudioTelegramMidias;
-  let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Abra o grupo de origem na mensagem mais recente.", erro = false;
-  let scope;
-  try { scope = sessionStorage.getItem("estudio-midias-janela"); if (!scope) { scope = crypto.randomUUID(); sessionStorage.setItem("estudio-midias-janela", scope); } } catch { scope = crypto.randomUUID(); }
-  const chave = "estudio-telegram-midias-" + scope;
-  let gravacoes = Promise.resolve();
-  const salvar = () => {
-    s.atualizado = Date.now(); const snap = JSON.parse(JSON.stringify(s));
-    gravacoes = gravacoes.catch(() => {}).then(() => chrome.storage.local.set({ [chave]: snap }));
-    return gravacoes;
-  };
+  let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Nova transferência. Escolha a origem e o destino pela lista.", erro = false;
+  const sessao = crypto.randomUUID();
+  // Progresso e checkpoints existem apenas nesta carga da página. F5 inicia limpo.
+  const salvar = async () => { s.atualizado = Date.now(); };
+  try {
+    const antiga = sessionStorage.getItem("estudio-midias-janela");
+    if (antiga && /^[a-zA-Z0-9-]{1,80}$/.test(antiga)) chrome.storage.local.remove("estudio-telegram-midias-" + antiga).catch(() => {});
+    sessionStorage.removeItem("estudio-midias-janela");
+  } catch {}
   const esperar = (ms = 600) => new Promise((r) => setTimeout(r, ms));
   const visivel = (e) => !!e && !!e.getClientRects().length && getComputedStyle(e).visibility !== "hidden" && !e.closest(".hide, [hidden]");
   function frame() {
@@ -132,9 +131,15 @@
     if (s.lote?.fase !== "selecionado" || numeroSelecionadas(f) !== s.lote.ids.length) throw Error("A seleção mudou. Confira o lote antes de continuar.");
     const btn = f.chat.querySelector(".selection-container-forward");
     if (!visivel(btn) || btn.disabled || btn.hasAttribute("disabled")) throw Error("Encaminhamento não disponível. A extensão não contorna conteúdo protegido.");
-    // Persistir ANTES de abrir o fluxo nativo. Nem recarga nem timeout causam reenvio automático.
+    // Registrar antes de abrir o fluxo nativo. Timeout não repete; F5 inicia outra transferência.
     s.lote.fase = "conferir"; await salvar(); certo(); btn.click();
     mensagem(`No Telegram, escolha exatamente ${s.destino.nome}. Envie e confira no destino; depois confirme o lote aqui.`);
+  }
+  async function iniciarEnvio() {
+    mensagem("Preparando o envio das mídias escolhidas…");
+    if (!s.lote) await preparar();
+    if (parar) throw Error("Envio pausado antes de abrir o encaminhamento.");
+    await encaminhar();
   }
   async function trabalhar(fn) {
     if (ativo || !carregado) return; ativo = true; parar = false; pintar();
@@ -197,7 +202,7 @@
   $("confirmar").onclick = () => trabalhar(async () => { if (!$("conferi").checked) return; const f = frame(); if (!s.destino || f.peer.id !== s.destino.id || f.peer.contexto !== s.destino.contexto) throw Error("Abra o grupo de destino e confira o recebimento antes de confirmar o lote."); C.resolve(s, true); $("conferi").checked = false; await salvar(); mensagem("Lote registrado como recebido, conforme sua conferência. Volte à origem para preparar o próximo."); });
   $("liberar").onclick = () => trabalhar(async () => { if (!confirm("Confirma que este lote NÃO foi enviado? Se você enviou ou está em dúvida, cancele para evitar duplicações.")) return; const f = certo(); const cancel = f.chat.querySelector(".selection-container-close"); if (visivel(cancel)) cancel.click(); await esperar(300); if (numeroSelecionadas(certo())) throw Error("Cancele a seleção no Telegram antes de liberar este lote."); C.resolve(s, false); $("conferi").checked = false; await salvar(); mensagem("Lote liberado porque você confirmou que não houve envio."); });
   $("limpar").onclick = () => trabalhar(async () => { if (s.lote) throw Error("Confira o lote pendente antes de iniciar outra transferência."); if (s.itens.length && !confirm("Iniciar outra transferência e limpar apenas este histórico local? As mensagens dos grupos não serão apagadas.")) return; s = C.fresh(); await salvar(); $("filtro").value = "ambos"; $("quantidade").value = ""; mensagem("Abra o próximo grupo de origem."); });
-  chrome.storage.local.get(chave).then((r) => { s = C.restore(r[chave]); $("filtro").value = s.filtro; $("quantidade").value = s.quantidade; carregado = true; if (s.lote) texto = "Há um lote de uma sessão anterior. Confira se foi recebido; nenhum lote será reenviado automaticamente."; pintar(); }).catch(() => { carregado = false; mensagem("Não consegui restaurar o histórico local. A transferência ficou bloqueada para evitar repetição. Confira o destino e recarregue esta aba após resolver o armazenamento.", true); });
+  carregado = true; $("filtro").value = "ambos"; $("quantidade").value = ""; pintar();
   const grupos = new Map(); let contextoGrupos = location.pathname + location.search;
   function linhasGrupos() {
     if (contextoGrupos !== location.pathname + location.search) { grupos.clear(); contextoGrupos = location.pathname + location.search; }
@@ -214,7 +219,7 @@
   }
   function estado() {
     linhasGrupos(); let stats; try { stats = C.stats(s); } catch { stats = { encontradas: s.itens.length, escolhidas: 0, confirmadas: 0, imagens: 0, videos: 0 }; }
-    return { origem: s.origem, destino: s.destino, filtro: s.filtro, quantidade: s.quantidade, busca: s.busca, stats, ativo, carregado, texto, erro, grupos: [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome)), lote: s.lote ? { quantidade: s.lote.ids.length, selecionadas: s.lote.selecionadas || 0, fase: s.lote.fase, completo: s.lote.completo } : null };
+    return { sessao, origem: s.origem, destino: s.destino, filtro: s.filtro, quantidade: s.quantidade, busca: s.busca, stats, ativo, carregado, texto, erro, grupos: [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome)), lote: s.lote ? { quantidade: s.lote.ids.length, selecionadas: s.lote.selecionadas || 0, fase: s.lote.fase, completo: s.lote.completo } : null };
   }
   function scrollLista() {
     let el = document.querySelector("#column-left .chatlist, .chatlist");
@@ -289,7 +294,8 @@
         s.filtro = m.filtro; s.quantidade = String(m.quantidade ?? "");
         try { C.eligible(s); } catch (e) { Object.assign(s, antes); throw e; }
         salvar().catch((e) => mensagem(e.message, true)); pintar();
-      } else if (m.acao === "grupos") trabalhar(buscarGrupos);
+      } else if (m.acao === "iniciar") trabalhar(iniciarEnvio);
+      else if (m.acao === "grupos") trabalhar(buscarGrupos);
       else if (m.acao === "grupo") trabalhar(() => escolherGrupo(String(m.id || ""), m.campo));
       else {
         const ids = { origem: "usarOrigem", destino: "usarDestino", carregar: "carregar", preparar: "preparar", encaminhar: "encaminhar", confirmar: "confirmar", liberar: "liberar", limpar: "limpar" };
