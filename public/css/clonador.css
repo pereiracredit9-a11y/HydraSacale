@@ -60,3 +60,26 @@
 @keyframes clnEntra{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(max-width:980px){.cln-grade{grid-template-columns:1fr}.cln-config{position:static}}
 @media(prefers-reduced-motion:reduce){.cln-mae::after,.cln-pulso.on::before{animation:none}}
+
+/* Correções: o .ajustes global é uma grade de 2 colunas; aqui o layout é nosso. */
+.ajustes.cln2{display:block}
+.cln2 .ajustes-cab{margin-bottom:18px}
+.cln-grade{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}
+.cln-col>*,.cln-config{min-width:0}
+.cln2 .clonador-resumo{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cln2 .clonador-resumo>div{padding:14px 16px}.cln2 .clonador-resumo span{font-size:10px;letter-spacing:.8px}
+.cln-linha{display:flex;align-items:stretch;gap:8px}.cln-linha .cln-conta{flex:1;min-width:0}
+.cln-tornar{flex:none;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:14px;border:1px solid #f5c45344;background:#f5c4530f;color:#f5c453;font:600 11.5px inherit;cursor:pointer;transition:background .15s,transform .12s}
+.cln-tornar svg{width:14px;height:14px}.cln-tornar:hover{background:#f5c45326}.cln-tornar:active{transform:scale(.97)}
+.cln2 .campo{margin:6px 0 10px}
+.cln2 input[type=number]{width:100%;padding:12px 14px;border-radius:14px;border:1px solid #7da2ff33;background:#0b1326;color:#fff;font:600 15px inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.cln2 input[type=number]:focus{border-color:#6d8cff;box-shadow:0 0 0 4px #3b6dff26}
+.cln2 .ajuda{font-size:12px;line-height:1.7;color:var(--mut);padding:12px 14px;border-radius:14px;background:#ffffff08}
+@media(max-width:1100px){.cln-grade{grid-template-columns:1fr}.cln-config{position:static}}
+@media(max-width:520px){.cln-linha{flex-wrap:wrap}.cln-tornar{padding:9px 14px}}
+/* Conta mãe no seletor de contas */
+.conta-opcao.mae{border-color:#f5c45366!important;background:linear-gradient(135deg,#f5c4531f,#0c1020 70%)!important;box-shadow:0 0 0 1px #f5c45322 inset}
+.conta-opcao.mae b{color:#ffe9a8}.conta-opcao.mae small{color:#d9c38a}
+.conta-opcao.mae .conta-marca-rede,.conta-marca-rede.mae{background:linear-gradient(135deg,#ffe08a,#f5c453 55%,#b8860b)!important;color:#2b1d00!important;box-shadow:0 0 0 2px #1a1305,0 0 0 4px #f5c453}
+.conta-coroa{flex:none;width:18px;height:18px;margin-left:auto;color:#f5c453;filter:drop-shadow(0 0 6px #f5c45399)}
+.conta-opcao.mae i{margin-left:8px}

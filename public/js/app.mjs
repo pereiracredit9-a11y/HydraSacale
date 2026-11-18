@@ -230,11 +230,20 @@ async function trocarContexto(integracao,conta) {
 }
 async function carregarPanorama(novo=false) { S.panorama={carregando:true}; try { S.panorama=await api("panorama"+(novo?"?novo=1":"")); } catch(e) { S.panorama={erro:e.message}; } if(S.aba==="semana")render(); }
 // ---------- clonador: o que esta conta posta também sai nas contas escolhidas ----------
+// A conta mãe é escolha do usuário (guardada neste navegador) e não muda quando ele troca a conta ativa.
+const chaveMae = () => "estudio-mae-" + (S.loginUsuario?.id || "local");
+const cabecalhosDe = (id) => { const [i, c] = String(id || "").split("/"); return i && c ? { "x-estudio-integracao": i, "x-estudio-conta": c } : {}; };
 async function carregarClonador() {
   const contexto = S.integracaoId + "/" + S.contaId;
   S.clonador = { carregando: true };
-  try { const r = await api("clonador"); if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { ...r.clonador, contas: r.contas }; }
-  catch (e) { if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { erro: e.message }; }
+  const ler = async (mae) => { const cabecalhos = cabecalhosDe(mae); const [r, it] = await Promise.all([api("clonador", { cabecalhos }), api("itens", { cabecalhos }).catch(() => ({ itens: [] }))]); return { ...r.clonador, contas: r.contas, itens: it.itens || [] }; };
+  try {
+    let mae = lerLocal(chaveMae()), dados;
+    try { dados = await ler(mae); } catch (e) { if (!mae) throw e; mae = null; dados = await ler(null); } // mãe antiga ficou indisponível: volta para a conta ativa
+    const atual = dados.contas.find((x) => x.atual);
+    if (atual) gravarLocal(chaveMae(), atual.integracao + "/" + atual.conta);
+    if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = dados;
+  } catch (e) { if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { erro: e.message }; }
   if (S.aba === "clonador") render();
 }
 async function salvarClonador(patch) {
@@ -243,13 +252,19 @@ async function salvarClonador(patch) {
   const novo = { ...antes, ...patch };
   Object.assign(c, novo); render();
   try {
-    const r = await api("clonador", { metodo: "PUT", corpo: novo });
+    const r = await api("clonador", { metodo: "PUT", corpo: novo, cabecalhos: cabecalhosDe(lerLocal(chaveMae())) });
     Object.assign(c, r.clonador);
     aviso("ligado" in patch ? (c.ligado ? `Clonador ligado para ${c.destinos.length} conta(s).` : "Clonador desligado.") : "Clonador salvo.");
   } catch (e) { Object.assign(c, antes); aviso(e.message, true); }
   render();
 }
-function avisoClones(clones) {
+async function tornarMae(integracao, conta) {
+  const velha = lerLocal(chaveMae()), nova = integracao + "/" + conta, c = S.clonador;
+  if (velha === nova || !c || c.carregando) return;
+  try { if (c.ligado) await api("clonador", { metodo: "PUT", corpo: { ligado: false, atrasoMin: c.atrasoMin, destinos: c.destinos }, cabecalhos: cabecalhosDe(velha) }); } catch (e) { return aviso(e.message, true); }
+  gravarLocal(chaveMae(), nova); S.clonador = null; render();
+  aviso("Nova conta mãe definida. O clonador da conta mãe anterior foi desligado; ligue o da nova quando quiser.");
+}function avisoClones(clones) {
   if (!clones?.length) return;
   const ok = clones.filter((c) => c.ok).length, falhas = clones.filter((c) => !c.ok);
   if (!falhas.length) return aviso(`Cópia agendada em ${ok} conta${ok > 1 ? "s" : ""}.`);
@@ -276,7 +291,7 @@ function vClonador() {
   const ativas = filhas.filter((x) => x.ativa !== false), inativas = filhas.filter((x) => x.ativa === false);
   const marcada = (x) => c.destinos.some((d) => d.integracao === x.integracao && d.conta === x.conta);
   const recebem = ativas.filter(marcada);
-  const hist = (S.itens || []).filter((i) => i.clones?.length).sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || "")).slice(0, 15);
+  const hist = (c.itens || []).filter((i) => i.clones?.length).sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || "")).slice(0, 15);
   const nomeConta = (d) => { const x = c.contas.find((y) => y.integracao === d.integracao && y.conta === d.conta); return x ? nomeX(x) : "conta removida"; };
   // Status por conta filha: último resultado e totais dos posts recentes.
   const statusDe = (x) => {
@@ -291,11 +306,11 @@ function vClonador() {
     return `<li class="cln-st ${estado[0]}"><span class="cln-av">${ini(x)}</span><div><b>${esc(nomeX(x))}</b><small>${estado[3]}</small></div><span class="cln-chip ${estado[0]}">${estado[1]}${estado[2]}</span>${certos + erros ? `<span class="cln-cont" title="Cópias certas / com erro nos últimos posts"><i class="ok">${certos}</i><i class="ruim">${erros}</i></span>` : ""}</li>`;
   };
   const painel = `<section class="cln-painel"><div class="cln-painel-topo"><div><span class="rotulo">AO VIVO</span><h2>Status das contas filhas</h2></div><span class="cln-pulso ${c.ligado ? "on" : ""}">${c.ligado ? "Clonador ligado" : "Clonador desligado"}</span></div>${filhas.length ? `<ul class="cln-sts">${[...recebem, ...inativas].map(linha).join("") || '<li class="cln-vazio">Marque ao lado as contas filhas que vão receber as cópias.</li>'}</ul>` : '<p class="desc">Conecte outras contas em Integrações para ter contas filhas.</p>'}</section>`;
-  const mae = `<section class="cln-mae"><span class="cln-coroa">${IC.coroa}</span><span class="cln-av dourado">${ini(atual)}</span><div><span class="cln-tag">CONTA MÃE</span><b>${atual ? esc(nomeX(atual)) : "Conta atual"}</b><small>${atual ? esc((NOME_REDE[atual.rede] || atual.rede) + " · " + (atual.integracaoNome || "Integração")) : ""}</small></div><p>Tudo o que você agendar ou publicar por aqui é replicado nas contas filhas.</p></section>`;
+  const mae = `<section class="cln-mae"><span class="cln-coroa">${IC.coroa}</span><span class="cln-av dourado">${ini(atual)}</span><div><span class="cln-tag">CONTA MÃE</span><b>${atual ? esc(nomeX(atual)) : "Conta atual"}</b><small>${atual ? esc((NOME_REDE[atual.rede] || atual.rede) + " · " + (atual.integracaoNome || "Integração")) : ""}</small></div><p>Tudo o que você agendar ou publicar por aqui é replicado nas contas filhas. Ela continua mãe mesmo se você trocar a conta ativa. Para mudar, use <b>Tornar mãe</b> em uma das filhas.</p></section>`;
   const resumo = `<div class="clonador-resumo"><div><span>Estado</span><b class="${c.ligado ? "ok" : ""}">${c.ligado ? "Ligado" : "Desligado"}</b></div><div><span>Contas filhas no fluxo</span><b>${recebem.length}${inativas.length ? `<small> · ${inativas.length} fora</small>` : ""}</b></div><div><span>Intervalo</span><b>${Number(c.atrasoMin) || 0} min</b></div></div>`;
   const cartaoFilha = (x) => x.ativa === false
     ? `<div class="cln-conta off" aria-disabled="true"><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>Desconectada · reconecte em Integrações</small></span><span class="cln-chip off">${IC.off}Cinza</span></div>`
-    : `<label class="cln-conta ${marcada(x) ? "sel" : ""}"><input type="checkbox" class="cln-dest" data-i="${esc(x.integracao)}" data-c="${esc(x.conta)}" ${marcada(x) ? "checked" : ""}><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>${esc(NOME_REDE[x.rede] || x.rede)} · ${esc(x.integracaoNome || "Integração")}</small></span><span class="cln-marca">${IC.ok}</span></label>`;
+    : `<div class="cln-linha"><label class="cln-conta ${marcada(x) ? "sel" : ""}"><input type="checkbox" class="cln-dest" data-i="${esc(x.integracao)}" data-c="${esc(x.conta)}" ${marcada(x) ? "checked" : ""}><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>${esc(NOME_REDE[x.rede] || x.rede)} · ${esc(x.integracaoNome || "Integração")}</small></span><span class="cln-marca">${IC.ok}</span></label><button type="button" class="cln-tornar" data-acao="tornarMae" data-integracao="${esc(x.integracao)}" data-conta="${esc(x.conta)}" title="Trocar a conta mãe para ${esc(nomeX(x))}">${IC.coroa}Tornar mãe</button></div>`;
   const config = !filhas.length
     ? '<p class="desc">Você ainda não tem outra conta conectada. Conecte mais contas em Integrações para usar o clonador.</p>'
     : `<label class="cln-chave ${c.ligado ? "on" : ""}"><input type="checkbox" id="clnLigado" ${c.ligado ? "checked" : ""}><span class="cln-trilho"><i></i></span><span><b>${c.ligado ? "Clonador ligado" : "Clonador desligado"}</b><small>${c.ligado ? "Cada post da conta mãe também sai nas contas filhas marcadas." : "Ligue para copiar automaticamente o que a conta mãe postar."}</small></span></label>
@@ -2362,6 +2377,7 @@ document.addEventListener("click", async (ev) => {
   if (["conectarEventosAlertas","conferirAlertas","testarAlertas"].includes(a)) return comBotao(el,async()=>{ const rota={conectarEventosAlertas:"eventos",conferirAlertas:"conferir",testarAlertas:"teste"}[a]; const r=await api("notificacoes/"+rota,{metodo:"POST"}); await carregarAlertas(); aviso(r.avisoEntrega || (rota==="eventos"?"Eventos do Zernio conectados.":rota==="teste"?"Teste processado. Confira o histórico de entrega.":"Alertas verificados."),!!r.avisoEntrega); });
   if (el.classList.contains("modal-fundo") && ev.target !== el) return;
   if (a === "criarIntegracao") { return comBotao(el,async()=>{ const nome=document.querySelector("#integracaoNome").value,token=document.querySelector("#integracaoToken").value.trim(); const r=await api("integracoes",{metodo:"POST",corpo:{nome,token}}); document.querySelector("#integracaoToken").value=""; await carregarIntegracoes(); const c=r.integracao.contas.find(c=>c.ativa); if(c) await trocarContexto(r.integracao.id,c.id); else { render(); aviso("Token conectado. Conecte uma conta no Zernio para começar."); } }); }
+  if (a === "tornarMae") { await tornarMae(el.dataset.integracao, el.dataset.conta); return; }
   if (a === "trocarIntegracao") { await trocarContexto(el.dataset.integracao,el.dataset.conta); return; }
   if (a === "panoramaAtualizar") { await carregarPanorama(true); return; }
   if (a === "postSlide") { S.postSlide=Math.max(0,Math.min((S.postAberto?.midias?.length || 1)-1,(S.postSlide || 0)+Number(el.dataset.d))); render(); return; }
