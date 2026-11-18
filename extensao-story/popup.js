@@ -60,9 +60,11 @@ async function atualizarClonador() {
 }
 function trocarModo(m) {
   document.getElementById("modoCriador").hidden = m !== "criador"; document.getElementById("modoClonador").hidden = m !== "clonador";
+  const midias = document.getElementById("modoMidias"); if (midias) midias.hidden = m !== "midias";
   document.querySelectorAll(".modos button").forEach((b) => b.classList.toggle("sel", b.dataset.modo === m));
   try { chrome.storage.local.set({ modoPopup: m }); } catch { /* sem armazenamento */ }
   if (m === "clonador") atualizarClonador().catch(e => status2(e.message, true));
+  if (m === "midias") window.dispatchEvent(new CustomEvent("estudio-modo-midias"));
 }
 document.querySelectorAll(".modos button").forEach((b) => b.addEventListener("click", () => trocarModo(b.dataset.modo)));
 try { chrome.storage.local.get("modoPopup", (r) => { if (r?.modoPopup === "clonador") trocarModo("clonador"); }); } catch { /* ignora */ }

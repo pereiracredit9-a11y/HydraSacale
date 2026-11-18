@@ -1,8 +1,8 @@
 {
     "manifest_version":  3,
-    "name":  "EstÃºdio Story Companion",
-    "version": "3.1.1",
-    "description":  "Prepara perfis, acompanha cadastro e navegaÃ§Ã£o e publica Stories com link usando o Instagram aberto.",
+    "name": "Seu Estúdio Companion",
+    "version": "3.1.2",
+    "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
     "action":  {
                    "default_icon":  {
                                         "16":  "logo.png",

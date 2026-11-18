@@ -1,8 +1,9 @@
 /* Telegram Web K: inventário e seleção pela interface nativa. Não envia nem apaga mensagens. */
 (() => {
   "use strict";
-  if (globalThis.__estudioTelegramMidias) return;
-  globalThis.__estudioTelegramMidias = true;
+  document.getElementById("estudio-telegram-midias")?.remove();
+  if (globalThis.__estudioTelegramMidias === "3.1.2") return;
+  globalThis.__estudioTelegramMidias = "3.1.2";
   const C = globalThis.EstudioTelegramMidias;
   let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Abra o grupo de origem na mensagem mais recente.", erro = false;
   let scope;
@@ -157,7 +158,7 @@
   <button class="prim" id="preparar">Selecionar próximo lote</button><button id="encaminhar" hidden>Abrir Encaminhar no Telegram</button>
   <div class="revisao" id="revisao" hidden><b id="lote"></b><p class="nota">O envio é confirmado no Telegram. Confira o grupo e o lote antes de marcar como enviado; em caso de dúvida, não repita.</p><label><input type="checkbox" id="conferi">Conferi que o lote inteiro chegou ao grupo de destino marcado acima.</label><button id="confirmar" disabled>Confirmar lote recebido*</button><button id="liberar">Não enviei este lote</button></div>
   <div class="aviso" id="status" role="status" aria-live="polite"></div><details><summary>Como funciona</summary><p>Abra a origem na mensagem mais recente. A busca lê imagens e vídeos do histórico que o Telegram carrega, sem baixar arquivos. Não há limite total imposto pela extensão; a seleção é dividida em lotes de até 80 mensagens. O encaminhamento usa o Telegram, mantém os originais e respeita conteúdo protegido. Álbuns cuja seleção não possa ser conferida param para revisão. A ordem é da mídia mais antiga encontrada para a mais recente. Deixe a aba aberta e não troque de conta durante a operação.</p><p>*Confirmadas significa lotes recebidos que você conferiu manualmente. A extensão não afirma confirmação pelo servidor do Telegram.</p></details></main><footer><button id="limpar">Nova transferência</button></footer></section><button class="abrir" id="abrir">⇄ Transferir mídias</button>`;
-  document.documentElement.append(host);
+  // Controles privados do motor. A interface fica apenas na janela da extensão.
   const $ = (id) => sh.getElementById(id);
   function mensagem(t, e = false) { texto = t; erro = e; pintar(); }
   function pintar() {
@@ -195,5 +196,96 @@
   $("liberar").onclick = () => trabalhar(async () => { if (!confirm("Confirma que este lote NÃO foi enviado? Se você enviou ou está em dúvida, cancele para evitar duplicações.")) return; const f = certo(); const cancel = f.chat.querySelector(".selection-container-close"); if (visivel(cancel)) cancel.click(); await esperar(300); if (numeroSelecionadas(certo())) throw Error("Cancele a seleção no Telegram antes de liberar este lote."); C.resolve(s, false); $("conferi").checked = false; await salvar(); mensagem("Lote liberado porque você confirmou que não houve envio."); });
   $("limpar").onclick = () => trabalhar(async () => { if (s.lote) throw Error("Confira o lote pendente antes de iniciar outra transferência."); if (s.itens.length && !confirm("Iniciar outra transferência e limpar apenas este histórico local? As mensagens dos grupos não serão apagadas.")) return; s = C.fresh(); await salvar(); $("filtro").value = "ambos"; $("quantidade").value = ""; mensagem("Abra o próximo grupo de origem."); });
   chrome.storage.local.get(chave).then((r) => { s = C.restore(r[chave]); $("filtro").value = s.filtro; $("quantidade").value = s.quantidade; carregado = true; if (s.lote) texto = "Há um lote de uma sessão anterior. Confira se foi recebido; nenhum lote será reenviado automaticamente."; pintar(); }).catch(() => { carregado = false; mensagem("Não consegui restaurar o histórico local. A transferência ficou bloqueada para evitar repetição. Confira o destino e recarregue esta aba após resolver o armazenamento.", true); });
-  chrome.runtime.onMessage.addListener((m, _sender, reply) => { if (m?.tipo !== "ESTUDIO_ABRIR_MIDIAS_TELEGRAM") return; sh.querySelector("section").hidden = false; reply({ ok: true }); });
+  const grupos = new Map(); let contextoGrupos = location.pathname + location.search;
+  function linhasGrupos() {
+    if (contextoGrupos !== location.pathname + location.search) { grupos.clear(); contextoGrupos = location.pathname + location.search; }
+    const list = [...document.querySelectorAll("#column-left .chatlist [data-peer-id], #column-left .chatlist-chat[data-peer-id], .chatlist [data-peer-id]")];
+    const rows = new Map();
+    for (const e of list) {
+      const id = e.dataset.peerId; if (!/^-\d{1,20}$/.test(id)) continue;
+      const row = e.closest(".chatlist-chat, .chatlist-item, li, a") || e;
+      const nome = (row.querySelector(".peer-title, .fullName, .chat-title") || (e.matches(".peer-title") ? e : null))?.textContent?.trim();
+      if (nome) { grupos.set(id, { id, nome: nome.slice(0, 160) }); rows.set(id, row); }
+    }
+    try { const atual = frame().peer; grupos.set(atual.id, { id: atual.id, nome: atual.nome }); } catch {}
+    return rows;
+  }
+  function estado() {
+    linhasGrupos(); let stats; try { stats = C.stats(s); } catch { stats = { encontradas: s.itens.length, escolhidas: 0, confirmadas: 0, imagens: 0, videos: 0 }; }
+    return { origem: s.origem, destino: s.destino, filtro: s.filtro, quantidade: s.quantidade, busca: s.busca, stats, ativo, carregado, texto, erro, grupos: [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome)), lote: s.lote ? { quantidade: s.lote.ids.length, selecionadas: s.lote.selecionadas || 0, fase: s.lote.fase, completo: s.lote.completo } : null };
+  }
+  function scrollLista() {
+    let el = document.querySelector("#column-left .chatlist, .chatlist");
+    while (el && el !== document.body) { if (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 3 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return el; el = el.parentElement; }
+    return null;
+  }
+  async function buscarGrupos() {
+    const scroll = scrollLista(); linhasGrupos();
+    if (!scroll) { mensagem("Grupos da lista carregada identificados. Abra a pasta Todos no Telegram para procurar os demais."); return; }
+    let anterior = "", estavel = 0;
+    while (!parar) {
+      linhasGrupos(); mensagem(`${grupos.size} grupos e canais identificados na lista aberta do Telegram…`);
+      const marca = grupos.size + ":" + scroll.scrollHeight + ":" + scroll.scrollTop;
+      estavel = marca === anterior ? estavel + 1 : 0; anterior = marca;
+      if (estavel >= 12) break;
+      scroll.scrollTop += Math.max(160, scroll.clientHeight * .8); await esperar(700);
+    }
+    mensagem(`${grupos.size} grupos e canais encontrados. A lista depende da conta e da pasta abertas no Telegram.`);
+  }
+  async function escolherGrupo(id, campo) {
+    if (!["origem", "destino"].includes(campo) || !grupos.has(id)) throw Error("Grupo não encontrado na lista desta conta.");
+    if (s.lote) throw Error("Confira o lote pendente antes de trocar de grupo.");
+    let atual; try { atual = frame().peer; } catch {}
+    if (atual?.id !== id) {
+      let row = linhasGrupos().get(id);
+      if (!row) {
+        const scroll = scrollLista(); if (!scroll) throw Error("Abra esse grupo no Telegram e use Usar grupo aberto.");
+        scroll.scrollTop = 0; let antes = "", estavel = 0;
+        while (!parar && !row) {
+          await esperar(600); row = linhasGrupos().get(id); if (row) break;
+          const marca = scroll.scrollTop + ":" + scroll.scrollHeight;
+          estavel = marca === antes ? estavel + 1 : 0; antes = marca;
+          if (estavel >= 12) throw Error("Não consegui localizar o grupo nesta pasta. Abra-o no Telegram e use Usar grupo aberto.");
+          scroll.scrollTop += Math.max(160, scroll.clientHeight * .7);
+        }
+      }
+      if (parar || !row) throw Error("Seleção de grupo pausada.");
+      row.click(); await aguardar(() => { try { return frame().peer.id === id; } catch { return false; } }, "Aguarde o grupo abrir no Telegram e tente novamente.", 12000);
+    }
+    if (parar) throw Error("Seleção de grupo pausada.");
+    // O próprio handler confere contexto, IDs e progresso antes de marcar.
+    const p = frame().peer;
+    if (campo === "origem" && s.origem && s.origem.id !== p.id && s.itens.length) throw Error("Use Nova transferência antes de escolher outra origem.");
+    if (campo === "destino" && s.confirmados.length && s.destino?.id !== p.id) throw Error("Use Nova transferência antes de mudar o destino.");
+    const outro = s[campo === "origem" ? "destino" : "origem"];
+    if (outro && (outro.id === p.id || outro.contexto !== p.contexto)) throw Error("Origem e destino devem ser grupos diferentes na mesma conta.");
+    s[campo] = p; await salvar(); mensagem(`${campo === "origem" ? "Origem" : "Destino"} marcado: ${p.nome}.`);
+  }
+  chrome.runtime.onMessage.addListener((m, sender, reply) => {
+    if (m?.tipo !== "ESTUDIO_MIDIAS_ACAO") return;
+    if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) { reply({ ok: false, erro: "Origem não autorizada." }); return false; }
+    try {
+      if (m.acao === "estado") { reply({ ok: true, estado: estado() }); return false; }
+      if (!carregado) throw Error("O histórico local ainda não está disponível. Aguarde ou recarregue o Telegram.");
+      if (m.acao === "pausar") { $("pausar").onclick(); reply({ ok: true, estado: estado() }); return false; }
+      if (ativo) throw Error("Aguarde a operação atual ou use Pausar.");
+      if (m.acao === "opcoes") {
+        if (s.lote) throw Error("Confira o lote antes de mudar os filtros.");
+        if (!["imagem", "video", "ambos"].includes(m.filtro)) throw Error("Filtro inválido.");
+        const antes = { filtro: s.filtro, quantidade: s.quantidade };
+        s.filtro = m.filtro; s.quantidade = String(m.quantidade ?? "");
+        try { C.eligible(s); } catch (e) { Object.assign(s, antes); throw e; }
+        salvar().catch((e) => mensagem(e.message, true)); pintar();
+      } else if (m.acao === "grupos") trabalhar(buscarGrupos);
+      else if (m.acao === "grupo") trabalhar(() => escolherGrupo(String(m.id || ""), m.campo));
+      else {
+        const ids = { origem: "usarOrigem", destino: "usarDestino", carregar: "carregar", preparar: "preparar", encaminhar: "encaminhar", confirmar: "confirmar", liberar: "liberar", limpar: "limpar" };
+        const id = ids[m.acao]; if (!id) throw Error("Comando de transferência desconhecido.");
+        if (m.acao === "confirmar") { $("conferi").checked = m.conferido === true; }
+        $(id).onclick();
+      }
+      reply({ ok: true, estado: estado() });
+    } catch (e) { reply({ ok: false, erro: e.message, estado: estado() }); }
+    return false;
+  });
 })();

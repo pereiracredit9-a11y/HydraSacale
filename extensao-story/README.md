@@ -1,5 +1,18 @@
 # Estúdio Story Companion
 
+## Tudo em uma janela · v3.1.2
+
+As abas **Criador**, **Tracker** e **Mídias** compartilham a mesma janela livre.
+A transferência não cria painel sobre o Telegram. O azul #2952E3 foi restaurado
+e o nome da extensão foi corrigido para **Seu Estúdio Companion** em UTF-8.
+
+Em Mídias, os grupos e canais carregados na lista do Telegram são identificados
+e podem ser buscados por nome. **Buscar mais grupos** percorre a lista da pasta
+aberta; use a pasta Todos para procurar os demais. A lista não é um inventário
+autoritativo de todas as suas participações. **Usar o grupo aberto** continua
+disponível. Os tipos de mídia usam botões Tudo / Imagens / Vídeos, sem seletor
+nativo. A janela toda pode ser movida e redimensionada pelas bordas do Windows.
+
 ## Janela livre e interface compacta · v3.1.1
 
 Use **Abrir em janela**, abaixo do cabeçalho da extensão. A janela separada
@@ -17,8 +30,8 @@ continua separada.
 
 ## Transferir mídias entre grupos · v3.1.0
 
-O botão **Transferir imagens e vídeos do Telegram** abre um painel independente
-no Telegram Web K. Marque os grupos de origem e destino, carregue o histórico,
+A aba **Mídias** controla o Telegram Web K pela própria janela do Companion.
+Marque os grupos de origem e destino, carregue o histórico,
 escolha imagens, vídeos ou ambos e digite a quantidade (em branco: todas as
 encontradas). Não há teto total definido pela extensão. Ela prepara lotes de até
 80 mensagens; o usuário escolhe o destino e confirma o envio na interface do

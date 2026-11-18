@@ -1,12 +1,12 @@
 # Copiar imagens e vídeos entre grupos do Telegram
 
 1. Instale a versão atualizada e recarregue o Telegram Web K (`https://web.telegram.org/k/`).
-2. Abra o popup do Seu Estúdio e use **Transferir imagens e vídeos do Telegram**. O painel fica no canto inferior esquerdo da conversa.
-3. Abra o grupo de origem e clique em **Usar grupo aberto** na origem. Basta ter acesso como membro e poder encaminhar as mídias.
-4. Crie ou abra o grupo de destino no próprio Telegram e marque-o como destino. Volte à origem, na mensagem mais recente.
+2. Abra o popup do Seu Estúdio, use **Abrir em janela** e selecione **Mídias**. Tudo fica na mesma janela, que você pode mover e redimensionar pelas bordas.
+3. Conecte a aba do Telegram. Escolha a origem na lista de grupos com busca por nome ou abra o grupo no Telegram e clique em **Usar o grupo aberto**. Basta ter acesso como membro e poder encaminhar as mídias.
+4. Crie ou abra o grupo de destino no próprio Telegram e escolha-o como destino na extensão. **Buscar mais grupos** percorre a lista da pasta aberta: use a pasta Todos para identificar os demais. Volte à origem, na mensagem mais recente.
 5. Escolha **Só imagens**, **Só vídeos** ou **Imagens e vídeos**. Use **Carregar mídias / continuar**. A contagem cresce enquanto a página carrega o histórico anterior. É possível pausar e continuar. Não há teto total de mídias definido pela extensão.
 6. Digite a quantidade ou deixe em branco para todas as encontradas. A ordem é da mídia mais antiga encontrada para a mais recente. Se pedir mais do que foi encontrado, o plano usa o acervo disponível.
-7. **Selecionar próximo lote** seleciona até 80 mensagens pela interface nativa. **Abrir Encaminhar no Telegram** abre a escolha do destino: escolha o grupo correto e confirme o envio no Telegram.
+7. **Selecionar próximo lote** seleciona até 80 mensagens pela interface nativa. **Escolher destino e enviar no Telegram** abre a escolha do destino: escolha o grupo correto e confirme o envio no Telegram.
 8. Confira as mídias no destino. Com o destino aberto, confirme o lote recebido no painel. Volte à origem para o próximo lote. O total escolhido pode ser maior que um lote.
 
 ## Limites da conferência
