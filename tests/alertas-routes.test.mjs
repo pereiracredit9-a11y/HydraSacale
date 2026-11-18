@@ -13,7 +13,7 @@ test("rotas de alertas persistem preferências, protegem mutações e recusam we
   const base = `http://127.0.0.1:${porta}`;
   const api = (rota, metodo = "GET", corpo) => fetch(base + "/api/" + rota, { method: metodo, headers: { "x-estudio": "1", "content-type": "application/json" }, body: corpo ? JSON.stringify(corpo) : undefined });
   let r = await api("notificacoes"); assert.equal(r.status, 200); let d = await r.json();
-  assert.equal(d.preferencias.venda, false); assert.equal(d.preferencias.viral, true); assert.ok(d.publicKey); assert.equal(d.tipos.length, 12);
+  assert.equal(d.preferencias.venda, false); assert.equal(d.preferencias.viral, true); assert.ok(d.publicKey); assert.equal(d.tipos.length, 13);
   r = await api("notificacoes", "PATCH", { preferencias: { viral: false, lead: true } }); assert.equal(r.status, 200);
   d = await (await api("notificacoes")).json(); assert.equal(d.preferencias.viral, false); assert.equal(d.preferencias.lead, true);
   r = await api("notificacoes", "PATCH", { preferencias: { venda: true } }); assert.equal(r.status, 409);

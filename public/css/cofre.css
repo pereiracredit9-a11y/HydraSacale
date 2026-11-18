@@ -1,0 +1,44 @@
+/* Cofre: vidro escuro com aurora azul/violeta; independente do tema do app. */
+.cofre{--tx:#eef2ff;--mu:#9aa8c7;--bd:#ffffff1f;--ac:#7da2ff;max-width:760px;margin:0 auto;padding:8px 0 40px;color:var(--tx)}
+.cofre h2{margin:0 0 8px;font-size:24px;letter-spacing:-.6px}
+.cofre p{color:var(--mu);line-height:1.65;font-size:13px}
+.cofre-cartao{position:relative;border:1px solid var(--bd);border-radius:26px;padding:30px;background:radial-gradient(120% 80% at 50% -10%,#2a3d86aa,transparent 60%),linear-gradient(160deg,#111a33,#0a0f1f);box-shadow:0 24px 70px #0007,0 0 0 1px #ffffff08 inset}
+.cofre-centro{max-width:440px;margin:30px auto;text-align:center;display:grid;gap:14px;justify-items:center}
+.cofre-selo{display:grid;place-items:center;width:68px;height:68px;border-radius:22px;background:linear-gradient(135deg,#3b6dff,#8a5cff);box-shadow:0 12px 34px #5b6dff66;color:#fff}
+.cofre-selo svg{width:32px;height:32px}
+.cofre-pin-grupo{display:grid;gap:8px;justify-items:center}
+.cofre-pin-grupo>span{font-size:11px;color:var(--mu);font-weight:600;letter-spacing:.4px}
+.cofre-pin{display:flex;gap:10px}
+.cofre-pin input{width:54px;height:62px;text-align:center;font:700 24px ui-monospace,Consolas,monospace;color:#fff;background:#0b1326;border:1px solid #ffffff26;border-radius:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+.cofre-pin input:focus{border-color:#6d8cff;box-shadow:0 0 0 4px #3b6dff33}
+.cofre-btn{border:1px solid #ffffff22;border-radius:999px;background:#0c1527;color:#eef3ff;padding:11px 18px;font:600 12px inherit;cursor:pointer;transition:background .15s,transform .12s,box-shadow .15s}
+.cofre-btn:hover{background:#15204a}.cofre-btn:active{transform:scale(.97)}.cofre-btn:disabled{opacity:.5;cursor:default}
+.cofre-btn.prim{background:linear-gradient(135deg,#3b6dff,#7b5cff);border-color:#8aa6ff80;box-shadow:0 10px 26px #3b6dff44}
+.cofre-btn.risco{background:#5b1d24;border-color:#ef4444aa}
+.cofre-link{background:none;border:0;color:#9db8ff;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.cofre-aviso{font-size:11px!important;max-width:420px}
+.cofre-aviso b{color:#ffd37a}
+.cofre-erro,.cofre-ok{margin:0;padding:10px 14px;border-radius:12px;font-size:12px!important}
+.cofre-erro{color:#ffb4b4!important;background:#ef444422;border:1px solid #ef444455}
+.cofre-ok{color:#9ff0c0!important;background:#22c55e1c;border:1px solid #22c55e44}
+.cofre-perigo{display:grid;gap:10px;padding:14px;border:1px solid #ef444455;border-radius:16px;background:#ef44440f}
+.cofre-perigo input,.cofre-form input{background:#0b1326;border:1px solid #ffffff22;border-radius:12px;color:#fff;padding:11px 13px;font:inherit;font-size:13px;width:100%}
+.cofre-topo{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.cofre-kicker{font-size:10px;letter-spacing:1.8px;font-weight:700;color:#7da2ff}
+.cofre-barra{display:flex;gap:8px;flex-wrap:wrap}
+.cofre-lista{display:grid;gap:12px;margin-top:14px}
+.cofre-vazio{text-align:center;padding:34px 10px;border:1px dashed var(--bd);border-radius:20px}
+.cofre-conta{display:flex;gap:16px;align-items:center;padding:18px;border:1px solid #ffffff1c;border-radius:22px;background:linear-gradient(160deg,#111b36,#0b1122);animation:cofreEntra .3s ease both}
+.cofre-avatar{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#0b1326;font:700 20px inherit;color:#fff;box-shadow:0 0 0 3px #0b1326,0 0 0 5px #6d8cff}
+.cofre-dados{flex:1;min-width:0;display:grid;gap:6px}
+.cofre-dados b{font-size:15px}.cofre-dados small{color:var(--mu);font-size:12px;overflow-wrap:anywhere}
+.cofre-meta{font-size:10.5px!important;opacity:.8}
+.cofre-senha{display:flex;align-items:center;gap:10px}
+.cofre-senha span{font-size:10px;letter-spacing:1.2px;color:var(--mu);font-weight:700}
+.cofre-senha code{padding:6px 14px;border-radius:999px;background:#05080f;border:1px solid #ffffff18;font:600 13px ui-monospace,Consolas,monospace;color:#fff;overflow-wrap:anywhere}
+.cofre-acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cofre-ic{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid #ffffff1f;border-radius:12px;background:#0c1527;color:#c7d4f2;font:700 14px inherit;cursor:pointer}
+.cofre-ic svg{width:17px;height:17px}.cofre-ic:hover{background:#15204a;color:#fff}.cofre-ic.risco{background:#5b1d24;border-color:#ef4444;color:#fff}
+.cofre-form{padding:20px;margin-bottom:14px;border-radius:22px}.cofre-form h3{margin:0 0 12px;font-size:14px}.cofre-form>div{display:grid;gap:8px;margin-bottom:12px}
+@keyframes cofreEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:560px){.cofre-conta{flex-wrap:wrap}.cofre-acoes{width:100%;justify-content:flex-start}.cofre-pin input{width:46px;height:54px}}

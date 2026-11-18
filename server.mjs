@@ -414,11 +414,11 @@ function rotas(ref) {
         if (seg[0] === "clonador" && seg.length === 1) {
           const sc = estudio.scopeContext, dono = contextoHTTP.getStore().owner;
           if (!sc || !dono) return responder(res, 409, { erro: "O clonador precisa de uma conta conectada em Ajustes." });
-          const contas = await contasDoDono(integracoes, dono, principal, sc);
+          const contas = await contasDoDono(integracoes, dono, principal, sc, { inativas: true });
           if (m === "GET") return responder(res, 200, { clonador: normalizarClonador((await estudio.config()).clonador), contas });
           if (m === "PUT") {
             const novo = normalizarClonador(await lerJSONCorpo(req));
-            const validos = new Set(contas.filter((c) => !c.atual).map((c) => c.integracao + "/" + c.conta));
+            const validos = new Set(contas.filter((c) => !c.atual && c.ativa).map((c) => c.integracao + "/" + c.conta));
             novo.destinos = novo.destinos.filter((d) => validos.has(d.integracao + "/" + d.conta));
             await estudio.gravarConfig({ ...(await estudio.config()), clonador: novo });
             return responder(res, 200, { clonador: novo });
@@ -709,6 +709,11 @@ function rotas(ref) {
             // Clonador ligado: o mesmo post sai nas outras contas escolhidas (falha numa não derruba a original).
             let clones = [];
             const sc = estudio.scopeContext, cc = sc ? normalizarClonador((await estudio.config()).clonador) : null;
+            if (sc && cc.ligado && cc.destinos.length) {
+              // Conta desconectada fica cinza e fora do fluxo: só as filhas ativas recebem a cópia.
+              const ativas = new Set((await contasDoDono(integracoes, contextoHTTP.getStore().owner, principal, sc)).map((c) => c.integracao + "/" + c.conta));
+              cc.destinos = cc.destinos.filter((d) => ativas.has(d.integracao + "/" + d.conta));
+            }
             if (sc && cc.ligado && cc.destinos.length && b.clonar !== false && !it.cloneDe && it.status !== "erro") {
               clones = await clonarPost({ integracoes, owner: contextoHTTP.getStore().owner, principal, origem: { estudio, integracao: sc.integracao, conta: sc.accountId }, item: it, quando: it.quando, agora: !!b.agora, config: cc });
               if (clones.length) { it.clones = clones; await estudio.itens.salvar(it); }

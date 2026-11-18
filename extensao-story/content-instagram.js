@@ -21,7 +21,8 @@
     const unique = [...new Set(nomes)]; return unique.length === 1 ? unique[0] : null;
   }
   function sessionLooksActive() {
-    return !location.pathname.includes("/accounts/login") && !document.querySelector('input[name="username"], input[name="password"]') &&
+    return !location.pathname.includes("/accounts/login") && !document.querySelector('input[name="username"], input[name="password"], a[href*="/accounts/emailsignup"]') &&
+      !/(^|\n)\s*(Entrar no Instagram|Usar outro perfil|Criar nova conta|Log into Instagram|Switch profiles|Create new account)\s*(\n|$)/i.test(document.body?.innerText || "") &&
       !/security checkpoint|challenge_required|confirme sua identidade|verifique sua conta/i.test(document.body?.innerText || "") &&
       !!document.querySelector('nav, [role="navigation"], a[href="/direct/inbox/"]');
   }

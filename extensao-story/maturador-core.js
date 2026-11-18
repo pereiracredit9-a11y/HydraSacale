@@ -1,10 +1,10 @@
 (() => {
-  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir'};
+  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir 3 perfis'};
   const finalizados = ['concluido','concluido-com-erros','cancelado'];
   const terminada=s=>['concluido','erro'].includes(s.status);
   function validar(input = {}) {
     if(!input || typeof input!=='object')throw Error('Escolha as opções da preparação.');
-    const c = {modo:input.modo === 'nova' ? 'nova' : 'existente', username:String(input.username || '').trim().replace(/^@/, '').toLowerCase(), bio:String(input.bio || ''), foto:input.foto || '', profissional:!!input.profissional, tipo:input.tipo === 'business' ? 'business' : 'creator', categoria:String(input.categoria || 'Criador de conteúdo').trim(), navegar:!!input.navegar, destino:input.destino === 'reels' ? 'reels' : 'feed', minutos:Number(input.minutos ?? 5), intervalo:Number(input.intervalo ?? 5),segundoPlano:input.segundoPlano!==false,ritmoHumano:input.ritmoHumano!==false,curtir:!!input.curtir,salvarPosts:!!input.salvarPosts,limiteCurtidas:Number(input.limiteCurtidas??3),limiteSalvos:Number(input.limiteSalvos??3),dm:!!input.dm,dmTexto:String(input.dmTexto||'Olá! Esta é uma mensagem de teste para minha própria conta.').trim(),publicarStory:!!input.publicarStory};
+    const c = {modo:input.modo === 'nova' ? 'nova' : 'existente', username:String(input.username || '').trim().replace(/^@/, '').toLowerCase(), bio:String(input.bio || ''), foto:input.foto || '', profissional:!!input.profissional, tipo:input.tipo === 'business' ? 'business' : 'creator', categoria:String(input.categoria || 'Blog pessoal').trim(), navegar:!!input.navegar, seguir:input.seguir!==false&&!!input.navegar, destino:input.destino === 'reels' ? 'reels' : 'feed', minutos:Number(input.minutos ?? 5), intervalo:Number(input.intervalo ?? 5),segundoPlano:input.segundoPlano!==false,ritmoHumano:input.ritmoHumano!==false,curtir:!!input.curtir,salvarPosts:!!input.salvarPosts,limiteCurtidas:Number(input.limiteCurtidas??3),limiteSalvos:Number(input.limiteSalvos??3),dm:!!input.dm,dmTexto:String(input.dmTexto||'Olá! Esta é uma mensagem de teste para minha própria conta.').trim(),publicarStory:!!input.publicarStory};
     if (!/^[a-z0-9._]{1,30}$/.test(c.username)) throw Error('Informe o @usuário do Instagram que será preparado.');
     if ([...c.bio].length > 150) throw Error('A bio deve ter até 150 caracteres.');
     if (c.foto && (!/^data:image\/(jpeg|png);base64,[a-z0-9+/]+=*$/i.test(c.foto) || c.foto.length > 7 * 1024 * 1024)) throw Error('Escolha uma foto JPG ou PNG de até 5 MB.');
@@ -21,7 +21,7 @@
       const d = new Date(c.nascimento + 'T12:00:00Z');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(c.nascimento) || !Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== c.nascimento || d > new Date() || d.getUTCFullYear() < 1900) throw Error('Informe uma data de nascimento válida.');
     }
-    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:c.navegar);
+    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:k==='seguir'?c.seguir:c.navegar);
     if (!plano.length) throw Error('Escolha foto, bio, conta profissional ou navegação.');
     return {config:c, etapas:plano.map(id => ({id, nome:etapas[id], status:'pendente'}))};
   }

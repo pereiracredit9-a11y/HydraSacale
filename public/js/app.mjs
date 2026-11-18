@@ -3,6 +3,7 @@ import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.m
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
+import { vCofre, montarCofre } from "./cofre.mjs";
 import {prepararAcervoInstagram,guardarIdentidadeAcervo} from './maturador-instagram.mjs';
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
@@ -257,29 +258,55 @@ function avisoClones(clones) {
 function vClonador() {
   const c = S.clonador;
   const atual = c?.contas?.find((x) => x.atual);
-  let corpo;
-  if (!c || c.carregando) corpo = '<p class="desc">Carregando…</p>';
-  else if (c.erro) corpo = `<p class="desc">${esc(c.erro)}</p>`;
-  else {
-    const outras = c.contas.filter((x) => !x.atual);
-    const marcada = (x) => c.destinos.some((d) => d.integracao === x.integracao && d.conta === x.conta);
-    corpo = !outras.length
-      ? '<p class="desc">Você ainda não tem outra conta conectada. Conecte mais contas em Integrações para usar o clonador.</p>'
-      : `<label class="clonador-chave"><input type="checkbox" id="clnLigado" ${c.ligado ? "checked" : ""}><span><b>${c.ligado ? "Clonador ligado" : "Clonador desligado"}</b><small>${c.ligado ? "Cada post que você agendar ou publicar aqui também sai nas contas marcadas abaixo." : "Ligue para copiar automaticamente tudo o que você postar aqui."}</small></span></label>
-        <div class="clonador-lista" role="group" aria-label="Contas que recebem a cópia">${outras.map((x) => `<label class="clonador-conta"><input type="checkbox" class="cln-dest" data-i="${esc(x.integracao)}" data-c="${esc(x.conta)}" ${marcada(x) ? "checked" : ""}><span><b>@${esc(x.usuario || x.conta)}</b><small>${esc(NOME_REDE[x.rede] || x.rede)} · ${esc(x.integracaoNome || "Integração")}</small></span></label>`).join("")}</div>
-        <div class="campo"><label for="clnAtraso">Intervalo entre as contas (minutos)</label><input type="number" id="clnAtraso" min="0" max="120" step="1" value="${Number(c.atrasoMin) || 0}"></div>
-        <p class="ajuda">Cada conta sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante). Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas.</p>`;
-  }
   const pronto = c && !c.carregando && !c.erro;
-  const resumo = pronto ? `<div class="clonador-resumo"><div><span>Estado</span><b class="${c.ligado ? "ok" : ""}">${c.ligado ? "Ligado" : "Desligado"}</b></div><div><span>Contas que recebem</span><b>${c.destinos.length}</b></div><div><span>Intervalo</span><b>${Number(c.atrasoMin) || 0} min</b></div></div>` : "";
-  const nomeConta = (d) => { const x = c?.contas?.find((y) => y.integracao === d.integracao && y.conta === d.conta); return x ? `@${x.usuario || x.conta}` : "conta removida"; };
-  const hist = pronto ? (S.itens || []).filter((i) => i.clones?.length).sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || "")).slice(0, 15) : [];
-  const historico = pronto ? `<section class="cartao secao"><h2>Últimas cópias</h2>${hist.length
+  const ini = (x) => esc(String(x?.usuario || x?.conta || "?")[0].toUpperCase());
+  const nomeX = (x) => "@" + (x.usuario || x.conta);
+  const IC = {
+    coroa: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>',
+    erro: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/></svg>',
+    relogio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M9 4.5h6M4.5 9v6M19.5 9v6"/></svg>',
+  };
+  if (!c || c.carregando || c.erro) {
+    const msg = !c || c.carregando ? "Carregando…" : esc(c.erro);
+    return `<div class="ajustes clonador-pagina cln2"><header class="ajustes-cab"><span class="rotulo">MULTIPLICAR</span><h1>Clonador</h1></header><section class="cartao secao"><p class="desc">${msg}</p></section></div>`;
+  }
+  const filhas = c.contas.filter((x) => !x.atual);
+  const ativas = filhas.filter((x) => x.ativa !== false), inativas = filhas.filter((x) => x.ativa === false);
+  const marcada = (x) => c.destinos.some((d) => d.integracao === x.integracao && d.conta === x.conta);
+  const recebem = ativas.filter(marcada);
+  const hist = (S.itens || []).filter((i) => i.clones?.length).sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || "")).slice(0, 15);
+  const nomeConta = (d) => { const x = c.contas.find((y) => y.integracao === d.integracao && y.conta === d.conta); return x ? nomeX(x) : "conta removida"; };
+  // Status por conta filha: último resultado e totais dos posts recentes.
+  const statusDe = (x) => {
+    let ultimo = null, certos = 0, erros = 0;
+    for (const i of hist) for (const k of i.clones) if (k.integracao === x.integracao && k.conta === x.conta) { if (!ultimo) ultimo = { k, titulo: i.titulo }; k.ok ? certos++ : erros++; }
+    return { ultimo, certos, erros };
+  };
+  const linha = (x) => {
+    if (x.ativa === false) return `<li class="cln-st off"><span class="cln-av">${ini(x)}</span><div><b>${esc(nomeX(x))}</b><small>Desconectada · fora do fluxo</small></div><span class="cln-chip off">${IC.off}Fora</span></li>`;
+    const { ultimo, certos, erros } = statusDe(x), k = ultimo?.k;
+    const estado = !k ? ["espera", IC.relogio, "Aguardando", c.ligado ? "Vai receber o próximo post" : "Clonador desligado"] : k.ok ? [k.quando ? "agenda" : "ok", k.quando ? IC.relogio : IC.ok, k.quando ? "Agendado" : "Publicado", `${esc(ultimo.titulo || "Post")}${k.quando ? " · " + esc(quandoLegivel(k.quando)) : ""}`] : ["erro", IC.erro, "Erro", esc(k.erro || "Falhou")];
+    return `<li class="cln-st ${estado[0]}"><span class="cln-av">${ini(x)}</span><div><b>${esc(nomeX(x))}</b><small>${estado[3]}</small></div><span class="cln-chip ${estado[0]}">${estado[1]}${estado[2]}</span>${certos + erros ? `<span class="cln-cont" title="Cópias certas / com erro nos últimos posts"><i class="ok">${certos}</i><i class="ruim">${erros}</i></span>` : ""}</li>`;
+  };
+  const painel = `<section class="cln-painel"><div class="cln-painel-topo"><div><span class="rotulo">AO VIVO</span><h2>Status das contas filhas</h2></div><span class="cln-pulso ${c.ligado ? "on" : ""}">${c.ligado ? "Clonador ligado" : "Clonador desligado"}</span></div>${filhas.length ? `<ul class="cln-sts">${[...recebem, ...inativas].map(linha).join("") || '<li class="cln-vazio">Marque ao lado as contas filhas que vão receber as cópias.</li>'}</ul>` : '<p class="desc">Conecte outras contas em Integrações para ter contas filhas.</p>'}</section>`;
+  const mae = `<section class="cln-mae"><span class="cln-coroa">${IC.coroa}</span><span class="cln-av dourado">${ini(atual)}</span><div><span class="cln-tag">CONTA MÃE</span><b>${atual ? esc(nomeX(atual)) : "Conta atual"}</b><small>${atual ? esc((NOME_REDE[atual.rede] || atual.rede) + " · " + (atual.integracaoNome || "Integração")) : ""}</small></div><p>Tudo o que você agendar ou publicar por aqui é replicado nas contas filhas.</p></section>`;
+  const resumo = `<div class="clonador-resumo"><div><span>Estado</span><b class="${c.ligado ? "ok" : ""}">${c.ligado ? "Ligado" : "Desligado"}</b></div><div><span>Contas filhas no fluxo</span><b>${recebem.length}${inativas.length ? `<small> · ${inativas.length} fora</small>` : ""}</b></div><div><span>Intervalo</span><b>${Number(c.atrasoMin) || 0} min</b></div></div>`;
+  const cartaoFilha = (x) => x.ativa === false
+    ? `<div class="cln-conta off" aria-disabled="true"><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>Desconectada · reconecte em Integrações</small></span><span class="cln-chip off">${IC.off}Cinza</span></div>`
+    : `<label class="cln-conta ${marcada(x) ? "sel" : ""}"><input type="checkbox" class="cln-dest" data-i="${esc(x.integracao)}" data-c="${esc(x.conta)}" ${marcada(x) ? "checked" : ""}><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>${esc(NOME_REDE[x.rede] || x.rede)} · ${esc(x.integracaoNome || "Integração")}</small></span><span class="cln-marca">${IC.ok}</span></label>`;
+  const config = !filhas.length
+    ? '<p class="desc">Você ainda não tem outra conta conectada. Conecte mais contas em Integrações para usar o clonador.</p>'
+    : `<label class="cln-chave ${c.ligado ? "on" : ""}"><input type="checkbox" id="clnLigado" ${c.ligado ? "checked" : ""}><span class="cln-trilho"><i></i></span><span><b>${c.ligado ? "Clonador ligado" : "Clonador desligado"}</b><small>${c.ligado ? "Cada post da conta mãe também sai nas contas filhas marcadas." : "Ligue para copiar automaticamente o que a conta mãe postar."}</small></span></label>
+      <h3 class="cln-sub">Contas filhas</h3><div class="cln-contas" role="group" aria-label="Contas filhas">${[...ativas, ...inativas].map(cartaoFilha).join("")}</div>
+      <div class="campo"><label for="clnAtraso">Intervalo entre as contas (minutos)</label><input type="number" id="clnAtraso" min="0" max="120" step="1" value="${Number(c.atrasoMin) || 0}"></div>
+      <p class="ajuda">Cada filha sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante). Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas. Contas desconectadas ficam em cinza e não entram no fluxo.</p>`;
+  const historico = `<section class="cartao secao cln-hist"><h2>Últimas cópias</h2>${hist.length
     ? hist.map((i) => `<article class="clonador-hist"><div><b>${esc(i.titulo)}</b>${i.quando ? `<small>${esc(quandoLegivel(i.quando))}</small>` : ""}</div><ul>${i.clones.map((k) => `<li class="${k.ok ? "ok" : "ruim"}"><span>${esc(nomeConta(k))}</span><small>${k.ok ? (k.quando ? `agendado ${esc(quandoLegivel(k.quando))}` : "enviado") : esc(k.erro || "falhou")}</small></li>`).join("")}</ul></article>`).join("")
-    : '<p class="desc">Quando você agendar ou publicar com o clonador ligado, as cópias aparecem aqui.</p>'}</section>` : "";
-  return `<div class="ajustes clonador-pagina"><header class="ajustes-cab"><span class="rotulo">MULTIPLICAR</span><h1>Clonador</h1><p>Tudo o que você agendar ou publicar${atual ? ` em <b>@${esc(atual.usuario || atual.conta)}</b>` : ""} sai igual em outras contas suas, de uma vez.</p></header>${resumo}<section class="cartao secao" id="config-clonador"><h2>Configuração</h2>${corpo}</section>${historico}</div>`;
-}
-async function carregarAlertas() {
+    : '<p class="desc">Quando você agendar ou publicar com o clonador ligado, as cópias aparecem aqui.</p>'}</section>`;
+  return `<div class="ajustes clonador-pagina cln2"><header class="ajustes-cab"><span class="rotulo">MULTIPLICAR</span><h1>Clonador</h1><p>Poste na conta mãe${atual ? ` <b>${esc(nomeX(atual))}</b>` : ""} e o mesmo conteúdo sai nas contas filhas, uma de cada vez.</p></header><div class="cln-grade"><div class="cln-col">${mae}${resumo}${painel}</div><section class="cartao secao cln-config" id="config-clonador"><h2>Configuração</h2>${config}</section></div>${historico}</div>`;
+}async function carregarAlertas() {
   const contexto = S.integracaoId + "/" + S.contaId;
   S.alertas = { carregando: true };
   try { const r = await api("notificacoes"); if (contexto === S.integracaoId + "/" + S.contaId) S.alertas = r; }
@@ -2151,12 +2178,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2216,6 +2243,7 @@ function render() {
   if (S.aba === "clonador" && S.clonador === null) carregarClonador();
   if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
   if (S.aba === "telegram" && S.estado) montarTelegram(S, api, aviso);
+  if (S.aba === "cofre") montarCofre(S, aviso);
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
@@ -2233,7 +2261,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes", "cofre"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);

@@ -96,7 +96,7 @@
       if(new URL(tab.url).origin!=='https://www.instagram.com')throw Error('A aba saiu do Instagram. Volte à conta correta antes de continuar.');
       if(tab.status==='loading'||tab.frozen){j.nota=tab.frozen?'O Chrome congelou a aba. Aguardando a aba voltar a responder.':'Aguardando o Instagram terminar de carregar…';j.nivel='info';await gravar(k,j);agendar(k);return;}
       if(j.rota!==step.id){
-        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/'};
+        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/explore/people/'};
         j.rota=step.id;j.acaoEtapa=step.id;j.nota='Abrindo o Instagram para '+step.nome.toLowerCase()+'…';j.nivel='info';j=await gravar(k,j);if(j.status!=='ativo')return;await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+routes[step.id]});agendar(k);return;
       }
       let identity=null;
@@ -125,7 +125,7 @@
       }else{
         let secret=segredos.get(j.id);segredos.delete(j.id);
         if(j.lote&&step.id==='cadastro'){const cofre=await EstudioCadastro.ler(j.id);secret={...secret,senha:cofre?.senha};}
-        r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STEP',jobId:j.id,etapa:step.id,config:j.config,identity,verificar,cadastroEnviado:!!j.cadastroEnviado,senha:secret?.senha,codigo:secret?.codigo,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0});
+        r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STEP',jobId:j.id,etapa:step.id,etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status})),config:j.config,identity,verificar,cadastroEnviado:!!j.cadastroEnviado,senha:secret?.senha,codigo:secret?.codigo,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0});
       }
       j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
       const atual=j.etapas.find(s=>s.id===step.id);delete j.intent;delete j.verificarEtapa;j.falhasComunicacao=0;
@@ -169,7 +169,9 @@
         } else {
           if(contas&&(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value))throw Error('Comece esta lista em um perfil do Chrome sem conta conectada ao Instagram. Nenhuma sessão existente será removida.');
           const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*']});
-          for(const t of tabs){let status;try{status=await chrome.tabs.sendMessage(t.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'});}catch{}if(status?.sessionLooksActive)throw Error('Este perfil do Chrome já está conectado ao Instagram. Use uma sessão sem conta conectada para cadastrar uma nova.');}
+          // A tela "Entrar no Instagram" lista contas lembradas e tem menu, mas não é sessão ativa: só vale o cookie.
+          let comSessao=true;try{comSessao=(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value);}catch{}
+          for(const t of comSessao?tabs:[]){let status;try{status=await chrome.tabs.sendMessage(t.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'});}catch{}if(status?.sessionLooksActive)throw Error('Este perfil do Chrome já está conectado ao Instagram. Use uma sessão sem conta conectada para cadastrar uma nova.');}
           tab=await chrome.tabs.create({url:'https://www.instagram.com/accounts/emailsignup/',active:true});
         }
         const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[]};
