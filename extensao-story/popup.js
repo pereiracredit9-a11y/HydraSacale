@@ -6,7 +6,7 @@ function mostrarStatus(texto, erro = false) {
 
 async function abrir(url) {
   try {
-    await chrome.tabs.create({ url });
+    await (globalThis.EstudioPopupAbrir ? EstudioPopupAbrir(url) : chrome.tabs.create({ url }));
   } catch {
     mostrarStatus("Não foi possível abrir a página. Tente novamente.", true);
   }
@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // ---------- modos: Criador (Instagram) e Clonador de funil (Telegram Web / Shark Bot) ----------
 const SITES = { telegram: "web.telegram.org", shark: "sharkbot.com.br" };
 function status2(t, erro = false) { const s = document.getElementById("status2"); s.textContent = t; s.dataset.error = String(erro); }
-async function abaAtiva() { const [t] = await chrome.tabs.query({ active: true, currentWindow: true }); return t; }
+async function abaAtiva() { if (globalThis.EstudioPopupAba) return EstudioPopupAba(); const [t] = await chrome.tabs.query({ active: true, currentWindow: true }); return t; }
 async function pedir(site, acao) {
   const t = await abaAtiva();
   if (!t?.url || !t.url.includes(SITES[site])) throw new Error(site === "telegram" ? "Abra a conversa com o bot no Telegram Web e tente de novo." : "Abra o Shark Bot (Meus Fluxos ou um fluxo) e tente de novo.");
@@ -54,15 +54,15 @@ async function atualizarClonador() {
   const t = await abaAtiva(), url = t?.url || "", site = document.getElementById("clSite"), txt = document.getElementById("clTexto"), dot = document.getElementById("clDot");
   const tel = url.includes(SITES.telegram), shk = url.includes(SITES.shark);
   site.textContent = tel ? "Telegram Web" : shk ? "Shark Bot" : "Abra o Telegram Web ou o Shark Bot";
-  txt.textContent = tel ? "Inicie a gravação, rode o funil do bot, marque as seções no painel e copie o código." : shk ? "Abra um fluxo para copiar só ele, ou use Baixar todos em Meus Fluxos." : "Esta aba precisa ser uma conversa com o bot no Telegram Web, ou o seu painel do Shark Bot.";
+  txt.textContent = tel ? "Grave o funil e copie o código. As etapas ficam em Etapas e arquivo." : shk ? "Abra um fluxo para copiar só ele, ou use Baixar todos em Meus Fluxos." : "Esta aba precisa ser uma conversa com o bot no Telegram Web, ou o seu painel do Shark Bot.";
   dot.style.background = tel || shk ? "#36ce91" : "#f6b94b";
-  if (tel) { try { const r = await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "estado" }); document.getElementById("tgGravar").textContent = r?.gravando ? "Parar gravação" : "Iniciar gravação"; } catch { /* sem painel ainda */ } }
+  if (tel) { try { const r = await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "estado" }); document.getElementById("tgGravar").textContent = r?.gravando ? "Parar gravação" : "Iniciar gravação"; if (r?.secao) document.getElementById("tgSecao").value = r.secao; } catch { /* sem painel ainda */ } }
 }
 function trocarModo(m) {
   document.getElementById("modoCriador").hidden = m !== "criador"; document.getElementById("modoClonador").hidden = m !== "clonador";
   document.querySelectorAll(".modos button").forEach((b) => b.classList.toggle("sel", b.dataset.modo === m));
   try { chrome.storage.local.set({ modoPopup: m }); } catch { /* sem armazenamento */ }
-  if (m === "clonador") atualizarClonador();
+  if (m === "clonador") atualizarClonador().catch(e => status2(e.message, true));
 }
 document.querySelectorAll(".modos button").forEach((b) => b.addEventListener("click", () => trocarModo(b.dataset.modo)));
 try { chrome.storage.local.get("modoPopup", (r) => { if (r?.modoPopup === "clonador") trocarModo("clonador"); }); } catch { /* ignora */ }
@@ -75,7 +75,7 @@ agir("shTodos", async () => { const r = await pedir("shark", "todos"); status2(r
 agir("abrirTelegram", () => abrir("https://web.telegram.org/k/")); agir("abrirShark", () => abrir("https://sharkbot.com.br/fluxos"));
 agir("abrirImportar", () => abrir("https://seuestudio.vercel.app/painel#telegram"));
 
-document.getElementById("importarPerfil").addEventListener("click",()=>chrome.tabs.create({url:chrome.runtime.getURL("importar.html")}));
+document.getElementById("importarPerfil").addEventListener("click",()=>abrir(chrome.runtime.getURL("importar.html")));
 document.getElementById('abrirMaturador').addEventListener('click',()=>abrir('https://seuestudio.vercel.app/painel#maturador'));
 document.getElementById('permitirGmail').addEventListener('click',async()=>{
   try {
@@ -84,3 +84,8 @@ document.getElementById('permitirGmail').addEventListener('click',async()=>{
     mostrarStatus(permitido?'Acesso permitido apenas ao Gmail e ao login do Google. A extensão só abre o Gmail das contas da sua lista e lê o código do Instagram.':'Permissão não concedida. Você pode colar o código no Maturador.');
   } catch {mostrarStatus('Não foi possível habilitar a leitura. Você pode colar o código no Maturador.',true);}
 });
+
+// Controles que antes ficavam sobre a conversa.
+document.getElementById("tgSecao").addEventListener("change", async e => { try { const t=await abaAtiva(); if(new URL(t.url).hostname!=="web.telegram.org")throw Error("Abra o Telegram Web."); await chrome.tabs.sendMessage(t.id,{alvo:"estudio",acao:"secao",sec:e.target.value});status2("Etapa marcada."); }catch(e){status2(e.message,true);} });
+agir("tgLimpar", async()=>{if(!confirm("Limpar apenas a captura local deste funil?"))return;await pedir("telegram","limpar");status2("Captura local limpa.");});
+agir("tgBaixar",async()=>{const r=await pedir("telegram","codigo");if(!r?.codigo)throw Error("Capture mensagens antes de baixar.");await chrome.downloads.download({url:"data:text/plain;charset=utf-8,"+encodeURIComponent(r.codigo),filename:"fluxo-telegram.txt",saveAs:true});status2("Arquivo do funil preparado.");});

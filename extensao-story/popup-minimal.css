@@ -1,0 +1,49 @@
+:root{--ln:#ffffff12;--card:#15181f;--mut:#929bad;--azul:#4d6dc0;--azul2:#4d6dc0;color:#e1e5ee;background:#11141a;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+html{scrollbar-width:thin;scrollbar-color:#49505e transparent}
+*::-webkit-scrollbar{width:4px;height:4px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:#49505e;border-radius:4px}
+body{width:356px;background:#11141a;font-size:12px;min-width:260px}
+body>header{padding:13px 16px;gap:10px;background:#14171e;border-color:var(--ln)}
+header img{width:30px;height:30px;border-radius:9px;box-shadow:none;border:0}
+h1{font-size:15px;line-height:1.2;margin:0 0 3px;font-weight:600;letter-spacing:-.25px}
+header small{font-size:8px;letter-spacing:1.1px;font-weight:400}
+header b{align-self:center;font:400 9px ui-monospace,monospace;border-radius:4px;background:#ffffff06;color:#9ba8c0;padding:4px 6px;box-shadow:none}
+.janela-opcoes{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 16px 0;min-height:26px;color:var(--mut);font-size:9px}
+.abrir-janela{margin-left:auto;background:transparent;border:0;padding:4px 0;font-size:10px;color:#a8b8de;min-height:20px;border-radius:0;white-space:nowrap}
+.abrir-janela:disabled{opacity:1;color:#737f94;cursor:default}
+.modos{margin:7px 16px 0;padding:3px;border-radius:7px;border-color:var(--ln);background:#0e1116;gap:3px}
+.modos button{padding:7px 8px;border-radius:4px;font-size:11px;min-height:30px;box-shadow:none}
+.modos button.sel{background:#252e43;color:#d3def6;box-shadow:none}
+.corpo{padding:14px 16px 12px}
+.eyebrow,.sub{font-size:8px;letter-spacing:1px;color:#7f8b9e;line-height:1.6;font-weight:500}
+.sub{margin-top:14px}
+.session{margin:9px 0 12px;padding:11px 12px;gap:10px;border-radius:8px;background:#171b24;border-color:var(--ln);align-items:start}
+.session b{font-size:12px;line-height:1.4;margin-bottom:4px;font-weight:500}
+.session span:not(.dot){font-size:11px;line-height:1.5;color:#8f9cb3}
+.dot{width:6px;height:6px;margin-top:5px;box-shadow:none}
+label{font-size:10px;font-weight:400;margin:10px 0 6px}
+select{padding:8px 10px;font-size:11px;border-radius:6px;background:#0f1218;border-color:#ffffff1c;min-height:34px}
+button{min-width:0;min-height:33px;padding:8px 10px;border-radius:6px;font-size:11px;font-weight:500;background:#191e28;border-color:#ffffff17;color:#cfd6e5;line-height:1.4;box-shadow:none;white-space:normal;transition:background .15s,border-color .15s}
+button:hover{background:#202736;border-color:#ffffff30;box-shadow:none}
+button:active{transform:none}
+button.primary{padding:9px 12px;font-size:11px;font-weight:500;background:#3e5ba6;border-color:#526db2;box-shadow:none;min-height:35px}
+button.primary:hover{background:#4966b0;box-shadow:none}
+button:disabled{cursor:default}
+.actions{gap:7px;margin-top:9px}
+#abrirMaturador,#permitirGmail,#importarPerfil{margin-top:7px!important;min-height:33px;padding:8px 10px;font-size:11px}
+#permitirGmail{border-style:solid;background:transparent;color:#9da9bf;font-size:10px}
+.passos{display:none}
+#status,#status2{font-size:10px;line-height:1.6;min-height:0;margin:9px 0 0;color:#9caac3}
+#status:empty,#status2:empty{display:none}
+.entrada-midias{margin:12px 16px 0;padding:0 0 12px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:transparent}
+.entrada-midias>button{width:100%;border-radius:6px;text-align:left;background:transparent;font-size:11px;min-height:34px}
+.entrada-midias>p{font-size:10px;line-height:1.5;color:#7f8ca3;margin:6px 0 0}
+.tracker-tools{margin-top:10px;border:1px solid var(--ln);border-radius:6px;padding:9px 10px}
+.tracker-tools summary{font-size:10px;color:#8e9db7;cursor:pointer;line-height:1.5}
+.abrirSites{gap:7px;margin-top:11px}
+.nota{font-size:9px;line-height:1.65;margin-top:11px;color:#7d8aa0}
+footer{padding:10px 16px;border-color:var(--ln);font-size:9px;line-height:1.6;color:#6f7b90}
+footer strong{font-weight:400;color:#919db2}
+body.janela-livre{width:100%;min-width:260px;min-height:100vh;display:flex;flex-direction:column}
+.janela-livre footer{margin-top:auto}
+@media(max-width:310px){.actions,.abrirSites{grid-template-columns:1fr}.actions>button.primary{grid-column:1}.janela-opcoes{align-items:start;flex-wrap:wrap}.janela-opcoes>span{flex-basis:100%}.session{padding:10px}.corpo{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

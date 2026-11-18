@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seu Estúdio · Story Companion</title><link rel="stylesheet" href="popup.css"></head>
-<body><header><img src="logo.png" alt="Seu Estúdio"><div><h1>Seu Estúdio</h1><small>INSTAGRAM COMPANION</small></div><b>v3.1.0</b></header>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seu Estúdio · Story Companion</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="popup-minimal.css"></head>
+<body><header><img src="logo.png" alt="Seu Estúdio"><div><h1>Seu Estúdio</h1><small>INSTAGRAM COMPANION</small></div><b>v3.1.1</b></header>
 <nav class="modos" aria-label="Modo da extensão"><button type="button" id="modoBtnCriador" class="sel" data-modo="criador">Criador</button><button type="button" id="modoBtnClonador" data-modo="clonador">Tracker</button></nav>
 <div class="corpo" id="modoCriador"><span class="eyebrow">SUA CONEXÃO COM O INSTAGRAM</span><div class="session" aria-live="polite"><span class="dot" id="sessionDot" aria-hidden="true"></span><div><b id="perfil">Vamos conferir sua conta</b><span id="sessionText">Teste a conexão para identificar a aba e o perfil aberto.</span></div></div>
 <label for="instagramTab">Aba do Instagram</label><select id="instagramTab"><option value="">Nenhuma aba verificada</option></select>
@@ -10,9 +10,10 @@
 <div class="session" aria-live="polite"><span class="dot" id="clDot" aria-hidden="true"></span><div><b id="clSite">Abra o Telegram Web ou o Shark Bot</b><span id="clTexto">Esta aba precisa ser uma conversa com o bot no Telegram Web, ou o seu painel do Shark Bot.</span></div></div>
 <span class="sub">TELEGRAM WEB · RODAR UM FUNIL E GRAVAR A ESTRUTURA</span>
 <div class="actions"><button id="tgGravar" type="button">Iniciar gravação</button><button id="tgTela" type="button">Capturar a tela</button><button class="primary" id="tgCopiar" type="button">Copiar código do funil</button></div>
+<details class="tracker-tools"><summary>Etapas e arquivo da captura</summary><label for="tgSecao">Etapa atual</label><select id="tgSecao"><option value="boas">Boas-vindas</option><option value="previas">Prévias</option><option value="planos">Planos</option><option value="bump">Order bump</option><option value="upsell">Upsell</option><option value="downsell">Downsell</option><option value="packs">Packs</option><option value="entrega">Entrega</option><option value="assinatura">Assinatura</option></select><div class="actions"><button id="tgBaixar" type="button">Baixar código</button><button id="tgLimpar" type="button">Limpar captura</button></div></details>
 <span class="sub">SHARK BOT · PEGAR OS SEUS FLUXOS</span>
 <div class="actions"><button id="shCopiar" type="button">Pegar este fluxo</button><button id="shTodos" type="button">Pegar todos (arquivo)</button></div>
 <div class="abrirSites"><button id="abrirTelegram" type="button">Abrir Telegram Web ↗</button><button id="abrirShark" type="button">Abrir Shark Bot ↗</button></div>
 <button id="abrirImportar" type="button" style="width:100%;margin-top:10px">Abrir o importador no Estúdio →</button>
 <p class="nota">Copia a <b>estrutura</b> do funil: textos, botões, tempos, preços e ligações. As mídias de outras pessoas não são baixadas: use as suas. Copie apenas conteúdo que você tem direito de usar.</p><p id="status2" role="status" aria-live="polite"></p></div>
-<footer><strong>Você acompanha cada etapa.</strong><br>A extensão usa o Instagram aberto neste navegador. A publicação exige sua confirmação no Estúdio.</footer><script src="popup.js"></script><script src="popup-telegram-midias.js"></script></body></html>
+<footer><strong>Seu Estúdio Companion</strong><br>Stories, preparação de contas e ferramentas do Telegram.</footer><script src="popup-janela.js"></script><script src="popup.js"></script><script src="popup-telegram-midias.js"></script></body></html>

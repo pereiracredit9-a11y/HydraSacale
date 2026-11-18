@@ -1,7 +1,7 @@
 {
     "manifest_version":  3,
     "name":  "EstÃºdio Story Companion",
-    "version": "3.1.0",
+    "version": "3.1.1",
     "description":  "Prepara perfis, acompanha cadastro e navegaÃ§Ã£o e publica Stories com link usando o Instagram aberto.",
     "action":  {
                    "default_icon":  {

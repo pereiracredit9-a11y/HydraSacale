@@ -1,5 +1,20 @@
 # Estúdio Story Companion
 
+## Janela livre e interface compacta · v3.1.1
+
+Use **Abrir em janela**, abaixo do cabeçalho da extensão. A janela separada
+pode ser arrastada pela barra de título do Windows e redimensionada pelas
+bordas. O último tamanho é lembrado; abrir novamente reutiliza a janela
+existente. Os comandos continuam ligados à janela original do Chrome, mesmo
+com o Companion em primeiro plano. O popup preso ao ícone mantém o tamanho
+compacto imposto pelo Chrome.
+
+O painel flutuante **Clonar fluxo** foi removido. O Tracker é a interface de
+captura; as opções de marcar etapa, baixar código e limpar a captura ficam em
+**Etapas e arquivo da captura**. Recarregue o Telegram após atualizar a extensão
+para encerrar a instância antiga do painel. A ferramenta Transferir mídias
+continua separada.
+
 ## Transferir mídias entre grupos · v3.1.0
 
 O botão **Transferir imagens e vídeos do Telegram** abre um painel independente
@@ -28,13 +43,14 @@ assistida de mídias descrita acima.
 ## Clonador de fluxo do Telegram
 
 Abra o Telegram Web (web.telegram.org) e a conversa com o bot que você quer
-copiar. No canto inferior direito aparece o painel **Clonar fluxo**:
+copiar. No popup ou na janela livre da extensão, selecione **Tracker**:
 
 1. Clique em **Iniciar gravação** e use o bot normalmente (envie /start, toque
    nos botões, avance o funil). Se a conversa já está na tela, use **Capturar a
-   tela**.
-2. A cada mudança de etapa, marque a seção (Boas-vindas, Prévias, Planos, Order
-   bump, Upsell, Downsell, Packs, Entrega, Assinatura). Menus com preço são
+   tela** no Tracker.
+2. A cada mudança de etapa, abra **Etapas e arquivo da captura** e marque a
+   seção (Boas-vindas, Prévias, Planos, Order bump, Upsell, Downsell, Packs,
+   Entrega, Assinatura). Menus com preço são
    reconhecidos sozinhos.
 3. Clique em **Copiar código** (ou **Baixar**) e cole em Bot Telegram > Fluxos >
    Importar de outro bot, no Seu Estúdio.
