@@ -1,5 +1,30 @@
 # Estúdio Story Companion
 
+## Transferir mídias entre grupos · v3.1.0
+
+O botão **Transferir imagens e vídeos do Telegram** abre um painel independente
+no Telegram Web K. Marque os grupos de origem e destino, carregue o histórico,
+escolha imagens, vídeos ou ambos e digite a quantidade (em branco: todas as
+encontradas). Não há teto total definido pela extensão. Ela prepara lotes de até
+80 mensagens; o usuário escolhe o destino e confirma o envio na interface do
+Telegram, depois confere o recebimento no painel. Os originais são mantidos.
+
+O contador representa o histórico encontrado pela página, não uma contagem
+autoritativa do servidor. Lotes incertos não são repetidos automaticamente e
+conteúdo protegido não é contornado. Guia: [TRANSFERIR-MIDIAS.md](TRANSFERIR-MIDIAS.md).
+
+## Dois modos no popup
+
+O popup tem um seletor no topo: **Criador** (Instagram: Story com link, Maturador, importar perfil) e **Tracker**
+(copiar a estrutura de um funil de Telegram para o Seu Estúdio). No Tracker, os botões agem na aba aberta:
+
+- Telegram Web: Iniciar/Parar gravação, Capturar a tela e Copiar código do funil.
+- Shark Bot: Copiar este fluxo (código SHK1…) e Baixar todos os fluxos.
+
+O que é copiado é a **estrutura** (textos, botões, tempos, preços e ligações). A extensão não baixa as fotos, vídeos e áudios
+de outras pessoas. Esse modo de captura de funil é separado da transferência
+assistida de mídias descrita acima.
+
 ## Clonador de fluxo do Telegram
 
 Abra o Telegram Web (web.telegram.org) e a conversa com o bot que você quer

@@ -142,4 +142,11 @@
   $("s").onclick = (e) => { const k = e.target.dataset?.k; if (k) marcar(k); };
   document.documentElement.appendChild(host);
   pintar();
+  // comandos vindos do popup da extensão (modo Clonador de funil)
+  if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) chrome.runtime.onMessage.addListener((m, _s, responder) => {
+    if (m?.alvo !== "estudio") return;
+    if (m.acao === "gravar") { if (est.gravando) { est.gravando = false; pintar("Gravação parada"); } else { iniciar(); pintar("Gravando: use o bot normalmente"); } }
+    else if (m.acao === "tela") capturarVisivel();
+    responder({ ok: true, gravando: est.gravando, itens: est.itens.length, ...(m.acao === "codigo" && est.itens.length ? { codigo: gerarCodigo() } : {}) });
+  });
 })();

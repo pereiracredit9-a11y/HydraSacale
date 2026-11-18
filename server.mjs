@@ -213,7 +213,7 @@ function rotas(ref) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:2\.(?:[01345]\.0|[25]\.[012])|3\.0\.0)))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:2\.(?:[01345]\.0|[25]\.[012])|3\.[01]\.0)))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -340,6 +340,11 @@ function rotas(ref) {
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criar(user.id,await lerJSONCorpo(req),origin));
               if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvar(user.id,id,await lerJSONCorpo(req),origin));
               if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.remover(user.id,id));
+              if(seg[3]==='grupos'){
+                if(m==='GET'&&seg.length===4)return responder(res,200,await telegram.listarGrupos(user.id,id));
+                if(m==='POST'&&seg[4]==='copiar')return responder(res,200,await telegram.copiarGrupo(user.id,id,await lerJSONCorpo(req)));
+                if(m==='DELETE'&&seg.length===5)return responder(res,200,await telegram.removerGrupo(user.id,id,decodeURIComponent(seg[4])));
+              }
               if(m==='GET'&&seg[3]==='leads')return responder(res,200,await telegram.leads(user.id,id));
               if(m==='POST'&&seg[3]==='codigo')return responder(res,200,await telegram.novoCodigo(user.id,id));
               if(m==='POST'&&seg[3]==='testar')return responder(res,200,await telegram.testar(user.id,id,origin));

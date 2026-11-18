@@ -1,7 +1,7 @@
 // Bot Telegram: bots, fluxos reutilizáveis e editor da jornada com prévia da conversa.
 import { lerEntrada, converter } from "./telegram-importar.mjs?v=2";
-import { ehFluxoShark, converterShark, decodificarShark, ehCodigoShark, ehCodigoInterno } from "./shark-importar.mjs?v=2";
-import { htmlCanvas, iniciarCanvas } from "./telegram-canvas.mjs?v=4";
+import { ehFluxoShark, converterShark, decodificarShark, ehCodigoShark, ehCodigoInterno } from "./shark-importar.mjs?v=3";
+import { htmlCanvas, iniciarCanvas, focarNo } from "./telegram-canvas.mjs?v=6";
 
 const SVG = {
   bot: '<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V5"/><circle cx="12" cy="4" r="1"/><path d="M9 13v1.5M15 13v1.5"/>',
@@ -54,14 +54,14 @@ const MENU = [
 ];
 const MENU_GRAFO = [
   ["Começo", [["bots", "Conectar bots", "bot"]]],
-  ["Funil", [["roteiro", "Roteiro do funil", "flow"]]],
+  ["Funil", [["roteiro", "Roteiro do funil", "flow"], ["midias", "Mídias do funil", "image"]]],
   MENU[3],
 ];
 const ANALISE = ["pagamentos", "top", "conversoes", "botoes"];
 const ehGrafo = () => tg.rasc?.config?.versao === 3;
 const menuAtual = () => ehGrafo() ? MENU_GRAFO : MENU;
 const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando escolha", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
-const tg = { biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [] };
+const tg = { gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [] };
 const reais = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = (p) => p + Math.random().toString(36).slice(2, 10);
@@ -91,7 +91,7 @@ function desenhar(S, api, aviso) {
   const raiz = document.getElementById("tgRaiz"); if (!raiz) return;
   if (tg.erro) { raiz.innerHTML = configurar(tg.erro, "migracao-010-telegram.sql"); return ligar(raiz, S, api, aviso); }
   const t = tg.tela;
-  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
+  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "grupos" ? telaGrupos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
   ligar(raiz, S, api, aviso);
   const nav = raiz.querySelector(".tg-nav"), selecionada = nav?.querySelector(".sel");
   if (selecionada && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += selecionada.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - selecionada.offsetWidth) / 2;
@@ -104,10 +104,10 @@ const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg
   <button class="btn prim" data-tg="recarregar">Tentar de novo</button></div>`;
 
 function hero() {
-  const t = tg.tela === "fluxos" ? "fluxos" : "robos";
+  const t = ["fluxos", "grupos"].includes(tg.tela) ? tg.tela : "robos";
   return `<header class="tg-hero"><div class="tg-hero-tx"><h1>Bots de Telegram</h1><p>Bots, fluxos e vendas em um só lugar.</p></div>
     <button class="btn prim tg-btn-ic" data-tg="novobot">${ico("plus", 17)} Conectar bot</button></header>
-    <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
+    <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button><button class="${t === "grupos" ? "sel" : ""}" aria-current="${t === "grupos" ? "page" : "false"}" data-tg="grupos">${ico("copy", 17)} Grupos</button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
 }
 
 // ---------- Robôs ----------
@@ -241,6 +241,7 @@ function secao(s, f) {
   const c = tg.rasc.config;
   if (s === "bots") return secBots(f);
   if (s === "roteiro") return secRoteiro();
+  if (s === "midias") return secMidias();
   if (s === "boas") return `${dica("A primeira coisa que a pessoa recebe quando envia /start. Combine mensagens, mídias e pausas (de segundos a dias).")}${passos("boasVindas")}${VARS}`;
   if (s === "previas") return `${dica("Mostre uma amostra do conteúdo antes de apresentar os planos. Chega depois das boas-vindas.")}${passos("previas")}`;
   if (s === "planos") return secPlanos(c);
@@ -367,6 +368,7 @@ function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduc
 function mudou(e, S, api, aviso, final) {
   const t = e.target;
   if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
+  if (t.id === "tgGrBot" && final) { tg.gr.botId = t.value; tg.gr.msg = ""; carregarGrupos(S, api, aviso); return; }
   if (t.id === "tgImpArq") { lerArquivoImport(t, S, api, aviso); return; }
   if (t.dataset.nome) { tg.rasc.nome = t.value; return sujar(); }
   if (t.dataset.up !== undefined) { if (final && t.files?.[0]) enviarArquivo(t, S, api, aviso); return; }
@@ -417,10 +419,15 @@ async function acao(e, S, api, aviso) {
   if (a === "copiarcodigo") { try { await navigator.clipboard.writeText(tg.codigoExport.codigo); aviso("Código copiado."); } catch { aviso("Não consegui copiar: selecione o código e copie.", true); } return; }
   if (a === "baixararq") { const x = tg.codigoExport, arq = document.createElement("a"); arq.href = URL.createObjectURL(new Blob([JSON.stringify({ formato: "estudio-fluxo", versao: 1, nome: x.nome, codigo: x.codigo, geradoEm: new Date().toISOString(), config: x.config }, null, 1)], { type: "application/json" })); arq.download = `fluxo-${String(x.nome || "fluxo").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "fluxo"}.json`; arq.click(); setTimeout(() => URL.revokeObjectURL(arq.href), 3000); return; }
   if (a === "fecharexport") { tg.codigoExport = null; return redesenha(); }
+  if (a === "grupos") { tg.tela = "grupos"; redesenha(); return carregarGrupos(S, api, aviso); }
+  if (a === "copiargrupo") return copiarGrupos(S, api, aviso);
+  if (a === "rmgrupo") { if (!confirm("Tirar este grupo da lista? O bot continua no grupo; só deixa de aparecer aqui.")) return; return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${tg.gr.botId}/grupos/${encodeURIComponent(el.dataset.chat)}`, { metodo: "DELETE" }); await carregarGrupos(S, api, aviso, true); }, "Grupo removido da lista."); }
   if (a === "visao") { tg.visao = el.dataset.v; return redesenha(); }
   if (a === "foco") { tg.foco = Number(el.dataset.ix); document.querySelectorAll(".tg-bn-foco").forEach((x) => x.classList.remove("tg-bn-foco")); el.closest(".tg-item")?.classList.add("tg-bn-foco"); return atualizarFone(); }
   if (a === "irno") { const alvo = document.getElementById("tgno-" + el.dataset.i); alvo?.scrollIntoView({ behavior: "smooth", block: "center" }); alvo?.classList.add("tg-piscar"); setTimeout(() => alvo?.classList.remove("tg-piscar"), 1400); return; }
   if (a === "copiarmidias") return copiarMidias(S, api, aviso);
+  if (a === "copiarum") return copiarMidias(S, api, aviso, Number(el.dataset.ix));
+  if (a === "irbloco") { const n = tg.rasc.config.grafo.nos[Number(el.dataset.ix)]; if (n) { focarNo(tg.fluxoId, n.id); tg.visao = "canvas"; tg.secao = "roteiro"; } return redesenha(); }
   if (a === "usarmodelo") return criarFluxo(S, api, aviso, { nome: "Funil completo", modelo: true });
   if (a === "usarfoxpriv") return criarFluxo(S, api, aviso, { nome: "Foxpriv", modelo: "foxpriv" });
   if (a === "modelo") { if (tg.sujo || valor("boasVindas").length || valor("oferta.planos").length) if (!confirm("Isto substitui o conteúdo atual deste fluxo pelo funil completo de exemplo. Continuar?")) return; return atualizar(S, api, aviso, async () => { const r = await api("telegram/modelo"); tg.rasc.config = r.config; tg.sujo = true; }, "Funil completo carregado. Salve para guardar."); }
@@ -610,10 +617,10 @@ function bolhasGrafo() {
   return out;
 }
 // Copia as mídias que ainda apontam para outro servidor para o Telegram do seu bot, uma por vez.
-async function copiarMidias(S, api, aviso) {
+async function copiarMidias(S, api, aviso, soIx) {
   const b = tg.bots.find((x) => x.fluxoId === tg.fluxoId && x.adminVinculado) || tg.bots.find((x) => x.adminVinculado);
   if (!b) return aviso("Para copiar as mídias, abra o seu bot no Telegram e envie /admin CÓDIGO (o código está em Robôs, Configurar).", true);
-  const fila = tg.rasc.config.grafo.nos.filter((n) => n.tipo === "midia" && n.midia.url && !n.midia.fileId); let feitas = 0; const falhas = [];
+  const fila = (soIx == null ? tg.rasc.config.grafo.nos : [tg.rasc.config.grafo.nos[soIx]]).filter((n) => n?.tipo === "midia" && n.midia.url && !n.midia.fileId); let feitas = 0; const falhas = [];
   tg.ocupado = "midias"; desenhar(S, api, aviso);
   for (const n of fila) {
     aviso(`Copiando mídia ${feitas + falhas.length + 1} de ${fila.length}…`);
@@ -650,4 +657,62 @@ function cartaoBib(b) {
   return `<article class="tg-vidro tg-bot tg-fluxo"><div class="tg-bot-topo"><div class="tg-av">${ico(b.roteiro ? "flow" : "box", 20)}</div><div class="tg-bot-id"><h3>${esc(b.nome)}</h3><span class="tg-user">${b.roteiro ? `Roteiro · ${b.blocos} blocos` : "Funil por seções"} · ${b.usos} uso${b.usos === 1 ? "" : "s"}</span></div></div>
     <p class="tg-ajuda">${esc(b.descricao) || "Fluxo pronto da plataforma."}</p>
     <div class="tg-acoes"><button class="btn prim" data-tg="usarbib" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>Usar este funil</button>${tg.admin ? `<button class="btn tg-perigo" data-tg="rmbib" data-id="${b.id}">Remover</button>` : ""}</div></article>`;
+}
+
+// ---------- mídias do funil: onde estão e o que falta adicionar ----------
+function secMidias() {
+  const g = tg.rasc.config.grafo, ord = ordemGrafo(g), pos = new Map(ord.map((ix, k) => [g.nos[ix].id, k + 1]));
+  const lista = ord.filter((ix) => g.nos[ix].tipo === "midia"), est = (n) => n.midia.fileId ? "pronta" : n.midia.url ? "link" : "falta";
+  const c = (e) => lista.filter((ix) => est(g.nos[ix]) === e).length;
+  const NOME = { foto: "Foto", video: "Vídeo", audio: "Áudio", voz: "Áudio de voz", documento: "Arquivo" }, ICO = { foto: "image", video: "video", audio: "audio", voz: "audio", documento: "file" };
+  const chip = (e) => e === "pronta" ? '<span class="tg-chip on">Anexado ao funil</span>' : e === "link" ? '<span class="tg-chip on">Pronto (link de origem)</span>' : '<span class="tg-chip tg-chip-falta">Falta adicionar</span>';
+  return `${dica("Aqui estão todos os áudios, vídeos e fotos do funil, na ordem em que a pessoa recebe. Cada um mostra se já tem arquivo. Onde faltar, envie o arquivo do computador (até 4 MB no site publicado) ou cole um link https.")}
+    <div class="tg-kpis">${kpi("image", "Mídias no funil", lista.length)}${kpi("check", "Anexadas", c("pronta"))}${kpi("flow", "Só com link", c("link"))}${kpi("alert", "Faltam adicionar", c("falta"))}</div>
+    ${c("link") ? `<div class="tg-aviso tg-aviso-acao"><div><b>${c("link")} mídia${c("link") > 1 ? "s" : ""} com link de origem.</b> Funcionam assim, mas dependem do outro servidor. Copie para o seu bot: o Telegram guarda uma cópia e ela fica anexada ao bloco. Os arquivos aparecem uma vez na sua conversa com o bot (é só o Telegram guardando; pode deixar lá).</div><button class="btn prim" data-tg="copiarmidias">Copiar ${c("link")} para o Telegram</button></div>` : ""}
+    <div class="tg-lista">${lista.map((ix) => { const n = g.nos[ix], e = est(n), p = `grafo.nos.${ix}`;
+      return `<article class="tg-item tg-md tg-md-${e}"><header><span class="tg-num">#${pos.get(n.id)}</span>${ico(ICO[n.midia.tipo] || "image", 17)}<b>${NOME[n.midia.tipo] || "Mídia"}${n.midia.nome ? " · " + esc(n.midia.nome) : ""}</b><span class="tg-espaco"></span>${chip(e)}<button class="btn sm" data-tg="irbloco" data-ix="${ix}">Ver no canvas</button></header>
+        <div class="tg-campos">${midiaCampos(`${p}.midia`, n.midia)}${area("Legenda (opcional)", `${p}.texto`, { max: 1024 })}${e === "link" ? `<div class="tg-largo"><button class="btn sm" data-tg="copiarum" data-ix="${ix}">Copiar só esta para o Telegram</button></div>` : ""}</div></article>`; }).join("") || '<p class="tg-vazio">Este fluxo não tem mídias.</p>'}</div>`;
+}
+
+// ---------- grupos: copiar mídias entre os SEUS grupos (bot administrador dos dois) ----------
+async function carregarGrupos(S, api, aviso, silencioso) {
+  const b = tg.bots.find((x) => x.id === tg.gr.botId) || tg.bots[0]; if (!b) return desenhar(S, api, aviso);
+  tg.gr.botId = b.id;
+  try { const r = await api(`telegram/bots/${b.id}/grupos`); tg.gr.lista = r.grupos; tg.gr.codigo = r.codigo; } catch (e) { if (!silencioso) aviso(e.message, true); tg.gr.lista = []; }
+  desenhar(S, api, aviso);
+}
+function telaGrupos() {
+  if (!tg.bots.length) return '<section class="tg-vidro tg-bloco"><p class="tg-vazio">Conecte um bot primeiro (aba Meus bots).</p></section>';
+  const g = tg.gr, opc = (sel) => g.lista.map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(x.nome)} · ID ${x.ultimoId}</option>`).join("");
+  return `<section class="tg-vidro tg-bloco"><h3>Mover mídias entre os seus grupos</h3>
+    <p class="tg-ajuda">Para grupos e canais que <b>você administra</b>. O bot copia as mensagens (fotos, vídeos, áudios, álbuns e textos) de um para o outro direto no Telegram, sem baixar nada. Não apaga nada na origem. Grupos com “restringir salvamento de conteúdo” são recusados pelo Telegram, e isso não é contornado.</p>
+    <label class="tg-f"><span>Bot</span><select id="tgGrBot">${tg.bots.map((b) => `<option value="${b.id}" ${b.id === g.botId ? "selected" : ""}>${esc(b.nome)} · @${esc(b.username)}</option>`).join("")}</select></label>
+    <ol class="tg-passos"><li>Adicione o bot como <b>administrador</b> dos dois grupos (no de destino, com permissão de publicar).</li><li>Dentro de cada grupo, envie <code>/grupo ${esc(g.codigo || "CÓDIGO")}</code>.</li><li>Volte aqui, atualize a lista e escolha origem e destino.</li></ol>
+    <div class="tg-linha"><button class="btn sm tg-btn-ic" data-tg="grupos">${ico("refresh", 14)} Atualizar lista</button></div></section>
+    <section class="tg-vidro tg-bloco"><h3>Grupos vinculados <small>${g.lista.length}/10</small></h3>
+      <div class="tg-lista">${g.lista.map((x) => `<div class="tg-linha-bot"><div class="tg-av">${ico("users", 20)}</div><div><b>${esc(x.nome)}</b><small>${esc(x.tipo)} · última mensagem vista: ID ${x.ultimoId}</small></div><span class="tg-espaco"></span><button class="btn sm tg-perigo" data-tg="rmgrupo" data-chat="${esc(x.id)}">Remover</button></div>`).join("") || '<p class="tg-vazio">Nenhum grupo vinculado ainda.</p>'}</div></section>
+    <form class="tg-vidro tg-bloco" id="tgGrForm" onsubmit="return false"><h3>Copiar</h3><div class="tg-campos">
+      <label class="tg-f"><span>De (origem)</span><select id="tgGrOrigem">${opc("")}</select></label><label class="tg-f"><span>Para (destino)</span><select id="tgGrDestino">${opc(g.lista[1]?.id || "")}</select></label>
+      <label class="tg-f"><span>Últimas mensagens</span><input id="tgGrQtd" type="number" min="1" max="20000" value="200"></label><label class="tg-f"><span>ou a partir do ID (opcional)</span><input id="tgGrDe" type="number" min="1" placeholder="ex.: 1"></label></div>
+      <p class="tg-ajuda">O ID de uma mensagem aparece no link dela (t.me/c/…/<b>45</b>). O bot só enxerga a numeração do grupo; mensagens apagadas são ignoradas.</p>
+      <div class="tg-add-linha"><button class="btn prim" data-tg="copiargrupo" ${g.ocupado || g.lista.length < 2 ? "disabled" : ""}>${g.ocupado ? "Copiando…" : "Copiar para o grupo de destino"}</button></div><p class="tg-ajuda" id="tgGrMsg">${esc(g.msg)}</p></form>`;
+}
+async function copiarGrupos(S, api, aviso) {
+  const g = tg.gr, origem = document.getElementById("tgGrOrigem").value, destino = document.getElementById("tgGrDestino").value;
+  if (!origem || !destino || origem === destino) return aviso("Escolha dois grupos diferentes.", true);
+  const corpo = { origem, destino, quantidade: Number(document.getElementById("tgGrQtd").value) || 200, de: Number(document.getElementById("tgGrDe").value) || 0 };
+  if (!confirm("Copiar as mensagens do grupo de origem para o de destino? Nada é apagado na origem.")) return;
+  g.ocupado = true; desenhar(S, api, aviso);
+  const msg = (t) => { g.msg = t; const el = document.getElementById("tgGrMsg"); if (el) el.textContent = t; };
+  let total = 0;
+  try {
+    for (let i = 0; i < 400; i++) {
+      const r = await api(`telegram/bots/${g.botId}/grupos/copiar`, { metodo: "POST", corpo }); total += r.copiadas; corpo.de = r.de; corpo.ate = r.ate; corpo.proximo = r.proximo;
+      msg(`Copiando… ${total} mensagem(ns) copiada(s), ID ${r.proximo} de ${r.ate}.`);
+      if (r.espera) { msg(`O Telegram pediu uma pausa de ${r.espera} s. Continuando em seguida…`); await new Promise((ok) => setTimeout(ok, r.espera * 1000 + 500)); continue; }
+      if (r.fim) break;
+    }
+    msg(`Pronto: ${total} mensagem(ns) copiada(s) para o grupo de destino.`); aviso(`${total} mensagem(ns) copiada(s).`);
+  } catch (e) { msg(e.message); aviso(e.message, true); }
+  g.ocupado = false; desenhar(S, api, aviso);
 }

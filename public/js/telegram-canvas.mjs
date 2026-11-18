@@ -1,6 +1,7 @@
 // Canvas do fluxo em grafo (estilo n8n): paleta de blocos à esquerda, plano com zoom e arrastar, ligações curvas entre as
 // portas, minimapa, desfazer/refazer, busca, duplicar e painel de edição ao clicar no bloco.
 // O estado (blocos e ligações) fica no objeto devolvido por ctx.grafo(); este módulo só desenha e altera esse objeto.
+import { organizar } from "./grafo-layout.mjs";
 const LARG = 252;
 const COR = { "": "#7da2ff", ok: "#4ade80", tempo: "#fbbf24", pago: "#4ade80", naopago: "#fb7185", botao: "#c084fc" };
 const COR_TIPO = { inicio: "#34d399", mensagem: "#60a5fa", midia: "#f472b6", pausa: "#94a3b8", digitando: "#94a3b8", resposta: "#fbbf24", botoes: "#c084fc", pix: "#4ade80", entrega: "#facc15" };
@@ -22,6 +23,7 @@ const NOVO = {
   entrega: () => ({ tipo: "entrega", texto: "", botao: "Entrar no grupo" }),
 };
 const memoria = new Map(); // posição, zoom e seleção por fluxo, para sobreviver a redesenhos da tela
+export function focarNo(chave, id) { const e = memoria.get(chave) || { x: 0, y: 0, z: 0, sel: null, hist: [], pos: -1 }; e.sel = id; memoria.set(chave, e); }
 
 export function portasDe(n) {
   if (n.tipo === "resposta") return [{ porta: "ok", rot: "respondeu", cor: COR.ok }, { porta: "tempo", rot: "não respondeu", cor: COR.tempo }];
@@ -38,7 +40,7 @@ export function htmlCanvas(ico) {
       ${b("duplicar", ico("copy", 16) + "<span>Duplicar</span>", "Duplicar o bloco selecionado")}
       <label class="tgc-busca">${ico("search", 15)}<input type="search" placeholder="Buscar bloco…" aria-label="Buscar bloco"><small></small></label>
       <span class="tgc-esp"></span><span class="tgc-info"></span>
-      ${b("ajustar", ico("fit", 16) + "<span>Ajustar</span>", "Enquadrar todos os blocos")}${b("tela", ico("full", 16) + "<span>Tela cheia</span>", "Tela cheia")}</div>
+      ${b("organizar", ico("flow", 16) + "<span>Organizar</span>", "Alinhar os blocos de cima para baixo, sem sobreposição")}${b("ajustar", ico("fit", 16) + "<span>Ajustar</span>", "Enquadrar todos os blocos")}${b("tela", ico("full", 16) + "<span>Tela cheia</span>", "Tela cheia")}</div>
     <div class="tgc-corpo">
       <aside class="tgc-paleta"><h4>${ico("box", 16)} Blocos disponíveis</h4>${PALETA.map(([g, l]) => `<p class="tgc-grp">${g}</p>${l.map(([t, n, d]) => `<div class="tgc-item" draggable="true" data-novo="${t}" title="${d}"><span class="tgc-ib" style="--c:${COR_TIPO[t]}">${ico(ICONE[t], 17)}</span><span><b>${n}</b><small>${d}</small></span></div>`).join("")}`).join("")}
         <p class="tgc-dica-p">Arraste um bloco para o plano ou clique para adicionar no centro. Para ligar, arraste da bolinha de baixo de um bloco até outro.</p></aside>
@@ -82,7 +84,7 @@ export function iniciarCanvas(ctx) {
   function corpoNo(n) {
     if (n.tipo === "inicio") return "Quando a pessoa envia /start";
     if (n.tipo === "mensagem") return n.texto.trim() ? esc(lim(n.texto, 110)) : '<i class="tgc-vz">sem texto</i>';
-    if (n.tipo === "midia") return `${{ foto: "Foto", video: "Vídeo", audio: "Áudio", voz: "Mensagem de voz", documento: "Arquivo" }[n.midia.tipo] || "Mídia"}${n.midia.nome ? " · " + esc(lim(n.midia.nome, 36)) : ""}<br><span class="tgc-mu">${n.midia.fileId ? "no Telegram" : n.midia.url ? "origem externa" : '<i class="tgc-vz">sem arquivo</i>'}</span>`;
+    if (n.tipo === "midia") return `${n.midia.nome ? esc(lim(n.midia.nome, 44)) : "Sem nome"}<br>${n.midia.fileId ? '<span class="tgc-st ok">Anexado ao funil</span>' : n.midia.url ? '<span class="tgc-st ok">Pronto (link de origem)</span>' : '<span class="tgc-st falta">Falta adicionar o arquivo</span>'}`;
     if (n.tipo === "pausa") return `Aguarda ${ctx.fmtDur(n.segundos)}`;
     if (n.tipo === "digitando") return `${n.acao === "record_voice" ? "Gravando áudio" : "Digitando"} por ${ctx.fmtDur(n.segundos)}`;
     if (n.tipo === "resposta") return `${n.texto.trim() ? esc(lim(n.texto, 80)) + "<br>" : ""}<span class="tgc-mu">espera até ${ctx.fmtDur(n.timeoutSeg)}</span>`;
@@ -92,9 +94,9 @@ export function iniciarCanvas(ctx) {
     return "";
   }
   function htmlNo(n, k) {
-    return `<div class="tgc-no tgc-t-${n.tipo} ${est.sel === n.id ? "sel" : ""} ${ach.has(n.id) ? "ach" : ""}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${LARG}px;--t:${COR_TIPO[n.tipo]}">
+    return `<div class="tgc-no tgc-t-${n.tipo} ${est.sel === n.id ? "sel" : ""} ${ach.has(n.id) ? "ach" : ""} ${n.tipo === "midia" && !n.midia.fileId && !n.midia.url ? "tgc-falta" : ""}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${LARG}px;--t:${COR_TIPO[n.tipo]}">
       ${n.tipo === "inicio" ? "" : '<span class="tgc-entrada" title="Entrada"></span>'}
-      <div class="tgc-cab">${ico(ICONE[n.tipo] || "chat", 15)}<b>${ROT[n.tipo]}</b><span class="tgc-num">#${k}</span></div>
+      <div class="tgc-cab">${ico(n.tipo === "midia" ? ({ video: "video", audio: "audio", voz: "audio", documento: "file" }[n.midia.tipo] || "image") : (ICONE[n.tipo] || "chat"), 15)}<b>${n.tipo === "midia" ? ({ foto: "Foto", video: "Vídeo", audio: "Áudio", voz: "Áudio de voz", documento: "Arquivo" }[n.midia.tipo] || "Mídia") : ROT[n.tipo]}</b><span class="tgc-num">#${k}</span></div>
       <div class="tgc-corpo-no">${corpoNo(n)}</div>
       <div class="tgc-saidas">${portasDe(n).map((p) => `<span class="tgc-porta" data-porta="${esc(p.porta)}" style="--c:${p.cor}" title="${esc(p.rot || "segue")}: arraste até outro bloco"><i></i>${p.rot ? `<em>${esc(lim(p.rot, 16))}</em>` : ""}</span>`).join("")}</div></div>`;
   }
@@ -111,20 +113,26 @@ export function iniciarCanvas(ctx) {
     const el = elNo(id); if (!el) return null;
     const p = [...el.querySelectorAll(".tgc-porta")].find((x) => x.dataset.porta === porta) || el.querySelector(".tgc-porta"), d = p?.querySelector("i");
     if (!d) return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight };
-    return { x: el.offsetLeft + p.offsetLeft + d.offsetLeft + d.offsetWidth / 2, y: el.offsetTop + p.offsetTop + d.offsetTop + d.offsetHeight / 2 };
+    return { x: el.offsetLeft + d.offsetLeft + d.offsetWidth / 2, y: el.offsetTop + d.offsetTop + d.offsetHeight / 2 };
   }
   const entrada = (id) => { const el = elNo(id); return el ? { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop } : null; };
-  const curva = (a, b) => { const d = clamp(Math.abs(b.y - a.y) / 2, 50, 260); return `M${a.x},${a.y} C${a.x},${a.y + d} ${b.x},${b.y - d} ${b.x},${b.y}`; };
+  const volta = (a, b) => b.y < a.y + 40;
+  const pontos = (a, b) => { // pontos de controle da curva
+    if (volta(a, b)) { const lado = b.x >= a.x ? 1 : -1, dx = 120 + Math.min(140, Math.abs(b.x - a.x) * 0.35); return [{ x: a.x + lado * dx, y: a.y + 70 }, { x: b.x + lado * dx, y: b.y - 70 }]; }
+    const d = clamp((b.y - a.y) / 2, 40, 240); return [{ x: a.x, y: a.y + d }, { x: b.x, y: b.y - d }];
+  };
+  const curva = (a, b) => { const [c1, c2] = pontos(a, b); return `M${a.x},${a.y} C${c1.x},${c1.y} ${c2.x},${c2.y} ${b.x},${b.y}`; };
+  const naCurva = (a, b, t) => { const [c1, c2] = pontos(a, b), u = 1 - t, f = (p0, p1, p2, p3) => u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; return { x: f(a.x, c1.x, c2.x, b.x), y: f(a.y, c1.y, c2.y, b.y) }; };
   function ligacoes() {
     const gr = g(), porId = new Map(gr.nos.map((n) => [n.id, n]));
     svg.innerHTML = `<defs>${Object.entries(COR).map(([k, c]) => `<marker id="tgc-s-${k || "x"}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join("")}</defs>`;
     mundo.querySelectorAll(".tgc-rot").forEach((e) => e.remove());
     gr.arestas.forEach((a, i) => {
       const o = porId.get(a.de), A = ancora(a.de, a.porta), B = entrada(a.para); if (!o || !A || !B) return;
-      const cor = corDaPorta(o, a.porta), marca = o.tipo === "botoes" ? "botao" : a.porta, d = curva(A, B), h = clamp(Math.abs(B.y - A.y) / 2, 50, 260);
-      svg.insertAdjacentHTML("beforeend", `<path class="tgc-lig-hit" data-e="${i}" d="${d}"/><path class="tgc-lig" d="${d}" stroke="${cor}" marker-end="url(#tgc-s-${COR[marca] ? marca || "x" : "x"})"/>`);
-      const meio = { x: (A.x + 3 * A.x + 3 * B.x + B.x) / 8, y: (A.y + 3 * (A.y + h) + 3 * (B.y - h) + B.y) / 8 }, rot = portasDe(o).find((p) => p.porta === a.porta)?.rot || "";
-      mundo.insertAdjacentHTML("beforeend", `<div class="tgc-rot" style="left:${meio.x}px;top:${meio.y}px;--c:${cor}">${rot ? `<span>${esc(lim(rot, 22))}</span>` : ""}<button type="button" class="tgc-x" data-e="${i}" title="Remover esta ligação">×</button></div>`);
+      const cor = corDaPorta(o, a.porta), marca = o.tipo === "botoes" ? "botao" : a.porta, d = curva(A, B);
+      svg.insertAdjacentHTML("beforeend", `<path class="tgc-lig-hit" data-e="${i}" d="${d}"/><path class="tgc-lig" data-e="${i}" d="${d}" stroke="${cor}" marker-end="url(#tgc-s-${COR[marca] ? marca || "x" : "x"})"/>`);
+      const meio = naCurva(A, B, volta(A, B) ? 0.5 : 0.42), rot = portasDe(o).find((p) => p.porta === a.porta)?.rot || "";
+      mundo.insertAdjacentHTML("beforeend", `<div class="tgc-rot" data-e="${i}" style="left:${meio.x}px;top:${meio.y}px;--c:${cor}"><button type="button" class="tgc-x" data-e="${i}" title="${esc(rot ? rot + ": remover esta ligação" : "Remover esta ligação")}">×</button></div>`);
     });
   }
 
@@ -243,6 +251,7 @@ export function iniciarCanvas(ctx) {
   // ----- barra e painel -----
   raiz.addEventListener("click", (e) => {
     const b = e.target.closest("[data-c]"); if (!b || b.disabled) return; const c = b.dataset.c;
+    if (c === "organizar") { if (!confirm("Reorganizar a posição de todos os blocos? As ligações e os textos não mudam.")) return; organizar(g(), (n) => (elNo(n.id)?.offsetHeight || 120)); desenhar(); ajustar(); mudou(); return; }
     if (c === "mais") zoom(1.25); else if (c === "menos") zoom(1 / 1.25); else if (c === "ajustar") ajustar();
     else if (c === "tela") { if (document.fullscreenElement) document.exitFullscreen(); else raiz.requestFullscreen?.(); setTimeout(() => { ajustar(); }, 250); }
     else if (c === "desfazer") restaurar(-1); else if (c === "refazer") restaurar(1); else if (c === "duplicar") duplicar();
@@ -267,7 +276,9 @@ export function iniciarCanvas(ctx) {
 
   desenhar();
   if (!est.hist.length) registrar(); else botoesHist();
-  if (!est.z) requestAnimationFrame(() => ajustar()); else aplica();
-  if (est.sel) selecionar(est.sel);
+  // primeira vez: se o funil é longo demais para caber, abre no começo com zoom legível (Ajustar enquadra tudo)
+  const primeiraVista = () => { ajustar(); if (est.z >= 0.3) return; const ini = elNo(g().inicio); est.z = 0.65; est.x = vp.clientWidth / 2 - ((ini ? ini.offsetLeft + ini.offsetWidth / 2 : 0)) * est.z; est.y = 24 - (ini ? ini.offsetTop : 0) * est.z; aplica(); };
+  if (!est.z) requestAnimationFrame(primeiraVista); else aplica();
+  if (est.sel) selecionar(est.sel, true);
   return { selecionar, ajustar };
 }

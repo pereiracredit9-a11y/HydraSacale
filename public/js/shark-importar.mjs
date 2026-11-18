@@ -1,6 +1,7 @@
 // Converte um fluxo exportado do editor n8n do Shark Bot (JSON de /api/flows/<id>) para um fluxo em grafo do Seu Estúdio,
 // bloco por bloco: cada mensagem, pausa, "digitando", espera de resposta, botão, mídia, Pix e entrega vira um bloco igual,
 // com as mesmas ligações. Sem dependências: roda no navegador e no Node (testes).
+import { organizar } from "./grafo-layout.mjs";
 const UNIDADES = { segundos: 1, segundo: 1, seconds: 1, s: 1, minutos: 60, minuto: 60, minutes: 60, min: 60, horas: 3600, hora: 3600, hours: 3600, dias: 86400, dia: 86400, days: 86400 };
 const seg = (v, un, pad = 0) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * (UNIDADES[String(un || "segundos").toLowerCase()] || 1)) : pad; };
 const txt = (v) => String(v ?? "");
@@ -29,10 +30,12 @@ export function converterShark(obj) {
     else if (n.type === "message") {
       const midia = MIDIA[d.mediaType] && d.mediaUrl, botoes = (Array.isArray(d.buttons) ? d.buttons : []).filter((b) => b?.text && b?.url);
       if (midia) novo = { ...base, tipo: "midia", texto: txt(d.message), midia: { tipo: MIDIA[d.mediaType] === "audio" && ehOgg(d) ? "voz" : MIDIA[d.mediaType], url: txt(d.mediaUrl), fileId: "", nome: txt(d.filename) } };
+      else if (MIDIA[d.mediaType]) { novo = { ...base, tipo: "midia", texto: txt(d.message), midia: { tipo: MIDIA[d.mediaType], url: "", fileId: "", nome: "Espaço para mídia (o original não tinha arquivo)" } }; aviso("Um bloco de mídia estava sem arquivo no original: deixei o espaço marcado para você adicionar o arquivo (ou remover o bloco)."); }
       else if (botoes.length) novo = { ...base, tipo: "botoes", texto: txt(d.message), botoes: botoes.map((b, i) => ({ id: "u" + (i + 1), texto: txt(b.text), url: txt(b.url) })) };
       else if (txt(d.message).trim()) novo = { ...base, tipo: "mensagem", texto: txt(d.message) };
     } else if (n.type === "media") {
       if (d.mediaUrl && MIDIA[d.mediaType]) novo = { ...base, tipo: "midia", texto: txt(d.caption), midia: { tipo: MIDIA[d.mediaType] === "audio" && ehOgg(d) ? "voz" : MIDIA[d.mediaType], url: txt(d.mediaUrl), fileId: "", nome: txt(d.filename) } };
+      else { novo = { ...base, tipo: "midia", texto: txt(d.caption), midia: { tipo: MIDIA[d.mediaType] || "foto", url: "", fileId: "", nome: "Espaço para mídia (o original não tinha arquivo)" } }; aviso("Um bloco de mídia estava sem arquivo no original: deixei o espaço marcado para você adicionar o arquivo (ou remover o bloco)."); }
     } else if (n.type === "composite_message") {
       const els = Array.isArray(d.elements) ? d.elements : [], textos = [], botoes = [];
       for (const e of els) {
@@ -76,6 +79,7 @@ export function converterShark(obj) {
 
   // O início do original pode apontar para um bloco ignorado; garante o primeiro bloco real.
   const inicio = nos.find((n) => n.tipo === "inicio")?.id || nos[0]?.id || "";
+  organizar({ nos, arestas, inicio }); // blocos alinhados, de cima para baixo, sem sobreposição (as posições do original eram soltas)
   const semMidiaUrl = nos.filter((n) => n.tipo === "midia" && n.midia.url).length;
   if (semMidiaUrl) aviso(`${semMidiaUrl} mídia(s) apontam para o servidor do Shark Bot. Use "Copiar mídias para o Telegram" no roteiro para ficarem no seu bot.`);
   if (f.protectContent) aviso("O original protegia o conteúdo contra encaminhamento/cópia; essa opção não foi importada.");

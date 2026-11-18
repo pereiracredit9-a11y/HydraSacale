@@ -27,7 +27,7 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.3.0";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261119-editor";
+import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261122-editor";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";

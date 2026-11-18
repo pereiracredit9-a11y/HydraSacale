@@ -104,6 +104,17 @@
   }
   c.addEventListener("click", (e) => { const b = e.target.closest("button[data-m]"); if (b?.dataset.m === "todos") return exportarTodos(); if (b) exportar(b.dataset.id, decodeURIComponent(b.dataset.n || ""), b.dataset.m); });
   document.documentElement.appendChild(host); pintar();
+  // comandos vindos do popup da extensão (modo Clonador de funil)
+  if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) chrome.runtime.onMessage.addListener((m, _s, responder) => {
+    if (m?.alvo !== "estudio") return;
+    if (m.acao === "todos") { exportarTodos(); responder({ ok: true, mensagem: "Lendo os fluxos… o arquivo é baixado ao final." }); return; }
+    if (m.acao === "codigo") {
+      const id = (ID.exec(location.pathname) || [])[1];
+      if (!id) { responder({ erro: "Abra um fluxo (a página do editor) para copiar só ele, ou use Baixar todos." }); return; }
+      buscar(id).then(async (f) => { if (!Array.isArray(f.nodes)) return responder({ erro: "Este fluxo é do tipo básico: só os fluxos n8n podem ser importados." }); responder({ codigo: await codigoDe(f), blocos: f.nodes.length }); }).catch((e) => responder({ erro: e.message }));
+      return true; // resposta assíncrona
+    }
+  });
   let ultima = location.href + document.querySelectorAll("a").length;
   setInterval(() => { const v = location.href + document.querySelectorAll("a").length; if (v !== ultima) { ultima = v; aviso = ""; pintar(); } }, 1200); // o Shark Bot troca de página sem recarregar
 })();

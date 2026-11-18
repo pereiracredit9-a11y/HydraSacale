@@ -29,5 +29,12 @@ button:disabled{opacity:.55;cursor:wait}
 .passos i{display:grid;place-items:center;width:20px;height:20px;border:1px solid #7da2ff40;border-radius:50%;background:#3b6dff1f;font:600 9px "JetBrains Mono",ui-monospace,monospace;font-style:normal;color:#b7cbff}
 #status{font-size:11px;line-height:1.6;color:#c7d4f2;min-height:15px;overflow-wrap:anywhere}
 #status[data-error=true]{color:#ff8b8b}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:14px 22px 0;padding:4px;border:1px solid var(--ln);border-radius:999px;background:var(--card)}
+.modos button{border:0;background:transparent;padding:10px 8px;color:var(--mut)}.modos button.sel{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;box-shadow:0 6px 18px #3b6dff44}
+.sub{display:block;margin:16px 0 0;color:var(--mut);font-size:9px;letter-spacing:1.6px;font-weight:700}
+.abrirSites{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.nota{margin:14px 0 6px;color:var(--mut);font-size:10px;line-height:1.65}.nota b{color:#c7d4f2}
+#status2{font-size:11px;line-height:1.6;color:#c7d4f2;min-height:15px;overflow-wrap:anywhere}#status2[data-error=true]{color:#ff8b8b}
+[hidden]{display:none!important}
 footer{padding:14px 22px;border-top:1px solid var(--ln);color:var(--mut);font-size:10px;line-height:1.65}
 footer strong{color:#c7d4f2;font-weight:600}

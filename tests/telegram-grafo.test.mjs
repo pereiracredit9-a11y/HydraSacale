@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { MotorGrafo, normalizarGrafoConfig, compilarGrafo, problemasGrafo } from "../lib/telegram-grafo.mjs";
 import { normalizarConfig, normalizarFluxo, problemas } from "../lib/telegram-motor.mjs";
+import { organizar, LARG_NO, alturaEstimada } from "../public/js/grafo-layout.mjs";
 import { converterShark, ehFluxoShark, codificarShark, decodificarShark, ehCodigoInterno } from "../public/js/shark-importar.mjs";
 import { baixarPublico, ipPrivado } from "../lib/baixar-publico.mjs";
 
@@ -116,8 +117,8 @@ const REAL = path.join(os.homedir(), "Downloads", "caroline-n8n-sharkbot.json");
 test("fluxo real do Shark Bot: importa bloco por bloco e roda do /start até a entrega do grupo", { skip: !fs.existsSync(REAL) }, async () => {
   const bruto = JSON.parse(fs.readFileSync(REAL, "utf8")); assert.ok(ehFluxoShark(bruto));
   const { config, resumo } = converterShark(bruto), cfg = normalizarConfig(config);
-  assert.deepEqual([resumo.original, resumo.blocos, resumo.ignorados], [135, 133, 2]);
-  assert.deepEqual(problemas(normalizarFluxo(cfg), { vip_chat_id: "-1" }), []);
+  assert.deepEqual([resumo.original, resumo.blocos, resumo.ignorados], [135, 134, 1]);
+  assert.deepEqual(problemas(normalizarFluxo(cfg), { vip_chat_id: "-1" }), ["1 mídia(s) sem arquivo ou link."]); // o espaço da mídia que o original deixou vazio
   const a = falsos(cfg), l = lead(); let m = a.motor();
   await m.iniciar(l);
   // responde a cada pergunta até aparecer o menu de planos
@@ -154,8 +155,8 @@ test("modelo Foxpriv embutido: o servidor cria o fluxo em grafo pronto para usar
   const manager = { base: { dados: fs.mkdtempSync(path.join(os.tmpdir(), "fx-")) }, cloud: false, db: null, segredo: async () => "s".repeat(40) };
   const svc = new TelegramBots(manager, { store: {}, credenciais: async () => ({}), makeClient: () => ({}) }, { makeApi: () => ({}) });
   const dono = "11111111-1111-4111-8111-111111111111", { fluxo } = await svc.criarFluxo(dono, { nome: "Foxpriv", modelo: "foxpriv" });
-  assert.equal(fluxo.config.versao, 3); assert.equal(fluxo.config.grafo.nos.length, 133); assert.equal(fluxo.config.grafo.arestas.length, 178);
-  assert.deepEqual(problemas(normalizarFluxo(fluxo.config), { vip_chat_id: "-1" }), []);
+  assert.equal(fluxo.config.versao, 3); assert.equal(fluxo.config.grafo.nos.length, 134); assert.equal(fluxo.config.grafo.arestas.length, 179);
+  assert.deepEqual(problemas(normalizarFluxo(fluxo.config), { vip_chat_id: "-1" }), ["1 mídia(s) sem arquivo ou link."]);
   assert.ok(!JSON.stringify(fluxo.config).includes("1003132890706"), "o ID do grupo original não vai junto");
 });
 test("código SHK1 da extensão: ida e volta comprimida; código interno SHK-/RVN- é explicado, não aceito", async () => {
@@ -168,10 +169,10 @@ test("código SHK1 da extensão: ida e volta comprimida; código interno SHK-/RV
   await assert.rejects(decodificarShark("SHK1.@@@"), /Não consegui ler/);
 });
 
-test("fluxo real em SHK1: o código comprimido cabe em ~20 KB e reproduz os 133 blocos", { skip: !fs.existsSync(REAL) }, async () => {
+test("fluxo real em SHK1: o código comprimido cabe em ~20 KB e reproduz os 134 blocos", { skip: !fs.existsSync(REAL) }, async () => {
   const f = JSON.parse(fs.readFileSync(REAL, "utf8")).data?.flow ?? JSON.parse(fs.readFileSync(REAL, "utf8")).flow ?? JSON.parse(fs.readFileSync(REAL, "utf8"));
   const cod = await codificarShark(f); assert.ok(cod.length < 30000, "tamanho do código: " + cod.length);
-  assert.equal(converterShark(await decodificarShark(cod)).resumo.blocos, 133);
+  assert.equal(converterShark(await decodificarShark(cod)).resumo.blocos, 134);
 });
 // ---------- exportar por código (FOX-) e biblioteca da plataforma ----------
 async function servicoLocal() {
@@ -187,11 +188,11 @@ test("exportar fluxo: o código leva o funil inteiro; outra conta importa só co
   const f = await svc.store.fluxo(fluxo.id), m = f.config.grafo.nos.find((n) => n.tipo === "midia");
   m.midia.origem = "https://origem.exemplo.com/video.mp4"; m.midia.url = ""; m.midia.fileId = "AgADabc123"; await svc.store.salvarFluxo(f); // já copiada para o Telegram do bot A
   const ex = await svc.exportarFluxo(UA, fluxo.id);
-  assert.match(ex.codigo, /^FOX-[A-HJ-NP-Z2-9]{10}$/); assert.equal(ex.config.grafo.nos.length, 133); assert.equal(ex.config.grafo.arestas.length, 178);
+  assert.match(ex.codigo, /^FOX-[A-HJ-NP-Z2-9]{10}$/); assert.equal(ex.config.grafo.nos.length, 134); assert.equal(ex.config.grafo.arestas.length, 179);
   const noEx = ex.config.grafo.nos.find((n) => n.id === m.id); assert.equal(noEx.midia.fileId, ""); assert.equal(noEx.midia.url, "https://origem.exemplo.com/video.mp4");
   await assert.rejects(svc.exportarFluxo(UB, fluxo.id), /não encontrado/i); // só o dono exporta
   const r = await svc.importarCodigo(UB, " " + ex.codigo.toLowerCase() + " ", "");
-  assert.equal(r.fluxo.nome, "Foxpriv"); assert.equal(r.fluxo.config.grafo.nos.length, 133);
+  assert.equal(r.fluxo.nome, "Foxpriv"); assert.equal(r.fluxo.config.grafo.nos.length, 134);
   assert.equal((await svc.store.fluxos(UB)).length, 1); assert.equal((await svc.store.fluxos(UA)).length, 1);
   assert.equal((await svc.store.codigo(ex.codigo)).usos, 1);
   await assert.rejects(svc.importarCodigo(UB, "FOX-AAAAAAAAAA"), /não encontrado/i); await assert.rejects(svc.importarCodigo(UB, "ABC"), /inválido/i);
@@ -205,10 +206,29 @@ test("biblioteca da plataforma: só administrador publica; qualquer conta usa; r
     assert.ok(svc.ehAdmin("DONO@exemplo.com") && !svc.ehAdmin("curioso@exemplo.com") && !svc.ehAdmin(""));
     await assert.rejects(svc.publicar(UA, "curioso@exemplo.com", { fluxoId: fluxo.id }), /administradores/);
     const p = await svc.publicar(UA, "dono@exemplo.com", { fluxoId: fluxo.id, nome: "Funil Foxpriv", descricao: "Roteiro completo com Pix" });
-    const lista = await svc.biblioteca(); assert.equal(lista.length, 1); assert.deepEqual([lista[0].nome, lista[0].roteiro, lista[0].blocos, lista[0].usos], ["Funil Foxpriv", true, 133, 0]);
-    const usado = await svc.usarBiblioteca(UB, p.id, ""); assert.equal(usado.fluxo.nome, "Funil Foxpriv"); assert.equal(usado.fluxo.config.grafo.nos.length, 133); assert.equal((await svc.biblioteca())[0].usos, 1);
+    const lista = await svc.biblioteca(); assert.equal(lista.length, 1); assert.deepEqual([lista[0].nome, lista[0].roteiro, lista[0].blocos, lista[0].usos], ["Funil Foxpriv", true, 134, 0]);
+    const usado = await svc.usarBiblioteca(UB, p.id, ""); assert.equal(usado.fluxo.nome, "Funil Foxpriv"); assert.equal(usado.fluxo.config.grafo.nos.length, 134); assert.equal((await svc.biblioteca())[0].usos, 1);
     await assert.rejects(svc.despublicar("curioso@exemplo.com", p.id), /administradores/);
     await svc.despublicar("outro@exemplo.com", p.id); assert.equal((await svc.biblioteca()).length, 0);
     assert.equal((await svc.store.fluxos(UB)).length, 1, "quem já usou continua com a cópia"); await assert.rejects(svc.usarBiblioteca(UB, p.id), /não está mais/);
   } finally { delete process.env.ESTUDIO_ADMIN_EMAILS; }
+});
+// ---------- organização automática do canvas ----------
+function sobrepoe(nos) { let n = 0; for (let i = 0; i < nos.length; i++) for (let j = i + 1; j < nos.length; j++) { const a = nos[i], b = nos[j]; if (a.x < b.x + LARG_NO && b.x < a.x + LARG_NO && a.y < b.y + alturaEstimada(b) && b.y < a.y + alturaEstimada(a)) n++; } return n; }
+
+test("organizar: cada bloco fica abaixo de quem leva até ele, nada se sobrepõe e laços de volta não quebram", () => {
+  const nos = [{ id: "s", tipo: "inicio" }, { id: "q1", tipo: "resposta" }, { id: "q2", tipo: "resposta" }, { id: "ok", tipo: "mensagem", texto: "ok" }, { id: "b", tipo: "botoes", botoes: [] }, { id: "px", tipo: "pix" }].map((n) => ({ x: 0, y: 0, ...n }));
+  const g = { inicio: "s", nos, arestas: [A("s", "q1"), A("q1", "ok", "ok"), A("q1", "q2", "tempo"), A("q2", "q1", "tempo"), A("q2", "ok", "ok"), A("ok", "b"), A("b", "px", "x1")] }; // q2 -> q1 é um laço de lembrete
+  const r = organizar(g), por = new Map(nos.map((n) => [n.id, n]));
+  assert.equal(r.voltas, 1); assert.equal(sobrepoe(nos), 0);
+  for (const a of g.arestas) if (!(a.de === "q2" && a.para === "q1")) assert.ok(por.get(a.para).y > por.get(a.de).y, `${a.de} → ${a.para} desce`);
+  assert.ok(nos.every((n) => Number.isFinite(n.x) && Number.isFinite(n.y) && n.x >= 0));
+  assert.equal(organizar({ inicio: "", nos: [], arestas: [] }).camadas, 0);
+});
+
+test("fluxo real: ao importar, os 134 blocos saem alinhados, sem sobreposição e todos acima das suas saídas", { skip: !fs.existsSync(REAL) }, () => {
+  const { config } = converterShark(JSON.parse(fs.readFileSync(REAL, "utf8"))), g = normalizarConfig(config).grafo, por = new Map(g.nos.map((n) => [n.id, n]));
+  assert.equal(sobrepoe(g.nos), 0);
+  const descem = g.arestas.filter((a) => por.get(a.para).y > por.get(a.de).y).length; assert.ok(descem >= g.arestas.length - 25, `ligações que descem: ${descem} de ${g.arestas.length}`); // o resto são laços de lembrete
+  const xs = g.nos.map((n) => n.x); assert.ok(Math.max(...xs) - Math.min(...xs) < 20 * LARG_NO, "largura razoável");
 });

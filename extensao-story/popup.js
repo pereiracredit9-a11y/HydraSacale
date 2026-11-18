@@ -39,6 +39,42 @@ document.addEventListener("DOMContentLoaded", () => {
   verificarSessao();
 });
 
+// ---------- modos: Criador (Instagram) e Clonador de funil (Telegram Web / Shark Bot) ----------
+const SITES = { telegram: "web.telegram.org", shark: "sharkbot.com.br" };
+function status2(t, erro = false) { const s = document.getElementById("status2"); s.textContent = t; s.dataset.error = String(erro); }
+async function abaAtiva() { const [t] = await chrome.tabs.query({ active: true, currentWindow: true }); return t; }
+async function pedir(site, acao) {
+  const t = await abaAtiva();
+  if (!t?.url || !t.url.includes(SITES[site])) throw new Error(site === "telegram" ? "Abra a conversa com o bot no Telegram Web e tente de novo." : "Abra o Shark Bot (Meus Fluxos ou um fluxo) e tente de novo.");
+  try { return await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao }); }
+  catch { throw new Error("A página ainda não carregou a extensão. Recarregue a aba (F5) e tente de novo."); }
+}
+async function copiarTexto(texto) { await navigator.clipboard.writeText(texto); }
+async function atualizarClonador() {
+  const t = await abaAtiva(), url = t?.url || "", site = document.getElementById("clSite"), txt = document.getElementById("clTexto"), dot = document.getElementById("clDot");
+  const tel = url.includes(SITES.telegram), shk = url.includes(SITES.shark);
+  site.textContent = tel ? "Telegram Web" : shk ? "Shark Bot" : "Abra o Telegram Web ou o Shark Bot";
+  txt.textContent = tel ? "Inicie a gravação, rode o funil do bot, marque as seções no painel e copie o código." : shk ? "Abra um fluxo para copiar só ele, ou use Baixar todos em Meus Fluxos." : "Esta aba precisa ser uma conversa com o bot no Telegram Web, ou o seu painel do Shark Bot.";
+  dot.style.background = tel || shk ? "#36ce91" : "#f6b94b";
+  if (tel) { try { const r = await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "estado" }); document.getElementById("tgGravar").textContent = r?.gravando ? "Parar gravação" : "Iniciar gravação"; } catch { /* sem painel ainda */ } }
+}
+function trocarModo(m) {
+  document.getElementById("modoCriador").hidden = m !== "criador"; document.getElementById("modoClonador").hidden = m !== "clonador";
+  document.querySelectorAll(".modos button").forEach((b) => b.classList.toggle("sel", b.dataset.modo === m));
+  try { chrome.storage.local.set({ modoPopup: m }); } catch { /* sem armazenamento */ }
+  if (m === "clonador") atualizarClonador();
+}
+document.querySelectorAll(".modos button").forEach((b) => b.addEventListener("click", () => trocarModo(b.dataset.modo)));
+try { chrome.storage.local.get("modoPopup", (r) => { if (r?.modoPopup === "clonador") trocarModo("clonador"); }); } catch { /* ignora */ }
+const agir = (id, fn) => document.getElementById(id).addEventListener("click", async () => { try { status2(""); await fn(); } catch (e) { status2(e.message || "Não consegui concluir.", true); } });
+agir("tgGravar", async () => { const r = await pedir("telegram", "gravar"); document.getElementById("tgGravar").textContent = r?.gravando ? "Parar gravação" : "Iniciar gravação"; status2(r?.gravando ? "Gravando: use o bot normalmente." : "Gravação parada."); });
+agir("tgTela", async () => { const r = await pedir("telegram", "tela"); status2(`Capturado: ${r?.itens ?? 0} itens no total.`); });
+agir("tgCopiar", async () => { const r = await pedir("telegram", "codigo"); if (!r?.codigo) throw new Error("Nada gravado ainda. Inicie a gravação ou capture a tela."); await copiarTexto(r.codigo); status2(`Código copiado (${r.itens} itens). Cole em Fluxos > Importar de outro bot.`); });
+agir("shCopiar", async () => { const r = await pedir("shark", "codigo"); if (r?.erro) throw new Error(r.erro); await copiarTexto(r.codigo); status2(`Código copiado: ${r.blocos} blocos. Cole em Fluxos > Importar de outro bot.`); });
+agir("shTodos", async () => { const r = await pedir("shark", "todos"); status2(r?.mensagem || "Baixando o arquivo com todos os fluxos…"); });
+agir("abrirTelegram", () => abrir("https://web.telegram.org/k/")); agir("abrirShark", () => abrir("https://sharkbot.com.br/fluxos"));
+agir("abrirImportar", () => abrir("https://seuestudio.vercel.app/painel#telegram"));
+
 document.getElementById("importarPerfil").addEventListener("click",()=>chrome.tabs.create({url:chrome.runtime.getURL("importar.html")}));
 document.getElementById('abrirMaturador').addEventListener('click',()=>abrir('https://seuestudio.vercel.app/painel#maturador'));
 document.getElementById('permitirGmail').addEventListener('click',async()=>{
