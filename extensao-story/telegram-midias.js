@@ -1,12 +1,13 @@
-/* Telegram Web K: inventário e seleção pela interface nativa. Não envia nem apaga mensagens. */
+/* Telegram Web K: inventário e download pela interface nativa. Não envia nem apaga mensagens. */
 (() => {
   "use strict";
   document.getElementById("estudio-telegram-midias")?.remove();
-  if (globalThis.__estudioTelegramMidias === "3.2.0") return;
-  globalThis.__estudioTelegramMidias = "3.2.0";
+  if (globalThis.__estudioTelegramMidias === "3.4.0") return;
+  globalThis.__estudioTelegramMidias = "3.4.0";
   const C = globalThis.EstudioTelegramMidias;
   let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Nova transferência. Escolha a origem e o destino pela lista.", erro = false;
   const sessao = crypto.randomUUID();
+  let baixados = [], pastaDownload = "", ultimoDownloadId = null, downloadPendente = null;
   // Progresso e checkpoints existem apenas nesta carga da página. F5 inicia limpo.
   const salvar = async () => { s.atualizado = Date.now(); };
   try {
@@ -136,10 +137,79 @@
     mensagem(`No Telegram, escolha exatamente ${s.destino.nome}. Envie e confira no destino; depois confirme o lote aqui.`);
   }
   async function iniciarEnvio() {
-    mensagem("Preparando o envio das mídias escolhidas…");
-    if (!s.lote) await preparar();
-    if (parar) throw Error("Envio pausado antes de abrir o encaminhamento.");
-    await encaminhar();
+    throw Error("Use Baixar na pasta. Depois anexe os arquivos e a legenda no Telegram; esta versão não encaminha posts.");
+  }
+  async function downloadRpc(acao, extra = {}) {
+    const r = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_TELEGRAM_DOWNLOAD", acao, sessao, ...extra });
+    if (!r?.ok) throw Error(r?.erro || "Recarregue a extensão antes de baixar as mídias.");
+    return r.estado;
+  }
+  async function localizar(item) {
+    let antes = "", estavel = 0;
+    while (!parar) {
+      const f = certo(), achado = unidades(f).find(u => u.id === item.id);
+      if (achado) return achado;
+      const mids = f.rows.map(e=>e.dataset.mid).filter(m=>/^\d+$/.test(m));
+      if (!mids.length) throw Error("Aguarde o histórico carregar antes de baixar.");
+      const min = mids.reduce((a,b)=>BigInt(a)<BigInt(b)?a:b);
+      const marca = mids.join(",")+":"+f.scroll.scrollTop;
+      estavel = marca === antes ? estavel + 1 : 0; antes = marca;
+      if (estavel >= 15) throw Error("Não reencontrei uma mídia. Nenhum download incerto será repetido automaticamente.");
+      f.scroll.scrollTop += (BigInt(item.id) <= BigInt(min) ? -1 : 1) * Math.max(160,f.scroll.clientHeight*.7);
+      await esperar(700);
+    }
+    throw Error("Download pausado.");
+  }
+  async function baixarNaPasta(nome) {
+    if (!s.origem) throw Error("Escolha a origem primeiro.");
+    const plano = C.eligible(s).filter(i=>!baixados.includes(i.id));
+    if (!plano.length) throw Error("Carregue mídias ou ajuste o filtro e a quantidade. Os arquivos já baixados não são repetidos nesta sessão.");
+    if (pastaDownload && pastaDownload !== nome) throw Error("Use Nova transferência para mudar a pasta.");
+    await abrirOrigem();
+    for (const item of plano) {
+      if (parar) break;
+      const u = await localizar(item);
+      const pedido = await downloadRpc("preparar", {mid:item.id,media:item.tipo,pasta:nome,ordem:baixados.length+1});
+      pastaDownload = nome; downloadPendente = pedido;
+      // Captura apenas as URLs que o botão Baixar do próprio Telegram produz.
+      const conhecidos = new Set([...document.querySelectorAll('iframe[src]')].map(e=>e.src));
+      const registrar = raw => {
+        if (!raw || conhecidos.has(raw) || !downloadPendente) return;
+        let url; try { url = new URL(raw, location.href).href; } catch { return; }
+        if (!(url.startsWith('blob:https://web.telegram.org/') || /^https:\/\/web\.telegram\.org\/k\/d\/\d+$/.test(url))) return;
+        conhecidos.add(raw);
+        downloadRpc("url", {token:pedido.token,url}).catch(e=>mensagem(e.message,true));
+      };
+      const clique = e => { const a=e.target.closest?.('a[download]'); if(a)registrar(a.href); };
+      const observer = new MutationObserver(records=>{ for(const r of records) for(const n of r.addedNodes) { if(n.nodeType!==1)continue; if(n.matches?.('iframe[src]'))registrar(n.src); n.querySelectorAll?.('iframe[src]').forEach(e=>registrar(e.src)); } });
+      observer.observe(document.documentElement,{childList:true,subtree:true});
+      document.addEventListener('click',clique,true);
+      try {
+        certo();
+        const alvo = u.el.querySelector('.attachment, .media-photo, video, img.full-media') || u.el.querySelector('.bubble-content') || u.el;
+        const r=alvo.getBoundingClientRect();
+        alvo.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,button:2,clientX:r.left+Math.min(20,r.width/2),clientY:r.top+Math.min(20,r.height/2)}));
+        const menu=await aguardar(()=>[...document.querySelectorAll('.btn-menu-item')].find(e=>{
+          if(!visivel(e))return false;
+          const label=(e.querySelector('.btn-menu-item-text')?.textContent || e.textContent).replace(/[\uE000-\uF8FF]/g,'').trim();
+          return /^(baixar(?: m[ií]dia)?|download(?: media)?|salvar como[.…]*|save as[.…]*)$/i.test(label);
+        }),"O Telegram não ofereceu Baixar para esta mídia. Confira se ela permite salvar arquivos; a extensão não contorna essa restrição.");
+        certo(); menu.click();
+        mensagem(`Baixando arquivo ${baixados.length+1}. Se o Chrome pedir, permita o download. Não troque de conversa.`);
+        while (!parar) {
+          certo();
+          const d=await downloadRpc('estado',{token:pedido.token});
+          if(d.fase==='concluido') { baixados.push(item.id); ultimoDownloadId=d.downloadId; mensagem(`${baixados.length} arquivo(s) baixado(s). Pasta: Downloads/${d.pasta}.`); break; }
+          if(['erro','cancelado'].includes(d.fase))throw Error('O Chrome interrompeu o download. Confira a pasta antes de tentar novamente.');
+          await esperar(1000);
+        }
+      } finally {
+        observer.disconnect(); document.removeEventListener('click',clique,true);
+        if (!baixados.includes(item.id)) await downloadRpc('cancelar',{token:pedido.token}).catch(()=>{});
+        downloadPendente=null;
+      }
+    }
+    mensagem(parar ? `Downloads pausados: ${baixados.length} concluído(s).` : `${baixados.length} arquivo(s) baixado(s). Abra a pasta e anexe os arquivos no destino. A legenda fica em legenda.txt; nenhum post foi enviado.`);
   }
   async function trabalhar(fn) {
     if (ativo || !carregado) return; ativo = true; parar = false; pintar();
@@ -219,7 +289,8 @@
   }
   function estado() {
     linhasGrupos(); let stats; try { stats = C.stats(s); } catch { stats = { encontradas: s.itens.length, escolhidas: 0, confirmadas: 0, imagens: 0, videos: 0 }; }
-    return { sessao, origem: s.origem, destino: s.destino, filtro: s.filtro, quantidade: s.quantidade, busca: s.busca, stats, ativo, carregado, texto, erro, grupos: [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome)), lote: s.lote ? { quantidade: s.lote.ids.length, selecionadas: s.lote.selecionadas || 0, fase: s.lote.fase, completo: s.lote.completo } : null };
+    let baixadosEscolhidos=0; try {baixadosEscolhidos=C.eligible(s).filter(i=>baixados.includes(i.id)).length;} catch {}
+    return { sessao, origem: s.origem, destino: s.destino, filtro: s.filtro, quantidade: s.quantidade, busca: s.busca, stats, ativo, carregado, texto, erro, baixados:baixadosEscolhidos, totalBaixados:baixados.length, pastaDownload, ultimoDownloadId, grupos: [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome)), lote: s.lote ? { quantidade: s.lote.ids.length, selecionadas: s.lote.selecionadas || 0, fase: s.lote.fase, completo: s.lote.completo } : null };
   }
   function scrollLista() {
     let el = document.querySelector("#column-left .chatlist, .chatlist");
@@ -287,6 +358,7 @@
       if (!carregado) throw Error("O histórico local ainda não está disponível. Aguarde ou recarregue o Telegram.");
       if (m.acao === "pausar") { $("pausar").onclick(); reply({ ok: true, estado: estado() }); return false; }
       if (ativo) throw Error("Aguarde a operação atual ou use Pausar.");
+      if (["preparar","encaminhar","confirmar","liberar"].includes(m.acao)) throw Error("Use Baixar na pasta e anexe os arquivos no Telegram. Encaminhamento não está ativo nesta versão.");
       if (m.acao === "opcoes") {
         if (s.lote) throw Error("Confira o lote antes de mudar os filtros.");
         if (!["imagem", "video", "ambos"].includes(m.filtro)) throw Error("Filtro inválido.");
@@ -295,6 +367,9 @@
         try { C.eligible(s); } catch (e) { Object.assign(s, antes); throw e; }
         salvar().catch((e) => mensagem(e.message, true)); pintar();
       } else if (m.acao === "iniciar") trabalhar(iniciarEnvio);
+      else if (m.acao === "baixar") trabalhar(()=>baixarNaPasta(String(m.pasta||"")));
+      else if (m.acao === "abrir-destino") trabalhar(async()=>{ if(!s.destino)throw Error("Escolha o destino na lista."); await abrirGrupo(s.destino.id); mensagem(`Destino aberto: ${s.destino.nome}. Anexe os arquivos pelo clipe, cole a legenda e confira antes de enviar.`); });
+      else if (m.acao === "limpar") { s=C.fresh(); baixados=[]; pastaDownload=""; ultimoDownloadId=null; mensagem("Nova transferência. Escolha a origem."); }
       else if (m.acao === "grupos") trabalhar(buscarGrupos);
       else if (m.acao === "grupo") trabalhar(() => escolherGrupo(String(m.id || ""), m.campo));
       else {

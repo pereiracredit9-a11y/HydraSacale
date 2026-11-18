@@ -1,5 +1,34 @@
 # Estúdio Story Companion
 
+## Envio próprio e direto · v3.4.0
+
+Abra a origem no Telegram Web K, selecione-a na aba Mídias, carregue os arquivos,
+escolha o destino e clique em **Iniciar envio**. Publica cada mídia como uma
+mensagem própria, sem encaminhamento. Legenda opcional entra automaticamente em
+cada mensagem; em branco, remove o texto da origem. Os vídeos não precisam ser
+baixados no computador: a referência ao arquivo já existente é usada em uma
+nova mensagem. Não exige importador, Python, API ID ou outra autenticação.
+
+O contador confere a resposta do Telegram e o destino. Envios incertos ficam
+bloqueados e não são repetidos automaticamente. Uso, permissões e recuperação:
+[TRANSFERIR-MIDIAS.md](TRANSFERIR-MIDIAS.md).
+
+As notas das versões 3.3.0 e anteriores abaixo são históricas.
+
+## Salvar na pasta, sem importador · v3.3.0
+
+A aba **Mídias** usa o Telegram Web K já conectado no Chrome. Escolha a origem,
+o tipo, a quantidade e uma pasta, depois use **Baixar na pasta**. A legenda é
+salva separadamente em `legenda.txt`. **Abrir pasta**, **Abrir destino** e
+**Copiar legenda** ajudam a anexar os arquivos e preencher a prévia de envio no
+próprio Telegram. Não publica mensagens automaticamente nem encaminha posts.
+
+Não pede Python, API ID/HASH, chave local ou outro login. O download usa o botão
+Baixar do próprio Telegram e conta apenas arquivos concluídos pelo Chrome.
+Guia atual: [TRANSFERIR-MIDIAS.md](TRANSFERIR-MIDIAS.md).
+
+As notas abaixo são históricas; o importador da versão 3.2.0 foi substituído.
+
 ## Arquivos originais e legenda · v3.2.0
 
 Em **Mídias**, use o importador local incluído no download da extensão para

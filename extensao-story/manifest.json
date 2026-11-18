@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Seu Estúdio Companion",
-  "version": "3.2.0",
+  "version": "3.4.0",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {
@@ -73,7 +73,9 @@
         "https://web.telegram.org/*"
       ],
       "js": [
-        "telegram-clonador.js"
+        "telegram-clonador.js",
+        "telegram-midias-core.js",
+        "telegram-midias.js"
       ],
       "run_at": "document_idle"
     },
