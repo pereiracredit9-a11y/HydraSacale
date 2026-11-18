@@ -1,96 +1,94 @@
 {
-    "manifest_version":  3,
-    "name": "Seu Estúdio Companion",
-    "version": "3.1.4",
-    "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
-    "action":  {
-                   "default_icon":  {
-                                        "16":  "logo.png",
-                                        "32":  "logo.png",
-                                        "48":  "logo.png",
-                                        "128":  "logo.png"
-                                    },
-                   "default_popup":  "popup.html",
-                   "default_title":  "EstÃºdio Story Companion"
-               },
-    "permissions":  [
-                        "tabs",
-                        "scripting",
-                        "storage",
-                        "downloads",
-                        "clipboardWrite",
-                        "declarativeNetRequestWithHostAccess",
-                        "cookies",
-                        "alarms",
-                        "unlimitedStorage"
-                    ],
-    "host_permissions":  [
-                             "https://*.instagram.com/*",
-                             "https://escallehot.vercel.app/*",
-                             "https://seuestudio.vercel.app/*",
-                             "https://web.telegram.org/*",
-                             "http://127.0.0.1/*",
-                             "http://localhost/*",
-                             "https://sharkbot.com.br/*"
-                         ],
-    "background":  {
-                       "service_worker":  "background.js"
-                   },
-    "icons":  {
-                  "16":  "logo.png",
-                  "32":  "logo.png",
-                  "48":  "logo.png",
-                  "128":  "logo.png"
-              },
-    "content_scripts":  [
-                            {
-                                "matches":  [
-                                                "https://*.instagram.com/*"
-                                            ],
-                                "js":  [
-                                           "instagram-identity.js",
-                                           "story-draft.js",
-                                           "content-instagram.js",
-                                           "maturador-content.js"
-                                       ],
-                                "run_at":  "document_idle"
-                            },
-                            {
-                                "matches":  [
-                                                "https://escallehot.vercel.app/*",
-                                                "https://seuestudio.vercel.app/*",
-                                                "http://127.0.0.1/*",
-                                                "http://localhost/*"
-                                            ],
-                                "js":  [
-                                           "story-draft.js",
-                                           "content-bridge.js"
-                                       ],
-                                "run_at":  "document_start"
-                            },
-                            {
-                                "matches":  [
-                                                "https://web.telegram.org/*"
-                                            ],
-                                "js":  [
-                                           "telegram-clonador.js",
-                                           "telegram-midias-core.js",
-                                           "telegram-midias.js"
-                                       ],
-                                "run_at":  "document_idle"
-                            },
-                            {
-                                "matches":  [
-                                                "https://sharkbot.com.br/*"
-                                            ],
-                                "js":  [
-                                           "sharkbot-exportar.js"
-                                       ],
-                                "run_at":  "document_idle"
-                            }
-                        ],
-    "optional_host_permissions":  [
-                                      "https://mail.google.com/*",
-                                      "https://accounts.google.com/*"
-                                  ]
+  "manifest_version": 3,
+  "name": "Seu Estúdio Companion",
+  "version": "3.2.0",
+  "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
+  "action": {
+    "default_icon": {
+      "16": "logo.png",
+      "32": "logo.png",
+      "48": "logo.png",
+      "128": "logo.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "Seu Estúdio Companion"
+  },
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage",
+    "downloads",
+    "clipboardWrite",
+    "declarativeNetRequestWithHostAccess",
+    "cookies",
+    "alarms",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://*.instagram.com/*",
+    "https://escallehot.vercel.app/*",
+    "https://seuestudio.vercel.app/*",
+    "https://web.telegram.org/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://sharkbot.com.br/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "logo.png",
+    "32": "logo.png",
+    "48": "logo.png",
+    "128": "logo.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.instagram.com/*"
+      ],
+      "js": [
+        "instagram-identity.js",
+        "story-draft.js",
+        "content-instagram.js",
+        "maturador-content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://escallehot.vercel.app/*",
+        "https://seuestudio.vercel.app/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "story-draft.js",
+        "content-bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://web.telegram.org/*"
+      ],
+      "js": [
+        "telegram-clonador.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://sharkbot.com.br/*"
+      ],
+      "js": [
+        "sharkbot-exportar.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "optional_host_permissions": [
+    "https://mail.google.com/*",
+    "https://accounts.google.com/*"
+  ]
 }

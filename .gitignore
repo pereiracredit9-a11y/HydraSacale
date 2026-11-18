@@ -10,3 +10,8 @@ editar/
 postar/
 *.log
 .vercel/
+companion-telegram/privado/
+companion-telegram/.venv/
+companion-telegram/__pycache__/
+*.session
+*.session-journal

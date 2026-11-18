@@ -1,0 +1,35 @@
+SEU ESTUDIO - COPIA DE ARQUIVOS DO TELEGRAM
+
+Este importador baixa o arquivo original de imagens/videos e faz um novo upload
+no destino, com a legenda padrao escolhida. Nao encaminha o post nem acrescenta
+link para o grupo de origem. Respeita restricoes de conteudo protegido.
+
+PRIMEIRA VEZ
+1. Instale Python 3.10+ e execute Preparar-Importador.cmd.
+2. Em https://my.telegram.org entre na sua conta e abra API development tools.
+   Crie seu aplicativo e obtenha API ID e API HASH.
+3. Execute Iniciar-Importador.cmd. Informe ID/HASH e autentique a sua conta.
+   Digite telefone, codigo e senha de duas etapas APENAS nessa janela local.
+4. Copie a chave local mostrada no terminal para o campo da aba Midias da extensao.
+5. Conecte o importador, escolha origem/destino, tipo e quantidade. Escreva a
+   legenda padrao ou deixe vazia para enviar sem legenda. Carregue a contagem e
+   clique em Iniciar envio.
+
+Mantenha o importador e a extensao abertos. Fechar o painel por mais de 30 segundos
+faz a tarefa parar antes de um novo arquivo; um upload iniciado aguarda resposta.
+O botao Parar tambem para com seguranca antes do proximo arquivo.
+
+PRIVACIDADE E RECUPERACAO
+- Nao envie API HASH, senha, codigo, chave local ou arquivos .session por chat.
+- A pasta privado contem sua sessao Telegram e nao deve ser compartilhada.
+- O ZIP oficial nao inclui privado, .venv nem arquivos baixados.
+- A chave local muda ao reiniciar o importador; a extensao nao a grava em disco.
+- Um envio sem confirmacao fica bloqueado para evitar duplicacao. Confira o
+  destino antes de liberar outra transferencia. Nao ha repeticao automatica.
+- A contagem vem da API da conta conectada, que pode ser diferente da conta do
+  Telegram Web: confira a conta usada no login local e os grupos exibidos.
+- Use apenas midias proprias ou cuja redistribuicao tenha sido autorizada.
+
+VALIDACAO
+Os testes automatizados usam arquivos e contas simulados. A transferencia real
+depende da autenticacao local, acesso aos grupos e permissoes de publicacao.

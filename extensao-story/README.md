@@ -1,5 +1,21 @@
 # Estúdio Story Companion
 
+## Arquivos originais e legenda · v3.2.0
+
+Em **Mídias**, use o importador local incluído no download da extensão para
+copiar imagens e vídeos pela API da sua conta. Origem e destino são escolhidos
+em listas pesquisáveis, sem abrir as conversas no Telegram Web. Escolha o tipo,
+carregue a contagem, defina a quantidade e uma legenda opcional; **Iniciar envio**
+baixa cada arquivo original e o publica no destino. O contador confirma a resposta
+do servidor. Instalação e cuidados de recuperação: [TRANSFERIR-MIDIAS.md](TRANSFERIR-MIDIAS.md).
+
+O login da conta é feito no importador local, com Python 3.10+ e suas credenciais
+de API. As escolhas e a chave local ficam apenas na memória da janela da extensão.
+Um envio incerto bloqueia novas tentativas até a conferência do destino.
+
+As notas das versões 3.1.x abaixo são históricas. O fluxo de encaminhamento,
+seleção pelo DOM e contagem pela lista aberta foi substituído na versão 3.2.0.
+
 ## Iniciar envio e começar limpo · v3.1.4
 
 O botão **Iniciar envio** prepara o lote escolhido e abre o encaminhamento

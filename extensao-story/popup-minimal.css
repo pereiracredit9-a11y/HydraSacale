@@ -88,7 +88,8 @@ button.primary:hover{background:#3762f0}
 .mm-filtros button{border:0;background:none;font-size:11px;min-height:33px;padding:7px;color:#99acce}
 .mm-filtros button[aria-pressed=true]{background:#2952e3;color:#fff;box-shadow:none}
 .mm-quantidade{display:grid;gap:7px;margin:0;font-size:10px;color:#93a5ca}
-.mm-quantidade input{width:100%;min-width:0;background:#0c172d;border:1px solid #7998ef2d;border-radius:6px;padding:10px;color:#edf2ff;font:inherit;font-size:12px}
+.mm-quantidade input,.mm-quantidade textarea{width:100%;min-width:0;background:#0c172d;border:1px solid #7998ef2d;border-radius:6px;padding:10px;color:#edf2ff;font:inherit;font-size:12px}
+.mm-quantidade textarea{resize:vertical;min-height:78px;max-height:280px;line-height:1.6}.mm #mm-setup{display:grid;gap:10px}.mm #mm-setup:not([open])>*:not(summary){display:none}
 .mm-quantidade small{font-size:9px;color:#6f86af}
 .mm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #6b8ade20;border-radius:8px;background:#0e1a31;padding:12px 0}
 .mm-stats>div{padding:0 11px;min-width:0}.mm-stats>div+div{border-left:1px solid #7294eb1c}
