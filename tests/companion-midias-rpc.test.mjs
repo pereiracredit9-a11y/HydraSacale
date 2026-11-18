@@ -25,3 +25,18 @@ test('identifica grupos carregados, deduplica e exclui conversas individuais',as
   const h=await montar(null,{linhas});const r=h.chamar('estado');assert.equal(r.estado.grupos.length,2);assert.equal(r.estado.grupos[0].nome,'Acervo');
   h.ctx.location.search='?account=2';linhas.length=0;assert.equal(h.chamar('estado').estado.grupos.length,0);
 });
+test('origem e destino vazio podem ser escolhidos pela lista sem abrir conversa ou carregar mensagens',async()=>{
+  let clicks=0;
+  const row=(id,nome)=>({dataset:{peerId:id},closest(){return this;},querySelector(){return{textContent:nome};},click(){clicks++;}});
+  const h=await montar(null,{linhas:[row('-1','Acervo'),row('-2','Grupo novo vazio')]});
+  let r=h.chamar('grupo',{id:'-1',campo:'origem'});assert.equal(r.ok,true);assert.equal(r.estado.origem.id,'-1');
+  await new Promise(r=>setTimeout(r,0));
+  r=h.chamar('grupo',{id:'-2',campo:'destino'});assert.equal(r.ok,true);assert.equal(r.estado.destino.id,'-2');assert.equal(r.estado.destino.nome,'Grupo novo vazio');
+  await new Promise(r=>setTimeout(r,0));
+  assert.equal(clicks,0);assert.equal(h.chamar('estado').estado.erro,false);
+});
+test('seleção normal continua recusando usar a origem como destino',async()=>{
+  const row={dataset:{peerId:'-1'},closest(){return this;},querySelector(){return{textContent:'Acervo'};}};
+  const h=await montar(null,{linhas:[row]});h.chamar('grupo',{id:'-1',campo:'origem'});await new Promise(r=>setTimeout(r,0));h.chamar('grupo',{id:'-1',campo:'destino'});await new Promise(r=>setTimeout(r,0));
+  const r=h.chamar('estado');assert.equal(r.estado.destino,null);assert.equal(r.estado.erro,true);assert.match(r.estado.texto,/grupos diferentes/);
+});

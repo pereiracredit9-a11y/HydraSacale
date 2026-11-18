@@ -4,7 +4,7 @@
   document.querySelector(".modos").append(tab);
   const view = document.createElement("div"); view.id = "modoMidias"; view.className = "corpo mm"; view.hidden = true;
   view.innerHTML = `<div class="mm-topo"><span class="eyebrow">TELEGRAM / TRANSFERÊNCIA</span><h2>Transferir mídias</h2><button id="mm-conectar" type="button">Conectar Telegram</button></div>
-  <div class="mm-grupos"><div class="mm-campo"><span>Origem</span><details id="mm-origem-menu" class="mm-menu"><summary><span id="mm-origem">Escolher grupo</span><i>⌄</i></summary><div class="mm-opcoes"><input data-busca="origem" placeholder="Buscar grupo…" aria-label="Buscar grupo de origem"><div id="mm-origem-lista"></div></div></details><button class="mm-link" data-acao="origem">Usar o grupo aberto</button></div><div class="mm-campo"><span>Destino</span><details id="mm-destino-menu" class="mm-menu"><summary><span id="mm-destino">Escolher grupo</span><i>⌄</i></summary><div class="mm-opcoes"><input data-busca="destino" placeholder="Buscar grupo…" aria-label="Buscar grupo de destino"><div id="mm-destino-lista"></div></div></details><button class="mm-link" data-acao="destino">Usar o grupo aberto</button></div></div>
+  <div class="mm-grupos"><div class="mm-campo"><span>Origem</span><details id="mm-origem-menu" class="mm-menu"><summary><span id="mm-origem">Escolher grupo</span><i>⌄</i></summary><div class="mm-opcoes"><input data-busca="origem" placeholder="Buscar grupo…" aria-label="Buscar grupo de origem"><div id="mm-origem-lista"></div></div></details></div><div class="mm-campo"><span>Destino</span><details id="mm-destino-menu" class="mm-menu"><summary><span id="mm-destino">Escolher grupo</span><i>⌄</i></summary><div class="mm-opcoes"><input data-busca="destino" placeholder="Buscar grupo…" aria-label="Buscar grupo de destino"><div id="mm-destino-lista"></div></div></details></div></div>
   <div class="mm-grupos-nota"><span id="mm-grupos-total">Conecte o Telegram Web K para identificar seus grupos.</span><button type="button" data-acao="grupos">Buscar mais grupos</button></div>
   <fieldset class="mm-filtros"><legend>O que copiar</legend><div role="group" aria-label="Tipos de mídia"><button type="button" data-filtro="ambos" aria-pressed="true">Tudo</button><button type="button" data-filtro="imagem" aria-pressed="false">Imagens</button><button type="button" data-filtro="video" aria-pressed="false">Vídeos</button></div></fieldset>
   <label class="mm-quantidade">Quantidade<input id="mm-quantidade" type="number" min="1" step="1" inputmode="numeric" placeholder="Todas as encontradas"><small>Sem teto total. O Telegram recebe em lotes menores.</small></label>
@@ -42,7 +42,7 @@
         const btn = document.createElement("button"); btn.type = "button"; btn.dataset.peer = g.id; btn.dataset.campo = campo; btn.title = "Grupo/canal " + g.id; btn.textContent = g.nome;
         btn.onclick = () => { $("mm-" + campo + "-menu").open = false; executar("grupo", { id: g.id, campo }); }; lista.append(btn);
       }
-      if (!e.grupos?.length) { const p = document.createElement("p"); p.textContent = "Abra a lista Todos no Telegram ou use o grupo aberto."; lista.append(p); }
+      if (!e.grupos?.length) { const p = document.createElement("p"); p.textContent = "Abra a pasta Todos no Telegram e clique em Buscar mais grupos."; lista.append(p); }
     }
   }
   function pintar(e) {

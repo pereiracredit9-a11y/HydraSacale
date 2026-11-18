@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "3.1.2";
+  const VERSAO = "3.1.3";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 

@@ -2,8 +2,8 @@
 (() => {
   "use strict";
   document.getElementById("estudio-telegram-midias")?.remove();
-  if (globalThis.__estudioTelegramMidias === "3.1.2") return;
-  globalThis.__estudioTelegramMidias = "3.1.2";
+  if (globalThis.__estudioTelegramMidias === "3.1.3") return;
+  globalThis.__estudioTelegramMidias = "3.1.3";
   const C = globalThis.EstudioTelegramMidias;
   let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Abra o grupo de origem na mensagem mais recente.", erro = false;
   let scope;
@@ -78,6 +78,7 @@
   }
   async function inventario() {
     if (s.lote) throw Error("Confira o lote pendente antes de buscar mais mídias.");
+    await abrirOrigem();
     let f = certo();
     if (numeroSelecionadas(f)) throw Error("Cancele a seleção atual do Telegram antes de carregar mídias.");
     let estavel = 0, anterior = "";
@@ -93,8 +94,9 @@
     s.busca = "pausada"; await salvar(); mensagem("Busca pausada. Você pode continuar sem perder a contagem.");
   }
   async function preparar() {
-    let f = certo(); const plano = C.next(s);
+    const plano = C.next(s);
     if (!plano.length) throw Error("Não há mídias pendentes neste filtro. Carregue o histórico ou ajuste a quantidade.");
+    await abrirOrigem(); let f = certo();
     if (numeroSelecionadas(f)) throw Error("Cancele a seleção atual do Telegram antes de preparar um lote.");
     C.stage(s, plano.map((i) => i.id)); await salvar();
     let selecionadas = 0;
@@ -232,9 +234,7 @@
     }
     mensagem(`${grupos.size} grupos e canais encontrados. A lista depende da conta e da pasta abertas no Telegram.`);
   }
-  async function escolherGrupo(id, campo) {
-    if (!["origem", "destino"].includes(campo) || !grupos.has(id)) throw Error("Grupo não encontrado na lista desta conta.");
-    if (s.lote) throw Error("Confira o lote pendente antes de trocar de grupo.");
+  async function abrirGrupo(id) {
     let atual; try { atual = frame().peer; } catch {}
     if (atual?.id !== id) {
       let row = linhasGrupos().get(id);
@@ -253,8 +253,21 @@
       row.click(); await aguardar(() => { try { return frame().peer.id === id; } catch { return false; } }, "Aguarde o grupo abrir no Telegram e tente novamente.", 12000);
     }
     if (parar) throw Error("Seleção de grupo pausada.");
-    // O próprio handler confere contexto, IDs e progresso antes de marcar.
-    const p = frame().peer;
+    if (frame().peer.id !== id) throw Error("O Telegram abriu outra conversa. A operação foi interrompida.");
+  }
+  async function abrirOrigem() {
+    if (!s.origem) throw Error("Escolha a origem na lista de grupos.");
+    if (s.origem.contexto !== location.pathname + location.search) throw Error("Volte à mesma conta do Telegram da origem selecionada.");
+    await abrirGrupo(s.origem.id);
+    C.assertOrigin(s, frame().peer);
+  }
+  async function escolherGrupo(id, campo) {
+    linhasGrupos();
+    if (!["origem", "destino"].includes(campo) || !grupos.has(id)) throw Error("Grupo não encontrado na lista desta conta. Use Buscar mais grupos.");
+    if (s.lote) throw Error("Confira o lote pendente antes de trocar de grupo.");
+    // Escolher um destino não exige abrir o grupo nem carregar mensagens.
+    // Grupos vazios usam o ID e o nome identificados na própria lista do Telegram.
+    const p = C.peer({ ...grupos.get(id), contexto: location.pathname + location.search });
     if (campo === "origem" && s.origem && s.origem.id !== p.id && s.itens.length) throw Error("Use Nova transferência antes de escolher outra origem.");
     if (campo === "destino" && s.confirmados.length && s.destino?.id !== p.id) throw Error("Use Nova transferência antes de mudar o destino.");
     const outro = s[campo === "origem" ? "destino" : "origem"];

@@ -1,5 +1,15 @@
 # Estúdio Story Companion
 
+## Seleção padrão de grupos · v3.1.3
+
+Escolha **Origem** e **Destino** diretamente nas listas da aba Mídias. Não é
+preciso abrir essas conversas antes: o destino pode ser um grupo novo e vazio.
+A seleção usa o ID e o nome identificados na lista do Telegram, sem depender de
+mensagens do destino. **Carregar mídias** e **Selecionar próximo lote** abrem a
+origem automaticamente, quando necessário. A conferência antes do envio e do
+recebimento continua obrigatória. Os botões de usar a conversa aberta foram
+retirados da interface padrão.
+
 ## Tudo em uma janela · v3.1.2
 
 As abas **Criador**, **Tracker** e **Mídias** compartilham a mesma janela livre.

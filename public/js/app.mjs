@@ -301,12 +301,12 @@ const inicioSemana = (dia) => somaDias(dia, -((diaDaSemana(dia) + 6) % 7)); // s
 function aplicarMarca() {
   const m = S.estado.marca;
   document.documentElement.style.setProperty("--marca", m.cor || "#2952E3");
-  const nome = m.nome || "Seu estÃºdio";
+  const nome = !m.nome || /^seu est(?:\u00fa|\u00c3\u00ba|\u00c3\u0192\u00c2\u00ba)dio$/iu.test(m.nome.trim()) ? "Seu Est\u00fadio" : m.nome;
   $("#marcaNome").textContent = nome;
   $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "conteÃºdo que se publica sozinho";
   const logo = $("#marcaLogo");
   logo.innerHTML = `<img src="${esc(m.logo || "/img/raposa-simbolo.svg?v=3")}" alt="Logo do EstÃºdio">`;
-  document.title = `${nome} Â· EstÃºdio`;
+  document.title = nome === "Seu Est\u00fadio" ? nome : `${nome} \u00b7 Seu Est\u00fadio`;
   $("#chipDemo").hidden = !S.estado.demo;
   $("#chipDemo").title = ehGHL() ? "Nada Ã© publicado de verdade atÃ© vocÃª colar o token do GoHighLevel em Ajustes" : "Nada Ã© publicado de verdade atÃ© vocÃª colar a chave do Zernio em Ajustes";
   const prontos = S.itens.filter((i) => i.status === "pronto" && i.origem !== "exemplo" && nivelConf(i) !== "erro").length;
