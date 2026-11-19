@@ -2148,6 +2148,19 @@ function secaoLoginMeta() {
   return `<section class="cartao secao meta-connect-card" id="config-meta"><div class="meta-connect-head"><div><h2>Conta Meta (entrar no Estúdio)</h2><p class="desc">${texto}</p></div>${estado}</div>
     <p class="ajuda" style="margin:0">Para publicar no Instagram, use o cartão “Conectar Instagram” logo abaixo ou o Zernio. O login com Meta só identifica você no Estúdio.</p></section>`;
 }
+// Publicar direto no Instagram (Reel, foto, Story ou carrossel) pela conta conectada, sem passar pelo Zernio.
+function vPublicarInstagram(conexoes) {
+  const ativas = conexoes.filter((c) => c.status === "connected");
+  if (!ativas.length) return "";
+  const pode = (c) => (c.permissions || []).includes("instagram_business_content_publish");
+  return `<div class="ig-publicar" id="ig-publicar"><h3>Publicar direto no Instagram</h3>
+    <p class="ajuda">O arquivo precisa estar em um endereço https público (por exemplo, o link do vídeo enviado). Vídeos podem levar alguns minutos para o Instagram processar.</p>
+    <label>Conta<select id="igPubConta">${ativas.map((c) => `<option value="${esc(c.id)}">@${esc(c.username)}${pode(c) ? "" : " (sem permissão de publicar: reconecte)"}</option>`).join("")}</select></label>
+    <label>Tipo<select id="igPubTipo"><option value="reel">Reel (vídeo)</option><option value="foto">Foto</option><option value="story">Story</option><option value="carrossel">Carrossel (2 a 10, um link por linha)</option></select></label>
+    <label>Endereço(s) do arquivo<textarea id="igPubUrls" rows="3" placeholder="https://..."></textarea></label>
+    <label>Legenda<textarea id="igPubLegenda" rows="3" maxlength="2200"></textarea></label>
+    <button class="btn prim" data-acao="publicarInstagram" ${S.instagramPublicando ? "disabled" : ""}>${S.instagramPublicando ? "Publicando… pode levar alguns minutos" : "Publicar agora"}</button></div>`;
+}
 function secaoMeta() {
   const instagram = S.instagramStatus || { configured: false, connected: false, missing: ["IG_APP_ID", "IG_APP_SECRET", "IG_REDIRECT_URI", "STATE_SECRET", "SITE_URL"] };
   const connections = instagram.connections || [];
@@ -2158,7 +2171,7 @@ function secaoMeta() {
     ${instagram.error ? `<div class="meta-connect-note">${esc(instagramLoginErrorMessage(instagram.error))}</div>` : ""}
     ${instagram.authenticated === undefined ? `<p class="ajuda">Reinicie o servidor do Estúdio para carregar a conexão por usuário.</p>` : !instagram.authenticated ? `<p class="ajuda">Entre na sua conta do Estúdio para conectar o Instagram.</p>` : !instagram.configured ? `<div class="meta-connect-note"><b>Configuração do servidor pendente.</b><span>${(instagram.missing || []).map(nome => `<code>${esc(nome)}</code>`).join(", ")}</span></div>` : ""}
     <button class="btn prim" data-acao="conectarInstagram" ${!instagram.configured || !instagram.authenticated || S.instagramConnecting ? "disabled" : ""}>${S.instagramConnecting ? "Conectando…" : connections.length ? "Conectar outra conta" : "Conectar Instagram"}</button>
-    <p class="ajuda" style="margin:0">Ambiente de teste: use uma conta profissional elegível, com função ou convite de teste aceito. A publicação via Zernio / Social Planner continua independente.</p>
+    <p class="ajuda" style="margin:0">Ambiente de teste: use uma conta profissional elegível, com função ou convite de teste aceito. A publicação via Zernio / Social Planner continua independente.</p>${connections.length ? vPublicarInstagram(connections) : ""}
   </section>`;
 }
 
@@ -2550,6 +2563,20 @@ document.addEventListener("click", async (ev) => {
     const prontos = S.itens.filter((i) => i.status === "pronto" && nivelConf(i) !== "erro");
     if (!prontos.length) return aviso("Nenhum post pronto pra esse horário. Peça pro Claude fazer um.");
     return abrirEscolha(el.dataset.quando, prontos);
+  }
+  if (a === "publicarInstagram") {
+    if (S.instagramPublicando) return;
+    const val = (id) => document.getElementById(id)?.value || "", urls = val("igPubUrls").split(/\s+/).map((x) => x.trim()).filter(Boolean), tipo = val("igPubTipo"), conta = val("igPubConta");
+    if (!conta) return aviso("Escolha a conta conectada.", true);
+    if (!urls.length) return aviso("Cole o endereço (https) do arquivo.", true);
+    if (!confirm(`Publicar agora no Instagram (${tipo})? Isso vai ao ar de verdade.`)) return;
+    S.instagramPublicando = true; render();
+    try {
+      const r = await api(`instagram/publicar?connection=${encodeURIComponent(conta)}`, { metodo: "POST", corpo: { tipo, urls, legenda: val("igPubLegenda") } });
+      aviso(r.permalink ? "Publicado no Instagram! " + r.permalink : "Publicado no Instagram.");
+    } catch (e) { aviso(e.message || "Não consegui publicar.", true); }
+    finally { S.instagramPublicando = false; render(); }
+    return;
   }
   if (a === "conectarInstagram") {
     if (!S.instagramStatus?.configured) { aviso("A conexão aguarda a configuração do servidor e uma sessão ativa do Estúdio.", true); return; }

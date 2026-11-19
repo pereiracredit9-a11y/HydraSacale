@@ -56,3 +56,5 @@
 /* Entrar com Meta */
 .login-ou{display:flex;align-items:center;gap:12px;margin:16px 0 10px;color:#8ea0c8;font-size:12px}.login-ou::before,.login-ou::after{content:"";flex:1;height:1px;background:#ffffff22}
 .login-meta{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:999px;border:1px solid #ffffff33;background:transparent;color:inherit;font-weight:700;cursor:pointer}.login-meta:hover{background:#ffffff0f}.login-meta[disabled]{opacity:.5}
+.ig-publicar{display:grid;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid #ffffff1a}.ig-publicar h3{margin:0;font-size:15px}.ig-publicar label{display:grid;gap:5px;font-size:13px}
+.ig-publicar textarea,.ig-publicar select{width:100%}
