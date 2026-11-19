@@ -101,7 +101,7 @@
       try{await a.m.apiUpdatesManager.processUpdateMessage(r);}catch{}
       novas.push(msg);
     }
-    return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:novas.map(m=>m.id),destino:d.destino,n:p.lista.length,umaAUma:true};
+    return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:novas.map(m=>m.id),destino:d.destino,n:p.lista.length,umaAUma:true,legenda:p.legenda};
   }
   function peerIgual(p,input){return input._==='inputPeerChannel'?p?._==='peerChannel'&&String(p.channel_id)===String(input.channel_id):p?._==='peerChat'&&String(p.chat_id)===String(input.chat_id);}
   async function executar(acao,d={}){
@@ -136,7 +136,7 @@
         const recebido=media(msg);
         if(!msg?.id||!peerIgual(msg.peer_id,p.destino)||!recebido||String(recebido.arquivo.id)!==String(f.id)||msg.message!==p.legenda||msg.fwd_from)falhar('O envio não pôde ser confirmado no destino. Confira o grupo antes de tentar outra vez.');
         try{await a.m.apiUpdatesManager.processUpdateMessage(result);}catch{}
-        return{ok:true,id:msg.id,destino:d.destino,tipo:p.tipo};
+        return{ok:true,id:msg.id,destino:d.destino,tipo:p.tipo,legenda:p.legenda};
       }
       if(acao==='legendas'){ // amostras reais de legenda da origem, só para a prévia da limpeza (nada é enviado)
         const p=await input(a,d.origem);await origemPermitida(a,p);
@@ -165,7 +165,7 @@
         const ok=recebidas.every((m,i)=>{const r=m&&media(m);return r&&String(r.arquivo.id)===String(media(p.lista[i]).arquivo.id)&&!m.fwd_from;})&&recebidas[0]?.message===p.legenda;
         if(!ok)falhar('O envio do álbum não pôde ser confirmado no destino. Confira o grupo antes de tentar outra vez.');
         try{await a.m.apiUpdatesManager.processUpdateMessage(result);}catch{}
-        return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:recebidas.map(m=>m.id),destino:d.destino,n:p.lista.length};
+        return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:recebidas.map(m=>m.id),destino:d.destino,n:p.lista.length,legenda:p.legenda};
       }
       falhar('Comando desconhecido.');
     }catch(e){return{ok:false,erro:e.message||e.type||'O Telegram não concluiu a operação.'};}

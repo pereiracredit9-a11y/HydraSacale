@@ -18,7 +18,7 @@
     const results=await chrome.scripting.executeScript({target:{tabId},world:'MAIN',func:(acao,dados)=>globalThis.EstudioTelegramDireto.executar(acao,dados),args:[acao,d]});
     const r=results[0]?.result;if(!r?.ok)throw Error(r?.erro||'O Telegram não respondeu. Aguarde carregar e tente novamente.');return r;
   }
-  const estado=()=>job?{fase:job.fase,texto:job.texto,ativo:ativo(),total:job.total||0,carregadas:job.itens.length,escolhidas:job.escolhidas||0,enviadas:job.enviados.length,params:job.params||null,origem:job.origem,filtro:job.filtro,contexto:job.contexto}:{fase:'novo',texto:'Escolha a origem e carregue as mídias.',ativo:false,total:0,carregadas:0,escolhidas:0,enviadas:0,params:null};
+  const estado=()=>job?{fase:job.fase,texto:job.texto,ativo:ativo(),total:job.total||0,carregadas:job.itens.length,escolhidas:job.escolhidas||0,enviadas:job.enviados.length,params:job.params||null,ultimaLegenda:job.ultimaLegenda,origem:job.origem,filtro:job.filtro,contexto:job.contexto}:{fase:'novo',texto:'Escolha a origem e carregue as mídias.',ativo:false,total:0,carregadas:0,escolhidas:0,enviadas:0,params:null};
   async function recuperar(){
     const v=(await chrome.storage.local.get(marker))[marker];
     if(v&&!ativo()&&job?.fase!=='incerto')job={...v,itens:[],enviados:[],fase:'incerto',texto:'Um envio foi interrompido sem confirmação. Confira o destino antes de liberar uma nova transferência.'};
@@ -69,9 +69,11 @@
         if(item.grupo){
           const r=await main(j.tab,'enviarGrupo',{...dados,randomIds:Array.from({length:10},aleatorio)});
           if(!r.ids?.length||r.destino!==p.destino)throw Error('Resposta de envio divergente.');
+          j.ultimaLegenda=String(r.legenda??'');
         }else{
           const r=await main(j.tab,'enviar',{...dados,randomId});
           if(!r.id||r.destino!==p.destino)throw Error('Resposta de envio divergente.');
+          j.ultimaLegenda=String(r.legenda??'');
         }
         for(const x of item.ids)if(!feitos.has(x)){feitos.add(x);j.enviados.push(x);}
         await chrome.storage.local.remove(marker);

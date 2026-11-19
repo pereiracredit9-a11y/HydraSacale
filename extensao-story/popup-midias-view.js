@@ -16,7 +16,7 @@
   <label class="mm-quantidade"><span id="mm-legenda-rot">Legenda opcional</span><textarea id="mm-legenda" rows="2" maxlength="1024" placeholder="Em branco, envia sem legenda"></textarea><small id="mm-legenda-dica">Se preenchida, vai automaticamente em cada mídia.</small></label>
   <div class="mm-stats"><div><small>CARREGADAS</small><b id="mm-carregadas">0</b></div><div><small>ESCOLHIDAS</small><b id="mm-escolhidas">0</b></div><div><small>ENVIADAS</small><b id="mm-enviadas">0</b></div></div><progress id="mm-progresso" max="1" value="0"></progress>
   <div class="actions"><button type="button" data-acao="carregar">Carregar mídias</button><button type="button" data-acao="parar" hidden>Parar</button><button type="button" data-acao="iniciar" class="primary">Iniciar envio</button></div>
-  <p id="mm-status" role="status" aria-live="polite">Conecte a aba do Telegram para começar.</p>
+  <p id="mm-ultima" class="mm-nota" role="status" hidden></p><p id="mm-status" role="status" aria-live="polite">Conecte a aba do Telegram para começar.</p>
   <div id="mm-incerto" class="mm-revisao" hidden><p>Confira no destino quais mídias chegaram. Um novo lote pode repetir arquivos já publicados.</p><label><input id="mm-conferido" type="checkbox">Conferi o grupo de destino.</label><button type="button" id="mm-liberar">Liberar nova transferência</button></div>
   <details class="tracker-tools"><summary>Como funciona</summary><p>Usa a conta já conectada ao Telegram Web K, sem Python ou API ID. Cada arquivo vira uma mensagem nova no destino, sem indicação de encaminhamento. A mídia é reutilizada nos servidores do Telegram; não é um link para o grupo de origem. Álbuns são enviados juntos, como um álbum novo, com uma legenda só. A legenda pode ser um texto fixo (substitui a original, ou fica vazia se o campo estiver vazio) ou a original de cada mídia, limpa do que você marcar (menções, links, telefones, e-mails, valores, ou só o título). O contador só avança após conferir a resposta do Telegram, a mídia e o destino. Se o resultado ficar incerto, a operação para sem repetir. Conteúdo protegido e limitações do Telegram são respeitados. Mantenha esta janela e a aba do Telegram abertas.</p></details><div class="mm-rodape"><button type="button" id="mm-telegram">Abrir Telegram ↗</button><button type="button" data-acao="novo">Nova transferência</button></div>`;
   document.querySelector('body > footer').before(view);
@@ -29,7 +29,8 @@
     r.textContent=t.trim()?(globalThis.EstudioLegenda?.limpar(t,ent,limpar)||'(a legenda ficaria vazia)'):'';
     const nomes={mencoes:'menções',links:'links',telefones:'telefones',emails:'e-mails',valores:'valores',soTitulo:'tudo menos o título'},sai=Object.keys(nomes).filter(k=>limpar[k]),fica=Object.keys(nomes).filter(k=>k!=='soTitulo'&&!limpar[k]);
     const minha=/^@?[A-Za-z0-9_]{3,32}$/.test(String(limpar.minhaMencao||'').trim());
-    $('resumo-limpeza').textContent=sai.length?('Vai sair: '+sai.map(k=>k==='mencoes'&&minha?'menções (trocadas pela sua)':nomes[k]).join(', ')+'. '+(fica.length?'Vai ficar: '+fica.map(k=>nomes[k]).join(', ')+'.':'')):'Nada marcado: a legenda original vai inteira, sem limpeza.';
+    const trava=(ultimo?.ativo||ultimo?.params)?' ⚠ Opções travadas neste lote (valem as de quando ele começou). Para mudar, clique em Nova transferência.':'';
+    $('resumo-limpeza').textContent=(legendaModo==='original'?'':'Modo: texto fixo (a legenda original NÃO é copiada). ')+trava+' '+(sai.length?('Vai sair: '+sai.map(k=>k==='mencoes'&&minha?'menções (trocadas pela sua)':nomes[k]).join(', ')+'. '+(fica.length?'Vai ficar: '+fica.map(k=>nomes[k]).join(', ')+'.':'')):'Nada marcado: a legenda original vai inteira, sem limpeza.');
   }
   $('amostra').onclick=async()=>{
     try{
@@ -64,6 +65,7 @@
     view.querySelectorAll('[data-acao]').forEach(b=>{const a=b.dataset.acao;b.disabled=ocupado||!!e?.ativo;if(a==='carregar')b.disabled||=!origem||!!e?.params;if(a==='iniciar')b.disabled||=!origem||!destino||origem===destino||!n||!['pronto','lista-parcial','parado'].includes(e?.fase)||!$('quantidade').checkValidity();if(a==='parar'){b.hidden=!e?.ativo;b.disabled=ocupado||!e?.ativo;}if(a==='novo')b.disabled||=e?.fase==='incerto';});
     view.querySelector('[data-acao=iniciar]').textContent=e?.fase==='parado'?'Continuar envio':'Iniciar envio';
     $('incerto').hidden=e?.fase!=='incerto';$('liberar').disabled=!$('conferido').checked||ocupado;
+    { const u=$('ultima'),leg=e?.ultimaLegenda; u.hidden=leg===undefined; if(leg!==undefined)u.textContent='Última legenda enviada: '+(leg?'“'+leg.replace(/\n+/g,' ⏎ ').slice(0,200)+(leg.length>200?'…':'')+'”':'(sem legenda)'); }
     if(e?.texto)status(e.texto,['erro','incerto'].includes(e.fase));
   }
   async function executar(acao){
