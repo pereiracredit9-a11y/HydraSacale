@@ -4,23 +4,28 @@
   let switching=false;
   async function read(path,{method='GET',form={},actor,tabId}={}) {
     if(!/^\/api\/v1\/(clips\/user\/|feed\/user\/\d+\/|media\/\d+(?:_\d+)?\/info\/|accounts\/current_user\/)/.test(path))throw Error('Rota de leitura inválida.');
-    const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*']});
-    const tab=tabs.find(t=>t.id===tabId)||tabs.find(t=>t.active)||tabs[0];
-    if(!tab)throw Error('Abra o Instagram neste Chrome para ler os Reels.');
+    const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*']});
+    const tab=tabId?tabs.find(t=>t.id===tabId):tabs.find(t=>t.active)||tabs[0];
+    if(!tab)throw Object.assign(Error('Abra o Instagram neste Chrome para ler os Reels.'),{codigo:'IG_TAB_MISSING'});
     const [{result:r}]=await chrome.scripting.executeScript({target:{tabId:tab.id},world:'MAIN',func:async(path,method,form,actor)=>{
       const cookie=n=>document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||'';
-      const before=cookie('ds_user_id');if(actor&&before!==actor)return {erro:'A conta mudou durante a captura.'};
+      const before=cookie('ds_user_id');if(actor&&before!==actor)return {erro:'A conta mudou durante a captura.',codigo:'IG_ACTOR_CHANGED'};
       try{
         const claim=(()=>{try{return sessionStorage.getItem('www-claim-v2')||'0';}catch{return '0';}})();
         // 'follow' (não 'error'): o Instagram redireciona a rota de Reels em alguns perfis e o redirect barrado virava "Failed to fetch".
         const response=await fetch(path,{method,credentials:'same-origin',redirect:'follow',headers:{'X-IG-App-ID':'936619743392459','X-ASBD-ID':'129477','X-IG-WWW-Claim':claim,'X-Requested-With':'XMLHttpRequest','X-CSRFToken':cookie('csrftoken'),...(method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{})},...(method==='POST'?{body:new URLSearchParams(form).toString()}:{}),signal:AbortSignal.timeout(25000)});
-        if(response.redirected&&!/^https:\/\/(www\.)?instagram\.com\/api\/v1\//.test(response.url))return {erro:'O Instagram redirecionou a leitura para outra página (sessão expirada ou checkpoint). Abra o Instagram e confira o login.'};
-        const data=await response.json();if(before!==cookie('ds_user_id'))return {erro:'A conta mudou durante a captura.'};
-        if(!response.ok||data.status==='fail')return {erro:'Instagram web ('+response.status+'): '+String(data.message||'Leitura recusada').slice(0,180)};
+        if(before!==cookie('ds_user_id'))return {erro:'A conta mudou durante a captura.',codigo:'IG_ACTOR_CHANGED'};
+        if(response.redirected&&!/^https:\/\/(www\.)?instagram\.com\/api\/v1\//.test(response.url)){
+          let checkpoint=false;try{checkpoint=/\/(challenge|checkpoint|accounts\/suspended|accounts\/confirm_email)(\/|$)/.test(new URL(response.url).pathname);}catch{}
+          return {erro:checkpoint?'O Instagram pediu uma verificação de segurança. Conclua a verificação no Instagram antes de continuar.':'A rota web de leitura dos Reels foi redirecionada pelo Instagram.',codigo:checkpoint?'IG_CHECKPOINT':'IG_WEB_REDIRECT'};
+        }
+        let data;try{data=await response.json();}catch{return {erro:'O Instagram não retornou dados de mídia nesta leitura web.',codigo:'IG_WEB_RESPONSE'};}
+        if(before!==cookie('ds_user_id'))return {erro:'A conta mudou durante a captura.',codigo:'IG_ACTOR_CHANGED'};
+        if(!response.ok||data.status==='fail'){const message=String(data.message||'Leitura recusada').slice(0,180);return {erro:'Instagram web ('+response.status+'): '+message,codigo:/challenge_required|checkpoint_required/i.test(message)||data.challenge?'IG_CHECKPOINT':'IG_WEB_REJECTED'};}
         return {data};
       }catch(e){return {erro:e.message};}
     },args:[path,method,form,actor||'']});
-    if(!r?.data)throw Error(r?.erro||'A aba não confirmou a leitura.');return r.data;
+    if(!r?.data)throw Object.assign(Error(r?.erro||'A aba não confirmou a leitura.'),{codigo:r?.codigo||'IG_WEB_RESPONSE'});return r.data;
   }
   async function ensure(tabId,username) {
     username=clean(username);if(!/^[a-z0-9._]{1,30}$/.test(username))throw Error('Escolha o usuário de destino.');

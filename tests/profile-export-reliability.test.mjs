@@ -16,6 +16,12 @@ test('contar e depois gerar ZIP reutiliza a lista sem chamar o Instagram novamen
   assert.equal((await cache.listar(f)).posts.length,2);assert.equal(calls.length,2);
   assert.equal((await cache.listar(f,{reutilizar:true})).posts.length,2);assert.equal(calls.length,2);
 });
+
+test('Gerar ZIP tenta de novo a seção com erro e preserva o feed já contado',async()=>{
+  const calls=[];let falha=true;const cache=criarCacheCaptura({ator:()=>1,esperar:async()=>{},pedir:async d=>{calls.push(d.section);if(d.section==='reels'&&falha)throw Error('A rota web foi redirecionada.');return {posts:[{...post(d.section==='feed'?1:2),reel:d.section==='reels'}],more:false};}});
+  const antes=await cache.listar(f);assert.equal(antes.posts.length,1);assert.match(antes.avisos.join(' '),/redirecionada/);
+  falha=false;const depois=await cache.listar(f,{reutilizar:true});assert.deepEqual(calls,['feed','reels','reels']);assert.equal(depois.posts.length,2);assert.equal(depois.parcial,false);assert.deepEqual(depois.avisos,[]);
+});
 test('parar preserva os posts e continuar retoma no cursor exato, inclusive após reabrir',async()=>{
   let stop=false;const calls=[],saved=new Map();
   const config={ator:()=>1,parou:()=>stop,guardar:async(k,v)=>saved.set(k,structuredClone(v)),carregar:async k=>saved.get(k),esperar:async()=>{},pedir:async d=>{calls.push(d);if(!d.cursor&&d.section==='feed'){stop=true;return {posts:[post(1)],more:true,cursor:'pagina2'};}return {posts:[post(2)],more:false};}};

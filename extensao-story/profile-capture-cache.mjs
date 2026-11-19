@@ -9,7 +9,7 @@ export function criarCacheCaptura({pedir,ator=()=>'',parou=()=>false,progresso=(
     const combina=p=>tipo==='reels'?p.reel:tipo==='video'?p.midias.some(m=>m.tipo==='video'):tipo==='image'?p.midias.some(m=>m.tipo==='image'):true;
     const saida=s=>{const r=snapshot(s);if(limite&&r.posts.filter(combina).length>=limite&&!Object.values(s.secoes).some(x=>x.erro)){r.avisos=[];r.limitada=true;}return r;};
     let s=await obter(f);
-    if(s&&((reutilizar&&!s.limitada)||Object.values(s.secoes).every(x=>x.fim))){progresso('Usando '+s.posts.size+' publicações já encontradas de @'+f.usuario+'.');return saida(s);}
+    if(s&&!Object.values(s.secoes).some(x=>x.erro)&&((reutilizar&&!s.limitada)||Object.values(s.secoes).every(x=>x.fim))){progresso('Usando '+s.posts.size+' publicações já encontradas de @'+f.usuario+'.');return saida(s);}
     s ||= {em:agora(),posts:new Map(),secoes:{feed:{cursor:'',fim:false,vistos:[]},reels:{cursor:'',fim:false,vistos:[]}}};
     const secoes=tipo==='reels'?['reels']:tipo==='image'?['feed']:['feed','reels'];s.limitada=!!limite;
     for(const section of secoes){const sec=s.secoes[section];sec.ids ||= [];if(sec.fim)continue;

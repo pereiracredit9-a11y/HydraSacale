@@ -40,6 +40,7 @@
       const message = typeof result.message === "string" ? result.message.slice(0, 180) : "Solicitação não aceita";
       const error = Error(`Instagram (${response.status}): ${message}`);
       error.rejected = true;
+      if(/challenge_required|checkpoint_required/i.test(message)||result.challenge)error.codigo='IG_CHECKPOINT';
       throw error;
     }
     return result;
@@ -190,16 +191,21 @@
       return{actor:s.uid,perfil:{usuario:username,nome:String(u.full_name||''),bio:String(u.biography||''),fotoUrl:u.hd_profile_pic_url_info?.url||u.profile_pic_url||'',id:String(u.pk||u.pk_id||''),total:Number(u.media_count)||0}};
     }
     if(!/^\d+$/.test(d.userId||''))throw Error('Carregue o perfil primeiro.');
+    const lerMidia=async id=>{
+      const path='/api/v1/media/'+encodeURIComponent(id)+'/info/';
+      if(globalThis.EstudioInstagramSession)try{return await EstudioInstagramSession.read(path,{actor:s.uid});}catch(e){if(['IG_ACTOR_CHANGED','IG_CHECKPOINT'].includes(e.codigo)||/conta.*mudou/i.test(e.message))throw e;}
+      return request(s,path);
+    };
     let r;
-    if(d.section==='media'){if(!/^\d+(?:_\d+)?$/.test(d.mediaId||''))throw Error('Identificação da mídia inválida.');r=globalThis.EstudioInstagramSession?await EstudioInstagramSession.read('/api/v1/media/'+encodeURIComponent(d.mediaId)+'/info/',{actor:s.uid}):await request(s,'/api/v1/media/'+encodeURIComponent(d.mediaId)+'/info/');}
+    if(d.section==='media'){if(!/^\d+(?:_\d+)?$/.test(d.mediaId||''))throw Error('Identificação da mídia inválida.');r=await lerMidia(d.mediaId);}
     else if(d.section==='reels'){
       const form={target_user_id:d.userId,page_size:'50',include_feed_video:'true',...(d.cursor?{max_id:String(d.cursor)}:{})};
       const viaToken=()=>request(s,'/api/v1/clips/user/',{data:form});
       if(globalThis.EstudioInstagramSession){
-        try{r=await EstudioInstagramSession.read('/api/v1/clips/user/',{method:'POST',form,actor:s.uid});}
+        try{r=await EstudioInstagramSession.read('/api/v1/clips/user/',{method:'POST',form,actor:s.uid});if(!Array.isArray(r?.items))throw Error('A rota web não retornou uma lista de Reels.');}
         catch(e){ // falha de rede na leitura pela aba: tenta pelo token da sessão antes de desistir
-          if(/conta mudou|Abra o Instagram/.test(e.message))throw e;
-          try{r=await viaToken();}catch(e2){throw Error('Reels: '+e.message+' / '+e2.message);}
+          if(['IG_ACTOR_CHANGED','IG_CHECKPOINT'].includes(e.codigo)||/conta.*mudou/i.test(e.message))throw e;
+          try{r=await viaToken();}catch(e2){if(e2.codigo==='IG_CHECKPOINT')throw e2;throw Error('A leitura dos Reels falhou nas duas conexões autenticadas. '+e.message+' / '+e2.message);}
         }
       } else r=await viaToken();
     }
@@ -208,7 +214,7 @@
     const posts=[];
     for(const item of r.items||[]){let m=item.media||item;const id=String(m.pk||m.id||'');if(!id)continue;if(d.section==='media'&&m.user?.pk&&String(m.user.pk)!==String(d.userId))throw Error('A mídia retornada pertence a outro perfil.');
       const videoMissing=a=>(Number(a.media_type)===2||a.is_video===true)&&!a.video_versions?.length&&!a.video_url;
-      if((m.carousel_media||[m]).some(videoMissing)&&globalThis.EstudioInstagramSession){try{const detail=await EstudioInstagramSession.read('/api/v1/media/'+encodeURIComponent(id)+'/info/',{actor:s.uid});m=detail.items?.[0]||m;}catch(e){throw Error('Reel '+id+': '+e.message);}}
+      if((m.carousel_media||[m]).some(videoMissing)){try{const detail=await lerMidia(id);m=detail.items?.[0]||m;}catch(e){throw Object.assign(Error('Reel '+id+': '+e.message),{codigo:e.codigo});}}
       const midias=[];
       for(const a of m.carousel_media||[m]){const video=(a.video_versions?.length?a.video_versions:a.video_url?[{url:a.video_url}]:[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0],foto=(a.image_versions2?.candidates||[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0];if(video?.url)midias.push({url:video.url,tipo:'video'});else if(!videoMissing(a)&&foto?.url)midias.push({url:foto.url,tipo:'image'});}
       if((m.carousel_media||[m]).some(videoMissing))throw Error('Reel '+id+': o Instagram retornou a capa sem o arquivo de vídeo. A captura está incompleta.');
