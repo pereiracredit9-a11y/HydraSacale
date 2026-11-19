@@ -56,6 +56,7 @@ function formulario() {
           ${S.aviso ? `<div class="login-aviso" role="status">${esc(S.aviso)}</div>` : ""}
           <button class="login-btn" type="submit" ${S.carregando ? "disabled" : ""}>${S.carregando ? "Um instante…" : entrar ? "Entrar" : "Criar conta"}</button>
         </form>
+        ${S.estado?.metaLogin ? `<div class="login-ou"><span>ou</span></div><button type="button" class="login-meta" id="loginMeta" ${S.carregando ? "disabled" : ""}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15c0-4 2-8 4-8 3 0 5 10 8 10 2 0 3-3 3-5s-1-5-3-5c-3 0-5 8-8 8-1 0-2-1-2-2"/></svg> Continuar com Meta</button>` : ""}
         <p class="login-troca">${entrar ? "Ainda não tem conta?" : "Já tem conta?"} <button type="button" id="loginTroca">${entrar ? "Criar agora" : "Entrar"}</button></p>
         <div class="login-assinatura"><span></span> Um espaço seu. Do seu jeito.<span></span></div>
         <p style="text-align:center;font-size:12px;margin:10px 0 0;opacity:.75"><a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
@@ -124,6 +125,15 @@ export function montarLogin(recarregar) {
     });
   }
   if (S.modo === "cadastrar" && S.estado?.turnstile && $l("#lgCaptcha")) carregarCaptcha(S.estado.turnstile);
+  $l("#loginMeta")?.addEventListener("click", async () => {
+    S.erro = ""; S.carregando = true; atualizarLogin(recarregar);
+    try {
+      const r = await fetch("/api/auth/meta", { headers: { "x-estudio": "1" } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) throw new Error(d.erro || "Não consegui abrir o login com Meta.");
+      location.assign(d.url);
+    } catch (err) { S.erro = err.message; S.carregando = false; atualizarLogin(recarregar); }
+  });
   const troca = $l("#loginTroca");
   if (troca) troca.addEventListener("click", () => { S.modo = S.modo === "entrar" ? "cadastrar" : "entrar"; S.erro = ""; S.aviso = ""; atualizarLogin(recarregar); });
   const ver = $l('[data-acao="verSenha"]');

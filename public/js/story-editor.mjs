@@ -1,5 +1,5 @@
 import {instalarRascunhosStory} from './story-drafts.mjs';
-export const VERSAO_COMPANION = "4.15.0";
+export const VERSAO_COMPANION = "4.18.0";
 export function estiloMencao(d={}){const n=(v,p)=>Number.isFinite(Number(v))?Math.max(5,Math.min(95,Number(v))):p;return {x:n(d.mencaoX??50,50),y:n(d.mencaoY??45,45)};}
 export function estiloSticker(d = {}) {
   const num = (n, padrao, min, max) => Number.isFinite(Number(n)) ? Math.max(min, Math.min(max, Number(n))) : padrao;

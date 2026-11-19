@@ -15,10 +15,10 @@ test('quantidade limita os vídeos recentes e preserva suas legendas',()=>{
   assert.equal(selecionarCaptura(posts,{tipo:'video'}).length,3);assert.equal(selecionarCaptura(posts).length,4);
   assert.throws(()=>selecionarCaptura(posts,{limite:0}));
 });
-test('agendar usa a única data e hora escolhida, sem intervalo escondido',()=>{
+test('agendar inicia na data escolhida e distribui com ritmo visível',()=>{
   const d={perfil:{usuario:'origem'},posts:[1,2].map(id=>({id:String(id),selecionado:true,legenda:'Texto',midias:['a.jpg']}))},c={integracao:'i',conta:'c',rede:'instagram',usuario:'destino'};
   const p=montarPlano([d],[c],{0:['i/c']},{modo:'agendar',inicio:'2027-02-10T15:30'});
-  assert.deepEqual(p.map(x=>x.quando),['2027-02-10T15:30','2027-02-10T15:30']);
+  assert.deepEqual(p.map(x=>x.quando),['2027-02-10T15:30','2027-02-10T19:30']);
   const html=vLotePerfil({dados:d,lote:{contas:[c],mapa:{},modo:'agendar'}});assert.ok(!html.includes('Intervalo em minutos'));assert.ok(!html.includes('Criar rascunhos'));assert.match(html,/Data e hora/);
 });
 test('Reels usa a sessão web, pagina e mantém o vídeo e a legenda',async()=>{

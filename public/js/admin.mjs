@@ -54,6 +54,15 @@ function vGeral() {
   <section class="adm-painel adm-largo-painel"><header><h3>Funções da plataforma</h3><div class="adm-legenda"><span class="ok">Operando</span><span class="atencao">Atenção</span><span class="problema">Com problema</span><span class="inativo">Desligada</span></div></header>
   ${grupos.map((g) => `<h4 class="adm-grupo">${esc(g)}</h4><div class="adm-funcs">${s.funcoes.filter((f) => f.grupo === g).map((f) => `<div class="adm-func ${f.estado}"><i></i><div><b>${esc(f.nome)}</b><small>${esc(f.detalhe)}</small></div><span class="adm-chip ${f.estado}">${CHIP[f.estado]}</span></div>`).join("")}</div>`).join("")}</section>`;
 }
+function vMetaLogin(m) {
+  if (!m) return '<p class="adm-desc">Sem informações.</p>';
+  const linha = (rot, v) => `<div class="adm-meta-linha"><span>${esc(rot)}</span><code>${esc(v || "—")}</code>${v ? `<button class="adm-btn" data-adm-copiar="${esc(v)}">Copiar</button>` : ""}</div>`;
+  const passos = [[m.supabase, "Supabase conectado"], [!!m.appId, "ID do app do Meta informado (ESTUDIO_META_APP_ID)"], [m.ativo, "Botão ligado (ESTUDIO_META_LOGIN=1)"]];
+  return `<p class="adm-desc">Deixa as pessoas entrarem com a conta do Meta (Facebook). O app do Meta fica em <b>modo Desenvolvimento</b>: só quem tem função no app (administrador, desenvolvedor ou testador) consegue entrar. Contas novas passam pelos termos e pela sua aprovação.</p>
+  <ul class="adm-checks">${passos.map(([ok, t]) => `<li class="${ok ? "ok" : "opc"}"><i></i><b>${esc(t)}</b><span>${ok ? "ok" : "falta"}</span></li>`).join("")}</ul>
+  ${linha("ID do app (Meta)", m.appId)}${linha("URI no app do Meta (OAuth redirect)", m.redirectSupabase)}${linha("Redirect URL no Supabase", m.redirectSite)}
+  <p class="adm-desc">No Supabase: Authentication › Providers › Facebook › ative e cole o ID e a chave secreta do app. Em URL Configuration, adicione o endereço acima de “Redirect URL”.</p>`;
+}
 function vConfig() {
   const s = E.resumo; if (!s) return '<p class="adm-carregando">Carregando…</p>';
   return `<section class="adm-painel"><header><h3>Regras de acesso</h3></header><label class="adm-chave"><input type="checkbox" data-adm-cfg="exigir_aprovacao" ${s.config.exigir_aprovacao ? "checked" : ""}><span><b>Exigir aprovação em novos cadastros</b><small>Quem criar conta fica “aguardando” até você aprovar. Contas antigas continuam liberadas.</small></span></label>
@@ -61,6 +70,7 @@ function vConfig() {
   <section class="adm-painel"><header><h3>Modo manutenção</h3></header><label class="adm-chave"><input type="checkbox" data-adm-cfg="manutencao" ${s.config.manutencao ? "checked" : ""}><span><b>Ligar modo manutenção</b><small>Todo mundo, menos você, vê uma tela de “voltamos já”. Use para rodar migrações com calma.</small></span></label><div class="adm-linha"><label>Mensagem para as pessoas (opcional)<input id="adm-manut-msg" maxlength="200" value="${esc(s.config.manutencao_msg || "")}" placeholder="Estamos atualizando a plataforma. Voltamos já."></label><button class="adm-btn pri" data-adm="salvar-manut">Salvar mensagem</button></div></section>
   <section class="adm-painel"><header><h3>Backup</h3></header><p class="adm-desc">${s.ultimoBackup ? "Último backup: " + quando(s.ultimoBackup) + "." : "Nenhum backup feito ainda."} O arquivo traz usuários, regras, avisos, chaves da extensão e registros de segurança. Guarde em lugar seguro.</p><button class="adm-btn pri" data-adm="baixar-backup">Baixar backup agora (JSON)</button></section>
   <section class="adm-painel"><header><h3>Alertas para você</h3></header><p class="adm-desc">Aviso quando o banco ficar lento ou fora do ar, aparecerem muitos erros, muitas falhas de login, contas esperando aprovação ou o backup passar de 7 dias.</p><div class="adm-user-info"><span>Aparelhos com push: <b>${s.alertas.push}</b></span><span>Telegram: <b>${s.alertas.telegram ? "ligado" : "desligado"}</b></span><span>Webhook: <b>${s.alertas.webhook ? "ligado" : "desligado"}</b></span></div><div class="adm-ops"><button class="adm-btn pri" data-adm="push-ativar">Ativar neste aparelho</button><button class="adm-btn" data-adm="push-desativar">Desativar neste aparelho</button><button class="adm-btn" data-adm="alerta-teste">Enviar teste</button></div></section>
+  <section class="adm-painel"><header><h3>Login com Meta</h3></header>${vMetaLogin(s.metaLogin)}</section>
   <section class="adm-painel"><header><h3>Verificações técnicas</h3></header><ul class="adm-checks">${s.checagens.map((c) => `<li class="${c.ok ? "ok" : c.opcional ? "opc" : "ruim"}"><i></i><b>${esc(c.nome)}</b><span>${esc(c.detalhe || "")}</span></li>`).join("")}</ul></section>`;
 }const ha = (v) => { const s = Math.round((Date.now() - Date.parse(v)) / 1000); if (!v || !Number.isFinite(s)) return "nunca"; if (s < 90) return "agora há pouco"; if (s < 3600) return "há " + Math.round(s / 60) + " min"; if (s < 86400) return "há " + Math.round(s / 3600) + " h"; return "há " + Math.round(s / 86400) + " d"; };
 const ESTADO_BANCO = { ok: ["Saudável", "ok"], atencao: ["Atenção", "atencao"], lento: ["Lento", "atencao"], erro: ["Fora do ar", "critico"] };
@@ -165,6 +175,7 @@ export function montarAdmin(S, aviso, api) {
       if (tipo === "ip") return executar(() => api("admin/ip", { metodo: "POST", corpo: { ip: d.ip, acao: "bloquear" } }), api, "IP bloqueado.");
     });
     r.addEventListener("click", async (e) => {
+      const cp = e.target.closest("[data-adm-copiar]"); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.admCopiar); cp.textContent = "Copiado"; setTimeout(() => { cp.textContent = "Copiar"; }, 1500); } catch { /* sem permissão da área de transferência */ } return; }
       const b = e.target.closest("[data-adm]"); if (!b) return; const a = b.dataset.adm, ds = b.dataset;
       if (a === "aba") { E.aba = ds.aba; E.msg = ""; E.confirma = ""; return carregar(api, ds.aba); }
       if (a === "recarregar") { E.resumo = null; return carregar(api); }

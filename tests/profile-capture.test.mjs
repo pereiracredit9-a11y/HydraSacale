@@ -74,7 +74,7 @@ test('Iniciar clonagem valida e envia no primeiro clique, sem exigir revisão an
   const fire=async(tipo,target)=>{for(const fn of events[tipo]||[])await fn({target});};
   await fire('change',{files:[await parte('ana',[{id:'1',legenda:'Legenda',midias:['posts/a.jpg']}],{'posts/a.jpg':'foto'})],matches:s=>s.includes('data-perfil-zip')});
   await fire('change',{dataset:{perfilDestino:'0'},matches:s=>s==='[data-perfil-lote],[data-perfil-destino],[data-perfil-legendas]'});
-  assert.match(html,/Iniciar clonagem agora/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
+  assert.match(html,/Iniciar sequência de publicação/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
   await fire('click',{closest:()=>({dataset:{perfilAcao:'iniciarLote'}})});
   assert.equal(calls.filter(c=>c.p.endsWith('/agendar')).length,1);assert.deepEqual(calls.at(-1).o.corpo,{agora:true,clonar:false});
 });

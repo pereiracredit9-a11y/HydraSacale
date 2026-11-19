@@ -30,7 +30,7 @@ test("conflito de gravação na mesma conta é repetido sem falhar o post", asyn
   const res = await executarPlano(plano, api, {});
   assert.match(res[0], /envio imediato solicitado/); assert.equal(rascunhos, 1);
 });
-test("texto repetido no Zernio: varia a legenda, tenta de novo e a fila continua mesmo se uma recusa persistir", async () => {
+test("texto repetido no Zernio: recusa por texto repetido não é forçada e a fila continua", async () => {
   const mk = (id, leg) => ({ id, tipo: "post", legenda: leg, midias: ["a.jpg"], selecionado: true });
   const d = { perfil: { usuario: "o" }, abrir: async (n) => ({ name: n, size: 5, type: "image/jpeg", arrayBuffer: async () => new ArrayBuffer(5) }), posts: [mk("p1", "Texto igual"), mk("p2", "Outro texto"), mk("p3", "Mais um")] };
   const contas = [{ integracao: "i", conta: "mae", usuario: "mae", rede: "instagram" }];
@@ -46,8 +46,8 @@ test("texto repetido no Zernio: varia a legenda, tenta de novo e a fila continua
     return {};
   };
   const res = await executarPlano(plano, api, {});
-  assert.equal(legendas.length >= 1, true); assert.notEqual(legendas[0], "Texto igual"); assert.ok(legendas[0].startsWith("Texto igual") || legendas[0].length > 0);
-  assert.match(res[0], /envio imediato solicitado/);   // p1 saiu depois de ajustar a legenda
+  assert.equal(legendas.length, 0); // sem sinônimos possíveis, não força o envio com marcas invisíveis
+  assert.match(res[0], /já foi agendado/);             // p1: texto igual e sem variação possível, falha clara
   assert.match(res[1], /já foi agendado/);             // p2 falhou de forma definitiva...
-  assert.match(res[2], /envio imediato solicitado/);   // ...e o p3 saiu mesmo assim
+  assert.match(res[2], /programado para/);   // ...e o p3 saiu mesmo assim
 });

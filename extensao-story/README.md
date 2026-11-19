@@ -296,7 +296,11 @@ exigem o seu login; por isso a extensão lê o fluxo pela sua sessão. Nada é e
 ficam com você. A extensão remove identificadores da conta, do bot e do grupo, e nunca lê a lista de bots (onde ficam os
 tokens). Mídias vêm só com o link; use "Copiar mídias para o Telegram" depois de importar.
 
-## Tracker Instagram · v4.15.0
+## Companion · v4.18.0
+
+A clonagem do ZIP agora distribui as publicações por conta. Ao começar agora, apenas o primeiro post é imediato; os seguintes ficam agendados, por padrão a cada 4 horas. O seletor permite 1, 2, 4, 12 ou 24 horas, e o resumo mostra cada horário. Uma recusa explícita de spam, checkpoint ou limite de requisições interrompe os próximos envios. A recuperação da fila exige confirmação e mantém os horários guardados. Isso não garante que a plataforma aceite os posts nem altera os agendamentos já criados.
+
+## Tracker Instagram · v4.17.0
 
 1. Entre no Instagram neste Chrome. Abra **Tracker → Acervo do Instagram** no Companion.
 2. Use o perfil aberto ou informe o @/URL. Adicione quantos perfis de origem precisar.

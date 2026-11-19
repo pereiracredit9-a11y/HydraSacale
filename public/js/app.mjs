@@ -38,7 +38,7 @@ import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261121-starts";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
-import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=3";
+import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=4";
 
 const S = {
   estado: null, erroCarregamento: null, itens: [], aba: "semana", sel: null, ed: null, filtro: "todos",

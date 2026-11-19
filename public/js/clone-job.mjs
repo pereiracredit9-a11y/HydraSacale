@@ -14,11 +14,12 @@ export function armazemMemoria() { const m = new Map(); return { get: async (k) 
 export const armazemPadrao = () => { try { if (typeof indexedDB !== "undefined") return armazemIndexedDB(); } catch { /* sem IndexedDB */ } return armazemMemoria(); };
 
 // Foto das escolhas que não dá para refazer sem a pessoa: origem, posts marcados, legendas editadas e destinos.
-export function instantaneo({ arquivos, perfis, indice = 0, lote }) {
+export function instantaneo({ arquivos, perfis, indice = 0, lote, plano = [] }) {
   return {
     versao: 1, criadoEm: Date.now(), arquivos: Array.from(arquivos || []), indice, feitos: {},
+    programacao: Object.fromEntries(plano.map(x => [chaveItem(x), { agora: x.agora === true, quando: x.quando }])),
     perfis: perfis.map((d) => ({ usuario: d.perfil.usuario, posts: d.posts.filter((p) => p.selecionado).map((p) => ({ id: p.id, tipo: p.tipo, legenda: p.legenda })) })),
-    lote: { mapa: lote.mapa || {}, modo: lote.modo, inicio: lote.inicio || "", intervalo: lote.intervalo || 0, limpar: lote.limpar, aparelho: lote.aparelho, legendas: lote.legendas, identidades: !!lote.identidades, usernames: lote.usernames || {}, repetir: lote.repetir !== false },
+    lote: { mapa: lote.mapa || {}, modo: lote.modo, inicio: lote.inicio || "", intervalo: lote.intervalo || 240, limpar: lote.limpar, aparelho: lote.aparelho, legendas: lote.legendas, identidades: !!lote.identidades, usernames: lote.usernames || {}, repetir: lote.repetir === true },
   };
 }
 // Reaplica a foto salva sobre os perfis relidos do ZIP.

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Entrar com Meta</title>
+<style>
+:root{--bg:#0b1020;--card:#121a31;--tx:#eef3ff;--mu:#9fb0d4;--ac:#527cf6;--ruim:#f87171}
+@media (prefers-color-scheme:light){:root{--bg:#f3f5fb;--card:#fff;--tx:#14213d;--mu:#55637f}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,sans-serif}
+main{width:100%;max-width:420px;background:var(--card);border:1px solid #ffffff1a;border-radius:20px;padding:28px}
+h1{margin:0 0 8px;font-size:22px}p{margin:0 0 14px;color:var(--mu)}label{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-size:14px}
+button{width:100%;padding:12px;border:0;border-radius:999px;background:var(--ac);color:#fff;font-weight:700;cursor:pointer}button[disabled]{opacity:.5}
+.erro{color:var(--ruim)}a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Entrando com o Meta…</h1>
+  <p id="msg" role="status">Um instante.</p>
+  <form id="termos" hidden>
+    <label><input type="checkbox" id="aceito"> <span>Li e aceito os <a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+    <button type="submit" id="continuar" disabled>Criar minha conta</button>
+  </form>
+  <p><a href="/">Voltar para o início</a></p>
+</main>
+<script type="module" src="/js/entrar-meta.mjs"></script>
+</body>
+</html>

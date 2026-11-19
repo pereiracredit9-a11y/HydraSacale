@@ -20,7 +20,7 @@ test('contar e depois gerar ZIP reutiliza a lista sem chamar o Instagram novamen
 test('Gerar ZIP tenta de novo a seção com erro e preserva o feed já contado',async()=>{
   const calls=[];let falha=true;const cache=criarCacheCaptura({ator:()=>1,esperar:async()=>{},pedir:async d=>{calls.push(d.section);if(d.section==='reels'&&falha)throw Error('A rota web foi redirecionada.');return {posts:[{...post(d.section==='feed'?1:2),reel:d.section==='reels'}],more:false};}});
   const antes=await cache.listar(f);assert.equal(antes.posts.length,1);assert.match(antes.avisos.join(' '),/redirecionada/);
-  falha=false;const depois=await cache.listar(f,{reutilizar:true});assert.deepEqual(calls,['feed','reels','reels']);assert.equal(depois.posts.length,2);assert.equal(depois.parcial,false);assert.deepEqual(depois.avisos,[]);
+  falha=false;const depois=await cache.listar(f,{reutilizar:true});assert.deepEqual(calls,['feed','reels','reels','reels','reels','reels']); // 1 tentativa + 3 repetições na primeira busca, depois a nova buscaassert.equal(depois.posts.length,2);assert.equal(depois.parcial,false);assert.deepEqual(depois.avisos,[]);
 });
 test('parar preserva os posts e continuar retoma no cursor exato, inclusive após reabrir',async()=>{
   let stop=false;const calls=[],saved=new Map();

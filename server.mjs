@@ -39,8 +39,9 @@ import { exec } from "node:child_process";
 import { pastas, mimeDe, nomeSeguro } from "./lib/util.mjs";
 import { carregarEnv } from "./lib/env.mjs";
 import { criarSupabase } from "./lib/supabase.mjs";
+import { urlLoginMeta, planoSessaoMeta } from "./lib/meta-login.mjs";
 import {
-  cadastrarUsuario, entrarUsuario, sairUsuario, usuarioDaRequisicao, tokenDaRequisicao,
+  cadastrarUsuario, entrarUsuario, sairUsuario, usuarioDaRequisicao, usuarioDoToken, tokenDaRequisicao,
   cookiesAoEntrar, cookiesAoSair, supabaseDisponivel,
   registrarEvento, listarEventos, salvarConexaoZernio, lerConexaoZernio,
 } from "./lib/auth.mjs";
@@ -237,7 +238,7 @@ function rotas(ref) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[012345])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[012345678])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -290,7 +291,7 @@ function rotas(ref) {
               supabase: !!supabaseDisponivel(),
               precisaConfigurar: process.env.VERCEL === "1" && (!supabaseDisponivel() || faltando.length > 0),
               faltando: process.env.VERCEL === "1" ? faltando : [],
-              logado: !!usuario, turnstile: turnstileSiteKey(), manutencao: await admin.manutencaoPara(usuario).catch(() => null), admin: !!usuario && admin.ehAdmin(usuario.email), bloqueio: usuario ? await admin.situacao(usuario).then((s) => (s.status === "aprovado" ? null : { status: s.status, motivo: s.motivo })).catch(() => null) : null,
+              logado: !!usuario, metaLogin: supabaseDisponivel() && process.env.ESTUDIO_META_LOGIN === "1", turnstile: turnstileSiteKey(), manutencao: await admin.manutencaoPara(usuario).catch(() => null), admin: !!usuario && admin.ehAdmin(usuario.email), bloqueio: usuario ? await admin.situacao(usuario).then((s) => (s.status === "aprovado" ? null : { status: s.status, motivo: s.motivo })).catch(() => null) : null,
               modo:modoUsuario(usuario || (!supabaseDisponivel() ? usuarioLocal() : null)),
               usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario) } : null,
             });
@@ -316,7 +317,25 @@ function rotas(ref) {
             }
             return responder(res, 200, { ok: true, id: r.id, email: r.email, precisaConfirmar: false });
           }
-          if (m === "POST" && seg[1] === "sair") {
+          if (m === "GET" && seg[1] === "meta" && seg.length === 2) {
+            if (!supabaseDisponivel() || process.env.ESTUDIO_META_LOGIN !== "1") return responder(res, 503, { erro: "O login com Meta ainda não está ativado neste estúdio." });
+            const base = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+            return responder(res, 200, { url: urlLoginMeta({ supabaseUrl: base, redirectTo: origemPagamentos(req) + "/entrar-meta.html" }) });
+          }
+          if (m === "POST" && seg[1] === "meta" && seg[2] === "sessao") {
+            if (!supabaseDisponivel() || process.env.ESTUDIO_META_LOGIN !== "1") return responder(res, 503, { erro: "O login com Meta ainda não está ativado neste estúdio." });
+            const b = await lerJSONCorpo(req);
+            if (await admin.loginBloqueado(ipDe(req))) return responder(res, 429, { erro: "Muitas tentativas de entrada. Aguarde alguns minutos e tente de novo." });
+            const acesso = String(b.access_token || ""), usuario = acesso ? await usuarioDoToken(acesso) : null;
+            const controle = usuario ? await admin.d.controle(usuario.id).catch(() => null) : null;
+            const plano = planoSessaoMeta({ usuario, controle, termos: b.termos });
+            if (plano.acao === "recusar") { admin.loginFalhou(ipDe(req), "meta"); if (plano.sair) await sairUsuario(acesso); return responder(res, 401, { erro: plano.erro }); }
+            if (plano.acao === "pedir-termos") return responder(res, 200, { precisaTermos: true });
+            const aprovacao = plano.nova ? await admin.aoCadastrar(usuario.id, usuario.email, ipDe(req), true).catch(() => "aprovado") : undefined;
+            await registrarEvento(usuario.id, "sessao.criada", { via: "meta" });
+            res.setHeader("Set-Cookie", cookiesAoEntrar(req, acesso, String(b.refresh_token || ""), true));
+            return responder(res, 200, { ok: true, email: usuario.email, ...(aprovacao ? { aprovacao } : {}) });
+          }          if (m === "POST" && seg[1] === "sair") {
             const t = tokenDaRequisicao(req);
             await sairUsuario(t);
             res.setHeader("Set-Cookie", cookiesAoSair(req));
@@ -375,7 +394,7 @@ function rotas(ref) {
           if (seg[0] === "admin") {
             const e = user.email; if (!admin.ehAdmin(e)) { admin.registrar("admin.tentativa", ipDe(req), user.id, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Só o administrador da plataforma pode fazer isso." }); }
             const b = m === "POST" ? await lerJSONCorpo(req) : {};
-            if (m === "GET" && seg[1] === "resumo") return responder(res, 200, await admin.resumo(e));
+            if (m === "GET" && seg[1] === "resumo") { const base = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "", site = (() => { try { return origemPagamentos(req); } catch { return ""; } })(); return responder(res, 200, { ...(await admin.resumo(e)), metaLogin: { ativo: process.env.ESTUDIO_META_LOGIN === "1", supabase: supabaseDisponivel(), appId: String(process.env.ESTUDIO_META_APP_ID || "").replace(/\D/g, "").slice(0, 20), redirectSupabase: base ? base.replace(/\/$/, "") + "/auth/v1/callback" : "", redirectSite: site ? site + "/entrar-meta.html" : "" } }); }
             if (m === "GET" && seg[1] === "saude") return responder(res, 200, await admin.saude(e));
             if (m === "GET" && seg[1] === "backup") return responder(res, 200, await admin.backup(e));
             if (m === "GET" && seg[1] === "push") return responder(res, 200, await admin.pushInfo(e));

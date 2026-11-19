@@ -1,3 +1,7 @@
+## Atualizacao local 4.18.0 - ritmo da clonagem
+
+Pedido atual: distribuir posts no tempo, sem limite diario e sem rajadas de 19 posts. profile-batch.mjs agora agenda cada conta com intervalo visivel (padrao 240 min; opcoes 60/120/240/720/1440). Comecar agora envia somente o primeiro; demais agendados usando config.agora/fuso do destino. Recusa explicita de spam/checkpoint/429 interrompe proximos envios. clone-job persiste horarios; recuperar fila nao envia automaticamente. 49 testes focados passaram, incluindo caso realista de 19 posts e API de agendamento. Versao 4.18.0 e ZIPs gerados. Nao foi publicado nem recarregado no Chrome nesta entrega. Havia alteracoes locais previas 4.16/4.17 de outro trabalho: preservadas, sem commit geral. Agendamentos existentes nao foram alterados.
+
 # Continuidade do Seu Estúdio — 16/11/2026
 
 ## Atualização vigente — 4.8.0, organização da captura

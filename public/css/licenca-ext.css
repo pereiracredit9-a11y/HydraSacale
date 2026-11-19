@@ -53,3 +53,6 @@
 .perfil-novo-usuario{margin:12px 0;padding:14px 16px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14;display:grid;gap:10px}
 .perfil-novo-usuario h3{margin:0;font-size:14px}.perfil-novo-usuario p{margin:0;font-size:12.5px;color:#9fb0d4;line-height:1.55}
 .perfil-novo-usuario label{display:grid;gap:5px;font-size:13px}.perfil-novo-usuario input[aria-invalid="true"]{border-color:#ef4444}
+/* Entrar com Meta */
+.login-ou{display:flex;align-items:center;gap:12px;margin:16px 0 10px;color:#8ea0c8;font-size:12px}.login-ou::before,.login-ou::after{content:"";flex:1;height:1px;background:#ffffff22}
+.login-meta{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:999px;border:1px solid #ffffff33;background:transparent;color:inherit;font-weight:700;cursor:pointer}.login-meta:hover{background:#ffffff0f}.login-meta[disabled]{opacity:.5}
