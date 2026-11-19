@@ -194,8 +194,14 @@
     if(d.section==='media'){if(!/^\d+(?:_\d+)?$/.test(d.mediaId||''))throw Error('Identificação da mídia inválida.');r=globalThis.EstudioInstagramSession?await EstudioInstagramSession.read('/api/v1/media/'+encodeURIComponent(d.mediaId)+'/info/',{actor:s.uid}):await request(s,'/api/v1/media/'+encodeURIComponent(d.mediaId)+'/info/');}
     else if(d.section==='reels'){
       const form={target_user_id:d.userId,page_size:'50',include_feed_video:'true',...(d.cursor?{max_id:String(d.cursor)}:{})};
-      if(globalThis.EstudioInstagramSession)r=await EstudioInstagramSession.read('/api/v1/clips/user/',{method:'POST',form,actor:s.uid});
-      else r=await request(s,'/api/v1/clips/user/',{data:form});
+      const viaToken=()=>request(s,'/api/v1/clips/user/',{data:form});
+      if(globalThis.EstudioInstagramSession){
+        try{r=await EstudioInstagramSession.read('/api/v1/clips/user/',{method:'POST',form,actor:s.uid});}
+        catch(e){ // falha de rede na leitura pela aba: tenta pelo token da sessão antes de desistir
+          if(/conta mudou|Abra o Instagram/.test(e.message))throw e;
+          try{r=await viaToken();}catch(e2){throw Error('Reels: '+e.message+' / '+e2.message);}
+        }
+      } else r=await viaToken();
     }
     else{const q=new URLSearchParams({count:'50',...(d.cursor?{max_id:String(d.cursor)}:{})});r=await request(s,`/api/v1/feed/user/${d.userId}/?${q}`);}
     if(!Array.isArray(r.items))throw Error('O Instagram não retornou uma listagem reconhecida. Nenhum conteúdo indisponível será incluído como concluído.');

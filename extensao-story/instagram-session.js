@@ -11,7 +11,10 @@
       const cookie=n=>document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||'';
       const before=cookie('ds_user_id');if(actor&&before!==actor)return {erro:'A conta mudou durante a captura.'};
       try{
-        const response=await fetch(path,{method,credentials:'same-origin',redirect:'error',headers:{'X-IG-App-ID':'936619743392459','X-Requested-With':'XMLHttpRequest','X-CSRFToken':cookie('csrftoken'),...(method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{})},...(method==='POST'?{body:new URLSearchParams(form).toString()}:{}),signal:AbortSignal.timeout(25000)});
+        const claim=(()=>{try{return sessionStorage.getItem('www-claim-v2')||'0';}catch{return '0';}})();
+        // 'follow' (não 'error'): o Instagram redireciona a rota de Reels em alguns perfis e o redirect barrado virava "Failed to fetch".
+        const response=await fetch(path,{method,credentials:'same-origin',redirect:'follow',headers:{'X-IG-App-ID':'936619743392459','X-ASBD-ID':'129477','X-IG-WWW-Claim':claim,'X-Requested-With':'XMLHttpRequest','X-CSRFToken':cookie('csrftoken'),...(method==='POST'?{'Content-Type':'application/x-www-form-urlencoded'}:{})},...(method==='POST'?{body:new URLSearchParams(form).toString()}:{}),signal:AbortSignal.timeout(25000)});
+        if(response.redirected&&!/^https:\/\/(www\.)?instagram\.com\/api\/v1\//.test(response.url))return {erro:'O Instagram redirecionou a leitura para outra página (sessão expirada ou checkpoint). Abra o Instagram e confira o login.'};
         const data=await response.json();if(before!==cookie('ds_user_id'))return {erro:'A conta mudou durante a captura.'};
         if(!response.ok||data.status==='fail')return {erro:'Instagram web ('+response.status+'): '+String(data.message||'Leitura recusada').slice(0,180)};
         return {data};

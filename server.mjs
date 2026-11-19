@@ -156,6 +156,7 @@ function rotas(ref) {
     const caminho = decodeURIComponent(url.pathname);
     if (caminho.startsWith("/api/")) { const t0 = Date.now(); res.on?.("finish", () => admin.contar(res.statusCode, Date.now() - t0)); }
     try {
+      if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho)&&['GET','HEAD'].includes(req.method))return servirArquivo(req,res,path.join(P.dados,'bio-previas',path.basename(caminho)),'public, max-age=31536000, immutable');
       if(caminho.startsWith("/bio/")){
         if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
         const config=await BioPriv.publicada(integracoes,caminho.slice(5));

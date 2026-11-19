@@ -65,7 +65,7 @@ export function instalarImportadorPerfil(getEnv,render,api,recarregar=()=>{},pre
         }catch(e){falhas++;p.resultado=e.message;if(k!==chave())throw e;}
       }
       status(s,`${ok} rascunho(s) criado(s), ${duplicados} já existente(s), ${falhas} falha(s). Confira os posts antes de agendar.`);await recarregar();
-    }catch(e){status(s,e.message);if(s.lote)s.lote.erro=e.message;}finally{s.busy=false;if(k===chave())render();}
+    }catch(e){status(s,e.message);if(s.lote){s.lote.erro=e.message;if(s.lote.progresso)atualizarProgressoClonagem(s.lote.progresso,{status:'interrompido',etapa:e.message,mensagem:e.message});}}finally{s.busy=false;if(k===chave())render();}
   });
   const observador=new IntersectionObserver(async entries=>{for(const entry of entries){const el=entry.target;if(!entry.isIntersecting||el.dataset.carregada)continue;el.dataset.carregada="1";const s=estado(),p=s.dados?.posts[Number(el.dataset.perfilThumb)];if(!p&&!el.hasAttribute('data-perfil-avatar'))continue;try{const dados=s.dados,f=await dados.abrir(el.hasAttribute('data-perfil-avatar')?dados.perfil.foto:p.midias[0]);if(!el.isConnected||s!==estado()||s.dados!==dados)continue;const u=URL.createObjectURL(f);s.urls.push(u);el.src=u;}catch{el.removeAttribute("src");}}},{rootMargin:"150px"});
   new MutationObserver(()=>document.querySelectorAll("[data-perfil-thumb]:not([data-observada]),[data-perfil-avatar]:not([data-observada])").forEach(e=>{e.dataset.observada="1";observador.observe(e);})).observe(document.body,{childList:true,subtree:true});
