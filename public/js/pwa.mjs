@@ -29,8 +29,8 @@ export async function instalarPwa() {
 }
 export async function ativarNotificacoes(api) {
   if (!window.isSecureContext || !("PushManager" in window) || !("Notification" in window)) throw Error("Abra o Estúdio em HTTPS e use um navegador com notificações. No iPhone, instale na tela de início antes de ativar.");
-  const status = await api("notificacoes");
   if (await Notification.requestPermission() !== "granted") throw Error("Permita as notificações nas configurações do navegador para ativar.");
+  const status = await api("notificacoes");
   if(typeof status.publicKey!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(status.publicKey))throw Error('O servidor não disponibilizou uma chave válida para notificações.');
   const r = await registroAtivo();
   const texto = status.publicKey.replace(/-/g, "+").replace(/_/g, "/"), chave = Uint8Array.from(atob(texto + "=".repeat((4 - texto.length % 4) % 4)), c => c.charCodeAt(0));
