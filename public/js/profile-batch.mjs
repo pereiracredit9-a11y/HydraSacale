@@ -40,7 +40,7 @@ export function vLotePerfil(s){
   <div class="perfil-clonar-inicio"><button class="btn prim" data-perfil-acao="iniciarLote" ${disabled}>${s.busy?'Clonagem em andamento…':b.modo==='agendar'?'Iniciar clonagem e agendar':'Iniciar clonagem agora'}</button><small>Aplica aos destinos marcados, com as legendas e os metadados escolhidos acima.</small></div>
   ${b.resultados?.length?`<ul role="status">${b.resultados.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:''}</section>`;
 }
-export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{},andamento=()=>{}}={}){
+export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{},andamento=()=>{},pular=()=>false,concluido=async()=>{}}={}){
   const resultados=[];
   for(const [n,x]of plano.entries()){
     if(!confere())throw Error('A conta mudou. Operação interrompida.');
@@ -49,10 +49,11 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
     const prefix=`@${x.d.perfil.usuario} → @${x.conta.usuario} · ${x.p.id}`;
     progresso(`${n+1}/${plano.length}: ${prefix}`);
     const emitir=(etapa,extra={})=>andamento({etapa,indice:n+1,total:plano.length,conta:x.conta.usuario,chave:chaveDestino(x.conta)+'/'+x.d.perfil.usuario+'/'+x.p.tipo,postId:x.p.id,...extra});
+    if(pular(x)){emitir('Já enviado antes de recarregar',{resultado:'enviado',mensagem:'Post '+x.p.id+' já tinha sido enviado; não repetido.'});resultados.push(prefix+': já enviado antes do recarregamento.');continue;}
     emitir('Preparando postagem');let agendando=false;
     try{
       const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length}});
-      if(r.duplicado){resultados.push(prefix+': já existente; preservado.');emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});continue;}
+      if(r.duplicado){resultados.push(prefix+': já existente; preservado.');emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);continue;}
       const remotas=[];
       for(const [i,nome]of p.midias.entries()){
         if(!x.config.uploadDireto&&i<r.midias)continue;
@@ -63,6 +64,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:remotas}:{}});
       if(x.quando||x.agora){emitir(x.agora?'Solicitando publicação':'Agendando postagem');agendando=true;await send(`itens/${r.id}/agendar`,{metodo:'POST',corpo:x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false}});}
       emitir('Postagem processada',{resultado:'enviado',mensagem:'Post '+p.id+(x.agora?' enviado para publicação.':x.quando?' agendado para '+x.quando+'.':' salvo como rascunho.')});
+      await concluido(x);
       resultados.push(prefix+(x.agora?': envio imediato solicitado; acompanhe em Posts.':x.quando?': programado para '+x.quando.replace('T',' ')+'.':': rascunho criado.'));
     }catch(e){emitir('Falha na postagem',{resultado:agendando?'incerto':'erro',mensagem:e.message});resultados.push(prefix+': '+e.message+(agendando?' Confira o status em Posts antes de tentar programar novamente.':''));if(agendando||!confere())break;}
   }

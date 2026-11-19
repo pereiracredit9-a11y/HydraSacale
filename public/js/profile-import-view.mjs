@@ -3,7 +3,12 @@ import {novoProgressoClonagem,atualizarProgressoClonagem,vProgressoClonagem} fro
 import {vLotePerfil,montarPlano,executarPlano,identidadesPlano} from './profile-batch.mjs';
 import {organizarPerfis} from "./profile-archive.mjs";
 import {uploadDireto,tipoArquivo} from "./media-upload.mjs";
+import {armazemPadrao,instantaneo,reaplicar,salvarJob,lerJob,apagarJob,marcarFeito,chaveItem,chaveIdentidade} from "./clone-job.mjs";
+const armazem=armazemPadrao();
 const estados=new Map();let ambiente;
+const maeChave=()=>{try{return localStorage.getItem('estudio-mae-'+(ambiente?.()?.usuario||'local'))||'';}catch{return '';}};
+// A conta mãe sempre abre a fila; as filhas seguem na ordem em que foram marcadas.
+export const ordenarMaeAntes=(plano,mae)=>mae?[...plano.filter(x=>x.conta.integracao+'/'+x.conta.conta===mae),...plano.filter(x=>x.conta.integracao+'/'+x.conta.conta!==mae)]:plano;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const chave=()=>{const e=ambiente?.();return[e?.usuario||"local",e?.integracao||"local",e?.conta||"local"].join("/");};
 const estado=()=>{const k=chave();if(!estados.has(k))estados.set(k,{limite:40,status:"",busy:false,urls:[]});return estados.get(k);};
@@ -16,9 +21,9 @@ const dataPost=p=>{if(typeof p.data==="number")return p.data*1000;const d=Date.p
 export function instalarImportadorPerfil(getEnv,render,api,recarregar=()=>{},preparar=async()=>{throw Error("Preparo indisponível.");}){
   ambiente=getEnv;
   const status=(s,t)=>{s.status=t;const el=document.querySelector(".perfil-import-status");if(el)el.textContent=t;};
-  document.addEventListener("change",async ev=>{if(!ev.target.matches("[data-perfil-zip],[data-perfil-pasta]"))return;const s=estado();if(s.busy||!ev.target.files?.length)return;const arquivos=Array.from(ev.target.files),k=chave();s.busy=true;status(s,"Lendo e organizando o acervo…");try{const perfis=await organizarPerfis(arquivos),d=perfis[0];if(!d)throw Error("Nenhum perfil encontrado.");if(k!==chave())return;for(const u of s.urls)URL.revokeObjectURL(u);s.urls=[];s.dados=d;s.perfis=perfis;s.indice=0;s.lote={contas:[],mapa:{},modo:'agora',inicio:'',intervalo:0};try{const r=await api('clonador');if(k!==chave())return;s.lote.contas=(r.contas||[]).filter(c=>c.rede==='instagram'&&c.ativa!==false);}catch(e){s.lote.erro='Não foi possível carregar as contas: '+e.message;}s.status=`${d.posts.length} post(s) organizado(s). Revise antes de importar.`;}catch(e){status(s,e.message);if(s.lote){s.lote.erro=e.message;if(s.lote.progresso)atualizarProgressoClonagem(s.lote.progresso,{status:'interrompido',etapa:e.message,mensagem:e.message});}}finally{s.busy=false;if(k===chave())render();}});
+  document.addEventListener("change",async ev=>{if(!ev.target.matches("[data-perfil-zip],[data-perfil-pasta]"))return;const s=estado();if(s.busy||!ev.target.files?.length)return;const arquivos=Array.from(ev.target.files),k=chave();s.busy=true;status(s,"Lendo e organizando o acervo…");try{const perfis=await organizarPerfis(arquivos),d=perfis[0];if(!d)throw Error("Nenhum perfil encontrado.");if(k!==chave())return;for(const u of s.urls)URL.revokeObjectURL(u);s.urls=[];s.dados=d;s.arquivos=arquivos;s.perfis=perfis;s.indice=0;s.lote={contas:[],mapa:{},modo:'agora',inicio:'',intervalo:0};try{const r=await api('clonador');if(k!==chave())return;s.lote.contas=(r.contas||[]).filter(c=>c.rede==='instagram'&&c.ativa!==false);}catch(e){s.lote.erro='Não foi possível carregar as contas: '+e.message;}s.status=`${d.posts.length} post(s) organizado(s). Revise antes de importar.`;}catch(e){status(s,e.message);if(s.lote){s.lote.erro=e.message;if(s.lote.progresso)atualizarProgressoClonagem(s.lote.progresso,{status:'interrompido',etapa:e.message,mensagem:e.message});}if(!/conta mudou/i.test(e.message))await apagarJob(armazem,ambiente?.()?.usuario||'local');}finally{s.busy=false;if(k===chave())render();}});
   const editar=ev=>{const s=estado();if(s.busy||ev.target.matches?.('[data-meta-busca]'))return;if(s.lote)s.lote.plano=null;document.querySelector(".perfil-lote-revisao")?.remove();const d=s.dados;if(!d)return;const t=ev.target;if(t.dataset.perfilLegendas){s.lote.legendas ||= {};s.lote.legendas[t.dataset.perfilLegendas]=t.type==='checkbox'?t.checked:t.value;return;}if(t.dataset.perfilDestino!==undefined){const b=s.lote,i=t.dataset.perfilDestino;b.mapa[i]=Array.from(document.querySelectorAll(`[data-perfil-destino="${i}"]:checked`),e=>e.value);render();return;}if(t.dataset.perfilLote){s.lote[t.dataset.perfilLote]=t.type==='checkbox'?t.checked:t.value;if(['modo','limpar','identidades'].includes(t.dataset.perfilLote))render();return;}if(t.matches("[data-perfil-origem]"))d.perfil.usuario=t.value;if(t.dataset.perfilLegenda!==undefined)d.posts[Number(t.dataset.perfilLegenda)].legenda=t.value;if(t.dataset.perfilSelecionar!==undefined){d.posts[Number(t.dataset.perfilSelecionar)].selecionado=t.checked;const btn=document.querySelector('[data-perfil-acao="importar"]');if(btn&&!estado().busy)btn.disabled=!d.posts.some(p=>p.selecionado);const el=document.querySelector("[data-perfil-contagem]");if(el)el.textContent=d.posts.filter(p=>p.selecionado).length+" selecionado(s)";}};document.addEventListener("input",editar);document.addEventListener("change",ev=>{if(ev.target.matches("[data-perfil-lote],[data-perfil-destino],[data-perfil-legendas]"))editar(ev);});
-  document.addEventListener("click",async ev=>{const el=ev.target.closest("[data-perfil-acao]");if(!el)return;const a=el.dataset.perfilAcao,s=estado(),d=s.dados,k=chave();const send=(p,o)=>{if(k!==chave())throw Error("A conta mudou.");return api(p,o);};if(!d||s.busy)return;
+  const acaoPerfil=async(a,el)=>{const s=estado(),d=s.dados,k=chave();const send=(p,o)=>{if(k!==chave())throw Error("A conta mudou.");return api(p,o);};if(!d||s.busy)return;
     try{
       if(a==='previaDestino'){s.lote.previaDestino=el.dataset.chave;render();return;}
       if(a==='fonte'){s.indice=Number(el.dataset.indice);s.dados=s.perfis[s.indice];s.limite=40;render();return;}
@@ -35,16 +40,16 @@ export function instalarImportadorPerfil(getEnv,render,api,recarregar=()=>{},pre
           if(b.identidades)identidadesPlano(plano);b.plano=plano;b.resultados=[];if(a==='revisarLote')return;
         }
         if(!b.plano)throw Error('Revise a clonagem novamente.');
-        const plano=b.plano;b.plano=null;if(a==='confirmarLote'||!b.progresso)b.progresso=novoProgressoClonagem(plano.length);const bloqueadas=new Set(),notas=[];
+        const plano=ordenarMaeAntes(b.plano,maeChave());b.plano=null;const dono=ambiente?.()?.usuario||'local',retomada=b.retomada;b.retomada=null;const feitos={...(retomada?.feitos||{})};if(!retomada&&s.arquivos?.length)await salvarJob(armazem,dono,instantaneo({arquivos:s.arquivos,perfis:s.perfis||[d],indice:s.indice||0,lote:b}));const concluiu=async chave=>{feitos[chave]=1;await marcarFeito(armazem,dono,chave);};if(a==='confirmarLote'||!b.progresso)b.progresso=novoProgressoClonagem(plano.length);const bloqueadas=new Set(),notas=[];
         if(b.identidades)for(const x of identidadesPlano(plano)){
-          andamento({conta:x.conta.usuario,etapa:'Selecionando a conta para aplicar foto e bio'});
-          try{await preparar(x.d,x.conta,true,t=>{status(s,t);andamento({conta:x.conta.usuario,etapa:t});});if(k!==chave())throw Error('A conta mudou.');}
-          catch(e){const key=x.conta.integracao+'/'+x.conta.conta;bloqueadas.add(key);notas.push('@'+x.conta.usuario+': '+e.message);for(const item of plano.filter(y=>y.conta.integracao+'/'+y.conta.conta===key))andamento({conta:x.conta.usuario,chave:key,postId:item.p.id,resultado:'erro',etapa:'Foto e bio aguardando correção',mensagem:e.message});if(k!==chave())throw e;}
+          if(feitos[chaveIdentidade(x.conta)])continue;andamento({conta:x.conta.usuario,etapa:'Selecionando a conta para aplicar foto e bio'});
+          try{await preparar(x.d,x.conta,true,t=>{status(s,t);andamento({conta:x.conta.usuario,etapa:t});});if(k!==chave())throw Error('A conta mudou.');await concluiu(chaveIdentidade(x.conta));}
+          catch(e){if(k!==chave())throw e;notas.push('@'+x.conta.usuario+': foto e bio não aplicadas ('+e.message+'). Os posts seguem; repita o preparo depois em Preparar foto e bio.');andamento({conta:x.conta.usuario,etapa:'Foto e bio não aplicadas; seguindo com os posts',mensagem:e.message});}
         }
         const liberados=plano.filter(x=>!bloqueadas.has(x.conta.integracao+'/'+x.conta.conta));
-        b.resultados=[...notas,...await executarPlano(liberados,api,{confere:()=>k===chave(),progresso:t=>status(s,t),andamento:e=>andamento({...e,total:plano.length})})];
+        b.resultados=[...notas,...await executarPlano(liberados,api,{confere:()=>k===chave(),pular:x=>!!feitos[chaveItem(x)],concluido:x=>concluiu(chaveItem(x)),progresso:t=>status(s,t),andamento:e=>andamento({...e,total:plano.length})})];
         andamento({status:b.progresso.concluidos===b.progresso.total?'concluido':'interrompido',etapa:b.progresso.falhas?'Clonagem encerrada com falhas. Confira os eventos.':'Envios solicitados. Acompanhe a publicação em Posts.'});
-        status(s,b.progresso.enviados+' postagem(ns) enviada(s)/agendada(s), '+b.progresso.falhas+' com falha, '+Math.max(0,b.progresso.total-b.progresso.concluidos)+' pendente(s).');await recarregar();return;
+        status(s,b.progresso.enviados+' postagem(ns) enviada(s)/agendada(s), '+b.progresso.falhas+' com falha, '+Math.max(0,b.progresso.total-b.progresso.concluidos)+' pendente(s).');await apagarJob(armazem,dono);await recarregar();return;
       }
       if(s.lote)s.lote.plano=null;
       if(a==="mais"){s.limite+=40;render();return;}if(a==="todos"||a==="nenhum"){d.posts.forEach(p=>p.selecionado=a==="todos"&&!p.incompleto&&p.midias.length<=20);render();return;}
@@ -65,8 +70,21 @@ export function instalarImportadorPerfil(getEnv,render,api,recarregar=()=>{},pre
         }catch(e){falhas++;p.resultado=e.message;if(k!==chave())throw e;}
       }
       status(s,`${ok} rascunho(s) criado(s), ${duplicados} já existente(s), ${falhas} falha(s). Confira os posts antes de agendar.`);await recarregar();
-    }catch(e){status(s,e.message);if(s.lote){s.lote.erro=e.message;if(s.lote.progresso)atualizarProgressoClonagem(s.lote.progresso,{status:'interrompido',etapa:e.message,mensagem:e.message});}}finally{s.busy=false;if(k===chave())render();}
-  });
+    }catch(e){status(s,e.message);if(s.lote){s.lote.erro=e.message;if(s.lote.progresso)atualizarProgressoClonagem(s.lote.progresso,{status:'interrompido',etapa:e.message,mensagem:e.message});}if(!/conta mudou/i.test(e.message))await apagarJob(armazem,ambiente?.()?.usuario||'local');}finally{s.busy=false;if(k===chave())render();}
+  };document.addEventListener("click",ev=>{const el=ev.target.closest("[data-perfil-acao]");return el?acaoPerfil(el.dataset.perfilAcao,el):undefined;});
+  // Retoma a clonagem interrompida por recarregar/fechar o site: relê o ZIP guardado, reaplica as escolhas e pula o que já foi enviado.
+  const retomar=async()=>{
+    const env=ambiente?.();if(!env?.usuario)return;const job=await lerJob(armazem,env.usuario);if(!job)return;
+    const s=estado();if(s.busy||s.retomou)return;s.retomou=true;s.busy=true;status(s,'Retomando a clonagem de onde parou…');render();
+    try{
+      const perfis=reaplicar(await organizarPerfis(job.arquivos),job);if(!perfis.length)throw Error('O arquivo guardado não pôde ser lido.');
+      s.arquivos=job.arquivos;s.perfis=perfis;s.indice=Math.min(job.indice||0,perfis.length-1);s.dados=perfis[s.indice];s.limite=40;
+      const contas=((await api('clonador')).contas||[]).filter(c=>c.rede==='instagram'&&c.ativa!==false);
+      s.lote={...job.lote,contas,plano:null,progresso:null,retomada:{feitos:job.feitos||{}}};
+    }catch(e){s.busy=false;await apagarJob(armazem,env.usuario);status(s,'Não foi possível retomar: '+e.message);render();return;}
+    s.busy=false;await acaoPerfil('iniciarLote',{dataset:{}});
+  };
+  (async()=>{for(let i=0;i<40;i++){if(ambiente?.()?.usuario){try{await retomar();}catch{}return;}await new Promise(r=>setTimeout(r,1000));}})();
   const observador=new IntersectionObserver(async entries=>{for(const entry of entries){const el=entry.target;if(!entry.isIntersecting||el.dataset.carregada)continue;el.dataset.carregada="1";const s=estado(),p=s.dados?.posts[Number(el.dataset.perfilThumb)];if(!p&&!el.hasAttribute('data-perfil-avatar'))continue;try{const dados=s.dados,f=await dados.abrir(el.hasAttribute('data-perfil-avatar')?dados.perfil.foto:p.midias[0]);if(!el.isConnected||s!==estado()||s.dados!==dados)continue;const u=URL.createObjectURL(f);s.urls.push(u);el.src=u;}catch{el.removeAttribute("src");}}},{rootMargin:"150px"});
   new MutationObserver(()=>document.querySelectorAll("[data-perfil-thumb]:not([data-observada]),[data-perfil-avatar]:not([data-observada])").forEach(e=>{e.dataset.observada="1";observador.observe(e);})).observe(document.body,{childList:true,subtree:true});
 }
