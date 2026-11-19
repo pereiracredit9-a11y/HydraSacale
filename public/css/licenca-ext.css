@@ -16,3 +16,14 @@
 .lic-admin li.off{opacity:.6}.lic-admin li b{display:block;font-size:13px}.lic-admin li small{display:block;margin-top:3px;font-size:11px;color:#8b9bbd}
 .lic-ops{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lic-ops input{width:62px;padding:8px;border-radius:10px;border:1px solid #ffffff22;background:#05080f;color:#fff}
 .lic-vazio{font-size:12px;color:#8b9bbd}
+/* Story replicado nas contas filhas (Clonador) */
+.story-replicas{margin-top:18px;padding:20px}
+.sr-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}.sr-topo h2{margin:4px 0 6px;font-size:20px}.sr-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.sr-lista{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sr-item{padding:14px;border:1px solid #7f9ff424;border-radius:16px;background:#0e1830aa;display:grid;gap:10px}
+.sr-item.ok{border-color:#2fc58a55}.sr-item.ruim{border-color:#e5646f55}.sr-item.atencao{border-color:#e0b05055}
+.sr-id{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sr-id>div{flex:1;min-width:150px}.sr-id b{display:block}.sr-id small{display:block;color:#93a5c8;margin-top:2px;line-height:1.5}
+.sr-av{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(140deg,#3768fa,#2347c9);color:#fff;font-weight:700}
+.sr-chip{padding:4px 11px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #7f9ff433;color:#aebfe0;background:#ffffff08}.sr-chip.ok{color:#7fe0b6;border-color:#2fc58a44;background:#2fc58a14}.sr-chip.atencao{color:#f0cf8a;border-color:#e0b05055;background:#e0b05014}.sr-chip.ruim{color:#ff9aa3;border-color:#e5646f55;background:#e5646f1a}
+.sr-mencao{display:grid;gap:6px;font-size:12px;color:#a9bbd8;font-weight:600}.sr-mencao input{padding:10px 12px;border-radius:10px;border:1px solid #87a7ef2e;background:#0b1527;color:inherit;font:inherit}.sr-mencao input[aria-invalid=true]{border-color:#e5646f}.sr-mencao input:disabled{opacity:.6}
+.sr-ops{display:flex;gap:8px;flex-wrap:wrap}

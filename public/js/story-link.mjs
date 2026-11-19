@@ -2,6 +2,7 @@ import { vChaveExtensao } from "./chave-extensao.mjs";
 // Tela de preparação assistida do Story com sticker nativo de link.
 import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION } from "./story-editor.mjs";
 import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
+import { vReplicasStory } from './story-replicas.mjs';
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
@@ -132,6 +133,6 @@ export function vStoryLink(S, esc, IC) {
         </div>
         <p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Quando o Companion confirmar, publique por aqui: você não precisa abrir o Instagram.</p>
       </section>
-    </div>${vRascunhosStory(S,esc)}
+    </div>${vReplicasStory(S.storyReplicas,esc)}${vRascunhosStory(S,esc)}
   </div>`;
 }

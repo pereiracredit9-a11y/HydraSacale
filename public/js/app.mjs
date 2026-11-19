@@ -29,7 +29,8 @@ import { marcarConversaLida, aplicarLeiturasDm } from "./dm-read-state.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.3.0";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
+import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261120-clonar";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
@@ -87,12 +88,35 @@ async function carregarAgendamentosStory() {
     S.storyAgendamentos=r.jobs || []; S.storyAgendamentosErro="";
     const atual=S.storyAgendamentos.find(job=>job.id===S.storyLink.jobId);
     if(atual && S.storyLink.agendado && ["published","cancelled","failed","late","uncertain"].includes(atual.status)) {
-      Object.assign(S.storyLink,{agendado:false,publicado:atual.status==="published",publicacaoIndefinida:atual.status==="uncertain",mediaId:atual.mediaId || null,mencaoVerificada:!!atual.mentionVerified,linkVerificado:!!atual.linkVerified});salvarStoryPublicationState();
+      Object.assign(S.storyLink,{agendado:false,publicado:atual.status==="published",publicacaoIndefinida:atual.status==="uncertain",mediaId:atual.mediaId || null,mencaoVerificada:!!atual.mentionVerified,linkVerificado:!!atual.linkVerified});salvarStoryPublicationState();if(atual.status==="published")iniciarReplicasStory();
     }
     if(mudou && S.aba==="storylink")render();
   }catch(e){if(ownerKey===chaveStory() && S.storyAgendamentosErro!==e.message){S.storyAgendamentosErro=e.message;if(S.aba==="storylink")render();}}
 }
 setInterval(()=>{if(S.aba==="storylink" && document.visibilityState==="visible")carregarAgendamentosStory();},15000);
+// ---------- Story da conta mãe replicado nas contas filhas (Clonador), com menção personalizada por conta ----------
+async function iniciarReplicasStory() {
+  try {
+    const d = S.storyLink, mae = lerLocal(chaveMae()), atual = S.integracaoId + "/" + S.contaId;
+    if (!d.arquivo || !mae || mae !== atual) return; // só quando o Story saiu da conta mãe
+    const r = await api("clonador", { cabecalhos: cabecalhosDe(mae) }), c = r.clonador;
+    if (!c?.ligado) return;
+    const filhas = r.contas.filter((x) => !x.atual && x.ativa !== false && c.destinos.some((dd) => dd.integracao === x.integracao && dd.conta === x.conta));
+    if (!filhas.length) return;
+    S.storyReplicas = criarReplicas({ maeUsuario: r.contas.find((x) => x.atual)?.usuario || "", filhas, atrasoMin: c.atrasoMin, arquivo: d.arquivo, link: d.link.trim(), textoBotao: d.textoBotao.trim() || "Ver mais", estilo: estiloSticker(d), estiloMencao: estiloMencao(d) });
+    if (S.aba === "storylink" || S.aba === "clonador") render();
+    aviso(`Clonador: este Story vai ser replicado em ${filhas.length} conta(s) filha(s). Confira as menções no cartão abaixo.`);
+  } catch { /* sem clonador ou sem conexão: o Story da mãe já saiu */ }
+}
+async function processarReplicasStory() {
+  const R = S.storyReplicas; if (!R || R.rodando || !S.storyLink.extensaoInstalada) return;
+  const j = proximaDevida(R, Date.now()); if (!j) return;
+  R.rodando = true; if (S.aba === "storylink" || S.aba === "clonador") render();
+  try { await publicarReplica(R, j, { pedir: pedirCompanion }); } catch (e) { j.estado = "erro"; j.nota = e.message || "Falha ao publicar."; }
+  finally { R.rodando = false; }
+  if (S.aba === "storylink" || S.aba === "clonador") render();
+}
+setInterval(() => { processarReplicasStory(); }, 20000);
 async function testarConexaoStory() {
   await checarExtensaoCompanion();
   if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
@@ -304,8 +328,8 @@ function vClonador() {
   };
   const linha = (x) => {
     if (x.ativa === false) return `<li class="cln-st off"><span class="cln-av">${ini(x)}</span><div><b>${esc(nomeX(x))}</b><small>Desconectada · fora do fluxo</small></div><span class="cln-chip off">${IC.off}Fora</span></li>`;
-    const { ultimo, certos, erros } = statusDe(x), k = ultimo?.k;
-    const estado = !k ? ["espera", IC.relogio, "Aguardando", c.ligado ? "Vai receber o próximo post" : "Clonador desligado"] : k.ok ? [k.quando ? "agenda" : "ok", k.quando ? IC.relogio : IC.ok, k.quando ? "Agendado" : "Publicado", `${esc(ultimo.titulo || "Post")}${k.quando ? " · " + esc(quandoLegivel(k.quando)) : ""}`] : ["erro", IC.erro, "Erro", esc(k.erro || "Falhou")];
+    const { ultimo, certos, erros } = statusDe(x), k = ultimo?.k, sr = S.storyReplicas?.itens.find((j) => j.id === x.integracao + "/" + x.conta), srEst = sr && resumoReplica(sr);
+    const estado = srEst ? [srEst[0], { ok: IC.ok, erro: IC.erro }[srEst[0]] || IC.relogio, srEst[1], esc(srEst[2])] : !k ? ["espera", IC.relogio, "Aguardando", c.ligado ? "Vai receber o próximo post" : "Clonador desligado"] : k.ok ? [k.quando ? "agenda" : "ok", k.quando ? IC.relogio : IC.ok, k.quando ? "Agendado" : "Publicado", `${esc(ultimo.titulo || "Post")}${k.quando ? " · " + esc(quandoLegivel(k.quando)) : ""}`] : ["erro", IC.erro, "Erro", esc(k.erro || "Falhou")];
     return `<li class="cln-st ${estado[0]}"><span class="cln-av">${ini(x)}</span><div><b>${esc(nomeX(x))}</b><small>${estado[3]}</small></div><span class="cln-chip ${estado[0]}">${estado[1]}${estado[2]}</span>${certos + erros ? `<span class="cln-cont" title="Cópias certas / com erro nos últimos posts"><i class="ok">${certos}</i><i class="ruim">${erros}</i></span>` : ""}</li>`;
   };
   const painel = `<section class="cln-painel"><div class="cln-painel-topo"><div><span class="rotulo">AO VIVO</span><h2>Status das contas filhas</h2></div><span class="cln-pulso ${c.ligado ? "on" : ""}">${c.ligado ? "Clonador ligado" : "Clonador desligado"}</span></div>${filhas.length ? `<ul class="cln-sts">${[...recebem, ...inativas].map(linha).join("") || '<li class="cln-vazio">Marque ao lado as contas filhas que vão receber as cópias.</li>'}</ul>` : '<p class="desc">Conecte outras contas em Integrações para ter contas filhas.</p>'}</section>`;
@@ -320,9 +344,10 @@ function vClonador() {
       <h3 class="cln-sub">Contas filhas</h3><div class="cln-contas" role="group" aria-label="Contas filhas">${[...ativas, ...inativas].map(cartaoFilha).join("")}</div>
       <div class="campo"><label for="clnAtraso">Intervalo entre as contas (minutos)</label><input type="number" id="clnAtraso" min="0" max="120" step="1" value="${Number(c.atrasoMin) || 0}"></div>
       <p class="ajuda">Cada filha sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante). Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas. Contas desconectadas ficam em cinza e não entram no fluxo.</p>`;
-  const historico = `<section class="cartao secao cln-hist"><h2>Últimas cópias</h2>${hist.length
+  const storyHist = S.storyReplicas?.itens?.length ? `<article class="clonador-hist"><div><b>Story com link</b><small>replicado das contas filhas</small></div><ul>${S.storyReplicas.itens.map((j) => { const r = resumoReplica(j); return r ? `<li class="${r[0] === "ok" ? "ok" : r[0] === "erro" ? "ruim" : ""}"><span>${esc("@" + j.filha.usuario)}</span><small>${esc(r[1] + " · " + r[2])}</small></li>` : ""; }).join("")}</ul></article>` : "";
+  const historico = `<section class="cartao secao cln-hist"><h2>Últimas cópias</h2>${storyHist}${hist.length
     ? hist.map((i) => `<article class="clonador-hist"><div><b>${esc(i.titulo)}</b>${i.quando ? `<small>${esc(quandoLegivel(i.quando))}</small>` : ""}</div><ul>${i.clones.map((k) => `<li class="${k.ok ? "ok" : "ruim"}"><span>${esc(nomeConta(k))}</span><small>${k.ok ? (k.quando ? `agendado ${esc(quandoLegivel(k.quando))}` : "enviado") : esc(k.erro || "falhou")}</small></li>`).join("")}</ul></article>`).join("")
-    : '<p class="desc">Quando você agendar ou publicar com o clonador ligado, as cópias aparecem aqui.</p>'}</section>`;
+    : (storyHist ? "" : '<p class="desc">Quando você agendar ou publicar com o clonador ligado, as cópias aparecem aqui.</p>')}</section>`;
   return `<div class="ajustes clonador-pagina cln2"><header class="ajustes-cab"><span class="rotulo">MULTIPLICAR</span><h1>Clonador</h1><p>Poste na conta mãe${atual ? ` <b>${esc(nomeX(atual))}</b>` : ""} e o mesmo conteúdo sai nas contas filhas, uma de cada vez.</p></header><div class="cln-grade"><div class="cln-col">${mae}${resumo}${painel}</div><section class="cartao secao cln-config" id="config-clonador"><h2>Configuração</h2>${config}</section></div>${historico}</div>`;
 }async function carregarAlertas() {
   const contexto = S.integracaoId + "/" + S.contaId;
@@ -2805,6 +2830,20 @@ document.addEventListener("click", async (ev) => {
     Object.assign(d,{aguardandoPublicacao:false,agendado:true,agendadoQuando:r.job.when,jobId:r.job.id});salvarStoryPublicationState();
     await carregarAgendamentosStory();render();aviso(r.note);
   });
+  if (a === "storyReplicasFechar") { S.storyReplicas = null; render(); return; }
+  if (a === "storyReplicasTodas") {
+    const R = S.storyReplicas; if (!R) return;
+    if (R.itens.some((j) => replicaPendente(j) && !mencaoReplicaValida(j.mencao))) return aviso("Corrija a menção marcada em vermelho antes de publicar.", true);
+    for (const j of R.itens) if (replicaPendente(j)) { j.quando = Date.now(); j.proximaChecagem = 0; j.nota = ""; }
+    render(); processarReplicasStory(); return;
+  }
+  if (a === "storyReplicaAgora" || a === "storyReplicaPular" || a === "storyReplicaConferido" || a === "storyReplicaRepetir") {
+    const R = S.storyReplicas, j = R?.itens.find((x) => x.id === el.dataset.id); if (!j) return;
+    if (a === "storyReplicaPular") { if (replicaPendente(j)) { j.estado = "pulado"; j.nota = ""; } render(); return; }
+    if (a === "storyReplicaConferido") return comBotao(el, async () => { await publicarPreparado(R, j, { pedir: pedirCompanion }); render(); });
+    if (!mencaoReplicaValida(j.mencao)) return aviso("Menção inválida: use só o @usuário (letras, números, ponto e _).", true);
+    j.estado = "aguardando"; j.quando = Date.now(); j.proximaChecagem = 0; j.nota = ""; render(); processarReplicasStory(); return;
+  }
   if (a === "storyLimpar") {
     S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "", extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
     gravarLocal(chaveStory(), "{}");
@@ -2885,6 +2924,7 @@ document.addEventListener("click", async (ev) => {
         salvarStoryPublicationState();
         render();
         aviso(resultado.note || "O Instagram confirmou a publicação do Story.");
+        iniciarReplicasStory();
         return;
       }
       if (resultado?.uncertain) {
@@ -3027,6 +3067,11 @@ document.addEventListener("change", async (ev) => {
 });
 
 document.addEventListener("input", (ev) => {
+  if (ev.target.dataset?.replicaMencao) { // menção de cada conta filha (sem redesenhar a tela enquanto digita)
+    const j = S.storyReplicas?.itens.find((x) => x.id === ev.target.dataset.replicaMencao);
+    if (j) { j.mencao = ev.target.value.trim().replace(/^@/, "").toLowerCase(); ev.target.setAttribute("aria-invalid", String(!mencaoReplicaValida(j.mencao))); }
+    return;
+  }
   const t = ev.target;
   if (t.id === "cTexto") { S.cRespTexto = t.value; pintarContResp(); return; }
   if (t.id === "dmTexto") {

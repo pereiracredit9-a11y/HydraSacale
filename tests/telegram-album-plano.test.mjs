@@ -20,7 +20,7 @@ test("a quantidade conta mídias mas nunca corta um álbum no meio", () => {
 // ---------- Caminho completo: popup -> serviço de fundo -> página ----------
 const SNAP = "estudio-telegram-job-v1", MARKER = "estudio-telegram-envio-pendente-v1";
 function fundoComPagina({ inicial = {}, responder, relogio } = {}) {
-  const enviados = [], chamadas = [], armazenado = { ...inicial }; let ouvinte;
+  const enviados = [], chamadas = [], armazenado = { ...inicial }; let ouvinte, injecoes = 0;
   const chrome = {
     runtime: { id: "x", getURL: () => "chrome-extension://x/", onMessage: { addListener: (f) => (ouvinte = f) } },
     tabs: { get: async () => ({ url: "https://web.telegram.org/k/" }), onUpdated: { addListener() {} } },
@@ -28,7 +28,7 @@ function fundoComPagina({ inicial = {}, responder, relogio } = {}) {
       get: async (k) => { const ks = Array.isArray(k) ? k : [k]; return Object.fromEntries(ks.filter((x) => x in armazenado).map((x) => [x, armazenado[x]])); },
       set: async (v) => Object.assign(armazenado, JSON.parse(JSON.stringify(v))), remove: async (k) => { delete armazenado[k]; } } },
     scripting: { executeScript: async (o) => {
-      if (o.files) return [];
+      if (o.files) { injecoes++; return []; }
       const [acao, d] = o.args; chamadas.push(acao); const n = chamadas.filter((x) => x === acao).length;
       const sob = responder?.(acao, d, n); if (sob) return [{ result: sob }];
       let r = { ok: true };
@@ -41,8 +41,9 @@ function fundoComPagina({ inicial = {}, responder, relogio } = {}) {
   const ctx = vm.createContext({ chrome, crypto: { getRandomValues: (a) => { a[0] = 1; a[1] = 2; return a; }, randomUUID: () => "u" }, setTimeout, setInterval, clearInterval, Date: relogio || Date, Number, String, Error, Promise, Set, Map, JSON, BigInt, Uint32Array, Math, URL, __ESTUDIO_ATRASO_MS: 0, __ESTUDIO_FLOOD_MARGEM_S: 0 });
   ctx.globalThis = ctx; vm.runInContext(readFileSync(new URL("../extensao-story/telegram-direct-background.js", import.meta.url), "utf8"), ctx);
   const msg = (m) => new Promise((ok) => ouvinte({ tipo: "ESTUDIO_TELEGRAM_DIRETO", tabId: 1, ...m }, { id: "x", url: "chrome-extension://x/popup.html" }, ok));
-  return { enviados, chamadas, armazenado, msg };
+  return { enviados, chamadas, armazenado, msg, chrome, injecoes: () => injecoes };
 }
+const ctxPlano = () => ctx.EstudioTelegramDiretoPlano;
 const esperarFase = async (h, fase, vistas) => {
   for (let i = 0; i < 120; i++) { const r = await h.msg({ acao: "estado" }); vistas?.add(r.estado?.fase); if (r.estado?.fase === fase) return r; await new Promise((o) => setTimeout(o, 25)); }
   const u = await h.msg({ acao: "estado" }); throw new Error("fase não chegou: " + fase + " | agora: " + JSON.stringify(u.estado));
@@ -92,7 +93,7 @@ test("envio sem confirmação (serviço caiu enviando): pede conferência e CONT
 });
 
 test("uma mídia protegida ou indisponível é pulada e o resto segue sem parar", async () => {
-  const h = fundoComPagina({ responder: (acao, d) => { if (acao === "pagina") return tres()(acao); if (acao === "validar" && d.mid === "11") return { ok: false, erro: "Esta mídia possui restrição de cópia." }; } });
+  const h = fundoComPagina({ responder: (acao, d) => { if (acao === "pagina") return tres()(acao); if (acao === "enviar" && d.mid === "11") return { ok: false, erro: "Esta mídia possui restrição de cópia.", pre: true }; } });
   await h.msg({ acao: "carregar", origem: "-11", filtro: "ambos", quantidade: "" }); await esperarFase(h, "pronto");
   await h.msg(iniciar); const fim = await esperarFase(h, "concluido");
   assert.deepEqual(h.enviados, ["10", "12"]); assert.equal(fim.estado.pulados, 1); assert.match(fim.estado.texto, /1 foram puladas/);
@@ -110,4 +111,33 @@ test("Pausar envio para entre uma mídia e outra e Continuar segue do ponto", as
   await h.msg({ acao: "carregar", origem: "-11", filtro: "ambos", quantidade: "" }); await esperarFase(h, "pronto");
   await h.msg(iniciar); await h.msg({ acao: "parar" }); const p = await esperarFase(h, "parado"); assert.ok(p.estado.enviadas < 3);
   await h.msg(iniciar); await esperarFase(h, "concluido"); assert.deepEqual(h.enviados, ["10", "11", "12"]);
+});
+
+test("a aba do Telegram é silenciada durante o envio e volta ao normal no fim (só se fomos nós que silenciamos)", async () => {
+  const h = fundoComPagina({ responder: tres() }); const marcas = [];
+  // instrumenta chrome.tabs.update via o armazenamento do harness
+  h.chrome.tabs.update = async (id, o) => { marcas.push(o.muted); }; h.chrome.tabs.get = async () => ({ url: "https://web.telegram.org/k/", mutedInfo: { muted: marcas.at(-1) === true } });
+  await h.msg({ acao: "carregar", origem: "-11", filtro: "ambos", quantidade: "" }); await esperarFase(h, "pronto");
+  await h.msg(iniciar); await esperarFase(h, "concluido"); await new Promise((o) => setTimeout(o, 30));
+  assert.deepEqual(marcas, [true, false]);
+});
+test("não desliga o som que a pessoa já tinha silenciado", async () => {
+  const h = fundoComPagina({ responder: tres(["10"]) }); const marcas = [];
+  h.chrome.tabs.update = async (id, o) => { marcas.push(o.muted); }; h.chrome.tabs.get = async () => ({ url: "https://web.telegram.org/k/", mutedInfo: { muted: true } });
+  await h.msg({ acao: "carregar", origem: "-11", filtro: "ambos", quantidade: "" }); await esperarFase(h, "pronto"); await h.msg(iniciar); await esperarFase(h, "concluido"); await new Promise((o) => setTimeout(o, 30));
+  assert.deepEqual(marcas, []);
+});
+test("velocidade: troca na hora (inclusive rodando), valida o valor e a versão da página bate com o script", async () => {
+  const h = fundoComPagina({ responder: tres() });
+  await h.msg({ acao: "carregar", origem: "-11", filtro: "ambos", quantidade: "", velocidade: "seguro" });
+  assert.equal((await esperarFase(h, "pronto")).estado.velocidade, "seguro");
+  assert.equal((await h.msg({ acao: "velocidade", velocidade: "rapido" })).estado.velocidade, "rapido");
+  assert.equal((await h.msg({ acao: "velocidade", velocidade: "turbo" })).ok, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(ctxPlano().VEL)), { seguro: 3000, normal: 1500, rapido: 500 });
+  const pagina = readFileSync(new URL("../extensao-story/telegram-direct-page.js", import.meta.url), "utf8");
+  assert.match(pagina, new RegExp("versao==='" + ctxPlano().PAGINA.replace(/\./g, "\\.") + "'")); assert.match(pagina, new RegExp("versao:'" + ctxPlano().PAGINA.replace(/\./g, "\\.") + "'"));
+});
+test("página recarregada (sem o script): injeta uma vez e repete a chamada, sem perder o envio", async () => {
+  let primeira = true; const h = fundoComPagina({ responder: (acao) => { if (acao === "pagina" && primeira) { primeira = false; return { ok: false, semScript: true }; } } });
+  await h.msg({ acao: "carregar", origem: "-11", filtro: "ambos", quantidade: "" }); await esperarFase(h, "pronto"); assert.equal(h.injecoes(), 1);
 });

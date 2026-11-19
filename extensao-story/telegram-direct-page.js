@@ -1,8 +1,10 @@
 /* Executado no MAIN world apenas por chrome.scripting. Usa os gerenciadores do Web K. */
 (() => {
-  if(globalThis.EstudioTelegramDireto?.versao==='3.7.1')return;
+  if(globalThis.EstudioTelegramDireto?.versao==='3.7.2')return;
   let contextoAtual='',peers=new Map();
   const falhar=t=>{throw Error(t);};
+  // Marca o erro como ocorrido ANTES de publicar (nada foi enviado): o serviço de fundo pode pular a mídia ou esperar, sem tratar como envio incerto.
+  const antes=async fn=>{try{return await fn();}catch(e){if(e&&typeof e==='object')e.pre=true;throw e;}};
   const filtro=t=>({video:'inputMessagesFilterVideo',imagem:'inputMessagesFilterPhotos',ambos:'inputMessagesFilterPhotoVideo'}[t]||falhar('Filtro inválido.'));
   function id(v){const n=Number(v);if(!Number.isSafeInteger(n)||n>=0)falhar('Grupo inválido.');return n;}
   function media(m){
@@ -124,7 +126,7 @@
       if(acao==='validar'){const p=await preparar(a,d);return{ok:true,tipo:p.tipo,contexto:a.contexto};}
       if(acao==='enviar'){
         if(!/^-?\d{1,20}$/.test(d.randomId||''))falhar('Identificador de envio inválido.');
-        const p=await preparar(a,d),f=p.arquivo;
+        const p=await antes(()=>preparar(a,d)),f=p.arquivo;
         const inputMedia=p.tipo==='video'?{_:'inputMediaDocument',id:{_:'inputDocument',id:f.id,access_hash:f.access_hash,file_reference:f.file_reference},pFlags:{}}:{_:'inputMediaPhoto',id:{_:'inputPhoto',id:f.id,access_hash:f.access_hash,file_reference:f.file_reference},pFlags:{}};
         a.conferir();
         // Nova mensagem com a mídia existente no Telegram. Não usa forwardMessages nem fwd_from.
@@ -148,7 +150,7 @@
       }
       if(acao==='enviarGrupo'){
         const ids=d.randomIds;if(!Array.isArray(ids)||!ids.length||ids.length>10||ids.some(x=>!/^-?\d{1,20}$/.test(String(x||''))))falhar('Identificadores de envio inválidos.');
-        const p=await prepararGrupo(a,d);if(ids.length<p.lista.length)falhar('Identificadores de envio insuficientes para o álbum.');
+        const p=await antes(()=>prepararGrupo(a,d));if(ids.length<p.lista.length)falhar('Identificadores de envio insuficientes para o álbum.');
         const multi=p.lista.map((m,i)=>{const v=media(m);return{_:'inputSingleMedia',media:inputMediaDe(v.tipo,v.arquivo),random_id:String(ids[i]),message:i===0?p.legenda:'',entities:[]};});
         a.conferir();
         // Álbum novo no destino, com as mídias já existentes no Telegram. Não encaminha (sem fwd_from).
@@ -172,8 +174,8 @@
       // O Telegram avisa limite de envios como FLOOD_WAIT_n / SLOWMODE_WAIT_n (n = segundos): a extensão espera e repete sozinha.
       const t=String(e?.type||e?.message||''),m=/(?:FLOOD_WAIT|SLOWMODE_WAIT|FLOOD_PREMIUM_WAIT)_?(\d{1,6})/.exec(t),espera=m?Number(m[1]):0,msg=e?.message||e?.type||'O Telegram não concluiu a operação.';
       const peer=/PEER_FLOOD/.test(t),rejeitado=!!espera||peer||/CHAT_WRITE_FORBIDDEN|CHAT_SEND_MEDIA_FORBIDDEN|USER_BANNED_IN_CHANNEL|CHAT_ADMIN_REQUIRED/.test(t);
-      return{ok:false,erro:espera?`O Telegram pediu uma pausa de ${espera}s (limite de envios).`:peer?'O Telegram limitou os envios desta conta por um tempo (PEER_FLOOD). Aguarde algumas horas e continue.':msg,espera,rejeitado,carregando:/terminar de carregar/.test(msg)};
+      return{ok:false,erro:espera?`O Telegram pediu uma pausa de ${espera}s (limite de envios).`:peer?'O Telegram limitou os envios desta conta por um tempo (PEER_FLOOD). Aguarde algumas horas e continue.':msg,espera,rejeitado,carregando:/terminar de carregar/.test(msg),pre:!!e?.pre};
     }
   }
-  globalThis.EstudioTelegramDireto={versao:'3.7.1',executar};
+  globalThis.EstudioTelegramDireto={versao:'3.7.2',executar};
 })();

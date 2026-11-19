@@ -14,6 +14,7 @@
     <p class="mm-nota" id="mm-resumo-limpeza" role="status"></p>
     <details class="tracker-tools" open><summary>Prévia: como a legenda vai ficar</summary><button type="button" id="mm-amostra">Usar a legenda de uma mídia real da origem</button><small id="mm-amostra-info">Carregue as mídias e clique aqui para ver o resultado com uma legenda de verdade. Clique de novo para ver outra.</small><textarea id="mm-teste" rows="4" placeholder="Ou cole aqui uma legenda para testar"></textarea><pre id="mm-teste-res" class="mm-teste-res"></pre></details></div>
   <label class="mm-quantidade"><span id="mm-legenda-rot">Legenda opcional</span><textarea id="mm-legenda" rows="2" maxlength="1024" placeholder="Em branco, envia sem legenda"></textarea><small id="mm-legenda-dica">Se preenchida, vai automaticamente em cada mídia.</small></label>
+  <fieldset class="mm-filtros"><legend>Velocidade do envio</legend><div role="group" aria-label="Velocidade do envio"><button type="button" data-vel="seguro" aria-pressed="false">Segura</button><button type="button" data-vel="normal" aria-pressed="true">Normal</button><button type="button" data-vel="rapido" aria-pressed="false">Rápida</button></div><small class="mm-nota">Segura ≈ 3 s entre mídias · Normal ≈ 1,5 s · Rápida ≈ 0,5 s. O limite real é do Telegram: se ele pedir pausa, a extensão espera sozinha e desacelera um pouco. Pode trocar com o envio rodando.</small></fieldset>
   <div class="mm-stats"><div><small>CARREGADAS</small><b id="mm-carregadas">0</b></div><div><small>ESCOLHIDAS</small><b id="mm-escolhidas">0</b></div><div><small>ENVIADAS</small><b id="mm-enviadas">0</b></div></div><progress id="mm-progresso" max="1" value="0"></progress>
   <div class="actions"><button type="button" data-acao="carregar">Carregar mídias</button><button type="button" data-acao="parar" hidden>Pausar envio</button><button type="button" data-acao="iniciar" class="primary">Iniciar envio</button></div>
   <p id="mm-ultima" class="mm-nota" role="status" hidden></p><p id="mm-status" role="status" aria-live="polite">Conecte a aba do Telegram para começar.</p>
@@ -21,7 +22,7 @@
   <details class="tracker-tools"><summary>Como funciona</summary><p>Usa a conta já conectada ao Telegram Web K, sem Python ou API ID. Cada arquivo vira uma mensagem nova no destino, sem indicação de encaminhamento. A mídia é reutilizada nos servidores do Telegram; não é um link para o grupo de origem. Álbuns são enviados juntos, como um álbum novo, com uma legenda só. A legenda pode ser um texto fixo (substitui a original, ou fica vazia se o campo estiver vazio) ou a original de cada mídia, limpa do que você marcar (menções, links, telefones, e-mails, valores, ou só o título). O contador só avança após conferir a resposta do Telegram, a mídia e o destino. Se o resultado ficar incerto, a operação para sem repetir. Conteúdo protegido e limitações do Telegram são respeitados. Mantenha esta janela e a aba do Telegram abertas.</p></details><div class="mm-rodape"><button type="button" id="mm-telegram">Abrir Telegram ↗</button><button type="button" data-acao="novo">Nova transferência</button></div>`;
   document.querySelector('body > footer').before(view);
   const $=id=>document.getElementById('mm-'+id);
-  let aba=null,grupos=[],origem='',destino='',filtro='video',legendaModo='fixa',limpar={mencoes:true,links:true,telefones:true,emails:true,valores:true,soTitulo:false},ultimo=null,ocupado=false,consultando=false,contexto=null;
+  let aba=null,grupos=[],origem='',destino='',filtro='video',velocidade='normal',legendaModo='fixa',limpar={mencoes:true,links:true,telefones:true,emails:true,valores:true,soTitulo:false},ultimo=null,ocupado=false,consultando=false,contexto=null;
   const status=(t,e=false)=>{$('status').textContent=t;$('status').dataset.error=String(e);};
   let amostras=[],amostraIdx=-1;
   function testar(){
@@ -53,6 +54,8 @@
     const combina=e&&e.origem===origem&&e.filtro===filtro,n=combina?e.carregadas:0,escolhidas=e?.params?e.escolhidas:Math.min(n,Number($('quantidade').value)||n),travado=ocupado||e?.ativo||!!e?.params;
     for(const [c,v]of Object.entries({carregadas:n,escolhidas,enviadas:e?.enviadas||0}))$(c).textContent=Number(v).toLocaleString('pt-BR');
     $('progresso').max=Math.max(1,escolhidas);$('progresso').value=e?.enviadas||0;
+    if(e?.velocidade&&(e.ativo||e.params))velocidade=e.velocidade;
+    view.querySelectorAll('[data-vel]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vel===velocidade)));
     for(const c of ['quantidade','legenda'])$(c).disabled=!!travado;
     view.querySelectorAll('[data-lmodo]').forEach(b=>{b.disabled=!!travado;b.setAttribute('aria-pressed',String(b.dataset.lmodo===legendaModo));});
     $('limpeza').hidden=legendaModo!=='original';view.querySelectorAll('[data-limpar]').forEach(c=>{c.checked=!!limpar[c.dataset.limpar];c.disabled=!!travado;});
@@ -74,7 +77,7 @@
     try{
       if(acao==='novo'&&ultimo?.enviadas&&!window.confirm('Um novo lote começa no início e pode repetir mídias já enviadas. Limpar esta transferência?'))return;
       if(['carregar','iniciar'].includes(acao)&&!$('quantidade').reportValidity())return;
-      const r=await pedir(acao,{origem,destino,filtro,quantidade:$('quantidade').value,legenda:$('legenda').value,legendaModo,limpar,pedido:crypto.randomUUID(),conferido:$('conferido').checked,...extra});
+      const r=await pedir(acao,{origem,destino,filtro,quantidade:$('quantidade').value,legenda:$('legenda').value,legendaModo,limpar,velocidade,pedido:crypto.randomUUID(),conferido:$('conferido').checked,...extra});
       if(acao==='novo'){origem=destino='';filtro='video';$('quantidade').value=$('legenda').value='';$('conferido').checked=false;}
       ultimo=r.estado;if(acao==='carregar'||acao==='novo'){amostras=[];amostraIdx=-1;}
     }catch(e){status(e.message,true);return;}finally{ocupado=false;}
@@ -86,6 +89,8 @@
   view.querySelectorAll('[data-acao]').forEach(b=>b.onclick=()=>executar(b.dataset.acao));
   view.querySelectorAll('[data-filtro]').forEach(b=>b.onclick=()=>{filtro=b.dataset.filtro;pintar();});$('quantidade').oninput=()=>pintar();
   $('conferido').onchange=()=>pintar();
+  view.querySelectorAll('[data-vel]').forEach(b=>b.onclick=async()=>{velocidade=b.dataset.vel;try{chrome.storage.local.set({mmVel:velocidade});}catch{}pintar();if(ultimo&&ultimo.fase&&ultimo.fase!=='novo'){try{await pedir('velocidade',{velocidade});}catch(err){status(err.message,true);}}});
+  try{chrome.storage.local.get('mmVel').then(r=>{if(['seguro','normal','rapido'].includes(r?.mmVel)){velocidade=r.mmVel;pintar();}}).catch(()=>{});}catch{}
   $('cont-chegou').onclick=()=>executar('continuar',{chegou:true});$('cont-nao').onclick=()=>executar('continuar',{chegou:false});
   view.querySelectorAll('[data-lmodo]').forEach(b=>b.onclick=()=>{if(ultimo?.ativo||ultimo?.params)return;legendaModo=b.dataset.lmodo;pintar();});
   view.querySelectorAll('[data-limpar]').forEach(c=>c.onchange=()=>{if(ultimo?.ativo||ultimo?.params){pintar();return;}limpar={...limpar,[c.dataset.limpar]:c.checked};pintar();});
