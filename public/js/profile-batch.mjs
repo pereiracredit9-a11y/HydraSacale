@@ -59,7 +59,10 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       if(parar)return;
       if(!confere())throw Error('A conta mudou. Operação interrompida.');
       const cabecalhos={'x-estudio-integracao':x.conta.integracao,'x-estudio-conta':x.conta.conta};
-      const send=(path,o={})=>{if(!confere())throw Error('A conta mudou.');return api(path,{...o,cabecalhos:{...o.cabecalhos,...cabecalhos}});};
+      const send=async(path,o={})=>{
+        // Duas gravações juntas na mesma conta fazem o servidor recusar a segunda (atualizada em outra janela): espera e repete, sem duplicar nada.
+        for(let tentativa=0;;tentativa++){if(!confere())throw Error('A conta mudou.');try{return await api(path,{...o,cabecalhos:{...o.cabecalhos,...cabecalhos}});}catch(e){if(tentativa>=4||!/atualizada em outra janela/i.test(e?.message||''))throw e;await new Promise(r=>setTimeout(r,400*(tentativa+1)+Math.random()*300));}}
+      };
       const prefix=`@${x.d.perfil.usuario} → @${x.conta.usuario} · ${x.p.id}`;
       progresso(`${++feitos}/${plano.length}: ${prefix}`);
       const emitir=(etapa,extra={})=>andamento({etapa,indice:n+1,total:plano.length,conta:x.conta.usuario,destino:chaveDestino(x.conta),chave:chaveDestino(x.conta)+'/'+x.d.perfil.usuario+'/'+x.p.tipo,postId:x.p.id,...extra});
@@ -69,15 +72,15 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
         const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length}});
         if(r.duplicado){resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);continue;}
         const remotas=new Array(p.midias.length);
-        await Promise.all(p.midias.map(async(nome,i)=>{
-          if(!x.config.uploadDireto&&i<r.midias)return;
+        for(const [i,nome] of p.midias.entries()){ // uma mídia por vez: a mesma conta não aceita gravações simultâneas
+          if(!x.config.uploadDireto&&i<r.midias)continue;
           emitir('Enviando mídia',{midia:i+1,midias:p.midias.length});const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
           const item={nome:arquivo.name,arquivo,urlLocal:urlDe(arquivo),metadados:x.metadados};
           try{await adequarFotoFeed(item).catch(()=>{}); // foto fora de 4:5 a 1,91:1 ganha margens, sem cortar, para o Instagram aceitar
             if(x.config.uploadDireto)remotas[i]=await uploadDireto(item,send,pct=>emitir('Enviando mídia',{midia:i+1,midias:p.midias.length,percentual:pct}));
             else await send(`importacao-perfil/${r.id}/midia?indice=${i}`,{metodo:'POST',bruto:await item.arquivo.arrayBuffer(),tipo:tipoArquivo(item.arquivo),cabecalhos:{'x-perfil-metadados':encodeURIComponent(JSON.stringify(x.metadados||{}))}});
           }finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}
-        }));
+        }
         await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:Array.from(remotas)}:{}});
         if(x.quando||x.agora){emitir(x.agora?'Solicitando publicação':'Agendando postagem');agendando=true;await send(`itens/${r.id}/agendar`,{metodo:'POST',corpo:x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false}});}
         emitir('Postagem processada',{resultado:'enviado',mensagem:'Post '+p.id+(x.agora?' enviado para publicação.':x.quando?' agendado para '+x.quando+'.':' salvo como rascunho.')});

@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.11.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.11.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.12.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.12.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -116,13 +116,17 @@
   }
   function fotoAtual(){return [...document.querySelectorAll('img')].find(i=>visible(i) && /foto.*perfil|profile.*picture/i.test(i.alt) && i.getBoundingClientRect().left>180)?.src || '';}
   async function foto(m){
-    const {jobId:id,config:c}=m;await conta(c);
+    const {jobId:id,config:c}=m;const idAntes=await conta(c),urlAntes=String(idAntes?.fotoUrl||'').split('?')[0];
     if(m.verificar)return pendente('O envio da foto ficou sem confirmação. Confira a foto no Instagram antes de continuar.');
     await relatar(m,'Localizando o campo de foto de perfil.');const antes=fotoAtual();let input=document.querySelector('input[type="file"][accept*="image"]');
     if(!input){clicar(botao(/^(mudar foto|alterar foto|change photo|change profile photo|alterar foto do perfil)$/),id);input=await aguardar(()=>document.querySelector('input[type="file"][accept*="image"]'),id,3000);}
     if(!input)return pendente('O Instagram não apresentou o campo de foto. Abra Mudar foto e clique em Continuar no Maturador.');
     await relatar(m,'Enviando a foto escolhida para o perfil.');const blob=await (await fetch(c.foto)).blob();ativo(id);await conta(c);const transfer=new DataTransfer();transfer.items.add(new File([blob],'perfil.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
     const ok=await aguardar(()=>{const src=fotoAtual();return src && src!==antes && /^https:/.test(src);},id,12000);
+    // A imagem na tela pode trocar sem a foto ter sido salva: confirma na sessão do Instagram (URL da foto do perfil mudou).
+    const semQuery=u=>String(u||'').split('?')[0];
+    if(urlAntes){for(let k=0;k<10;k++){const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:state.jobId}).catch(()=>null);const nova=semQuery(r?.identity?.fotoUrl);if(nova&&nova!==urlAntes)return {concluido:true,nota:'O Instagram confirmou a nova foto de perfil.'};await espera(2000);}
+      return pendente('A foto foi enviada, mas o Instagram ainda não confirmou a troca. Confira em Editar perfil; se continuar a antiga, use uma imagem JPG/PNG quadrada e tente de novo.');}
     return ok?{concluido:true,nota:'O Instagram exibiu a nova foto de perfil.'}:pendente('Foto enviada ao formulário. Confira o recorte e o resultado no Instagram; depois continue.');
   }
   async function bio(m){
@@ -154,7 +158,12 @@
     const {jobId:id,config:c}=m,alvo=c.novoUsuario;
     const identity=await conta(c);if(!alvo)return {concluido:true,nota:'Nenhum novo @ solicitado.'};
     if(identity.username===alvo)return {concluido:true,usuarioFinal:alvo,nota:'A conta já se chama @'+alvo+'.'};
-    const campo=await aguardar(campoUsuario,id,8000);if(!campo)return {tentarNovamente:true,nota:'Aguardando o campo de nome de usuário…'};
+    const campo=await aguardar(campoUsuario,id,6000);
+    if(!campo){
+      const carregou=/\bbio\b/.test(normal(document.body.innerText))&&/(genero|gender|site|website)/.test(normal(document.body.innerText));
+      if(!carregou)return {tentarNovamente:true,nota:'Aguardando a tela Editar perfil carregar…'};
+      return pendente('O Instagram não mostra o campo de @ em Editar perfil (a troca de nome de usuário fica na Central de Contas da Meta). O @ de @'+c.username+' não foi alterado; foto e bio não são afetadas.');
+    }
     const lista=variantesUsuario(alvo),regiao=()=>normal((campo.closest('form,main')||document.body).innerText);
     for(const [n,cand] of lista.entries()){
       if(acaoBloqueada())return {bloqueado:true,nota:'O Instagram limitou a troca de nome de usuário por agora. Tente de novo mais tarde.'};
@@ -333,7 +342,7 @@
   }
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.11.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.12.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
