@@ -1,0 +1,74 @@
+/* Ajustes: organização visual. Carrega depois de settings.css e só mexe em .ajustes-organizados. */
+
+/* Títulos e descrições: sem margem negativa, sem encavalar. */
+.ajustes-organizados .secao>h2,
+.ajustes-organizados .meta-connect-head h2,
+.ajustes-organizados .integracoes-card>div:first-child h2 { margin: 0; line-height: 1.25; }
+.ajustes-organizados .secao .desc { margin: 6px 0 0; max-width: 72ch; font-size: 13px; line-height: 1.6; }
+.ajustes-organizados .secao>.desc { margin-top: -6px; }
+.ajustes-organizados .secao>.ajuda,
+.ajustes-organizados .secao>.btn.sm,
+.ajustes-organizados .secao>.btn.prim { margin: 0; }
+.ajustes-organizados .secao>.btn { align-self: flex-start; }
+.ajustes-organizados .ajuda { color: var(--texto-3); font-size: 12.5px; line-height: 1.55; }
+
+/* Cartão de integrações: cabeçalho em bloco único. */
+.ajustes-organizados .integracoes-card { gap: 22px; }
+.ajustes-organizados .integracoes-card>div:first-child { display: grid; gap: 6px; justify-items: start; }
+.ajustes-organizados .integracao-destaque { margin-top: 12px; }
+
+/* Os 4 passos viram 4 cartões numerados. */
+.integracao-primeiros-passos { padding: 22px; border: 1px solid var(--linha); border-radius: 18px; background: var(--superficie-2); }
+.integracao-primeiros-passos h3 { margin: 0 0 16px; font-size: 15px; }
+.integracao-primeiros-passos ol { list-style: none; counter-reset: passo; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+.integracao-primeiros-passos li { counter-increment: passo; position: relative; display: grid; gap: 6px; align-content: start; min-width: 0; padding: 54px 16px 16px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie); }
+.integracao-primeiros-passos li::before { content: counter(passo); position: absolute; top: 14px; left: 16px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--marca-suave); color: var(--marca); font-weight: 800; font-size: 13px; }
+.integracao-primeiros-passos li b { font-size: 14px; line-height: 1.35; }
+.integracao-primeiros-passos li p { margin: 0; color: var(--texto-2); font-size: 12.5px; line-height: 1.6; }
+.integracao-primeiros-passos a { color: var(--marca); font-weight: 600; }
+
+/* Lista de integrações: um cartão por integração, ações agrupadas. */
+.ajustes-organizados .integracoes-lista { grid-template-columns: 1fr; gap: 14px; margin: 0; }
+.ajustes-organizados .integracoes-lista article { display: grid; gap: 14px; }
+.ajustes-organizados .integracoes-lista article>div:first-child { display: grid; gap: 4px; min-width: 0; }
+.ajustes-organizados .integracoes-lista article>div:first-child>b { margin: 0; font-size: 15px; }
+.ajustes-organizados .integracoes-lista article>div:first-child>.ajuda { margin: 0 0 6px; }
+.ajustes-organizados .integracoes-lista article>div:last-child { margin: 0; padding-top: 14px; border-top: 1px solid var(--linha); display: flex; flex-wrap: wrap; gap: 8px; }
+.integracao-rotulo { display: block; margin: 4px 0 2px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
+.integracao-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.integracao-acoes .btn { flex: 0 0 auto; }
+.integracao-acoes .btn.perigo { margin-left: auto; }
+.integracoes-lista .btn[disabled] { opacity: .45; }
+
+/* Conectar Instagram (login direto) e Conta Meta. */
+.ajustes-organizados .meta-connect-card { gap: 16px; }
+.meta-connect-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px 20px; flex-wrap: wrap; }
+.meta-connect-head>div { flex: 1 1 320px; min-width: 0; }
+.meta-connect-head .pill { flex: none; }
+.meta-connected-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie-2); }
+.meta-connected-row img { flex: none; }
+.meta-connected-row .campo { flex: 1 1 200px; min-width: 0; display: grid; gap: 2px; margin: 0; }
+.meta-connected-row .campo>span:not(.ajuda) { color: var(--texto-2); font-size: 13px; }
+.meta-connected-row>.btn:first-of-type { margin-left: auto; }
+.meta-connect-note { display: grid; gap: 4px; border: 1px solid var(--linha); border-left: 3px solid var(--marca); line-height: 1.55; overflow-wrap: anywhere; }
+.meta-connect-note code { font-size: 12px; }
+.ig-publicar { gap: 12px; }
+.ig-publicar h3 { font-size: 15px; }
+.ig-publicar textarea, .ig-publicar select, .ig-publicar input { box-sizing: border-box; width: 100%; }
+.ig-publicar .btn { justify-self: start; }
+
+/* Contas (Zernio/GHL) e grade. */
+.ajustes-organizados .conta-l { flex-wrap: wrap; }
+.ajustes-organizados .conta-l .btn { margin-left: auto; }
+.ajustes-organizados .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Menu de atalhos fixo no topo da rolagem, sem cobrir o conteúdo. */
+.ajustes-atalhos button { min-height: 34px; cursor: pointer; }
+
+@media (max-width: 760px) {
+  .integracao-primeiros-passos { padding: 16px; }
+  .integracao-acoes .btn { flex: 1 1 auto; }
+  .integracao-acoes .btn.perigo { margin-left: 0; flex-basis: 100%; }
+  .meta-connected-row>.btn { flex: 1 1 100%; margin-left: 0; }
+  .ajustes-organizados .conta-l .btn { margin-left: 0; flex: 1 1 100%; }
+}
