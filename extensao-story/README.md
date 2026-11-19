@@ -296,7 +296,7 @@ exigem o seu login; por isso a extensão lê o fluxo pela sua sessão. Nada é e
 ficam com você. A extensão remove identificadores da conta, do bot e do grupo, e nunca lê a lista de bots (onde ficam os
 tokens). Mídias vêm só com o link; use "Copiar mídias para o Telegram" depois de importar.
 
-## Tracker Instagram · v4.8.0
+## Tracker Instagram · v4.9.0
 
 1. Entre no Instagram neste Chrome. Abra **Tracker → Acervo do Instagram** no Companion.
 2. Use o perfil aberto ou informe o @/URL. Adicione quantos perfis de origem precisar.

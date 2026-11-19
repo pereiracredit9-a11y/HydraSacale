@@ -35,19 +35,27 @@
       try{if(await who()===username)return {username,tabId};}catch{}
       if(chrome.tabs.get&&chrome.tabs.update){const tab=await chrome.tabs.get(tabId);if(new URL(tab.url).pathname!=='/'){await chrome.tabs.update(tabId,{url:'https://www.instagram.com/'});for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,250));if((await chrome.tabs.get(tabId)).status==='complete')break;}}}
       const [{result:r}]=await chrome.scripting.executeScript({target:{tabId},func:async username=>{
-        const norm=s=>String(s||'').trim().toLowerCase(),visible=e=>!!e.getClientRects().length;
-        const elements=()=>[...document.querySelectorAll('button,[role="button"],a')].filter(visible);
-        const label=e=>[e.textContent,e.getAttribute?.('aria-label'),e.getAttribute?.('title'),e.querySelector?.('svg[aria-label]')?.getAttribute('aria-label')].filter(Boolean).map(s=>s.trim()).join('|');
-        const encontra=re=>elements().find(e=>label(e).split('|').some(s=>re.test(s)));
+        const norm=s=>String(s||'').trim().toLowerCase(),visible=e=>!!e.getClientRects().length,espera=ms=>new Promise(r=>setTimeout(r,ms));
+        const CLICAVEL='button,[role="button"],[role="menuitem"],[role="link"],a,div[tabindex],span[tabindex]';
+        const rotulos=e=>[e.textContent,e.getAttribute?.('aria-label'),e.getAttribute?.('title'),e.querySelector?.('svg[aria-label]')?.getAttribute('aria-label')].filter(Boolean).map(s=>s.trim());
+        // Procura por texto em qualquer elemento visível (menus novos do Instagram nem sempre usam <button>/<a>) e clica no pai clicável.
+        const acha=re=>{const lista=[...document.querySelectorAll(CLICAVEL+',div,span,svg')].filter(visible).filter(e=>rotulos(e).some(s=>s.length<40&&re.test(s)));lista.sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length);const e=lista[0];return e?(e.closest(CLICAVEL)||e):null;};
+        const TROCAR=/^(trocar|trocar de conta|trocar de contas|trocar conta|alternar contas?|mudar de conta|trocar perfil|switch accounts?|switch)$/i;
+        const MAIS=/^(mais|more|opções|options|configurações|settings|menu)$/i;
         let dialog=[...document.querySelectorAll('[role="dialog"]')].find(visible);
-        if(!dialog){let open=encontra(/^(trocar|switch|trocar de conta|mudar de conta|switch accounts|switch account|alternar contas)$/i);if(!open){const more=encontra(/^(mais|more|opções|options|configurações|settings)$/i);if(more){more.click();await new Promise(r=>setTimeout(r,300));open=encontra(/^(trocar de conta|switch accounts|switch account)$/i);}}if(!open)return {erro:'Abra o seletor Trocar de conta no Instagram; o botão não foi localizado.'};open.click();}
-        for(let i=0;i<20;i++){
-          const scopes=[...document.querySelectorAll('[role="dialog"]')].filter(visible);
-          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){const row=label.closest('button,[role="button"],a')||label;if(row.matches('a')&&!row.closest('[role="dialog"]'))continue;row.click();return {clicked:true};}}
-          await new Promise(r=>setTimeout(r,150));
+        if(!dialog){
+          let open=acha(TROCAR);
+          if(!open){const more=acha(MAIS);if(more){more.click();for(let i=0;i<14&&!open;i++){await espera(250);open=acha(TROCAR);}}}
+          if(!open){const vistos=[...new Set([...document.querySelectorAll('a,button,[role="button"],[role="menuitem"]')].filter(visible).flatMap(rotulos).filter(s=>s&&s.length<30))].slice(0,14).join(' | ');return {erro:'Abra o seletor Trocar de conta no Instagram; o botão não foi localizado. Na tela: '+vistos};}
+          open.click();
         }
-        return {erro:'A conta @'+username+' não aparece no seletor. Adicione-a ao Instagram neste Chrome.'};
-      },args:[username]});
+        for(let i=0;i<24;i++){
+          const scopes=[...document.querySelectorAll('[role="dialog"]')].filter(visible);
+          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){const row=label.closest('button,[role="button"],a,[role="menuitem"],div[tabindex]')||label;row.click();return {clicked:true};}}
+          await espera(250);
+        }
+        const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,10).join(' | ');
+        return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
       if(!r?.clicked)throw Error(r?.erro||'Troca não confirmada.');
       for(let i=0;i<18;i++){await new Promise(r=>setTimeout(r,450));try{if(await who()===username)return {username,tabId};}catch{}}
       throw Error('O Instagram não confirmou a troca para @'+username+'. Confira o seletor antes de continuar.');

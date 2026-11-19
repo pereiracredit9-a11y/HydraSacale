@@ -1,8 +1,9 @@
 import {variarLegenda,vVariacoesLegenda} from './caption-variations.mjs';
 import {vProgressoClonagem} from './profile-clone-progress.mjs';
 import {opcoesMetadados,vMetadadosVideo} from './video-metadata-options.mjs';
-import {uploadDireto,tipoArquivo} from './media-upload.mjs';
+import {uploadDireto,tipoArquivo,adequarFotoFeed} from './media-upload.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const urlDe=a=>{try{return URL.createObjectURL(a);}catch{return '';}};
 export const chaveDestino=c=>c.integracao+'/'+c.conta;
 export function identidadesPlano(plano){
   const destinos=new Map();for(const x of plano){const key=chaveDestino(x.conta),old=destinos.get(key);if(old&&old.d.perfil.usuario.toLowerCase()!==x.d.perfil.usuario.toLowerCase())throw Error('Mais de uma origem para a foto e bio de @'+x.conta.usuario+'. Escolha uma origem ou desmarque o preparo da identidade.');destinos.set(key,x);}return [...destinos.values()];
@@ -58,8 +59,10 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       for(const [i,nome]of p.midias.entries()){
         if(!x.config.uploadDireto&&i<r.midias)continue;
         emitir('Enviando mídia',{midia:i+1,midias:p.midias.length});const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
-        if(x.config.uploadDireto){const url=URL.createObjectURL(arquivo);try{remotas.push(await uploadDireto({nome:arquivo.name,arquivo,urlLocal:url,metadados:x.metadados},send,pct=>emitir('Enviando mídia',{midia:i+1,midias:p.midias.length,percentual:pct})));}finally{URL.revokeObjectURL(url);}}
-        else await send(`importacao-perfil/${r.id}/midia?indice=${i}`,{metodo:'POST',bruto:await arquivo.arrayBuffer(),tipo:tipoArquivo(arquivo),cabecalhos:{'x-perfil-metadados':encodeURIComponent(JSON.stringify(x.metadados||{}))}});
+        const item={nome:arquivo.name,arquivo,urlLocal:urlDe(arquivo),metadados:x.metadados};
+        try{await adequarFotoFeed(item).catch(()=>{}); // foto fora de 4:5 a 1,91:1 ganha margens, sem cortar, para o Instagram aceitar
+        if(x.config.uploadDireto)remotas.push(await uploadDireto(item,send,pct=>emitir('Enviando mídia',{midia:i+1,midias:p.midias.length,percentual:pct})));
+        else await send(`importacao-perfil/${r.id}/midia?indice=${i}`,{metodo:'POST',bruto:await item.arquivo.arrayBuffer(),tipo:tipoArquivo(item.arquivo),cabecalhos:{'x-perfil-metadados':encodeURIComponent(JSON.stringify(x.metadados||{}))}});}finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}
       }
       await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:remotas}:{}});
       if(x.quando||x.agora){emitir(x.agora?'Solicitando publicação':'Agendando postagem');agendando=true;await send(`itens/${r.id}/agendar`,{metodo:'POST',corpo:x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false}});}

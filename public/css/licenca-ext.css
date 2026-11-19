@@ -27,3 +27,14 @@
 .sr-chip{padding:4px 11px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #7f9ff433;color:#aebfe0;background:#ffffff08}.sr-chip.ok{color:#7fe0b6;border-color:#2fc58a44;background:#2fc58a14}.sr-chip.atencao{color:#f0cf8a;border-color:#e0b05055;background:#e0b05014}.sr-chip.ruim{color:#ff9aa3;border-color:#e5646f55;background:#e5646f1a}
 .sr-mencao{display:grid;gap:6px;font-size:12px;color:#a9bbd8;font-weight:600}.sr-mencao input{padding:10px 12px;border-radius:10px;border:1px solid #87a7ef2e;background:#0b1527;color:inherit;font:inherit}.sr-mencao input[aria-invalid=true]{border-color:#e5646f}.sr-mencao input:disabled{opacity:.6}
 .sr-ops{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Conexão com o Instagram (Importar perfil) */
+.comp-status{margin:0 0 18px;padding:16px 18px;border-radius:16px;background:#0b1224;border:1px solid #ffffff1f}
+.comp-topo{display:flex;align-items:center;gap:14px}.comp-topo>div{flex:1;min-width:0}.comp-topo h2{margin:2px 0;font-size:17px}.comp-topo p{margin:0;font-size:13px;color:#aab6d3;line-height:1.5}
+.comp-ponto{width:12px;height:12px;border-radius:50%;background:#64748b;flex:none;box-shadow:0 0 0 4px #64748b22}
+.comp-ok{border-color:#22c55e55}.comp-ok .comp-ponto{background:#22c55e;box-shadow:0 0 0 4px #22c55e26}
+.comp-atencao{border-color:#f59e0b55}.comp-atencao .comp-ponto{background:#f59e0b;box-shadow:0 0 0 4px #f59e0b26}
+.comp-ruim{border-color:#ef444466}.comp-ruim .comp-ponto{background:#ef4444;box-shadow:0 0 0 4px #ef444426}
+.comp-abas{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.comp-abas li{display:grid;padding:8px 12px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff14;font-size:13px}.comp-abas li.ok{border-color:#22c55e44}.comp-abas small{color:#8ea0c8}
+.comp-hora{display:block;margin-top:10px;color:#8ea0c8}
