@@ -145,6 +145,10 @@ test("webhook verifica assinatura, isola conta, deduplica e persiste mesmo sem p
   const outro = Buffer.from(JSON.stringify({ ...evento, id: "evt-2", account: { accountId: "account-b" } }));
   assert.equal((await n.receber(outro, createHmac("sha256", secret).update(outro).digest("hex"))).ignorado, true);
   assert.equal((await n.config()).historico.length, 1);
+  const analytics=Buffer.from(JSON.stringify({...evento,id:'evt-analytics',event:'analytics.synced'}));
+  const sigAnalytics=createHmac('sha256',secret).update(analytics).digest('hex');
+  assert.equal((await n.receber(analytics,sigAnalytics)).conferir,true);
+  assert.equal((await n.receber(analytics,sigAnalytics)).duplicado,true);
 });
 test("lote rejeita IDs de outra conta e registro repetido é idempotente", async t => {
   const { n } = await servico(t); await assert.rejects(n.registrarLote({ ids: ["post-outro"] }));

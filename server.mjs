@@ -178,6 +178,8 @@ function rotas(ref) {
         const ctx = await integracoes.contextoWebhook(id, accountId);
         try {
           const r = await notificacoes(ctx.estudio).receber(raw, assinatura);
+          if(r.sincronizar)await ctx.estudio.sincronizar();
+          if(r.conferir)await notificacoes(ctx.estudio).conferir();
           // O evento fica persistido antes da tentativa; falhas de push continuam na fila.
           await integracoes.commit(ctx);
           await notificacoes(ctx.estudio).entregar();

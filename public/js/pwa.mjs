@@ -38,6 +38,7 @@ export async function ativarNotificacoes(api) {
   if(subscription?.options?.applicationServerKey){const antiga=new Uint8Array(subscription.options.applicationServerKey);if(antiga.length!==chave.length||antiga.some((v,i)=>v!==chave[i])){await subscription.unsubscribe();subscription=null;}}
   subscription ||= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
   await api("notificacoes", { metodo: "POST", corpo: { subscription: subscription.toJSON() } });
+  try{await api('notificacoes/eventos',{metodo:'POST'});}catch(e){return 'Avisos ativados neste dispositivo. Não foi possível conectar os eventos automáticos: '+e.message+' Abra Alertas desta conta para tentar novamente.';}
   return "Notificações ativadas para esta conta. Escolha os avisos na seção Alertas desta conta.";
 }
 export async function desativarNotificacoes(api) {
