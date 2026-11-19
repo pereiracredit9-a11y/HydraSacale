@@ -1,4 +1,5 @@
 import {vOpcoesPlataformas} from "./platform-options-view.mjs";
+import {vMetadadosVideo} from './video-metadata-options.mjs';
 import {planoPublicacao,vResumoAgenda} from "./publication-schedule.mjs";
 ﻿import { vCalendario } from "./publication-options.mjs";
 import { vProgresso } from "./publication-progress.mjs";
@@ -14,6 +15,7 @@ export function vPublicacao(np, contas, esc, automacoes = []) {
       ${np.redes.youtube ? `<label for="npYtTitulo${i}">Título no YouTube</label><input id="npYtTitulo${i}" data-np-yt-title="${i}" maxlength="100" value="${esc(it.tituloYoutube || it.nome.replace(/\.[^.]+$/, ""))}" ${bloqueado || it.enviado ? "disabled" : ""}>` : ""}
       ${np.redes.instagram && np.instagram?.trial && it.tipoMidia==="video" ? '<span class="np-trial-badge">Reel de teste</span>' : ""}<label for="np-leg-${i}">Legenda deste post</label><textarea id="np-leg-${i}" rows="5" placeholder="Escreva aqui ou use a legenda padrão ao lado" maxlength="${np.redes.youtube&&!np.redes.instagram&&!np.redes.tiktok?5000:2200}" data-np-leg="${i}" ${bloqueado || it.enviado ? "disabled" : ""}>${esc(it.legenda || "")}</textarea>
       <label for="np-tags-${i}">Hashtags deste post</label><input class="np-tags-input" id="np-tags-${i}" data-np-tags="${i}" value="${esc(it.hashtags ?? np.hashtags ?? "")}" placeholder="#conteudo #seunicho" maxlength="500" ${bloqueado || it.enviado ? "disabled" : ""}>
+      ${it.tipoMidia === 'video' ? vMetadadosVideo(it,i,bloqueado) : ''}
       ${it.ajusteFeed ? `<p class="np-ajuste">${esc(it.ajusteFeed)}</p>` : ""}
       <div class="np-item-rodape"><span>${it.enviado ? "✓ Enviado ao provedor" : it.erro ? esc(it.erro) : "Uma publicação por arquivo"}</span><div>
         <button class="btn sm" data-acao="npMover" data-i="${i}" data-direcao="-1" aria-label="Mover para cima" ${i === 0 || bloqueado || it.enviado ? "disabled" : ""}>↑</button>

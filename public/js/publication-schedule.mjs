@@ -14,7 +14,7 @@ export function planoPublicacao(np){
   if(!imediato && !dataValida(np.comecarEm))throw erro("Escolha uma data e hora válidas para a primeira publicação.");
   const horarios=np.itens.flatMap((it,indice)=>it.enviado?[]:[{indice,nome:it.nome,quando:imediato?null:somaMinutos(np.comecarEm,indice*passo)}]);
   const plano={modo:np.modo,fuso,inicio:imediato?null:np.comecarEm,intervalo:imediato?null:{valor:Number(np.espacamento.valor),unidade:np.espacamento.unidade},passo,horarios};
-  return {...plano,assinatura:JSON.stringify({...plano,redes:np.redes})};
+  return {...plano,assinatura:JSON.stringify({...plano,redes:np.redes,metadados:np.itens.map(it=>it.metadados || null)})};
 }
 export function resolverAgendamento(b,fuso,agora=new Date()){
   if(b.agora!==undefined && typeof b.agora!=="boolean")throw erro("O modo de publicação precisa ser explícito. Reabra a publicação e revise os horários.");

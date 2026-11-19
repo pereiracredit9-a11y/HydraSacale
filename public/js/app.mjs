@@ -32,7 +32,7 @@ import { vPublicacao } from "./publication-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261120-clonar";
+import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261121-starts";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
@@ -949,7 +949,7 @@ async function publicarEmMassa(confirmado=false) {
       idsDoLote.push(r.id);
       } else {
       const bruto = await it.arquivo.arrayBuffer();
-      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando-local": quando || "", "x-np-agendamento":encodeURIComponent(JSON.stringify(agendamento || null)), "x-np-instagram":encodeURIComponent(JSON.stringify(it.tipoMidia==="video"?np.instagram:{trial:false})), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
+      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-metadados": encodeURIComponent(JSON.stringify(it.metadados || {})), "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando-local": quando || "", "x-np-agendamento":encodeURIComponent(JSON.stringify(agendamento || null)), "x-np-instagram":encodeURIComponent(JSON.stringify(it.tipoMidia==="video"?np.instagram:{trial:false})), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
       idsDoLote.push(r.id);
       }
       it.enviado = true; it.erro = null; render();
@@ -2979,6 +2979,13 @@ document.addEventListener("change", async (ev) => {
   if(t.id==="stModoAgora" || t.id==="stModoAgendar") { S.storyLink.modoEnvio=t.value;salvarStoryPublicationState();render();return; }
   if(t.id==="stAgendarEm") { S.storyLink.quando=t.value;salvarStoryPublicationState();render();return; }
   if (t.id === "npArquivos") { await escolherArquivosNp(); return; }
+  if(t.hasAttribute('data-np-meta-limpar') || t.hasAttribute('data-np-meta-aparelho')) {
+    const i=Number(t.dataset.npMetaLimpar ?? t.dataset.npMetaAparelho),it=S.novaPub?.itens[i];
+    if(!it || it.enviado || S.novaPub.publicando)return;
+    lerNpCampos();
+    it.metadados={limpar:document.getElementById('npMetaLimpar'+i).checked,aparelho:document.getElementById('npMetaAparelho'+i).value};
+    S.novaPub.revisao=null;render();return;
+  }
   if (t.classList.contains("hora-add") && t.value) {
     const dia = Number(t.dataset.dia);
     if (S.estado.grade.some((s) => s.dia === dia && s.hora === t.value)) return aviso("Esse horário já está na grade.");

@@ -52,18 +52,18 @@ const MENU = [
   ["Começo", [["bots", "Conectar bots", "bot"]]],
   ["Jornada do cliente", [["boas", "Boas-vindas", "chat"], ["previas", "Prévias", "eye"], ["planos", "Planos", "card"], ["bump", "Order Bump", "cart"], ["upsell", "Upsell", "up"], ["downsell", "Downsell", "down"], ["packs", "Packs avulsos", "box"]]],
   ["Recorrência", [["assinatura", "Assinatura", "refresh"]]],
-  ["Resultados", [["pagamentos", "Pagamentos", "cash"], ["top", "Top assinantes", "trophy"], ["conversoes", "Conversões", "chart"], ["botoes", "Cliques nos botões", "click"]]],
+  ["Resultados", [["pagamentos", "Pagamentos", "cash"], ["top", "Top assinantes", "trophy"], ["starts", "Starts do bot", "bot"], ["followup", "Follow-up dos starts", "send"], ["conversoes", "Conversões", "chart"], ["botoes", "Cliques nos botões", "click"]]],
 ];
 const MENU_GRAFO = [
   ["Começo", [["bots", "Conectar bots", "bot"]]],
   ["Funil", [["roteiro", "Roteiro do funil", "flow"], ["midias", "Mídias do funil", "image"]]],
   MENU[3],
 ];
-const ANALISE = ["pagamentos", "top", "conversoes", "botoes"];
+const ANALISE = ["pagamentos", "top", "starts", "followup", "conversoes", "botoes"];
 const ehGrafo = () => tg.rasc?.config?.versao === 3;
 const menuAtual = () => ehGrafo() ? MENU_GRAFO : MENU;
 const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando escolha", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
-const tg = { gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [] };
+const tg = { gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [], fu: { filtro: "semCompra", texto: "{nome}, vi que você começou a falar comigo e não finalizou. Ainda dá tempo de garantir o seu acesso.", botao: "Ver oferta", minHoras: 2, campanha: "", rodando: false, msg: "" } };
 const reais = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = (p) => p + Math.random().toString(36).slice(2, 10);
@@ -356,6 +356,8 @@ function analiseSecao(s) {
   const a = tg.analise;
   const topo = `<div class="tg-linha"><button class="btn sm tg-btn-ic" data-tg="atualizar">${ico("refresh", 14)} Atualizar</button></div>`;
   if (!a) return '<p class="tg-vazio">Carregando…</p>';
+  if (s === "starts") return `${topo}${startsVista(a.starts)}`;
+  if (s === "followup") return `${topo}${followupVista(a.followup)}`;
   if (s === "pagamentos") return `${topo}<div class="tg-kpis">${kpi("cash", "Receita", reais(a.resumo.receitaCentavos))}${kpi("bag", "Vendas", a.resumo.vendas)}${kpi("clock", "Aguardando Pix", a.resumo.aguardando)}${kpi("crown", "VIPs ativos", a.resumo.vips)}</div>
     ${tabela(["Cliente", "Valor", "Situação", "Data"], a.pagamentos.map((p) => [`${esc(p.nome)}${p.username ? ` <small>@${esc(p.username)}</small>` : ""}${p.renovacao ? ' <em class="tg-tag">renovação</em>' : ""}`, reais(p.centavos), `<span class="tg-st tg-st-${p.status === "paid" ? "fim" : "pix"}">${p.status === "paid" ? "Pago" : "Aguardando"}</span>`, data(p.pagoEm || p.criadoEm)]), "Nenhuma cobrança ainda.")}`;
   if (s === "top") return `${topo}${tabela(["#", "Cliente", "Total pago", "Compras", "Acesso até"], a.ranking.map((r, i) => [i + 1, `${esc(r.nome)}${r.username ? ` <small>@${esc(r.username)}</small>` : ""}`, `<b>${reais(r.totalCentavos)}</b>`, r.compras, r.ativo ? (r.vipExpiraEm ? data(r.vipExpiraEm) : "Vitalício") : "Sem acesso"]), "Ainda não há compradores.")}`;
@@ -363,6 +365,27 @@ function analiseSecao(s) {
   const max = Math.max(1, a.conversoes[0]?.total || 1);
   return `${topo}<div class="tg-funil">${a.conversoes.map((c, i) => `<div class="tg-etapa-f"><div class="tg-fb" style="width:${Math.max(8, Math.round(c.total / max * 100))}%"><b>${c.total}</b></div><span>${esc(c.nome)}${i ? ` <small>${Math.round(c.total / max * 100)}%</small>` : ""}</span></div>`).join("")}</div>
     <h3 class="tg-sub-t">Contatos</h3>${tabela(["Contato", "Situação", "Etapa", "Último movimento"], a.leads.map((l) => [`${esc(l.nome || "—")}${l.username ? ` <small>@${esc(l.username)}</small>` : ""}`, `<span class="tg-st tg-st-${l.status}">${STATUS[l.status] || l.status}</span>${l.erro ? ` <small class="tg-erro">${esc(l.erro)}</small>` : ""}`, l.etapa, data(l.atualizadoEm)]), "Ninguém falou com o bot ainda.")}`;
+}
+function startsVista(st) {
+  if (!st) return '<p class="tg-vazio">Sem dados de starts ainda.</p>';
+  const maxH = Math.max(1, ...st.porHora), maxD = Math.max(1, ...st.porDia.map((d) => d.starts)), pct = (n) => st.total ? Math.round(n / st.total * 100) : 0;
+  return `<div class="tg-kpis">${kpi("bot", "Starts hoje", st.hoje)}${kpi("clock", "Ontem", st.ontem)}${kpi("chart", "Últimos 7 dias", st.d7)}${kpi("crown", "Total de pessoas", st.total)}</div>
+    <p class="tg-dica">${st.reinicios} reinício(s) de /start · ${st.bloquearam} pessoa(s) bloquearam o bot (${pct(st.bloquearam)}%) · últimos 30 dias: ${st.d30}</p>
+    <h3 class="tg-sub-t">Starts por hora (hoje)</h3><div class="tg-barras-v">${st.porHora.map((n, h) => `<div title="${h}h: ${n}"><i style="height:${Math.round(n / maxH * 100)}%"></i><small>${h % 3 === 0 ? h : ""}</small></div>`).join("")}</div>
+    <h3 class="tg-sub-t">Starts por dia (14 dias)</h3><div class="tg-barras-v">${st.porDia.map((d) => `<div title="${esc(d.dia)}: ${d.starts}"><i style="height:${Math.round(d.starts / maxD * 100)}%"></i><small>${esc(d.dia.slice(8))}</small></div>`).join("")}</div>
+    <h3 class="tg-sub-t">De onde vieram (parâmetro do link t.me/seubot?start=origem)</h3>${tabela(["Origem", "Starts", "Pagaram", "Conversão"], st.origens.map((o) => [esc(o.origem), o.starts, o.pagaram, o.conversao + "%"]), "Ainda sem starts.")}`;
+}
+function followupVista(fu) {
+  const f = tg.fu, aud = fu?.audiencias || {}, off = f.rodando ? "disabled" : "";
+  if (!fu) return '<p class="tg-vazio">Carregando…</p>';
+  return `<div class="tg-kpis">${kpi("send", "Público escolhido", aud[f.filtro] ?? 0)}${kpi("chat", "Voltaram pelo botão", fu.voltaram)}${kpi("bot", "Bots ativos", fu.botsAtivos)}</div>
+    <div class="tg-campos"><label class="tg-campo"><span>Para quem enviar</span><select data-fu="filtro" ${off}>${Object.entries(fu.filtros).map(([k, n]) => `<option value="${k}" ${k === f.filtro ? "selected" : ""}>${esc(n)} (${aud[k] ?? 0})</option>`).join("")}</select></label>
+    <label class="tg-campo"><span>Só quem parou há pelo menos (horas)</span><input data-fu="minHoras" type="number" min="0" max="720" value="${esc(String(f.minHoras))}" ${off}></label>
+    <label class="tg-campo tg-largo"><span>Mensagem ({nome} vira o primeiro nome)</span><textarea data-fu="texto" rows="4" maxlength="1000" ${off}>${esc(f.texto)}</textarea></label>
+    <label class="tg-campo"><span>Botão que reinicia o funil (vazio = sem botão)</span><input data-fu="botao" maxlength="40" value="${esc(f.botao)}" ${off}></label></div>
+    <div class="tg-linha">${f.rodando ? `<button class="btn sm" data-tg="fuparar">Parar envio</button>` : `<button class="btn sm prim" data-tg="fuenviar">Enviar follow-up</button>`}<span class="tg-dica">${esc(f.msg)}</span></div>
+    <p class="tg-dica">Cada pessoa recebe a mesma campanha uma vez só. Quem bloqueou o bot é marcado e não recebe mais. Mantenha esta página aberta até terminar; se fechar, é só abrir e enviar de novo: quem já recebeu não repete.</p>
+    ${fu.campanhas.length ? `<h3 class="tg-sub-t">Campanhas já enviadas</h3>${tabela(["Campanha", "Enviados"], fu.campanhas.map((c) => [esc(c.id), c.enviados]), "")}` : ""}`;
 }
 const tabela = (cab, linhas, vazio) => `<div class="tg-vidro tg-tabela"><table><thead><tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${linhas.map((l) => `<tr>${l.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cab.length}">${vazio}</td></tr>`}</tbody></table></div>`;
 
@@ -382,6 +405,7 @@ function mudou(e, S, api, aviso, final) {
   const t = e.target;
   if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
   if (t.id === "tgGrBot" && final) { tg.gr.botId = t.value; tg.gr.msg = ""; carregarGrupos(S, api, aviso); return; }
+  if (t.dataset.fu) { tg.fu[t.dataset.fu] = t.dataset.fu === "minHoras" ? Math.max(0, Number(t.value) || 0) : t.value; if (final && t.dataset.fu === "filtro") desenhar(S, api, aviso); return; }
   if (t.id === "tgImpArq") { lerArquivoImport(t, S, api, aviso); return; }
   if (t.id === "tgClonArq") { tg.clonArq = t.files?.[0] || null; tg.clonMsg = ""; const el = document.getElementById("tgClonArqNome"); if (el) el.textContent = tg.clonArq ? `${tg.clonArq.name} (${Math.round(tg.clonArq.size / 1024)} KB)` : "Escolher o ZIP do funil"; return; }
   if (t.dataset.nome) { tg.rasc.nome = t.value; return sujar(); }
@@ -416,6 +440,8 @@ async function acao(e, S, api, aviso) {
   if(tg.ocupado==='midias')return;
   if (a === "selecionarbot") { const b = tg.bots.find((b) => b.id === id); if (!b) return; document.getElementById("tgAddBot").value = id; document.getElementById("tgAddBotNome").textContent = `${b.nome} · @${b.username}`; const menu = el.closest("details"); menu.querySelectorAll("button").forEach((botao) => botao.setAttribute("aria-pressed", String(botao === el))); menu.open = false; menu.querySelector("summary").focus(); return; }
   if (a === "escolherfluxo") { if (tg.ocupado) return; el.closest("details").open = false; if ((tg.bots.find((b) => b.id === id)?.fluxoId || "") === el.dataset.fluxo) return; return ligarFluxo(S, api, aviso, id, el.dataset.fluxo || null); }
+  if (a === "fuparar") { tg.fu.rodando = false; tg.fu.msg = "Parando…"; return redesenha(); }
+  if (a === "fuenviar") return enviarFollowup(S, api, aviso);
   if (a === "recarregar") { tg.carregado = false; return montarTelegram(S, api, aviso); }
   if (a === "tela") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.tela = el.dataset.v; tg.sujo = false; tg.analise = null; tg.avisosImport = []; return redesenha(); }
   if (a === "novobot") { tg.tela = "novobot"; return redesenha(); }
@@ -475,6 +501,24 @@ async function gravar(api) {
 }
 async function ligarFluxo(S, api, aviso, botId, fluxoId) {
   return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${botId}`, { metodo: "PUT", corpo: { fluxoId } }); await carregar(api); }, fluxoId ? "Bot vinculado ao fluxo." : "Bot desvinculado.");
+}
+async function enviarFollowup(S, api, aviso) {
+  const f = tg.fu; if (f.rodando) return;
+  if (!f.texto.trim()) return aviso("Escreva a mensagem do follow-up.", true);
+  const n = tg.analise?.followup?.audiencias?.[f.filtro] || 0; if (!n) return aviso("Ninguém neste público agora.", true);
+  if (!confirm(`Enviar este follow-up para ${n} pessoa(s)? Não dá para desfazer.`)) return;
+  f.rodando = true; f.campanha = "c" + Date.now().toString(36); const soma = { enviados: 0, bloqueados: 0, falhas: 0 };
+  try {
+    while (f.rodando) {
+      const r = await api(`telegram/fluxos/${tg.fluxoId}/followup`, { metodo: "POST", corpo: { filtro: f.filtro, texto: f.texto, botao: f.botao, minHoras: f.minHoras, campanha: f.campanha } });
+      for (const k of Object.keys(soma)) soma[k] += r[k] || 0;
+      f.msg = `Enviados ${soma.enviados} · bloquearam ${soma.bloqueados} · falhas ${soma.falhas}${r.restantes ? ` · faltam ${r.restantes}` : ""}${r.espera ? ` · aguardando o Telegram (${r.espera}s)` : ""}`; desenhar(S, api, aviso);
+      if (r.concluido) { f.msg = "Concluído. " + f.msg; break; }
+      if (r.espera) await new Promise((ok) => setTimeout(ok, (r.espera + 1) * 1000));
+      else if (!r.enviados && !r.bloqueados && !r.falhas) break;
+    }
+  } catch (e) { aviso(e.message, true); f.msg = e.message; }
+  f.rodando = false; f.campanha = ""; tg.analise = null; await carregarAnalise(S, api, aviso);
 }
 async function carregarAnalise(S, api, aviso) {
   try { tg.analise = await api(`telegram/fluxos/${tg.fluxoId}/analise`); } catch (e) { aviso(e.message, true); tg.analise = { resumo: { leads: 0, vips: 0, vendas: 0, receitaCentavos: 0, aguardando: 0 }, conversoes: [], botoes: [], ranking: [], pagamentos: [], leads: [] }; }

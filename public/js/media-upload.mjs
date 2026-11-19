@@ -1,4 +1,4 @@
-import {limparMetadadosVideo} from "./video-metadata.mjs";
+import {prepararMetadadosVideo} from "./video-metadata-options.mjs";
 export function tipoArquivo(file) {
   const tipo = String(file.type || "").toLowerCase().split(";")[0].trim();
   const aliases = { "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg", "video/x-m4v": "video/mp4" };
@@ -65,10 +65,10 @@ export async function adequarFotoFeed(item) {
 export async function uploadDireto(item, api, progresso = () => {}) {
   let f = item.arquivo;
   const tipo = tipoArquivo(f);
-  if(tipo.startsWith("video/")){progresso(0);f=await limparMetadadosVideo(f);item.arquivo=f;item.metadadosLimpos=true;}
+  if(tipo.startsWith("video/")){progresso(0);f=await prepararMetadadosVideo(f,item.metadados);item.metadadosLimpos=item.metadados?.limpar!==false;}
   if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(tipo)) throw Error("Formato não aceito. Escolha uma foto JPG/PNG ou um vídeo MP4/MOV. Para fotos HEIC do iPhone, exporte uma cópia em JPG.");
   const medidas = await medirArquivoBrowser(f, item.urlLocal);
-  const { uploadUrl, publicUrl } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") } });
+  const { uploadUrl, publicUrl } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false } });
   // XHR exposes real byte progress on Safari as well as desktop browsers.
   if (typeof XMLHttpRequest !== "undefined") {
     await new Promise((resolve, reject) => {
@@ -97,5 +97,5 @@ export async function uploadDireto(item, api, progresso = () => {}) {
     clearTimeout(timer);
   }
   }
-  return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/"), ...medidas };
+  return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false, ...medidas };
 }

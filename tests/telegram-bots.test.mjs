@@ -4,17 +4,19 @@ import os from "node:os";
 import path from "node:path";
 import { mkdtempSync } from "node:fs";
 import { TelegramBots } from "../lib/telegram-bots.mjs";
+import { ErroTelegram } from "../lib/telegram-api.mjs";
+import { resumoStarts, elegivel } from "../lib/telegram-starts.mjs";
 
 const OWNER = "11111111-1111-4111-8111-111111111111", INTEG = "22222222-2222-4222-8222-222222222222";
 const TOKEN = "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 function montar() {
-  const envios = [], chamadas = []; let pago = false, agora = Date.parse("2026-11-17T12:00:00Z");
+  const envios = [], chamadas = [], bloqueados = new Set(); let pago = false, agora = Date.parse("2026-11-17T12:00:00Z");
   const api = new Proxy({}, { get: (_, nome) => nome === "then" ? undefined : async (...a) => {
     chamadas.push([nome, ...a]);
     if (nome === "getMe") return { username: "meubot_bot", first_name: "Meu Bot" };
     if (nome === "criarConvite") return { invite_link: "https://t.me/+unico" };
-    if (nome === "enviarTexto") envios.push({ chat: a[0], texto: a[1] });
+    if (nome === "enviarTexto") { if (bloqueados.has(a[0])) throw Object.assign(new ErroTelegram("bloqueou", 403), { descricao: "Forbidden: bot was blocked by the user" }); envios.push({ chat: a[0], texto: a[1], extra: a[2] }); }
     return {};
   } });
   const manager = { base: { dados: mkdtempSync(path.join(os.tmpdir(), "tg-")) }, cloud: false, db: null, segredo: async () => "s".repeat(40) };
@@ -28,7 +30,7 @@ function montar() {
     }),
   };
   const svc = new TelegramBots(manager, pg, { makeApi: () => api, agora: () => new Date(agora) });
-  return { svc, envios, chamadas, pagar: () => { pago = true; }, andar: (min) => { agora += min * 60000; } };
+  return { svc, envios, chamadas, bloqueados, pagar: () => { pago = true; }, andar: (min) => { agora += min * 60000; } };
 }
 const FLUXO = { etapas: [
   { tipo: "mensagem", texto: "Oi {nome}" },
@@ -94,4 +96,53 @@ test("botão 'Já paguei' consulta a NxGate e só libera se estiver pago", async
 test("token inválido e limite de bots", async () => {
   const { svc } = montar();
   await assert.rejects(svc.criar(OWNER, { token: "abc" }, "https://x.app"), /token parece inválido/);
+});
+
+test("rastreia /start e faz follow-up em massa só uma vez por pessoa, com botão de volta ao funil", async () => {
+  const { svc, envios, bloqueados } = montar(), O = "https://x.vercel.app";
+  const { bot } = await svc.criar(OWNER, { token: TOKEN }, O);
+  const { fluxo } = await svc.criarFluxo(OWNER, { nome: "F", config: { versao: 1, etapas: [{ tipo: "mensagem", texto: "Oi" }] } });
+  const row = await svc.store.bot(bot.id);
+  row.fluxo_id = fluxo.id; row.ativo = true; row.vip_chat_id = "-1"; await svc.store.salvarBot(row);
+  const start = (chat, arg = "") => svc.webhook(row.id, row.segredo, row.segredo, { message: { text: "/start " + arg, chat: { id: chat, type: "private" }, from: { first_name: "Ana Maria", username: "u" + chat } } }, O);
+  await start(901, "anuncio1"); await start(902, "anuncio1"); await start(903); await start(901, "anuncio1"); // 901 reiniciou
+  let a = await svc.analise(OWNER, fluxo.id);
+  assert.equal(a.starts.total, 3); assert.equal(a.starts.hoje, 3); assert.equal(a.starts.reinicios, 1);
+  assert.deepEqual(a.starts.origens.map((o) => [o.origem, o.starts]), [["anuncio1", 2], ["(direto)", 1]]);
+  assert.equal(a.followup.audiencias.semCompra, 3);
+
+  bloqueados.add("903");
+  const corpo = { filtro: "semCompra", campanha: "camp-1", texto: "Volta, {nome}!", botao: "Ver oferta", lote: 2 };
+  const r1 = await svc.enviarFollowup(OWNER, fluxo.id, corpo);
+  assert.equal(r1.enviados + r1.bloqueados, 2); assert.equal(r1.restantes, 1); assert.equal(r1.concluido, false);
+  const r2 = await svc.enviarFollowup(OWNER, fluxo.id, corpo);
+  assert.equal(r2.concluido, true);
+  const msgs = envios.filter((e) => e.texto === "Volta, Ana!");
+  assert.equal(msgs.length, 2);
+  assert.deepEqual(msgs[0].extra.reply_markup.inline_keyboard[0][0], { text: "Ver oferta", callback_data: "s:r" });
+  const r3 = await svc.enviarFollowup(OWNER, fluxo.id, corpo); // mesma campanha: ninguém recebe de novo
+  assert.equal(r3.enviados, 0); assert.equal(r3.restantes, 0);
+  assert.equal((await svc.store.lead(row.id, 903)).estado.status, "bloqueado");
+
+  await svc.webhook(row.id, row.segredo, row.segredo, { callback_query: { id: "c", data: "s:r", message: { chat: { id: 901 }, message_id: 5 } } }, O);
+  a = await svc.analise(OWNER, fluxo.id);
+  assert.equal(a.followup.voltaram, 1); assert.equal(a.followup.campanhas[0].id, "camp-1");
+  assert.equal((await svc.store.lead(row.id, 901)).estado.rmk["camp-1"] !== undefined, true); // a marca da campanha sobrevive ao reinício
+  await assert.rejects(svc.enviarFollowup(OWNER, fluxo.id, { ...corpo, texto: "" }), /Escreva a mensagem/);
+  await assert.rejects(svc.enviarFollowup(OWNER, fluxo.id, { ...corpo, filtro: "x" }), /Escolha para quem/);
+});
+
+test("público do follow-up: compradores e quem ainda está conversando ficam de fora", () => {
+  const agora = Date.parse("2026-11-19T15:00:00Z"), iso = (h) => new Date(agora - h * 3600_000).toISOString();
+  const L = (id, h, estado = {}) => ({ id, criado_em: iso(h), atualizado_em: iso(h), estado });
+  const ctx = { pagantes: new Set(["p"]), comPix: new Set(["x", "p"]), minHoras: 2, campanha: "c", agora };
+  assert.equal(elegivel(L("p", 5), "semCompra", ctx), false);
+  assert.equal(elegivel(L("a", 1), "semCompra", ctx), false); // mexeu há 1h
+  assert.equal(elegivel(L("a", 5), "semCompra", ctx), true);
+  assert.equal(elegivel(L("x", 5), "semPix", ctx), false); assert.equal(elegivel(L("x", 5), "pixPendente", ctx), true);
+  assert.equal(elegivel(L("b", 5, { status: "bloqueado" }), "todos", ctx), false);
+  assert.equal(elegivel(L("d", 5, { rmk: { c: iso(1) } }), "todos", ctx), false);
+  const r = resumoStarts([L("a", 1), L("b", 30, { origem: "x" }), L("c", 24 * 20)], new Set(["b"]), agora);
+  assert.equal(r.total, 3); assert.equal(r.d7, 2); assert.equal(r.d30, 3); assert.equal(r.origens.find((o) => o.origem === "x").conversao, 100);
+  assert.equal(r.porHora.reduce((s, n) => s + n, 0), r.hoje);
 });

@@ -394,6 +394,7 @@ function rotas(ref) {
               if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvarFluxo(user.id,id,await lerJSONCorpo(req)));
               if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.removerFluxo(user.id,id));
               if(m==='GET'&&seg[3]==='analise')return responder(res,200,await telegram.analise(user.id,id));
+              if(m==='POST'&&seg[3]==='followup')return responder(res,200,await telegram.enviarFollowup(user.id,id,await lerJSONCorpo(req)));
             }
             if(seg[1]==='bots'){
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criar(user.id,await lerJSONCorpo(req),origin));
@@ -633,7 +634,7 @@ function rotas(ref) {
           const corpo = await lerCorpo(req, LIMITE_ENVIO);
           if (!corpo.length) throw Object.assign(new Error("O arquivo chegou vazio."), { status: 400 });
           const item = await estudio.itens.criar({ titulo: legenda.split("\n")[0].slice(0, 80) || nome.replace(/\.[^.]+$/, "") });
-          const comArquivo = await estudio.itens.guardarArquivo(item.id, nome, corpo);
+          const comArquivo = await estudio.itens.guardarArquivo(item.id, nome, corpo, JSON.parse(decodeURIComponent(String(req.headers["x-np-metadados"] || "{}"))));
           const salvo = await estudio.itens.salvar({ ...comArquivo, instagram:JSON.parse(decodeURIComponent(String(req.headers["x-np-instagram"]||"null"))), youtube:JSON.parse(decodeURIComponent(String(req.headers["x-np-youtube"]||"null"))),tiktok:JSON.parse(decodeURIComponent(String(req.headers["x-np-tiktok"]||"null"))),legenda: { instagram: legenda, tiktok: legenda, youtube:legenda }, redes });
           await estudio.agendar(salvo.id, { quando, agora });
           return responder(res, 201, { ok: true, id: salvo.id, quando });
