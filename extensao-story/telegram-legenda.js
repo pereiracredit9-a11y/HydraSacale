@@ -23,7 +23,12 @@
   };
   const OPCOES_PADRAO = Object.freeze({ mencoes: true, links: true, telefones: true, emails: true, valores: true, soTitulo: false });
   // Só vale o que foi marcado de forma explícita: opção ausente = desligada. (OPCOES_PADRAO é só a sugestão inicial da tela.)
-  const normalizarOpcoes = (o) => { const r = {}; for (const k of Object.keys(OPCOES_PADRAO)) r[k] = o?.[k] === true; return r; };
+  const normalizarOpcoes = (o) => {
+    const r = {}; for (const k of Object.keys(OPCOES_PADRAO)) r[k] = o?.[k] === true;
+    // "Trocar menções pela minha": só vale com um @usuario válido; em branco/inválido, as menções são apenas removidas.
+    const m = String(o?.minhaMencao ?? "").trim().replace(/^@/, ""); r.minhaMencao = r.mencoes && /^[A-Za-z0-9_]{3,32}$/.test(m) ? "@" + m : "";
+    return r;
+  };
 
   function limpar(texto, entidades = [], opcoes = {}) {
     const o = normalizarOpcoes(opcoes);
@@ -32,19 +37,23 @@
     const cortes = [];
     for (const e of Array.isArray(entidades) ? entidades : []) {
       const off = Number(e?.offset), len = Number(e?.length); if (!Number.isFinite(off) || !Number.isFinite(len) || len <= 0) continue;
-      if (Object.keys(ENT).some((k) => o[k] && ENT[k].includes(e._))) cortes.push([off, off + len]);
+      if (Object.keys(ENT).some((k) => o[k] && ENT[k].includes(e._))) cortes.push([off, off + len, o.minhaMencao && ENT.mencoes.includes(e._)]);
     }
     cortes.sort((a, b) => b[0] - a[0]); let limite = Infinity;
-    for (const [a, b] of cortes) { if (b > limite) continue; t = t.slice(0, a) + "\u0001" + t.slice(b); limite = a; }
+    // \u0001 = trecho removido; \u0002 = menção trocada pela sua (conta como conteúdo, não derruba a linha)
+    for (const [a, b, troca] of cortes) { if (b > limite) continue; t = t.slice(0, a) + (troca ? "\u0002" : "\u0001") + t.slice(b); limite = a; }
     // 2) o que aparece escrito no texto
     const linhas = t.split("\n").map((original) => {
-      let l = original; for (const k of ORDEM) if (o[k]) l = l.replace(RE[k], "\u0001");
-      const mudou = l.includes("\u0001"); l = l.replace(/\u0001/g, " ").replace(/[ \t]{2,}/g, " ");
-      if (mudou) { const resto = l.toLowerCase().match(/[a-zà-ÿ]+/g) || []; if (resto.every((w) => STOP.has(w))) return null; }
-      if (mudou) l = l.replace(/(?:\s+(?:e|ou|no|na|em|com|de|do|da|para|pra|por|via|até|ate))+[\s|:•·,;–—-]*$/iu, ""); // sobras ("Pack novo e" -> "Pack novo")
+      let l = original; for (const k of ORDEM) if (o[k]) l = l.replace(RE[k], k === "mencoes" && o.minhaMencao ? "\u0002" : "\u0001");
+      const mudou = l.includes("\u0001"), manteve = l.includes("\u0002"); l = l.replace(/\u0001/g, " ").replace(/[ \t]{2,}/g, " ");
+      if (mudou && !manteve) { const resto = l.toLowerCase().match(/[a-zà-ÿ]+/g) || []; if (resto.every((w) => STOP.has(w))) return null; }
+      if (mudou && !manteve) l = l.replace(/(?:\s+(?:e|ou|no|na|em|com|de|do|da|para|pra|por|via|até|ate))+[\s|:•·,;–—-]*$/iu, ""); // sobras ("Pack novo e" -> "Pack novo")
       return l.replace(/[\s|:•·,;–—-]+$/u, "").replace(/^[\s|•·,;–—-]+/u, "").trim();
     });
     let saida = linhas.filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (o.minhaMencao) { // várias menções seguidas viram uma só
+      saida = saida.replace(/\u0002(?:[\s,;|·•–—-]*\u0002)+/g, "\u0002").replace(/\u0002/g, o.minhaMencao);
+    }
     if (o.soTitulo) saida = saida.split("\n").map((l) => l.trim()).find(Boolean) || "";
     return saida;
   }

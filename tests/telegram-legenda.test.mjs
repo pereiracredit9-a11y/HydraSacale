@@ -35,6 +35,22 @@ test("montar junta o texto fixo ao fim e respeita 1024 caracteres sem estourar",
   const longo = ("palavra ".repeat(200)).trim(), m = L.montar(longo, [], {}, "Texto final");
   assert.ok(m.length <= 1024); assert.ok(m.endsWith("Texto final"));
   assert.equal(L.montar("Só isto", [], {}, ""), "Só isto"); assert.equal(L.montar("", [], TUDO, ""), "");
-  assert.deepEqual({ ...L.normalizarOpcoes({ links: true, lixo: 1 }) }, { mencoes: false, links: true, telefones: false, emails: false, valores: false, soTitulo: false });
-  assert.deepEqual({ ...L.normalizarOpcoes() }, { mencoes: false, links: false, telefones: false, emails: false, valores: false, soTitulo: false });
+  assert.deepEqual({ ...L.normalizarOpcoes({ links: true, lixo: 1 }) }, { mencoes: false, links: true, telefones: false, emails: false, valores: false, soTitulo: false, minhaMencao: "" });
+  assert.deepEqual({ ...L.normalizarOpcoes() }, { mencoes: false, links: false, telefones: false, emails: false, valores: false, soTitulo: false, minhaMencao: "" });
+});
+
+test("trocar menções pela minha: cada menção vira a sua, sem derrubar a linha, e menções seguidas viram uma só", () => {
+  const o = { mencoes: true, minhaMencao: "@minhaloja" };
+  assert.equal(L.limpar("Título\nSiga @ana.gata e @bia_vip", [], o), "Título\nSiga @minhaloja e @minhaloja".replace("@minhaloja e @minhaloja", "@minhaloja e @minhaloja"));
+  assert.equal(L.limpar("Contato: @ana @bia", [], o), "Contato: @minhaloja");
+  assert.equal(L.limpar("Chama no WhatsApp (11) 99999-8888 @ana", [], { ...o, telefones: true }), "Chama no WhatsApp @minhaloja"); // telefone sai, menção vira a minha
+  assert.equal(L.limpar("Fale com @ana", [], { mencoes: true }), ""); // sem a minha: só remove (linha de contato some)
+  assert.equal(L.limpar("Pack @ana", [], { mencoes: true, minhaMencao: "inválido!" }), "Pack"); // inválida = remove
+  assert.equal(L.limpar("Pack @ana", [], { minhaMencao: "@minhaloja" }), "Pack @ana"); // sem marcar "menções", nada muda
+  assert.equal(L.normalizarOpcoes({ mencoes: true, minhaMencao: "minhaloja" }).minhaMencao, "@minhaloja"); assert.equal(L.normalizarOpcoes({ minhaMencao: "@x" }).minhaMencao, "");
+});
+test("menção por nome (entidade do Telegram) também é trocada pela minha; o texto fixo vai ao fim", () => {
+  const t = "Título\nFale com Ana agora";
+  assert.equal(L.limpar(t, [{ _: "messageEntityMentionName", offset: 16, length: 3 }], { mencoes: true, minhaMencao: "@minhaloja" }), "Título\nFale com @minhaloja agora");
+  assert.equal(L.montar("Vídeo @ana", [], { mencoes: true, minhaMencao: "@minhaloja" }, "Siga"), "Vídeo @minhaloja\n\nSiga");
 });

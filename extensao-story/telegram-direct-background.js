@@ -100,7 +100,7 @@
     }
     if(m.acao==='iniciar'){
       const modo=m.legendaModo==='original'?'original':'fixa',opcoes={};
-      if(modo==='original')for(const k of ['mencoes','links','telefones','emails','valores','soTitulo'])opcoes[k]=m.limpar?.[k]===true;
+      if(modo==='original'){for(const k of ['mencoes','links','telefones','emails','valores','soTitulo'])opcoes[k]=m.limpar?.[k]===true;const u=String(m.limpar?.minhaMencao||'').trim().replace(/^@/,'');opcoes.minhaMencao=opcoes.mencoes&&/^[A-Za-z0-9_]{3,32}$/.test(u)?'@'+u:'';}
       const p={...validar(m),destino:String(m.destino||''),legenda:String(m.legenda||''),legendaModo:modo,limpar:opcoes};
       if(!/^-\d{1,16}$/.test(p.destino)||p.destino===p.origem||!Number.isSafeInteger(Number(p.destino)))throw Error('Escolha um destino diferente da origem.');
       if(p.legenda.length>1024)throw Error('A legenda pode ter até 1024 caracteres.');

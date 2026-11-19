@@ -10,6 +10,7 @@
   <fieldset class="mm-filtros"><legend>Legenda das mídias</legend><div role="group" aria-label="Como tratar a legenda"><button type="button" data-lmodo="fixa" aria-pressed="true">Texto fixo</button><button type="button" data-lmodo="original" aria-pressed="false">Copiar a original</button></div></fieldset>
   <div id="mm-limpeza" class="mm-limpeza" hidden><p class="mm-nota">Cada mídia vai com a legenda que tinha na origem. Marque o que deve sair (você escolhe):</p>
     <div class="mm-chks">${[["mencoes","Menções (@usuario)"],["links","Links e endereços de site"],["telefones","Telefones e WhatsApp"],["emails","E-mails"],["valores","Valores (R$, reais, Pix)"],["soTitulo","Manter só o título (1ª linha)"]].map(([k,t])=>`<label class="mm-chk"><input type="checkbox" data-limpar="${k}"><span>${t}</span></label>`).join("")}</div>
+    <label class="mm-quantidade" id="mm-minha-box" hidden>Trocar as menções pela sua (opcional)<input id="mm-minha" maxlength="33" placeholder="@seuusuario" autocomplete="off" spellcheck="false"><small>Preenchido, cada menção da legenda original vira a sua. Em branco, as menções são removidas.</small></label>
     <details class="tracker-tools"><summary>Testar a limpeza com um exemplo</summary><textarea id="mm-teste" rows="4" placeholder="Cole aqui uma legenda para ver como fica"></textarea><pre id="mm-teste-res" class="mm-teste-res"></pre></details></div>
   <label class="mm-quantidade"><span id="mm-legenda-rot">Legenda opcional</span><textarea id="mm-legenda" rows="2" maxlength="1024" placeholder="Em branco, envia sem legenda"></textarea><small id="mm-legenda-dica">Se preenchida, vai automaticamente em cada mídia.</small></label>
   <div class="mm-stats"><div><small>CARREGADAS</small><b id="mm-carregadas">0</b></div><div><small>ESCOLHIDAS</small><b id="mm-escolhidas">0</b></div><div><small>ENVIADAS</small><b id="mm-enviadas">0</b></div></div><progress id="mm-progresso" max="1" value="0"></progress>
@@ -42,6 +43,7 @@
     $('limpeza').hidden=legendaModo!=='original';view.querySelectorAll('[data-limpar]').forEach(c=>{c.checked=!!limpar[c.dataset.limpar];c.disabled=!!travado;});
     $('legenda-rot').textContent=legendaModo==='original'?'Texto extra no fim (opcional)':'Legenda opcional';
     $('legenda-dica').textContent=legendaModo==='original'?'Cada mídia leva a legenda original, limpa como marcado acima, e este texto no final.':'Se preenchida, vai automaticamente em cada mídia.';
+    $('minha-box').hidden=!limpar.mencoes;if(document.activeElement!==$('minha'))$('minha').value=limpar.minhaMencao||'';$('minha').disabled=!!travado;$('minha').setAttribute('aria-invalid',String(!!limpar.minhaMencao&&!/^@?[A-Za-z0-9_]{3,32}$/.test(limpar.minhaMencao.trim())));
     testar();
     $('aberto').disabled=!!travado;
     view.querySelectorAll('[data-filtro]').forEach(b=>{b.disabled=!!travado;b.setAttribute('aria-pressed',String(b.dataset.filtro===filtro));});view.querySelectorAll('.mm-opcoes button').forEach(b=>b.disabled=!!travado);
@@ -69,7 +71,9 @@
   $('conferido').onchange=()=>pintar();
   view.querySelectorAll('[data-lmodo]').forEach(b=>b.onclick=()=>{if(ultimo?.ativo||ultimo?.params)return;legendaModo=b.dataset.lmodo;pintar();});
   view.querySelectorAll('[data-limpar]').forEach(c=>c.onchange=()=>{if(ultimo?.ativo||ultimo?.params){pintar();return;}limpar={...limpar,[c.dataset.limpar]:c.checked};pintar();});
-  $('teste').oninput=testar;$('liberar').onclick=()=>executar('novo');
+  $('teste').oninput=testar;
+  $('minha').oninput=()=>{if(ultimo?.ativo||ultimo?.params)return;limpar={...limpar,minhaMencao:$('minha').value};try{chrome.storage.local.set({mmMinha:$('minha').value});}catch{}pintar();};
+  try{chrome.storage.local.get('mmMinha').then(r=>{if(r?.mmMinha&&!limpar.minhaMencao){limpar={...limpar,minhaMencao:String(r.mmMinha)};pintar();}}).catch(()=>{});}catch{}$('liberar').onclick=()=>executar('novo');
   $('telegram').onclick=()=>EstudioPopupAbrir('https://web.telegram.org/k/');
   view.querySelectorAll('[data-busca]').forEach(i=>i.oninput=()=>$(i.dataset.busca+'-lista').querySelectorAll('button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(i.value.trim().toLowerCase())));
   view.addEventListener('keydown',e=>{if(e.key==='Escape')view.querySelectorAll('details.mm-menu[open]').forEach(d=>d.open=false);});
