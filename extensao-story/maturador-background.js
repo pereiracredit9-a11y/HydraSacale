@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.12.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.15.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -109,6 +109,9 @@
         j.nota='Enviando uma mensagem para a própria conta @'+j.config.username+'.';j=await gravar(k,j);if(j.status!=='ativo')return;
         const sent=await EstudioStoryTransport.selfMessage(j.lote?j.id+'-'+j.lote.indice:j.id,j.config.username,j.config.dmTexto);
         r=sent.ok?{concluido:true,nota:'Mensagem confirmada para a própria conta. ID '+sent.itemId}:{erro:true,nota:sent.note};
+      }else if(step.id==='usuario'){
+        j.nota='Abrindo a Central de Contas para trocar o nome de usuário…';j=await gravar(k,j);if(j.status!=='ativo')return;
+        r=await EstudioAccountCenter.trocarUsuario({tabId:j.tabId,atual:j.config.username,alvo:j.config.novoUsuario,relatar:()=>{}});
       }else if(step.id==='story'){
         if(j.storyPhase==='sending')r={erro:true,nota:'Story com envio sem confirmação. Confira o Instagram; não será publicado novamente.'};
         else{

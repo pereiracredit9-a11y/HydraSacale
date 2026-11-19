@@ -12,7 +12,7 @@ export async function aplicarIdentidadePerfil({username,bio,foto,novoUsuario='',
     if(!r?.ok||j?.id!==start.job.id)throw Error('O preparo de @'+username+' mudou. Confira no Maturador.');
     progresso('@'+username+': '+(j.nota||'Aplicando foto e bio…'));
     if(j.status==='concluido')return {...j,usuarioFinal:j.usuarioFinal||''};
-    if(j.status==='aguardando'){const resto=(j.etapas||[]).filter(e=>e.status!=='concluido');if(resto.length===1&&resto[0].id==='usuario')return {...j,usuarioFinal:'',avisoUsuario:j.nota||'O @ não foi alterado.'};}
+    if(['aguardando','concluido-com-erros'].includes(j.status)){const resto=(j.etapas||[]).filter(e=>e.status!=='concluido');if(resto.length===1&&resto[0].id==='usuario')return {...j,usuarioFinal:'',avisoUsuario:resto[0].resultado||j.nota||'O @ não foi alterado.'};}
     if(['concluido-com-erros','aguardando','pausado','cancelado'].includes(j.status))throw Error('@'+username+': '+(j.nota||'Confira o preparo no Maturador.'));
   }
   throw Error('O preparo de @'+username+' continua no Maturador. Confira antes de repetir.');
