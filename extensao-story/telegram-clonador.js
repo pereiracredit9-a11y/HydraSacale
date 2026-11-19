@@ -159,19 +159,21 @@
   };
   const avatarImg = () => document.querySelector(".chat-info img.avatar-photo, .chat-info .avatar img, .chat-info avatar-element img, .ChatInfo .Avatar img, .MiddleHeader .Avatar img, #column-center .chat-info img");
   const EXT_FOTO = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+  // Prefere a foto grande do painel "Dados do bot" (clique no nome do bot); o cabeçalho do chat só tem uma miniatura de ~160 px.
+  const SEL_AVATAR = ".sidebar-right .profile-avatars img, .sidebar-right .profile-avatars-avatar img, .sidebar-right avatar-element img, .sidebar-right .avatar img, #column-right avatar-element img, .RightColumn .ProfileInfo .Avatar img, .RightColumn .Avatar img, .chat-info img.avatar-photo, .chat-info .avatar img, .chat-info avatar-element img, .ChatInfo .Avatar img, .MiddleHeader .Avatar img, #column-center .chat-info img";
   async function capturarIdentidade() {
     est.usuario = usuarioDoBot() || est.usuario;
-    if (est.foto) return;
-    const img = avatarImg(), src = img?.currentSrc || img?.src || "";
-    if (!/^(blob:|data:image|https:\/\/web\.telegram\.org\/)/.test(src)) return;
+    let lista = [...document.querySelectorAll(SEL_AVATAR)]; if (!lista.length) { const u = avatarImg(); if (u) lista = [u]; }
+    let melhor = null, larg = 0;
+    for (const img of lista) { const src = img?.currentSrc || img?.src || ""; if (!/^(blob:|data:image|https:\/\/web\.telegram\.org\/)/.test(src)) continue; const w = Number(img.naturalWidth) || 0; if (!melhor || w > larg) { melhor = img; larg = w; } }
+    if (!melhor || (est.foto && larg <= est.foto.largura)) return;
     try {
-      const r = await fetch(src); if (!r.ok) return;
+      const r = await fetch(melhor.currentSrc || melhor.src); if (!r.ok) return;
       const blob = await r.blob(); if (!blob.size || blob.size > 3_000_000) return;
-      const ext = EXT_FOTO[blob.type] || "jpg"; est.foto = { blob, ext };
+      est.foto = { blob, ext: EXT_FOTO[blob.type] || "jpg", largura: larg };
       est.fotoUrl = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result || "")); fr.onerror = () => ok(""); fr.readAsDataURL(blob); });
     } catch { /* sem foto: segue sem ela */ }
   }
-
   // ---------- resumo e ZIP ----------
   function resumo() {
     const msgs = est.itens.filter((i) => i.d === "in" || i.d === "out"), comMidia = msgs.filter((i) => i.midia);
@@ -217,7 +219,7 @@
     const fotoNome = est.foto ? "foto-bot." + est.foto.ext : null; if (est.foto) arquivos.push([fotoNome, est.foto.blob]);
     const mediana = medianaSeg(lat), primeira = passos.find((p) => p.tipo === "bot");
     const faltam = r.semArquivo ? `\r\n\r\nATENÇÃO: ${r.semArquivo} mídia(s) não tinham arquivo carregado no momento da gravação (vídeos e áudios só existem depois que o Telegram os carrega: dê play ou abra a mídia durante a gravação). Elas aparecem em funil.json sem arquivo.` : "";
-    const meta = { formato: "estudio-funil-telegram", versao: 2, gravadoEm: new Date().toISOString(), bot: { nome: r.bot || "", usuario: est.usuario || "", foto: fotoNome }, respostaImediata: lat.length ? mediana <= 2.5 : null, latenciaMedianaSeg: Number(mediana.toFixed(1)), primeiraMensagem: primeira ? { texto: primeira.texto, botoes: primeira.botoes || [], tipoMidia: primeira.tipoMidia || "", arquivos: primeira.arquivos || [] } : null, resumo: { mensagens: r.mensagens, midias: r.midias, midiasSalvas: r.midiasSalvas, midiasSemArquivo: r.semArquivo }, passos };
+    const meta = { formato: "estudio-funil-telegram", versao: 2, gravadoEm: new Date().toISOString(), bot: { nome: r.bot || "", usuario: est.usuario || "", foto: fotoNome, fotoLargura: est.foto?.largura || 0 }, respostaImediata: lat.length ? mediana <= 2.5 : null, latenciaMedianaSeg: Number(mediana.toFixed(1)), primeiraMensagem: primeira ? { texto: primeira.texto, botoes: primeira.botoes || [], tipoMidia: primeira.tipoMidia || "", arquivos: primeira.arquivos || [] } : null, resumo: { mensagens: r.mensagens, midias: r.midias, midiasSalvas: r.midiasSalvas, midiasSemArquivo: r.semArquivo }, passos };
     arquivos.unshift(["funil.json", JSON.stringify(meta, null, 2)], ["codigo-stg1.txt", gerarCodigo()], ["LEIA-ME.txt", `Funil gravado do bot "${r.bot || "bot"}"${est.usuario ? " (@" + est.usuario + ")" : ""} pelo Seu Estúdio Companion.\r\n\r\nPara clonar: no Seu Estúdio, vá em Bot Telegram > Fluxos > Clonar fluxo Telegram e escolha este ZIP.\r\n\r\n- funil.json: nome e @ do bot, foto, se ele responde na hora, todas as mensagens na ordem, pausas (em segundos), botões e os arquivos de cada mídia.\r\n- foto-bot: foto de perfil do bot.\r\n- codigo-stg1.txt: alternativa em texto (Fluxos > Importar de outro bot).\r\n- midias/: fotos, vídeos e áudios, numerados pela ordem da conversa.\r\n\r\nUse apenas conteúdo que você tem direito de usar.${faltam}`]);
     const blob = await montarZip(arquivos), url = URL.createObjectURL(blob);
     const nome = `Funil Telegram - ${r.bot || "bot sem nome"}${est.usuario ? " (@" + est.usuario + ")" : ""}`;
@@ -242,6 +244,6 @@
     else if (m.acao === "secao" && SECOES.some(([k]) => k === m.sec)) marcar(m.sec);
     else if (m.acao === "limpar") limparTudo();
     if (m.acao === "estado") capturarIdentidade();
-    responder({ ok: true, gravando: est.gravando, itens: est.itens.length, secao: est.sec, usuario: est.usuario, foto: est.fotoUrl, ...resumo(), ...(m.acao === "codigo" && est.itens.length ? { codigo: gerarCodigo() } : {}) });
+    responder({ ok: true, gravando: est.gravando, itens: est.itens.length, secao: est.sec, usuario: est.usuario, foto: est.fotoUrl, fotoLargura: est.foto?.largura || 0, ...resumo(), ...(m.acao === "codigo" && est.itens.length ? { codigo: gerarCodigo() } : {}) });
   });
 })();

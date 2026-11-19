@@ -2,6 +2,12 @@
  * Aceita apenas blob: criado pela própria página do Telegram Web, vindo do script de captura desta extensão. */
 (() => {
   const nomeSeguro = (v) => String(v || "funil").normalize("NFKC").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 80) || "funil";
+  // Nome do arquivo: o Chrome usa o endereço blob (um código aleatório) se ninguém decidir o nome na hora de salvar.
+  const nomes = new Map();
+  chrome.downloads?.onDeterminingFilename?.addListener((item, suggest) => {
+    const nome = nomes.get(item.url); if (!nome) return;
+    suggest({ filename: nome, conflictAction: "uniquify" });
+  });
   chrome.runtime.onMessage.addListener((m, sender, responder) => {
     if (m?.tipo !== "ESTUDIO_FUNIL_ZIP") return false;
     (async () => {
@@ -9,10 +15,12 @@
       try { origemOk = sender.id === chrome.runtime.id && Number.isInteger(sender.tab?.id) && new URL(sender.url).origin === "https://web.telegram.org"; } catch { /* origem inválida */ }
       if (!origemOk) throw Error("Origem não autorizada.");
       if (!/^blob:https:\/\/web\.telegram\.org\//.test(String(m.url || ""))) throw Error("Arquivo não permitido.");
-      const id = await chrome.downloads.download({ url: m.url, filename: "Seu Estudio/Funis/" + nomeSeguro(m.nome) + ".zip", saveAs: true, conflictAction: "uniquify" });
+      const arquivo = "Seu Estudio/Funis/" + nomeSeguro(m.nome) + ".zip";
+      nomes.set(m.url, arquivo); setTimeout(() => nomes.delete(m.url), 120000);
+      const id = await chrome.downloads.download({ url: m.url, filename: arquivo, saveAs: true, conflictAction: "uniquify" });
       return { ok: true, id };
     })().then(responder, (e) => responder({ ok: false, erro: e.message || "Não consegui salvar o arquivo." }));
     return true;
   });
-  globalThis.EstudioFunilZip = { nomeSeguro };
+  globalThis.EstudioFunilZip = { nomeSeguro, possui: (url) => nomes.has(url) };
 })();

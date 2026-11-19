@@ -67,6 +67,7 @@ async function atualizarFunil() {
   $("clTexto").textContent = r.gravando ? "Gravando: use o bot normalmente. Eu anoto mensagens, pausas e mídias." : "Abra a conversa com o bot e ligue a gravação antes de rodar o funil.";
   $("fnMsgs").textContent = r.mensagens ?? 0; $("fnMidias").textContent = r.midias ?? 0; $("fnSalvas").textContent = (r.midiasSalvas ?? 0) + (r.baixando ? "…" : "");
   if (r.secao) $("tgSecao").value = r.secao;
+  const fa = $("fnFotoAviso"); fa.hidden = !(r.foto && r.fotoLargura > 0 && r.fotoLargura < 300); if (!fa.hidden) fa.textContent = `Foto do bot pequena (${r.fotoLargura} px). Clique no nome do bot no Telegram para abrir “Dados do bot”: a foto grande é capturada sozinha.`;
   const aviso = $("fnAviso"); aviso.hidden = !(r.semArquivo > 0);
   if (r.semArquivo > 0) aviso.textContent = `${r.semArquivo} mídia(s) ainda sem arquivo. Vídeos e áudios só carregam depois do play: dê play no Telegram e eu pego automaticamente.`;
   const bot = $("fnBot"); bot.hidden = !r.bytes; if (r.bytes) bot.textContent = "Guardado para o ZIP: " + bytesLegivel(r.bytes);

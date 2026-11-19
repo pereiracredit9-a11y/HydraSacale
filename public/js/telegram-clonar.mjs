@@ -35,8 +35,8 @@ export function funilParaCaptura(meta, identidade) {
   return { v: 1, bot: meta.bot?.nome || "", identidade, itens };
 }
 
-export function converterFunil(meta, { urls = new Map(), foto = "" } = {}) {
-  const identidade = { nome: meta.bot?.nome || "", usuario: meta.bot?.usuario || "", foto, respostaImediata: typeof meta.respostaImediata === "boolean" ? meta.respostaImediata : null };
+export function converterFunil(meta, { urls = new Map(), foto = "", fotoUrl = "" } = {}) {
+  const identidade = { nome: meta.bot?.nome || "", usuario: meta.bot?.usuario || "", foto, ...(fotoUrl ? { fotoUrl } : {}), respostaImediata: typeof meta.respostaImediata === "boolean" ? meta.respostaImediata : null };
   const r = converter(funilParaCaptura(meta, identidade), { pausas: true, auto: true, urls });
   const avisos = [...r.avisos];
   if (!identidade.foto && meta.bot?.foto) avisos.push("A foto do bot não pôde ser lida do ZIP.");
@@ -45,11 +45,11 @@ export function converterFunil(meta, { urls = new Map(), foto = "" } = {}) {
   return { config: { versao: 2, ...r.config }, avisos, resumo: r.resumo, nome: identidade.nome || "Fluxo clonado" };
 }
 
-// Foto pequena (192 px, JPEG) para caber no fluxo. Só no navegador.
+// Miniatura (até 256 px, JPEG) para o cartão do fluxo. A foto original vai para o armazenamento. Só no navegador.
 export async function fotoPequena(bytes, mime) {
   try {
-    const bmp = await createImageBitmap(new Blob([bytes], { type: mime })), L = 192, c = document.createElement("canvas"); c.width = c.height = L;
+    const bmp = await createImageBitmap(new Blob([bytes], { type: mime })), L = Math.min(256, Math.min(bmp.width, bmp.height)), c = document.createElement("canvas"); c.width = c.height = L;
     const s = Math.min(bmp.width, bmp.height); c.getContext("2d").drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, L, L);
-    return c.toDataURL("image/jpeg", 0.85);
+    return c.toDataURL("image/jpeg", 0.9);
   } catch { return ""; }
 }

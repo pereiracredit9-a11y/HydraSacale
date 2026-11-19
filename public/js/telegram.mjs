@@ -197,7 +197,7 @@ function telaFluxos() {
 }
 function cartaoIdentidade(i) {
   const resp = i.respostaImediata === true ? "Responde na hora" : i.respostaImediata === false ? "Responde com atraso (as pausas foram copiadas)" : "";
-  return `<div class="tg-identidade">${i.foto ? `<img src="${esc(i.foto)}" alt="Foto do bot clonado">` : `<span class="tg-id-vazio">${ico("flow", 20)}</span>`}<div><b>${esc(i.nome || "Bot clonado")}</b><small>${i.usuario ? "@" + esc(i.usuario) : "sem @ capturado"}${resp ? " · " + resp : ""}</small></div>${i.foto ? `<button class="btn tg-btn-ic" data-tg="baixarfoto">${ico("download", 15)} Baixar foto</button>` : ""}</div>`;
+  return `<div class="tg-identidade">${i.foto ? `<img src="${esc(i.foto)}" alt="Foto do bot clonado">` : `<span class="tg-id-vazio">${ico("flow", 20)}</span>`}<div><b>${esc(i.nome || "Bot clonado")}</b><small>${i.usuario ? "@" + esc(i.usuario) : "sem @ capturado"}${resp ? " · " + resp : ""}</small></div>${i.foto || i.fotoUrl ? `<button class="btn tg-btn-ic" data-tg="baixarfoto">${ico("download", 15)} Baixar foto</button>` : ""}</div>`;
 }
 function cartaoFluxo(f) {
   const bots = f.botIds.map((id) => tg.bots.find((b) => b.id === id)).filter(Boolean);
@@ -429,7 +429,12 @@ async function acao(e, S, api, aviso) {
   if (a === "salvar") return atualizar(S, api, aviso, () => gravar(api), "Fluxo salvo.");
   if (a === "usarbib") { const it = tg.biblioteca.find((x) => x.id === id); return atualizar(S, api, aviso, async () => { const r = await api(`telegram/biblioteca/${id}/usar`, { metodo: "POST", corpo: {} }); await carregar(api); abrirEditorSilencioso(r.fluxo.id, r.midiasSemLink ? [`${r.midiasSemLink} mídia(s) vieram sem arquivo: envie de novo.`] : []); }, `Fluxo “${it?.nome || ""}” adicionado aos seus fluxos.`); }
   if (a === "rmbib") { const it = tg.biblioteca.find((x) => x.id === id); if (!confirm(`Remover “${it?.nome}” da biblioteca? Quem já usou continua com a cópia.`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/biblioteca/${id}`, { metodo: "DELETE" }); await carregar(api); }, "Removido da biblioteca."); }
-  if (a === "baixarfoto") { const i = tg.rasc?.config?.identidade; if (!i?.foto) return; const l = document.createElement("a"); l.href = i.foto; l.download = `foto-${i.usuario || "bot"}.jpg`; document.body.append(l); l.click(); l.remove(); return; }
+  if (a === "baixarfoto") {
+    const i = tg.rasc?.config?.identidade; if (!i?.foto && !i?.fotoUrl) return;
+    let href = i.foto, limpar = null;
+    if (i.fotoUrl) { try { const b = await (await fetch(i.fotoUrl, { credentials: "omit" })).blob(); href = limpar = URL.createObjectURL(b); } catch { window.open(i.fotoUrl, "_blank", "noopener"); return; } }
+    const l = document.createElement("a"); l.href = href; l.download = `foto-${i.usuario || "bot"}.jpg`; document.body.append(l); l.click(); l.remove(); if (limpar) setTimeout(() => URL.revokeObjectURL(limpar), 10000); return;
+  }
   if (a === "publicar") { const nome = prompt("Nome do fluxo na biblioteca:", tg.rasc.nome); if (nome === null) return; const descricao = prompt("Descrição curta (opcional):", "") ?? ""; return atualizar(S, api, aviso, async () => { if (tg.sujo) await gravar(api); await api("telegram/biblioteca", { metodo: "POST", corpo: { fluxoId: tg.fluxoId, nome, descricao } }); await carregar(api); }, "Publicado na biblioteca: qualquer pessoa já pode usar."); }
   if (a === "exportar") return atualizar(S, api, aviso, async () => { if (tg.sujo) await gravar(api); tg.codigoExport = await api(`telegram/fluxos/${tg.fluxoId}/exportar`, { metodo: "POST", corpo: {} }); }, "");
   if (a === "copiarcodigo") { try { await navigator.clipboard.writeText(tg.codigoExport.codigo); aviso("Código copiado."); } catch { aviso("Não consegui copiar: selecione o código e copie.", true); } return; }
@@ -492,7 +497,14 @@ async function clonarZip(S, api, aviso) {
   try {
     const { meta, arq: zip } = await abrirFunilZip(await arq.arrayBuffer());
     let foto = ""; const fotoZip = meta.bot?.foto && zip.get(meta.bot.foto);
-    if (fotoZip) foto = await fotoPequena(await fotoZip.ler(), mimeDe(meta.bot.foto) || "image/jpeg");
+    let fotoUrl = "";
+    if (fotoZip) {
+      const orig = await fotoZip.ler(), mimeFoto = mimeDe(meta.bot.foto) || "image/jpeg"; foto = await fotoPequena(orig, mimeFoto);
+      try { // a foto original (qualidade total) fica guardada para você baixar e enviar ao BotFather
+        const up = await api("telegram/fluxos/midia-upload", { metodo: "POST", corpo: { tipo: mimeFoto, bytes: orig.length } });
+        const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mimeFoto }, body: new Blob([orig], { type: mimeFoto }), credentials: "omit" }); if (r.ok) fotoUrl = up.publicUrl;
+      } catch { /* sem nuvem: fica só a miniatura */ }
+    }
     const urls = new Map(), lista = midiasDoFunil(meta); let feitas = 0, semNuvem = false;
     for (const m of lista) {
       const item = zip.get(m.arquivo), mime = mimeDe(m.arquivo);
@@ -510,9 +522,9 @@ async function clonarZip(S, api, aviso) {
       feitas++;
     }
     prog("Montando o fluxo…");
-    const c = converterFunil(meta, { urls, foto }); avisos.unshift(...c.avisos);
+    const c = converterFunil(meta, { urls, foto, fotoUrl }); avisos.unshift(...c.avisos);
     if (urls.size) avisos.push("As mídias foram guardadas com link próprio. Em Mídias, use Copiar mídias para o Telegram depois de vincular o seu bot.");
-    if (foto) avisos.push("A foto do bot clonado ficou guardada no fluxo. Para usar no seu bot, baixe a foto no topo do editor e envie pelo @BotFather (/setuserpic).");
+    if (foto) avisos.push("A foto do bot clonado ficou guardada no fluxo" + (fotoUrl ? " em qualidade original" : " (só a miniatura: a versão original precisa da nuvem)") + ". Para usar no seu bot, baixe a foto no topo do editor e envie pelo @BotFather (/setuserpic).");
     const r = await api("telegram/fluxos", { metodo: "POST", corpo: { nome: (nomeCampo || c.nome).slice(0, 40), config: c.config } });
     tg.ocupado = ""; tg.clonArq = null; tg.clonMsg = "";
     await carregar(api); abrirEditorSilencioso(r.fluxo.id, avisos);

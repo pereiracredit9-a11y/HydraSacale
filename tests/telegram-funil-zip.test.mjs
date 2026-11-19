@@ -39,7 +39,7 @@ test("funil: captura a mídia carregada, anota o bot e gera um ZIP com funil.jso
   assert.deepEqual(nomes.sort(), ["LEIA-ME.txt", "codigo-stg1.txt", "foto-bot.jpg", "funil.json", "midias/001-video.mp4"]); assert.ok(bytes.includes(Buffer.from("FOTO-BYTES")));
   assert.ok(bytes.includes(Buffer.from("VIDEO-BYTES")));
   const json = JSON.parse(bytes.toString("utf8").match(/\{\n  "formato"[\s\S]*?\n\}/)[0]);
-  assert.equal(json.formato, "estudio-funil-telegram"); assert.deepEqual(json.bot, { nome: "ACESS - DANY", usuario: "danymartimns_bot", foto: "foto-bot.jpg" }); assert.equal(json.respostaImediata, null); assert.equal(json.primeiraMensagem.tipoMidia, "video"); assert.deepEqual(json.primeiraMensagem.arquivos, ["midias/001-video.mp4"]);
+  assert.equal(json.formato, "estudio-funil-telegram"); assert.deepEqual(json.bot, { nome: "ACESS - DANY", usuario: "danymartimns_bot", foto: "foto-bot.jpg", fotoLargura: 0 }); assert.equal(json.respostaImediata, null); assert.equal(json.primeiraMensagem.tipoMidia, "video"); assert.deepEqual(json.primeiraMensagem.arquivos, ["midias/001-video.mp4"]);
 });
 
 test("funil: sem nada gravado não gera ZIP", async () => {
@@ -48,14 +48,33 @@ test("funil: sem nada gravado não gera ZIP", async () => {
 });
 
 test("download do ZIP só aceita blob da página do Telegram Web e pede a pasta ao usuário", async () => {
-  let ouvinte; const baixados = [];
-  const chrome = { runtime: { id: "ext", onMessage: { addListener: (f) => (ouvinte = f) } }, downloads: { download: async (o) => (baixados.push(o), 5) } };
-  vm.runInNewContext(fundo, { chrome, URL, Number, String, globalThis: {} });
+  let ouvinte, nomeador; const baixados = [], global = {};
+  const chrome = { runtime: { id: "ext", onMessage: { addListener: (f) => (ouvinte = f) } }, downloads: { download: async (o) => (baixados.push(o), 5), onDeterminingFilename: { addListener: (f) => (nomeador = f) } } };
+  vm.runInNewContext(fundo, { chrome, URL, Number, String, setTimeout: () => 0, globalThis: global });
   const chamar = (m, sender) => new Promise((r) => ouvinte(m, sender, r));
   const bom = { id: "ext", url: "https://web.telegram.org/k/", tab: { id: 3 } };
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "Bot/../x" }, bom)).ok, true);
+  // o nome do arquivo é decidido na hora de salvar (senão o Chrome usa o código aleatório do blob)
+  let sugerido; nomeador({ url: "blob:https://web.telegram.org/x" }, (s) => (sugerido = s)); assert.match(sugerido.filename, /^Seu Estudio\/Funis\/Bot-\.\.-x\.zip$|^Seu Estudio\/Funis\/[^/]+\.zip$/); assert.equal(global.EstudioFunilZip.possui("blob:https://web.telegram.org/x"), true);
+  let semNome = "nada"; nomeador({ url: "blob:https://web.telegram.org/outro" }, (s) => (semNome = s)); assert.equal(semNome, "nada");
   assert.equal(baixados[0].saveAs, true); assert.match(baixados[0].filename, /^Seu Estudio\/Funis\/[^/]+\.zip$/);
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "https://evil.example/a.zip", nome: "x" }, bom)).ok, false);
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "x" }, { id: "ext", url: "https://evil.example/", tab: { id: 3 } })).ok, false);
   assert.equal(baixados.length, 1);
+});
+
+test("foto do bot: prefere a imagem de maior resolução e troca a miniatura pela grande quando ela carrega", async () => {
+  const pequena = { currentSrc: "blob:https://web.telegram.org/pequena", naturalWidth: 160 }, grande = { currentSrc: "blob:https://web.telegram.org/grande", naturalWidth: 640 };
+  let lista = [pequena], handler; const buscadas = [];
+  const document = { getElementById: () => null, querySelector: () => ({ textContent: "Bot" }), querySelectorAll: (s) => (/avatar|Avatar|chat-info/.test(s) ? lista : []), addEventListener() {}, documentElement: {} };
+  const ctx = { window: {}, document, MutationObserver: class { observe() {} }, setTimeout: (f, ms) => (ms > 10000 ? 0 : setTimeout(f, ms)), clearTimeout, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), Blob, Uint8Array, Uint32Array, DataView, ArrayBuffer, Date, Math, Number, String, Map, Set, Promise, JSON, Error,
+    FileReader: class { readAsDataURL() { this.result = "data:image/jpeg;base64,QUJD"; setTimeout(() => this.onload(), 0); } },
+    fetch: async (u) => (buscadas.push(u), { ok: true, status: 200, headers: { get: () => "image/jpeg" }, blob: async () => new Blob(["F"], { type: "image/jpeg" }) }),
+    chrome: { storage: { local: { get: (k, fn) => fn({}), set() {} } }, runtime: { onMessage: { addListener: (f) => (handler = f) }, sendMessage: async () => ({ ok: true }) } } };
+  vm.runInNewContext("globalThis.EstudioLicenca={liberado:async()=>true};" + clon, ctx); await new Promise((r) => setTimeout(r, 5));
+  const ler = () => new Promise((r) => handler({ alvo: "estudio", acao: "estado" }, null, r));
+  await ler(); await new Promise((r) => setTimeout(r, 20)); assert.equal((await ler()).fotoLargura, 160);
+  lista = [pequena, grande]; await ler(); await new Promise((r) => setTimeout(r, 20));
+  assert.equal((await ler()).fotoLargura, 640); assert.ok(buscadas.includes("blob:https://web.telegram.org/grande"));
+  const n = buscadas.length; await ler(); await new Promise((r) => setTimeout(r, 20)); assert.equal(buscadas.length, n); // não baixa de novo sem ganho de qualidade
 });

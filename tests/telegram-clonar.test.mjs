@@ -85,3 +85,10 @@ test("upload de mídia do fluxo: só tipos aceitos, até 50 MB, e só na nuvem",
   const r = await uploadMidiaFluxo({ cloud: true, db }, "dono", { tipo: "audio/ogg", bytes: 5000 });
   assert.match(r.uploadUrl, /^https:\/\/s\.exemplo\/up\?dono\/.+\.ogg$/); assert.match(r.publicUrl, /^https:\/\/s\.exemplo\/pub\/dono\/.+\.ogg$/);
 });
+
+test("identidade guarda a foto original (link https) ao lado da miniatura e descarta links inseguros", () => {
+  const r = converterFunil(meta, { foto: FOTO, fotoUrl: "https://cdn.exemplo.com/foto-original.jpg" });
+  assert.equal(r.config.identidade.fotoUrl, "https://cdn.exemplo.com/foto-original.jpg");
+  const n = normalizarConfig(r.config); assert.equal(n.identidade.fotoUrl, "https://cdn.exemplo.com/foto-original.jpg"); assert.equal(n.identidade.foto, FOTO);
+  assert.equal(normalizarConfig({ ...r.config, identidade: { nome: "x", fotoUrl: "http://inseguro/f.jpg" } }).identidade.fotoUrl, undefined);
+});
