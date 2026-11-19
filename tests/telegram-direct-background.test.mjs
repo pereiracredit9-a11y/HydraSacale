@@ -7,7 +7,7 @@ const marker='estudio-telegram-envio-pendente-v1';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 function montar({store={},incerto=false,pendurar=false,falharStorage=false}={}){
   let listener,onUpdated,liberar,seed=0;const sends=[],reads=[];
-  const chrome={runtime:{id:'ours',getURL:p=>'chrome-extension://ours/'+p,onMessage:{addListener:f=>listener=f}},tabs:{get:async id=>({id,url:'https://web.telegram.org/k/'}),onUpdated:{addListener:f=>onUpdated=f}},storage:{local:{get:async k=>({[k]:store[k]}),set:async o=>{if(falharStorage)throw Error('Disco indisponível');Object.assign(store,structuredClone(o));},remove:async k=>delete store[k]}},scripting:{executeScript:async o=>{
+  const chrome={runtime:{id:'ours',getURL:p=>'chrome-extension://ours/'+p,onMessage:{addListener:f=>listener=f}},tabs:{get:async id=>({id,url:'https://web.telegram.org/k/'}),onUpdated:{addListener:f=>onUpdated=f}},storage:{local:{get:async k=>Object.fromEntries((Array.isArray(k)?k:[k]).filter(x=>x in store).map(x=>[x,store[x]])),set:async o=>{if(falharStorage)throw Error('Disco indisponível');Object.assign(store,structuredClone(o));},remove:async k=>delete store[k]}},scripting:{executeScript:async o=>{
     if(o.files){assert.equal(o.world,'MAIN');return[];}
     const[a,d]=o.args;reads.push(a);
     if(a==='conectar')return[{result:{ok:true,contexto:'conta1',grupos:[]}}];
@@ -23,7 +23,7 @@ function montar({store={},incerto=false,pendurar=false,falharStorage=false}={}){
   vm.runInNewContext(code,{chrome,URL,Date,Uint32Array,BigInt,crypto:{randomUUID:()=> 'pedido-'+(++seed),getRandomValues:a=>{a[0]=1;a[1]=++seed;return a;}},setTimeout:f=>setTimeout(f,1)});
   const rpc=(acao,extra={},sender={id:'ours',url:'chrome-extension://ours/popup.html'})=>new Promise(resolve=>listener({tipo:'ESTUDIO_TELEGRAM_DIRETO',acao,tabId:7,...extra},sender,resolve));
   const idle=async()=>{for(let i=0;i<500;i++){const e=(await rpc('estado')).estado;if(!e.ativo)return e;await delay(2);}throw Error('Tarefa não terminou');};
-  return{rpc,idle,sends,reads,store,reload:()=>onUpdated(7,{status:'loading'}),liberar:()=>liberar?.()};
+  return{rpc,idle,sends,reads,store,reload:()=>onUpdated?.(7,{status:'loading'}),liberar:()=>liberar?.()};
 }
 const p={origem:'-11',destino:'-22',filtro:'video',quantidade:'2',legenda:'Minha legenda'};
 async function carregar(h){assert.equal((await h.rpc('carregar',p)).ok,true);const e=await h.idle();assert.equal(e.carregadas,3);}

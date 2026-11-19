@@ -15,9 +15,9 @@
     <details class="tracker-tools" open><summary>Prévia: como a legenda vai ficar</summary><button type="button" id="mm-amostra">Usar a legenda de uma mídia real da origem</button><small id="mm-amostra-info">Carregue as mídias e clique aqui para ver o resultado com uma legenda de verdade. Clique de novo para ver outra.</small><textarea id="mm-teste" rows="4" placeholder="Ou cole aqui uma legenda para testar"></textarea><pre id="mm-teste-res" class="mm-teste-res"></pre></details></div>
   <label class="mm-quantidade"><span id="mm-legenda-rot">Legenda opcional</span><textarea id="mm-legenda" rows="2" maxlength="1024" placeholder="Em branco, envia sem legenda"></textarea><small id="mm-legenda-dica">Se preenchida, vai automaticamente em cada mídia.</small></label>
   <div class="mm-stats"><div><small>CARREGADAS</small><b id="mm-carregadas">0</b></div><div><small>ESCOLHIDAS</small><b id="mm-escolhidas">0</b></div><div><small>ENVIADAS</small><b id="mm-enviadas">0</b></div></div><progress id="mm-progresso" max="1" value="0"></progress>
-  <div class="actions"><button type="button" data-acao="carregar">Carregar mídias</button><button type="button" data-acao="parar" hidden>Parar</button><button type="button" data-acao="iniciar" class="primary">Iniciar envio</button></div>
+  <div class="actions"><button type="button" data-acao="carregar">Carregar mídias</button><button type="button" data-acao="parar" hidden>Pausar envio</button><button type="button" data-acao="iniciar" class="primary">Iniciar envio</button></div>
   <p id="mm-ultima" class="mm-nota" role="status" hidden></p><p id="mm-status" role="status" aria-live="polite">Conecte a aba do Telegram para começar.</p>
-  <div id="mm-incerto" class="mm-revisao" hidden><p>Confira no destino quais mídias chegaram. Um novo lote pode repetir arquivos já publicados.</p><label><input id="mm-conferido" type="checkbox">Conferi o grupo de destino.</label><button type="button" id="mm-liberar">Liberar nova transferência</button></div>
+  <div id="mm-incerto" class="mm-revisao" hidden><p>O envio parou sem confirmar uma mídia. Olhe o grupo de destino e diga se a última mídia chegou. O lote continua de onde parou, sem refazer a lista.</p><label><input id="mm-conferido" type="checkbox">Conferi o grupo de destino.</label><div class="actions"><button type="button" id="mm-cont-chegou" class="primary">Chegou: continuar do próximo</button><button type="button" id="mm-cont-nao">Não chegou: tentar de novo</button></div><button type="button" id="mm-liberar">Recomeçar tudo (nova transferência)</button></div>
   <details class="tracker-tools"><summary>Como funciona</summary><p>Usa a conta já conectada ao Telegram Web K, sem Python ou API ID. Cada arquivo vira uma mensagem nova no destino, sem indicação de encaminhamento. A mídia é reutilizada nos servidores do Telegram; não é um link para o grupo de origem. Álbuns são enviados juntos, como um álbum novo, com uma legenda só. A legenda pode ser um texto fixo (substitui a original, ou fica vazia se o campo estiver vazio) ou a original de cada mídia, limpa do que você marcar (menções, links, telefones, e-mails, valores, ou só o título). O contador só avança após conferir a resposta do Telegram, a mídia e o destino. Se o resultado ficar incerto, a operação para sem repetir. Conteúdo protegido e limitações do Telegram são respeitados. Mantenha esta janela e a aba do Telegram abertas.</p></details><div class="mm-rodape"><button type="button" id="mm-telegram">Abrir Telegram ↗</button><button type="button" data-acao="novo">Nova transferência</button></div>`;
   document.querySelector('body > footer').before(view);
   const $=id=>document.getElementById('mm-'+id);
@@ -62,18 +62,19 @@
     testar();
     $('aberto').disabled=!!travado;
     view.querySelectorAll('[data-filtro]').forEach(b=>{b.disabled=!!travado;b.setAttribute('aria-pressed',String(b.dataset.filtro===filtro));});view.querySelectorAll('.mm-opcoes button').forEach(b=>b.disabled=!!travado);
-    view.querySelectorAll('[data-acao]').forEach(b=>{const a=b.dataset.acao;b.disabled=ocupado||!!e?.ativo;if(a==='carregar')b.disabled||=!origem||!!e?.params;if(a==='iniciar')b.disabled||=!origem||!destino||origem===destino||!n||!['pronto','lista-parcial','parado'].includes(e?.fase)||!$('quantidade').checkValidity();if(a==='parar'){b.hidden=!e?.ativo;b.disabled=ocupado||!e?.ativo;}if(a==='novo')b.disabled||=e?.fase==='incerto';});
+    view.querySelectorAll('[data-acao]').forEach(b=>{const a=b.dataset.acao;b.disabled=ocupado||!!e?.ativo;if(a==='carregar')b.disabled||=!origem||!!e?.params;if(a==='iniciar')b.disabled||=!origem||!destino||origem===destino||!n||!['pronto','lista-parcial','parado','erro'].includes(e?.fase)||!$('quantidade').checkValidity();if(a==='parar'){b.hidden=!e?.ativo;b.disabled=ocupado||!e?.ativo;}if(a==='novo')b.disabled||=e?.fase==='incerto';});
     view.querySelector('[data-acao=iniciar]').textContent=e?.fase==='parado'?'Continuar envio':'Iniciar envio';
     $('incerto').hidden=e?.fase!=='incerto';$('liberar').disabled=!$('conferido').checked||ocupado;
+    for(const id of ['cont-chegou','cont-nao'])$(id).disabled=!$('conferido').checked||ocupado||!e?.incerto;
     { const u=$('ultima'),leg=e?.ultimaLegenda; u.hidden=leg===undefined; if(leg!==undefined)u.textContent='Última legenda enviada: '+(leg?'“'+leg.replace(/\n+/g,' ⏎ ').slice(0,200)+(leg.length>200?'…':'')+'”':'(sem legenda)'); }
     if(e?.texto)status(e.texto,['erro','incerto'].includes(e.fase));
   }
-  async function executar(acao){
+  async function executar(acao,extra={}){
     if(ocupado)return;ocupado=true;
     try{
       if(acao==='novo'&&ultimo?.enviadas&&!window.confirm('Um novo lote começa no início e pode repetir mídias já enviadas. Limpar esta transferência?'))return;
       if(['carregar','iniciar'].includes(acao)&&!$('quantidade').reportValidity())return;
-      const r=await pedir(acao,{origem,destino,filtro,quantidade:$('quantidade').value,legenda:$('legenda').value,legendaModo,limpar,pedido:crypto.randomUUID(),conferido:$('conferido').checked});
+      const r=await pedir(acao,{origem,destino,filtro,quantidade:$('quantidade').value,legenda:$('legenda').value,legendaModo,limpar,pedido:crypto.randomUUID(),conferido:$('conferido').checked,...extra});
       if(acao==='novo'){origem=destino='';filtro='video';$('quantidade').value=$('legenda').value='';$('conferido').checked=false;}
       ultimo=r.estado;if(acao==='carregar'||acao==='novo'){amostras=[];amostraIdx=-1;}
     }catch(e){status(e.message,true);return;}finally{ocupado=false;}
@@ -85,6 +86,7 @@
   view.querySelectorAll('[data-acao]').forEach(b=>b.onclick=()=>executar(b.dataset.acao));
   view.querySelectorAll('[data-filtro]').forEach(b=>b.onclick=()=>{filtro=b.dataset.filtro;pintar();});$('quantidade').oninput=()=>pintar();
   $('conferido').onchange=()=>pintar();
+  $('cont-chegou').onclick=()=>executar('continuar',{chegou:true});$('cont-nao').onclick=()=>executar('continuar',{chegou:false});
   view.querySelectorAll('[data-lmodo]').forEach(b=>b.onclick=()=>{if(ultimo?.ativo||ultimo?.params)return;legendaModo=b.dataset.lmodo;pintar();});
   view.querySelectorAll('[data-limpar]').forEach(c=>c.onchange=()=>{if(ultimo?.ativo||ultimo?.params){pintar();return;}limpar={...limpar,[c.dataset.limpar]:c.checked};pintar();});
   $('teste').oninput=testar;
@@ -95,7 +97,7 @@
   view.addEventListener('keydown',e=>{if(e.key==='Escape')view.querySelectorAll('details.mm-menu[open]').forEach(d=>d.open=false);});
   async function atualizar(){if(ocupado||consultando||(view.hidden&&!ultimo?.ativo)||!aba)return;consultando=true;try{ultimo=(await pedir('estado')).estado;pintar();}catch(e){status(e.message,true);}finally{consultando=false;}}
   document.getElementById('mm-voltar').onclick=()=>trk('menu');window.addEventListener('estudio-modo-midias',()=>contexto?atualizar():conectar());setInterval(atualizar,1000);
-  chrome.tabs.onUpdated.addListener((id,c)=>{if(id===aba&&c.status==='loading'){origem=destino='';filtro='video';$('quantidade').value=$('legenda').value='';ultimo=null;contexto=null;pintar();status('Telegram recarregado. Conecte a aba e selecione a origem novamente.');}});
-  window.addEventListener('pagehide',()=>{if(aba&&ultimo?.ativo)chrome.runtime.sendMessage({tipo:'ESTUDIO_TELEGRAM_DIRETO',acao:'parar',tabId:aba}).catch(()=>{});});
+  chrome.tabs.onUpdated.addListener((id,c)=>{if(id===aba&&c.status==='loading'&&!ultimo?.ativo){origem=destino='';filtro='video';$('quantidade').value=$('legenda').value='';ultimo=null;contexto=null;pintar();status('Telegram recarregado. Conecte a aba e selecione a origem novamente.');}});
+  // Fechar esta janela NÃO para o envio: ele roda no serviço de fundo. Só o botão Parar pausa.
   pintar();
 })();

@@ -1,6 +1,6 @@
 /* Executado no MAIN world apenas por chrome.scripting. Usa os gerenciadores do Web K. */
 (() => {
-  if(globalThis.EstudioTelegramDireto?.versao==='3.7.0')return;
+  if(globalThis.EstudioTelegramDireto?.versao==='3.7.1')return;
   let contextoAtual='',peers=new Map();
   const falhar=t=>{throw Error(t);};
   const filtro=t=>({video:'inputMessagesFilterVideo',imagem:'inputMessagesFilterPhotos',ambos:'inputMessagesFilterPhotoVideo'}[t]||falhar('Filtro inválido.'));
@@ -168,7 +168,12 @@
         return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:recebidas.map(m=>m.id),destino:d.destino,n:p.lista.length,legenda:p.legenda};
       }
       falhar('Comando desconhecido.');
-    }catch(e){return{ok:false,erro:e.message||e.type||'O Telegram não concluiu a operação.'};}
+    }catch(e){
+      // O Telegram avisa limite de envios como FLOOD_WAIT_n / SLOWMODE_WAIT_n (n = segundos): a extensão espera e repete sozinha.
+      const t=String(e?.type||e?.message||''),m=/(?:FLOOD_WAIT|SLOWMODE_WAIT|FLOOD_PREMIUM_WAIT)_?(\d{1,6})/.exec(t),espera=m?Number(m[1]):0,msg=e?.message||e?.type||'O Telegram não concluiu a operação.';
+      const peer=/PEER_FLOOD/.test(t),rejeitado=!!espera||peer||/CHAT_WRITE_FORBIDDEN|CHAT_SEND_MEDIA_FORBIDDEN|USER_BANNED_IN_CHANNEL|CHAT_ADMIN_REQUIRED/.test(t);
+      return{ok:false,erro:espera?`O Telegram pediu uma pausa de ${espera}s (limite de envios).`:peer?'O Telegram limitou os envios desta conta por um tempo (PEER_FLOOD). Aguarde algumas horas e continue.':msg,espera,rejeitado,carregando:/terminar de carregar/.test(msg)};
+    }
   }
-  globalThis.EstudioTelegramDireto={versao:'3.7.0',executar};
+  globalThis.EstudioTelegramDireto={versao:'3.7.1',executar};
 })();
