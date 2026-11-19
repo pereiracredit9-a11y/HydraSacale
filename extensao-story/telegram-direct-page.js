@@ -1,6 +1,6 @@
 /* Executado no MAIN world apenas por chrome.scripting. Usa os gerenciadores do Web K. */
 (() => {
-  if(globalThis.EstudioTelegramDireto?.versao==='3.4.0')return;
+  if(globalThis.EstudioTelegramDireto?.versao==='3.5.1')return;
   let contextoAtual='',peers=new Map();
   const falhar=t=>{throw Error(t);};
   const filtro=t=>({video:'inputMessagesFilterVideo',imagem:'inputMessagesFilterPhotos',ambos:'inputMessagesFilterPhotoVideo'}[t]||falhar('Filtro inválido.'));
@@ -56,8 +56,52 @@
     if(msg.pFlags?.noforwards||msg.media?.ttl_seconds||msg.media?.pFlags?.ttl_seconds)falhar('Esta mídia possui restrição de cópia.');
     if(d.filtro!=='ambos'&&v.tipo!==d.filtro)falhar('O tipo da mídia mudou. Carregue a lista novamente.');
     if(!await a.m.appMessagesManager.canSendToPeer(id(d.destino),undefined,v.tipo==='video'?'send_videos':'send_photos'))falhar('Sua conta não pode enviar este tipo de mídia no destino.');
-    if(String(d.legenda||'').length>1024)falhar('A legenda deve ter até 1024 caracteres.');
-    return{origem,destino,msg,...v};
+    let legenda=String(d.legenda||'');
+    if(d.legendaModo==='original'){const L=globalThis.EstudioLegenda;if(!L)falhar('Atualize a extensão e recarregue o Telegram para copiar legendas.');legenda=L.montar(msg.message,msg.entities,d.limpar,d.legenda);}
+    if(legenda.length>1024)falhar('A legenda deve ter até 1024 caracteres.');
+    return{origem,destino,msg,legenda,...v};
+  }
+  const inputMediaDe=(tipo,f)=>tipo==='video'?{_:'inputMediaDocument',id:{_:'inputDocument',id:f.id,access_hash:f.access_hash,file_reference:f.file_reference},pFlags:{}}:{_:'inputMediaPhoto',id:{_:'inputPhoto',id:f.id,access_hash:f.access_hash,file_reference:f.file_reference},pFlags:{}};
+  // Álbum = mensagens com o mesmo grouped_id, quase sempre com ids vizinhos. Busca a vizinhança e junta as do mesmo grupo (fotos e vídeos).
+  async function membros(a,p,mid,grupo){
+    const base=Number(mid),ids=[];for(let i=base-25;i<=base+25;i++)if(i>0)ids.push({_:'inputMessageID',id:i});
+    const v=p._==='inputPeerChannel'?await a.api('channels.getMessages',{channel:canal(p),id:ids}):await a.api('messages.getMessages',{id:ids});
+    return (v.messages||[]).filter(m=>m?._==='message'&&String(m.grouped_id)===String(grupo)&&media(m)&&peerIgual(m.peer_id,p)).sort((x,y)=>x.id-y.id);
+  }
+  async function prepararGrupo(a,d){
+    if(d.origem===d.destino)falhar('Escolha grupos diferentes.');
+    const origem=await input(a,d.origem),destino=await input(a,d.destino);await origemPermitida(a,origem);
+    const m0=await lerMensagem(a,origem,d.mid);if(!m0||!peerIgual(m0.peer_id,origem)||!media(m0))falhar('A mídia não está mais disponível nesta origem.');
+    // Imagens primeiro, vídeos embaixo (dentro de cada tipo, a ordem original).
+    const lista=[...(m0.grouped_id?await membros(a,origem,d.mid,m0.grouped_id):[m0])].sort((x,y)=>(media(x).tipo==='imagem'?0:1)-(media(y).tipo==='imagem'?0:1)||x.id-y.id);
+    if(!lista.length)falhar('Não consegui montar o álbum desta mídia.');
+    if(lista.length>10)falhar('Este álbum tem mais de 10 mídias e não dá para enviar junto.');
+    for(const m of lista){
+      const v=media(m);
+      if(m.pFlags?.noforwards||m.media?.ttl_seconds||m.media?.pFlags?.ttl_seconds)falhar('Esta mídia possui restrição de cópia.');
+      if(!await a.m.appMessagesManager.canSendToPeer(id(d.destino),undefined,v.tipo==='video'?'send_videos':'send_photos'))falhar('Sua conta não pode enviar este tipo de mídia no destino.');
+    }
+    const comTexto=lista.find(m=>String(m.message||'').trim());
+    let legenda=String(d.legenda||'');
+    if(d.legendaModo==='original'){const L=globalThis.EstudioLegenda;if(!L)falhar('Atualize a extensão e recarregue o Telegram para copiar legendas.');legenda=L.montar(comTexto?.message||'',comTexto?.entities,d.limpar,d.legenda);}
+    if(legenda.length>1024)falhar('A legenda deve ter até 1024 caracteres.');
+    return{origem,destino,lista,legenda};
+  }
+  // Plano B do álbum: cada mídia como mensagem própria, na ordem (imagens primeiro, vídeos embaixo), legenda só na primeira.
+  async function enviarUmaAUma(a,p,d,ids){
+    const novas=[];
+    for(let i=0;i<p.lista.length;i++){
+      const v=media(p.lista[i]);a.conferir();
+      const r=await a.api('messages.sendMedia',{peer:p.destino,media:inputMediaDe(v.tipo,v.arquivo),message:i===0?p.legenda:'',random_id:String(ids[i]),entities:[]});
+      const up=r.updates||[],mapa=up.find(u=>u._==='updateMessageID'&&String(u.random_id)===String(ids[i]));
+      let msg=up.map(u=>u.message).find(m=>m&&(!mapa||m.id===mapa.id)&&peerIgual(m.peer_id,p.destino));
+      if(!msg&&mapa)msg=await lerMensagem(a,p.destino,mapa.id);
+      const rec=media(msg);
+      if(!msg?.id||!rec||String(rec.arquivo.id)!==String(v.arquivo.id)||msg.fwd_from||(i===0&&msg.message!==p.legenda))falhar('O envio não pôde ser confirmado no destino. Confira o grupo antes de tentar outra vez.');
+      try{await a.m.apiUpdatesManager.processUpdateMessage(r);}catch{}
+      novas.push(msg);
+    }
+    return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:novas.map(m=>m.id),destino:d.destino,n:p.lista.length,umaAUma:true};
   }
   function peerIgual(p,input){return input._==='inputPeerChannel'?p?._==='peerChannel'&&String(p.channel_id)===String(input.channel_id):p?._==='peerChat'&&String(p.chat_id)===String(input.chat_id);}
   async function executar(acao,d={}){
@@ -75,7 +119,7 @@
         const p=await input(a,d.origem);await origemPermitida(a,p);
         const v=await a.api('messages.search',{peer:p,q:'',filter:{_:filtro(d.filtro)},min_date:0,max_date:0,offset_id:Number(d.offset)||0,add_offset:0,limit:100,max_id:0,min_id:0,hash:'0'});
         const lista=(v.messages||[]).filter(m=>m._==='message');
-        return{ok:true,contexto:a.contexto,total:Number(v.count??lista.length),itens:lista.filter(m=>media(m)).map(m=>({id:String(m.id),tipo:media(m).tipo})),offset:lista.length?Math.min(...lista.map(m=>m.id)):0};
+        return{ok:true,contexto:a.contexto,total:Number(v.count??lista.length),itens:lista.filter(m=>media(m)).map(m=>({id:String(m.id),tipo:media(m).tipo,...(m.grouped_id?{grupo:String(m.grouped_id)}:{})})),offset:lista.length?Math.min(...lista.map(m=>m.id)):0};
       }
       if(acao==='validar'){const p=await preparar(a,d);return{ok:true,tipo:p.tipo,contexto:a.contexto};}
       if(acao==='enviar'){
@@ -84,18 +128,39 @@
         const inputMedia=p.tipo==='video'?{_:'inputMediaDocument',id:{_:'inputDocument',id:f.id,access_hash:f.access_hash,file_reference:f.file_reference},pFlags:{}}:{_:'inputMediaPhoto',id:{_:'inputPhoto',id:f.id,access_hash:f.access_hash,file_reference:f.file_reference},pFlags:{}};
         a.conferir();
         // Nova mensagem com a mídia existente no Telegram. Não usa forwardMessages nem fwd_from.
-        const result=await a.api('messages.sendMedia',{peer:p.destino,media:inputMedia,message:String(d.legenda||''),random_id:d.randomId,entities:[]});
+        const result=await a.api('messages.sendMedia',{peer:p.destino,media:inputMedia,message:p.legenda,random_id:d.randomId,entities:[]});
         const updates=result.updates||[];
         const mapa=updates.find(u=>u._==='updateMessageID'&&String(u.random_id)===d.randomId);
         let msg=updates.map(u=>u.message).find(m=>m&&(!mapa||m.id===mapa.id)&&peerIgual(m.peer_id,p.destino));
         if(!msg&&mapa)msg=await lerMensagem(a,p.destino,mapa.id);
         const recebido=media(msg);
-        if(!msg?.id||!peerIgual(msg.peer_id,p.destino)||!recebido||String(recebido.arquivo.id)!==String(f.id)||msg.message!==String(d.legenda||'')||msg.fwd_from)falhar('O envio não pôde ser confirmado no destino. Confira o grupo antes de tentar outra vez.');
+        if(!msg?.id||!peerIgual(msg.peer_id,p.destino)||!recebido||String(recebido.arquivo.id)!==String(f.id)||msg.message!==p.legenda||msg.fwd_from)falhar('O envio não pôde ser confirmado no destino. Confira o grupo antes de tentar outra vez.');
         try{await a.m.apiUpdatesManager.processUpdateMessage(result);}catch{}
         return{ok:true,id:msg.id,destino:d.destino,tipo:p.tipo};
+      }
+      if(acao==='enviarGrupo'){
+        const ids=d.randomIds;if(!Array.isArray(ids)||!ids.length||ids.length>10||ids.some(x=>!/^-?\d{1,20}$/.test(String(x||''))))falhar('Identificadores de envio inválidos.');
+        const p=await prepararGrupo(a,d);if(ids.length<p.lista.length)falhar('Identificadores de envio insuficientes para o álbum.');
+        const multi=p.lista.map((m,i)=>{const v=media(m);return{_:'inputSingleMedia',media:inputMediaDe(v.tipo,v.arquivo),random_id:String(ids[i]),message:i===0?p.legenda:'',entities:[]};});
+        a.conferir();
+        // Álbum novo no destino, com as mídias já existentes no Telegram. Não encaminha (sem fwd_from).
+        let result;
+        try{result=await a.api('messages.sendMultiMedia',{peer:p.destino,multi_media:multi});}
+        catch(e){
+          // O Telegram recusou o álbum (antes de publicar qualquer coisa): manda uma a uma, imagens primeiro e vídeos embaixo.
+          if(p.lista.length<2||!['MEDIA_INVALID','MEDIA_EMPTY','MULTI_MEDIA_TOO_MUCH','PHOTO_INVALID_DIMENSIONS','MEDIA_TYPE_INVALID'].includes(e?.type))throw e;
+          return await enviarUmaAUma(a,p,d,ids);
+        }
+        const updates=result.updates||[],porRandom=new Map(updates.filter(u=>u._==='updateMessageID').map(u=>[String(u.random_id),u.id]));
+        const novas=updates.map(u=>u.message).filter(m=>m&&peerIgual(m.peer_id,p.destino));
+        const recebidas=multi.map(x=>novas.find(m=>m.id===porRandom.get(String(x.random_id))));
+        const ok=recebidas.every((m,i)=>{const r=m&&media(m);return r&&String(r.arquivo.id)===String(media(p.lista[i]).arquivo.id)&&!m.fwd_from;})&&recebidas[0]?.message===p.legenda;
+        if(!ok)falhar('O envio do álbum não pôde ser confirmado no destino. Confira o grupo antes de tentar outra vez.');
+        try{await a.m.apiUpdatesManager.processUpdateMessage(result);}catch{}
+        return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:recebidas.map(m=>m.id),destino:d.destino,n:p.lista.length};
       }
       falhar('Comando desconhecido.');
     }catch(e){return{ok:false,erro:e.message||e.type||'O Telegram não concluiu a operação.'};}
   }
-  globalThis.EstudioTelegramDireto={versao:'3.4.0',executar};
+  globalThis.EstudioTelegramDireto={versao:'3.5.1',executar};
 })();

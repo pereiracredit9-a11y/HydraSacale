@@ -14,7 +14,7 @@
   async function main(tabId,acao,d={}){
     const tab=await chrome.tabs.get(tabId),u=new URL(tab.url);
     if(u.origin!=='https://web.telegram.org'||!u.pathname.startsWith('/k/'))throw Error('Abra o Telegram Web K nesta aba.');
-    await chrome.scripting.executeScript({target:{tabId},world:'MAIN',files:['telegram-direct-page.js']});
+    await chrome.scripting.executeScript({target:{tabId},world:'MAIN',files:['telegram-legenda.js','telegram-direct-page.js']});
     const results=await chrome.scripting.executeScript({target:{tabId},world:'MAIN',func:(acao,dados)=>globalThis.EstudioTelegramDireto.executar(acao,dados),args:[acao,d]});
     const r=results[0]?.result;if(!r?.ok)throw Error(r?.erro||'O Telegram não respondeu. Aguarde carregar e tente novamente.');return r;
   }
@@ -37,23 +37,44 @@
     }
     j.itens.sort((a,b)=>Number(a.id)-Number(b.id));j.fase=j.parar?'lista-parcial':'pronto';j.texto=j.parar?`Busca pausada: ${j.itens.length} mídia(s) disponíveis.`:`${j.itens.length} mídia(s) carregada(s). Escolha o destino e inicie o envio.`;
   }
+  // Unidades de envio: uma mídia solta, ou um álbum inteiro (mídias com o mesmo grupo vão juntas). A quantidade nunca corta um álbum no meio.
+  function unidades(itens){
+    const mapa=new Map(),lista=[];
+    for(const it of itens){
+      if(it.grupo){let u=mapa.get(it.grupo);if(!u){u={id:it.id,grupo:it.grupo,ids:[]};mapa.set(it.grupo,u);lista.push(u);}u.ids.push(it.id);}
+      else lista.push({id:it.id,ids:[it.id]});
+    }
+    return lista;
+  }
+  function planejar(itens,quantidade){
+    const q=quantidade?Number(quantidade):0,plano=[];let n=0;
+    for(const u of unidades(itens)){if(q&&n>=q)break;plano.push(u);n+=u.ids.length;}
+    return{plano,escolhidas:n};
+  }
+  globalThis.EstudioTelegramDiretoPlano=Object.freeze({unidades,planejar});
+  const aleatorio=()=>{const b=crypto.getRandomValues(new Uint32Array(2));return BigInt.asIntN(64,(BigInt(b[0])<<32n)|BigInt(b[1])).toString();};
   async function enviar(j){
     const p=j.params,feitos=new Set(j.enviados);
     for(const item of j.plano){
-      if(feitos.has(item.id))continue;
+      if(item.ids.every(x=>feitos.has(x)))continue;
       if(j.parar||Date.now()-contato>20000){j.fase='parado';j.texto='Envio parado. Você pode continuar as mídias restantes nesta sessão.';return;}
       const dados={...p,contexto:j.contexto,mid:item.id};
       await main(j.tab,'validar',dados);
       if(j.parar){j.fase='parado';j.texto='Parado antes da próxima publicação.';return;}
-      const bytes=crypto.getRandomValues(new Uint32Array(2));
-      const randomId=BigInt.asIntN(64,(BigInt(bytes[0])<<32n)|BigInt(bytes[1])).toString();
+      const randomId=aleatorio();
       const checkpoint={pedido:j.pedido,origem:p.origem,destino:p.destino,mid:item.id,tab:j.tab,contexto:j.contexto};
       await chrome.storage.local.set({[marker]:checkpoint});
-      j.fase='enviando';j.texto=`Enviando mídia ${j.enviados.length+1}/${j.escolhidas} como uma mensagem nova…`;
+      j.fase='enviando';j.texto=item.grupo?`Enviando álbum de ${item.ids.length} mídia(s) (${j.enviados.length+1}/${j.escolhidas})…`:`Enviando mídia ${j.enviados.length+1}/${j.escolhidas} como uma mensagem nova…`;
       try{
-        const r=await main(j.tab,'enviar',{...dados,randomId});
-        if(!r.id||r.destino!==p.destino)throw Error('Resposta de envio divergente.');
-        j.enviados.push(item.id);await chrome.storage.local.remove(marker);
+        if(item.grupo){
+          const r=await main(j.tab,'enviarGrupo',{...dados,randomIds:Array.from({length:10},aleatorio)});
+          if(!r.ids?.length||r.destino!==p.destino)throw Error('Resposta de envio divergente.');
+        }else{
+          const r=await main(j.tab,'enviar',{...dados,randomId});
+          if(!r.id||r.destino!==p.destino)throw Error('Resposta de envio divergente.');
+        }
+        for(const x of item.ids)if(!feitos.has(x)){feitos.add(x);j.enviados.push(x);}
+        await chrome.storage.local.remove(marker);
       }catch(e){j.fase='incerto';j.texto=e.message+' Confira o destino. Este arquivo não será reenviado automaticamente.';return;}
       await esperar(1200);
     }
@@ -78,13 +99,15 @@
       iniciarTarefa(()=>carregar(job));return{estado:estado()};
     }
     if(m.acao==='iniciar'){
-      const p={...validar(m),destino:String(m.destino||''),legenda:String(m.legenda||'')};
+      const modo=m.legendaModo==='original'?'original':'fixa',opcoes={};
+      if(modo==='original')for(const k of ['mencoes','links','telefones','emails','valores','soTitulo'])opcoes[k]=m.limpar?.[k]===true;
+      const p={...validar(m),destino:String(m.destino||''),legenda:String(m.legenda||''),legendaModo:modo,limpar:opcoes};
       if(!/^-\d{1,16}$/.test(p.destino)||p.destino===p.origem||!Number.isSafeInteger(Number(p.destino)))throw Error('Escolha um destino diferente da origem.');
       if(p.legenda.length>1024)throw Error('A legenda pode ter até 1024 caracteres.');
       if(!job||job.tab!==m.tabId||job.origem!==p.origem||job.filtro!==p.filtro||!job.itens.length)throw Error('Carregue as mídias desta origem e filtro primeiro.');
       if(!['pronto','lista-parcial','parado'].includes(job.fase))throw Error('Use Nova transferência antes de enviar outro lote.');
       if(job.params&&JSON.stringify(job.params)!==JSON.stringify(p))throw Error('Para continuar, mantenha origem, destino, quantidade e legenda.');
-      job.params=p;job.pedido=String(m.pedido||crypto.randomUUID());job.plano=job.itens.slice(0,p.quantidade?Number(p.quantidade):undefined);job.escolhidas=job.plano.length;job.parar=false;job.fase='enviando';job.texto='Preparando o envio próprio das mídias…';
+      job.params=p;job.pedido=String(m.pedido||crypto.randomUUID());const pl=planejar(job.itens,p.quantidade);job.plano=pl.plano;job.escolhidas=pl.escolhidas;job.parar=false;job.fase='enviando';job.texto='Preparando o envio próprio das mídias…';
       iniciarTarefa(()=>enviar(job));return{estado:estado()};
     }
     throw Error('Comando desconhecido.');
