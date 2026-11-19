@@ -31,7 +31,7 @@ export function usuarioPerfil(raw){
 export function urlMidiaInstagram(raw){const u=new URL(raw);if(u.protocol!=='https:'||u.username||u.password||u.port||!/(^|\.)(cdninstagram\.com|fbcdn\.net)$/.test(u.hostname))throw Error('O Instagram não forneceu um link de mídia permitido.');return u.href;}
 export function planejarPerfil(perfil,posts,{tipo='ambos',foto=true}={}){
   const vistos=new Set(),out=[];
-  for(const p of posts){if(vistos.has(p.id))continue;vistos.add(p.id);const midias=p.midias.filter(m=>tipo==='ambos'||m.tipo===tipo||tipo==='reels'&&m.tipo==='video').map((m,i)=>({url:urlMidiaInstagram(m.url),nome:`${p.reel?'reels':'posts'}/${String(p.id).replace(/[^\w-]/g,'_')}_${i+1}.${m.tipo==='video'?'mp4':'jpg'}`}));if(midias.length)out.push({id:p.id,legenda:p.legenda,data:p.data,tipo:'post',midias});}
+  for(const p of posts){if(vistos.has(p.id))continue;vistos.add(p.id);const midias=p.midias.filter(m=>tipo==='ambos'||m.tipo===tipo||tipo==='reels'&&m.tipo==='video').map((m,i)=>{if(m.pendente&&(!p.reel||m.tipo!=='video'||!/^[a-zA-Z0-9_-]{3,30}$/.test(p.codigo||'')))throw Error('Identificação do Reel pendente inválida.');return {url:m.pendente?null:urlMidiaInstagram(m.url),pendente:!!m.pendente,nome:`${p.reel?'reels':'posts'}/${String(p.id).replace(/[^\w-]/g,'_')}_${i+1}.${m.tipo==='video'?'mp4':'jpg'}`};});if(midias.length)out.push({id:p.id,codigo:p.codigo,reel:!!p.reel,legenda:p.legenda,data:p.data,tipo:'post',midias});}
   return{perfil:{usuario:perfil.usuario,nome:perfil.nome,bio:perfil.bio,foto:foto&&perfil.fotoUrl?'profile_pic.jpg':''},fotoUrl:foto&&perfil.fotoUrl?urlMidiaInstagram(perfil.fotoUrl):'',posts:out,avisos:[]};
 }
 export function selecionarCaptura(posts,{tipo='ambos',limite=null}={}){

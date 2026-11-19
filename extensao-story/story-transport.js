@@ -184,6 +184,7 @@
   async function profileArchiveRead(d){
     const s=await session();if(d.actor&&d.actor!==s.uid)throw Error('A conta do Instagram mudou. A captura foi interrompida.');
     const username=clean(d.username);if(!/^[a-z0-9._]{1,30}$/.test(username))throw Error('Informe um @usuário válido.');
+    if(d.section==='finish'){await globalThis.EstudioInstagramSession?.closeReelsPages({username,actor:s.uid});return {actor:s.uid};}
     if(d.section==='profile'){
       const r=await request(s,`/api/v1/users/${encodeURIComponent(username)}/usernameinfo/`),u=r.user;
       if(!u||clean(u.username)!==username)throw Error('O Instagram não confirmou este perfil.');
@@ -197,28 +198,38 @@
       return request(s,path);
     };
     let r;
-    if(d.section==='media'){if(!/^\d+(?:_\d+)?$/.test(d.mediaId||''))throw Error('Identificação da mídia inválida.');r=await lerMidia(d.mediaId);}
+    if(d.section==='media'){
+      if(!/^\d+(?:_\d+)?$/.test(d.mediaId||''))throw Error('Identificação da mídia inválida.');
+      if(d.codigo&&globalThis.EstudioInstagramSession?.readReelFile){
+        try{const info=await EstudioInstagramSession.read('/api/v1/media/'+encodeURIComponent(d.mediaId)+'/info/',{actor:s.uid});if(info.items?.some(m=>m.video_versions?.length||m.video_url))r=info;}catch(e){if(['IG_ACTOR_CHANGED','IG_CHECKPOINT'].includes(e.codigo))throw e;}
+        r ||= await EstudioInstagramSession.readReelFile({username,userId:d.userId,actor:s.uid,mediaId:d.mediaId,code:d.codigo});
+      }else r=await lerMidia(d.mediaId);
+    }
     else if(d.section==='reels'){
       const form={target_user_id:d.userId,page_size:'50',include_feed_video:'true',...(d.cursor?{max_id:String(d.cursor)}:{})};
       const viaToken=()=>request(s,'/api/v1/clips/user/',{data:form});
-      if(globalThis.EstudioInstagramSession){
+      if(d.cursor?.startsWith('web:')&&globalThis.EstudioInstagramSession?.readReelsPage)r=await EstudioInstagramSession.readReelsPage({username,userId:d.userId,actor:s.uid,cursor:d.cursor});
+      else if(globalThis.EstudioInstagramSession){
         try{r=await EstudioInstagramSession.read('/api/v1/clips/user/',{method:'POST',form,actor:s.uid});if(!Array.isArray(r?.items))throw Error('A rota web não retornou uma lista de Reels.');}
         catch(e){ // falha de rede na leitura pela aba: tenta pelo token da sessão antes de desistir
           if(['IG_ACTOR_CHANGED','IG_CHECKPOINT'].includes(e.codigo)||/conta.*mudou/i.test(e.message))throw e;
-          try{r=await viaToken();}catch(e2){if(e2.codigo==='IG_CHECKPOINT')throw e2;throw Error('A leitura dos Reels falhou nas duas conexões autenticadas. '+e.message+' / '+e2.message);}
+          let pageError;
+          if(EstudioInstagramSession.readReelsPage)try{r=await EstudioInstagramSession.readReelsPage({username,userId:d.userId,actor:s.uid});}catch(err){if(['IG_ACTOR_CHANGED','IG_CHECKPOINT'].includes(err.codigo))throw err;pageError=err;}
+          if(pageError)throw pageError;
+          if(!r?.items)try{r=await viaToken();}catch(e2){if(e2.codigo==='IG_CHECKPOINT')throw e2;throw Error('A leitura dos Reels não foi concluída. '+(pageError?.message||e.message)+' / '+e2.message);}
         }
       } else r=await viaToken();
     }
     else{const q=new URLSearchParams({count:'50',...(d.cursor?{max_id:String(d.cursor)}:{})});r=await request(s,`/api/v1/feed/user/${d.userId}/?${q}`);}
     if(!Array.isArray(r.items))throw Error('O Instagram não retornou uma listagem reconhecida. Nenhum conteúdo indisponível será incluído como concluído.');
     const posts=[];
-    for(const item of r.items||[]){let m=item.media||item;const id=String(m.pk||m.id||'');if(!id)continue;if(d.section==='media'&&m.user?.pk&&String(m.user.pk)!==String(d.userId))throw Error('A mídia retornada pertence a outro perfil.');
+    for(const item of r.items||[]){let m=item.media||item;const id=String(typeof m.pk==='string'?m.pk:typeof m.id==='string'?m.id.split('_')[0]:m.pk||m.id||'');if(!id)continue;if(d.section==='media'&&m.user?.pk&&String(m.user.pk)!==String(d.userId))throw Error('A mídia retornada pertence a outro perfil.');
       const videoMissing=a=>(Number(a.media_type)===2||a.is_video===true)&&!a.video_versions?.length&&!a.video_url;
-      if((m.carousel_media||[m]).some(videoMissing)){try{const detail=await lerMidia(id);m=detail.items?.[0]||m;}catch(e){throw Object.assign(Error('Reel '+id+': '+e.message),{codigo:e.codigo});}}
+      if((m.carousel_media||[m]).some(videoMissing)&&!(r._pagina&&m.pendente&&m.code)){try{const detail=await lerMidia(id);m=detail.items?.[0]||m;}catch(e){throw Object.assign(Error('Reel '+id+': '+e.message),{codigo:e.codigo});}}
       const midias=[];
       for(const a of m.carousel_media||[m]){const video=(a.video_versions?.length?a.video_versions:a.video_url?[{url:a.video_url}]:[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0],foto=(a.image_versions2?.candidates||[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0];if(video?.url)midias.push({url:video.url,tipo:'video'});else if(!videoMissing(a)&&foto?.url)midias.push({url:foto.url,tipo:'image'});}
-      if((m.carousel_media||[m]).some(videoMissing))throw Error('Reel '+id+': o Instagram retornou a capa sem o arquivo de vídeo. A captura está incompleta.');
-      if(midias.length)posts.push({id,codigo:String(m.code||''),legenda:String(m.caption?.text||''),data:Number(m.taken_at)||0,tipo:'post',reel:d.section==='reels'||m.product_type==='clips',midias});
+      if((m.carousel_media||[m]).some(videoMissing)){if(r._pagina&&m.pendente&&m.code)midias.push({tipo:'video',url:null,pendente:true});else throw Error('Reel '+id+': o Instagram retornou a capa sem o arquivo de vídeo. A captura está incompleta.');}
+      if(midias.length)posts.push({id,codigo:String(m.code||''),capa:(m.image_versions2?.candidates||[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0]?.url||'',legenda:String(m.caption?.text||''),data:Number(m.taken_at)||0,tipo:'post',reel:d.section==='reels'||m.product_type==='clips',midias});
     }
     const cursor=String(r.next_max_id||r.paging_info?.max_id||''),more=!!(r.more_available??r.paging_info?.more_available??cursor);
     if(more&&!cursor)throw Error('O Instagram informou mais publicações, mas não liberou a continuação. Tente novamente mais tarde.');

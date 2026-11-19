@@ -296,13 +296,13 @@ exigem o seu login; por isso a extensão lê o fluxo pela sua sessão. Nada é e
 ficam com você. A extensão remove identificadores da conta, do bot e do grupo, e nunca lê a lista de bots (onde ficam os
 tokens). Mídias vêm só com o link; use "Copiar mídias para o Telegram" depois de importar.
 
-## Tracker Instagram · v4.6.0
+## Tracker Instagram · v4.8.0
 
 1. Entre no Instagram neste Chrome. Abra **Tracker → Acervo do Instagram** no Companion.
 2. Use o perfil aberto ou informe o @/URL. Adicione quantos perfis de origem precisar.
-3. Escolha vídeos, fotos ou ambos, além de foto de perfil e biografia. Clique em **Baixar acervos em ZIP** e escolha uma pasta.
+3. **Carregar perfil** prepara a lista de publicações. Revise os cards, filtre fotos/vídeos/Reels e marque os desejados. Informe a quantidade e clique em **Baixar**. Esse botão usa a lista carregada e não inicia outra varredura. Para ampliar a lista, use **Carregar todas as publicações** antes de baixar. A captura auxiliar usa uma janela sem foco; os vídeos completos ficam em `reels/`, com legendas no manifesto e em TXT.
 4. Em **Seu Estúdio → Importar perfil**, selecione todos os ZIPs e todas as partes geradas. O navegador reúne os carrosséis e mantém as origens separadas.
-5. Marque os seus destinos conectados. Escolha rascunhos ou programação, informe início e intervalo e revise as contas, horários e fusos antes de confirmar.
+5. Marque os destinos conectados. Escolha publicar agora ou agendar data e hora, revise a prévia e inicie a clonagem.
 
 O download usa a sessão já conectada; não exige Python, credenciais de API ou outro programa. Percorre as páginas do feed e dos Reels acessíveis. Não inclui Stories/destaques nesta captura. Restrição de acesso, paginação interrompida e falhas de mídia aparecem como pendências no resultado e nos manifestos. Uma captura parcial não comprova que todos os posts do perfil foram baixados.
 

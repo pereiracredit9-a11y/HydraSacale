@@ -1,5 +1,18 @@
 # Continuidade do Seu Estúdio — 16/11/2026
 
+## Atualização vigente — 4.8.0, organização da captura
+
+- O usuário confirmou que o download já está funcionando e pediu finalizar a organização/carregamento em segundo plano. Não reabrir o escopo como se todos os vídeos ainda estivessem falhando.
+- Nova tela: Carregar perfil busca inicialmente até 60 registros; cards selecionáveis, filtros, quantidade única e botão para usar toda a seleção carregada. Carregar todas é uma ação separada. Baixar não chama listar/cache nem varre o perfil; exige a quantidade já carregada/selecionada.
+- Sem `active:true`: capturas auxiliares usam `chrome.windows.create` com `focused:false`; não alternam abas do usuário. O cache das abas auxiliares foi migrado para chaves v2, evitando reutilizar abas antigas que estavam na janela principal.
+- Reels: a grade pode fornecer só metadados. O arquivo completo é obtido via info web autenticada com ID exato; se necessário, abre o permalink na janela auxiliar. MP4 vai para `reels/`, legenda para TXT/JSON. ID numérico grande usa a string exata disponível, sem arredondamento.
+- O antigo fallback de redirecionamento parava indevidamente ao encontrar a frase Abra o Instagram. Corrigido com códigos de erro; checkpoint real/troca de conta interrompem. Nunca considerar capa como vídeo. Captura com erro não é reutilizada como se estivesse completa.
+- Verificação real da pasta apontada pelo usuário: 9 posts, 21 fotos em posts/, zero vídeos no ZIP antigo; zero arquivos de imagem com hashes idênticos. Posteriormente o usuário confirmou os downloads funcionando.
+- QA controlada em Tracker — revisão local: 5 Reels, escolher 2; ZIP reaberto pelo importador real confirmou exatamente 2 MP4 em reels/, respectivas legendas e zero chamadas extras a feed/reels após Baixar. Não confundir esse teste controlado com validação independente de todos os Reels reais.
+- Instalado e recarregado no Chrome: versão 4.8.0, ID pajeekfmgkekkgidkmilchfdfnodobbn, pasta Downloads/Seu-Estudio-Story-Companion-4.5.0 (nome antigo da pasta, manifesto atual). ZIP oficial public/Seu-Estudio-Story-Companion-4.8.0.zip.
+- Testes focados passaram, incluindo janela sem foco, fallback, ID exato, cache, ZIP, seleção e compatibilidade de download. Logs em Documents/Codex/video-analysis/capture48-checks.log e reels47-final.log. A falha conhecida do Chrome headless/GPU no teste de carrossel continua externa a esse fluxo.
+- Regra permanente em AGENTS.md: toda nova atualização entregue incrementa a versão; próxima após esta será 4.9.0.
+
 Atualização 19/11: leia a seção Estado de validação — Companion 4.4.0 no arquivo CONTINUIDADE-CLAUDE.md do repositório. Código principal 14dd905 publicado; último PWA 4e72ed9 pode estar pendente de Push. 661 testes passaram, 4 ignorados, 1 falha de Chrome/GPU. Fila de ajuste limpa para lixeira recuperável. Falta teste real de 10 Reels, troca entre contas e push no celular; UI está pausando por uso do computador. Não declarar validação externa a partir das fixtures.
 
 ## Estado de validação — Companion 4.4.0, 19/11/2026
