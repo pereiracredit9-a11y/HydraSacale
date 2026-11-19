@@ -48,7 +48,8 @@
   chrome.downloads.onDeterminingFilename.addListener((item,suggest) => {
     // O observador do DOM registra a URL exata do iframe/âncora do Telegram.
     // Não associa downloads somente por horário, extensão ou nome.
-    if (globalThis.EstudioFunilZip?.possui(item.url)) return; // o ZIP do funil tem o próprio nome (funil-zip-background.js)
+    const nomeFunil = globalThis.EstudioFunilZip?.nome(item.url); // o ZIP do funil tem o próprio nome (funil-zip-background.js)
+    if (nomeFunil) { suggest({ filename: nomeFunil, conflictAction: "uniquify" }); return; }
     (async () => {
       if (!urlPermitida(item.url)) return suggest();
       for (let i=0;i<20;i++) {

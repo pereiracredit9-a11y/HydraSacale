@@ -1,6 +1,6 @@
 /* Executado no MAIN world apenas por chrome.scripting. Usa os gerenciadores do Web K. */
 (() => {
-  if(globalThis.EstudioTelegramDireto?.versao==='3.5.1')return;
+  if(globalThis.EstudioTelegramDireto?.versao==='3.6.0')return;
   let contextoAtual='',peers=new Map();
   const falhar=t=>{throw Error(t);};
   const filtro=t=>({video:'inputMessagesFilterVideo',imagem:'inputMessagesFilterPhotos',ambos:'inputMessagesFilterPhotoVideo'}[t]||falhar('Filtro inválido.'));
@@ -162,5 +162,5 @@
       falhar('Comando desconhecido.');
     }catch(e){return{ok:false,erro:e.message||e.type||'O Telegram não concluiu a operação.'};}
   }
-  globalThis.EstudioTelegramDireto={versao:'3.5.1',executar};
+  globalThis.EstudioTelegramDireto={versao:'3.6.0',executar};
 })();

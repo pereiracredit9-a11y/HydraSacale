@@ -54,9 +54,8 @@ test("download do ZIP só aceita blob da página do Telegram Web e pede a pasta 
   const chamar = (m, sender) => new Promise((r) => ouvinte(m, sender, r));
   const bom = { id: "ext", url: "https://web.telegram.org/k/", tab: { id: 3 } };
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "Bot/../x" }, bom)).ok, true);
-  // o nome do arquivo é decidido na hora de salvar (senão o Chrome usa o código aleatório do blob)
-  let sugerido; nomeador({ url: "blob:https://web.telegram.org/x" }, (s) => (sugerido = s)); assert.match(sugerido.filename, /^Seu Estudio\/Funis\/Bot-\.\.-x\.zip$|^Seu Estudio\/Funis\/[^/]+\.zip$/); assert.equal(global.EstudioFunilZip.possui("blob:https://web.telegram.org/x"), true);
-  let semNome = "nada"; nomeador({ url: "blob:https://web.telegram.org/outro" }, (s) => (semNome = s)); assert.equal(semNome, "nada");
+  // o nome é decidido pelo único ouvinte de onDeterminingFilename (telegram-downloads.js), que consulta este módulo
+  assert.match(global.EstudioFunilZip.nome('blob:https://web.telegram.org/x'), /^Seu Estudio\/Funis\/[^/]+\.zip$/); assert.equal(global.EstudioFunilZip.nome('blob:https://web.telegram.org/outro'), '');
   assert.equal(baixados[0].saveAs, true); assert.match(baixados[0].filename, /^Seu Estudio\/Funis\/[^/]+\.zip$/);
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "https://evil.example/a.zip", nome: "x" }, bom)).ok, false);
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "x" }, { id: "ext", url: "https://evil.example/", tab: { id: 3 } })).ok, false);
@@ -77,4 +76,17 @@ test("foto do bot: prefere a imagem de maior resolução e troca a miniatura pel
   lista = [pequena, grande]; await ler(); await new Promise((r) => setTimeout(r, 20));
   assert.equal((await ler()).fotoLargura, 640); assert.ok(buscadas.includes("blob:https://web.telegram.org/grande"));
   const n = buscadas.length; await ler(); await new Promise((r) => setTimeout(r, 20)); assert.equal(buscadas.length, n); // não baixa de novo sem ganho de qualidade
+});
+
+test('service worker: só UM ouvinte de onDeterminingFilename (o Chrome recusa o segundo com "Too many listeners") e ele aplica o nome do funil', () => {
+  const ouvintes = [], global = {};
+  const aoSalvar = { addListener: (f) => { if (ouvintes.length >= 1) throw new TypeError('Too many listeners.'); ouvintes.push(f); } };
+  const chrome = { runtime: { id: 'ext', onMessage: { addListener() {} } }, storage: { session: { get: async () => ({}), set: async () => {} } }, tabs: { onUpdated: { addListener() {} } }, downloads: { download: async () => 5, search: async () => [], cancel: async () => {}, onDeterminingFilename: aoSalvar } };
+  const ctx = vm.createContext({ chrome, URL, Number, String, Math, Error, Promise, Set, Map, JSON, setTimeout: () => 0, crypto: { randomUUID: () => 'u' }, globalThis: global });
+  vm.runInContext(fs.readFileSync(new URL('../extensao-story/telegram-downloads.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(fundo, ctx); // não pode registrar um segundo ouvinte
+  assert.equal(ouvintes.length, 1);
+  global.EstudioFunilZip.nome = (u) => (u === 'blob:https://web.telegram.org/x' ? 'Seu Estudio/Funis/Funil Telegram - Bot.zip' : '');
+  let sugerido; ouvintes[0]({ url: 'blob:https://web.telegram.org/x', filename: 'uuid' }, (s) => (sugerido = s));
+  assert.equal(sugerido.filename, 'Seu Estudio/Funis/Funil Telegram - Bot.zip');
 });

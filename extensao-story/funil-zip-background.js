@@ -3,11 +3,9 @@
 (() => {
   const nomeSeguro = (v) => String(v || "funil").normalize("NFKC").replace(/[<>:"/\\|?*\x00-\x1f]/g, "-").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 80) || "funil";
   // Nome do arquivo: o Chrome usa o endereço blob (um código aleatório) se ninguém decidir o nome na hora de salvar.
+  // ATENÇÃO: o Chrome aceita UM único ouvinte de downloads.onDeterminingFilename por extensão; quem o registra é o
+  // telegram-downloads.js, que consulta globalThis.EstudioFunilZip.nome(url). Não registre outro aqui.
   const nomes = new Map();
-  chrome.downloads?.onDeterminingFilename?.addListener((item, suggest) => {
-    const nome = nomes.get(item.url); if (!nome) return;
-    suggest({ filename: nome, conflictAction: "uniquify" });
-  });
   chrome.runtime.onMessage.addListener((m, sender, responder) => {
     if (m?.tipo !== "ESTUDIO_FUNIL_ZIP") return false;
     (async () => {
@@ -22,5 +20,5 @@
     })().then(responder, (e) => responder({ ok: false, erro: e.message || "Não consegui salvar o arquivo." }));
     return true;
   });
-  globalThis.EstudioFunilZip = { nomeSeguro, possui: (url) => nomes.has(url) };
+  globalThis.EstudioFunilZip = { nomeSeguro, possui: (url) => nomes.has(url), nome: (url) => nomes.get(url) || "" };
 })();
