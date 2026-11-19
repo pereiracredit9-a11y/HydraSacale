@@ -33,7 +33,7 @@ export async function publicarReplica(R, job, { pedir, agora = Date.now() }) {
   const u = job.filha.usuario;
   if (!mencaoValida(job.mencao)) { job.estado = "erro"; job.nota = "Menção inválida: use só o @usuário (letras, números, ponto e _)."; return job; }
   job.estado = "procurando"; job.nota = "";
-  let diag; try { diag = await pedir("ESTUDIO_STORY_DIAGNOSTICAR", "ESTUDIO_STORY_DIAGNOSTICO_RESULT", { expectedUsername: u }, 18_000); } catch { diag = null; }
+  let diag; try { diag = await pedir("ESTUDIO_STORY_DIAGNOSTICAR", "ESTUDIO_STORY_DIAGNOSTICO_RESULT", { expectedUsername: u }, 60_000); } catch { diag = null; }
   const aba = diag?.ok ? (diag.abas || []).find((a) => a.id === diag.selecionada) : null;
   if (!aba || norm(aba.username) !== u) {
     job.estado = "sem-conta"; job.proximaChecagem = agora + INTERVALO_CHECAGEM;

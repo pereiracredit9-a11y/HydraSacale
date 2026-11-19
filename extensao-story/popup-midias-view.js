@@ -1,7 +1,7 @@
 /* Envio próprio pela sessão do Telegram Web K. Sem importador ou outro login. */
 (() => {
     const view=document.createElement('div');view.id='modoMidias';view.className='corpo mm';view.hidden=true;
-  view.innerHTML=`<button type="button" class="trk-voltar" id="mm-voltar">← Tracker</button><div class="mm-topo"><span class="eyebrow">TELEGRAM IMPORT</span><h2>Transferir mídias</h2><button type="button" id="mm-conectar">Conectar aba</button></div><p class="mm-nota">Abra o grupo de origem no Telegram e selecione abaixo. Os originais são mantidos; o destino recebe mensagens novas.</p>
+  view.innerHTML=`<button type="button" class="trk-voltar" id="mm-voltar">← Tracker</button><div class="mm-topo"><span class="eyebrow">TELEGRAM IMPORT</span><h2>Transferir mídias</h2><button type="button" id="mm-conectar">Conectar aba</button></div><p class="mm-nota">Abra o grupo, canal ou bot de origem no Telegram e selecione abaixo. Os originais são mantidos; o destino recebe mensagens novas.</p>
   <button type="button" id="mm-aberto">Selecionar origem aberta no Telegram</button>
   <div class="mm-grupos">${['origem','destino'].map(c=>`<div class="mm-campo"><span>${c==='origem'?'Origem':'Meu grupo de destino'}</span><details class="mm-menu" id="mm-${c}-menu"><summary><span id="mm-${c}">Escolher grupo</span><i>⌄</i></summary><div class="mm-opcoes"><input data-busca="${c}" placeholder="Buscar grupo…" aria-label="Buscar grupo de ${c}"><div id="mm-${c}-lista"></div></div></details></div>`).join('')}</div>
   <div class="mm-grupos-nota"><span id="mm-grupos-total">Conecte o Telegram para identificar os grupos.</span><button type="button" id="mm-grupos">Atualizar lista</button></div>
@@ -46,7 +46,7 @@
     const t=certa(ativa)?ativa:todas.length===1?todas[0]:null;if(!t)throw Error('Abra e ative o Telegram Web K neste Chrome.');aba=t.id;return t;
   }
   async function pedir(acao,extra={}){const t=await conectarAba();let r;try{r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_TELEGRAM_DIRETO',acao,tabId:t.id,...extra});}catch{}if(!r?.ok)throw Error(r?.erro||'Atualize a extensão em chrome://extensions e recarregue o Telegram.');return r;}
-  function listas(){for(const c of ['origem','destino']){const box=$(c+'-lista');box.replaceChildren();for(const g of grupos){const b=document.createElement('button');b.type='button';b.textContent=g.nome;b.onclick=()=>{if(ultimo?.ativo||ultimo?.params)return;if(c==='origem')origem=g.id;else destino=g.id;$(c+'-menu').open=false;pintar();};box.append(b);}}$('grupos-total').textContent=`${grupos.length} grupos/canais identificados nesta conta.`;}
+  function listas(){for(const c of ['origem','destino']){const box=$(c+'-lista');box.replaceChildren();for(const g of grupos.filter(g=>c==='origem'||Number(g.id)<0)){const b=document.createElement('button');b.type='button';b.textContent=(g.tipo==='bot'?'Bot ? ':'')+g.nome;b.onclick=()=>{if(ultimo?.ativo||ultimo?.params)return;if(c==='origem')origem=g.id;else destino=g.id;$(c+'-menu').open=false;pintar();};box.append(b);}}$('grupos-total').textContent=`${grupos.length} grupos/canais/bots identificados nesta conta.`;}
   function pintar(e=ultimo){
     ultimo=e;
     if(e?.params){({origem,destino,filtro}=e.params);legendaModo=e.params.legendaModo||'fixa';limpar={...limpar,...(e.params.limpar||{})};$('quantidade').value=e.params.quantidade;$('legenda').value=e.params.legenda;}

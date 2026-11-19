@@ -1,12 +1,12 @@
 /* Executado no MAIN world apenas por chrome.scripting. Usa os gerenciadores do Web K. */
 (() => {
-  if(globalThis.EstudioTelegramDireto?.versao==='3.7.2')return;
+  if(globalThis.EstudioTelegramDireto?.versao==='4.0.0')return;
   let contextoAtual='',peers=new Map();
   const falhar=t=>{throw Error(t);};
   // Marca o erro como ocorrido ANTES de publicar (nada foi enviado): o serviço de fundo pode pular a mídia ou esperar, sem tratar como envio incerto.
   const antes=async fn=>{try{return await fn();}catch(e){if(e&&typeof e==='object')e.pre=true;throw e;}};
   const filtro=t=>({video:'inputMessagesFilterVideo',imagem:'inputMessagesFilterPhotos',ambos:'inputMessagesFilterPhotoVideo'}[t]||falhar('Filtro inválido.'));
-  function id(v){const n=Number(v);if(!Number.isSafeInteger(n)||n>=0)falhar('Grupo inválido.');return n;}
+  function id(v){const n=Number(v);if(!Number.isSafeInteger(n)||n===0)falhar('Grupo inválido.');return n;}
   function media(m){
     if(m?._!=='message')return null;
     if(m.media?._==='messageMediaPhoto'&&m.media.photo?._==='photo')return{tipo:'imagem',arquivo:m.media.photo};
@@ -14,7 +14,7 @@
     if(m.media?._==='messageMediaDocument'&&d?._==='document'&&(d.mime_type?.startsWith('video/')||d.attributes?.some(a=>a._==='documentAttributeVideo'&&!a.pFlags?.round_message)))return{tipo:'video',arquivo:d};
     return null;
   }
-  function registrar(p){if(!['channel','chat'].includes(p?._)||p.pFlags?.left||p.pFlags?.kicked||!p.title)return;peers.set(String(-Number(p.id)),p);}
+  function registrar(p){if(p?._==='user'&&(p.pFlags?.bot||p.bot)&&!p.pFlags?.deleted){peers.set(String(Number(p.id)),p);return;}if(!['channel','chat'].includes(p?._)||p.pFlags?.left||p.pFlags?.kicked||!p.title)return;peers.set(String(-Number(p.id)),p);}
   async function ambiente(esperado){
     const r=globalThis.rootScope,m=r?.managers;
     if(!r?.myId||!m?.apiManager||!m.appPeersManager)falhar('Aguarde o Telegram Web K terminar de carregar e conecte novamente.');
@@ -30,14 +30,16 @@
   }
   async function input(a,valor){
     const n=id(valor),p=peers.get(String(n));
+    if(p?._==='user'&&(p.pFlags?.bot||p.bot)&&p.access_hash!=null)return{_:'inputPeerUser',user_id:p.id,access_hash:p.access_hash};
     if(p?._==='chat')return{_:'inputPeerChat',chat_id:p.id};
     if(p?._==='channel'&&p.access_hash!=null)return{_:'inputPeerChannel',channel_id:p.id,access_hash:p.access_hash};
     const v=await a.m.appPeersManager.getInputPeerById(n);
-    if(!v||!['inputPeerChat','inputPeerChannel'].includes(v._))falhar('Não consegui identificar este grupo. Abra-o no Telegram e conecte novamente.');
+    if(!v||!['inputPeerChat','inputPeerChannel','inputPeerUser'].includes(v._))falhar('Não consegui identificar este grupo. Abra-o no Telegram e conecte novamente.');
     return v;
   }
   const canal=p=>({_:'inputChannel',channel_id:p.channel_id,access_hash:p.access_hash});
   async function origemPermitida(a,p){
+    if(p._==='inputPeerUser'){const users=await a.api('users.getUsers',{id:[{_:'inputUser',user_id:p.user_id,access_hash:p.access_hash}]});const bot=users.find(u=>String(u.id)===String(p.user_id));if(!bot||(bot._!=='user')||!(bot.pFlags?.bot||bot.bot)||bot.pFlags?.deleted)falhar('A origem deve ser um grupo, canal ou bot disponível nesta conta.');registrar(bot);return;}
     const v=p._==='inputPeerChannel'?await a.api('channels.getChannels',{id:[canal(p)]}):await a.api('messages.getChats',{id:[p.chat_id]});
     const entidade=v.chats?.find(c=>String(c.id)===String(p.channel_id??p.chat_id));
     if(!entidade||!['channel','chat'].includes(entidade._))falhar('A origem não está disponível para esta conta.');
@@ -50,6 +52,7 @@
     return v.messages?.find(m=>m.id===n);
   }
   async function preparar(a,d){
+    if(Number(d.destino)>=0)falhar('Escolha um grupo ou canal de destino.');
     if(d.origem===d.destino)falhar('Escolha grupos diferentes.');
     const origem=await input(a,d.origem),destino=await input(a,d.destino);
     await origemPermitida(a,origem);
@@ -71,6 +74,7 @@
     return (v.messages||[]).filter(m=>m?._==='message'&&String(m.grouped_id)===String(grupo)&&media(m)&&peerIgual(m.peer_id,p)).sort((x,y)=>x.id-y.id);
   }
   async function prepararGrupo(a,d){
+    if(Number(d.destino)>=0)falhar('Escolha um grupo ou canal de destino.');
     if(d.origem===d.destino)falhar('Escolha grupos diferentes.');
     const origem=await input(a,d.origem),destino=await input(a,d.destino);await origemPermitida(a,origem);
     const m0=await lerMensagem(a,origem,d.mid);if(!m0||!peerIgual(m0.peer_id,origem)||!media(m0))falhar('A mídia não está mais disponível nesta origem.');
@@ -105,17 +109,17 @@
     }
     return{ok:true,ids:p.lista.map(m=>String(m.id)),destinoIds:novas.map(m=>m.id),destino:d.destino,n:p.lista.length,umaAUma:true,legenda:p.legenda};
   }
-  function peerIgual(p,input){return input._==='inputPeerChannel'?p?._==='peerChannel'&&String(p.channel_id)===String(input.channel_id):p?._==='peerChat'&&String(p.chat_id)===String(input.chat_id);}
+  function peerIgual(p,input){if(input._==='inputPeerUser')return p?._==='peerUser'&&String(p.user_id)===String(input.user_id);return input._==='inputPeerChannel'?p?._==='peerChannel'&&String(p.channel_id)===String(input.channel_id):p?._==='peerChat'&&String(p.chat_id)===String(input.chat_id);}
   async function executar(acao,d={}){
     try{
       const a=await ambiente(d.contexto);
-      if(acao==='conectar')return{ok:true,contexto:a.contexto,grupos:[...peers].map(([id,p])=>({id,nome:p.title})).sort((x,y)=>x.nome.localeCompare(y.nome))};
+      if(acao==='conectar')return{ok:true,contexto:a.contexto,grupos:[...peers].map(([id,p])=>({id,nome:p.title||p.first_name||p.username||'Bot',...(p._==='user'?{tipo:'bot'}:{})})).sort((x,y)=>x.nome.localeCompare(y.nome))};
       if(acao==='aberto'){
         const roots=[...document.querySelectorAll('.bubbles')].filter(e=>e.getClientRects().length);
-        const ids=[...new Set(roots.flatMap(e=>[e.dataset.peerId,...[...e.querySelectorAll('.bubble[data-peer-id]')].map(b=>b.dataset.peerId)]).filter(x=>/^-[0-9]+$/.test(x||'')))];
+        const ids=[...new Set(roots.flatMap(e=>[e.dataset.peerId,...[...e.querySelectorAll('.bubble[data-peer-id]')].map(b=>b.dataset.peerId)]).filter(x=>/^-?[0-9]+$/.test(x||'')&&Number(x)!==0))];
         if(ids.length!==1)falhar('Abra o grupo de origem e aguarde as mensagens carregarem.');
         const p=peers.get(ids[0])||await a.m.appPeersManager.getPeer(id(ids[0]));registrar(p);
-        if(!p?.title)falhar('Não identifiquei o nome do grupo aberto.');return{ok:true,grupo:{id:ids[0],nome:p.title},contexto:a.contexto};
+        if(!p?.title&&!(p?._==='user'&&(p.pFlags?.bot||p.bot)))falhar('Não identifiquei o nome do grupo aberto.');return{ok:true,grupo:{id:ids[0],nome:p.title||p.first_name||p.username,tipo:p._==='user'?'bot':'grupo'},contexto:a.contexto};
       }
       if(acao==='pagina'){
         const p=await input(a,d.origem);await origemPermitida(a,p);
@@ -177,5 +181,5 @@
       return{ok:false,erro:espera?`O Telegram pediu uma pausa de ${espera}s (limite de envios).`:peer?'O Telegram limitou os envios desta conta por um tempo (PEER_FLOOD). Aguarde algumas horas e continue.':msg,espera,rejeitado,carregando:/terminar de carregar/.test(msg),pre:!!e?.pre};
     }
   }
-  globalThis.EstudioTelegramDireto={versao:'3.7.2',executar};
+  globalThis.EstudioTelegramDireto={versao:'4.0.0',executar};
 })();

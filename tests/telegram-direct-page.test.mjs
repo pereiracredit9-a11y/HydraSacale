@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const code=readFileSync(new URL('../extensao-story/telegram-direct-page.js',import.meta.url),'utf8'),legendaCode=readFileSync(new URL('../extensao-story/telegram-legenda.js',import.meta.url),'utf8');
-function montar({protegido=false,ttl=false,semResposta=false,canSend=true,imagem=false,peerErrado=false,texto='Legenda antiga',entidades=[],comLegenda=false}={}){
+function montar({bot=false,protegido=false,ttl=false,semResposta=false,canSend=true,imagem=false,peerErrado=false,texto='Legenda antiga',entidades=[],comLegenda=false}={}){
   const calls=[],origem={_:'channel',id:11,title:'Acervo autorizado',access_hash:'origem',pFlags:{noforwards:protegido}},destino={_:'chat',id:22,title:'Meu grupo',pFlags:{}};
+  if(bot)Object.assign(origem,{_:'user',id:11,title:undefined,first_name:'Meu bot',pFlags:{bot:true},access_hash:'bot-hash'});
   const file={_ :imagem?'photo':'document',id:'arquivo-original',access_hash:'referencia',file_reference:new Uint8Array([1]),mime_type:'video/mp4'};
   const media=imagem?{_:'messageMediaPhoto',photo:file}:{_:'messageMediaDocument',document:file,ttl_seconds:ttl?3:undefined};
-  const msg={_:'message',id:1,peer_id:{_:'peerChannel',channel_id:peerErrado?99:11},media,message:texto,entities:entidades,pFlags:{}};
+  const msg={_:'message',id:1,peer_id:bot?{_:'peerUser',user_id:peerErrado?99:11}:{_:'peerChannel',channel_id:peerErrado?99:11},media,message:texto,entities:entidades,pFlags:{}};
   const m={apiManager:{getAccountNumber:async()=>1,invokeApi:async(method,d,opts)=>{
     calls.push({method,d,opts});
+    if(method==='users.getUsers')return[origem];
+    if(method==='messages.getMessages')return{messages:[msg]};
     if(method==='channels.getChannels')return{chats:[origem]};
     if(method==='channels.getMessages')return{messages:[msg]};
     if(method==='messages.search')return{count:1,messages:[msg]};
@@ -20,6 +23,18 @@ function montar({protegido=false,ttl=false,semResposta=false,canSend=true,imagem
   return{calls,ctx,msg,executar:(acao,d={})=>ctx.EstudioTelegramDireto.executar(acao,d)};
 }
 const plano={origem:'-11',destino:'-22',filtro:'video',mid:'1',legenda:'Minha legenda',randomId:'1234567'};
+
+test('bot aparece como origem e suas mídias são copiadas para o grupo com legenda',async()=>{
+  const h=montar({bot:true});const list=await h.executar('conectar');
+  assert.equal(list.grupos.find(g=>g.id==='11').tipo,'bot');
+  const page=await h.executar('pagina',{origem:'11',filtro:'video'});assert.equal(page.ok,true);assert.equal(page.itens.length,1);
+  const r=await h.executar('enviar',{...plano,origem:'11'});assert.equal(r.ok,true);
+  assert.equal(h.calls.find(c=>c.method==='messages.search').d.peer._,'inputPeerUser');
+  assert.equal(h.calls.find(c=>c.method==='messages.sendMedia').d.message,'Minha legenda');
+  const bad=montar({bot:true,peerErrado:true});assert.equal((await bad.executar('enviar',{...plano,origem:'11'})).ok,false);
+  assert.equal(h.calls.filter(c=>c.method==='messages.sendMedia').length,1);
+  assert.equal((await h.executar('enviar',{...plano,origem:'-22',destino:'11'})).ok,false);
+});
 test('envia o vídeo como mensagem própria, com legenda, sem encaminhar ou baixar arquivos',async()=>{
   const h=montar();const r=await h.executar('enviar',plano);assert.equal(r.ok,true);assert.equal(r.id,90);
   const envio=h.calls.find(c=>c.method==='messages.sendMedia');assert.equal(envio.d.media._,'inputMediaDocument');assert.equal(envio.d.media.id.id,'arquivo-original');assert.equal(envio.d.message,'Minha legenda');assert.equal(envio.d.peer.chat_id,22);

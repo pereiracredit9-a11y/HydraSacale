@@ -1,6 +1,6 @@
 importScripts("licenca-gate.js", "licenca.js");
-importScripts("story-transport.js", "story-scheduler.js", "maturador-core.js", "maturador-cadastro.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
-const VERSAO = "3.7.0";
+importScripts("story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-cadastro.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
+const VERSAO = "4.0.0";
 importScripts('profile-capture-background.js');
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
@@ -27,7 +27,13 @@ async function verificarAba(tab) {
 }
 async function diagnosticar(msg) {
   const tabs=(await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]})).slice(0,10);
-  const abas=await Promise.all(tabs.map(verificarAba)), expected=limpo(msg.expectedUsername);
+  const expected=limpo(msg.expectedUsername);
+  let confirmada=null;
+  if(expected && tabs.length && globalThis.EstudioInstagramSession){
+    try{confirmada=await EstudioInstagramSession.ensure(tabs.find(t=>t.id===msg.tabId)?.id || tabs.find(t=>t.active)?.id || tabs[0].id,expected);}catch(e){return {ok:false,versao:VERSAO,abas:[],note:e.message};}
+  }
+  const abas=await Promise.all(tabs.map(verificarAba));
+  if(confirmada){const a=abas.find(a=>a.id===confirmada.tabId);if(a)Object.assign(a,{username:confirmada.username,ok:true,sessionLooksActive:true});}
   if(abas.some(a=>!a.username)&&globalThis.EstudioStoryTransport?.identity){try{const actual=await EstudioStoryTransport.identity();for(const a of abas)if(!a.username){a.username=actual.username;a.sessionLooksActive=true;a.ok=true;a.note='Conta identificada pela sessao conectada.';}}catch{}}
   // Photo and display name of the connected profile, shown in the Maturador; failures are harmless.
   try{if(abas.some(a=>a.username)&&globalThis.EstudioStoryTransport?.identity){const who=await EstudioStoryTransport.identity();for(const a of abas)if(a.username&&limpo(a.username)===who.username){a.fotoUrl=who.fotoUrl||'';a.nome=who.nome||'';}}}catch{}

@@ -1,4 +1,4 @@
-import {prepararMetadadosVideo} from "./video-metadata-options.mjs";
+import {prepararMetadadosVideo,opcoesMetadados} from "./video-metadata-options.mjs";
 export function tipoArquivo(file) {
   const tipo = String(file.type || "").toLowerCase().split(";")[0].trim();
   const aliases = { "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg", "video/x-m4v": "video/mp4" };
@@ -97,5 +97,5 @@ export async function uploadDireto(item, api, progresso = () => {}) {
     clearTimeout(timer);
   }
   }
-  return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false, ...medidas };
+  return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false, ...(tipo.startsWith("video/")?{metadados:opcoesMetadados(item.metadados)}:{}), ...medidas };
 }

@@ -34,3 +34,13 @@ export function planejarPerfil(perfil,posts,{tipo='ambos',foto=true}={}){
   for(const p of posts){if(vistos.has(p.id))continue;vistos.add(p.id);const midias=p.midias.filter(m=>tipo==='ambos'||m.tipo===tipo).map((m,i)=>({url:urlMidiaInstagram(m.url),nome:`posts/${String(p.id).replace(/[^\w-]/g,'_')}_${i+1}.${m.tipo==='video'?'mp4':'jpg'}`}));if(midias.length)out.push({id:p.id,legenda:p.legenda,data:p.data,tipo:'post',midias});}
   return{perfil:{usuario:perfil.usuario,nome:perfil.nome,bio:perfil.bio,foto:foto&&perfil.fotoUrl?'profile_pic.jpg':''},fotoUrl:foto&&perfil.fotoUrl?urlMidiaInstagram(perfil.fotoUrl):'',posts:out,avisos:[]};
 }
+export function selecionarCaptura(posts,{tipo='ambos',limite=null}={}){
+  if(limite!==null&&(!Number.isInteger(limite)||limite<1))throw Error('Escolha uma quantidade inteira maior que zero.');
+  let videos=0;
+  return [...posts].sort((a,b)=>(b.data||0)-(a.data||0)).filter(p=>{
+    const video=p.midias.some(m=>m.tipo==='video');
+    if(tipo==='video'&&!video||tipo==='image'&&!p.midias.some(m=>m.tipo==='image'))return false;
+    if(video&&limite!==null&&videos++>=limite)return false;
+    return true;
+  });
+}

@@ -1,6 +1,10 @@
 import {limparMetadadosVideo} from './video-metadata.mjs';
 
-export const aparelhosVideo = {nenhum: null, iphone: ['Apple','iPhone'], samsung: ['Samsung','Galaxy'], pixel: ['Google','Pixel']};
+export const aparelhosVideo = {nenhum: null, iphone: ['Apple','iPhone'],
+  iphone13:['Apple','iPhone 13'],iphone14:['Apple','iPhone 14'],iphone15:['Apple','iPhone 15'],iphone16:['Apple','iPhone 16'],iphone17:['Apple','iPhone 17'],
+  samsung: ['Samsung','Galaxy'],s21:['Samsung','Galaxy S21'],s22:['Samsung','Galaxy S22'],s23:['Samsung','Galaxy S23'],s24:['Samsung','Galaxy S24'],s24ultra:['Samsung','Galaxy S24 Ultra'],s25:['Samsung','Galaxy S25'],s25ultra:['Samsung','Galaxy S25 Ultra'],
+  motorola:['Motorola','Moto G'],motog34:['Motorola','Moto G34'],motog54:['Motorola','Moto G54'],motog84:['Motorola','Moto G84'],motog85:['Motorola','Moto G85'],pixel: ['Google','Pixel']};
+const opcoesAparelhos=Object.entries(aparelhosVideo).map(([id,v])=>[id,v?(v[0]==='Apple'?'Apple '+v[1]:v[0]+' '+v[1])+' — declarado':'Sem identificação (recomendado)']);
 export function opcoesMetadados(o = {}) {
   if (!o || typeof o !== 'object' || (o.limpar !== undefined && typeof o.limpar !== 'boolean') || (o.aparelho !== undefined && !Object.hasOwn(aparelhosVideo,o.aparelho))) throw Object.assign(Error('Opções de metadados inválidas.'),{status:400});
   return {limpar:o.limpar !== false, aparelho:o.limpar === false ? 'nenhum' : o.aparelho || 'nenhum'};
@@ -29,5 +33,5 @@ export async function prepararMetadadosVideo(file, options) {
 
 export function vMetadadosVideo(it,i,bloqueado=false) {
   const o=opcoesMetadados(it.metadados),disabled=bloqueado||it.enviado?'disabled':'';
-  return `<fieldset class="np-metadados"><legend>Metadados do vídeo</legend><label><input id="npMetaLimpar${i}" type="checkbox" data-np-meta-limpar="${i}" ${o.limpar?'checked':''} ${disabled}> Limpar metadados antes de postar</label><p class="ajuda">Trata tags de datas, localização, título, autoria, software, aparelho e proveniência presentes no contêiner. Áudio e imagem são preservados.</p><label for="npMetaAparelho${i}">Identificação de aparelho na cópia</label><select id="npMetaAparelho${i}" data-np-meta-aparelho="${i}" ${disabled} ${!o.limpar?'disabled':''}>${[['nenhum','Sem identificação (recomendado)'],['iphone','Apple iPhone — declarado'],['samsung','Samsung Galaxy — declarado'],['pixel','Google Pixel — declarado']].map(([v,t])=>`<option value="${v}" ${o.aparelho===v?'selected':''}>${t}</option>`).join('')}</select><small class="ajuda">Aparelho declarado é uma tag editada, não comprova a câmera usada. Alterar metadados não garante a remoção de rótulos de IA do Instagram.</small></fieldset>`;
+  return `<fieldset class="np-metadados"><legend>Metadados do vídeo</legend><label><input id="npMetaLimpar${i}" type="checkbox" data-np-meta-limpar="${i}" ${o.limpar?'checked':''} ${disabled}> Limpar metadados antes de postar</label><p class="ajuda">Trata tags de datas, localização, título, autoria, software, aparelho e proveniência presentes no contêiner. Áudio e imagem são preservados.</p><label for="npMetaAparelho${i}">Identificação de aparelho na cópia</label><select id="npMetaAparelho${i}" data-np-meta-aparelho="${i}" ${disabled} ${!o.limpar?'disabled':''}>${opcoesAparelhos.map(([v,t])=>`<option value="${v}" ${o.aparelho===v?'selected':''}>${t}</option>`).join('')}</select><small class="ajuda">Aparelho declarado é uma tag editada, não comprova a câmera usada. Alterar metadados não garante a remoção de rótulos de IA do Instagram.</small></fieldset>`;
 }

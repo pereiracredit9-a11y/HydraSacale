@@ -2,6 +2,7 @@ import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './p
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients.mjs";
+import {aplicarIdentidadePerfil} from './profile-identity.mjs';
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import { vCofre, montarCofre } from "./cofre.mjs";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs";
@@ -124,7 +125,7 @@ async function testarConexaoStory() {
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
   try {
-    const r=await pedirCompanion("ESTUDIO_STORY_DIAGNOSTICAR","ESTUDIO_STORY_DIAGNOSTICO_RESULT",{expectedUsername:contaDe("instagram")?.usuario,tabId:d.instagramTabId},18_000);
+    const r=await pedirCompanion("ESTUDIO_STORY_DIAGNOSTICAR","ESTUDIO_STORY_DIAGNOSTICO_RESULT",{expectedUsername:contaDe("instagram")?.usuario,tabId:d.instagramTabId},60_000);
     if(contexto!==S.integracaoId+"/"+S.contaId) throw Error("A conta mudou durante o teste. Faça o teste novamente.");
     if(!r?.ok) throw Error(r?.note || "A conexão não pôde ser verificada.");
     d.diagnostico={...r,conferidoEm:new Date().toISOString()}; d.instagramTabId=r.selecionada || d.instagramTabId;
@@ -132,11 +133,12 @@ async function testarConexaoStory() {
   } catch(e) { d.diagnostico={ok:false,note:e.message,conferidoEm:new Date().toISOString(),abas:[]}; throw e; }
   finally { d.conexaoTestando=false; render(); }
 }
-instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId)||S.estado?.contas?.find(c=>c.ativa);return{usuario:S.loginUsuario?.id,integracao:S.integracaoId,conta:S.contaId,rede:c?.rede,nomeConta:c?.usuario,uploadDireto:!!S.estado?.uploadDireto,hot:S.modoHot};},render,api,async()=>{S.bioPriv=null;await carregar();},async (d,destino)=>{
+instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId)||S.estado?.contas?.find(c=>c.ativa);return{usuario:S.loginUsuario?.id,integracao:S.integracaoId,conta:S.contaId,rede:c?.rede,nomeConta:c?.usuario,uploadDireto:!!S.estado?.uploadDireto,hot:S.modoHot};},render,api,async()=>{S.bioPriv=null;await carregar();},async (d,destino,aplicar=false,progresso=()=>{})=>{
   const contexto=chaveStory(),c=destino||contaDe('instagram');if(!c)throw Error('Selecione sua conta Instagram de destino na barra lateral.');
   let foto='';
   if(d.perfil.foto){const f=await d.abrir(d.perfil.foto),b=await createImageBitmap(f),canvas=document.createElement('canvas'),r=Math.min(1,400/Math.max(b.width,b.height));canvas.width=Math.max(1,Math.round(b.width*r));canvas.height=Math.max(1,Math.round(b.height*r));canvas.getContext('2d').drawImage(b,0,0,canvas.width,canvas.height);b.close();foto=canvas.toDataURL('image/jpeg',.85);}
   if(contexto!==chaveStory())throw Error('A conta mudou. Escolha o destino novamente.');
+  if(aplicar){await aplicarIdentidadePerfil({username:destino.usuario,bio:d.perfil.bio,foto,ownerKey:[S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/')},{progresso});return;}
   if(destino&&(destino.integracao!==S.integracaoId||destino.conta!==S.contaId)){await guardarIdentidadeAcervo([S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/'),destino.usuario,{bio:d.perfil.bio,foto});return;}
   await carregarMaturador(S,api,()=>{});if(contexto!==chaveStory())throw Error('A conta mudou.');
   await prepararAcervoInstagram(S,{bio:d.perfil.bio,foto});if(!destino)irPara('#maturador');

@@ -5,7 +5,7 @@
  *  - checkpoint antes de publicar: um envio sem confirmação nunca é repetido às cegas (a pessoa confere e escolhe);
  *  - velocidade escolhível (segura / normal / rápida) e a aba do Telegram fica silenciada enquanto envia. */
 (() => {
-  const marker='estudio-telegram-envio-pendente-v1',SNAP='estudio-telegram-job-v1',PAGINA='3.7.2'; // PAGINA = versao de telegram-direct-page.js
+  const marker='estudio-telegram-envio-pendente-v1',SNAP='estudio-telegram-job-v1',PAGINA='4.0.0'; // PAGINA = versao de telegram-direct-page.js
   let job=null,tarefa=null,fila=Promise.resolve();
   const serial=fn=>{const p=fila.then(fn,fn);fila=p.catch(()=>{});return p;};
   const ativo=()=>!!tarefa;
@@ -18,7 +18,7 @@
   // Falhas definitivas de UMA mídia (nada foi publicado): pula e segue com as outras.
   const PULAR=/restri[cç][aã]o de c[oó]pia|n[aã]o est[aá] mais dispon[ií]vel|tipo da m[ií]dia mudou|mais de 10 m[ií]dias|montar o [aá]lbum/i;
   function validar(d){
-    if(!/^-\d{1,16}$/.test(d.origem||'')||!Number.isSafeInteger(Number(d.origem)))throw Error('Escolha a origem.');
+    if(!/^-?\d{1,16}$/.test(d.origem||'')||Number(d.origem)===0||!Number.isSafeInteger(Number(d.origem)))throw Error('Escolha a origem.');
     if(!['video','imagem','ambos'].includes(d.filtro))throw Error('Filtro inválido.');
     const q=String(d.quantidade??'').trim();if(q&&(!/^\d+$/.test(q)||!Number.isSafeInteger(Number(q))||Number(q)<1))throw Error('Use uma quantidade inteira positiva ou deixe em branco.');
     return{origem:d.origem,filtro:d.filtro,quantidade:q};

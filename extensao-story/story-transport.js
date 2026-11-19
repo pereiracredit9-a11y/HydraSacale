@@ -47,7 +47,7 @@
 
   async function checkAccount(s, expected) {
     if (!clean(expected)) throw Error("Selecione a conta do Instagram no Estúdio.");
-    const result = await request(s, "/api/v1/accounts/current_user/?edit=true");
+    let result;try{result=await request(s, "/api/v1/accounts/current_user/?edit=true");}catch(e){if(!globalThis.EstudioInstagramSession)throw e;result=await EstudioInstagramSession.read("/api/v1/accounts/current_user/?edit=true",{actor:s.uid});}
     if (!result.user?.username || clean(result.user.username) !== clean(expected) || String(result.user.pk || result.user.pk_id) !== s.uid) {
       throw Error("A conta conectada mudou. Confira a conta e teste a conexão novamente.");
     }
@@ -165,7 +165,7 @@
     if (saved?.status === "prepared") await chrome.storage.session.set({ [key]: { ...saved, status: "scheduled" } });
     await chrome.storage.local.remove(key + "-image");
   }
-  async function identity(expected){const s=await session();const result=await request(s,'/api/v1/accounts/current_user/?edit=true');const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,nome:String(u.full_name||'').slice(0,80),fotoUrl:/^https:\/\/[^/]*(?:cdninstagram\.com|fbcdn\.net)\//.test(String(u.profile_pic_url||''))?String(u.profile_pic_url):'',checkedAt:Date.now()};}
+  async function identity(expected){const s=await session();let result;try{result=await request(s,'/api/v1/accounts/current_user/?edit=true');}catch(e){if(!globalThis.EstudioInstagramSession)throw e;result=await EstudioInstagramSession.read('/api/v1/accounts/current_user/?edit=true',{actor:s.uid});}const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,nome:String(u.full_name||'').slice(0,80),fotoUrl:/^https:\/\/[^/]*(?:cdninstagram\.com|fbcdn\.net)\//.test(String(u.profile_pic_url||''))?String(u.profile_pic_url):'',checkedAt:Date.now()};}
   const dmLocks=new Set();
   async function selfMessage(operationId,expected,text){
     if(!/^[a-z0-9-]{1,100}$/i.test(operationId)||!text?.trim()||text.length>400)throw Error('Mensagem de teste inválida.');
@@ -191,13 +191,21 @@
     }
     if(!/^\d+$/.test(d.userId||''))throw Error('Carregue o perfil primeiro.');
     let r;
-    if(d.section==='reels')r=await request(s,'/api/v1/clips/user/',{data:{target_user_id:d.userId,page_size:50,...(d.cursor?{max_id:String(d.cursor)}:{})}});
+    if(d.section==='reels'){
+      const form={target_user_id:d.userId,page_size:'50',include_feed_video:'true',...(d.cursor?{max_id:String(d.cursor)}:{})};
+      if(globalThis.EstudioInstagramSession)r=await EstudioInstagramSession.read('/api/v1/clips/user/',{method:'POST',form,actor:s.uid});
+      else r=await request(s,'/api/v1/clips/user/',{data:form});
+    }
     else{const q=new URLSearchParams({count:'50',...(d.cursor?{max_id:String(d.cursor)}:{})});r=await request(s,`/api/v1/feed/user/${d.userId}/?${q}`);}
     if(!Array.isArray(r.items))throw Error('O Instagram não retornou uma listagem reconhecida. Nenhum conteúdo indisponível será incluído como concluído.');
     const posts=[];
-    for(const item of r.items||[]){const m=item.media||item,id=String(m.pk||m.id||'');if(!id)continue;const midias=[];
-      for(const a of m.carousel_media||[m]){const video=(a.video_versions||[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0],foto=(a.image_versions2?.candidates||[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0];if(video?.url)midias.push({url:video.url,tipo:'video'});else if(foto?.url)midias.push({url:foto.url,tipo:'image'});}
-      if(midias.length)posts.push({id,codigo:String(m.code||''),legenda:String(m.caption?.text||''),data:Number(m.taken_at)||0,tipo:'post',midias});
+    for(const item of r.items||[]){let m=item.media||item;const id=String(m.pk||m.id||'');if(!id)continue;
+      const videoMissing=a=>(Number(a.media_type)===2||a.is_video===true)&&!a.video_versions?.length&&!a.video_url;
+      if((m.carousel_media||[m]).some(videoMissing)&&globalThis.EstudioInstagramSession){try{const detail=await EstudioInstagramSession.read('/api/v1/media/'+encodeURIComponent(id)+'/info/',{actor:s.uid});m=detail.items?.[0]||m;}catch(e){throw Error('Reel '+id+': '+e.message);}}
+      const midias=[];
+      for(const a of m.carousel_media||[m]){const video=(a.video_versions?.length?a.video_versions:a.video_url?[{url:a.video_url}]:[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0],foto=(a.image_versions2?.candidates||[]).slice().sort((a,b)=>(b.width||0)*(b.height||0)-(a.width||0)*(a.height||0))[0];if(video?.url)midias.push({url:video.url,tipo:'video'});else if(!videoMissing(a)&&foto?.url)midias.push({url:foto.url,tipo:'image'});}
+      if((m.carousel_media||[m]).some(videoMissing))throw Error('Reel '+id+': o Instagram retornou a capa sem o arquivo de vídeo. A captura está incompleta.');
+      if(midias.length)posts.push({id,codigo:String(m.code||''),legenda:String(m.caption?.text||''),data:Number(m.taken_at)||0,tipo:'post',reel:d.section==='reels'||m.product_type==='clips',midias});
     }
     const cursor=String(r.next_max_id||r.paging_info?.max_id||''),more=!!(r.more_available??r.paging_info?.more_available??cursor);
     if(more&&!cursor)throw Error('O Instagram informou mais publicações, mas não liberou a continuação. Tente novamente mais tarde.');

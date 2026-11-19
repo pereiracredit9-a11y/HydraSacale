@@ -6,6 +6,7 @@ import path from 'node:path';
 import {prepararMetadadosVideo,opcoesMetadados,vMetadadosVideo} from '../public/js/video-metadata-options.mjs';
 import {Itens} from '../lib/itens.mjs';
 import {Zernio} from '../lib/zernio.mjs';
+import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from '../lib/profile-import.mjs';
 const original=await readFile(new URL('../demo/exemplo-reels-5-minutos/video.mp4',import.meta.url));
 const file=()=>new File([original],'video.mp4',{type:'video/mp4'});
 function media(b){const out=[];for(let p=0;p<b.length;){let n=b.readUInt32BE(p);if(n===1)n=Number(b.readBigUInt64BE(p+8));if(!n)n=b.length-p;if(b.toString('latin1',p+4,p+8)==='mdat')out.push({offset:p,bytes:b.subarray(p,p+n)});p+=n;}return out;}
@@ -23,6 +24,15 @@ test('validação e controles acessíveis por vídeo',()=>{
   for(const o of [null,{limpar:'false'},{aparelho:'<script>'}])assert.throws(()=>opcoesMetadados(o));
   assert.match(vMetadadosVideo({},3),/id="npMetaLimpar3"[^>]*checked/);
   assert.match(vMetadadosVideo({enviado:true},3),/data-np-meta-limpar="3"[^>]*disabled/);
+});
+test('clonagem local mantém o modelo exato e as opções após finalizar o ZIP',async t=>{
+  const dir=await mkdtemp(path.join(os.tmpdir(),'clone-device-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+  const e={itens:new Itens(dir)},r=await criarRascunhoImportado(e,{fonte:'origem',origemId:'reel',quantidade:1,legenda:'Legenda'});
+  await midiaImportadaLocal(e,r.id,0,'video/mp4',original,{limpar:true,aparelho:'iphone17'});
+  await finalizarImportacao(e,r.id);const it=await e.itens.ler(r.id),m=it.midias[0];
+  assert.equal(m.metadados.aparelho,'iphone17');assert.ok((await readFile(e.itens.caminho(r.id,m.arquivo))).includes(Buffer.from('iPhone 17')));
+  assert.equal(it.legenda.instagram,'Legenda');
+  const html=vMetadadosVideo({},0);for(const modelo of ['iPhone 13','iPhone 14','iPhone 15','iPhone 16','iPhone 17','Galaxy S25','Moto G85'])assert.ok(html.includes(modelo));
 });
 test('armazenamento local e upload posterior mantêm escolha declarada',async t=>{
   const dir=await mkdtemp(path.join(os.tmpdir(),'metadata-options-'));t.after(()=>rm(dir,{recursive:true,force:true}));

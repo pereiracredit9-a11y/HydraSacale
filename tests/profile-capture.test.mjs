@@ -65,6 +65,19 @@ test('bio e foto exigem origem única por destino, mas posts permitem várias or
 test('leitura do ZIP usa slices em vez de carregar o acervo inteiro na memória',async()=>{
   const f=await parte('ana',[{id:'1',midias:['posts/a.jpg']}],{'posts/a.jpg':'foto'});f.arrayBuffer=()=>{throw Error('Não leia o ZIP inteiro');};const [d]=await organizarPerfis([f]);assert.equal(await(await d.abrir('posts/a.jpg')).text(),'foto');
 });
+
+test('Iniciar clonagem valida e envia no primeiro clique, sem exigir revisão anterior',async t=>{
+  const saved={document:globalThis.document,IntersectionObserver:globalThis.IntersectionObserver,MutationObserver:globalThis.MutationObserver};t.after(()=>Object.assign(globalThis,saved));
+  const events={},calls=[];globalThis.document={body:{},addEventListener:(tipo,fn)=>(events[tipo]||=[]).push(fn),querySelector:()=>null,querySelectorAll:()=>[{value:'i1/c1'}]};
+  globalThis.IntersectionObserver=class{observe(){}};globalThis.MutationObserver=class{observe(){}};
+  let html='';instalarImportadorPerfil(()=>({usuario:'ui-start',integracao:'i',conta:'c',rede:'instagram'}),()=>html=vImportarPerfil(),async(p,o={})=>{calls.push({p,o});if(p==='clonador')return{contas:[conta(1)]};if(p==='estado')return{fuso:'America/Sao_Paulo',uploadDireto:false};return{id:'novo',midias:0};});
+  const fire=async(tipo,target)=>{for(const fn of events[tipo]||[])await fn({target});};
+  await fire('change',{files:[await parte('ana',[{id:'1',legenda:'Legenda',midias:['posts/a.jpg']}],{'posts/a.jpg':'foto'})],matches:s=>s.includes('data-perfil-zip')});
+  await fire('change',{dataset:{perfilDestino:'0'},matches:s=>s==='[data-perfil-lote],[data-perfil-destino]'});
+  assert.match(html,/Iniciar clonagem agora/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
+  await fire('click',{closest:()=>({dataset:{perfilAcao:'iniciarLote'}})});
+  assert.equal(calls.filter(c=>c.p.endsWith('/agendar')).length,1);assert.deepEqual(calls.at(-1).o.corpo,{agora:true,clonar:false});
+});
 test('tela aceita change no seletor, revisa sem escrever e invalida calendário alterado',async t=>{
   const saved={document:globalThis.document,IntersectionObserver:globalThis.IntersectionObserver,MutationObserver:globalThis.MutationObserver};
   t.after(()=>Object.assign(globalThis,saved));

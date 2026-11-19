@@ -230,7 +230,7 @@ function rotas(ref) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.0\.0|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -535,7 +535,7 @@ function rotas(ref) {
         if(seg[0]==="importacao-perfil"){
           if(m==="POST" && seg[1]==="rascunho")return responder(res,200,await estudio.emFila(async()=>criarRascunhoImportado(estudio,await lerJSONCorpo(req))));
           const id=seg[1];if(!ID_SEGURO.test(id||""))return responder(res,400,{erro:"Rascunho inválido."});
-          if(m==="POST" && seg[2]==="midia"){if(integracoes.cloud)throw Object.assign(Error("Use upload direto na nuvem."),{status:400});const corpo=await lerCorpo(req,LIMITE_ENVIO);return responder(res,200,await midiaImportadaLocal(estudio,id,Number(url.searchParams.get("indice")),String(req.headers["content-type"]||"").split(";")[0],corpo));}
+          if(m==="POST" && seg[2]==="midia"){if(integracoes.cloud)throw Object.assign(Error("Use upload direto na nuvem."),{status:400});const corpo=await lerCorpo(req,LIMITE_ENVIO);return responder(res,200,await midiaImportadaLocal(estudio,id,Number(url.searchParams.get("indice")),String(req.headers["content-type"]||"").split(";")[0],corpo,JSON.parse(decodeURIComponent(String(req.headers["x-perfil-metadados"]||"{}")))));}
           if(m==="POST" && seg[2]==="finalizar")return responder(res,200,await finalizarImportacao(estudio,id,await lerJSONCorpo(req)));
         }
         if(seg[0]==="bio-priv"){
