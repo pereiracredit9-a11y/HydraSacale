@@ -1,6 +1,6 @@
 importScripts("licenca-gate.js", "licenca.js");
 importScripts("story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-cadastro.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
-const VERSAO = "4.4.0";
+const VERSAO = "4.5.0";
 importScripts('profile-capture-background.js');
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
