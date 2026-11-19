@@ -2136,6 +2136,18 @@ function secaoContasGHL() {
     </section>`;
 }
 
+// Cartão "Conta Meta" em Ajustes: mostra se o login com Meta está ligado e como a pessoa entrou.
+function secaoLoginMeta() {
+  const login = S.loginUsuario;
+  if (!login) return "";
+  const ligado = S.metaLoginLigado === true, entrouMeta = (login.provedores || []).includes("facebook");
+  const estado = entrouMeta ? '<span class="pill st-publicado">Entrou com Meta</span>' : ligado ? '<span class="pill st-rascunho">Disponível</span>' : '<span class="pill st-rascunho">Desligado</span>';
+  const texto = entrouMeta ? `Você está usando a sua conta do Meta (${esc(login.email || "")}) para entrar no Estúdio.`
+    : ligado ? "O login com Meta está ligado. Na próxima vez, na tela de entrada, clique em “Continuar com Meta”. Se o seu email do Meta for o mesmo desta conta, ela é reconhecida."
+    : "O login com Meta ainda não está ligado neste Estúdio. O administrador liga em Admin › Configurações › Login com Meta.";
+  return `<section class="cartao secao meta-connect-card" id="config-meta"><div class="meta-connect-head"><div><h2>Conta Meta (entrar no Estúdio)</h2><p class="desc">${texto}</p></div>${estado}</div>
+    <p class="ajuda" style="margin:0">Para publicar no Instagram, use o cartão “Conectar Instagram” logo abaixo ou o Zernio. O login com Meta só identifica você no Estúdio.</p></section>`;
+}
 function secaoMeta() {
   const instagram = S.instagramStatus || { configured: false, connected: false, missing: ["IG_APP_ID", "IG_APP_SECRET", "IG_REDIRECT_URI", "STATE_SECRET", "SITE_URL"] };
   const connections = instagram.connections || [];
@@ -2174,7 +2186,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}${vPerfilRanking()}
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-meta","Meta"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}${vPerfilRanking()}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2188,7 +2200,7 @@ function vAjustes() {
       ${conta("tiktok", IC.tt)}
       <button class="btn sm" data-acao="atualizarContas" style="align-self:flex-start">Atualizar contas conectadas</button>
     </section>`}
-    ${secaoMeta()}
+    ${secaoLoginMeta()}${secaoMeta()}
     ${secaoEdicaoLocal().replace('<section ','<section id="config-edicao" ')}
     <section class="cartao secao" id="config-publicacao">
       <h2>Grade de horários</h2>
@@ -3295,7 +3307,7 @@ async function iniciar() {
   const q = new URLSearchParams(location.search);
   // Login: sem Supabase ou já logado, nada muda. Não logado, o gate cobre a tela.
   const estadoLogin = await lerEstadoLogin();
-  S.loginUsuario = estadoLogin.logado ? estadoLogin.usuario : null; S.ehAdmin = !!estadoLogin.admin;
+  S.loginUsuario = estadoLogin.logado ? estadoLogin.usuario : null; S.ehAdmin = !!estadoLogin.admin; S.metaLoginLigado = estadoLogin.metaLogin === true;
   if (estadoLogin.logado && (estadoLogin.bloqueio || estadoLogin.manutencao)) {
     tela.innerHTML = ""; document.body.insertAdjacentHTML("beforeend", estadoLogin.bloqueio ? vBloqueio(estadoLogin.bloqueio) : vManutencao(estadoLogin.manutencao));
     document.querySelector("[data-bloqueio=recarregar]")?.addEventListener("click", () => location.reload());

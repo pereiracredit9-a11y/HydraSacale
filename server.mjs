@@ -293,7 +293,7 @@ function rotas(ref) {
               faltando: process.env.VERCEL === "1" ? faltando : [],
               logado: !!usuario, metaLogin: supabaseDisponivel() && process.env.ESTUDIO_META_LOGIN === "1", turnstile: turnstileSiteKey(), manutencao: await admin.manutencaoPara(usuario).catch(() => null), admin: !!usuario && admin.ehAdmin(usuario.email), bloqueio: usuario ? await admin.situacao(usuario).then((s) => (s.status === "aprovado" ? null : { status: s.status, motivo: s.motivo })).catch(() => null) : null,
               modo:modoUsuario(usuario || (!supabaseDisponivel() ? usuarioLocal() : null)),
-              usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario) } : null,
+              usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario), provedores: [usuario.app_metadata?.provider, ...(usuario.app_metadata?.providers || [])].filter((v, i, a) => v && a.indexOf(v) === i) } : null,
             });
           }
           if (m === "POST" && seg[1] === "cadastrar") {
