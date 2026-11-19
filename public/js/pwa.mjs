@@ -1,5 +1,9 @@
 import { vLogoAnimada } from "./brand-logo.mjs";
 let instalar, registro;
+async function registroAtivo(){
+  if(!('serviceWorker' in navigator))throw Error('Este navegador não suporta o aplicativo com notificações.');
+  let timer;try{return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('O aplicativo não ficou pronto para os avisos. Recarregue a página e tente novamente.')),15000);})]);}finally{clearTimeout(timer);}
+}
 let aberturaIniciada = false;
 function animarAbertura() {
   const splash = document.querySelector("#appSplash");
@@ -27,14 +31,17 @@ export async function ativarNotificacoes(api) {
   if (!window.isSecureContext || !("PushManager" in window) || !("Notification" in window)) throw Error("Abra o Estúdio em HTTPS e use um navegador com notificações. No iPhone, instale na tela de início antes de ativar.");
   const status = await api("notificacoes");
   if (await Notification.requestPermission() !== "granted") throw Error("Permita as notificações nas configurações do navegador para ativar.");
-  const r = registro || await navigator.serviceWorker.ready;
+  if(typeof status.publicKey!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(status.publicKey))throw Error('O servidor não disponibilizou uma chave válida para notificações.');
+  const r = await registroAtivo();
   const texto = status.publicKey.replace(/-/g, "+").replace(/_/g, "/"), chave = Uint8Array.from(atob(texto + "=".repeat((4 - texto.length % 4) % 4)), c => c.charCodeAt(0));
-  const subscription = await r.pushManager.getSubscription() || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+  let subscription = await r.pushManager.getSubscription();
+  if(subscription?.options?.applicationServerKey){const antiga=new Uint8Array(subscription.options.applicationServerKey);if(antiga.length!==chave.length||antiga.some((v,i)=>v!==chave[i])){await subscription.unsubscribe();subscription=null;}}
+  subscription ||= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
   await api("notificacoes", { metodo: "POST", corpo: { subscription: subscription.toJSON() } });
   return "Notificações ativadas para esta conta. Escolha os avisos na seção Alertas desta conta.";
 }
 export async function desativarNotificacoes(api) {
-  const r = registro || await navigator.serviceWorker.ready, sub = await r.pushManager.getSubscription();
+  const r = await registroAtivo(), sub = await r.pushManager.getSubscription();
   if (sub) await api("notificacoes", { metodo: "DELETE", corpo: { subscription: sub.toJSON() } });
   return "Notificações desativadas para esta conta neste dispositivo.";
 }

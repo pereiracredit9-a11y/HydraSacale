@@ -1,0 +1,16 @@
+export const SINONIMOS_PADRAO={confira:['veja','descubra'],incrível:['surpreendente','impressionante'],aproveite:['curta','desfrute'],bonito:['lindo','belo']};
+export function lerSinonimos(texto=''){
+  const out={};for(const line of String(texto).split('\n').slice(0,100)){const i=line.indexOf('=');if(i<1)continue;const palavra=line.slice(0,i).trim().toLowerCase(),opcoes=line.slice(i+1).split('|').map(s=>s.trim()).filter(Boolean);if(/^[\p{L}]+$/u.test(palavra)&&opcoes.length&&opcoes.length<=20&&opcoes.every(x=>x.length<=80))out[palavra]=opcoes;}return out;
+}
+function aleatorio(seed){let h=2166136261;for(const c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return(h>>>0)/4294967296;};}
+export function variarLegenda(texto,{spintax=false,sinonimos=false,dicionarioTexto='',seed='0'}={}){
+  texto=String(texto||'');if(texto.length>22000)throw Error('A legenda é grande demais para gerar variações.');const rand=aleatorio(seed),escolher=a=>a[Math.floor(rand()*a.length)];
+  if(spintax){let passos=0;function ler(t,depth=0){if(depth>8)throw Error('Spintax com muitos níveis. Use até 8 níveis.');let out='',i=0;while(i<t.length){if(++passos>100000)throw Error('Spintax complexo demais.');if(t[i]==='\\'&&i+1<t.length){out+=t[i+1];i+=2;continue;}if(t[i]!=='{'){out+=t[i++];continue;}let j=i+1,n=1,partes=[],inicio=j;for(;j<t.length;j++){if(t[j]==='\\'){j++;continue;}if(t[j]==='{')n++;else if(t[j]==='}')n--;if(t[j]==='|'&&n===1){partes.push(t.slice(inicio,j));inicio=j+1;}if(n===0)break;}if(n||!partes.length){out+=t[i++];continue;}partes.push(t.slice(inicio,j));if(partes.length>30)throw Error('Use até 30 opções em cada grupo de spintax.');out+=ler(escolher(partes),depth+1);i=j+1;}return out;}texto=ler(texto);}
+  if(sinonimos){const dict={...SINONIMOS_PADRAO,...lerSinonimos(dicionarioTexto)};texto=texto.split(/(https?:\/\/\S+|@[\w.]+|#[\p{L}\p{N}_]+)/gu).map((parte,i)=>i%2?parte:parte.replace(/[\p{L}]+/gu,p=>{const a=dict[p.toLowerCase()];if(!a)return p;const v=escolher(a);return p[0]===p[0].toUpperCase()?v[0].toUpperCase()+v.slice(1):v;})).join('');}
+  return texto;
+}
+export function vVariacoesLegenda(config={},prefixo='perfil',disabled=''){
+  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const attr=(k,id)=>prefixo==='perfil'?`data-perfil-legendas="${k}"`:`id="${id}"`;
+  return `<details class="legenda-variacoes"><summary>Variações de legenda · spintax e sinônimos</summary><label><input type="checkbox" ${attr('spintax','npVariarSpintax')} ${config.spintax?'checked':''} ${disabled}> Variar trechos com spintax</label><small>Exemplo: {Olá|Oi}! {Confira|Veja} o vídeo. A escolha fica estável ao repetir o mesmo envio.</small><label><input type="checkbox" ${attr('sinonimos','npVariarSinonimos')} ${config.sinonimos?'checked':''} ${disabled}> Variar palavras com sinônimos</label><label>Seus sinônimos (opcional)<textarea ${attr('dicionarioTexto','npSinonimos')} rows="3" placeholder="bonito = lindo|belo&#10;confira = veja|descubra" ${disabled}>${esc(config.dicionarioTexto)}</textarea></label><small>Links, @usuários e hashtags são preservados.</small></details>`;
+}

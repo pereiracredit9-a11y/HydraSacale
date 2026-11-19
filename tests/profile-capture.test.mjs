@@ -73,7 +73,7 @@ test('Iniciar clonagem valida e envia no primeiro clique, sem exigir revisão an
   let html='';instalarImportadorPerfil(()=>({usuario:'ui-start',integracao:'i',conta:'c',rede:'instagram'}),()=>html=vImportarPerfil(),async(p,o={})=>{calls.push({p,o});if(p==='clonador')return{contas:[conta(1)]};if(p==='estado')return{fuso:'America/Sao_Paulo',uploadDireto:false};return{id:'novo',midias:0};});
   const fire=async(tipo,target)=>{for(const fn of events[tipo]||[])await fn({target});};
   await fire('change',{files:[await parte('ana',[{id:'1',legenda:'Legenda',midias:['posts/a.jpg']}],{'posts/a.jpg':'foto'})],matches:s=>s.includes('data-perfil-zip')});
-  await fire('change',{dataset:{perfilDestino:'0'},matches:s=>s==='[data-perfil-lote],[data-perfil-destino]'});
+  await fire('change',{dataset:{perfilDestino:'0'},matches:s=>s==='[data-perfil-lote],[data-perfil-destino],[data-perfil-legendas]'});
   assert.match(html,/Iniciar clonagem agora/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
   await fire('click',{closest:()=>({dataset:{perfilAcao:'iniciarLote'}})});
   assert.equal(calls.filter(c=>c.p.endsWith('/agendar')).length,1);assert.deepEqual(calls.at(-1).o.corpo,{agora:true,clonar:false});
@@ -89,10 +89,10 @@ test('tela aceita change no seletor, revisa sem escrever e invalida calendário 
   const click=async acao=>fire('click',{closest:()=>({dataset:{perfilAcao:acao}})});
   const file=await parte('ana',[{id:'1',midias:['posts/a.jpg']}],{'posts/a.jpg':'foto'});
   await fire('change',{files:[file],matches:s=>s.includes('data-perfil-zip')});await click('destinos');
-  await fire('change',{dataset:{perfilDestino:'0'},matches:s=>s==='[data-perfil-lote],[data-perfil-destino]'});
-  const change=(name,value)=>fire('change',{dataset:{perfilLote:name},value,type:'select-one',matches:s=>s==='[data-perfil-lote],[data-perfil-destino]'});
+  await fire('change',{dataset:{perfilDestino:'0'},matches:s=>s==='[data-perfil-lote],[data-perfil-destino],[data-perfil-legendas]'});
+  const change=(name,value)=>fire('change',{dataset:{perfilLote:name},value,type:'select-one',matches:s=>s==='[data-perfil-lote],[data-perfil-destino],[data-perfil-legendas]'});
   await change('modo','agendar');await change('inicio','2027-01-02T10:00');await click('revisarLote');
   assert.match(html,/Confirmar programação/);assert.match(html,/2027-01-02 10:00/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
-  await change('intervalo','60');await click('confirmarLote');assert.match(html,/Revise a distribuição novamente/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
+  await change('intervalo','60');await click('confirmarLote');assert.match(html,/Revise a clonagem novamente/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
   await click('revisarLote');await click('confirmarLote');assert.equal(calls.filter(c=>c.p.endsWith('/agendar')).length,1);
 });

@@ -20,7 +20,7 @@ test("rotas de alertas persistem preferências, protegem mutações e recusam we
   r = await fetch(base + "/api/notificacoes", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ preferencias: { viral: true } }) }); assert.equal(r.status, 403);
   r = await api("notificacoes/teste", "POST"); assert.equal(r.status, 409);
   r = await api("notificacoes/eventos", "POST"); assert.equal(r.status, 409);
-  r = await api("notificacoes/conferir", "POST"); assert.equal(r.status, 200); assert.equal((await r.json()).demo, true);
+  r = await api("notificacoes/conferir", "POST"); assert.equal(r.status, 200); const conferencia=await r.json(); assert.equal(conferencia.demo, true); assert.equal(conferencia.avisoEntrega, undefined);
   r = await api("notificacoes/desconhecida", "POST"); assert.equal(r.status, 404);
   // O endpoint de eventos ignora cookies e exige HMAC, mesmo sem o cabeçalho x-estudio.
   r = await fetch(base + "/api/zernio-webhook/00000000-0000-0000-0000-000000000000/account-a", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); assert.equal(r.status, 401);

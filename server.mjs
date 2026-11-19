@@ -1,3 +1,5 @@
+import {UserWorkspace} from './lib/user-workspace.mjs';
+import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
 import {Maturador} from './lib/maturador.mjs';
 import {gerarConteudoMaturador} from './lib/maturador-ia.mjs';
@@ -53,6 +55,7 @@ const P = pastas();
 const estudio = new Estudio(P);
 const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
+const userWorkspace=new UserWorkspace(integracoes);
 const notificacoesCache = new WeakMap();
 function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, integracoes)); return notificacoesCache.get(e); }
 const contextoHTTP = new AsyncLocalStorage();
@@ -75,7 +78,6 @@ async function responder(res, status, dados) {
   }
   if (status < 400 && contexto?.entregarAlertas) {
     try {
-      if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho) && ["GET","HEAD"].includes(req.method))return servirArquivo(req,res,path.join(P.dados,"bio-previas",path.basename(caminho)),"public, max-age=31536000, immutable");
       await notificacoes(contexto.entregarAlertas).entregar();
       if (contexto.ctx) await integracoes.commit(contexto.ctx);
     } catch (e) { dados = { ...dados, avisoEntrega: "Os alertas ficaram na fila para nova tentativa: " + e.message }; }
@@ -175,7 +177,9 @@ function rotas(ref) {
         const ctx = await integracoes.contextoWebhook(id, accountId);
         try {
           const r = await notificacoes(ctx.estudio).receber(raw, assinatura);
-          // Persistência antes do 2xx; envio de push fica para o próximo ciclo do worker.
+          // O evento fica persistido antes da tentativa; falhas de push continuam na fila.
+          await integracoes.commit(ctx);
+          await notificacoes(ctx.estudio).entregar();
           await integracoes.commit(ctx);
           return responder(res, 200, r);
         } catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
@@ -230,7 +234,7 @@ function rotas(ref) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.0\.0|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|4\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -343,6 +347,15 @@ function rotas(ref) {
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
           if (protegido && seg[0] !== "minha-conta") { try { await admin.checar(user, ipDe(req)); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); } }
+          if(seg[0]==='workspace'){
+            if(m==='GET'&&seg.length===1)return responder(res,200,{perfil:await userWorkspace.perfil(user.id),campanhas:await userWorkspace.campanhas(user.id),metricas:await userWorkspace.minhasMetricas(user.id)});
+            if(m==='PUT'&&seg[1]==='perfil')return responder(res,200,{perfil:await userWorkspace.salvarPerfil(user.id,await lerJSONCorpo(req))});
+            if(m==='POST'&&seg[1]==='campanhas')return responder(res,200,{campanha:await userWorkspace.campanha(user.id,await lerJSONCorpo(req))});
+            if(m==='POST'&&seg[1]==='metricas'&&seg[2]==='preparar')return responder(res,200,{contas:await prepararMetricas(integracoes,userWorkspace,user.id,principal)});
+            if(m==='POST'&&seg[1]==='metricas')return responder(res,200,{conta:await atualizarMetricaConta(integracoes,userWorkspace,user.id,principal,await lerJSONCorpo(req))});
+            if(m==='GET'&&seg[1]==='ranking')return responder(res,200,{dia:agoraNoFuso('America/Sao_Paulo').slice(0,10),ranking:await userWorkspace.ranking(agoraNoFuso('America/Sao_Paulo').slice(0,10),user.id,url.searchParams.get('criterio')||'views')});
+            return responder(res,404,{erro:'Rota não encontrada.'});
+          }
           if (seg[0] === "extensao-licenca") {
             if (m === "GET" && seg.length === 1) return responder(res, 200, { ...(await licencas.minha(user.id, user.email)), admin: licencas.ehAdmin(user.email) });
             if (m === "POST" && seg[1] === "regenerar") return responder(res, 200, { ...(await licencas.regenerar(user.id, user.email)), admin: licencas.ehAdmin(user.email) });

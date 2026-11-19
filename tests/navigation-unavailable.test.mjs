@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { somaDias, diaDaSemana } from "../public/js/agenda.mjs";
 import {carregarPagamentos,vPainelPagamentos} from '../public/js/payments-view.mjs';
+import {vCampanhas,vRanking,vPerfilRanking} from '../public/js/growth-tools.mjs';
 
 // Executa o controlador real com DOM e transporte mínimos, sem servidor ou credenciais.
 async function appIndisponivel(usuario = null) {
@@ -39,7 +40,7 @@ async function appIndisponivel(usuario = null) {
     lerEstadoLogin: async () => ({ supabase: !!usuario, logado: !!usuario, usuario }),
     vStoryLink: () => "<h1>Story com link</h1>",
     carregarChaveExt() {}, acaoChaveExt: async () => true, vAdmin: () => "", montarAdmin() {}, mostrarAvisos() {}, vBloqueio: () => "", vManutencao: () => "",
-    vPainelPagamentos,
+    vPainelPagamentos,vCampanhas,vRanking,vPerfilRanking,
     carregarPagamentos(S,api,render){const p=carregarPagamentos(S,api,render);pagamentosPendentes.push(p);return p;},
     fetch: async url => {
       requisicoes.push(url);

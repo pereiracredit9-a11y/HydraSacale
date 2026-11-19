@@ -1,3 +1,4 @@
+import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
@@ -150,6 +151,7 @@ instalarEditorStory(()=>S.storyLink,()=>{S.storyLink.rascunhoAlterado=true;},{ra
 }}});
 instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
+if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarMaturador(S,api,render,aviso,trocarContexto);
 async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const d=await api("bio-priv/clientes?tela="+(S.clientesTela||"mobile"));if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
@@ -566,7 +568,7 @@ function vSemana() {
   <div class="sec-rot"><span class="rotulo">Agenda · arraste uma capa pra trocar o dia</span></div>
   <div class="grade-sem">${colunas}</div>
   ${prontos.length ? `<section class="cartao fila-pronta">
-    <div class="rotulo">Prontos pra agendar · arraste um pra um dia ou horário livre</div>
+    <div class="fila-pronta-cab"><div class="rotulo">Prontos pra agendar · arraste um pra um dia ou horário livre</div><button class="btn sm perigo" data-acao="limparFila" ${S.limpandoFila?'disabled':''}>${S.limpandoFila?'Limpando…':'Limpar fila'}</button></div>
     <div class="lista-h">${prontos.map((p) => cartaoPost(p)).join("")}</div>
   </section>` : ""}${vPanorama(S.panorama, esc)}`;
 }
@@ -583,7 +585,7 @@ function filtrar(lista) {
 }
 
 function vPosts() {
-  if (!S.estado.demo) return vFeed();
+  if (!S.estado.demo && !S.ed) return vFeed();
   const lista = filtrar(S.itens);
   const itensHtml = lista.map((it) => `<button class="li" data-acao="abrir" data-id="${it.id}" aria-current="${S.sel === it.id}">
       <span class="th">${miniatura(it)}</span>
@@ -876,6 +878,7 @@ function lerNpCampos() {
   if (!np) return;
   lerOpcoesPlataformas(np);
   document.querySelectorAll("[data-np-yt-title]").forEach(t=>{const it=np.itens[Number(t.dataset.npYtTitle)];if(it)it.tituloYoutube=t.value;});
+  if($("#npVariarSpintax"))np.variacoes={spintax:$("#npVariarSpintax").checked,sinonimos:$("#npVariarSinonimos").checked,dicionarioTexto:$("#npSinonimos").value};
   const hashtags = $("#npHashtags"); if(hashtags) np.hashtags = hashtags.value;
   document.querySelectorAll("[data-np-tags]").forEach(t=>{const i=Number(t.dataset.npTags); if(np.itens[i])np.itens[i].hashtags=t.value;});
   const unica = $("#npLegendaUnica");
@@ -2171,7 +2174,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}${vPwa()}${vAlertas(S,esc)}${vPerfilRanking()}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2223,12 +2226,12 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Seu estúdio";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2308,7 +2311,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
@@ -2414,6 +2417,10 @@ document.addEventListener("click", async (ev) => {
   if (a === "trocarIntegracao") { await trocarContexto(el.dataset.integracao,el.dataset.conta); return; }
   if (a === "panoramaAtualizar") { await carregarPanorama(true); return; }
   if (a === "postSlide") { S.postSlide=Math.max(0,Math.min((S.postAberto?.midias?.length || 1)-1,(S.postSlide || 0)+Number(el.dataset.d))); render(); return; }
+  if(a==='limparFila')return comBotao(el,async()=>{
+    const contexto=S.integracaoId+'/'+S.contaId,alvos=S.itens.filter(i=>i.origem!=='exemplo'&&(i.status==='pronto'||i.status==='erro'&&!i.zernio?.postId));let removidos=0;S.limpandoFila=true;render();
+    try{for(const i of alvos){if(contexto!==S.integracaoId+'/'+S.contaId)throw Error('A conta mudou. A limpeza foi interrompida.');await api('lixeira',{metodo:'POST',corpo:{id:i.id}});removidos++;}await carregar();aviso(removidos+' post(s) movido(s) para a lixeira. Você pode restaurá-los.');}finally{S.limpandoFila=false;render();}
+  });
   if (a === "abrirLixeira") { const r=await api("lixeira"); const d=document.createElement("dialog"); d.className="dialog-lixeira"; d.innerHTML=`<h2>Lixeira do Estúdio</h2><p>Os arquivos podem ser restaurados. Isso não apaga publicações no Instagram.</p>${r.itens.map(i=>`<div class="lixeira-item"><span>${esc(i.titulo)}</span><button class="btn sm" data-acao="restaurarLixo" data-id="${esc(i.lixoId)}">Restaurar</button></div>`).join("") || "<p>A lixeira está vazia.</p>"}<button class="btn" data-acao="fecharLixeira">Fechar</button>`; document.body.append(d);d.showModal(); return; }
   if (a === "fecharLixeira") { el.closest("dialog").remove(); return; }
   if (a === "restaurarLixo") { await api("lixeira/restaurar",{metodo:"POST",corpo:{id:el.dataset.id}}); el.closest(".lixeira-item")?.remove(); await carregar(); render(); aviso("Post restaurado."); return; }

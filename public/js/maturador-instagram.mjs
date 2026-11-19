@@ -8,7 +8,7 @@ import {STORY_PADRAO_ID,STORY_PADRAO,imagemPretaDataUrl,PRESETS} from './maturad
 import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefazer,aplicarPlano,finalizado} from './maturador-historico.mjs';
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {analisarLista,validarLote,sugerirUsuario,contasPublicas,canonicoGmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.0.0';
+const VERSION='4.4.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');

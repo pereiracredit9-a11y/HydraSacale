@@ -1,3 +1,5 @@
+import {variarLegenda,vVariacoesLegenda} from './caption-variations.mjs';
+import {vProgressoClonagem} from './profile-clone-progress.mjs';
 import {opcoesMetadados,vMetadadosVideo} from './video-metadata-options.mjs';
 import {uploadDireto,tipoArquivo} from './media-upload.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5,7 +7,7 @@ export const chaveDestino=c=>c.integracao+'/'+c.conta;
 export function identidadesPlano(plano){
   const destinos=new Map();for(const x of plano){const key=chaveDestino(x.conta),old=destinos.get(key);if(old&&old.d.perfil.usuario.toLowerCase()!==x.d.perfil.usuario.toLowerCase())throw Error('Mais de uma origem para a foto e bio de @'+x.conta.usuario+'. Escolha uma origem ou desmarque o preparo da identidade.');destinos.set(key,x);}return [...destinos.values()];
 }
-export function montarPlano(perfis,contas,mapa,{modo='rascunho',inicio='',intervalo=0,limpar=true,aparelho='nenhum'}={}){
+export function montarPlano(perfis,contas,mapa,{modo='rascunho',inicio='',intervalo=0,limpar=true,aparelho='nenhum',legendas={}}={}){
   if(!['rascunho','agora','agendar'].includes(modo))throw Error('Escolha publicar agora ou agendar.');
   const metadados=opcoesMetadados({limpar,aparelho});
   const agenda=modo==='agendar';
@@ -17,7 +19,7 @@ export function montarPlano(perfis,contas,mapa,{modo='rascunho',inicio='',interv
     for(const p of d.posts.filter(p=>p.selecionado&&!p.incompleto)){
       const unique=key+'/'+d.perfil.usuario.toLowerCase()+'/'+p.tipo+'/'+p.id;if(vistos.has(unique))continue;vistos.add(unique);
       const n=contadores.get(key)||0;contadores.set(key,n+1);
-      plano.push({d,p,conta,metadados,...(modo==='agora'?{agora:true}:{}),quando:agenda?new Date(base+n*Number(intervalo)*60000).toISOString().slice(0,16):null});
+      plano.push({d,p:{...p,legenda:variarLegenda(p.legenda,{...legendas,seed:key+'/'+d.perfil.usuario+'/'+p.id})},conta,metadados,...(modo==='agora'?{agora:true}:{}),quando:agenda?new Date(base+n*Number(intervalo)*60000).toISOString().slice(0,16):null});
     }
   }
   if(!plano.length)throw Error('Selecione publicações e pelo menos um destino para cada origem desejada.');
@@ -27,16 +29,18 @@ export function vLotePerfil(s){
   const b=s.lote||(s.lote={contas:[],mapa:{},modo:'agora',inicio:'',intervalo:0});
   const perfis=s.perfis||[s.dados],disabled=s.busy?'disabled':'';
   return `<section class="cartao secao perfil-lote"><span class="rotulo">CONTAS DE DESTINO</span><h2>Escolha as contas para clonar</h2><p>Marque os destinos de cada origem. Um mesmo acervo pode ir para vários perfis. A bio e a foto ficam disponíveis no preparo de cada conta.</p><button class="btn sm" data-perfil-acao="destinos" ${disabled}>Atualizar meus perfis</button>
+  ${vProgressoClonagem(b.progresso)}
   ${b.erro?`<p role="alert">${esc(b.erro)}</p>`:''}
   ${perfis.map((d,i)=>`<fieldset ${disabled}><legend>@${esc(d.perfil.usuario)} · ${d.posts.filter(p=>p.selecionado).length} post(s)</legend><div class="perfil-lote-destinos">${b.contas.map(c=>`<label><input type="checkbox" data-perfil-destino="${i}" value="${esc(chaveDestino(c))}" ${(b.mapa[i]||[]).includes(chaveDestino(c))?'checked':''}> @${esc(c.usuario)} <small>${esc(c.integracaoNome)}</small></label>`).join('')||'<p>Atualize a lista para escolher as suas contas conectadas.</p>'}</div></fieldset>`).join('')}
   <div class="perfil-import-entradas"><label>Quando publicar<select data-perfil-lote="modo" ${disabled}><option value="agora" ${b.modo==='agora'?'selected':''}>Publicar agora</option><option value="agendar" ${b.modo==='agendar'?'selected':''}>Agendar</option></select></label>${b.modo==='agendar'?`<label>Data e hora da publicação<input type="datetime-local" data-perfil-lote="inicio" value="${esc(b.inicio)}" ${disabled}></label>`:''}</div>
+  ${vVariacoesLegenda(b.legendas,'perfil',disabled)}
   ${vMetadadosVideo({metadados:{limpar:b.limpar!==false,aparelho:b.aparelho||'nenhum'}},'Lote',s.busy).replace('data-np-meta-limpar="Lote"','data-perfil-lote="limpar"').replace('data-np-meta-aparelho="Lote"','data-perfil-lote="aparelho"')}
   <label class="perfil-lote-identidade"><input type="checkbox" data-perfil-lote="identidades" ${b.identidades?'checked':''} ${disabled}> Incluir foto e bio no preparo das contas selecionadas</label><p>Ao confirmar, o Companion troca para cada conta disponível no Instagram e aplica a foto e a bio antes de enviar os posts. Mantenha o Chrome e o Estúdio abertos. O calendário usa o fuso de cada conta. Posts existentes são preservados.</p><button class="btn sm" data-perfil-acao="revisarLote" ${disabled}>Ver resumo da clonagem</button>
   ${b.plano?`<div class="perfil-lote-revisao"><h3>Confira antes de confirmar · ${b.plano.length} publicação(ões)</h3><div class="perfil-lote-tabela"><table><thead><tr><th>Origem</th><th>Destino</th><th>Publicação</th><th>Horário / fuso</th></tr></thead><tbody>${b.plano.map(x=>`<tr><td>@${esc(x.d.perfil.usuario)}</td><td>@${esc(x.conta.usuario)}</td><td>${esc(x.p.legenda.slice(0,70)||x.p.id)}</td><td>${esc(x.quando?x.quando.replace('T',' ')+' · '+x.config.fuso:x.agora?'Publicar agora':'Rascunho')}</td></tr>`).join('')}</tbody></table></div><button class="btn prim" data-perfil-acao="confirmarLote" ${disabled}>Confirmar ${b.modo==='agora'?'publicação imediata':b.modo==='agendar'?'programação':'rascunhos'}</button></div>`:''}
   <div class="perfil-clonar-inicio"><button class="btn prim" data-perfil-acao="iniciarLote" ${disabled}>${s.busy?'Clonagem em andamento…':b.modo==='agendar'?'Iniciar clonagem e agendar':'Iniciar clonagem agora'}</button><small>Aplica aos destinos marcados, com as legendas e os metadados escolhidos acima.</small></div>
   ${b.resultados?.length?`<ul role="status">${b.resultados.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:''}</section>`;
 }
-export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}}={}){
+export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{},andamento=()=>{}}={}){
   const resultados=[];
   for(const [n,x]of plano.entries()){
     if(!confere())throw Error('A conta mudou. Operação interrompida.');
@@ -44,21 +48,23 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
     const send=(path,o={})=>{if(!confere())throw Error('A conta mudou.');return api(path,{...o,cabecalhos:{...o.cabecalhos,...cabecalhos}});};
     const prefix=`@${x.d.perfil.usuario} → @${x.conta.usuario} · ${x.p.id}`;
     progresso(`${n+1}/${plano.length}: ${prefix}`);
-    let agendando=false;
+    const emitir=(etapa,extra={})=>andamento({etapa,indice:n+1,total:plano.length,conta:x.conta.usuario,chave:chaveDestino(x.conta)+'/'+x.d.perfil.usuario+'/'+x.p.tipo,postId:x.p.id,...extra});
+    emitir('Preparando postagem');let agendando=false;
     try{
       const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length}});
-      if(r.duplicado){resultados.push(prefix+': já existente; preservado.');continue;}
+      if(r.duplicado){resultados.push(prefix+': já existente; preservado.');emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});continue;}
       const remotas=[];
       for(const [i,nome]of p.midias.entries()){
         if(!x.config.uploadDireto&&i<r.midias)continue;
-        const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
-        if(x.config.uploadDireto){const url=URL.createObjectURL(arquivo);try{remotas.push(await uploadDireto({nome:arquivo.name,arquivo,urlLocal:url,metadados:x.metadados},send));}finally{URL.revokeObjectURL(url);}}
+        emitir('Enviando mídia',{midia:i+1,midias:p.midias.length});const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
+        if(x.config.uploadDireto){const url=URL.createObjectURL(arquivo);try{remotas.push(await uploadDireto({nome:arquivo.name,arquivo,urlLocal:url,metadados:x.metadados},send,pct=>emitir('Enviando mídia',{midia:i+1,midias:p.midias.length,percentual:pct})));}finally{URL.revokeObjectURL(url);}}
         else await send(`importacao-perfil/${r.id}/midia?indice=${i}`,{metodo:'POST',bruto:await arquivo.arrayBuffer(),tipo:tipoArquivo(arquivo),cabecalhos:{'x-perfil-metadados':encodeURIComponent(JSON.stringify(x.metadados||{}))}});
       }
       await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:remotas}:{}});
-      if(x.quando||x.agora){agendando=true;await send(`itens/${r.id}/agendar`,{metodo:'POST',corpo:x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false}});}
+      if(x.quando||x.agora){emitir(x.agora?'Solicitando publicação':'Agendando postagem');agendando=true;await send(`itens/${r.id}/agendar`,{metodo:'POST',corpo:x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false}});}
+      emitir('Postagem processada',{resultado:'enviado',mensagem:'Post '+p.id+(x.agora?' enviado para publicação.':x.quando?' agendado para '+x.quando+'.':' salvo como rascunho.')});
       resultados.push(prefix+(x.agora?': envio imediato solicitado; acompanhe em Posts.':x.quando?': programado para '+x.quando.replace('T',' ')+'.':': rascunho criado.'));
-    }catch(e){resultados.push(prefix+': '+e.message+(agendando?' Confira o status em Posts antes de tentar programar novamente.':''));if(agendando||!confere())break;}
+    }catch(e){emitir('Falha na postagem',{resultado:agendando?'incerto':'erro',mensagem:e.message});resultados.push(prefix+': '+e.message+(agendando?' Confira o status em Posts antes de tentar programar novamente.':''));if(agendando||!confere())break;}
   }
   return resultados;
 }

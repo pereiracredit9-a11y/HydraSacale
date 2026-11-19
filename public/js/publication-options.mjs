@@ -1,3 +1,4 @@
+import {variarLegenda} from './caption-variations.mjs';
 import {agoraNoFuso} from "./agenda.mjs";
 export function normalizarHashtags(texto) {
   const tags = String(texto || "").split(/[\s,]+/).map((t) => t.replace(/^#+/, "").replace(/[^\p{L}\p{N}_]/gu, "")).filter(Boolean);
@@ -7,7 +8,7 @@ export function legendaPublicacao(item, np) {
   const legenda = String(item.legenda || np.legendaUnica || "").trim();
   const existentes = new Set((legenda.match(/#[\p{L}\p{N}_]+/gu) || []).map((t) => t.toLocaleLowerCase()));
   const tags = normalizarHashtags(item.hashtags ?? np.hashtags ?? "").split(" ").filter((t) => t && !existentes.has(t.toLocaleLowerCase()));
-  return [legenda, tags.join(" ")].filter(Boolean).join("\n\n");
+  return variarLegenda([legenda, tags.join(" ")].filter(Boolean).join("\n\n"),{...np.variacoes,seed:item.nome||item.id||'publicacao'});
 }
 export function diasCalendario(mes) {
   if (!/^\d{4}-\d{2}$/.test(mes)) throw Error("Mês inválido");

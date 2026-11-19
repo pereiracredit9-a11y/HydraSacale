@@ -25,11 +25,14 @@
     try{
       const who=async()=>{const r=await read('/api/v1/accounts/current_user/?edit=true',{tabId});return clean(r.user?.username);};
       try{if(await who()===username)return {username,tabId};}catch{}
+      if(chrome.tabs.get&&chrome.tabs.update){const tab=await chrome.tabs.get(tabId);if(new URL(tab.url).pathname!=='/'){await chrome.tabs.update(tabId,{url:'https://www.instagram.com/'});for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,250));if((await chrome.tabs.get(tabId)).status==='complete')break;}}}
       const [{result:r}]=await chrome.scripting.executeScript({target:{tabId},func:async username=>{
         const norm=s=>String(s||'').trim().toLowerCase(),visible=e=>!!e.getClientRects().length;
         const elements=()=>[...document.querySelectorAll('button,[role="button"],a')].filter(visible);
+        const label=e=>[e.textContent,e.getAttribute?.('aria-label'),e.getAttribute?.('title'),e.querySelector?.('svg[aria-label]')?.getAttribute('aria-label')].filter(Boolean).map(s=>s.trim()).join('|');
+        const encontra=re=>elements().find(e=>label(e).split('|').some(s=>re.test(s)));
         let dialog=[...document.querySelectorAll('[role="dialog"]')].find(visible);
-        if(!dialog){let open=elements().find(e=>/^(trocar|switch|trocar de conta|mudar de conta|switch accounts|switch account|alternar contas)$/i.test(e.textContent.trim()));if(!open){const more=elements().find(e=>/^(mais|more)$/i.test(e.textContent.trim()));if(more){more.click();await new Promise(r=>setTimeout(r,300));open=elements().find(e=>/^(trocar de conta|switch accounts|switch account)$/i.test(e.textContent.trim()));}}if(!open)return {erro:'Abra o seletor Trocar de conta no Instagram; o botão não foi localizado.'};open.click();}
+        if(!dialog){let open=encontra(/^(trocar|switch|trocar de conta|mudar de conta|switch accounts|switch account|alternar contas)$/i);if(!open){const more=encontra(/^(mais|more|opções|options|configurações|settings)$/i);if(more){more.click();await new Promise(r=>setTimeout(r,300));open=encontra(/^(trocar de conta|switch accounts|switch account)$/i);}}if(!open)return {erro:'Abra o seletor Trocar de conta no Instagram; o botão não foi localizado.'};open.click();}
         for(let i=0;i<20;i++){
           const scopes=[...document.querySelectorAll('[role="dialog"]')].filter(visible);
           for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){const row=label.closest('button,[role="button"],a')||label;if(row.matches('a')&&!row.closest('[role="dialog"]'))continue;row.click();return {clicked:true};}}
