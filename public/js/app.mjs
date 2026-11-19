@@ -139,7 +139,7 @@ instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId
   let foto='';
   if(d.perfil.foto){const f=await d.abrir(d.perfil.foto),b=await createImageBitmap(f),canvas=document.createElement('canvas'),r=Math.min(1,400/Math.max(b.width,b.height));canvas.width=Math.max(1,Math.round(b.width*r));canvas.height=Math.max(1,Math.round(b.height*r));canvas.getContext('2d').drawImage(b,0,0,canvas.width,canvas.height);b.close();foto=canvas.toDataURL('image/jpeg',.85);}
   if(contexto!==chaveStory())throw Error('A conta mudou. Escolha o destino novamente.');
-  if(aplicar){await aplicarIdentidadePerfil({username:destino.usuario,bio:d.perfil.bio,foto,ownerKey:[S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/')},{progresso});return;}
+  if(aplicar)return await aplicarIdentidadePerfil({username:destino.usuario,novoUsuario:destino.novoUsuario||'',bio:d.perfil.bio,foto,ownerKey:[S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/')},{progresso});
   if(destino&&(destino.integracao!==S.integracaoId||destino.conta!==S.contaId)){await guardarIdentidadeAcervo([S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/'),destino.usuario,{bio:d.perfil.bio,foto});return;}
   await carregarMaturador(S,api,()=>{});if(contexto!==chaveStory())throw Error('A conta mudou.');
   await prepararAcervoInstagram(S,{bio:d.perfil.bio,foto});if(!destino)irPara('#maturador');

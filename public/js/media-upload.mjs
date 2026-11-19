@@ -31,7 +31,7 @@ export async function medirArquivoBrowser(file, url) {
 export function enquadramentoFeed(w, h) {
   if (!w || !h || (w / h >= .8 && w / h <= 1.91)) return null;
   const largura = Math.min(1080, w / h < .8 ? Math.round(h * .8) : w);
-  const altura = Math.ceil(largura / (w / h < .8 ? .8 : 1.91));
+  const altura = w / h < .8 ? Math.floor(largura / .8) : Math.ceil(largura / 1.91); // arredonda para dentro do limite (4:5 a 1,91:1)
   const escala = Math.min(largura / w, altura / h);
   return { largura, altura, w: Math.round(w * escala), h: Math.round(h * escala) };
 }

@@ -18,7 +18,7 @@ export function instantaneo({ arquivos, perfis, indice = 0, lote }) {
   return {
     versao: 1, criadoEm: Date.now(), arquivos: Array.from(arquivos || []), indice, feitos: {},
     perfis: perfis.map((d) => ({ usuario: d.perfil.usuario, posts: d.posts.filter((p) => p.selecionado).map((p) => ({ id: p.id, tipo: p.tipo, legenda: p.legenda })) })),
-    lote: { mapa: lote.mapa || {}, modo: lote.modo, inicio: lote.inicio || "", intervalo: lote.intervalo || 0, limpar: lote.limpar, aparelho: lote.aparelho, legendas: lote.legendas, identidades: !!lote.identidades },
+    lote: { mapa: lote.mapa || {}, modo: lote.modo, inicio: lote.inicio || "", intervalo: lote.intervalo || 0, limpar: lote.limpar, aparelho: lote.aparelho, legendas: lote.legendas, identidades: !!lote.identidades, usernames: lote.usernames || {} },
   };
 }
 // Reaplica a foto salva sobre os perfis relidos do ZIP.

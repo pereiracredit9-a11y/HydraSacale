@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.9.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.11.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -96,7 +96,7 @@
       if(new URL(tab.url).origin!=='https://www.instagram.com')throw Error('A aba saiu do Instagram. Volte à conta correta antes de continuar.');
       if(tab.status==='loading'||tab.frozen){j.nota=tab.frozen?'O Chrome congelou a aba. Aguardando a aba voltar a responder.':'Aguardando o Instagram terminar de carregar…';j.nivel='info';await gravar(k,j);agendar(k);return;}
       if(j.rota!==step.id){
-        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/explore/people/'};
+        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/explore/people/'};
         j.rota=step.id;j.acaoEtapa=step.id;j.nota='Abrindo o Instagram para '+step.nome.toLowerCase()+'…';j.nivel='info';j=await gravar(k,j);if(j.status!=='ativo')return;await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+routes[step.id]});agendar(k);return;
       }
       let identity=null;
@@ -133,7 +133,7 @@
       if(r?.codigoEmail&&j.lote){j.emailPendente=true;j.nota='O Instagram solicitou o código. Consultando o Gmail desta conta…';await gravar(k,j);agendar(k);return;}
       if(r?.recarregar){j.verificarEtapa=true;j.nota=r.nota;j.nivel='info';await gravar(k,j);await chrome.tabs.reload(j.tabId);agendar(k);return;}
       if(r?.tentarNovamente){if(verificar)j.verificarEtapa=true;j.tentativas=(j.tentativas||0)+1;if(j.tentativas<=12){j.nota=r.nota||'Aguardando o carregamento da etapa…';j.nivel='info';await gravar(k,j);agendar(k);return;}r={erro:true,nota:'A página não disponibilizou os controles desta etapa após as tentativas de carregamento.'};}
-      if(r?.concluido){atual.status='concluido';atual.resultado=r.nota;j.nivel='success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;await gravar(k,j);agendar(k);}
+      if(r?.concluido){atual.status='concluido';atual.resultado=r.nota;j.nivel='success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;}await gravar(k,j);agendar(k);}
       else if(r?.andamento){atual.status='executando';j.nivel='info';j.nota=r.nota||j.nota||'Executando…';if(step.id!=='navegacao')j.avancos=(j.avancos||0)+1;if(j.avancos>24){atual.status='erro';atual.resultado='A etapa não foi confirmada após as tentativas.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;}await gravar(k,j);if(step.id!=='navegacao')agendar(k);}
       else if(r?.bloqueado||step.id==='cadastro'){atual.status='aguardando';j.status='aguardando';j.nivel='warn';j.nota=r?.nota||'O Instagram pediu uma confirmação.';j.precisaSenha=!!r?.precisaSenha;await gravar(k,j);}
       else{atual.status='erro';atual.resultado=r?.nota||'Etapa sem confirmação.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;await gravar(k,j);agendar(k);}

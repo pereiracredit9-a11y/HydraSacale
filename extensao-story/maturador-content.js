@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.9.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.9.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.11.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.11.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -138,7 +138,38 @@
     if(!clicar(botao(/^(enviar|salvar|submit|save|concluir|done)$/),id))return pendente('Bio preenchida. Confira e salve no Instagram antes de continuar.');
     await espera(1400);return {recarregar:true,nota:'Bio enviada. Recarregando para conferir o texto salvo…'};
   }
-  async function profissional(m){
+  // Nomes a tentar, em ordem: o escolhido; depois troca a última letra; depois acrescenta número; depois sufixos.
+  function variantesUsuario(base,max=14){
+    const limpo=String(base||'').toLowerCase().replace(/[^a-z0-9._]/g,'').slice(0,30),out=[];
+    const add=v=>{v=v.replace(/\.{2,}/g,'.').slice(0,30);if(v.length>=3&&!v.startsWith('.')&&!v.endsWith('.')&&!out.includes(v))out.push(v);};
+    add(limpo);const letras='abcdefghijklmnopqrstuvwxyz',corpo=limpo.slice(0,-1),i=letras.indexOf(limpo.slice(-1));
+    for(const l of [...letras.slice(i+1),...letras.slice(0,Math.max(0,i))].slice(0,5))add(corpo+l);
+    for(let n=1;n<=9;n++)add(limpo.slice(0,29)+n);
+    for(const s of ['_01','.01','_x','_oficial'])add(limpo.slice(0,30-s.length)+s);
+    return out.slice(0,max);
+  }
+  const campoUsuario=()=>[...document.querySelectorAll('input')].find(e=>visible(e)&&(e.name==='username'||e.id==='pepUsername'||/nome de usuario|username/.test(normal(e.getAttribute('aria-label')||e.placeholder||''))));
+  const USUARIO_INDISPONIVEL=/(nao esta disponivel|not available|isn.t available|ja esta em uso|already (taken|in use)|em uso|nao pode usar|can.t use|invalido|invalid username|nome de usuario nao)/;
+  async function usuarioNovo(m){
+    const {jobId:id,config:c}=m,alvo=c.novoUsuario;
+    const identity=await conta(c);if(!alvo)return {concluido:true,nota:'Nenhum novo @ solicitado.'};
+    if(identity.username===alvo)return {concluido:true,usuarioFinal:alvo,nota:'A conta já se chama @'+alvo+'.'};
+    const campo=await aguardar(campoUsuario,id,8000);if(!campo)return {tentarNovamente:true,nota:'Aguardando o campo de nome de usuário…'};
+    const lista=variantesUsuario(alvo),regiao=()=>normal((campo.closest('form,main')||document.body).innerText);
+    for(const [n,cand] of lista.entries()){
+      if(acaoBloqueada())return {bloqueado:true,nota:'O Instagram limitou a troca de nome de usuário por agora. Tente de novo mais tarde.'};
+      await relatar(m,'Tentando @'+cand+(n?' (tentativa '+(n+1)+')':'')+'…');
+      definir(campo,cand);await espera(1200);
+      if(USUARIO_INDISPONIVEL.test(regiao())&&!botao(/^(enviar|salvar|submit|save)$/))continue;
+      if(!clicar(botao(/^(enviar|salvar|submit|save|concluir|done)$/),id)){if(USUARIO_INDISPONIVEL.test(regiao()))continue;return pendente('Nome digitado. Confira e salve no Instagram antes de continuar.');}
+      await espera(1500);
+      const confirma=[...document.querySelectorAll('[role="dialog"] button,[role="dialog"] [role="button"]')].find(e=>visible(e)&&/^(salvar|save|confirmar|confirm|sim|yes|alterar|trocar)$/.test(text(e)));if(confirma){clicar(confirma,id);await espera(1500);}
+      if(USUARIO_INDISPONIVEL.test(regiao()))continue;
+      for(let k=0;k<4;k++){const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:state.jobId}).catch(()=>null);if(r?.ok&&r.identity?.username===cand)return {concluido:true,usuarioFinal:cand,nota:n?'Nome indisponível; ficou @'+cand+' (tentativa '+(n+1)+').':'Nome de usuário alterado para @'+cand+'.'};await espera(1200);}
+      return pendente('Nome enviado ('+cand+'), mas o Instagram não confirmou. Confira em Editar perfil antes de repetir.');
+    }
+    return pendente('Nenhum dos '+lista.length+' nomes parecidos com @'+alvo+' foi aceito. Escolha outro nome base.');
+  }  async function profissional(m){
     const {jobId:id,config:c}=m;const identity=await conta(c);
     if(Number(identity.accountType)===(c.tipo==='business'?2:3))return {concluido:true,nota:'A conta já é do tipo profissional selecionado.'};
     const body=normal(document.body.innerText);
@@ -302,12 +333,12 @@
   }
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.9.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.11.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
     if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}
     state.ocupado=true;state.jobId=m.jobId;state.parado=false;state.identity=m.identity||null;if(m.etapas){state.etapas=m.etapas;state.etapaAtual=m.etapa;}
-    (async()=>{if(location.origin!=='https://www.instagram.com')throw Error('Abra o Instagram oficial.');if(desafio())return {bloqueado:true,nota:'O Instagram pediu uma verificação. Resolva-a na página e depois continue no Maturador.'};aviso('Preparando '+m.etapa+' para @'+m.config.username+'…',m.jobId);return await ({cadastro,foto,bio,profissional,navegacao:navegar,seguir}[m.etapa]?.(m) || pendente('Etapa desconhecida.'));})().then(r,e=>r(pendente(e.message,{bloqueado:!!e.bloqueado}))).finally(()=>{state.ocupado=false;});return true;
+    (async()=>{if(location.origin!=='https://www.instagram.com')throw Error('Abra o Instagram oficial.');if(desafio())return {bloqueado:true,nota:'O Instagram pediu uma verificação. Resolva-a na página e depois continue no Maturador.'};aviso('Preparando '+m.etapa+' para @'+m.config.username+'…',m.jobId);return await ({cadastro,foto,bio,usuario:usuarioNovo,profissional,navegacao:navegar,seguir}[m.etapa]?.(m) || pendente('Etapa desconhecida.'));})().then(r,e=>r(pendente(e.message,{bloqueado:!!e.bloqueado}))).finally(()=>{state.ocupado=false;});return true;
   });
 })();

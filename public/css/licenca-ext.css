@@ -38,3 +38,18 @@
 .comp-abas{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .comp-abas li{display:grid;padding:8px 12px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff14;font-size:13px}.comp-abas li.ok{border-color:#22c55e44}.comp-abas small{color:#8ea0c8}
 .comp-hora{display:block;margin-top:10px;color:#8ea0c8}
+/* Central da clonagem */
+.central-clonagem header{align-items:flex-start}.cc-fase{display:block;margin-top:4px;color:#8ea0c8;font-size:12px}
+.cc-tempo{margin:8px 0 14px;color:#aab6d3;font-size:13px}
+.cc-tabela{display:grid;gap:8px;margin:6px 0 16px}
+.cc-cab,.cc-linha{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(110px,.8fr) minmax(160px,1.6fr);gap:12px;align-items:center}
+.cc-cab{padding:0 14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7f8fb4}
+.cc-linha{padding:11px 14px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14}.cc-linha.ok{border-color:#22c55e44}.cc-linha.ruim{border-color:#ef444455}
+.cc-chip{justify-self:start;padding:3px 10px;border-radius:999px;font-size:12px;background:#64748b26;color:#cbd5e1}
+.cc-chip.ok{background:#22c55e26;color:#86efac}.cc-chip.atencao{background:#f59e0b26;color:#fcd34d}.cc-chip.ruim{background:#ef444426;color:#fca5a5}
+.cc-barra{height:7px;border-radius:99px;background:#ffffff14;overflow:hidden;margin-bottom:5px}.cc-barra i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#527cf6)}
+.cc-passo.ok .cc-barra i{background:#22c55e}.cc-passo.ruim .cc-barra i{background:#ef4444}.cc-passo small{color:#9fb0d4}
+@media(max-width:640px){.cc-cab{display:none}.cc-linha{grid-template-columns:1fr}}
+.perfil-novo-usuario{margin:12px 0;padding:14px 16px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14;display:grid;gap:10px}
+.perfil-novo-usuario h3{margin:0;font-size:14px}.perfil-novo-usuario p{margin:0;font-size:12.5px;color:#9fb0d4;line-height:1.55}
+.perfil-novo-usuario label{display:grid;gap:5px;font-size:13px}.perfil-novo-usuario input[aria-invalid="true"]{border-color:#ef4444}

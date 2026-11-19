@@ -31,7 +31,12 @@
     username=clean(username);if(!/^[a-z0-9._]{1,30}$/.test(username))throw Error('Escolha o usuário de destino.');
     if(switching)throw Error('Aguarde a troca de conta em andamento.');switching=true;
     try{
-      const who=async()=>{const r=await read('/api/v1/accounts/current_user/?edit=true',{tabId});return clean(r.user?.username);};
+      const who=async()=>{
+        try{const r=await read('/api/v1/accounts/current_user/?edit=true',{tabId}),u=clean(r.user?.username);if(u)return u;}catch{}
+        try{const a=await globalThis.EstudioStoryTransport?.identity?.(),u=clean(a?.username);if(u)return u;}catch{} // identidade pela sessão (cookie), caso a leitura web falhe
+        try{const s=await chrome.tabs.sendMessage(tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}),u=clean(s?.username);if(u)return u;}catch{}
+        return '';
+      };
       try{if(await who()===username)return {username,tabId};}catch{}
       if(chrome.tabs.get&&chrome.tabs.update){const tab=await chrome.tabs.get(tabId);if(new URL(tab.url).pathname!=='/'){await chrome.tabs.update(tabId,{url:'https://www.instagram.com/'});for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,250));if((await chrome.tabs.get(tabId)).status==='complete')break;}}}
       const [{result:r}]=await chrome.scripting.executeScript({target:{tabId},func:async username=>{
@@ -51,10 +56,11 @@
         }
         for(let i=0;i<24;i++){
           const scopes=[...document.querySelectorAll('[role="dialog"]')].filter(visible);
-          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){const row=label.closest('button,[role="button"],a,[role="menuitem"],div[tabindex]')||label;row.click();return {clicked:true};}}
+          if(i>=4&&!scopes.length)scopes.push(document.body); // o seletor nem sempre é role=dialog: procura o @ na página (a conta de destino só aparece ali)
+          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){if(scope===document.body&&label.closest('main,article,header,nav a[href^="/"]'))continue;const row=label.closest('button,[role="button"],[role="menuitem"],[role="link"],div[tabindex],a:not([href^="/"])')||label;row.click();return {clicked:true};}}
           await espera(250);
         }
-        const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,10).join(' | ');
+        const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span,[role="menu"] span,[role="listbox"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,10).join(' | ');
         return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
       if(!r?.clicked)throw Error(r?.erro||'Troca não confirmada.');
       for(let i=0;i<18;i++){await new Promise(r=>setTimeout(r,450));try{if(await who()===username)return {username,tabId};}catch{}}
