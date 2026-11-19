@@ -85,6 +85,12 @@
     contato=Date.now();await recuperar();
     if(m.acao==='estado')return{estado:estado()};
     if(m.acao==='parar'){if(job)job.parar=true;return{estado:estado()};}
+    if(m.acao==='legendas'){
+      if(!Number.isInteger(m.tabId))throw Error('Conecte a aba do Telegram.');
+      if(!job?.itens?.length)throw Error('Carregue as mídias da origem antes de ver legendas de exemplo.');
+      const r=await main(m.tabId,'legendas',{contexto:job.contexto,origem:job.origem,mids:job.itens.slice(0,60).map(i=>i.id)});
+      return{itens:r.itens};
+    }
     if(ativo())throw Error('Aguarde a operação atual ou use Parar.');
     if(m.acao==='novo'){
       if(job?.fase==='incerto'&&m.conferido!==true)throw Error('Confira o grupo de destino antes de liberar o envio incerto.');

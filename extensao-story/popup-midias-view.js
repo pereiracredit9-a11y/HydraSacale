@@ -11,7 +11,8 @@
   <div id="mm-limpeza" class="mm-limpeza" hidden><p class="mm-nota">Cada mídia vai com a legenda que tinha na origem. Marque o que deve sair (você escolhe):</p>
     <div class="mm-chks">${[["mencoes","Menções (@usuario)"],["links","Links e endereços de site"],["telefones","Telefones e WhatsApp"],["emails","E-mails"],["valores","Valores (R$, reais, Pix)"],["soTitulo","Manter só o título (1ª linha)"]].map(([k,t])=>`<label class="mm-chk"><input type="checkbox" data-limpar="${k}"><span>${t}</span></label>`).join("")}</div>
     <label class="mm-quantidade" id="mm-minha-box" hidden>Trocar as menções pela sua (opcional)<input id="mm-minha" maxlength="33" placeholder="@seuusuario" autocomplete="off" spellcheck="false"><small>Preenchido, cada menção da legenda original vira a sua. Em branco, as menções são removidas.</small></label>
-    <details class="tracker-tools"><summary>Testar a limpeza com um exemplo</summary><textarea id="mm-teste" rows="4" placeholder="Cole aqui uma legenda para ver como fica"></textarea><pre id="mm-teste-res" class="mm-teste-res"></pre></details></div>
+    <p class="mm-nota" id="mm-resumo-limpeza" role="status"></p>
+    <details class="tracker-tools" open><summary>Prévia: como a legenda vai ficar</summary><button type="button" id="mm-amostra">Usar a legenda de uma mídia real da origem</button><small id="mm-amostra-info">Carregue as mídias e clique aqui para ver o resultado com uma legenda de verdade. Clique de novo para ver outra.</small><textarea id="mm-teste" rows="4" placeholder="Ou cole aqui uma legenda para testar"></textarea><pre id="mm-teste-res" class="mm-teste-res"></pre></details></div>
   <label class="mm-quantidade"><span id="mm-legenda-rot">Legenda opcional</span><textarea id="mm-legenda" rows="2" maxlength="1024" placeholder="Em branco, envia sem legenda"></textarea><small id="mm-legenda-dica">Se preenchida, vai automaticamente em cada mídia.</small></label>
   <div class="mm-stats"><div><small>CARREGADAS</small><b id="mm-carregadas">0</b></div><div><small>ESCOLHIDAS</small><b id="mm-escolhidas">0</b></div><div><small>ENVIADAS</small><b id="mm-enviadas">0</b></div></div><progress id="mm-progresso" max="1" value="0"></progress>
   <div class="actions"><button type="button" data-acao="carregar">Carregar mídias</button><button type="button" data-acao="parar" hidden>Parar</button><button type="button" data-acao="iniciar" class="primary">Iniciar envio</button></div>
@@ -22,7 +23,20 @@
   const $=id=>document.getElementById('mm-'+id);
   let aba=null,grupos=[],origem='',destino='',filtro='video',legendaModo='fixa',limpar={mencoes:true,links:true,telefones:true,emails:true,valores:true,soTitulo:false},ultimo=null,ocupado=false,consultando=false,contexto=null;
   const status=(t,e=false)=>{$('status').textContent=t;$('status').dataset.error=String(e);};
-  function testar(){const r=$('teste-res');if(!r)return;const t=$('teste').value;r.textContent=t.trim()?(globalThis.EstudioLegenda?.limpar(t,[],limpar)||'(a legenda ficaria vazia)'):'';}
+  let amostras=[],amostraIdx=-1;
+  function testar(){
+    const r=$('teste-res');if(!r)return;const t=$('teste').value,am=amostras[amostraIdx],ent=am&&am.texto===t?am.entidades:[];
+    r.textContent=t.trim()?(globalThis.EstudioLegenda?.limpar(t,ent,limpar)||'(a legenda ficaria vazia)'):'';
+    const nomes={mencoes:'menções',links:'links',telefones:'telefones',emails:'e-mails',valores:'valores',soTitulo:'tudo menos o título'},sai=Object.keys(nomes).filter(k=>limpar[k]),fica=Object.keys(nomes).filter(k=>k!=='soTitulo'&&!limpar[k]);
+    const minha=/^@?[A-Za-z0-9_]{3,32}$/.test(String(limpar.minhaMencao||'').trim());
+    $('resumo-limpeza').textContent=sai.length?('Vai sair: '+sai.map(k=>k==='mencoes'&&minha?'menções (trocadas pela sua)':nomes[k]).join(', ')+'. '+(fica.length?'Vai ficar: '+fica.map(k=>nomes[k]).join(', ')+'.':'')):'Nada marcado: a legenda original vai inteira, sem limpeza.';
+  }
+  $('amostra').onclick=async()=>{
+    try{
+      if(!amostras.length){const r=await pedir('legendas');amostras=r.itens||[];if(!amostras.length)throw Error('Nenhuma das mídias carregadas tem legenda.');amostraIdx=-1;}
+      amostraIdx=(amostraIdx+1)%amostras.length;$('teste').value=amostras[amostraIdx].texto;$('amostra-info').textContent='Legenda real '+(amostraIdx+1)+' de '+amostras.length+' (id '+amostras[amostraIdx].id+'). O resultado abaixo é exatamente o que será enviado.';testar();
+    }catch(e){$('amostra-info').textContent=e.message;}
+  };
   async function conectarAba(){
     const win=await EstudioPopupBrowserWindowId();const certa=t=>{try{const u=new URL(t.url);return t.windowId===win&&u.origin==='https://web.telegram.org'&&u.pathname.startsWith('/k/');}catch{return false;}};
     if(aba){try{const t=await chrome.tabs.get(aba);if(certa(t))return t;}catch{}aba=null;}
@@ -59,7 +73,7 @@
       if(['carregar','iniciar'].includes(acao)&&!$('quantidade').reportValidity())return;
       const r=await pedir(acao,{origem,destino,filtro,quantidade:$('quantidade').value,legenda:$('legenda').value,legendaModo,limpar,pedido:crypto.randomUUID(),conferido:$('conferido').checked});
       if(acao==='novo'){origem=destino='';filtro='video';$('quantidade').value=$('legenda').value='';$('conferido').checked=false;}
-      ultimo=r.estado;
+      ultimo=r.estado;if(acao==='carregar'||acao==='novo'){amostras=[];amostraIdx=-1;}
     }catch(e){status(e.message,true);return;}finally{ocupado=false;}
     pintar();
   }

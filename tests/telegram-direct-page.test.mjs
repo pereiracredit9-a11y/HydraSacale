@@ -132,3 +132,8 @@ test('erro desconhecido ao enviar o álbum NÃO cai no plano B (evita duplicar m
   const h = montarAlbum({ confirmaTudo: false }); const r = await h.executar('enviarGrupo', planoAlbum);
   assert.equal(r.ok, false); assert.equal(h.calls.filter((c) => c.method === 'messages.sendMedia').length, 0);
 });
+test('legendas de exemplo: lê só o texto das mídias da origem (nada é enviado) para a prévia da limpeza', async () => {
+  const h = montarAlbum(); const r = await h.executar('legendas', { origem: '-11', mids: ['10', '11', '12', 'x', '-5'] });
+  assert.equal(r.ok, true); assert.deepEqual(Array.from(r.itens.map((i) => i.id)), ['10', '12']); assert.match(r.itens[0].texto, /Eu Sou o Rei do Capital/); assert.ok(Array.isArray(r.itens[0].entidades));
+  assert.ok(!h.calls.some((c) => c.method.startsWith('messages.send'))); assert.equal((await montarAlbum().executar('legendas', { origem: '-11', mids: [] })).ok, false);
+});

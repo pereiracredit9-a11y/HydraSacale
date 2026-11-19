@@ -138,6 +138,14 @@
         try{await a.m.apiUpdatesManager.processUpdateMessage(result);}catch{}
         return{ok:true,id:msg.id,destino:d.destino,tipo:p.tipo};
       }
+      if(acao==='legendas'){ // amostras reais de legenda da origem, só para a prévia da limpeza (nada é enviado)
+        const p=await input(a,d.origem);await origemPermitida(a,p);
+        const ids=[...new Set((Array.isArray(d.mids)?d.mids:[]).map(Number).filter(n=>Number.isSafeInteger(n)&&n>0))].slice(0,60).map(n=>({_:'inputMessageID',id:n}));
+        if(!ids.length)falhar('Carregue as mídias primeiro.');
+        const v=p._==='inputPeerChannel'?await a.api('channels.getMessages',{channel:canal(p),id:ids}):await a.api('messages.getMessages',{id:ids});
+        const itens=(v.messages||[]).filter(m=>m?._==='message'&&peerIgual(m.peer_id,p)&&String(m.message||'').trim()).slice(0,6).map(m=>({id:String(m.id),texto:String(m.message),entidades:(m.entities||[]).map(e=>({_:e._,offset:e.offset,length:e.length}))}));
+        return{ok:true,contexto:a.contexto,itens};
+      }
       if(acao==='enviarGrupo'){
         const ids=d.randomIds;if(!Array.isArray(ids)||!ids.length||ids.length>10||ids.some(x=>!/^-?\d{1,20}$/.test(String(x||''))))falhar('Identificadores de envio inválidos.');
         const p=await prepararGrupo(a,d);if(ids.length<p.lista.length)falhar('Identificadores de envio insuficientes para o álbum.');
