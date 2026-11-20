@@ -51,6 +51,7 @@ function fixture(options = {}) {
       else if (url.pathname.endsWith('/subscribed_apps')) body = init.method === 'POST' ? { success: true } : { data: options.subscriptions || [] };
       else if (url.pathname === '/refresh_access_token') body = { access_token: 'REFRESHED-PRIVATE', expires_in: 5184000 };
       else throw new Error('Unexpected API call');
+      if (options.rawIds) return new Response(JSON.stringify(body).replace(/("(?:id|user_id)":)"(\d+)"/g, '$1$2'));
       return { ok: true, status: 200, json: async () => body };
     }, ...options.overrides,
   });
@@ -67,6 +68,13 @@ test('OAuth compara o ID do app e salva o ID profissional distinto', async () =>
   assert.equal(f.store.rows[0].instagram_user_id, '17840000000000001');
   assert.equal(f.service.token(f.store.rows[0]), 'LONG-PRIVATE');
   assert.ok(f.calls.some(c => c.url.pathname.endsWith('/17840000000000001/subscribed_apps')));
+});
+
+test('callback completo preserva IDs acima do limite numerico do JavaScript', async () => {
+  const f = fixture({ account: '17841400000000001', appScopedId: '17841400000000001', professionalId: '17840000000000003', rawIds: true });
+  assert.match(await connect(f), /instagram=connected/);
+  assert.equal(f.store.rows[0].instagram_user_id, '17840000000000003');
+  assert.equal(f.service.token(f.store.rows[0]), 'LONG-PRIVATE');
 });
 
 test('OAuth recusa outro ID do app mesmo quando user_id coincide com o OAuth', async () => {

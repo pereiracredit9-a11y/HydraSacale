@@ -158,6 +158,44 @@ test("Instagram code exchange accepts data-array response", async () => {
   assert.deepEqual(await login.exchangeCode("code"), { accessToken: "short-token-array", userId: "1784" });
 });
 
+test('Instagram preserva IDs numericos grandes no JSON real da Meta', async () => {
+  const login = new InstagramLogin({ appId: 'app', appSecret: 'secret', redirectUri: 'https://studio.test/callback',
+    request: async () => new Response('{"data":[{"access_token":"short","user_id":17841400000000001,"permissions":"instagram_business_basic"}]}'),
+  });
+  assert.equal((await login.exchangeCode('code')).userId, '17841400000000001');
+  login.request = async () => new Response('{"id":17841400000000001,"user_id":17840000000000003,"username":"tester","name":"Nome com \\"user_id\\":123 e espaços","account_type":"BUSINESS","followers_count":321}');
+  const result = await login.getProfile('token');
+  assert.equal(result.id, '17841400000000001');
+  assert.equal(result.user_id, '17840000000000003');
+  assert.equal(result.name, 'Nome com "user_id":123 e espaços');
+  assert.equal(result.followers_count, 321);
+});
+
+test('Instagram recusa ID que ja chegou arredondado ao adaptador', async () => {
+  const fake = fakeRequest([{ access_token: 'short', user_id: Number('17841400000000001') }]);
+  const login = new InstagramLogin({ appId: 'app', appSecret: 'secret', redirectUri: 'https://studio.test/callback', request: fake.request });
+  await assert.rejects(login.exchangeCode('code'), error => error.code === 'INVALID_CODE_RESPONSE');
+});
+
+test('Instagram aceita um perfil envelopado e recusa respostas ambiguas', async () => {
+  const login = new InstagramLogin({ appId: 'app', appSecret: 'secret', redirectUri: 'https://studio.test/callback',
+    request: async () => new Response(JSON.stringify({ data: [{ ...profile, id: 'app-id' }] })),
+  });
+  assert.deepEqual(await login.getProfile('token'), { ...profile, id: 'app-id' });
+  for (const data of [{ data: [] }, { data: [{ ...profile }, { ...profile }] }, { user_id: 'other', data: [{ ...profile }] }]) {
+    login.request = async () => new Response(JSON.stringify(data));
+    await assert.rejects(login.getProfile('token'), error => error.code === 'INVALID_PROFILE_RESPONSE');
+    await assert.rejects(login.exchangeCode('code'), error => error.code === 'INVALID_CODE_RESPONSE');
+  }
+});
+
+test('leitura de IDs nao transforma JSON malformado em uma resposta valida', async () => {
+  const login = new InstagramLogin({ appId: 'app', appSecret: 'secret', redirectUri: 'https://studio.test/callback',
+    request: async () => new Response('{"access_token":"short","user_id":1 2}'),
+  });
+  await assert.rejects(login.exchangeCode('code'), error => error.code === 'CODE_EXCHANGE_FAILED');
+});
+
 test("Instagram long-lived exchange and profile use graph.instagram.com", async () => {
   const fake = fakeRequest([{ access_token: "long-token", token_type: "bearer", expires_in: 5_184_000 }, profile]);
   const login = new InstagramLogin({ appId: envCompleto.IG_APP_ID, appSecret: envCompleto.IG_APP_SECRET, redirectUri: envCompleto.IG_REDIRECT_URI, request: fake.request });

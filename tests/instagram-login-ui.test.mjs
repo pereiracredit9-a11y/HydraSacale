@@ -30,6 +30,7 @@ test("Instagram Login errors map to clear safe messages", () => {
   assert.match(instagramLoginErrorMessage("account_type"), /Empresa ou Criador/);
   assert.match(instagramLoginErrorMessage("token_exchange"), /App ID, Instagram App Secret/);
   assert.match(instagramLoginErrorMessage("tester_required"), /Instagram Tester/);
+  assert.doesNotMatch(instagramLoginErrorMessage("authorization"), /Instagram Tester/);
   assert.doesNotMatch(instagramLoginErrorMessage("token_exchange"), /token-secret-value/);
 });
 

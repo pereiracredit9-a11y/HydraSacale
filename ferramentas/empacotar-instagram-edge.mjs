@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const release = JSON.parse(await readFile(path.join(root, 'extensao-story/manifest.json'), 'utf8')).version;
 const stripImports = source => source.replace(/^import .* from ["'][^"']+["'];\r?\n/gm, '');
 async function moduleBlock(file, exports) {
   const source = stripImports(await readFile(path.join(root, file), 'utf8')).replace(/^export /gm, '');
@@ -25,6 +26,7 @@ for (const name of ['instagram-refresh', 'meta-oauth-callback']) {
   if (name === 'meta-oauth-callback') entry = await moduleBlock('supabase/functions/meta-oauth-callback/handler.ts', ['handleEscallehotCallback']) + entry;
   const folder = path.join(root, 'supabase/build', name);
   await mkdir(folder, { recursive: true });
-  await writeFile(path.join(folder, 'index.ts'), common + entry);
+  const label = `// DESTINO EXCLUSIVO NO SUPABASE: ${name}\n// PACOTE: Seu Estudio ${release}. Cole somente na funcao acima.\n`;
+  await writeFile(path.join(folder, 'index.ts'), label + common + entry);
   console.log(`Pacote sem secrets: supabase/build/${name}/index.ts`);
 }

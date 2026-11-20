@@ -29,7 +29,7 @@ export function instagramLoginErrorMessage(reason) {
     account_type: "Esta conta não é Profissional. Converta para Empresa ou Criador e tente novamente.",
     token_exchange: "A Meta não aceitou a configuração do app. Confira Instagram App ID, Instagram App Secret e Redirect URI.",
     profile: "Não foi possível ler o perfil autorizado. Confirme se a conta é profissional e tente novamente.",
-    authorization: "Não foi possível concluir Instagram Login. Confira o convite de Instagram Tester e as permissões do app.",
+    authorization: "Não foi possível concluir a validação da conta. Consulte o registro desta tentativa no callback do Supabase.",
     tester_required: "Esta conta precisa ser adicionada como Instagram Tester e aceitar o convite em Instagram → Configurações → Apps e sites.",
     session_expired: "Sua sessão do Estúdio expirou. Entre novamente e reinicie a conexão.",
     state_invalid: "Esta autorização expirou ou já foi utilizada. Inicie a conexão novamente.",

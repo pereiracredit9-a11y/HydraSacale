@@ -1,0 +1,503 @@
+// DESTINO EXCLUSIVO NO SUPABASE: instagram-refresh
+// PACOTE: Seu Estudio 4.20.0. Cole somente na funcao acima.
+// Gerado por ferramentas/empacotar-instagram-edge.mjs. Não contém credenciais.
+import { createClient } from 'npm:@supabase/supabase-js@2.79.0';
+import { createHmac, randomBytes, timingSafeEqual, createCipheriv, createDecipheriv, createHash } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+const { cifrarSessaoMeta, decifrarSessaoMeta } = (() => {
+
+const chave = (segredo) => createHash("sha256").update(`estudio-meta-session:${segredo}`).digest();
+
+function cifrarSessaoMeta(sessao, segredo) {
+  if (!segredo) throw new Error("META_APP_SECRET é obrigatório para proteger a sessão Meta.");
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", chave(segredo), iv);
+  const corpo = Buffer.concat([cipher.update(JSON.stringify(sessao), "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), corpo].map((b) => b.toString("base64url")).join(".");
+}
+
+function decifrarSessaoMeta(valor, segredo) {
+  try {
+    if (!valor || !segredo) return null;
+    const [iv, tag, corpo] = valor.split(".").map((parte) => Buffer.from(parte, "base64url"));
+    if (iv.length !== 12 || tag.length !== 16 || !corpo.length) return null;
+    const decipher = createDecipheriv("aes-256-gcm", chave(segredo), iv);
+    decipher.setAuthTag(tag);
+    return JSON.parse(Buffer.concat([decipher.update(corpo), decipher.final()]).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+return { cifrarSessaoMeta, decifrarSessaoMeta };
+})();
+const { InstagramLogin } = (() => {
+
+const ENV_CANDIDATES = {
+  appId: ["IG_APP_ID", "META_APP_ID"],
+  appSecret: ["IG_APP_SECRET", "META_APP_SECRET"],
+  redirectUri: ["IG_REDIRECT_URI", "META_REDIRECT_URI"],
+  siteUrl: ["SITE_URL", "PUBLIC_SITE_URL"],
+};
+const ALLOWED_REDIRECT_PATHS = new Set(["/", "/ajustes"]);
+const IG_SCOPES = [
+  "instagram_business_basic",
+  "instagram_business_manage_messages",
+  "instagram_business_manage_comments",
+  "instagram_business_manage_insights",
+  "instagram_business_content_publish",
+];
+const STATE_TTL_MS = 10 * 60_000;
+
+class InstagramLoginError extends Error {
+  constructor(code, status = 0) {
+    super(code);
+    this.name = "InstagramLoginError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+function firstEnv(env, names) {
+  for (const name of names) {
+    const value = String(env[name] || "").trim();
+    if (value) return { name, value };
+  }
+  return null;
+}
+
+function instagramLoginEnvironment(env = process.env) {
+  const chosen = Object.fromEntries(Object.entries(ENV_CANDIDATES).map(([field, names]) => [field, firstEnv(env, names)]));
+  const missing = Object.entries(chosen).filter(([, entry]) => !entry).map(([field]) => ENV_CANDIDATES[field][0]);
+  const stateSecret = String(env.STATE_SECRET || "").trim() || chosen.appSecret?.value || "";
+  if (!stateSecret) missing.push("STATE_SECRET");
+  return {
+    appId: chosen.appId?.value || "",
+    appSecret: chosen.appSecret?.value || "",
+    redirectUri: chosen.redirectUri?.value || "",
+    stateSecret,
+    siteUrl: chosen.siteUrl?.value || "",
+    configured: missing.length === 0,
+    missing,
+  };
+}
+
+function instagramLoginConfig(env = process.env) {
+  const { configured, missing } = instagramLoginEnvironment(env);
+  return { configured, missing };
+}
+
+function redirectPath(value) {
+  if (typeof value !== "string" || !ALLOWED_REDIRECT_PATHS.has(value)) {
+    throw new TypeError("Instagram OAuth redirect path is not allowed.");
+  }
+  return value;
+}
+
+function createInstagramState({ redirectTo = "/ajustes", siteUrl, secret, now = Date.now(), nonce = randomBytes(24).toString("base64url") }) {
+  if (!secret || typeof secret !== "string") throw new TypeError("Instagram OAuth state secret is required.");
+  if (!nonce || typeof nonce !== "string") throw new TypeError("Instagram OAuth state nonce is required.");
+  const origin = new URL(siteUrl).origin;
+  const payload = Buffer.from(JSON.stringify({ redirect_to: redirectPath(redirectTo), origin, nonce, ts: now })).toString("base64url");
+  const signature = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function verifyInstagramState({ state, cookieState, secret, siteUrl, now = Date.now() }) {
+  try {
+    if (typeof state !== "string" || typeof cookieState !== "string" || state !== cookieState || !secret) {
+      return { valid: false, reason: "cookie_mismatch" };
+    }
+    const parts = state.split(".");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return { valid: false, reason: "malformed" };
+    const [payloadEncoded, suppliedSignature] = parts;
+    const expectedSignature = createHmac("sha256", secret).update(payloadEncoded).digest("base64url");
+    const suppliedBuffer = Buffer.from(suppliedSignature);
+    const expectedBuffer = Buffer.from(expectedSignature);
+    if (suppliedBuffer.length !== expectedBuffer.length || !timingSafeEqual(suppliedBuffer, expectedBuffer)) {
+      return { valid: false, reason: "signature_invalid" };
+    }
+
+    const payload = JSON.parse(Buffer.from(payloadEncoded, "base64url").toString("utf8"));
+    const expectedOrigin = new URL(siteUrl).origin;
+    if (payload.origin !== expectedOrigin) return { valid: false, reason: "origin_invalid" };
+    if (!ALLOWED_REDIRECT_PATHS.has(payload.redirect_to)) return { valid: false, reason: "redirect_invalid" };
+    if (typeof payload.nonce !== "string" || !payload.nonce.trim()) return { valid: false, reason: "nonce_invalid" };
+    if (!Number.isSafeInteger(payload.ts) || payload.ts > now || now - payload.ts >= STATE_TTL_MS) {
+      return { valid: false, reason: "expired" };
+    }
+    return { valid: true, payload };
+  } catch {
+    return { valid: false, reason: "malformed" };
+  }
+}
+
+// IDs da Meta podem exceder Number.MAX_SAFE_INTEGER. Preserve os algarismos
+// antes de JSON.parse; uma resposta já convertida para Number perde precisão.
+function parseMetaJson(source) {
+  let previous, beforePrevious;
+  const exact = source.replace(/"(?:\\[\s\S]|[^"\\])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|[^\s]/g, token => {
+    const idValue = previous === ':' && ['"id"', '"user_id"'].includes(beforePrevious) && /^\d+$/.test(token);
+    beforePrevious = previous; previous = token;
+    return idValue ? '"' + token + '"' : token;
+  });
+  return JSON.parse(exact);
+}
+
+function singleMetaRecord(data, code, status) {
+  if (Array.isArray(data?.data)) {
+    if (data.data.length !== 1 || data.access_token !== undefined || data.user_id !== undefined || data.id !== undefined) throw new InstagramLoginError(code, status);
+    data = data.data[0];
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new InstagramLoginError(code, status);
+  return data;
+}
+
+async function readJson(response, code) {
+  let data;
+  try { data = typeof response.text === 'function' ? parseMetaJson(await response.text()) : await response.json(); }
+  catch { throw new InstagramLoginError(code, response.status || 0); }
+  if (!response.ok) {
+    const error = new InstagramLoginError(code, response.status || 0);
+    // Diagnóstico seguro: só o motivo devolvido pela Meta, nunca segredos nem códigos.
+    const meta = data?.error || data || {};
+    error.detail = [meta.error_type || meta.type, meta.code, meta.error_message || meta.message].filter(Boolean).join(' | ').slice(0, 300);
+    throw error;
+  }
+  return data;
+}
+
+class InstagramLogin {
+  constructor({ appId, appSecret, redirectUri, version = "v25.0", request = fetch }) {
+    this.appId = appId;
+    this.appSecret = appSecret;
+    this.redirectUri = redirectUri;
+    this.version = version;
+    this.request = request;
+  }
+
+  authorizationUrl(state) {
+    const url = new URL("https://www.instagram.com/oauth/authorize");
+    url.search = new URLSearchParams({
+      client_id: this.appId,
+      redirect_uri: this.redirectUri,
+      response_type: "code",
+      scope: IG_SCOPES.join(","),
+      state,
+      force_reauth: "true",
+    }).toString();
+    return url.toString();
+  }
+
+  async exchangeCode(code) {
+    const body = new URLSearchParams({
+      client_id: this.appId,
+      client_secret: this.appSecret,
+      grant_type: "authorization_code",
+      redirect_uri: this.redirectUri,
+      code,
+    });
+    let response;
+    try {
+      response = await this.request("https://api.instagram.com/oauth/access_token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: body.toString(),
+        redirect: "error",
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch {
+      throw new InstagramLoginError("CODE_EXCHANGE_FAILED");
+    }
+    const data = singleMetaRecord(await readJson(response, "CODE_EXCHANGE_FAILED"), 'INVALID_CODE_RESPONSE', response.status || 0);
+    const token = data.access_token;
+    const userId = data.user_id;
+    if ((typeof token !== "string" || !token) || (typeof userId !== "string" && typeof userId !== "number") || (typeof userId === 'number' && !Number.isSafeInteger(userId))) {
+      throw new InstagramLoginError("INVALID_CODE_RESPONSE", response.status || 0);
+    }
+    const permissions = data.permissions;
+    return { accessToken: token, userId: String(userId), ...(typeof permissions === 'string' || Array.isArray(permissions) ? { permissions: Array.isArray(permissions) ? permissions : permissions.split(',').map(p => p.trim()).filter(Boolean) } : {}) };
+  }
+
+  async exchangeLongLived(shortToken) {
+    if (typeof shortToken !== "string" || !shortToken) throw new InstagramLoginError("INVALID_SHORT_TOKEN");
+    const url = new URL("https://graph.instagram.com/access_token");
+    url.search = new URLSearchParams({
+      grant_type: "ig_exchange_token",
+      client_secret: this.appSecret,
+      access_token: shortToken,
+    }).toString();
+    let response;
+    try { response = await this.request(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(20000) }); }
+    catch { throw new InstagramLoginError("LONG_TOKEN_EXCHANGE_FAILED"); }
+    const data = await readJson(response, "LONG_TOKEN_EXCHANGE_FAILED");
+    if (typeof data?.access_token !== "string" || !data.access_token) {
+      throw new InstagramLoginError("INVALID_LONG_TOKEN_RESPONSE", response.status || 0);
+    }
+    const expiresIn = Number(data.expires_in);
+    if (!Number.isFinite(expiresIn) || expiresIn <= 0) throw new InstagramLoginError("INVALID_TOKEN_EXPIRY", response.status || 0);
+    return { accessToken: data.access_token, expiresIn };
+  }
+
+  async getProfile(longToken) {
+    if (typeof longToken !== "string" || !longToken) throw new InstagramLoginError("INVALID_LONG_TOKEN");
+    const url = new URL(`https://graph.instagram.com/${this.version}/me`);
+    url.search = new URLSearchParams({
+      fields: "id,user_id,username,name,profile_picture_url,account_type,followers_count",
+      access_token: longToken,
+    }).toString();
+    let response;
+    try { response = await this.request(url, { method: "GET", redirect: "error", signal: AbortSignal.timeout(20000) }); }
+    catch { throw new InstagramLoginError("PROFILE_LOOKUP_FAILED"); }
+    const data = singleMetaRecord(await readJson(response, "PROFILE_LOOKUP_FAILED"), 'INVALID_PROFILE_RESPONSE', response.status || 0);
+    const userId = data?.user_id ?? data?.id;
+    if ([userId, data?.id].some(id => typeof id === 'number' && !Number.isSafeInteger(id))) {
+      throw new InstagramLoginError("INVALID_PROFILE_RESPONSE", response.status || 0);
+    }
+    const professionalTypes = new Set(["BUSINESS", "CREATOR", "MEDIA_CREATOR"]);
+    if (!professionalTypes.has(String(data?.account_type || "").toUpperCase())) {
+      throw new InstagramLoginError("ACCOUNT_NOT_PROFESSIONAL", response.status || 0);
+    }
+    if ((typeof userId !== "string" && typeof userId !== "number") || !String(userId) || typeof data.username !== "string" || !data.username) {
+      throw new InstagramLoginError("INVALID_PROFILE_RESPONSE", response.status || 0);
+    }
+    if (data.followers_count != null && (!Number.isFinite(Number(data.followers_count)) || Number(data.followers_count) < 0)) {
+      throw new InstagramLoginError("INVALID_PROFILE_RESPONSE", response.status || 0);
+    }
+    return { ...data, user_id: String(userId) };
+  }
+}
+
+return { InstagramLogin };
+})();
+const { InstagramStore } = (() => {
+// Cliente administrativo exclusivo do backend; nunca usar no frontend.
+class InstagramStore {
+  constructor(client) { this.client = client; }
+  async result(query) {
+    const { data, error } = await query;
+    if (error) throw Object.assign(new Error('instagram_storage_unavailable'), { code: 'storage' });
+    return data;
+  }
+  async putState(row) { await this.result(this.client.from('instagram_oauth_states').insert(row)); }
+  async consumeState(hash) {
+    return (await this.result(this.client.rpc('consume_instagram_oauth_state', { p_hash: hash })))?.[0] || null;
+  }
+  async save(row) {
+    return this.result(this.client.from('instagram_connections').upsert(row, { onConflict: 'usuario_id,instagram_user_id' }).select('id').single());
+  }
+  async list(owner) {
+    return await this.result(this.client.from('instagram_connections').select('id,instagram_user_id,username,name,profile_picture_url,account_type,permissions,expires_at,status,webhook_status').eq('usuario_id', owner).neq('status', 'disconnected').order('updated_at', { ascending: false })) || [];
+  }
+  async get(owner, id) {
+    return this.result(this.client.from('instagram_connections').select('*').eq('usuario_id', owner).eq('id', id).maybeSingle());
+  }
+  async update(owner, id, changes, expectedToken) {
+    let query = this.client.from('instagram_connections').update({ ...changes, updated_at: new Date().toISOString() }).eq('usuario_id', owner).eq('id', id);
+    if (expectedToken !== undefined) query = query.eq('status', 'connected').eq('token_ciphertext', expectedToken);
+    await this.result(query);
+  }
+  async due() {
+    return await this.result(this.client.from('instagram_connections').select('*').eq('status', 'connected').lt('expires_at', new Date(Date.now() + 14 * 86400000).toISOString())) || [];
+  }
+}
+
+return { InstagramStore };
+})();
+const { InstagramOAuthService, oauthSettings } = (() => {
+
+const INSTAGRAM_CLIENT_ID = '1485550329561610';
+const META_PARENT_APP_ID = '1601077384685536';
+const INSTAGRAM_REDIRECT_URI = 'https://fxsndzcxnqiymbwxikat.supabase.co/functions/v1/meta-oauth-callback';
+const INSTAGRAM_SCOPES = ['instagram_business_basic', 'instagram_business_manage_messages', 'instagram_business_manage_comments', 'instagram_business_content_publish', 'instagram_business_manage_insights'];
+const hash = value => createHash('sha256').update(value).digest('hex');
+const fail = code => Object.assign(new Error(code), { code });
+
+function oauthSettings(env = process.env) {
+  // Não inferir Instagram App Secret a partir de META_APP_SECRET de Facebook.
+  const dataUrl = env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '';
+  const settings = {
+    appId: INSTAGRAM_CLIENT_ID, redirectUri: String(env.INSTAGRAM_REDIRECT_URI || INSTAGRAM_REDIRECT_URI).trim(),
+    appSecret: env.IG_APP_SECRET || '', encryptionKey: env.INSTAGRAM_TOKEN_ENCRYPTION_KEY || '',
+    dataUrl, serviceKey: env.ESTUDIO_SUPABASE_SERVICE_ROLE_KEY || '',
+    siteUrl: env.SITE_URL || 'http://127.0.0.1:4747',
+    callbackReady: env.INSTAGRAM_CALLBACK_VERIFIED === 'true',
+  };
+  const missing = [];
+  // Configuração exclusiva do servidor; não aceitar destinos arbitrários no OAuth.
+  if (!/^https:\/\/[a-z]{20}\.supabase\.co\/functions\/v1\/meta-oauth-callback$/.test(settings.redirectUri)) missing.push('INSTAGRAM_REDIRECT_URI');
+  if (!settings.appSecret) missing.push('IG_APP_SECRET');
+  if (settings.encryptionKey.length < 32) missing.push('INSTAGRAM_TOKEN_ENCRYPTION_KEY');
+  if (!settings.dataUrl) missing.push('SUPABASE_URL');
+  if (!settings.serviceKey) missing.push('ESTUDIO_SUPABASE_SERVICE_ROLE_KEY');
+  if (!settings.callbackReady) missing.push('INSTAGRAM_CALLBACK_VERIFIED');
+  return { ...settings, configured: !missing.length, missing };
+}
+
+class InstagramOAuthService {
+  constructor({ settings, store, request = fetch, now = Date.now, random = () => randomBytes(32).toString('base64url') }) {
+    Object.assign(this, { settings, store, request, now, random });
+    this.login = new InstagramLogin({ appId: settings.appId, appSecret: settings.appSecret, redirectUri: settings.redirectUri, request });
+  }
+  returnUrl() {
+    const url = new URL(this.settings.siteUrl);
+    if (url.username || url.password || (url.protocol !== 'https:' && !['http://127.0.0.1:4747', 'http://localhost:4747'].includes(url.origin))) throw fail('configuration');
+    url.pathname = '/'; url.search = ''; url.hash = 'ajustes';
+    return url.toString();
+  }
+  async start(user) {
+    if (!user?.id) throw fail('session_expired');
+    const state = `eh1.${this.random()}`;
+    await this.store.putState({ state_hash: hash(state), usuario_id: user.id, return_url: this.returnUrl(), expires_at: new Date(this.now() + 600000).toISOString() });
+    const url = new URL(this.login.authorizationUrl(state));
+    url.searchParams.set('scope', INSTAGRAM_SCOPES.join(','));
+    return url.toString();
+  }
+  async graph(path, token, method = 'GET', body) {
+    let response;
+    try {
+      response = await this.request(`https://graph.instagram.com/v25.0/${path}`, {
+        method, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+        ...(body ? { body: new URLSearchParams(body).toString() } : {}), redirect: 'error', signal: AbortSignal.timeout(20000),
+      });
+      const data = await response.json();
+      if (!response.ok || data.error) throw fail(data.error?.code === 190 ? 'revoked' : 'graph');
+      return data;
+    } catch (e) { throw fail(e.code === 'revoked' ? 'revoked' : 'graph'); }
+  }
+  async finish(params) {
+    const state = params.get('state') || '';
+    if (!/^eh1\.[A-Za-z0-9_-]{43}$/.test(state)) throw fail('state_invalid');
+    const attempt = await this.store.consumeState(hash(state));
+    if (!attempt) throw fail('state_invalid');
+    // Retorno persistido e conferido contra a configuração do servidor.
+    if (attempt.return_url !== this.returnUrl()) throw fail('state_invalid');
+    let reason;
+    try {
+      if (params.has('error')) throw fail('permission_denied');
+      const code = params.get('code');
+      if (!code || code.length > 4096) throw fail('missing_code');
+      const short = await this.login.exchangeCode(code.replace(/#_$/, ''));
+      const long = await this.login.exchangeLongLived(short.accessToken);
+      const profile = await this.login.getProfile(long.accessToken);
+      // OAuth retorna o ID vinculado ao app; /me.user_id identifica a conta profissional.
+      // Compare o mesmo namespace e mantenha o ID profissional para dados e webhooks.
+      if (String(profile.id ?? profile.user_id) !== short.userId) throw fail('PROFILE_ID_MISMATCH');
+      // A resposta oficial da troca de código informa as permissões concedidas.
+      const permissions = short.permissions || [];
+      if (INSTAGRAM_SCOPES.some(p => !permissions.includes(p))) throw fail('permission_denied');
+      const row = {
+        usuario_id: attempt.usuario_id, instagram_user_id: profile.user_id,
+        username: profile.username, name: profile.name || null, profile_picture_url: profile.profile_picture_url || null,
+        account_type: profile.account_type, permissions,
+        token_ciphertext: cifrarSessaoMeta({ owner: attempt.usuario_id, account: profile.user_id, token: long.accessToken }, this.settings.encryptionKey),
+        token_issued_at: new Date(this.now()).toISOString(), expires_at: new Date(this.now() + long.expiresIn * 1000).toISOString(),
+        status: 'connected', updated_at: new Date(this.now()).toISOString(), webhook_status: 'pending',
+      };
+      const saved = await this.store.save(row);
+      // Conferir primeiro a assinatura atual: não remover campos já usados pelo outro sistema.
+      try {
+        const subscriptions = await this.graph(`${profile.user_id}/subscribed_apps`, long.accessToken);
+        if (!Array.isArray(subscriptions.data)) throw fail('subscription_lookup');
+        const existing = subscriptions.data.find(app => [this.settings.appId, META_PARENT_APP_ID].includes(String(app.id)));
+        if (existing && !Array.isArray(existing.subscribed_fields)) throw fail('subscription_lookup');
+        const current = existing?.subscribed_fields || [];
+        const needed = ['messages', 'messaging_postbacks', 'comments'];
+        let subscribed = needed.every(field => current.includes(field));
+        if (!subscribed) {
+          const fields = [...new Set([...current, ...needed])];
+          const result = await this.graph(`${profile.user_id}/subscribed_apps`, long.accessToken, 'POST', { subscribed_fields: fields.join(',') });
+          subscribed = result.success === true;
+        }
+        await this.store.update(attempt.usuario_id, saved.id, { webhook_status: subscribed ? 'subscribed' : 'pending' });
+      } catch { /* A conexão continua disponível; assinatura pendente aparece no status. */ }
+    } catch (error) {
+      console.error('[instagram-oauth]', error.code, error.status || '', error.detail || '');
+      reason = ({ ACCOUNT_NOT_PROFESSIONAL: 'account_type', CODE_EXCHANGE_FAILED: 'token_exchange', LONG_TOKEN_EXCHANGE_FAILED: 'token_exchange', PROFILE_LOOKUP_FAILED: 'profile', PROFILE_ID_MISMATCH: 'authorization', INVALID_CODE_RESPONSE: 'token_exchange', INVALID_LONG_TOKEN_RESPONSE: 'token_exchange', INVALID_TOKEN_EXPIRY: 'token_exchange', INVALID_PROFILE_RESPONSE: 'profile' })[error.code]
+        || (['permission_denied','missing_code','authorization','storage'].includes(error.code) ? error.code : 'authorization');
+    }
+    const target = new URL(attempt.return_url);
+    target.searchParams.set('instagram', reason ? 'error' : 'connected');
+    if (reason) target.searchParams.set('reason', reason);
+    return target.toString();
+  }
+  async list(owner) {
+    const fields = ['id','instagram_user_id','username','name','profile_picture_url','account_type','permissions','expires_at','webhook_status'];
+    return (await this.store.list(owner)).map(row => ({
+      ...Object.fromEntries(fields.map(field => [field, row[field]])),
+      status: Date.parse(row.expires_at) <= this.now() ? 'reconnect_required' : row.status,
+    }));
+  }
+  token(row) {
+    const payload = decifrarSessaoMeta(row.token_ciphertext, this.settings.encryptionKey);
+    if (!payload?.token || payload.owner !== row.usuario_id || payload.account !== row.instagram_user_id) throw fail('credentials');
+    return payload.token;
+  }
+  // Publica direto na conta conectada (Reel, foto, Story ou carrossel). O token nunca sai do servidor.
+  async publish(owner, id, dados) {
+    const row = await this.store.get(owner, id);
+    if (!row || row.status !== 'connected') throw fail('not_found');
+    if (Date.parse(row.expires_at) <= this.now()) throw fail('reconnect_required');
+    if (!(row.permissions || []).includes('instagram_business_content_publish')) throw Object.assign(fail('permission_denied'), { status: 403, message: 'Esta conexão não tem a permissão de publicar. Conecte a conta de novo e aceite todas as permissões.' });
+    const publisher = this.publisher || new InstagramPublisher({ request: this.request });
+    return publisher.publicar({ token: this.token(row), igUserId: row.instagram_user_id, ...dados });
+  }
+  async disconnect(owner, id) {
+    const row = await this.store.get(owner, id);
+    if (!row) throw fail('not_found');
+    let token;
+    try { token = this.token(row); } catch {}
+    // Interrompe primeiro todo uso local, mesmo se a Meta estiver indisponível.
+    await this.store.update(owner, id, { token_ciphertext: null, status: 'disconnected', webhook_status: 'disconnected' });
+    let revoked = false;
+    try { if (token) revoked = (await this.graph(`${row.instagram_user_id}/permissions`, token, 'DELETE')).success === true; } catch {}
+    return { ok: true, revoked };
+  }
+  async refresh(owner, id) {
+    const row = await this.store.get(owner, id);
+    if (!row || row.status !== 'connected') throw fail('not_found');
+    const expectedToken = row.token_ciphertext;
+    if (Date.parse(row.expires_at) <= this.now()) {
+      await this.store.update(owner, id, { status: 'reconnect_required', token_ciphertext: null }, expectedToken);
+      throw fail('reconnect_required');
+    }
+    if (this.now() - Date.parse(row.token_issued_at) < 86400000) return { ok: true, skipped: 'token_too_recent' };
+    try {
+      const url = new URL('https://graph.instagram.com/refresh_access_token');
+      url.search = new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: this.token(row) }).toString();
+      const response = await this.request(url, { redirect: 'error', signal: AbortSignal.timeout(20000) });
+      const data = await response.json();
+      if (!response.ok || !data.access_token || !Number.isFinite(Number(data.expires_in)) || Number(data.expires_in) <= 0) throw fail(data.error?.code === 190 ? 'revoked' : 'refresh');
+      await this.store.update(owner, id, {
+        token_ciphertext: cifrarSessaoMeta({ owner, account: row.instagram_user_id, token: data.access_token }, this.settings.encryptionKey),
+        token_issued_at: new Date(this.now()).toISOString(), expires_at: new Date(this.now() + Number(data.expires_in) * 1000).toISOString(),
+      }, expectedToken);
+      return { ok: true };
+    } catch (e) {
+      if (e.code === 'revoked' || e.code === 'credentials') await this.store.update(owner, id, { status: 'reconnect_required', token_ciphertext: null }, expectedToken);
+      throw fail('refresh_failed');
+    }
+  }
+  async refreshDue() {
+    const rows = await this.store.due();
+    let refreshed = 0, failed = 0;
+    for (const row of rows) { try { await this.refresh(row.usuario_id, row.id); refreshed++; } catch { failed++; } }
+    return { refreshed, failed };
+  }
+}
+
+return { InstagramOAuthService, oauthSettings };
+})();
+
+Deno.serve(async req => {
+  const env = Deno.env.toObject();
+  const supplied = new TextEncoder().encode(req.headers.get('authorization') || '');
+  const expected = new TextEncoder().encode(`Bearer ${env.INSTAGRAM_REFRESH_SECRET || ''}`);
+  if (req.method !== 'POST' || !env.INSTAGRAM_REFRESH_SECRET || supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return new Response(null, { status: 401 });
+  const settings = oauthSettings({ ...env, SUPABASE_URL: env.ESTUDIO_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_URL: '' });
+  // Renovar conexões existentes não depende da ativação do callback de novas conexões.
+  if (settings.missing.some(name => name !== 'INSTAGRAM_CALLBACK_VERIFIED')) return Response.json({ error: 'configuration' }, { status: 503 });
+  const service = new InstagramOAuthService({ settings, store: new InstagramStore(createClient(settings.dataUrl, settings.serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })) });
+  try { return Response.json(await service.refreshDue()); }
+  catch { return Response.json({ error: 'refresh_unavailable' }, { status: 503 }); }
+});

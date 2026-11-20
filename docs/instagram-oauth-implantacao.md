@@ -1,5 +1,29 @@
 # Instagram Login — implantação e auditoria
 
+## Segunda revisão em 19/11/2026 — Companion 4.20.0
+
+- Revisão final: suíte completa com 719 testes, 714 aprovados, 4 ignorados e 1 falha preexistente no Chrome/GPU ao renderizar carrossel. Log `Documents/Codex/video-analysis/oauth-full-review-final.log`.
+- Executado o arquivo único real do callback com banco/APIs simulados: fluxo completo, IDs numéricos exatos, perfil envelopado, armazenamento cifrado e replay bloqueado. Respostas ambíguas e JSON malformado são recusados.
+- Pacotes finais identificam função e versão no topo. Entrega em `ENTREGA-OAUTH-4.20.0/`, com dois TXT, hashes e instruções. A checagem contra as credenciais locais não encontrou valores embutidos.
+- O aviso genérico de autorização deixou de atribuir automaticamente a falha ao convite de tester. O motivo técnico específico permanece no log do callback.
+- Checagens remotas não concluídas: rede do shell recusada com `EACCES` e endpoints inacessíveis pela ferramenta web. Publicação e OAuth real ainda pendentes para esta revisão.
+
+- O usuário informou que a publicação anterior ainda retornou aviso genérico. Não considerar o login real validado.
+- Identificado e corrigido outro defeito: `response.json()` arredonda IDs numéricos superiores a `Number.MAX_SAFE_INTEGER`. O leitor preserva os algarismos de `id` e `user_id` antes da conversão JSON. Outros números e textos permanecem intactos; IDs já arredondados em adaptadores são recusados.
+- A divergência de identidade agora registra `PROFILE_ID_MISMATCH` em vez de apenas `authorization`; respostas inválidas são classificadas na etapa correspondente. Nenhum identificador, token ou secret é acrescentado ao log.
+- 54 testes focados passaram, incluindo respostas HTTP com IDs numéricos grandes, callback completo, namespaces distintos, rejeição de identidade incompatível e download 4.20.0. Ainda sem confirmação em OAuth real após este ajuste.
+- Pacotes TXT atualizados. Para testar o novo login, publicar o conteúdo atualizado de `supabase/meta-oauth-callback-COLAR-NO-SUPABASE.txt` exclusivamente na função `meta-oauth-callback`. Não usar um documento antigo já aberto sem recarregar o arquivo.
+
+## Correção preparada em 19/11/2026 — Companion 4.19.0
+
+- O log de produção passou de `LONG_TOKEN_EXCHANGE_FAILED` para `authorization` após o usuário aceitar o convite de Instagram Tester. Isso localiza a nova falha na comparação de identidade do callback.
+- A troca OAuth retorna o ID vinculado ao aplicativo. `/me.id` representa esse ID; `/me.user_id` identifica a conta profissional. A comparação agora usa `id` quando disponível, preservando `user_id` para armazenamento e webhooks. Divergência real de ID continua bloqueada.
+- O perfil solicita explicitamente `id,user_id`. O ajuste também cobre o callback Node legado.
+- Validação local: 51 testes focados passaram, incluindo IDs de namespaces diferentes, rejeição de outro ID de aplicativo, callback, isolamento, pacote Edge, download e transporte do Companion. Nenhum login real foi concluído nesta revisão.
+- Fontes e ZIP 4.19.0 preparados para o commit do usuário. Aliases de download e cache PWA sincronizados.
+- Pacote de arquivo único, sem credenciais: `supabase/meta-oauth-callback-COLAR-NO-SUPABASE.txt`. No projeto `jholpqvnsobwghsbhwrt`, substituir somente `meta-oauth-callback > Code > index.ts` por esse conteúdo e executar **Deploy updates**. Fazer commit/push na Vercel não publica automaticamente a função Supabase.
+- Publicação remota ainda não executada nesta revisão: a ferramenta de navegador interrompeu o acesso por não conseguir confirmar a URL da janela. Após publicar a função, iniciar uma autorização nova no Estúdio e conferir o resultado e os logs.
+
 ## Preparação de produção em 08/11/2026
 
 - `IG_APP_SECRET`, `INSTAGRAM_TOKEN_ENCRYPTION_KEY` e `ESTUDIO_SUPABASE_SERVICE_ROLE_KEY` salvos como Secret de Production na Vercel. Os valores existentes no Supabase foram conferidos por SHA-256 contra a configuração local e coincidem; nenhuma chave foi rotacionada.
