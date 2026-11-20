@@ -46,7 +46,7 @@ function fixture(options = {}) {
       let body;
       if (url.pathname === '/oauth/access_token') body = { data: [{ access_token: 'SHORT-PRIVATE', user_id: options.account || '1784', permissions: INSTAGRAM_SCOPES.slice(options.denied ? 1 : 0).join(',') }] };
       else if (url.pathname === '/access_token') body = { access_token: 'LONG-PRIVATE', expires_in: 5184000 };
-      else if (url.pathname.endsWith('/me')) body = { user_id: options.account || '1784', username: 'tester', name: 'Test Name', account_type: options.personal ? 'PERSONAL' : 'BUSINESS', profile_picture_url: 'https://cdn.example.test/photo.jpg' };
+      else if (url.pathname.endsWith('/me')) body = { ...(options.appScopedId ? { id: options.appScopedId } : {}), user_id: options.professionalId || options.account || '1784', username: 'tester', name: 'Test Name', account_type: options.personal ? 'PERSONAL' : 'BUSINESS', profile_picture_url: 'https://cdn.example.test/photo.jpg' };
       else if (url.pathname.endsWith('/permissions')) body = init.method === 'DELETE' ? { success: true } : { data: INSTAGRAM_SCOPES.slice(options.denied ? 1 : 0).map(permission => ({ permission, status: 'granted' })) };
       else if (url.pathname.endsWith('/subscribed_apps')) body = init.method === 'POST' ? { success: true } : { data: options.subscriptions || [] };
       else if (url.pathname === '/refresh_access_token') body = { access_token: 'REFRESHED-PRIVATE', expires_in: 5184000 };
@@ -60,6 +60,20 @@ async function connect(f, owner = 'user-a') {
   const auth = new URL(await f.service.start({ id: owner }));
   return f.service.finish(new URLSearchParams({ state: auth.searchParams.get('state'), code: 'PRIVATE-CODE' }));
 }
+
+test('OAuth compara o ID do app e salva o ID profissional distinto', async () => {
+  const f = fixture({ account: 'app-scoped-123', appScopedId: 'app-scoped-123', professionalId: '17840000000000001' });
+  assert.match(await connect(f), /instagram=connected/);
+  assert.equal(f.store.rows[0].instagram_user_id, '17840000000000001');
+  assert.equal(f.service.token(f.store.rows[0]), 'LONG-PRIVATE');
+  assert.ok(f.calls.some(c => c.url.pathname.endsWith('/17840000000000001/subscribed_apps')));
+});
+
+test('OAuth recusa outro ID do app mesmo quando user_id coincide com o OAuth', async () => {
+  const f = fixture({ account: '1784', appScopedId: 'different-app-user', professionalId: '1784' });
+  assert.match(await connect(f), /reason=authorization/);
+  assert.equal(f.store.rows.length, 0);
+});
 test('OAuth mantém client Instagram, callback exato e scopes; state opaco não contém usuário', async () => {
   const f = fixture();
   const auth = new URL(await f.service.start({ id: 'user-a' }));

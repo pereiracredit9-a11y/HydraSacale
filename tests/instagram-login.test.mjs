@@ -170,7 +170,7 @@ test("Instagram long-lived exchange and profile use graph.instagram.com", async 
   assert.equal(exchangeUrl.searchParams.get("access_token"), "short-token");
   const profileUrl = new URL(fake.calls[1].url);
   assert.equal(profileUrl.origin + profileUrl.pathname, "https://graph.instagram.com/v25.0/me");
-  assert.equal(profileUrl.searchParams.get("fields"), "user_id,username,name,profile_picture_url,account_type,followers_count");
+  assert.equal(profileUrl.searchParams.get("fields"), "id,user_id,username,name,profile_picture_url,account_type,followers_count");
   assert.equal(profileUrl.searchParams.get("access_token"), "long-token");
 });
 
