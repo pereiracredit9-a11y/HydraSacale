@@ -250,6 +250,7 @@ async function carregarIntegracoes() {
   catch(e) { S.integracoes=[]; S.integracoesErro=e.message; }
 }
 async function trocarContexto(integracao,conta) {
+  if (S.officialStorySending) return aviso('Aguarde o envio do Story antes de trocar a conta.', true);
   if(S.dmPendentes?.length || S.dmAudio || S.novaPub?.publicando) return aviso("Espere as mensagens que estão saindo ou descarte o áudio antes de trocar de conta.",true);
   if(S.ed) await salvarAgora();
   rascunhosPorConta.set(S.integracaoId+"/"+S.contaId,{novaPub:S.novaPub,dmTexto:S.dmTexto});
@@ -420,7 +421,7 @@ const contaDe = (rede) => S.estado.contas.find((c) => c.rede === rede && c.ativa
 const TUDO = { story: true, primeiroComentario: true, capa: true, direct: true, comentarios: true, conectarPelaTela: true, resultados: "completo", melhoresHorarios: true, periodos: [7, 30, 90] };
 const REC = () => S.estado?.recursos || TUDO;
 const ehGHL = () => S.estado?.linha === "ghl";
-const nomeLinha = () => (ehGHL() ? "GoHighLevel" : "Zernio");
+const nomeLinha = () => S.estado?.linha === 'instagram' ? 'Instagram · API oficial' : (ehGHL() ? "GoHighLevel" : "Zernio");
 const tipoNome = (it) => ({ carrossel: `Carrossel · ${it.midias.length}`, reels: "Reels", foto: "Foto", story: "Story", vazio: "Sem arquivo" }[it.tipo]);
 
 function cartaoPost(it, { arrastavel = true } = {}) {
@@ -1238,7 +1239,7 @@ function vDirect() {
   const ativas = autos.filter((a) => a.ativa).length;
   const soma = (k) => autos.reduce((s, a) => s + (a.numeros[k] || 0), 0);
   const uso = S.uso;
-  const pct = uso ? Math.min(100, (uso.enviados / uso.limiteGratis) * 100) : 0;
+  const pct = uso?.limiteGratis ? Math.min(100, (uso.enviados / uso.limiteGratis) * 100) : 0;
   const n = (rot, v, s, cls = "") => `<div class="cartao numero ${cls}"><div class="rotulo">${rot}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
   const cartao = (a) => {
     const aberta = S.autoAberta === a.id, editando = S.autoEditando === a.id;
@@ -1290,10 +1291,10 @@ function vDirect() {
   <div class="numeros">
     ${n("Automações ativas", ativas, `${autos.length - ativas} pausada(s)`)}
     ${n("Pessoas atendidas", soma("pessoas"), "comentaram a palavra e receberam")}
-    ${n("Directs no mês", uso ? uso.enviados.toLocaleString("pt-BR") : "—", uso ? `de ${uso.limiteGratis.toLocaleString("pt-BR")} grátis no Zernio` : "não deu pra conferir agora")}
+    ${n("Directs no mês", uso ? uso.enviados.toLocaleString("pt-BR") : "—", uso ? uso.provider === 'instagram' ? 'API oficial · mensagens registradas no Estúdio' : `de ${uso.limiteGratis.toLocaleString("pt-BR")} grátis no Zernio` : "não deu pra conferir agora")}
     ${n("Falhas", soma("falhas"), soma("falhas") ? "abra o registro pra ver o motivo" : "nenhuma", soma("falhas") ? "alerta" : "")}
   </div>
-  ${uso ? `<div class="uso-barra" title="${uso.enviados} de ${uso.limiteGratis}"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
+  ${uso?.limiteGratis ? `<div class="uso-barra" title="${uso.enviados} de ${uso.limiteGratis}"><i style="width:${pct.toFixed(1)}%"></i></div>` : ""}
   <div class="filtros-auto">
     <div class="seg" role="group" aria-label="Filtrar automações">
       <button class="btn sm" data-acao="autoFiltro" data-f="todas" aria-pressed="${filtro === "todas"}">Todas (${autos.length})</button>
@@ -2171,7 +2172,7 @@ function secaoMeta() {
     ${instagram.error ? `<div class="meta-connect-note">${esc(instagramLoginErrorMessage(instagram.error))}</div>` : ""}
     ${instagram.authenticated === undefined ? `<p class="ajuda">Reinicie o servidor do Estúdio para carregar a conexão por usuário.</p>` : !instagram.authenticated ? `<p class="ajuda">Entre na sua conta do Estúdio para conectar o Instagram.</p>` : !instagram.configured ? `<div class="meta-connect-note"><b>Configuração do servidor pendente.</b><span>${(instagram.missing || []).map(nome => `<code>${esc(nome)}</code>`).join(", ")}</span></div>` : ""}
     <button class="btn prim" data-acao="conectarInstagram" ${!instagram.configured || !instagram.authenticated || S.instagramConnecting ? "disabled" : ""}>${S.instagramConnecting ? "Conectando…" : connections.length ? "Conectar outra conta" : "Conectar Instagram"}</button>
-    <p class="ajuda" style="margin:0">Ambiente de teste: use uma conta profissional elegível, com função ou convite de teste aceito. A publicação via Zernio / Social Planner continua independente.</p>${connections.length ? vPublicarInstagram(connections) : ""}
+    <p class="ajuda" style="margin:0">As contas conectadas aqui aparecem no seletor lateral e usam a API oficial nas telas de publicação, conversas, resultados e automações. Durante os testes, aceite o convite de testador na conta profissional.</p>
   </section>`;
 }
 
@@ -2899,6 +2900,20 @@ document.addEventListener("click", async (ev) => {
     render();
     return;
   }
+  if (a === 'officialStorySend') return comBotao(el, async () => {
+    if (S.estado?.linha !== 'instagram') throw Error('Selecione a conta Instagram oficial.');
+    const file = document.querySelector('#officialStoryFile')?.files?.[0], quandoLocal = document.querySelector('#officialStoryWhen')?.value;
+    if (!file) throw Error('Escolha a imagem ou o vídeo do Story.');
+    const contexto = S.integracaoId + '/' + S.contaId, local = URL.createObjectURL(file);
+    const call = (path, options = {}) => api(path, { ...options, cabecalhos: { ...options.cabecalhos, ...cabecalhosDe(contexto) } });
+    S.officialStorySending = true;
+    try {
+      const midia = await uploadDireto({ arquivo: file, nome: file.name, urlLocal: local }, call);
+      await call('novo-post-remoto', { metodo: 'POST', corpo: { nome: file.name, story: true, legenda: '', midia, redes: { instagram: true, tiktok: false, youtube: false }, agora: !quandoLocal, ...(quandoLocal ? { quandoLocal } : {}) } });
+      aviso(quandoLocal ? 'Story agendado pela API oficial.' : 'Story enviado para processamento no Instagram.');
+    } finally { S.officialStorySending = false; URL.revokeObjectURL(local); }
+  });
+  if (S.estado?.linha === 'instagram' && ['storyPreparar', 'storyAgendar', 'storyPublicar', 'storyConfirmarPublicacao'].includes(a)) return aviso('Use o envio de Story pela API oficial. Stickers de link não são disponibilizados pela Meta.', true);
   if (a === "storyPreparar") {
     const d = S.storyLink;
     const ownerPreparacao=chaveStory();

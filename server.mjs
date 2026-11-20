@@ -49,6 +49,7 @@ import { Estudio, ID_SEGURO, ErroZernio, ErroGHL } from "./lib/estudio.mjs";
 import { conferir } from "./public/js/conferencia.mjs";
 import { importarPostar } from "./lib/postar.mjs";
 import { createInstagramAccountRoutes } from "./lib/instagram-account-routes.mjs";
+import { instagramChallenge, receiveInstagramWebhook } from './lib/instagram-webhook.mjs';
 
 carregarEnv();
 const supabase = criarSupabase(); // null quando não há variáveis configuradas (modo local)
@@ -58,7 +59,7 @@ const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
 const userWorkspace=new UserWorkspace(integracoes);
 const notificacoesCache = new WeakMap();
-function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, integracoes)); return notificacoesCache.get(e); }
+function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, contextoHTTP.getStore()?.manager || integracoes)); return notificacoesCache.get(e); }
 const contextoHTTP = new AsyncLocalStorage();
 const PORTA_INICIAL = Number(process.env.PORTA || 4747);
 const LIMITE_ENVIO = 400 * 1024 * 1024;
@@ -74,13 +75,13 @@ function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VE
 async function responder(res, status, dados) {
   const contexto = contextoHTTP.getStore();
   if (contexto?.ctx && !contexto.committed && status < 400 && contexto.mutating) {
-    try { await integracoes.commit(contexto.ctx); contexto.committed = true; }
+    try { await (contexto.manager || integracoes).commit(contexto.ctx); contexto.committed = true; }
     catch (e) { status = e.status || 503; dados = { erro: e.message }; }
   }
   if (status < 400 && contexto?.entregarAlertas) {
     try {
       await notificacoes(contexto.entregarAlertas).entregar();
-      if (contexto.ctx) await integracoes.commit(contexto.ctx);
+      if (contexto.ctx) await (contexto.manager || integracoes).commit(contexto.ctx);
     } catch (e) { dados = { ...dados, avisoEntrega: "Os alertas ficaram na fila para nova tentativa: " + e.message }; }
   }
   const corpo = JSON.stringify(dados);
@@ -147,16 +148,42 @@ function origemOk(req, ref) {
   return req.headers["x-estudio"] === "1";
 }
 
-function rotas(ref) {
+const defaultIntegrationManager = integracoes;
+function rotas(ref, dependencies = {}) {
+  const integracoes = dependencies.integracoes || defaultIntegrationManager;
   const instagramRoutes = createInstagramAccountRoutes();
-  const principal = estudio;
-  return (req, res) => contextoHTTP.run({}, async () => {
+  const principal = dependencies.estudio || estudio;
+  return (req, res) => contextoHTTP.run({ manager: integracoes }, async () => {
     let estudio = principal;
     const porta = ref.porta;
     const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`);
     const caminho = decodeURIComponent(url.pathname);
     if (caminho.startsWith("/api/")) { const t0 = Date.now(); res.on?.("finish", () => admin.contar(res.statusCode, Date.now() - t0)); }
     try {
+      if (caminho === '/api/instagram/cron') {
+        const supplied = String(req.headers.authorization || ''), expected = process.env.CRON_SECRET ? `Bearer ${process.env.CRON_SECRET}` : '';
+        if (req.method !== 'POST' || !expected || Buffer.byteLength(supplied) !== Buffer.byteLength(expected) || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) return responder(res, 401, { erro: 'Não autorizado.' });
+        const body = await lerJSONCorpo(req);
+        if (![body.owner, body.integration].every(x => /^[0-9a-f-]{36}$/i.test(x || '')) || !/^[a-zA-Z0-9_-]{1,120}$/.test(body.account || '')) return responder(res, 400, { erro: 'Contexto inválido.' });
+        const ctx = await integracoes.contexto(body.owner, body.integration, body.account);
+        try {
+          if (!ctx.estudio.officialClient) return responder(res, 409, { erro: 'A conta não usa Instagram oficial.' });
+          // Orçamento total < 60s da Vercel: um job pendente (reserva CAS evita duplicar) e sincronização limitada pelo prazo.
+          const prazo = Date.now() + 35_000;
+          await ctx.estudio.officialClient.processarPendentes(); await ctx.estudio.sincronizar({ prazo });
+          if (Date.now() < prazo) await ctx.estudio.officialClient.observar().catch(() => {}); // observação real, no máx. 1x/hora await integracoes.commit(ctx);
+          return responder(res, 200, { ok: true });
+        } finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
+      }
+      if (caminho === '/api/instagram/webhook') {
+        if (req.method === 'GET') {
+          const challenge = instagramChallenge(url.searchParams, process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN);
+          res.writeHead(challenge === null ? 403 : 200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); return res.end(challenge ?? 'Verificação recusada.');
+        }
+        if (req.method !== 'POST') return responder(res, 405, { erro: 'Use POST.' });
+        try { return responder(res, 200, await receiveInstagramWebhook(integracoes, await lerCorpo(req, 256 * 1024), req.headers['x-hub-signature-256'])); }
+        catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
+      }
       if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho)&&['GET','HEAD'].includes(req.method))return servirArquivo(req,res,path.join(P.dados,'bio-previas',path.basename(caminho)),'public, max-age=31536000, immutable');
       if(caminho.startsWith("/bio/")){
         if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
@@ -238,7 +265,7 @@ function rotas(ref) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|20)\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[01])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -634,7 +661,7 @@ function rotas(ref) {
           const b = await lerJSONCorpo(req);
           if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(b.tipo) || !Number.isFinite(b.bytes) || b.bytes <= 0 || b.bytes > LIMITE_ENVIO) throw Object.assign(new Error("Arquivo inválido. Use JPG, PNG, MP4 ou MOV até 400 MB."), { status: 400 });
           const cfg = await estudio.config();
-          if (!cfg.chave || cfg.linha !== "zernio") throw Object.assign(new Error("Conecte uma integração Zernio antes de enviar."), { status: 409 });
+          if (!cfg.chave || !['zernio', 'instagram'].includes(cfg.linha)) throw Object.assign(new Error("Conecte uma conta antes de enviar."), { status: 409 });
           return responder(res, 200, await estudio.cliente(cfg).prepararUpload(nomeSeguro(b.nome), b.tipo, b.bytes));
         }
         if (m === "POST" && seg[0] === "novo-post-remoto") {
@@ -647,15 +674,9 @@ function rotas(ref) {
           if(b.automacao?.modo==="existente" && !b.automacao.id) throw Object.assign(new Error("Escolha uma automação existente."),{status:400});
           const item = await estudio.itens.criar({ titulo: String(b.legenda || b.nome).split("\n")[0].slice(0, 80) });
           const auto=b.automacao?.modo==="modelo"?{ativa:true,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao,pendenteCriacao:true}:null;
-          await estudio.itens.salvar({ ...item, automacao:auto, instagram:b.instagram, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: "zernio", remota: true }] });
+          await estudio.itens.salvar({ ...item, story:b.story===true, automacao:auto || item.automacao, instagram:b.instagram, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: cfg.linha === "instagram" ? "instagram" : "zernio", remota: true }] });
           await estudio.agendar(item.id, { quando, agora });
-          if(b.automacao?.modo==="modelo" && b.redes.instagram) {
-            try {
-              const post=await estudio.itens.ler(item.id);
-              await estudio.criarAutomacao({tipo:"post",postId:post.zernio?.plataformas?.instagram?.id || post.zernio?.postId,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao});
-            } catch(e) { await estudio.itens.atualizar?.(item.id,{erroAutomacao:e.message}); }
-          }
-          return responder(res, 201, { ok: true, id: item.id, quando, automacaoCriada: !!(await estudio.itens.ler(item.id)).automacao.automacaoId });
+          return responder(res, 201, { ok: true, id: item.id, quando, automacaoCriada: !!(await estudio.itens.ler(item.id)).automacao?.automacaoId });
         }
         if (m === "POST" && seg[0] === "novo-post") {
           const nome = decodeURIComponent(String(req.headers["x-np-nome"] || "midia.mp4"));
@@ -907,7 +928,7 @@ function rotas(ref) {
     } catch (e) {
       if (res.headersSent) { if (!res.writableEnded) res.destroy(); return; }
       // 401/403 vindos do Zernio ou do GHL são recusa de chave/token, não bloqueio do estúdio: vão como 400
-      const deFora = e instanceof ErroZernio || e instanceof ErroGHL;
+      const deFora = e instanceof ErroZernio || e instanceof ErroGHL || e.provider === "instagram";
       const status = e.status && e.status >= 400 && e.status < 600 ? (e.status === 401 || (deFora && e.status === 403) ? 400 : e.status) : 500;
       if (status >= 500) console.error("[erro]", e);
       if (e.retryAfter) res.setHeader("Retry-After", String(e.retryAfter));
@@ -923,13 +944,13 @@ export default async function handler(req, res) {
   return rotas({ porta: url.port || 443 })(req, res);
 }
 
-export function iniciar(porta = PORTA_INICIAL, tentativas = 10) {
+export function iniciar(porta = PORTA_INICIAL, tentativas = 10, dependencies = {}) {
   return new Promise((resolve, reject) => {
     const srv = http.createServer({ maxHeaderSize: 65536 });
     const ref = { porta };
-    srv.on("request", rotas(ref));
+    srv.on("request", rotas(ref, dependencies));
     srv.once("error", (e) => {
-      if (e.code === "EADDRINUSE" && tentativas > 0 && porta !== 0) resolve(iniciar(porta + 1, tentativas - 1));
+      if (e.code === "EADDRINUSE" && tentativas > 0 && porta !== 0) resolve(iniciar(porta + 1, tentativas - 1, dependencies));
       else reject(e);
     });
     srv.listen(porta, "127.0.0.1", () => {

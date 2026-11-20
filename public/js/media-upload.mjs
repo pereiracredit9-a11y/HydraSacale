@@ -64,11 +64,22 @@ export async function adequarFotoFeed(item) {
 
 export async function uploadDireto(item, api, progresso = () => {}) {
   let f = item.arquivo;
-  const tipo = tipoArquivo(f);
+  let tipo = tipoArquivo(f);
   if(tipo.startsWith("video/")){progresso(0);f=await prepararMetadadosVideo(f,item.metadados);item.metadadosLimpos=item.metadados?.limpar!==false;}
   if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(tipo)) throw Error("Formato não aceito. Escolha uma foto JPG/PNG ou um vídeo MP4/MOV. Para fotos HEIC do iPhone, exporte uma cópia em JPG.");
-  const medidas = await medirArquivoBrowser(f, item.urlLocal);
-  const { uploadUrl, publicUrl } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false } });
+  let medidas = await medirArquivoBrowser(f, item.urlLocal);
+  const { uploadUrl, publicUrl, contentType, provider } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false } });
+  if (provider === 'instagram' && tipo.startsWith('image/')) {
+    const image = new Image(); image.src = item.urlLocal; await image.decode();
+    const scale = Math.min(1, 1440 / image.naturalWidth, 4096 / image.naturalHeight);
+    const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d'); context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .95));
+    if (!blob) throw Error('Não foi possível converter esta imagem para o Instagram.');
+    item.nome = item.nome.replace(/\.[^.]+$/, '') + '.jpg';
+    f = new File([blob], item.nome, { type: 'image/jpeg' }); tipo = 'image/jpeg';
+    medidas = { w: canvas.width, h: canvas.height };
+  }
   // XHR exposes real byte progress on Safari as well as desktop browsers.
   if (typeof XMLHttpRequest !== "undefined") {
     await new Promise((resolve, reject) => {

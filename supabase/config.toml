@@ -1,0 +1,3 @@
+[functions.instagram-official-tick]
+# O agendador usa INSTAGRAM_REFRESH_SECRET; a verificação está no próprio handler.
+verify_jwt = false
