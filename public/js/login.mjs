@@ -20,16 +20,16 @@ function formulario() {
   return `
     <div class="login-card">
       <aside class="login-visual">
-        <div class="login-brand"><img src="/img/estudio-192.png?v=raposa-2" alt=""><div>Seu estúdio<span>SEU ESPAÇO CRIATIVO</span></div></div>
+        <div class="login-brand"><img src="/img/estudio-192.png?v=raposa-2" alt=""><div>Foxpriv<span>SEU ESPAÇO CRIATIVO</span></div></div>
         <div class="login-visual-corpo">
           <div class="login-mascote">${vLogoAnimada()}<button class="logo-replay" type="button" data-logo-replay aria-label="Repetir animação da logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Rever animação</button></div>
-          <p class="login-visual-frase">Você cria.<br><b>Seu estúdio cuida.</b></p>
+          <p class="login-visual-frase">Você cria.<br><b>Foxpriv cuida.</b></p>
           <p class="login-visual-descricao">Das ideias às conversas, um espaço para dar vida ao seu conteúdo.</p>
         </div>
         <div class="login-visual-pe"><span>CRIAR. PUBLICAR. CONECTAR.</span><span>Instagram · TikTok · YouTube</span></div>
       </aside>
       <section class="login-form-lado">
-        <button class="login-mobile-brand" type="button" data-logo-replay aria-label="Rever animação da logo">${vLogoAnimada(true)}<span>Seu estúdio</span></button>
+        <button class="login-mobile-brand" type="button" data-logo-replay aria-label="Rever animação da logo">${vLogoAnimada(true)}<span>Foxpriv</span></button>
         <span class="login-eyebrow">${entrar ? "BOM TER VOCÊ POR AQUI" : "SUAS IDEIAS COMEÇAM AQUI"}</span>
         <h1 class="login-logo">${entrar ? "Vamos criar<br>algo incrível?" : "Seu próximo<br>capítulo começa aqui."}</h1>
         <p class="login-sub">${entrar ? "Entre na sua conta e faça acontecer." : "Crie sua conta e dê espaço às suas ideias."}</p>
@@ -174,7 +174,7 @@ export function mostrarBoasVindas(usuario) {
   dialog.id = 'boasVindasTeste';
   dialog.style.cssText = 'max-width:460px;width:calc(100% - 40px);box-sizing:border-box;padding:28px;border:1px solid #6574a6;border-radius:20px;background:#161b2b;color:#fff;line-height:1.6';
   dialog.setAttribute('aria-labelledby', 'bemVindoTitulo');
-  dialog.innerHTML = '<span>SEU ESTÚDIO PRO · FASE DE TESTES</span><h2 id="bemVindoTitulo">Bem-vindo, ' + esc(nome) + '!</h2><p>Seu espaço para criar, organizar e publicar conteúdo está pronto para você explorar.</p><p>Estamos em fase de testes: alguns recursos podem mudar ou apresentar instabilidades. Conte para quem te convidou o que funcionou e o que podemos melhorar.</p><p>Comece em Ajustes para conectar suas contas. Depois, organize sua pauta e revise seus conteúdos antes de publicar.</p><button class="btn prim" autofocus>Entendi, vamos começar</button>';
+  dialog.innerHTML = '<span>FOXPRIV PRO · FASE DE TESTES</span><h2 id="bemVindoTitulo">Bem-vindo, ' + esc(nome) + '!</h2><p>Seu espaço para criar, organizar e publicar conteúdo está pronto para você explorar.</p><p>Estamos em fase de testes: alguns recursos podem mudar ou apresentar instabilidades. Conte para quem te convidou o que funcionou e o que podemos melhorar.</p><p>Comece em Ajustes para conectar suas contas. Depois, organize sua pauta e revise seus conteúdos antes de publicar.</p><button class="btn prim" autofocus>Entendi, vamos começar</button>';
   const fechar = () => { try { localStorage.setItem(chave, '1'); } catch {} dialog.close(); dialog.remove(); };
   dialog.querySelector('button').addEventListener('click', fechar);
   dialog.addEventListener('cancel', e => { e.preventDefault(); fechar(); });

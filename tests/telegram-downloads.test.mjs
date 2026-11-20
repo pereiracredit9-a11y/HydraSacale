@@ -16,8 +16,8 @@ async function preparar(h){const r=await h.rpc('preparar',{mid:'12',media:'video
 test('associa URL exata, sugere a pasta e só confirma depois da conclusão no Chrome',async()=>{
   const h=montar(),p=await preparar(h),url='https://web.telegram.org/k/d/123';
   await h.rpc('url',{token:p.token,url});
-  const n=await h.nome({id:20,url,filename:'original.mp4'});assert.equal(n.filename,'Seu Estudio/Meu grupo/000002-12.mp4');
-  h.items.set(20,{id:20,state:'in_progress',filename:'C:/Downloads/Seu Estudio/Meu grupo/000002-12.mp4'});
+  const n=await h.nome({id:20,url,filename:'original.mp4'});assert.equal(n.filename,'Foxpriv/Meu grupo/000002-12.mp4');
+  h.items.set(20,{id:20,state:'in_progress',filename:'C:/Downloads/Foxpriv/Meu grupo/000002-12.mp4'});
   assert.equal((await h.rpc('estado',{token:p.token})).estado.fase,'baixando');
   h.items.get(20).state='complete';const r=await h.rpc('estado',{token:p.token});assert.equal(r.estado.fase,'concluido');assert.equal(r.estado.downloadId,20);
 });
@@ -38,7 +38,7 @@ test('origem externa, outro token e aba diferente não controlam o download',asy
 test('aguarda o registro atrasado da URL, sem associar somente pelo horário',async()=>{
   const h=montar(),p=await preparar(h),url='blob:https://web.telegram.org/abc';
   const resultado=h.nome({id:3,url,filename:'video.mp4'});
-  await h.rpc('url',{token:p.token,url});assert.equal((await resultado).filename,'Seu Estudio/Meu grupo/000002-12.mp4');
+  await h.rpc('url',{token:p.token,url});assert.equal((await resultado).filename,'Foxpriv/Meu grupo/000002-12.mp4');
 });
 test('interrupção não vira confirmação e novo pedido não substitui download ativo',async()=>{
   const h=montar(),p=await preparar(h),url='https://web.telegram.org/k/d/1';
@@ -53,5 +53,5 @@ test('reinício do service worker conserva associação na sessão e consulta o 
 });
 test('pasta é relativa a Downloads e nomes inválidos não são aceitos',async()=>{
   for(const pasta of ['..','CON','NUL.txt']){const h=montar();assert.equal((await h.rpc('preparar',{mid:'1',media:'imagem',pasta})).ok,false);}
-  const h=montar();const r=await h.rpc('preparar',{mid:'1',media:'imagem',pasta:'C:/grupo/../fotos'});assert.equal(r.ok,true);assert.equal(r.estado.pasta,'Seu Estudio/C--grupo-..-fotos');
+  const h=montar();const r=await h.rpc('preparar',{mid:'1',media:'imagem',pasta:'C:/grupo/../fotos'});assert.equal(r.ok,true);assert.equal(r.estado.pasta,'Foxpriv/C--grupo-..-fotos');
 });

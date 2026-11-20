@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.21.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.23.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -8,7 +8,7 @@
   const ler = async k => (await chrome.storage.local.get(k))[k];
   const writes=new Map();
   function gravar(k,j){const op=(writes.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{const old=await ler(k);if(old?.id===j.id&&((old.revisao||0)>(j.revisao||0)||(old.lote?.indice||0)>(j.lote?.indice||0)))return old;if(old?.id===j.id&&(old.lote?.indice||0)===(j.lote?.indice||0)){j.eventos=old.eventos||j.eventos;const merged=new Map((old.interacoes||[]).map(i=>[i.postKey+'/'+i.acao,i]));for(const i of j.interacoes||[]){const key=i.postKey+'/'+i.acao,prev=merged.get(key);if(!prev||prev.estado==='enviando')merged.set(key,i);}j.interacoes=[...merged.values()];j.tempoSegundos=Math.max(j.tempoSegundos||0,old.tempoSegundos||0);j.roladas=Math.max(j.roladas||0,old.roladas||0);j.etapas=j.etapas.map(e=>{const prev=old.etapas.find(p=>p.id===e.id);return prev&&C.terminada(prev)&&!C.terminada(e)?prev:e;});}j.atualizadoEm=Date.now();const assinatura=j.status+':'+j.nota;if(j.nota&&j.ultimoEvento!==assinatura){j.eventos=[...(j.eventos||[]),{id:crypto.randomUUID(),em:j.atualizadoEm,etapa:j.acaoEtapa||j.etapas.find(e=>!C.terminada(e))?.id||null,status:j.status,nivel:j.nivel||'info',mensagem:j.nota}].slice(-200);j.ultimoEvento=assinatura;}await chrome.storage.local.set({[k]:j});return j;});writes.set(k,op);return op;}
-  function chave(m,s) {if(typeof m.ownerKey!=='string' || !m.ownerKey || m.ownerKey.length>240)throw Error('Entre no Seu Estúdio para identificar o fluxo.');return PREFIX+origem(s)+':'+m.ownerKey;}
+  function chave(m,s) {if(typeof m.ownerKey!=='string' || !m.ownerKey || m.ownerKey.length>240)throw Error('Entre no Foxpriv para identificar o fluxo.');return PREFIX+origem(s)+':'+m.ownerKey;}
   async function enviar(tabId,m) {
     let status;try {status=await chrome.tabs.sendMessage(tabId,{tipo:'ESTUDIO_MAT_PING'});} catch {await chrome.scripting.executeScript({target:{tabId},files:['instagram-identity.js','story-draft.js','content-instagram.js','maturador-content.js']});}
     if(status?.versao&&status.versao!==VERSAO)throw Error('Recarregue o Instagram para carregar a nova versão da extensão.');

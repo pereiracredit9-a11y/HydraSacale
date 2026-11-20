@@ -264,8 +264,8 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="oferta")return responder(res,200,bioGrowth.cupom(row));
         return responder(res,404,{erro:"Ação não encontrada."});
       }
-      if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[01])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Foxpriv-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -298,7 +298,7 @@ function rotas(ref, dependencies = {}) {
             await videoLibrary.pronta();
             const origin = process.env.SITE_URL || ((process.env.VERCEL === "1" ? "https://" : "http://") + req.headers.host);
             const zip = await gerarKit({url:origin,token:emitirVinculo(user.id,videoLibrary.secret)});
-            res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Seu-Estudio-Edicao.zip","Cache-Control":"no-store"});return res.end(zip);
+            res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Foxpriv-Edicao.zip","Cache-Control":"no-store"});return res.end(zip);
           }
           if (m === "GET" && !seg[1]) { const offset=Number(url.searchParams.get("offset"))||0; if(!Number.isSafeInteger(offset)||offset<0)return responder(res,400,{erro:"Página inválida."}); return responder(res,200,await videoLibrary.listar(user.id,offset)); }
           if (m === "POST" && seg[1] === "upload") return responder(res,200,await videoLibrary.upload(user.id,await lerJSONCorpo(req)));
@@ -674,7 +674,9 @@ function rotas(ref, dependencies = {}) {
           if(b.automacao?.modo==="existente" && !b.automacao.id) throw Object.assign(new Error("Escolha uma automação existente."),{status:400});
           const item = await estudio.itens.criar({ titulo: String(b.legenda || b.nome).split("\n")[0].slice(0, 80) });
           const auto=b.automacao?.modo==="modelo"?{ativa:true,palavra:b.automacao.palavra,mensagem:b.automacao.mensagem,link:b.automacao.link,textoBotao:b.automacao.textoBotao,pendenteCriacao:true}:null;
-          await estudio.itens.salvar({ ...item, story:b.story===true, automacao:auto || item.automacao, instagram:b.instagram, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: cfg.linha === "instagram" ? "instagram" : "zernio", remota: true }] });
+          // Capa geral do lote: já subiu pelo envio direto; aqui só registramos o endereço https no post (só vale para vídeo).
+          const capaGeral = b.midia.tipo === "video" && typeof b.capaUrl === "string" && b.capaUrl.length < 2048 && /^https:\/\/\S+$/.test(b.capaUrl) ? { capa: "capa.jpg", capaUrl: b.capaUrl } : {};
+          await estudio.itens.salvar({ ...item, ...capaGeral, pasta:String(b.pasta||"").trim().slice(0,60), story:b.story===true, automacao:auto || item.automacao, instagram:b.instagram, youtube:b.youtube, tiktok:b.tiktok, legenda: { instagram: b.legenda || "", tiktok: b.legenda || "", youtube: b.legenda || "" }, redes: b.redes, midias: [{ arquivo: nomeSeguro(b.nome), tipo: b.midia.tipo, bytes: b.midia.bytes, w: b.midia.w, h: b.midia.h, dur: b.midia.dur, url: b.midia.url, urlEm: new Date().toISOString(), urlDe: cfg.linha === "instagram" ? "instagram" : "zernio", remota: true }] });
           await estudio.agendar(item.id, { quando, agora });
           return responder(res, 201, { ok: true, id: item.id, quando, automacaoCriada: !!(await estudio.itens.ler(item.id)).automacao?.automacaoId });
         }
@@ -691,7 +693,8 @@ function rotas(ref, dependencies = {}) {
           if (!corpo.length) throw Object.assign(new Error("O arquivo chegou vazio."), { status: 400 });
           const item = await estudio.itens.criar({ titulo: legenda.split("\n")[0].slice(0, 80) || nome.replace(/\.[^.]+$/, "") });
           const comArquivo = await estudio.itens.guardarArquivo(item.id, nome, corpo, JSON.parse(decodeURIComponent(String(req.headers["x-np-metadados"] || "{}"))));
-          const salvo = await estudio.itens.salvar({ ...comArquivo, instagram:JSON.parse(decodeURIComponent(String(req.headers["x-np-instagram"]||"null"))), youtube:JSON.parse(decodeURIComponent(String(req.headers["x-np-youtube"]||"null"))),tiktok:JSON.parse(decodeURIComponent(String(req.headers["x-np-tiktok"]||"null"))),legenda: { instagram: legenda, tiktok: legenda, youtube:legenda }, redes });
+          const pasta = (() => { try { return decodeURIComponent(String(req.headers["x-np-pasta"] || "")).trim().slice(0, 60); } catch { return ""; } })();
+          const salvo = await estudio.itens.salvar({ ...comArquivo, pasta, instagram:JSON.parse(decodeURIComponent(String(req.headers["x-np-instagram"]||"null"))), youtube:JSON.parse(decodeURIComponent(String(req.headers["x-np-youtube"]||"null"))),tiktok:JSON.parse(decodeURIComponent(String(req.headers["x-np-tiktok"]||"null"))),legenda: { instagram: legenda, tiktok: legenda, youtube:legenda }, redes });
           await estudio.agendar(salvo.id, { quando, agora });
           return responder(res, 201, { ok: true, id: salvo.id, quando });
         }

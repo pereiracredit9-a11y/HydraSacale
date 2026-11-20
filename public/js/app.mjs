@@ -31,6 +31,8 @@ import { marcarConversaLida, aplicarLeiturasDm } from "./dm-read-state.mjs";
 import { iniciarGravacao } from "./audio-recorder.mjs";
 import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs";
 import { vPublicacao } from "./publication-view.mjs";
+import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
+import { lerFilaDoDom } from "./fila-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
@@ -208,6 +210,7 @@ async function api(caminho, { metodo = "GET", corpo, bruto, tipo, cabecalhos } =
 }
 
 function aviso(texto, ruim = false) {
+  if (window.foxToast) { window.foxToast({ texto: String(texto ?? ""), tipo: ruim ? "ruim" : "ok" }); return; }
   const t = document.createElement("div");
   t.className = `toast${ruim ? " ruim" : ""}`;
   t.textContent = texto;
@@ -280,7 +283,7 @@ async function carregarClonador() {
 }
 async function salvarClonador(patch) {
   const c = S.clonador; if (!c || c.carregando || c.erro) return;
-  const antes = { ligado: c.ligado, atrasoMin: c.atrasoMin, destinos: c.destinos };
+  const antes = { ligado: c.ligado, modo: c.modo, atrasoMin: c.atrasoMin, atrasoMaxMin: c.atrasoMaxMin, destinos: c.destinos };
   const novo = { ...antes, ...patch };
   Object.assign(c, novo); render();
   try {
@@ -293,7 +296,7 @@ async function salvarClonador(patch) {
 async function tornarMae(integracao, conta) {
   const velha = lerLocal(chaveMae()), nova = integracao + "/" + conta, c = S.clonador;
   if (velha === nova || !c || c.carregando) return;
-  try { if (c.ligado) await api("clonador", { metodo: "PUT", corpo: { ligado: false, atrasoMin: c.atrasoMin, destinos: c.destinos }, cabecalhos: cabecalhosDe(velha) }); } catch (e) { return aviso(e.message, true); }
+  try { if (c.ligado) await api("clonador", { metodo: "PUT", corpo: { ligado: false, modo: c.modo, atrasoMin: c.atrasoMin, atrasoMaxMin: c.atrasoMaxMin, destinos: c.destinos }, cabecalhos: cabecalhosDe(velha) }); } catch (e) { return aviso(e.message, true); }
   gravarLocal(chaveMae(), nova); S.clonador = null; render();
   aviso("Nova conta mãe definida. O clonador da conta mãe anterior foi desligado; ligue o da nova quando quiser.");
 }function avisoClones(clones) {
@@ -339,7 +342,7 @@ function vClonador() {
   };
   const painel = `<section class="cln-painel"><div class="cln-painel-topo"><div><span class="rotulo">AO VIVO</span><h2>Status das contas filhas</h2></div><span class="cln-pulso ${c.ligado ? "on" : ""}">${c.ligado ? "Clonador ligado" : "Clonador desligado"}</span></div>${filhas.length ? `<ul class="cln-sts">${[...recebem, ...inativas].map(linha).join("") || '<li class="cln-vazio">Marque ao lado as contas filhas que vão receber as cópias.</li>'}</ul>` : '<p class="desc">Conecte outras contas em Integrações para ter contas filhas.</p>'}</section>`;
   const mae = `<section class="cln-mae"><span class="cln-coroa">${IC.coroa}</span><span class="cln-av dourado">${ini(atual)}</span><div><span class="cln-tag">CONTA MÃE</span><b>${atual ? esc(nomeX(atual)) : "Conta atual"}</b><small>${atual ? esc((NOME_REDE[atual.rede] || atual.rede) + " · " + (atual.integracaoNome || "Integração")) : ""}</small></div><p>Tudo o que você agendar ou publicar por aqui é replicado nas contas filhas. Ela continua mãe mesmo se você trocar a conta ativa. Para mudar, use <b>Tornar mãe</b> em uma das filhas.</p></section>`;
-  const resumo = `<div class="clonador-resumo"><div><span>Estado</span><b class="${c.ligado ? "ok" : ""}">${c.ligado ? "Ligado" : "Desligado"}</b></div><div><span>Contas filhas no fluxo</span><b>${recebem.length}${inativas.length ? `<small> · ${inativas.length} fora</small>` : ""}</b></div><div><span>Intervalo</span><b>${Number(c.atrasoMin) || 0} min</b></div></div>`;
+  const resumo = `<div class="clonador-resumo"><div><span>Estado</span><b class="${c.ligado ? "ok" : ""}">${c.ligado ? "Ligado" : "Desligado"}</b></div><div><span>Contas filhas no fluxo</span><b>${recebem.length}${inativas.length ? `<small> · ${inativas.length} fora</small>` : ""}</b></div><div><span>Intervalo</span><b>${c.modo === "aleatorio" ? `${Number(c.atrasoMin) || 0}–${Number(c.atrasoMaxMin) || 0} min` : `${Number(c.atrasoMin) || 0} min`}</b></div></div>`;
   const cartaoFilha = (x) => x.ativa === false
     ? `<div class="cln-conta off" aria-disabled="true"><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>Desconectada · reconecte em Integrações</small></span><span class="cln-chip off">${IC.off}Cinza</span></div>`
     : `<div class="cln-linha"><label class="cln-conta ${marcada(x) ? "sel" : ""}"><input type="checkbox" class="cln-dest" data-i="${esc(x.integracao)}" data-c="${esc(x.conta)}" ${marcada(x) ? "checked" : ""}><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>${esc(NOME_REDE[x.rede] || x.rede)} · ${esc(x.integracaoNome || "Integração")}</small></span><span class="cln-marca">${IC.ok}</span></label><button type="button" class="cln-tornar" data-acao="tornarMae" data-integracao="${esc(x.integracao)}" data-conta="${esc(x.conta)}" title="Trocar a conta mãe para ${esc(nomeX(x))}">${IC.coroa}Tornar mãe</button></div>`;
@@ -347,8 +350,13 @@ function vClonador() {
     ? '<p class="desc">Você ainda não tem outra conta conectada. Conecte mais contas em Integrações para usar o clonador.</p>'
     : `<label class="cln-chave ${c.ligado ? "on" : ""}"><input type="checkbox" id="clnLigado" ${c.ligado ? "checked" : ""}><span class="cln-trilho"><i></i></span><span><b>${c.ligado ? "Clonador ligado" : "Clonador desligado"}</b><small>${c.ligado ? "Cada post da conta mãe também sai nas contas filhas marcadas." : "Ligue para copiar automaticamente o que a conta mãe postar."}</small></span></label>
       <h3 class="cln-sub">Contas filhas</h3><div class="cln-contas" role="group" aria-label="Contas filhas">${[...ativas, ...inativas].map(cartaoFilha).join("")}</div>
-      <div class="campo"><label for="clnAtraso">Intervalo entre as contas (minutos)</label><input type="number" id="clnAtraso" min="0" max="120" step="1" value="${Number(c.atrasoMin) || 0}"></div>
-      <p class="ajuda">Cada filha sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante). Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas. Contas desconectadas ficam em cinza e não entram no fluxo.</p>`;
+      <h3 class="cln-sub">Intervalo entre as contas</h3>
+      <div class="cln-modos" role="group" aria-label="Tipo de intervalo">${[["fixo", "Fixo", "Mesmo intervalo entre uma conta e outra."], ["aleatorio", "Tempo aleatório", "Cada conta sai num horário sorteado dentro da faixa."]].map(([v, t, d]) => `<button type="button" class="cln-modo" data-acao="clnModo" data-modo="${v}" aria-pressed="${(c.modo || "fixo") === v}"><b>${t}</b><small>${d}</small></button>`).join("")}</div>
+      <div class="cln-faixa">
+        <div class="campo"><label for="clnAtraso">${c.modo === "aleatorio" ? "Mínimo (minutos)" : "Intervalo (minutos)"}</label><input type="number" id="clnAtraso" min="0" max="120" step="1" inputmode="numeric" value="${Number(c.atrasoMin) || 0}"></div>
+        ${c.modo === "aleatorio" ? `<div class="campo"><label for="clnAtrasoMax">Máximo (minutos)</label><input type="number" id="clnAtrasoMax" min="${Number(c.atrasoMin) || 0}" max="240" step="1" inputmode="numeric" value="${Number(c.atrasoMaxMin) || 0}"></div>` : ""}
+      </div>
+      <p class="ajuda">${c.modo === "aleatorio" ? `Cada filha sai de ${Number(c.atrasoMin) || 0} a ${Number(c.atrasoMaxMin) || 0} min depois da anterior, num horário sorteado a cada post. Isso evita o padrão de contas postando em fila certinha.` : `Cada filha sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante).`} Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas. Contas desconectadas ficam em cinza e não entram no fluxo.</p>`;
   const storyHist = S.storyReplicas?.itens?.length ? `<article class="clonador-hist"><div><b>Story com link</b><small>replicado das contas filhas</small></div><ul>${S.storyReplicas.itens.map((j) => { const r = resumoReplica(j); return r ? `<li class="${r[0] === "ok" ? "ok" : r[0] === "erro" ? "ruim" : ""}"><span>${esc("@" + j.filha.usuario)}</span><small>${esc(r[1] + " · " + r[2])}</small></li>` : ""; }).join("")}</ul></article>` : "";
   const historico = `<section class="cartao secao cln-hist"><h2>Últimas cópias</h2>${storyHist}${hist.length
     ? hist.map((i) => `<article class="clonador-hist"><div><b>${esc(i.titulo)}</b>${i.quando ? `<small>${esc(quandoLegivel(i.quando))}</small>` : ""}</div><ul>${i.clones.map((k) => `<li class="${k.ok ? "ok" : "ruim"}"><span>${esc(nomeConta(k))}</span><small>${k.ok ? (k.quando ? `agendado ${esc(quandoLegivel(k.quando))}` : "enviado") : esc(k.erro || "falhou")}</small></li>`).join("")}</ul></article>`).join("")
@@ -587,11 +595,13 @@ function filtrar(lista) {
 
 function vPosts() {
   if (!S.estado.demo && !S.ed) return vFeed();
-  const lista = filtrar(S.itens);
+  const pastas = [...new Set(S.itens.map((i) => i.pasta).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (S.filtroPasta && !pastas.includes(S.filtroPasta)) S.filtroPasta = "";
+  const lista = filtrar(S.itens).filter((it) => !S.filtroPasta || it.pasta === S.filtroPasta);
   const itensHtml = lista.map((it) => `<button class="li" data-acao="abrir" data-id="${it.id}" aria-current="${S.sel === it.id}">
       <span class="th">${miniatura(it)}</span>
       <span style="min-width:0">
-        <span class="t">${esc(it.titulo)}</span>
+        <span class="t">${esc(it.titulo)}${it.pasta ? `<span class="pasta-chip">${esc(it.pasta)}</span>` : ""}</span>
         <span class="m">${selos(it)}<span class="dot-conf ${nivelConf(it)}" title="Conferência"></span>${esc(tipoNome(it))}${it.quando && it.status !== "pronto" ? ` · ${esc(quandoLegivel(it.quando))}` : ""}</span>
       </span>
     </button>`).join("");
@@ -599,6 +609,7 @@ function vPosts() {
     <aside class="cartao lista">
       <div class="lista-cab">
         <div class="filtros">${FILTROS.map(([k, t]) => `<button class="filtro" data-acao="filtro" data-f="${k}" aria-pressed="${S.filtro === k}">${t}</button>`).join("")}</div>
+        ${pastas.length ? `<div class="pasta-filtro"><label class="sr" for="filtroPasta">Filtrar por modelo ou pasta</label><select id="filtroPasta"><option value="">Todas as pastas</option>${pastas.map((p) => `<option value="${esc(p)}" ${S.filtroPasta === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select></div>` : ""}
       </div>
       <div class="lista-itens">${itensHtml || `<div class="vazio"><h3>Nada aqui</h3>Peça pro Claude: “monta minha semana”. Os posts que ele fizer aparecem aqui.</div>`}</div>
     </aside>
@@ -655,7 +666,7 @@ function vEditor() {
               <div class="med">${m.w ? `${m.w}×${m.h}` : "?"}${m.dur ? ` · ${fmtSeg(m.dur)}` : ""}</div>
             </div>`).join("")}
           </div>
-          ${it.capa && !story ? `<div class="capa-l"><img src="/midia/${it.id}/${encodeURIComponent(it.capa)}" alt="Capa do Reels"><div><b>Capa do Reels</b><p class="ajuda" style="margin:0">${REC().capa ? "Feita com a sua marca. É ela que aparece no seu perfil. Pra trocar, peça pro Claude: “troca a capa desse Reels”." : "Na linha GoHighLevel a capa não vai junto: o Instagram usa o primeiro quadro do vídeo. Dá pra trocar a capa depois, no app do Instagram."}</p></div></div>` : ""}
+          ${it.capa && !story ? `<div class="capa-l"><img src="${it.midias.length && it.midias.every((m) => m.remota) && /^https:\/\//.test(it.capaUrl || "") ? esc(it.capaUrl) : `/midia/${it.id}/${encodeURIComponent(it.capa)}`}" alt="Capa do Reels"><div><b>Capa do Reels</b><p class="ajuda" style="margin:0">${REC().capa ? "Feita com a sua marca. É ela que aparece no seu perfil. Pra trocar, peça pro Claude: “troca a capa desse Reels”." : "Na linha GoHighLevel a capa não vai junto: o Instagram usa o primeiro quadro do vídeo. Dá pra trocar a capa depois, no app do Instagram."}</p></div></div>` : ""}
         </div>
         ${story ? "" : `<div class="bloco">
           <h3>Legenda</h3>
@@ -860,11 +871,13 @@ window.addEventListener("focus", atualizarFeedVisivel);
 
 // ---------- NOVA PUBLICAÇÃO: upload em massa + legendas + agendamento espaçado ----------
 function novaPubPadrao() {
-  return { modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false, youtube:false }, youtube:youtubePadrao(),tiktok:{}, automacaoModo:"nenhuma", automacaoExistente:"", automacaoModelo:{ palavra:"", mensagem:"Oi! Valeu por comentar no meu vídeo. Aqui está o que prometi:", link:"", textoBotao:"Abrir conteúdo" } };
+  return { fila: filaPadrao(), publico: "", pasta: "", pastasConhecidas: [], audio: "br", audioCiente: false, avisoAudio: false, capaGeral: null, capaSuportada: false, modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false, youtube:false }, youtube:youtubePadrao(),tiktok:{}, automacaoModo:"nenhuma", automacaoExistente:"", automacaoModelo:{ palavra:"", mensagem:"Oi! Valeu por comentar no meu vídeo. Aqui está o que prometi:", link:"", textoBotao:"Abrir conteúdo" } };
 }
 async function abrirNovaPub() {
   S.novaPub ||= novaPubPadrao();
   S.novaPub.fuso=S.estado?.fuso || "America/Sao_Paulo";
+  S.novaPub.capaSuportada = !!S.estado?.uploadDireto; // a capa geral sobe pelo mesmo envio direto das mídias
+  S.novaPub.pastasConhecidas = [...new Set((S.itens || []).map((i) => i.pasta).filter(Boolean))].slice(0, 50);
   if(S.autos===null) await carregarAutos();
   for (const rede of ["instagram", "tiktok", "youtube"]) if (!contaDe(rede)?.ativa) S.novaPub.redes[rede] = false;
   S.novaPubAberta = true;
@@ -881,6 +894,8 @@ function lerNpCampos() {
   document.querySelectorAll("[data-np-yt-title]").forEach(t=>{const it=np.itens[Number(t.dataset.npYtTitle)];if(it)it.tituloYoutube=t.value;});
   if($("#npVariarSpintax"))np.variacoes={spintax:$("#npVariarSpintax").checked,sinonimos:$("#npVariarSinonimos").checked,dicionarioTexto:$("#npSinonimos").value};
   const hashtags = $("#npHashtags"); if(hashtags) np.hashtags = hashtags.value;
+  const audio = $("#npAudio"); if (audio && audio.value !== (np.audio || "br")) { np.audio = audio.value; np.audioCiente = false; np.revisao = null; }
+  if (lerFilaDoDom(np)) { np.audioCiente = false; np.revisao = null; }
   document.querySelectorAll("[data-np-tags]").forEach(t=>{const i=Number(t.dataset.npTags); if(np.itens[i])np.itens[i].hashtags=t.value;});
   const unica = $("#npLegendaUnica");
   if (unica) np.legendaUnica = unica.value;
@@ -912,8 +927,39 @@ async function escolherArquivosNp() {
     criadorChave=null;
     np.itens.push({ nome: f.name, tipoMidia, urlLocal, arquivo: f, legenda: "" });
   }
+  if (normalizarFila(np.fila).ordem !== "escolhida") reordenarNp(); // mantém a ordem escolhida ao acrescentar arquivos
   render();
   if(np.redes.tiktok)carregarCriadorTikTok(true);
+}
+// Aplica a ordem escolhida na fila (mais antigos, mais recentes ou aleatória). Arquivos já enviados ficam no começo.
+function reordenarNp() {
+  const np = S.novaPub, f = normalizarFila(np.fila);
+  if (f.ordem === "escolhida") return;
+  const enviados = np.itens.filter((i) => i.enviado), pendentes = np.itens.filter((i) => !i.enviado);
+  np.itens = [...enviados, ...ordenarArquivos(pendentes, f.ordem, f.semente)];
+}
+// Capa geral: um recorte vertical 9:16 em JPEG que vale para todos os Reels do lote.
+async function escolherCapaNp() {
+  const input = $("#npCapaArquivo"), np = S.novaPub, f = input?.files?.[0];
+  if (!f || !np) return;
+  const tipo = tipoArquivo(f);
+  if (!["image/jpeg", "image/png"].includes(tipo)) { aviso("A capa precisa ser JPG ou PNG.", true); input.value = ""; return; }
+  if (f.size > 10 * 1024 * 1024) { aviso("A capa passa de 10 MB.", true); input.value = ""; return; }
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+    const escala = Math.max(W / img.naturalWidth, H / img.naturalHeight), w = img.naturalWidth * escala, h = img.naturalHeight * escala;
+    g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+    if (!blob) throw Error("Não foi possível preparar a capa.");
+    lerNpCampos();
+    if (np.capaGeral?.urlLocal) URL.revokeObjectURL(np.capaGeral.urlLocal);
+    np.capaGeral = { nome: "capa-geral.jpg", arquivo: new File([blob], "capa-geral.jpg", { type: "image/jpeg" }), urlLocal: URL.createObjectURL(blob), midia: null };
+    np.revisao = null; render();
+  } catch (e) { aviso(e.message || "Não foi possível usar esta imagem.", true); }
+  finally { URL.revokeObjectURL(url); input.value = ""; }
 }
 async function publicarEmMassa(confirmado=false) {
   const np = S.novaPub;
@@ -933,29 +979,40 @@ async function publicarEmMassa(confirmado=false) {
   if(!agora){try{resolverAgendamento({agora:false,quandoLocal:plano.horarios[0]?.quando},plano.fuso);}catch(e){np.erro=e.message;render();return;}}
   if (["instagram", "tiktok", "youtube"].some(r => np.redes[r] && !contaDe(r)?.ativa)) { np.erro = "Conecte a conta selecionada em Ajustes."; render(); return; }
   const contextoEnvio=S.integracaoId+"/"+S.contaId;
+  // Reel só com música ou em outro idioma: avisa antes de publicar e deixa a pessoa continuar ou descartar.
+  if(!confirmado && !np.audioCiente && descompassoAudio({audio:np.audio,publico:np.publico}) && np.redes.instagram && np.itens.some(i=>!i.enviado&&i.tipoMidia==="video")){np.avisoAudio=true;render();window.foxSom?.("notification",{volume:.7});return;}
   if(!confirmado){np.revisao=plano.assinatura;np.erro=null;render();requestAnimationFrame(()=>{const resumo=document.getElementById("npAgendaPreview");if(resumo){resumo.focus({preventScroll:true});resumo.scrollIntoView({block:"center"});}});return;}
   if(np.revisao!==plano.assinatura){np.revisao=null;np.erro="O modo, os arquivos ou os horários mudaram. Revise a agenda novamente antes de enviar.";render();return;}
   np.publicando = true; np.erro = null; np.resultado = null; render();
-  const ok = [], falhas = [], idsDoLote = [];
+  if (np.capaGeral && S.estado.uploadDireto && !np.capaGeral.midia && np.itens.some(i => !i.enviado && i.tipoMidia === "video")) {
+    try { np.progresso = "Enviando a capa geral…"; render(); np.capaGeral.midia = await uploadDireto({ arquivo: np.capaGeral.arquivo, nome: np.capaGeral.nome, urlLocal: np.capaGeral.urlLocal, tipoMidia: "imagem" }, api); }
+    catch (e) { np.publicando = false; np.erro = "Não foi possível enviar a capa geral: " + (e.message || "tente de novo."); render(); return; }
+  }
+  const ok = [], falhas = [], idsDoLote = [], cacheMidia = new Map();
   for (const [i, it] of np.itens.entries()) {
     if (it.enviado) continue;
     np.progresso = `Enviando arquivo ${i + 1} de ${np.itens.length}: ${it.nome}`; render();
     const quando = plano.horarios.find(h=>h.indice===i)?.quando;
-    const agendamento=agora?undefined:{inicio:plano.inicio,intervalo:plano.intervalo,indice:i,fuso:plano.fuso};
+    const agendamento=agora?undefined:plano.personalizado?{personalizado:true,inicio:plano.inicio,indice:i,fuso:plano.fuso}:{inicio:plano.inicio,intervalo:plano.intervalo,indice:i,fuso:plano.fuso};
     try {
       if(contextoEnvio!==S.integracaoId+"/"+S.contaId)throw Error("A conta mudou. O envio deste lote foi interrompido.");
       if (np.redes.instagram && it.tipoMidia !== "video") await adequarFotoFeed(it);
       if(S.estado.uploadDireto) {
-        const midia=await uploadDireto(it,api, pct => {
-          np.progresso = pct === 100 ? `Arquivo ${i + 1}/${np.itens.length}: confirmando com a rede social...` : `Arquivo ${i + 1}/${np.itens.length}: ${pct}%`;
-          document.querySelectorAll("[data-np-detalhe]").forEach(el => { el.textContent = np.progresso; });
-        });
+        // Voltas da fila repetem o mesmo vídeo: sobe uma vez e reaproveita o endereço.
+        let midia=it.tipoMidia==="video"?cacheMidia.get(it.arquivo):null;
+        if(!midia){
+          midia=await uploadDireto(it,api, pct => {
+            np.progresso = pct === 100 ? `Arquivo ${i + 1}/${np.itens.length}: confirmando com a rede social...` : `Arquivo ${i + 1}/${np.itens.length}: ${pct}%`;
+            document.querySelectorAll("[data-np-detalhe]").forEach(el => { el.textContent = np.progresso; });
+          });
+          if(it.tipoMidia==="video")cacheMidia.set(it.arquivo,midia);
+        }
       const automacao=np.redes.instagram&&np.automacaoModo==="modelo"?{modo:"modelo",...np.automacaoModelo}:null;
-      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,legenda:legendaPublicacao(it,np),...(agora?{}:{quandoLocal:quando,agendamento}),agora,redes:np.redes,midia,automacao,instagram:it.tipoMidia==="video"?np.instagram:{trial:false},youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
+      const r=await api("novo-post-remoto",{metodo:"POST",corpo:{nome:it.nome,pasta:np.pasta||"",legenda:legendaPublicacao(it,np),...(agora?{}:{quandoLocal:quando,agendamento}),agora,redes:np.redes,midia,automacao,...(it.tipoMidia==="video"&&np.capaGeral?.midia?.url?{capaUrl:np.capaGeral.midia.url}:{}),instagram:it.tipoMidia==="video"?np.instagram:{trial:false},youtube:{...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")},tiktok:np.tiktok}});
       idsDoLote.push(r.id);
       } else {
       const bruto = await it.arquivo.arrayBuffer();
-      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-metadados": encodeURIComponent(JSON.stringify(it.metadados || {})), "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando-local": quando || "", "x-np-agendamento":encodeURIComponent(JSON.stringify(agendamento || null)), "x-np-instagram":encodeURIComponent(JSON.stringify(it.tipoMidia==="video"?np.instagram:{trial:false})), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
+      const r = await api("novo-post", { metodo: "POST", bruto, tipo: tipoArquivo(it.arquivo) || (it.tipoMidia === "video" ? "video/mp4" : "image/jpeg"), cabecalhos: { "x-np-metadados": encodeURIComponent(JSON.stringify(it.metadados || {})), "x-np-agora": agora ? "1" : "0", "x-np-nome": encodeURIComponent(it.nome), "x-np-pasta": encodeURIComponent(np.pasta || ""), "x-np-legenda": encodeURIComponent(legendaPublicacao(it,np)), "x-np-quando-local": quando || "", "x-np-agendamento":encodeURIComponent(JSON.stringify(agendamento || null)), "x-np-instagram":encodeURIComponent(JSON.stringify(it.tipoMidia==="video"?np.instagram:{trial:false})), "x-np-youtube":encodeURIComponent(JSON.stringify({...np.youtube,title:it.tituloYoutube||it.nome.replace(/\.[^.]+$/,"")})),"x-np-tiktok":encodeURIComponent(JSON.stringify(np.tiktok)),"x-np-redes": JSON.stringify(np.redes) } });
       idsDoLote.push(r.id);
       }
       it.enviado = true; it.erro = null; render();
@@ -2200,7 +2257,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Estúdio</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-meta","Meta"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Foxpriv</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-meta","Meta"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"],["config-sons","Sons"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2231,9 +2288,20 @@ function vAjustes() {
     </section>
     <section class="cartao secao" id="config-aparencia">
       <h2>Aparência</h2>
-      <div class="seg" role="group" aria-label="Tema">
-        ${[["dark", "Escuro"], ["light", "Claro"], ["sistema", "Igual ao computador"]].map(([v, t]) => `<button data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}">${t}</button>`).join("")}
+      <p class="desc">Escolha o visual do Foxpriv. A mudança vale na hora e fica salva neste aparelho.</p>
+      <div class="tema-cards" role="group" aria-label="Tema">
+        ${[["dark", "Azul noturno", "O visual original, escuro com brilho azul.", "azul"], ["foxpriv", "Vermelho e preto", "Preto profundo com destaque vermelho.", "vermelho"]].map(([v, t, d, c]) => `<button type="button" class="tema-card" data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}"><span class="tema-previa ${c}" aria-hidden="true"><i></i><b></b></span><strong>${t}</strong><small>${d}</small></button>`).join("")}
       </div>
+    </section>
+    <section class="cartao secao" id="config-sons">
+      <h2>Sons e lembretes</h2>
+      <p class="desc">Sons de toque e um lembrete amigável quando você fica um tempo sem mexer no Foxpriv. Tudo é opcional e fica salvo neste aparelho.</p>
+      ${(() => { const so = window.foxSons?.config?.() || { ligado: true, volume: 0.45, toque: true }, le = window.foxLembrete?.config?.() || { ligado: true, minutos: 45 }; return `
+      <div class="fx-linha"><div><b>Sons do app</b><small>Toques, notificações e confirmações.</small></div><label class="chave-liga"><input type="checkbox" data-fx="som-ligado" ${so.ligado ? "checked" : ""} aria-label="Ligar sons do app"></label></div>
+      <div class="fx-linha"><div><b>Som ao tocar nos botões</b><small>Um clique suave em botões, abas e chaves.</small></div><label class="chave-liga"><input type="checkbox" data-fx="som-toque" ${so.toque ? "checked" : ""} aria-label="Som ao tocar nos botões"></label></div>
+      <div class="fx-linha"><div><b>Volume</b><small>Teste para ouvir como ficou.</small></div><input type="range" min="0" max="100" step="5" value="${Math.round(so.volume * 100)}" data-fx="som-volume" aria-label="Volume dos sons"><output>${Math.round(so.volume * 100)}%</output><button type="button" class="btn sm" data-fx="som-teste" data-sem-som>Ouvir</button></div>
+      <div class="fx-linha"><div><b>Lembrete de ociosidade</b><small>Avisa quando você passa um tempo sem interagir.</small></div><label class="chave-liga"><input type="checkbox" data-fx="lembrete-ligado" ${le.ligado ? "checked" : ""} aria-label="Ligar lembrete de ociosidade"></label></div>
+      <div class="fx-linha"><div><b>Avisar depois de</b><small>Tempo parado até o lembrete aparecer.</small></div><select data-fx="lembrete-min" aria-label="Tempo até o lembrete">${[[15, "15 minutos"], [30, "30 minutos"], [45, "45 minutos"], [60, "1 hora"], [120, "2 horas"], [240, "4 horas"]].map(([m, n]) => `<option value="${m}" ${le.minutos === m ? "selected" : ""}>${n}</option>`).join("")}</select><button type="button" class="btn sm" data-fx="lembrete-teste">Ver exemplo</button></div>`; })()}
     </section>
     ${S.loginUsuario ? `
     <section class="cartao secao">
@@ -2253,7 +2321,7 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Seu estúdio";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Foxpriv";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
@@ -2465,6 +2533,23 @@ document.addEventListener("click", async (ev) => {
   if (a === "novaPublicacao") { abrirNovaPub(); return; }
   if (a === "npFecharModal") { if (S.novaPub?.publicando) return; lerNpCampos(); S.novaPubAberta = false; render(); return; }
   if (a === "npEscolher") { $("#npArquivos")?.click(); return; }
+  if (a === "npSortear") { const np = S.novaPub; if (!np || np.publicando) return; lerNpCampos(); np.fila = normalizarFila({ ...np.fila, semente: Math.floor(Math.random() * 2147483000) + 1 }); if (np.fila.ordem === "aleatoria") reordenarNp(); np.revisao = null; render(); return; }
+  if (a === "npRepetirFila") {
+    const np = S.novaPub; if (!np || np.publicando) return;
+    lerNpCampos();
+    const voltas = normalizarFila(np.fila).repetir, base = np.itens.filter((i) => !i.enviado && !i.copia);
+    try {
+      if (np.itens.length + base.length * (voltas - 1) > LIMITE_FILA) throw Object.assign(new Error(`A fila passaria de ${LIMITE_FILA} posts. Reduza as voltas ou os arquivos.`), {});
+      np.itens.push(...copiasDaFila(base, voltas, (it, v) => ({ ...it, urlLocal: URL.createObjectURL(it.arquivo), enviado: false, erro: null, copia: true, volta: v })));
+      np.fila = normalizarFila({ ...np.fila, repetir: 1 }); np.revisao = null; aviso(`Fila repetida: ${voltas} voltas.`);
+    } catch (e) { np.erro = e.message; }
+    render(); return;
+  }
+  if (a === "npCapaEscolher") { $("#npCapaArquivo")?.click(); return; }
+  if (a === "npCapaRemover") { const np = S.novaPub; if (np?.publicando) return; if (np?.capaGeral?.urlLocal) URL.revokeObjectURL(np.capaGeral.urlLocal); if (np) { np.capaGeral = null; np.revisao = null; } render(); return; }
+  if (a === "npAudioVoltar") { if (S.novaPub) S.novaPub.avisoAudio = false; render(); return; }
+  if (a === "npAudioContinuar") { if (!S.novaPub) return; S.novaPub.audioCiente = true; S.novaPub.avisoAudio = false; publicarEmMassa(false); return; }
+  if (a === "npAudioDescartar") { const np = S.novaPub; if (!np || np.publicando) return; for (const it of np.itens) URL.revokeObjectURL(it.urlLocal); if (np.capaGeral?.urlLocal) URL.revokeObjectURL(np.capaGeral.urlLocal); S.novaPub = null; S.novaPubAberta = false; render(); aviso("Publicação descartada."); return; }
   if (a === "npTirar") { if (S.novaPub?.publicando) return; lerNpCampos(); const [removido] = S.novaPub.itens.splice(Number(el.dataset.i), 1); if (removido) URL.revokeObjectURL(removido.urlLocal); render(); return; }
   if (a === "npRede") { if (S.novaPub?.publicando || !contaDe(el.dataset.r)?.ativa) return; lerNpCampos(); S.novaPub.redes[el.dataset.r] = !S.novaPub.redes[el.dataset.r]; render(); if(el.dataset.r==="tiktok"&&S.novaPub.redes.tiktok)carregarCriadorTikTok();return; }
   if (a === "npModo") { if (S.novaPub.publicando) return; lerNpCampos(); S.novaPub.modo = el.dataset.m; render(); return; }
@@ -2644,6 +2729,7 @@ document.addEventListener("click", async (ev) => {
     return salvarGrade(dias.flatMap((dia) => horas.map((hora) => ({ dia, hora }))));
   }
   if (a === "tema") { definirTema(el.dataset.t); render(); return; }
+  if (a === "clnModo") { if (el.dataset.modo !== (S.clonador?.modo || "fixo")) salvarClonador({ modo: el.dataset.modo === "aleatorio" ? "aleatorio" : "fixo" }); return; }
   if (a === "sairConta") {
     return comBotao(el, async () => {
       await fetch("/api/auth/sair", { method: "POST", headers: { "x-estudio": "1" } });
@@ -3055,8 +3141,18 @@ document.addEventListener("change", async (ev) => {
     if (S.estado.grade.some((s) => s.dia === dia && s.hora === t.value)) return aviso("Esse horário já está na grade.");
     return salvarGrade([...S.estado.grade, { dia, hora: t.value }]);
   }
+  if (t.id === "filtroPasta") { S.filtroPasta = t.value; render(); return; }
+  if (t.id === "npCapaArquivo") return escolherCapaNp();
+  if (t.dataset?.npFila) {
+    const np = S.novaPub; if (!np) return;
+    const antes = normalizarFila(np.fila).ordem; lerNpCampos();
+    if (normalizarFila(np.fila).ordem !== antes) reordenarNp();
+    np.revisao = null; render(); return;
+  }
+  if (t.id === "npAudio") { lerNpCampos(); render(); return; }
   if (t.id === "clnLigado") return salvarClonador({ ligado: t.checked });
-  if (t.id === "clnAtraso") return salvarClonador({ atrasoMin: Math.min(120, Math.max(0, Math.round(Number(t.value) || 0))) });
+  if (t.id === "clnAtraso") { const min = Math.min(120, Math.max(0, Math.round(Number(t.value) || 0))); return salvarClonador({ atrasoMin: min, atrasoMaxMin: Math.max(min, Number(S.clonador?.atrasoMaxMin) || min) }); }
+  if (t.id === "clnAtrasoMax") return salvarClonador({ atrasoMaxMin: Math.min(240, Math.max(Number(S.clonador?.atrasoMin) || 0, Math.round(Number(t.value) || 0))) });
   if (t.classList.contains("cln-dest")) {
     const resto = (S.clonador?.destinos || []).filter((d) => !(d.integracao === t.dataset.i && d.conta === t.dataset.c));
     return salvarClonador({ destinos: t.checked ? [...resto, { integracao: t.dataset.i, conta: t.dataset.c }] : resto });
@@ -3332,12 +3428,13 @@ function abrirEscolha(quando, prontos) {
 }
 
 // ---------- tema ----------
+// Dois temas: "dark" (azul noturno) e "foxpriv" (vermelho e preto). Valores antigos (claro/sistema) caem no azul noturno.
 function definirTema(t) {
-  S.tema = t;
-  try { localStorage.setItem("estudio-tema", t); } catch {}
-  // "sistema" segue o computador; o padrão do estúdio é escuro
-  const efetivo = t === "sistema" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : t;
+  const efetivo = t === "foxpriv" ? "foxpriv" : "dark";
+  S.tema = efetivo;
+  try { localStorage.setItem("estudio-tema", efetivo); } catch {}
   document.documentElement.setAttribute("data-theme", efetivo);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", efetivo === "foxpriv" ? "#060304" : "#050508");
 }
 
 // ---------- começo ----------

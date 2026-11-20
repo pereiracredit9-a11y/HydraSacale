@@ -204,7 +204,7 @@ function cartaoFluxo(f) {
   return `<article class="tg-vidro tg-bot tg-fluxo"><div class="tg-bot-topo"><div class="tg-av">${f.config?.identidade?.foto ? `<img class="tg-av-foto" src="${esc(f.config.identidade.foto)}" alt="">` : ico("flow", 20)}</div><div class="tg-bot-id"><h3>${esc(f.nome)}</h3><span class="tg-user">${f.config?.versao === 3 ? `Roteiro · ${f.config.grafo.nos.length} blocos · ` : ""}${bots.length} bot${bots.length === 1 ? "" : "s"} vinculado${bots.length === 1 ? "" : "s"}</span></div></div>
     <p class="tg-ajuda">${bots.map((b) => "@" + esc(b.username)).join(" · ") || "Nenhum bot vinculado ainda"}</p>
     <div class="tg-mini"><div><b>${f.resumo.leads}</b><small>Leads</small></div><div><b>${f.resumo.vips}</b><small>VIPs</small></div><div><b>${reais(f.resumo.receitaCentavos)}</b><small>Receita</small></div></div>
-    <div class="tg-acoes"><button class="btn prim" data-tg="editar" data-id="${f.id}">Editar fluxo</button><button class="btn tg-perigo" data-tg="rmfluxo" data-id="${f.id}" aria-label="Excluir fluxo">Excluir</button></div></article>`;
+    <div class="tg-acoes"><button class="btn prim" data-tg="editar" data-id="${f.id}">Editar fluxo</button><button class="btn" data-tg="dupfluxo" data-id="${f.id}" ${tg.ocupado || tg.fluxos.length >= 20 ? "disabled" : ""} title="Cria uma cópia da estrutura deste fluxo (etapas, textos, tempos e botões)">Duplicar</button><button class="btn tg-perigo" data-tg="rmfluxo" data-id="${f.id}" aria-label="Excluir fluxo">Excluir</button></div></article>`;
 }
 
 // ---------- Editor ----------
@@ -484,6 +484,7 @@ async function acao(e, S, api, aviso) {
   if (a === "testar") return atualizar(S, api, aviso, () => api(`telegram/bots/${id}/testar`, { metodo: "POST", corpo: {} }), "Funil enviado para o seu Telegram.");
   if (a === "codigo") { if (!confirm("Gerar um novo código desvincula o seu Telegram deste bot. Continuar?")) return; return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${id}/codigo`, { metodo: "POST", corpo: {} }); await carregar(api); }); }
   if (a === "excluir") { const b = tg.bots.find((x) => x.id === id); if (!confirm(`Excluir o bot “${b.nome}” e todos os contatos dele?`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${id}`, { metodo: "DELETE" }); tg.tela = "robos"; await carregar(api); }, "Bot excluído."); }
+  if (a === "dupfluxo") { const f = tg.fluxos.find((x) => x.id === id); if (!f) return; return criarFluxo(S, api, aviso, { nome: `${f.nome} (cópia)`.slice(0, 40), config: JSON.parse(JSON.stringify(f.config)) }); }
   if (a === "rmfluxo") { const f = tg.fluxos.find((x) => x.id === id); if (!confirm(`Excluir o fluxo “${f.nome}”? Os bots ligados a ele serão desligados.`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/fluxos/${id}`, { metodo: "DELETE" }); await carregar(api); }, "Fluxo excluído."); }
 }
 function abrirEditor(S, api, aviso, id) {

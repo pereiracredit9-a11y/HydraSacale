@@ -3,7 +3,7 @@ function linhas(ctx,texto,max){
   const out=[];let linha='';
   for(const palavra of String(texto).split(/\s+/)){const teste=linha?linha+' '+palavra:palavra;if(ctx.measureText(teste).width>max&&linha){out.push(linha);linha=palavra;}else linha=teste;}if(linha)out.push(linha);return out;
 }
-export function desenharTela(canvas,slide,{indice=0,total=3,usuario='Seu Estúdio',progresso=1,imagem=null}={}){
+export function desenharTela(canvas,slide,{indice=0,total=3,usuario='Foxpriv',progresso=1,imagem=null}={}){
   const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pad=90;
   if(imagem){
     const scale=Math.max(w/imagem.width,h/imagem.height)*(1+.035*progresso),iw=imagem.width*scale,ih=imagem.height*scale;

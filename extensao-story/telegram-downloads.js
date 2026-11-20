@@ -8,7 +8,7 @@
   function pasta(v) {
     const s = String(v || '').normalize('NFKC').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/^[.\s]+|[.\s]+$/g,'').slice(0,90);
     if (!s || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(s)) throw Error('Use outro nome de pasta.');
-    return 'Seu Estudio/' + s;
+    return 'Foxpriv/' + s;
   }
   function urlPermitida(raw) {
     try { const u = new URL(raw); return u.protocol === 'blob:' ? u.origin === 'https://web.telegram.org' : u.origin === 'https://web.telegram.org' && /^\/k\/d\/\d+$/.test(u.pathname); } catch { return false; }

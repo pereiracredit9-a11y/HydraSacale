@@ -39,7 +39,7 @@ async function montar({protegido=false,interromper=false}={}){
 }
 test('baixa mídias pelo menu nativo com ícone de glifo, respeita filtro e quantidade sem destino obrigatório',async()=>{
   const h=await montar();h.rpc('carregar');await h.esperar();h.rpc('opcoes',{filtro:'imagem',quantidade:'2'});h.rpc('baixar',{pasta:'Lote'});await h.esperar();
-  assert.deepEqual(h.arquivos.map(a=>a.id),['1','3']);assert.equal(h.arquivos[0].sugestao.filename,'Seu Estudio/Lote/000001-1.jpg');
+  assert.deepEqual(h.arquivos.map(a=>a.id),['1','3']);assert.equal(h.arquivos[0].sugestao.filename,'Foxpriv/Lote/000001-1.jpg');
   const e=h.rpc('estado').estado;assert.equal(e.baixados,2);assert.equal(e.destino,null);assert.equal(e.stats.confirmadas,0);assert.equal(e.ultimoDownloadId,3);
   h.rpc('baixar',{pasta:'Lote'});await h.esperar();assert.equal(h.arquivos.length,2);
 });

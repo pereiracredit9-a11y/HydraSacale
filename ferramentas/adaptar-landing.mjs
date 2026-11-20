@@ -28,10 +28,10 @@ let html = original.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)[1]
   .replace(/<div id="svelte-announcer"[\s\S]*?<\/div>/g, '');
 
 const copy = new Map([
-  ['wecloaked / Traffic Shield', 'Seu Estúdio / Sua central de conteúdo'],
+  ['wecloaked / Traffic Shield', 'Foxpriv / Sua central de conteúdo'],
   ['SSL / EDGE NATIVO', 'CRIAR. PUBLICAR. CONECTAR.'],
   ['Blinde a sua oferta.', 'Você cria.'],
-  ['Barre quem não deve entrar.', 'Seu Estúdio cuida.'],
+  ['Barre quem não deve entrar.', 'Foxpriv cuida.'],
   ['Revisores, spy tools, proxies residenciais e acessos fora do seu público param na página segura. O comprador real entra na sua oferta em milissegundos - no seu domínio, com SSL e UTMs intactos.', 'Da primeira ideia ao próximo post. Organize seus vídeos, prepare publicações em lote, converse com seu público e acompanhe os resultados. Suas contas e sua rotina de conteúdo, em um só lugar.'],
   ['Sem cartão no cadastro. Acesso controlado com setup guiado pelo nosso time.', 'Seu conteúdo. Seu público. Mais espaço para criar.'],
   ['Blindar meu tráfego', 'Começar agora'],
@@ -39,7 +39,7 @@ const copy = new Map([
   ['Invisível para o comprador. Implacável contra espiões e bots.', 'Menos tarefas espalhadas. Mais tempo para o que você cria.'],
   ['Compatível com a realidade da sua operação.', 'Suas redes. Uma rotina conectada.'],
   ['Um único acesso errado custa a sua campanha - ou a sua oferta.', 'Seu conteúdo merece mais do que uma rotina no improviso.'],
-  ['Concorrentes clonam sua estrutura no AdSpy em horas. Bots queimam seu orçamento e distorcem seu pixel. Revisores vasculham seus links. O Traffic Shield cria uma barreira invisível entre o clique no anúncio e a sua página de vendas.', 'Ideias nas notas. Vídeos em pastas. Horários na cabeça. O Seu Estúdio reúne as partes do seu trabalho para você enxergar a semana, preparar o que vem depois e continuar criando.'],
+  ['Concorrentes clonam sua estrutura no AdSpy em horas. Bots queimam seu orçamento e distorcem seu pixel. Revisores vasculham seus links. O Traffic Shield cria uma barreira invisível entre o clique no anúncio e a sua página de vendas.', 'Ideias nas notas. Vídeos em pastas. Horários na cabeça. O Foxpriv reúne as partes do seu trabalho para você enxergar a semana, preparar o que vem depois e continuar criando.'],
   ['Uma URL. Dois destinos.', 'Uma ideia. Um lugar para acontecer.'],
   ['Exiba a página segura ou a oferta real via Espelhamento (sem mudar a URL) ou Redirect rápido. Subdomínio próprio, SSL automático e fbclid/UTMs 100% preservados.', 'Tire a pauta da cabeça e leve para a semana. Organize ideias, reúna seus arquivos na biblioteca e veja o que está pronto para virar publicação.'],
   ['MIRROR / REDIRECT', 'PAUTA / SEMANA'],
@@ -56,7 +56,7 @@ const copy = new Map([
   ['Conecte seu domínio (DNS ou snippet)', 'Conecte as contas que você gerencia'],
   ['Defina os filtros e a página segura', 'Envie seus arquivos e prepare os posts'],
   ['Suba a campanha e monitore o log ao vivo', 'Publique ou agende. Acompanhe o resultado'],
-  ['Traffic Shield / Demonstração visual', 'Seu Estúdio / Experimente o fluxo'],
+  ['Traffic Shield / Demonstração visual', 'Foxpriv / Experimente o fluxo'],
   ['Proteção ativa', 'Tudo conectado'],
   ['go.suamarca.com / campanha', 'Seu workspace / Conteúdo'],
   ['HTTPS', 'PRÉVIA'],
@@ -69,7 +69,7 @@ const copy = new Map([
   ['Acesso permitido', 'Pauta organizada'],
   ['Pessoa no Brasil, usando celular. Acesso dentro das regras da campanha.', 'Reúna suas ideias na pauta e organize os conteúdos no calendário. Sua próxima publicação começa aqui.'],
   ['Simulação interativa · Dados ilustrativos', 'Prévia interativa · Nenhuma publicação real é feita aqui'],
-  ['Filtros / Traffic Shield', 'Ferramentas / Seu Estúdio'],
+  ['Filtros / Traffic Shield', 'Ferramentas / Foxpriv'],
   ['Seis camadas de bloqueio antes da página carregar.', 'Tudo o que move sua criação. No mesmo lugar.'],
   ['Combine filtros independentes por campanha. Qualquer acesso fora do padrão da sua regra vê apenas a página segura - sem desconfiança e com o motivo gravado no log.', 'Do arquivo que acabou de chegar à conversa depois do post. Um espaço para organizar, publicar e cuidar da relação com seu público.'],
   ['Revisores das plataformas', 'Biblioteca e importação'],
@@ -95,9 +95,9 @@ const copy = new Map([
   ['Regras independentes de país e dispositivo por campanha', 'Editor de Stories com link e extensão de apoio'],
   ['Log em tempo real com o destino e o motivo de cada decisão', 'Conversas, comentários e resultados das contas'],
   ['Integração via DNS, PHP ou JavaScript + Suporte no WhatsApp', 'Bio Priv, clientes e rastreamento para sua operação'],
-  ['FAQ / Traffic Shield', 'ANTES DE COMEÇAR / SEU ESTÚDIO'],
+  ['FAQ / Traffic Shield', 'ANTES DE COMEÇAR / FOXPRIV'],
   ['Perguntas diretas antes de subir sua campanha.', 'Vamos deixar tudo claro.'],
-  ['Preciso saber programar para configurar?', 'O que posso fazer no Seu Estúdio?'],
+  ['Preciso saber programar para configurar?', 'O que posso fazer no Foxpriv?'],
   ['Não. Você pode conectar seu subdomínio com um único apontamento DNS ou usar nossos snippets prontos em PHP e JavaScript. Além disso, nosso time acompanha você na primeira configuração para garantir que nenhum parâmetro ou filtro fique errado.', 'Você pode organizar ideias e arquivos, preparar publicações individuais ou em lote, agendar conteúdos, montar Stories com link e acompanhar conversas e resultados. No modo de operação correspondente, também encontra Bio Priv, clientes e rastreamento.'],
   ['Por que o acesso é liberado pelo time e quanto custa?', 'Posso gerenciar várias contas e redes?'],
   ['Mantemos o acesso controlado para proteger a reputação da nossa infraestrutura e evitar abusos que prejudicam quem escala a sério. Nossos planos são dimensionados conforme o seu volume de requisições mensais, começando em faixas acessíveis para quem está validando até operações de múltiplos dígitos. Chame no botão de especialista para ver a tabela na hora.', 'Sim. O painel permite alternar entre contas conectadas e preparar conteúdos para Instagram, TikTok e YouTube. Cada rede precisa ser autorizada e tem seus próprios formatos, limites e permissões.'],
@@ -107,18 +107,18 @@ const copy = new Map([
   ['100%. Toda a filtragem preserva os parâmetros originais da URL do anúncio até a sua página de oferta, garantindo que o seu pixel e o seu tracker marquem cada conversão sem perda de atribuição.', 'Sim. O editor reúne mídia, chamada e link para montar o Story. A publicação com link usa o fluxo assistido pela extensão do Instagram; o painel orienta essa etapa.'],
   ['Qual o papel do wecloaked na aprovação de anúncios?', 'Consigo criar uma página para o meu perfil?'],
   ['A aprovação final de qualquer anúncio depende exclusivamente das políticas de cada plataforma e dos criativos utilizados. O papel do wecloaked é fornecer filtragem técnica de alta precisão para garantir que apenas o público dentro das regras que você definiu (país, dispositivo, conexão limpa) visualize a sua página de destino, enquanto acessos automatizados e fora de perfil são direcionados para a sua página segura.', 'A Bio Priv permite personalizar apresentação, imagens, cores, ofertas e botões, revisar a página e publicá-la em um endereço próprio dentro do Estúdio. Links de pagamento precisam ser configurados; confirmação de cobrança depende do provedor utilizado.'],
-  ['Em quanto tempo minha campanha fica protegida?', 'Para quem o Seu Estúdio foi pensado?'],
+  ['Em quanto tempo minha campanha fica protegida?', 'Para quem o Foxpriv foi pensado?'],
   ['A liberação pelo nosso time no WhatsApp é imediata em horário comercial e o apontamento leva menos de 5 minutos. Você testa na prática com a sua operação e pode alterar ou cancelar sua assinatura quando quiser, sem fidelidade ou burocracia.', 'Para criadores, modelos, profissionais de conteúdo e equipes que gerenciam perfis. Você reúne as partes da sua rotina em um só painel e usa as ferramentas que fazem sentido para a sua operação.'],
   ['Blindagem e controle sobre cada clique.', 'Seu conteúdo. Seu público. Sua operação conectada.'],
-  ['Traffic Shield', 'Seu Estúdio'],
+  ['Traffic Shield', 'Foxpriv'],
 ]);
 // Longest first: frases inteiras antes de palavras curtas.
 for (const [before, after] of [...copy].sort((a, b) => b[0].length - a[0].length)) html = html.replaceAll(before, after);
 html = html.replaceAll('./assets/img/img-003.webp', '/landing/img/escultura.webp')
   .replaceAll('./assets/img/img-004.svg', '/img/estudio-192.png?v=raposa-2')
   .replaceAll('<span>®</span>', '')
-  .replaceAll('>wecloaked', '>Seu Estúdio').replaceAll('aria-label="wecloaked"', 'aria-label="Seu Estúdio"')
-  .replaceAll('© 2026 wecloaked.', '© 2026 Seu Estúdio.')
+  .replaceAll('>wecloaked', '>Foxpriv').replaceAll('aria-label="wecloaked"', 'aria-label="Foxpriv"')
+  .replaceAll('© 2026 wecloaked.', '© 2026 Foxpriv.')
   .replaceAll('href="#filtros"', 'href="#ferramentas"').replaceAll('id="filtros"', 'id="ferramentas"')
   .replaceAll('href="#planos"', 'href="#para-criadores"').replaceAll('id="planos"', 'id="para-criadores"')
   .replace(/>Filtros</g, '>A plataforma<').replace(/>Planos</g, '>Para criadores<')
@@ -136,12 +136,12 @@ html = html.replaceAll('./assets/img/img-003.webp', '/landing/img/escultura.webp
 
 // A prévia mantém a composição e os estados clicáveis do componente original.
 html = html.replace('<div class="visitor-picker', '<div class="visitor-picker')
-  .replace(/<span class="demo-brand svelte-1pg3bj6">[\s\S]*?<\/span>/, '<span class="demo-brand svelte-1pg3bj6"><img src="/img/estudio-192.png?v=raposa-2" width="24" height="24" alt=""> Seu Estúdio</span>');
+  .replace(/<span class="demo-brand svelte-1pg3bj6">[\s\S]*?<\/span>/, '<span class="demo-brand svelte-1pg3bj6"><img src="/img/estudio-192.png?v=raposa-2" width="24" height="24" alt=""> Foxpriv</span>');
 // Logo do produto no centro e no fechamento, sem trocar a escultura da referência.
 html = html.replace(/<div class="shield-node svelte-1pg3bj6">[\s\S]*?<\/div>/, '<div class="shield-node svelte-1pg3bj6"><img src="/img/estudio-192.png?v=raposa-2" width="60" height="60" alt=""></div>')
   .replace(/<div class="trial-art svelte-lflura" aria-hidden="true">[\s\S]*?<\/div>/, '<div class="trial-art svelte-lflura" aria-hidden="true"><img src="/img/estudio-512.png?v=raposa-2" width="230" height="230" alt=""></div>');
 
-const title = 'Seu Estúdio — Você cria. Seu Estúdio cuida.';
+const title = 'Foxpriv — Você cria. Foxpriv cuida.';
 const description = 'Organize ideias, prepare publicações em lote, monte Stories com link e acompanhe conversas e resultados. Seu conteúdo, suas contas e sua operação em um só lugar.';
 html = aplicarIphones(personalizarLanding(html));
 fs.writeFileSync(path.join(output, 'conheca.html'), `<!doctype html>
@@ -150,7 +150,7 @@ fs.writeFileSync(path.join(output, 'conheca.html'), `<!doctype html>
 <script src="/js/entrada-estudio.js"></script>
 <title>${title}</title><meta name="description" content="${description}">
 <meta name="theme-color" content="#080f20">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Seu Estúdio"><meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Foxpriv"><meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
 <meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="/img/estudio-512.png?v=raposa-2">
 <link rel="icon" type="image/png" href="/img/estudio-192.png?v=raposa-2">

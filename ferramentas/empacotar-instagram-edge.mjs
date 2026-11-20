@@ -26,7 +26,7 @@ for (const name of ['instagram-refresh', 'meta-oauth-callback']) {
   if (name === 'meta-oauth-callback') entry = await moduleBlock('supabase/functions/meta-oauth-callback/handler.ts', ['handleEscallehotCallback']) + entry;
   const folder = path.join(root, 'supabase/build', name);
   await mkdir(folder, { recursive: true });
-  const label = `// DESTINO EXCLUSIVO NO SUPABASE: ${name}\n// PACOTE: Seu Estudio ${release}. Cole somente na funcao acima.\n`;
+  const label = `// DESTINO EXCLUSIVO NO SUPABASE: ${name}\n// PACOTE: Foxpriv ${release}. Cole somente na funcao acima.\n`;
   await writeFile(path.join(folder, 'index.ts'), label + common + entry);
   console.log(`Pacote sem secrets: supabase/build/${name}/index.ts`);
 }

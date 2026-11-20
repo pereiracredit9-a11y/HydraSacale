@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "4.21.0", BUILD = "session-transport-250-runner";
+  const VERSAO = "4.23.0", BUILD = "session-transport-250-runner";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
@@ -32,7 +32,7 @@
     if (!box) {
       box = document.createElement("div"); box.id = "estudio-story-progresso"; box.setAttribute("role", "status");
       box.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:2147483647;width:320px;max-width:calc(100vw - 40px);padding:18px 20px;border-radius:18px;background:#111725;color:#edf0f8;font:13px/1.6 system-ui;border:1px solid #ffffff20;box-shadow:0 16px 50px #0005;box-sizing:border-box";
-      const title = document.createElement("strong"); title.textContent = "Seu Estúdio · Story com link";
+      const title = document.createElement("strong"); title.textContent = "Foxpriv · Story com link";
       const p = document.createElement("p"), close = document.createElement("button"); close.textContent = "Fechar aviso"; close.onclick = () => box.remove();
       close.style.cssText = "color:white;background:transparent;border:1px solid #888;border-radius:8px;padding:6px 10px";
       box.append(title, p, close); document.body.append(box);
@@ -100,14 +100,14 @@
     const image = document.createElement("img"); image.src = imageDataUrl; image.alt = "Story preparado com a posição, cor e texto escolhidos"; visual.append(image);
     const details = document.createElement("div"); details.className = "details";
     const add = (parent, tag, text, cls) => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; parent.append(el); return el; };
-    const header=add(details,"header","",""); add(header,"p","SEU ESTÚDIO / STORY COM LINK","eyebrow"); add(header,"h1","Seu Story está pronto."); add(header,"span","Imagem recebida · Link validado","badge");
+    const header=add(details,"header","",""); add(header,"p","FOXPRIV / STORY COM LINK","eyebrow"); add(header,"h1","Seu Story está pronto."); add(header,"span","Imagem recebida · Link validado","badge");
     const fields=add(details,"div","","fields");
     const account=add(fields,"div","","field");add(account,"span","Conta selecionada","label");add(account,"p","@"+username,"value");
     if(draft.mention){const mention=add(fields,'div','','field');add(mention,'span','Perfil mencionado','label');add(mention,'p','@'+String(draft.mention.username).replace(/^@/,''),'value');}
     const destination=add(fields,"div","","field");add(destination,"span","Link de destino","label");
     const link=add(destination,"a","","link");add(link,"span",draft.link);link.href=draft.link;link.target="_blank";link.rel="noopener noreferrer";
     const sticker=add(fields,"div","","field");add(sticker,"span","Texto do botão","label");add(sticker,"p",draft.buttonText,"value");
-    const note=add(details,"div","","note");add(note,"strong","Confira antes de publicar.");add(note,"span","Revise a imagem e o link. Depois, volte ao Seu Estúdio, escolha Publicar agora ou Agendar e confirme.");
+    const note=add(details,"div","","note");add(note,"strong","Confira antes de publicar.");add(note,"span","Revise a imagem e o link. Depois, volte ao Foxpriv, escolha Publicar agora ou Agendar e confirme.");
     const footer=add(details,"footer","","footer");const close=add(footer,"button","Fechar prévia","close");add(footer,"p","Nenhum Story foi publicado ainda.");
     const dismiss=add(panel,"button","×","dismiss");dismiss.setAttribute("aria-label","Fechar prévia");
     const fechar=()=>{host.remove();host.removeEventListener("keydown",teclado,true);anterior?.focus?.();};
@@ -118,7 +118,7 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if(msg.tipo === "ESTUDIO_STORY_AGENDADO") {
       estado.enviado = true; document.getElementById("estudio-story-preview")?.remove();
-      progresso("Story agendado para " + new Date(msg.when).toLocaleString("pt-BR") + ". Acompanhe no Seu Estúdio.");
+      progresso("Story agendado para " + new Date(msg.when).toLocaleString("pt-BR") + ". Acompanhe no Foxpriv.");
       sendResponse({ok:true}); return false;
     }
     if (msg.tipo === "ESTUDIO_CHECK_INSTAGRAM_SESSION") {
@@ -134,8 +134,8 @@
         const result = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_TRANSPORT_PREPARE", draftId: msg.draftId, draft: { ...msg.draft, ...composed } });
         if (!result?.ok) throw Error(result?.note || "O Instagram não confirmou a preparação.");
         estado.draftId = msg.draftId; estado.enviado = false; showPreview(msg.draft, composed.imageDataUrl, result.username);
-        progresso("Prévia pronta. Confirme a publicação no Seu Estúdio.");
-        return { ...result, ajustes: { posicao: true, cor: true, tamanho: true }, ajustesManuais: false, note: "Tudo pronto: imagem recebida e link validado pelo Instagram. Confira aqui e confirme a publicação no Seu Estúdio; não precisa abrir o Instagram." };
+        progresso("Prévia pronta. Confirme a publicação no Foxpriv.");
+        return { ...result, ajustes: { posicao: true, cor: true, tamanho: true }, ajustesManuais: false, note: "Tudo pronto: imagem recebida e link validado pelo Instagram. Confira aqui e confirme a publicação no Foxpriv; não precisa abrir o Instagram." };
       })().then(sendResponse, error => { progresso(error.message, true); sendResponse({ ok: false, published: false, note: error.message }); }).finally(() => { estado.ocupado = false; }); return true;
     }
     if (msg.tipo === "ESTUDIO_PUBLICAR_STORY") {

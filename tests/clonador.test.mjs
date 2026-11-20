@@ -77,6 +77,28 @@ test("clona para as contas destino com cópia dos arquivos, horário escalonado 
   assert.equal(copia.origem, "clone");
 });
 
+test("normalizarClonador aceita o modo aleatório com faixa mínimo/máximo coerente", () => {
+  const r = normalizarClonador({ modo: "aleatorio", atrasoMin: 5, atrasoMaxMin: 2 });
+  assert.equal(r.modo, "aleatorio");
+  assert.equal(r.atrasoMaxMin, 5, "o máximo nunca fica abaixo do mínimo");
+  assert.equal(normalizarClonador({ modo: "qualquer" }).modo, "fixo");
+  assert.equal(normalizarClonador({ modo: "aleatorio", atrasoMin: 3, atrasoMaxMin: 9999 }).atrasoMaxMin, 240);
+});
+
+test("tempo aleatório sorteia o intervalo de cada conta dentro da faixa e acumula", async () => {
+  const o = await conta("o"), d1 = await conta("d1"), d2 = await conta("d2");
+  const item = await postDeOrigem(o);
+  const sorteios = [0, 0.999];
+  const r = await clonarPost({
+    integracoes: gerente({ "i1/o": o, "i1/d1": d1, "i2/d2": d2 }), owner: "u1", origem: { estudio: o.estudio, integracao: "i1", conta: "o" }, item, quando: item.quando, agora: false,
+    sorteio: () => sorteios.shift(),
+    config: { ligado: true, modo: "aleatorio", atrasoMin: 2, atrasoMaxMin: 12, destinos: [{ integracao: "i1", conta: "d1" }, { integracao: "i2", conta: "d2" }] },
+  });
+  assert.ok(r.every((x) => x.ok));
+  assert.equal(d1.chamadas[0].quando, "2026-11-18T14:32", "sorteio mínimo = 2 min");
+  assert.equal(d2.chamadas[0].quando, "2026-11-18T14:44", "acumula + 12 min (sorteio máximo)");
+});
+
 test("publicar agora clona sem horário e sem escalonar", async () => {
   const o = await conta("o"), d1 = await conta("d1");
   const item = await postDeOrigem(o);

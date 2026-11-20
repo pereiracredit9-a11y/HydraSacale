@@ -1,3 +1,4 @@
+import {descompassoAudio,normalizarFila,filaPadrao,ordenarArquivos,copiasDaFila,LIMITE_FILA} from "../public/js/fila-plano.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -35,7 +36,7 @@ test("UTC legado é convertido uma vez; relógio do navegador não muda horário
   const html=vResumoAgenda(np(),String);assert.match(html,/1 hora \(60 min\)/);assert.match(html,/23:30/);assert.match(html,/00:30/);assert.match(html,/America\/Sao_Paulo/);
 });
 async function controlador(direto){
-  const chamadas=[],context=vm.createContext({document:{querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){}},window:{addEventListener(){}},localStorage:{getItem:()=>null},location:{hash:""},ResizeObserver:class{observe(){}},setTimeout(){},setInterval(){},requestAnimationFrame:f=>f(),instalarImportadorPerfil(){},instalarEditorBio(){},instalarPainelPagamentos(){},instalarEditorStory(){},instalarLixeiraToque(){},planoPublicacao,vResumoAgenda,resolverAgendamento,legendaPublicacao,quandoLegivel,somaDias,diaDaSemana,errosPlataformas:()=>[],uploadDireto:async()=>({url:"https://example.com/video.mp4",tipo:"video"}),tipoArquivo:()=>"video/mp4",fixture:np(),fixtureDireto:direto,chamadas});
+  const chamadas=[],context=vm.createContext({document:{querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,addEventListener(){}},window:{addEventListener(){}},localStorage:{getItem:()=>null},location:{hash:""},ResizeObserver:class{observe(){}},setTimeout(){},setInterval(){},requestAnimationFrame:f=>f(),instalarImportadorPerfil(){},instalarEditorBio(){},instalarPainelPagamentos(){},instalarEditorStory(){},instalarLixeiraToque(){},planoPublicacao,vResumoAgenda,resolverAgendamento,descompassoAudio,normalizarFila,filaPadrao,ordenarArquivos,copiasDaFila,LIMITE_FILA,lerFilaDoDom:()=>false,legendaPublicacao,quandoLegivel,somaDias,diaDaSemana,errosPlataformas:()=>[],uploadDireto:async()=>({url:"https://example.com/video.mp4",tipo:"video"}),tipoArquivo:()=>"video/mp4",fixture:np(),fixtureDireto:direto,chamadas});
   context.instalarMaturador=()=>{};
   const source=(await readFile(new URL("../public/js/app.mjs",import.meta.url),"utf8")).replace(/^import .*;\r?\n/gm,"").replace(/\biniciar\(\);\s*$/,"");vm.runInContext(source,context);
   vm.runInContext(`render=()=>{};lerNpCampos=()=>{};aviso=()=>{};carregarFeedPublicado=()=>{};S.novaPub=fixture;S.estado={uploadDireto:fixtureDireto,contas:[{rede:'instagram',ativa:true}]};api=async(p,o)=>{chamadas.push({p,...o});return{id:'item-'+chamadas.length}};`,context);
@@ -68,4 +69,17 @@ test("API valida o intervalo antes de criar posts e mantém três horários sepa
   const antes=(await estudio.itens.listar()).length;
   for(const b of [{agora:"false",quandoLocal:p.inicio},{agora:false,quandoLocal:"2028-01-01T23:31",agendamento:{inicio:p.inicio,intervalo:p.intervalo,indice:1,fuso:p.fuso}},{agora:false,quandoLocal:"2020-01-01T10:00"}])assert.equal((await enviar(b)).status,400);
   assert.equal((await estudio.itens.listar()).length,antes);assert.equal(recebidos.length,3);
+});
+
+test("fila personalizada usa o planejador e o servidor aceita o agendamento personalizado",()=>{
+  const base={...np(),modo:"agendar",comecarEm:"2028-01-01T10:00",espacamento:{valor:1,unidade:"horas"},itens:[{nome:"a",tipoMidia:"video"},{nome:"b",tipoMidia:"video"},{nome:"c",tipoMidia:"video"}],fila:{cadencia:{modo:"lote",quantidade:2,cadaHoras:4}}};
+  const p=planoPublicacao(base);
+  assert.equal(p.personalizado,true);
+  assert.deepEqual(p.horarios.map(h=>h.quando),["2028-01-01T10:00","2028-01-01T12:00","2028-01-01T14:00"]);
+  assert.notEqual(p.assinatura,planoPublicacao({...base,fila:{cadencia:{modo:"lote",quantidade:3,cadaHoras:4}}}).assinatura,"mudar a fila muda a assinatura da revisão");
+  assert.deepEqual(resolverAgendamento({agora:false,quandoLocal:"2028-01-01T12:00",agendamento:{personalizado:true,inicio:"2028-01-01T10:00",indice:1,fuso:p.fuso}},p.fuso),{agora:false,quando:"2028-01-01T12:00"});
+  assert.throws(()=>resolverAgendamento({agora:false,quandoLocal:"2028-01-01T09:00",agendamento:{personalizado:true,inicio:"2028-01-01T10:00",indice:0,fuso:p.fuso}},p.fuso),/plano de agendamento mudou/);
+  assert.throws(()=>resolverAgendamento({agora:false,quandoLocal:"2028-01-01T12:00",agendamento:{personalizado:true,inicio:"2028-01-01T10:00",indice:1,fuso:"UTC"}},p.fuso),/plano de agendamento mudou/);
+  const simples=planoPublicacao({...base,fila:undefined});
+  assert.equal(simples.personalizado,undefined,"sem regras extras segue a grade fixa");
 });

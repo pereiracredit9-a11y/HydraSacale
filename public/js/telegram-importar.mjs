@@ -1,5 +1,5 @@
 // Converte uma conversa capturada de um bot de Telegram (pela extensão, ou exportada do Telegram Desktop)
-// numa configuração de fluxo do Seu Estúdio. Sem dependências: roda no navegador e no Node (testes).
+// numa configuração de fluxo do Foxpriv. Sem dependências: roda no navegador e no Node (testes).
 //
 // Formato da captura (extensão): { v: 1, bot: "Nome", itens: [ { d, t, texto, botoes, midia, sec } ] }
 //   d = "in" (bot -> pessoa) | "out" (pessoa -> bot) | "click" (botão tocado) | "marca" (seção escolhida na extensão)

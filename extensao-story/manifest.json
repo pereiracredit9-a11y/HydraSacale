@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Seu Estúdio Companion",
-  "version": "4.21.0",
+  "name": "Foxpriv Companion",
+  "version": "4.23.0",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {
@@ -11,7 +11,7 @@
       "128": "logo.png"
     },
     "default_popup": "popup.html",
-    "default_title": "Seu Estúdio Companion"
+    "default_title": "Foxpriv Companion"
   },
   "permissions": [
     "tabs",

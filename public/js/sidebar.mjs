@@ -27,8 +27,29 @@ fundo.addEventListener("click", () => abrir(false, true));
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && document.body.classList.contains("menu-aberto")) { ev.preventDefault(); abrir(false, true); } });
 menu.addEventListener("click", ev => { if (ev.target.closest(".aba") && mobile.matches) { abrir(false); main.focus({ preventScroll: true }); } });
 conta.addEventListener("click", ev => { if (ev.target.closest('a[href="#ajustes"]') && mobile.matches) { abrir(false); main.focus({ preventScroll: true }); } });
+// Grupos que abrem e fecham; o estado fica salvo neste navegador e a aba aberta nunca some.
+const cabecas=[...menu.querySelectorAll("[data-grupo-toggle]")];
+let fechados=[];try{const salvo=JSON.parse(localStorage.getItem("estudio-menu-grupos")||"[]");if(Array.isArray(salvo))fechados=salvo.filter(x=>typeof x==="string");}catch{}
+function aplicarGrupos(){
+  abas.forEach(b=>b.classList.toggle("grupo-fechado",!!b.dataset.grupo&&fechados.includes(b.dataset.grupo)&&b.getAttribute("aria-selected")!=="true"));
+  cabecas.forEach(c=>{
+    const g=c.dataset.grupoToggle,aberto=!fechados.includes(g);
+    if(c.getAttribute("aria-expanded")!==String(aberto))c.setAttribute("aria-expanded",String(aberto));
+    const algum=abas.some(b=>b.dataset.grupo===g&&!b.hidden&&b.style.display!=="none");
+    if(c.hidden===algum)c.hidden=!algum;
+  });
+}
+menu.addEventListener("click",ev=>{
+  const c=ev.target.closest("[data-grupo-toggle]");if(!c)return;
+  const g=c.dataset.grupoToggle;
+  fechados=fechados.includes(g)?fechados.filter(x=>x!==g):[...fechados,g];
+  try{localStorage.setItem("estudio-menu-grupos",JSON.stringify(fechados));}catch{}
+  aplicarGrupos();
+});
+new MutationObserver(aplicarGrupos).observe(menu,{subtree:true,attributes:true,attributeFilter:["hidden","style","aria-selected"]});
+aplicarGrupos();
 menu.addEventListener("keydown", ev => {
-  const visiveis=abas.filter(b=>!b.hidden),atual = visiveis.indexOf(document.activeElement);
+  const visiveis=abas.filter(b=>!b.hidden&&b.offsetParent!==null),atual = visiveis.indexOf(document.activeElement);
   if (atual < 0 || !["ArrowUp", "ArrowDown", "Home", "End"].includes(ev.key)) return;
   ev.preventDefault();
   const i = ev.key === "Home" ? 0 : ev.key === "End" ? visiveis.length - 1 : (atual + (ev.key === "ArrowDown" ? 1 : -1) + visiveis.length) % visiveis.length;

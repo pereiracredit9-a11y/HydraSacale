@@ -1,5 +1,5 @@
 {
-  "id": "/", "name": "Seu Estúdio", "short_name": "Estúdio", "lang": "pt-BR",
+  "id": "/", "name": "Foxpriv", "short_name": "Foxpriv", "lang": "pt-BR",
   "description": "Conteúdo, mensagens e automações em um só lugar.",
   "start_url": "/painel?app=1#semana", "scope": "/", "display": "standalone",
   "background_color": "#080f20", "theme_color": "#080f20",

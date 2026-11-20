@@ -8,7 +8,7 @@ import {STORY_PADRAO_ID,STORY_PADRAO,imagemPretaDataUrl,PRESETS} from './maturad
 import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefazer,aplicarPlano,finalizado} from './maturador-historico.mjs';
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {analisarLista,validarLote,sugerirUsuario,contasPublicas,canonicoGmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.21.0';
+const VERSION='4.23.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -42,7 +42,7 @@ function guardarNoCofre(S,j,a){
 }export function vPreparacaoInstagram(S,u,esc){
   const a=estadoInstagram(S),j=a.job,c=a.config,_cofre=guardarNoCofre(S,j,a),ocupado=!terminal(j),download=`<a class="btn sm" href="/api/extensao-story/download?v=${VERSION}" download>Baixar extensão · v${VERSION}</a>`;
   if(!a.aberto)return `<section class="mat-instagram-intro mat-panel"><span class="mat-instagram-icon" aria-hidden="true">↗</span><div><span class="mat-kicker">CONTA E ROTINA</span><h2>Seu perfil, pronto para começar.</h2><p>Foto, bio, conta profissional e navegação no Instagram. Tudo acompanhado pela extensão.</p></div>${botao('abrir',ocupado?'Acompanhar preparação →':'Preparar Instagram →','','prim')}</section>`;
-  return `<section class="mat-instagram mat-panel" aria-label="Preparar Instagram"><div class="mat-title"><div><span class="mat-kicker">PREPARAR INSTAGRAM / EXTENSÃO</span><h2>${ocupado?'Acompanhe cada etapa.':'Do cadastro à primeira rotina.'}</h2><p>Use o mesmo perfil do Chrome para o Seu Estúdio e o Instagram.</p></div>${botao('fechar','Recolher','','sm')}</div><div class="mat-instagram-connection"><span class="mat-connection-dot ${a.conectado?'on':''}"></span><span>${a.conectado?'Companion '+VERSION+' conectado':'Conecte a extensão para executar as etapas'}</span><span class="mat-ig-verified ${a.perfilVerificado?'verified':''}">${a.perfilVerificado?'@'+esc(a.perfilVerificado.username)+' / aba '+a.perfilVerificado.tabId:'Perfil n\u00e3o verificado'}</span>${botao('conectar','Testar conexão',a.busy?'disabled':'','sm')}${download}</div>${a.mensagem?`<p class="mat-instagram-message" role="status">${esc(a.mensagem)}</p>`:''}
+  return `<section class="mat-instagram mat-panel" aria-label="Preparar Instagram"><div class="mat-title"><div><span class="mat-kicker">PREPARAR INSTAGRAM / EXTENSÃO</span><h2>${ocupado?'Acompanhe cada etapa.':'Do cadastro à primeira rotina.'}</h2><p>Use o mesmo perfil do Chrome para o Foxpriv e o Instagram.</p></div>${botao('fechar','Recolher','','sm')}</div><div class="mat-instagram-connection"><span class="mat-connection-dot ${a.conectado?'on':''}"></span><span>${a.conectado?'Companion '+VERSION+' conectado':'Conecte a extensão para executar as etapas'}</span><span class="mat-ig-verified ${a.perfilVerificado?'verified':''}">${a.perfilVerificado?'@'+esc(a.perfilVerificado.username)+' / aba '+a.perfilVerificado.tabId:'Perfil n\u00e3o verificado'}</span>${botao('conectar','Testar conexão',a.busy?'disabled':'','sm')}${download}</div>${a.mensagem?`<p class="mat-instagram-message" role="status">${esc(a.mensagem)}</p>`:''}
   ${j?vAndamentoInstagram({...a,senhaEntrega:entrega&&(entrega.owner===owner(S)||(j.id&&entrega.jobId===j.id))?entrega.senha:'',revelarSenha:!!a.revelarSenha},esc):''}
   ${!ocupado?vWizardInstagram(S,a,esc):''}${vHistoricoInstagram(a,esc)}</section>`;
 }
@@ -62,7 +62,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso){
     if(!entrega||(entrega.owner!==owner(S)&&!(job?.id&&entrega.jobId===job.id)))return null;
     const ok=(job?.lote?.contas||[]).filter(c=>(c.etapas||[]).some(e=>e.id==='cadastro'&&e.status==='concluido')||(c.status==='concluido'));
     const linhas=ok.map(c=>{const mail=(entrega.contas.find(x=>x.username===c.username)||{}).email||c.email||'';return 'Usuário: @'+c.username+'\nSenha: '+entrega.senha+'\nE-mail: '+mail;});
-    return 'Contas criadas pelo Seu Estúdio · '+new Date().toLocaleString('pt-BR')+'\n(guarde em local seguro e apague este arquivo depois)\n\n'+(linhas.length?linhas.join('\n\n'):'Nenhuma conta foi criada nesta execução.')+'\n';
+    return 'Contas criadas pelo Foxpriv · '+new Date().toLocaleString('pt-BR')+'\n(guarde em local seguro e apague este arquivo depois)\n\n'+(linhas.length?linhas.join('\n\n'):'Nenhuma conta foi criada nesta execução.')+'\n';
   }
   function segredos(){const k=owner(S);if(seg.key!==k){seg.key=k;seg.senhas=[];seg.padrao='';}return seg;}
   function limparSegredos(){seg.senhas=[];seg.padrao='';for(const el of document.querySelectorAll('#matInstagramForm input[name="conta-senha"],#matInstagramForm input[name="senhaPadrao"],#matIgColar,#matIgSenhaRetomar,[data-retomar-conta]'))el.value='';}

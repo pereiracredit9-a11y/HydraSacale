@@ -1,0 +1,4 @@
+Efeitos sonoros do Foxpriv
+Origem: pack "glass" do projeto uisfx (https://github.com/romainsimon/uisfx), pasta packages/uisfx/sounds/glass.
+Licença do áudio: CC0 1.0 Universal (domínio público; uso comercial permitido, crédito não é obrigatório, mas é apreciado).
+Arquivos usados: press, release, hover, toggle-on, toggle-off, select, check, success, error, notification, swipe, open, close, back, delete, long-press, drop, reaction, achievement.

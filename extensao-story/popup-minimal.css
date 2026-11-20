@@ -48,7 +48,7 @@ body.janela-livre{width:100%;min-width:260px;min-height:100vh;display:flex;flex-
 @media(max-width:310px){.actions,.abrirSites{grid-template-columns:1fr}.actions>button.primary{grid-column:1}.janela-opcoes{align-items:start;flex-wrap:wrap}.janela-opcoes>span{flex-basis:100%}.session{padding:10px}.corpo{padding:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* Azul original do Seu Estúdio; um único painel para todas as ferramentas. */
+/* Azul original do Foxpriv; um único painel para todas as ferramentas. */
 :root{--azul:#2952e3;--azul2:#2952e3;--card:#111827;--mut:#93a1bc;background:#080f20;color:#e8eeff}
 body{background:#080f20}body>header{background:#0b1428}
 header b{background:#2952e3;color:#fff;border-radius:5px}

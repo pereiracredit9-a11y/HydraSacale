@@ -55,8 +55,8 @@ test("download do ZIP só aceita blob da página do Telegram Web e pede a pasta 
   const bom = { id: "ext", url: "https://web.telegram.org/k/", tab: { id: 3 } };
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "Bot/../x" }, bom)).ok, true);
   // o nome é decidido pelo único ouvinte de onDeterminingFilename (telegram-downloads.js), que consulta este módulo
-  assert.match(global.EstudioFunilZip.nome('blob:https://web.telegram.org/x'), /^Seu Estudio\/Funis\/[^/]+\.zip$/); assert.equal(global.EstudioFunilZip.nome('blob:https://web.telegram.org/outro'), '');
-  assert.equal(baixados[0].saveAs, true); assert.match(baixados[0].filename, /^Seu Estudio\/Funis\/[^/]+\.zip$/);
+  assert.match(global.EstudioFunilZip.nome('blob:https://web.telegram.org/x'), /^Foxpriv\/Funis\/[^/]+\.zip$/); assert.equal(global.EstudioFunilZip.nome('blob:https://web.telegram.org/outro'), '');
+  assert.equal(baixados[0].saveAs, true); assert.match(baixados[0].filename, /^Foxpriv\/Funis\/[^/]+\.zip$/);
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "https://evil.example/a.zip", nome: "x" }, bom)).ok, false);
   assert.equal((await chamar({ tipo: "ESTUDIO_FUNIL_ZIP", url: "blob:https://web.telegram.org/x", nome: "x" }, { id: "ext", url: "https://evil.example/", tab: { id: 3 } })).ok, false);
   assert.equal(baixados.length, 1);
@@ -86,7 +86,7 @@ test('service worker: só UM ouvinte de onDeterminingFilename (o Chrome recusa o
   vm.runInContext(fs.readFileSync(new URL('../extensao-story/telegram-downloads.js', import.meta.url), 'utf8'), ctx);
   vm.runInContext(fundo, ctx); // não pode registrar um segundo ouvinte
   assert.equal(ouvintes.length, 1);
-  global.EstudioFunilZip.nome = (u) => (u === 'blob:https://web.telegram.org/x' ? 'Seu Estudio/Funis/Funil Telegram - Bot.zip' : '');
+  global.EstudioFunilZip.nome = (u) => (u === 'blob:https://web.telegram.org/x' ? 'Foxpriv/Funis/Funil Telegram - Bot.zip' : '');
   let sugerido; ouvintes[0]({ url: 'blob:https://web.telegram.org/x', filename: 'uuid' }, (s) => (sugerido = s));
-  assert.equal(sugerido.filename, 'Seu Estudio/Funis/Funil Telegram - Bot.zip');
+  assert.equal(sugerido.filename, 'Foxpriv/Funis/Funil Telegram - Bot.zip');
 });

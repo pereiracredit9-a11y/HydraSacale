@@ -1,4 +1,4 @@
-// Raposa do Seu Estúdio: a mesma geometria usada nos ícones estáticos.
+// Raposa do Foxpriv: a mesma geometria usada nos ícones estáticos.
 export const marcaRaposa = `
   <defs><linearGradient id="raposa-cobre" x1="65" y1="30" x2="135" y2="172" gradientUnits="userSpaceOnUse"><stop stop-color="#ffc47a"/><stop offset=".38" stop-color="#ed9745"/><stop offset="1" stop-color="#b8532c"/></linearGradient></defs>
   <path class="logo-body" style="fill:url(#raposa-cobre)" pathLength="100" d="m100 176-50-35-23-37 10-25-7-60 46 32 24-8 24 8 46-32-7 60 10 25-23 37Z"/>
@@ -19,7 +19,7 @@ export function vLogoAnimada(compacta = false) {
     <svg class="logo-mark" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
       ${marca}
     </svg>
-    ${compacta ? '' : '<div class="logo-signature"><span>seu estúdio<i>.</i></span></div>'}
+    ${compacta ? '' : '<div class="logo-signature"><span>foxpriv<i>.</i></span></div>'}
   </div>`;
 }
 

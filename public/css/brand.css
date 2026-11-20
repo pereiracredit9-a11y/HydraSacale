@@ -1,4 +1,4 @@
-/* Seu Estudio: mascot, sign-in and the installed app's opening sequence. */
+/* Foxpriv: mascot, sign-in and the installed app's opening sequence. */
 .login-fundo {
   background: radial-gradient(ellipse at 20% 10%, #17335b 0, transparent 50%), #080f20;
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow-y: auto;

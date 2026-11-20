@@ -1,15 +1,15 @@
-const CACHE = 'estudio-shell-v71';
-const SHELL = ['/offline.html','/css/app.css','/css/brand.css','/css/logo-motion.css','/js/brand-logo.mjs','/css/mobile-fixes.css','/img/estudio-180.png?v=raposa-2','/img/estudio-192.png?v=raposa-2','/img/estudio-512.png?v=raposa-2'];
+const CACHE = 'estudio-shell-v72';
+const SHELL = ['/offline.html','/css/foxpriv-ui.css?v=1','/js/sons.mjs?v=1','/js/fx-ui.mjs?v=1','/sounds/press.mp3','/sounds/release.mp3','/sounds/toggle-on.mp3','/sounds/toggle-off.mp3','/sounds/success.mp3','/sounds/error.mp3','/sounds/notification.mp3','/css/app.css','/css/brand.css','/css/logo-motion.css','/js/brand-logo.mjs','/css/mobile-fixes.css','/img/estudio-180.png?v=raposa-2','/img/estudio-192.png?v=raposa-2','/img/estudio-512.png?v=raposa-2'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
   const u=new URL(event.request.url);
   if(event.request.method!=='GET'||u.origin!==self.location.origin||u.pathname.startsWith('/api/')||u.pathname.startsWith('/midia/'))return;
   if(event.request.mode==='navigate') { event.respondWith(fetch(event.request).catch(()=>caches.match('/offline.html'))); return; }
-  if(/^\/(css|js|img)\//.test(u.pathname))event.respondWith(fetch(event.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(event.request,copy));}return r;}).catch(()=>caches.match(event.request,{ignoreSearch:true})));
+  if(/^\/(css|js|img|sounds)\//.test(u.pathname))event.respondWith(fetch(event.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(event.request,copy));}return r;}).catch(()=>caches.match(event.request,{ignoreSearch:true})));
 });
 self.addEventListener('push',event=>{
-  let p={title:'Seu Estúdio',body:'Há novidades na sua conta.',url:'/painel#semana'};
+  let p={title:'Foxpriv',body:'Há novidades na sua conta.',url:'/painel#semana'};
   try { p={...p,...event.data.json()}; } catch {}
   event.waitUntil(self.registration.showNotification(p.title,{body:p.body,tag:p.tag,icon:'/img/estudio-192.png?v=raposa-2',badge:'/img/estudio-192.png?v=raposa-2',data:{url:p.url},renotify:false}));
 });
