@@ -17,9 +17,26 @@ test('clique do push prioriza painel, trata URL inválida e bloqueia origem exte
 });
 
 test('ativação solicita permissão no clique, reutiliza assinatura e conecta eventos',async()=>{
-  const calls=[],sub={toJSON:()=>({endpoint:'fixture'})},reg={pushManager:{getSubscription:async()=>sub,subscribe:async()=>{throw Error('Não deveria criar outra assinatura');}}};
-  const sandbox={window:{isSecureContext:true,PushManager:{},Notification:{}},Notification:{requestPermission:async()=>{calls.push('permissao');return 'granted';}},navigator:{serviceWorker:{ready:Promise.resolve(reg)}},Uint8Array,atob,setTimeout,clearTimeout};
+  const calls=[],sub={toJSON:()=>({endpoint:'fixture'})},reg={showNotification:async()=>calls.push('notificacao-sistema'),pushManager:{getSubscription:async()=>sub,subscribe:async()=>{throw Error('Não deveria criar outra assinatura');}}};
+  const sandbox={window:{isSecureContext:true,PushManager:{},Notification:{}},Notification:{permission:'granted',requestPermission:async()=>{calls.push('permissao');return 'granted';}},navigator:{serviceWorker:{ready:Promise.resolve(reg)}},Uint8Array,atob,setTimeout,clearTimeout};
   const source=(await readFile(new URL('../public/js/pwa.mjs',import.meta.url),'utf8')).replace(/^import.*\r?\n/gm,'').replaceAll('export ','');vm.createContext(sandbox);vm.runInContext(source,sandbox);
   const key=Buffer.alloc(65,1).toString('base64url');await sandbox.ativarNotificacoes(async(p,o)=>{calls.push(p+':'+(o?.metodo||'GET'));return {publicKey:key};});
-  assert.deepEqual(calls,['permissao','notificacoes:GET','notificacoes:POST','notificacoes/eventos:POST']);
+  assert.deepEqual(calls,['permissao','notificacoes:GET','notificacoes:POST','notificacao-sistema','notificacoes/eventos:POST']);
+});
+
+test('push usa notificação do sistema mesmo com o painel aberto',async()=>{
+  const listeners={},notificacoes=[];
+  const self={addEventListener:(k,v)=>listeners[k]=v,registration:{showNotification:async(t,o)=>notificacoes.push({t,o})}};
+  vm.runInNewContext(await readFile(new URL('../public/sw.js',import.meta.url),'utf8'),{self,URL});
+  let entrega;listeners.push({data:{json:()=>({title:'Nova conversa',body:'Mensagem recebida',url:'/painel#direct',tag:'conversa-1'})},waitUntil:p=>entrega=p});await entrega;
+  assert.equal(notificacoes[0].t,'Nova conversa');assert.equal(notificacoes[0].o.data.url,'/painel#direct');assert.equal(notificacoes[0].o.body,'Mensagem recebida');
+});
+
+test('lembrete usa o sistema sem pedir permissão automaticamente',async()=>{
+  const exibidas=[];
+  const sandbox={window:{isSecureContext:true,Notification:{}},Notification:{permission:'granted',requestPermission:async()=>{throw Error('Não deve pedir permissão');}},navigator:{serviceWorker:{ready:Promise.resolve({showNotification:async(t,o)=>exibidas.push({t,o})})}},setTimeout,clearTimeout};
+  const source=(await readFile(new URL('../public/js/pwa.mjs',import.meta.url),'utf8')).replace(/^import.*\r?\n/gm,'').replaceAll('export ','');vm.createContext(sandbox);vm.runInContext(source,sandbox);
+  await sandbox.mostrarNotificacaoSistema('Hora de criar',{body:'Abra a Semana',tag:'lembrete'});
+  assert.equal(exibidas.length,1);assert.equal(exibidas[0].o.data.url,'/painel#semana');
+  sandbox.Notification.permission='denied';await assert.rejects(sandbox.mostrarNotificacaoSistema('Hora de criar'),/Ative as notificações/);assert.equal(exibidas.length,1);
 });

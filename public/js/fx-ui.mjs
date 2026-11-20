@@ -1,4 +1,5 @@
-// Avisos (toasts) do Foxpriv, lembrete de ociosidade e preferências de som/lembrete.
+import { mostrarNotificacaoSistema } from "./pwa.mjs";
+// Confirmações de ações ficam na tela; lembretes usam a central do aparelho.
 const ICONES = {
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>',
   ruim: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5m0 3.5v.01"/><path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
@@ -61,18 +62,13 @@ function verificar() {
   if (parado < cfgL.minutos * 60000 || agora - ultimoAviso < Math.max(cfgL.minutos, 60) * 60000) return;
   ultimoAviso = agora;
   const [titulo, texto] = FRASES[fraseIdx++ % FRASES.length];
-  const ir = () => { location.hash = "semana"; };
-  if (document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted") {
-    navigator.serviceWorker?.ready.then((r) => r.showNotification(titulo, { body: texto, tag: "foxpriv-lembrete", icon: "/img/estudio-192.png?v=raposa-2", data: { url: "/painel#semana" } })).catch(() => {});
-    return;
-  }
-  mostrar({ tipo: "dica", titulo, texto, acao: { rotulo: "Abrir a Semana", fn: ir } });
+  mostrarNotificacaoSistema(titulo,{body:texto,tag:"foxpriv-lembrete"}).catch(()=>{});
 }
 setInterval(verificar, 30000);
 window.foxLembrete = {
   config: () => ({ ...cfgL }),
   definir(patch) { cfgL = { ligado: patch.ligado ?? cfgL.ligado, minutos: Math.min(480, Math.max(5, Math.round(Number(patch.minutos ?? cfgL.minutos) || padraoL.minutos))) }; salvarL(); marcar(); },
-  testar() { const [titulo, texto] = FRASES[fraseIdx++ % FRASES.length]; mostrar({ tipo: "dica", titulo, texto, acao: { rotulo: "Abrir a Semana", fn: () => { location.hash = "semana"; } } }); },
+  async testar() { const [titulo, texto] = FRASES[fraseIdx++ % FRASES.length]; await mostrarNotificacaoSistema(titulo,{body:texto,tag:"foxpriv-lembrete-teste"},true); },
 };
 
 // ---------- preferências (tela Ajustes > Sons e lembretes) ----------
@@ -91,5 +87,5 @@ document.addEventListener("change", (ev) => {
 document.addEventListener("click", (ev) => {
   const el = ev.target.closest?.("[data-fx]"); if (!el) return;
   if (el.dataset.fx === "som-teste") { window.foxSons?.definir({}); window.foxSom?.("notification", { volume: 0.9 }); }
-  if (el.dataset.fx === "lembrete-teste") window.foxLembrete?.testar();
+  if (el.dataset.fx === "lembrete-teste") window.foxLembrete?.testar().catch(e=>mostrar({texto:e.message,tipo:"ruim"}));
 });

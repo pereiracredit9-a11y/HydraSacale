@@ -1,5 +1,5 @@
-const CACHE = 'estudio-shell-v72';
-const SHELL = ['/offline.html','/css/foxpriv-ui.css?v=1','/js/sons.mjs?v=1','/js/fx-ui.mjs?v=1','/sounds/press.mp3','/sounds/release.mp3','/sounds/toggle-on.mp3','/sounds/toggle-off.mp3','/sounds/success.mp3','/sounds/error.mp3','/sounds/notification.mp3','/css/app.css','/css/brand.css','/css/logo-motion.css','/js/brand-logo.mjs','/css/mobile-fixes.css','/img/estudio-180.png?v=raposa-2','/img/estudio-192.png?v=raposa-2','/img/estudio-512.png?v=raposa-2'];
+const CACHE = 'estudio-shell-v73';
+const SHELL = ['/offline.html','/css/sidebar.css?v=5','/js/sidebar.mjs?v=5','/js/pwa.mjs','/css/foxpriv-ui.css?v=2','/js/sons.mjs?v=1','/js/fx-ui.mjs?v=2','/sounds/press.mp3','/sounds/release.mp3','/sounds/toggle-on.mp3','/sounds/toggle-off.mp3','/sounds/success.mp3','/sounds/error.mp3','/sounds/notification.mp3','/css/app.css','/css/brand.css','/css/logo-motion.css','/js/brand-logo.mjs','/css/mobile-fixes.css','/img/estudio-180.png?v=raposa-2','/img/estudio-192.png?v=raposa-2','/img/estudio-512.png?v=raposa-2'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

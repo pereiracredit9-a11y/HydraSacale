@@ -393,12 +393,12 @@ const inicioSemana = (dia) => somaDias(dia, -((diaDaSemana(dia) + 6) % 7)); // s
 function aplicarMarca() {
   const m = S.estado.marca;
   document.documentElement.style.setProperty("--marca", m.cor || "#2952E3");
-  const nome = !m.nome || /^seu est(?:\u00fa|\u00c3\u00ba|\u00c3\u0192\u00c2\u00ba)dio$/iu.test(m.nome.trim()) ? "Seu Est\u00fadio" : m.nome;
+  const nome = !m.nome || /^seu est(?:\u00fa|\u00c3\u00ba|\u00c3\u0192\u00c2\u00ba)dio$/iu.test(m.nome.trim()) ? "Foxpriv" : m.nome;
   $("#marcaNome").textContent = nome;
-  $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "conteúdo que se publica sozinho";
+  $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "Seu espaço de criação";
   const logo = $("#marcaLogo");
-  logo.innerHTML = `<img src="${esc(m.logo || "/img/raposa-simbolo.svg?v=3")}" alt="Logo do Estúdio">`;
-  document.title = nome === "Seu Est\u00fadio" ? nome : `${nome} \u00b7 Seu Est\u00fadio`;
+  logo.innerHTML = `<img src="${esc(m.logo || "/img/raposa-simbolo.svg?v=3")}" alt="Foxpriv">`;
+  document.title = nome === "Foxpriv" ? nome : `${nome} · Foxpriv`;
   $("#chipDemo").hidden = !S.estado.demo;
   $("#chipDemo").title = ehGHL() ? "Nada é publicado de verdade até você colar o token do GoHighLevel em Ajustes" : "Nada é publicado de verdade até você colar a chave do Zernio em Ajustes";
   const prontos = S.itens.filter((i) => i.status === "pronto" && i.origem !== "exemplo" && nivelConf(i) !== "erro").length;
@@ -2290,17 +2290,17 @@ function vAjustes() {
       <h2>Aparência</h2>
       <p class="desc">Escolha o visual do Foxpriv. A mudança vale na hora e fica salva neste aparelho.</p>
       <div class="tema-cards" role="group" aria-label="Tema">
-        ${[["dark", "Azul noturno", "O visual original, escuro com brilho azul.", "azul"], ["foxpriv", "Vermelho e preto", "Preto profundo com destaque vermelho.", "vermelho"]].map(([v, t, d, c]) => `<button type="button" class="tema-card" data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}"><span class="tema-previa ${c}" aria-hidden="true"><i></i><b></b></span><strong>${t}</strong><small>${d}</small></button>`).join("")}
+        ${[["dark", "Azul noturno", "O visual original, escuro com brilho azul.", "azul"], ["foxpriv", "Vermelho e preto", "Grafite e preto, com detalhes em vermelho.", "vermelho"]].map(([v, t, d, c]) => `<button type="button" class="tema-card" data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}"><span class="tema-previa ${c}" aria-hidden="true"><i></i><b></b></span><strong>${t}</strong><small>${d}</small></button>`).join("")}
       </div>
     </section>
     <section class="cartao secao" id="config-sons">
       <h2>Sons e lembretes</h2>
       <p class="desc">Sons de toque e um lembrete amigável quando você fica um tempo sem mexer no Foxpriv. Tudo é opcional e fica salvo neste aparelho.</p>
       ${(() => { const so = window.foxSons?.config?.() || { ligado: true, volume: 0.45, toque: true }, le = window.foxLembrete?.config?.() || { ligado: true, minutos: 45 }; return `
-      <div class="fx-linha"><div><b>Sons do app</b><small>Toques, notificações e confirmações.</small></div><label class="chave-liga"><input type="checkbox" data-fx="som-ligado" ${so.ligado ? "checked" : ""} aria-label="Ligar sons do app"></label></div>
+      <div class="fx-linha"><div><b>Sons do app</b><small>Toques e confirmações dentro do app.</small></div><label class="chave-liga"><input type="checkbox" data-fx="som-ligado" ${so.ligado ? "checked" : ""} aria-label="Ligar sons do app"></label></div>
       <div class="fx-linha"><div><b>Som ao tocar nos botões</b><small>Um clique suave em botões, abas e chaves.</small></div><label class="chave-liga"><input type="checkbox" data-fx="som-toque" ${so.toque ? "checked" : ""} aria-label="Som ao tocar nos botões"></label></div>
       <div class="fx-linha"><div><b>Volume</b><small>Teste para ouvir como ficou.</small></div><input type="range" min="0" max="100" step="5" value="${Math.round(so.volume * 100)}" data-fx="som-volume" aria-label="Volume dos sons"><output>${Math.round(so.volume * 100)}%</output><button type="button" class="btn sm" data-fx="som-teste" data-sem-som>Ouvir</button></div>
-      <div class="fx-linha"><div><b>Lembrete de ociosidade</b><small>Avisa quando você passa um tempo sem interagir.</small></div><label class="chave-liga"><input type="checkbox" data-fx="lembrete-ligado" ${le.ligado ? "checked" : ""} aria-label="Ligar lembrete de ociosidade"></label></div>
+      <div class="fx-linha"><div><b>Lembrete de ociosidade</b><small>Com o app aberto, envia um lembrete à central de notificações.</small></div><label class="chave-liga"><input type="checkbox" data-fx="lembrete-ligado" ${le.ligado ? "checked" : ""} aria-label="Ligar lembrete de ociosidade"></label></div>
       <div class="fx-linha"><div><b>Avisar depois de</b><small>Tempo parado até o lembrete aparecer.</small></div><select data-fx="lembrete-min" aria-label="Tempo até o lembrete">${[[15, "15 minutos"], [30, "30 minutos"], [45, "45 minutos"], [60, "1 hora"], [120, "2 horas"], [240, "4 horas"]].map(([m, n]) => `<option value="${m}" ${le.minutos === m ? "selected" : ""}>${n}</option>`).join("")}</select><button type="button" class="btn sm" data-fx="lembrete-teste">Ver exemplo</button></div>`; })()}
     </section>
     ${S.loginUsuario ? `
@@ -2504,7 +2504,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "desativarNotificacoes") return comBotao(el,async()=>{ aviso(await desativarNotificacoes(api)); await carregarAlertas(); });
   if (a === "atualizarAlertas") return comBotao(el,carregarAlertas);
   if (a === "salvarAlertas") return comBotao(el,async()=>{ const preferencias=Object.fromEntries([...document.querySelectorAll("[data-alerta]")].map(c=>[c.dataset.alerta,c.checked])); await api("notificacoes",{metodo:"PATCH",corpo:{preferencias}}); await carregarAlertas(); aviso("Preferências dos alertas salvas para esta conta."); });
-  if (["conectarEventosAlertas","conferirAlertas","testarAlertas"].includes(a)) return comBotao(el,async()=>{ const rota={conectarEventosAlertas:"eventos",conferirAlertas:"conferir",testarAlertas:"teste"}[a]; const r=await api("notificacoes/"+rota,{metodo:"POST"}); await carregarAlertas(); aviso(r.avisoEntrega || (rota==="eventos"?"Eventos do Zernio conectados.":rota==="teste"?"Teste processado. Confira o histórico de entrega.":"Alertas verificados."),!!r.avisoEntrega); });
+  if (["conectarEventosAlertas","conferirAlertas","testarAlertas"].includes(a)) return comBotao(el,async()=>{ const rota={conectarEventosAlertas:"eventos",conferirAlertas:"conferir",testarAlertas:"teste"}[a]; const r=await api("notificacoes/"+rota,{metodo:"POST"}); await carregarAlertas(); aviso(r.avisoEntrega || (rota==="eventos"?"Eventos da conta conectados.":rota==="teste"?"Teste enviado por push. Confira a central de notificações do aparelho.":"Alertas verificados."),!!r.avisoEntrega); });
   if (el.classList.contains("modal-fundo") && ev.target !== el) return;
   if (a === "criarIntegracao") { return comBotao(el,async()=>{ const nome=document.querySelector("#integracaoNome").value,token=document.querySelector("#integracaoToken").value.trim(); const r=await api("integracoes",{metodo:"POST",corpo:{nome,token}}); document.querySelector("#integracaoToken").value=""; await carregarIntegracoes(); const c=r.integracao.contas.find(c=>c.ativa); if(c) await trocarContexto(r.integracao.id,c.id); else { render(); aviso("Token conectado. Conecte uma conta no Zernio para começar."); } }); }
   if (a.startsWith("chaveExt")) { await acaoChaveExt(a, el, S, api, render, aviso); return; }
@@ -3434,7 +3434,7 @@ function definirTema(t) {
   S.tema = efetivo;
   try { localStorage.setItem("estudio-tema", efetivo); } catch {}
   document.documentElement.setAttribute("data-theme", efetivo);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", efetivo === "foxpriv" ? "#060304" : "#050508");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", efetivo === "foxpriv" ? "#09090B" : "#050508");
 }
 
 // ---------- começo ----------

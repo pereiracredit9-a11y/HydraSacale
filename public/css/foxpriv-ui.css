@@ -5,21 +5,22 @@
 :root[data-theme="foxpriv"] {
   --marca: #E5232E !important;
   --marca-clara: color-mix(in srgb, #E5232E 68%, #fff);
-  --fundo: #060304; --superficie: #110709; --superficie-2: #1B0C0F;
-  --vidro: linear-gradient(180deg, rgb(34 12 16 / 78%), rgb(14 6 8 / 92%));
-  --linha: rgb(255 90 100 / 11%); --linha-forte: rgb(255 90 100 / 21%);
-  --texto: #F7EDED; --texto-2: #CBAAAE; --texto-3: #8F7074;
+  --fundo: #09090B; --superficie: #121214; --superficie-2: #1B1B1F;
+  --vidro: linear-gradient(180deg, rgb(24 24 27 / 94%), rgb(17 17 20 / 98%));
+  --linha: rgb(255 255 255 / 9%); --linha-forte: rgb(255 255 255 / 16%);
+  --texto: #F2F2F4; --texto-2: #B6B6BE; --texto-3: #92929E;
   --ok: #4ADE80; --aviso: #F5B342; --erro: #FF7A7A; --roxo: #F472B6;
-  --sombra: 0 1px 0 rgb(255 120 130 / 6%) inset, 0 10px 30px -12px rgb(0 0 0 / 70%);
+  --sombra: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 10px 30px -12px rgb(0 0 0 / 50%);
   --sombra-alta: 0 24px 60px -12px rgb(0 0 0 / 80%);
-  --brilho: 0.34;
+  --brilho: 0;
   color-scheme: dark;
 }
 :root[data-theme="foxpriv"] .integracao-destaque { border-color: color-mix(in srgb, var(--marca) 40%, var(--linha)); background: color-mix(in srgb, var(--marca) 10%, var(--superficie)); }
 :root[data-theme="foxpriv"] .integracoes-card>.integracao-form { background: linear-gradient(145deg, color-mix(in srgb, var(--marca) 9%, var(--superficie)), var(--superficie)); }
 :root[data-theme="foxpriv"] .integracao-form input:focus { border-color: var(--marca); box-shadow: 0 0 0 3px color-mix(in srgb, var(--marca) 22%, transparent); }
-:root[data-theme="foxpriv"] .login-fundo { background: radial-gradient(ellipse at 20% 10%, #4a1018 0, transparent 52%), #070304; }
-:root[data-theme="foxpriv"] .login-visual { background: radial-gradient(ellipse at 45% 42%, #3a0d14, transparent 65%), #070304; }
+:root[data-theme="foxpriv"] body::after { opacity: .3; }
+:root[data-theme="foxpriv"] .login-fundo { background: #09090b; }
+:root[data-theme="foxpriv"] .login-visual { background: #121214; }
 :root[data-theme="foxpriv"] .login-visual-frase b { color: #ff9aa2; }
 
 /* ---------- seletores ---------- */
@@ -55,7 +56,7 @@ html select[multiple], html select[size]:not([size="1"]) { background-image: non
 .chave-liga input:active::after { width: 32px; }
 .chave-liga input:checked {
   background: linear-gradient(160deg, color-mix(in srgb, var(--marca) 88%, #fff), var(--marca));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--marca) 55%, transparent), inset 0 2px 4px rgb(0 0 0 / 25%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 18%);
   border-color: color-mix(in srgb, var(--marca) 60%, #fff 12%);
 }
 .chave-liga input:checked::after { transform: translateX(22px); }
@@ -99,7 +100,7 @@ html select[multiple], html select[size]:not([size="1"]) { background-image: non
 .tema-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .tema-card { position: relative; display: grid; gap: 12px; text-align: left; padding: 14px; border-radius: 18px; border: 1px solid var(--linha-forte); background: color-mix(in srgb, var(--superficie-2) 70%, transparent); color: var(--texto); cursor: pointer; transition: transform .18s, border-color .18s, box-shadow .18s; }
 .tema-card:hover { transform: translateY(-2px); }
-.tema-card[aria-pressed="true"] { border-color: var(--marca); box-shadow: 0 0 0 1px var(--marca), 0 14px 34px -14px color-mix(in srgb, var(--marca) 70%, transparent); }
+.tema-card[aria-pressed="true"] { border-color: var(--marca); box-shadow: 0 0 0 1px var(--marca); }
 .tema-card[aria-pressed="true"]::after { content: ""; position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--marca) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18.5 8'/%3E%3C/svg%3E") center/12px no-repeat; }
 .tema-previa { height: 92px; border-radius: 12px; display: grid; grid-template-columns: 34% 1fr; gap: 8px; padding: 8px; border: 1px solid rgb(255 255 255 / 10%); }
 .tema-previa i, .tema-previa b { display: block; border-radius: 8px; }
@@ -108,8 +109,8 @@ html select[multiple], html select[size]:not([size="1"]) { background-image: non
 .tema-previa b::after { width: 62%; height: 36px; background: var(--c); opacity: .85; }
 .tema-previa.azul { --c: #2952E3; background: radial-gradient(circle at 20% 0, #17275a, transparent 60%), #050508; }
 .tema-previa.azul i { background: #0f0f17; }
-.tema-previa.vermelho { --c: #E5232E; background: radial-gradient(circle at 20% 0, #4b0f16, transparent 60%), #060304; }
-.tema-previa.vermelho i { background: #190a0d; }
+.tema-previa.vermelho { --c: #E5232E; background: #09090b; }
+.tema-previa.vermelho i { background: #1b1b1f; }
 .tema-card strong { font-size: 14px; }
 .tema-card small { color: var(--texto-3); font-size: 12px; }
 .fx-linha { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--linha); }

@@ -29,7 +29,8 @@ menu.addEventListener("click", ev => { if (ev.target.closest(".aba") && mobile.m
 conta.addEventListener("click", ev => { if (ev.target.closest('a[href="#ajustes"]') && mobile.matches) { abrir(false); main.focus({ preventScroll: true }); } });
 // Grupos que abrem e fecham; o estado fica salvo neste navegador e a aba aberta nunca some.
 const cabecas=[...menu.querySelectorAll("[data-grupo-toggle]")];
-let fechados=[];try{const salvo=JSON.parse(localStorage.getItem("estudio-menu-grupos")||"[]");if(Array.isArray(salvo))fechados=salvo.filter(x=>typeof x==="string");}catch{}
+const CHAVE_GRUPOS="foxpriv-menu-grupos-v2";
+let fechados=[];try{const salvo=JSON.parse(localStorage.getItem(CHAVE_GRUPOS)||"[]");if(Array.isArray(salvo))fechados=salvo.filter(x=>typeof x==="string");}catch{}
 function aplicarGrupos(){
   abas.forEach(b=>b.classList.toggle("grupo-fechado",!!b.dataset.grupo&&fechados.includes(b.dataset.grupo)&&b.getAttribute("aria-selected")!=="true"));
   cabecas.forEach(c=>{
@@ -43,7 +44,7 @@ menu.addEventListener("click",ev=>{
   const c=ev.target.closest("[data-grupo-toggle]");if(!c)return;
   const g=c.dataset.grupoToggle;
   fechados=fechados.includes(g)?fechados.filter(x=>x!==g):[...fechados,g];
-  try{localStorage.setItem("estudio-menu-grupos",JSON.stringify(fechados));}catch{}
+  try{localStorage.setItem(CHAVE_GRUPOS,JSON.stringify(fechados));}catch{}
   aplicarGrupos();
 });
 new MutationObserver(aplicarGrupos).observe(menu,{subtree:true,attributes:true,attributeFilter:["hidden","style","aria-selected"]});
@@ -64,3 +65,16 @@ window.addEventListener("hashchange", focoAtual);
 mobile.addEventListener("change", () => {abrir(false);atualizarDicas();});
 topo.querySelector(".marca")?.addEventListener("click",()=>{if(mobile.matches)abrir(false);});
 focoAtual(); abrir(false);
+
+// O rodapé acompanha o seletor de conta, inclusive quando ele pede uma conexão.
+new ResizeObserver(()=>{
+  if(mobile.matches)document.documentElement.style.setProperty("--altura-conta-menu",`${Math.ceil(conta.getBoundingClientRect().height)}px`);
+}).observe(conta);
+
+document.addEventListener("keydown",ev=>{
+  if(ev.key!=="Tab"||!mobile.matches||!document.body.classList.contains("menu-aberto"))return;
+  const alvos=[toggle,...menu.querySelectorAll("button"),...conta.querySelectorAll("summary,button,a[href],input,select")].filter(el=>!el.disabled&&!el.closest("[inert]")&&el.getClientRects().length);
+  const primeiro=alvos[0],ultimo=alvos.at(-1);
+  if(ev.shiftKey&&document.activeElement===primeiro){ev.preventDefault();ultimo?.focus();}
+  else if(!ev.shiftKey&&document.activeElement===ultimo){ev.preventDefault();primeiro?.focus();}
+});
