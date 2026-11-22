@@ -89,3 +89,37 @@ test('pausa enquanto a imagem está sendo preparada impede a publicação poster
 test('mensagem de teste usa somente o usuário da rotina e executa uma vez',async()=>{
   const chamadas=[];const transport={identity:async()=>({username:'ana',checkedAt:Date.now()}),selfMessage:async(...args)=>{chamadas.push(args);return {ok:true,itemId:'123'};}};const x=await fixture({transport});await x.start({...base,bio:'',dm:true,dmTexto:'Meu teste',destinatario:'outra'});await x.drain(5);assert.equal(chamadas.length,1);assert.equal(chamadas[0][1],'ana');assert.equal(chamadas[0][2],'Meu teste');assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido');
 });
+
+test('comentários exigem textos e navegação; perfis são explícitos, normalizados e sem duplicação',async()=>{
+  const {core}=await fixture();
+  assert.throws(()=>core.validar({...base,comentar:true,comentariosTexto:'Olá'}),/navegação/);
+  assert.throws(()=>core.validar({...base,navegar:true,comentar:true}),/comentários/);
+  assert.throws(()=>core.validar({...base,navegar:true,comentar:true,comentariosTexto:'a'.repeat(221)}),/220/);
+  assert.throws(()=>core.validar({...base,seguir:true,perfisSeguir:'ana'}),/própria/);
+  assert.throws(()=>core.validar({...base,seguir:true,perfisSeguir:'https://instagram.com/outro'}),/perfis/);
+  const p=core.validar({...base,bio:'',seguir:true,perfisSeguir:'@Virginia, @metropoles\n@VIRGINIA'});
+  assert.equal(p.config.perfisSeguir,'virginia\nmetropoles');assert.equal(p.etapas.length,1);assert.equal(p.etapas[0].id,'seguir');
+  assert.equal(core.validar({...base,navegar:true}).config.seguir,false);
+});
+
+test('comentários alternam somente textos autorizados, respeitam limite e não repetem envio incerto',async()=>{
+  const x=await fixture({retorno:{andamento:true}}),r=await x.start({...base,bio:'',navegar:true,comentar:true,comentariosTexto:'Primeiro\nSegundo',limiteComentarios:2});await x.drain(2);
+  const from={url:'https://www.instagram.com/',tab:{id:11}},msg={tipo:'ESTUDIO_MAT_POST_INTENT',jobId:r.job.id,acao:'comentar',postKey:'p:postA',texto:'Texto não autorizado'};
+  const a=await x.call(msg,from);assert.equal(a.texto,'Primeiro');assert.equal(a.permitido,true);
+  assert.equal((await x.call(msg,from)).permitido,false);
+  const b=await x.call({...msg,postKey:'p:postB'},from);assert.equal(b.texto,'Segundo');
+  assert.equal((await x.call({...msg,postKey:'p:postC'},from)).limite,true);
+  await x.call({...msg,tipo:'ESTUDIO_MAT_POST_RESULT',confirmado:true},from);
+  await x.call({...msg,postKey:'p:postB',tipo:'ESTUDIO_MAT_POST_RESULT',confirmado:false},from);
+  const s=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(s.job.comentarios,1);assert.equal(s.job.posts[0].comentario,'Primeiro');assert.equal(s.job.posts[1].estado,'indefinido');
+});
+
+test('após navegar segue os perfis escolhidos, salva cada resultado e só então finaliza',async()=>{
+  const x=await fixture({retorno:m=>m.etapa==='seguir'?{concluido:true,estado:'confirmado',nota:'Confirmado @'+m.perfilSeguir}:{andamento:true}});
+  const r=await x.start({...base,bio:'',navegar:true,minutos:1,seguir:true,perfisSeguir:'virginia\nmetropoles\nneymarjr\nonlyfans'});await x.drain(2);
+  await x.call({tipo:'ESTUDIO_MAT_PROGRESS',jobId:r.job.id,segundos:60,roladas:3,concluido:true},{url:'https://www.instagram.com/',tab:{id:11}});
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'ativo');
+  await x.drain(18);const s=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});
+  assert.equal(s.job.status,'concluido');assert.equal(s.job.seguidos,4);assert.deepEqual(x.enviados.filter(m=>m.etapa==='seguir').map(m=>m.perfilSeguir),['virginia','metropoles','neymarjr','onlyfans']);
+  await x.drain(5);assert.equal(x.enviados.filter(m=>m.etapa==='seguir').length,4);
+});

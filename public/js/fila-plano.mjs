@@ -82,9 +82,10 @@ export function horariosFila({ n, inicio, passoMin, fila: bruta }) {
   return off.map((o) => somaMinutos(inicio, o));
 }
 
-// O áudio do Reel combina com o público escolhido? "br": voz/legenda em português do Brasil. Sem público escolhido, o foco é o Brasil.
+// Compara o áudio declarado com o público pretendido. Sem país escolhido, não presume região.
 // Devolve null (tudo certo), "musica" | "idioma" (foco no Brasil sem voz em português) ou "br-fora" (público de fora, conteúdo em português do Brasil).
 export function descompassoAudio({ audio = "br", publico = "" } = {}) {
+  if(!publico||!['br','musica','outro'].includes(audio))return null;
   const brasil = (publico || "BR") === "BR";
   if (brasil && audio !== "br") return audio === "musica" ? "musica" : "idioma";
   if (!brasil && audio === "br") return "br-fora";

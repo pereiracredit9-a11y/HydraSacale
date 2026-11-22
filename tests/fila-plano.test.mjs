@@ -81,7 +81,7 @@ test("copiasDaFila repete a fila e recusa estourar o limite", () => {
 test("descompassoAudio compara o áudio com o público escolhido", async () => {
   const { descompassoAudio } = await import("../public/js/fila-plano.mjs");
   assert.equal(descompassoAudio({ audio: "br" }), null);
-  assert.equal(descompassoAudio({ audio: "musica" }), "musica", "sem público, o foco é o Brasil");
+  assert.equal(descompassoAudio({ audio: "musica" }), null, "sem público, não presume uma região");
   assert.equal(descompassoAudio({ audio: "outro", publico: "BR" }), "idioma");
   assert.equal(descompassoAudio({ audio: "br", publico: "US" }), "br-fora");
   assert.equal(descompassoAudio({ audio: "musica", publico: "US" }), null, "música serve para público de fora");

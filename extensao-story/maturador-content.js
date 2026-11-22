@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.24.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.24.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.25.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.25.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -264,8 +264,43 @@
     }
     achados.sort((a,b)=>a.dist-b.dist);return achados[0]||null;
   }
+  function comentariosProprios(root,username,comentario){
+    return [...root.querySelectorAll('ul li,[role="listitem"]')].filter(item=>
+      [...item.querySelectorAll('a[href]')].some(a=>{try{return new URL(a.href,location.origin).pathname.replace(/^\/|\/$/g,'').toLowerCase()===username;}catch{return false;}})&&
+      [...item.querySelectorAll('span[dir="auto"]')].some(el=>String(el.innerText||'').trim()===comentario)
+    ).length;
+  }
+  async function comentarPost(m,post,postKey){
+    const id=m.jobId,c=m.config;
+    const campo=root=>[...root.querySelectorAll('textarea,[contenteditable="true"][role="textbox"]')].find(el=>visible(el)&&/coment|comment/.test(normal([el.getAttribute('placeholder'),el.getAttribute('aria-label')].join(' '))));
+    let root=post,input=campo(root);
+    if(!input){
+      const icon=[...post.querySelectorAll('[aria-label]')].find(el=>visible(el)&&/^(comentar|comment|comentarios|comments)$/.test(normal(el.getAttribute('aria-label'))));
+      const abrir=icon&&(icon.closest('button,[role="button"]')||icon.parentElement);
+      if(abrir){ativo(id);abrir.click();await espera(500);input=campo(root);}
+      if(!input){const dialog=[...document.querySelectorAll('[role="dialog"]')].find(d=>visible(d)&&linksDePost(d).some(l=>(l[1].startsWith('reel')?'reel':'p')+':'+l[2]===postKey));if(dialog){root=dialog;input=campo(root);}}
+    }
+    if(!input){await relatar(m,'Comentário pulado: o post '+postKey+' não mostrou um campo de comentários identificado.');return;}
+    if(String(input.value||input.textContent||'').trim()){await relatar(m,'Comentário pulado: o campo já contém um texto.');return;}
+    const formulario=input.closest('form')||root;
+    const publicar=()=>[...formulario.querySelectorAll('button,[role="button"],input[type="submit"]')].find(b=>visible(b)&&/^(publicar|post|enviar|send)$/.test(text(b)||normal(b.value)));
+    if(!publicar()){await relatar(m,'Comentário pulado: botão de publicar não identificado em '+postKey+'.');return;}
+    const auth=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_INTENT',jobId:id,postKey,acao:'comentar',info:infoPost(post,postKey)});
+    if(!auth?.permitido||typeof auth.texto!=='string'||!auth.texto.trim())return;
+    const antes=comentariosProprios(root,c.username,auth.texto);
+    let confirmado=false;
+    try{
+      ativo(id);await conta(c);input.scrollIntoView?.({block:'center'});input.focus();
+      if(input.isContentEditable){input.textContent=auth.texto;input.dispatchEvent(new Event('input',{bubbles:true}));}else definir(input,auth.texto);
+      const btn=await aguardar(()=>{const b=publicar();return b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true'?b:null;},id,2500);
+      if(btn){ativo(id);btn.click();confirmado=!!await aguardar(()=>comentariosProprios(root,c.username,auth.texto)>antes,id,5000);}
+    }finally{
+      await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_RESULT',jobId:id,postKey,acao:'comentar',confirmado});
+    }
+    if(acaoBloqueada()){const e=Error('O Instagram limitou os comentários. A rotina foi interrompida.');e.bloqueado=true;e.acaoBloqueada=true;throw e;}
+  }
   async function interagir(m){
-    const c=m.config,id=m.jobId;if(!c.curtir&&!c.salvarPosts)return;
+    const c=m.config,id=m.jobId;if(!c.curtir&&!c.salvarPosts&&!c.comentar)return;
     // Tells the user why nothing happened, at most once per reason every 30 s.
     const aviso=(chave,nota)=>{const n=state.navegacao;if(!n)return;n.avisos=n.avisos||{};if(Date.now()-(n.avisos[chave]||0)<30000)return;n.avisos[chave]=Date.now();return relatar(m,nota);};
     const naTela=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.bottom>80&&r.top<innerHeight;};
@@ -295,6 +330,7 @@
       ativo(id);if(!noEcra(icon)){icon.scrollIntoView?.({block:'center'});await espera(500);}button.click();const done=await aguardar(()=>labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))),id,3500);
       await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_RESULT',jobId:id,postKey,acao,confirmado:!!done});
     }
+    if(c.comentar)await comentarPost(m,post,postKey);
   }  async function navegar(m){
     const {jobId:id,config:c}=m;await conta(c);
     if(state.navegacao?.jobId===id&&!state.navegacao.parada){state.navegacao.pump();return {andamento:true,nota:c.segundoPlano===false?'Navegação em execução.':'Navegação em execução, inclusive em outras abas.'};}
@@ -324,26 +360,27 @@
     };n.pump();return {andamento:true,nota:'Navegação iniciada. Você pode usar outras abas; o Chrome precisa permanecer aberto.'};
   }
 
-  // Final da rotina: abre sugestões e segue 3 perfis aleatórios, com pausas humanas e conferência de cada clique.
+  // O worker abre cada perfil escolhido e persiste a intenção antes do clique.
   async function seguir(m){
     const {jobId:id,config:c}=m;await conta(c);
-    if(!state.seg||state.seg.jobId!==id)state.seg={jobId:id,feitos:0,tent:0};
-    const S=state.seg,ALVO=3,seguindo=()=>[...document.querySelectorAll('button,[role="button"]')].filter(e=>visible(e)&&/^(seguindo|following|solicitado|requested)$/.test(text(e))).length;
-    if(S.feitos>=ALVO)return {concluido:true,nota:'Seguiu '+S.feitos+' perfis aleatórios.'};
+    const alvo=String(m.perfilSeguir||'').toLowerCase(),lista=String(c.perfisSeguir||'').split(/\s+/);
+    if(!c.seguir||!lista.includes(alvo)||alvo===c.username||location.pathname.replace(/^\/|\/$/g,'').toLowerCase()!==alvo)return {erro:true,nota:'O perfil aberto não corresponde ao perfil autorizado para seguir.'};
     if(acaoBloqueada()){const e=Error('O Instagram limitou temporariamente esta atividade. A rotina parou.');e.bloqueado=true;throw e;}
-    await relatar(m,'Procurando perfis sugeridos para seguir ('+S.feitos+' de '+ALVO+').');
-    const candidatos=[...document.querySelectorAll('button,[role="button"]')].filter(e=>visible(e)&&!e.disabled&&/^(seguir|follow)$/.test(text(e)));
-    if(!candidatos.length){S.tent++;window.scrollBy({top:Math.round(innerHeight*.7),behavior:'instant'});if(S.tent>6)return S.feitos?{concluido:true,nota:'Seguiu '+S.feitos+' perfil(is); o Instagram não mostrou mais sugestões.'}:pendente('Não encontrei perfis sugeridos para seguir. Abra Explorar > Pessoas e siga manualmente, se quiser.');return {andamento:true,nota:'Carregando sugestões de perfis…'};}
-    const alvo=candidatos[Math.floor(Math.random()*Math.min(candidatos.length,8))],antes=seguindo();
-    alvo.scrollIntoView?.({block:'center',behavior:'instant'});await espera(700+Math.random()*900);ativo(id);alvo.click();
-    const ok=await aguardar(()=>seguindo()>antes||!document.contains(alvo)||/^(seguindo|following|solicitado|requested)$/.test(text(alvo)),id,4500);
-    if(ok)S.feitos++;else S.tent++;
-    await espera(1200+Math.random()*1800);
-    return S.feitos>=ALVO?{concluido:true,nota:'Seguiu '+S.feitos+' perfis aleatórios.'}:{andamento:true,nota:'Seguindo perfis aleatórios: '+S.feitos+' de '+ALVO+'.'};
+    const header=document.querySelector('main header');
+    if(!header)return {tentarNovamente:true,nota:'Aguardando o cabeçalho de @'+alvo+' carregar.'};
+    const botoes=()=>[...header.querySelectorAll('button,[role="button"]')].filter(visible),situacao=()=>botoes().find(b=>/^(seguindo|following|solicitado|requested)$/.test(text(b)));
+    const atual=situacao();if(atual)return {concluido:true,estado:/solicitado|requested/.test(text(atual))?'solicitado':'ja-seguia',nota:'@'+alvo+': '+text(atual)+'.'};
+    if(m.verificar)return {erro:true,estado:'indefinido',nota:'O envio para @'+alvo+' ficou sem confirmação. Não será repetido automaticamente.'};
+    const btn=botoes().find(b=>!b.disabled&&/^(seguir|follow|seguir de volta|follow back)$/.test(text(b)));
+    if(!btn)return {erro:true,estado:'indefinido',nota:'Botão Seguir não identificado no perfil @'+alvo+'.'};
+    await relatar(m,'Seguindo o perfil escolhido @'+alvo+'.');ativo(id);btn.click();
+    const ok=await aguardar(situacao,id,4500);
+    if(acaoBloqueada()){const e=Error('O Instagram limitou esta atividade. A rotina parou.');e.bloqueado=true;throw e;}
+    return ok?{concluido:true,estado:/solicitado|requested/.test(text(ok))?'solicitado':'confirmado',nota:'@'+alvo+': '+text(ok)+'.'}:{erro:true,estado:'indefinido',nota:'Sem confirmação ao seguir @'+alvo+'. Confira no Instagram.'};
   }
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.24.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.25.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;

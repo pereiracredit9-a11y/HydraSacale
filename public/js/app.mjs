@@ -871,7 +871,7 @@ window.addEventListener("focus", atualizarFeedVisivel);
 
 // ---------- NOVA PUBLICAÇÃO: upload em massa + legendas + agendamento espaçado ----------
 function novaPubPadrao() {
-  return { fila: filaPadrao(), publico: "", pasta: "", pastasConhecidas: [], audio: "br", audioCiente: false, avisoAudio: false, capaGeral: null, capaSuportada: false, modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false, youtube:false }, youtube:youtubePadrao(),tiktok:{}, automacaoModo:"nenhuma", automacaoExistente:"", automacaoModelo:{ palavra:"", mensagem:"Oi! Valeu por comentar no meu vídeo. Aqui está o que prometi:", link:"", textoBotao:"Abrir conteúdo" } };
+  return { fila: filaPadrao(), publico: "", pasta: "", pastasConhecidas: [], audio: "", audioCiente: false, avisoAudio: false, capaGeral: null, capaSuportada: false, modo: "agendar", hashtags:"", itens: [], legendaUnica: "", espacamento: { valor: 30, unidade: "minutos" }, comecarEm: "", redes: { instagram: true, tiktok: false, youtube:false }, youtube:youtubePadrao(),tiktok:{}, automacaoModo:"nenhuma", automacaoExistente:"", automacaoModelo:{ palavra:"", mensagem:"Oi! Valeu por comentar no meu vídeo. Aqui está o que prometi:", link:"", textoBotao:"Abrir conteúdo" } };
 }
 async function abrirNovaPub() {
   S.novaPub ||= novaPubPadrao();
@@ -894,7 +894,7 @@ function lerNpCampos() {
   document.querySelectorAll("[data-np-yt-title]").forEach(t=>{const it=np.itens[Number(t.dataset.npYtTitle)];if(it)it.tituloYoutube=t.value;});
   if($("#npVariarSpintax"))np.variacoes={spintax:$("#npVariarSpintax").checked,sinonimos:$("#npVariarSinonimos").checked,dicionarioTexto:$("#npSinonimos").value};
   const hashtags = $("#npHashtags"); if(hashtags) np.hashtags = hashtags.value;
-  const audio = $("#npAudio"); if (audio && audio.value !== (np.audio || "br")) { np.audio = audio.value; np.audioCiente = false; np.revisao = null; }
+  const audio = $("#npAudio"); if (audio && audio.value !== (np.audio || "")) { np.audio = audio.value; np.audioCiente = false; np.revisao = null; }
   if (lerFilaDoDom(np)) { np.audioCiente = false; np.revisao = null; }
   document.querySelectorAll("[data-np-tags]").forEach(t=>{const i=Number(t.dataset.npTags); if(np.itens[i])np.itens[i].hashtags=t.value;});
   const unica = $("#npLegendaUnica");
@@ -980,7 +980,7 @@ async function publicarEmMassa(confirmado=false) {
   if (["instagram", "tiktok", "youtube"].some(r => np.redes[r] && !contaDe(r)?.ativa)) { np.erro = "Conecte a conta selecionada em Ajustes."; render(); return; }
   const contextoEnvio=S.integracaoId+"/"+S.contaId;
   // Reel só com música ou em outro idioma: avisa antes de publicar e deixa a pessoa continuar ou descartar.
-  if(!confirmado && !np.audioCiente && descompassoAudio({audio:np.audio,publico:np.publico}) && np.redes.instagram && np.itens.some(i=>!i.enviado&&i.tipoMidia==="video")){np.avisoAudio=true;render();window.foxSom?.("notification",{volume:.7});return;}
+  if(!confirmado && !np.audioCiente && np.redes.instagram && np.itens.some(i=>!i.enviado&&i.tipoMidia==="video"&&descompassoAudio({audio:i.audioPublico??np.audio,publico:np.publico}))){np.avisoAudio=true;render();window.foxSom?.("notification",{volume:.7});return;}
   if(!confirmado){np.revisao=plano.assinatura;np.erro=null;render();requestAnimationFrame(()=>{const resumo=document.getElementById("npAgendaPreview");if(resumo){resumo.focus({preventScroll:true});resumo.scrollIntoView({block:"center"});}});return;}
   if(np.revisao!==plano.assinatura){np.revisao=null;np.erro="O modo, os arquivos ou os horários mudaram. Revise a agenda novamente antes de enviar.";render();return;}
   np.publicando = true; np.erro = null; np.resultado = null; render();
@@ -3149,6 +3149,7 @@ document.addEventListener("change", async (ev) => {
     if (normalizarFila(np.fila).ordem !== antes) reordenarNp();
     np.revisao = null; render(); return;
   }
+  if(t.matches?.("[data-np-audio]")){lerNpCampos();const np=S.novaPub,it=np?.itens[Number(t.dataset.npAudio)];if(it&&!it.enviado&&["","br","musica","outro"].includes(t.value)){it.audioPublico=t.value;np.audioCiente=false;np.revisao=null;}render();return;}
   if (t.id === "npAudio") { lerNpCampos(); render(); return; }
   if (t.id === "clnLigado") return salvarClonador({ ligado: t.checked });
   if (t.id === "clnAtraso") { const min = Math.min(120, Math.max(0, Math.round(Number(t.value) || 0))); return salvarClonador({ atrasoMin: min, atrasoMaxMin: Math.max(min, Number(S.clonador?.atrasoMaxMin) || min) }); }

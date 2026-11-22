@@ -2,10 +2,11 @@ import test from 'node:test';import assert from 'node:assert/strict';import vm f
 const source=await readFile(new URL('../extensao-story/maturador-content.js',import.meta.url),'utf8');
 async function fixture({hidden=true,bio='Minha bio'}={}){
   let agora=100000;const timers=[],messages=[],scrolls=[];const doc={visibilityState:hidden?'hidden':'visible',hidden,querySelectorAll:()=>[],querySelector:()=>null};
-  const chrome={runtime:{id:'teste',onMessage:{addListener(){}},sendMessage:async m=>{messages.push(m);return m.tipo==='ESTUDIO_MAT_ACCOUNT'?{ok:true,identity:{username:'ana',userId:'1',biography:bio,checkedAt:agora}}:m.tipo==='ESTUDIO_MAT_POST_INTENT'?{ok:true,permitido:true}:{ok:true};}}};
+  const chrome={runtime:{id:'teste',onMessage:{addListener(){}},sendMessage:async m=>{messages.push(m);return m.tipo==='ESTUDIO_MAT_ACCOUNT'?{ok:true,identity:{username:'ana',userId:'1',biography:bio,checkedAt:agora}}:m.tipo==='ESTUDIO_MAT_POST_INTENT'?{ok:true,permitido:true,texto:'Texto autorizado'}:{ok:true};}}};
   class FakeDate extends Date{static now(){return agora;}}
-  const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
-  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,bio,navegar,interagir};\n  chrome.runtime.onMessage.addListener'),context);
+  class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
+  const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
+  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,bio,navegar,interagir,seguir,comentarPost};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
 test('a bio é confirmada pela sessão mesmo com a barra lateral compacta e DOM ainda vazio',async()=>{
@@ -82,4 +83,23 @@ test('ritmo humano varia o intervalo e a rolagem; desligado, mantém o intervalo
     assert.ok(curto.p>=2&&curto.p<10&&longo.p>10&&longo.p<20,'intervalo entre 60% e 150% (mais pausa ocasional)');
     assert.notEqual(curto.scroll,(await proximo(false,0)).scroll);
   }finally{Math.random=original;}
+});
+
+test('comentário publica o texto devolvido pelo worker e confirma pelo comentário da própria conta',async()=>{
+  const x=await fixture(),rect=()=>({width:100,height:30}),comentarios=[];let clicks=0;
+  const btn={getBoundingClientRect:rect,innerText:'Publicar',getAttribute:()=>null,click(){clicks++;comentarios.push({querySelectorAll:q=>q==='a[href]'?[{href:'https://www.instagram.com/ana/'}]:[{innerText:input._value}]});}};
+  const form={querySelectorAll:()=>[btn]},input={tagName:'TEXTAREA',getBoundingClientRect:rect,getAttribute:()=> 'Adicione um comentário',closest:()=>form,focus(){},dispatchEvent(){},scrollIntoView(){}};
+  const post={querySelectorAll:q=>q.startsWith('textarea')?[input]:q==='ul li,[role="listitem"]'?comentarios:[]};
+  await x.api.comentarPost({jobId:'job',etapa:'navegacao',config:{username:'ana'}},post,'p:postA');
+  assert.equal(input._value,'Texto autorizado');assert.equal(clicks,1);assert.equal(x.messages.at(-1).tipo,'ESTUDIO_MAT_POST_RESULT');assert.equal(x.messages.at(-1).confirmado,true);
+});
+
+test('seguir limita o clique ao cabeçalho do perfil autorizado e preserva perfis já seguidos',async()=>{
+  const x=await fixture();x.loc.pathname='/virginia/';let cliques=0,rotulo='Seguir';
+  const btn={innerText:'Seguir',getBoundingClientRect:()=>({width:100,height:30}),getAttribute:()=>rotulo,click(){cliques++;this.innerText=rotulo='Seguindo';}};
+  const header={querySelectorAll:()=>[btn]};x.doc.querySelector=q=>q==='main header'?header:null;
+  const m={jobId:'job',perfilSeguir:'virginia',config:{username:'ana',seguir:true,perfisSeguir:'virginia'}};
+  assert.equal((await x.api.seguir(m)).estado,'confirmado');assert.equal((await x.api.seguir(m)).estado,'ja-seguia');assert.equal(cliques,1);
+  assert.equal((await x.api.seguir({...m,perfilSeguir:'outro'})).erro,true);assert.equal(cliques,1);
+  btn.innerText='Seguir';assert.equal((await x.api.seguir({...m,verificar:true})).erro,true);assert.equal(cliques,1);
 });

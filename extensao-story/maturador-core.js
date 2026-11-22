@@ -1,11 +1,18 @@
 (() => {
-  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir 3 perfis',usuario:'Nome de usuário'};
+  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário'};
+  const perfis=texto=>[...new Set(String(texto||'').split(/[\s,;]+/).map(p=>p.replace(/^@/,'').toLowerCase()).filter(Boolean))];
+  const comentarios=texto=>String(texto||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
   const finalizados = ['concluido','concluido-com-erros','cancelado'];
   const terminada=s=>['concluido','erro'].includes(s.status);
   function validar(input = {}) {
     if(!input || typeof input!=='object')throw Error('Escolha as opções da preparação.');
-    const c = {modo:input.modo === 'nova' ? 'nova' : 'existente', username:String(input.username || '').trim().replace(/^@/, '').toLowerCase(), bio:String(input.bio || ''), foto:input.foto || '', profissional:!!input.profissional, tipo:input.tipo === 'business' ? 'business' : 'creator', categoria:String(input.categoria || 'Blog pessoal').trim(), navegar:!!input.navegar, seguir:input.seguir!==false&&!!input.navegar, destino:input.destino === 'reels' ? 'reels' : 'feed', minutos:Number(input.minutos ?? 5), intervalo:Number(input.intervalo ?? 5),segundoPlano:input.segundoPlano!==false,ritmoHumano:input.ritmoHumano!==false,curtir:!!input.curtir,salvarPosts:!!input.salvarPosts,limiteCurtidas:Number(input.limiteCurtidas??3),limiteSalvos:Number(input.limiteSalvos??3),dm:!!input.dm,dmTexto:String(input.dmTexto||'Olá! Esta é uma mensagem de teste para minha própria conta.').trim(),publicarStory:!!input.publicarStory,novoUsuario:String(input.novoUsuario||'').trim().replace(/^@/,'').toLowerCase()};
+    const c = {modo:input.modo === 'nova' ? 'nova' : 'existente', username:String(input.username || '').trim().replace(/^@/, '').toLowerCase(), bio:String(input.bio || ''), foto:input.foto || '', profissional:!!input.profissional, tipo:input.tipo === 'business' ? 'business' : 'creator', categoria:String(input.categoria || 'Blog pessoal').trim(), navegar:!!input.navegar, seguir:!!input.seguir, destino:input.destino === 'reels' ? 'reels' : 'feed', minutos:Number(input.minutos ?? 5), intervalo:Number(input.intervalo ?? 5),segundoPlano:input.segundoPlano!==false,ritmoHumano:input.ritmoHumano!==false,curtir:!!input.curtir,salvarPosts:!!input.salvarPosts,limiteCurtidas:Number(input.limiteCurtidas??3),limiteSalvos:Number(input.limiteSalvos??3),dm:!!input.dm,dmTexto:String(input.dmTexto||'Olá! Esta é uma mensagem de teste para minha própria conta.').trim(),publicarStory:!!input.publicarStory,novoUsuario:String(input.novoUsuario||'').trim().replace(/^@/,'').toLowerCase()};
     if (!/^[a-z0-9._]{1,30}$/.test(c.username)) throw Error('Informe o @usuário do Instagram que será preparado.');
+    c.comentar=!!input.comentar;c.comentariosTexto=String(input.comentariosTexto||'').trim();c.limiteComentarios=Number(input.limiteComentarios??2);
+    c.seguir=!!input.seguir;c.perfisSeguir=perfis(input.perfisSeguir).join('\n');
+    if(!Number.isInteger(c.limiteComentarios)||c.limiteComentarios<1||c.limiteComentarios>5)throw Error('Escolha de 1 a 5 comentários por rotina.');
+    if(c.comentar){const textos=comentarios(c.comentariosTexto);if(!c.navegar)throw Error('Ative a navegação para comentar posts.');if(!textos.length||textos.length>20||textos.some(t=>[...t].length>220||/[\u0000-\u001f\u007f]/.test(t)))throw Error('Informe de 1 a 20 comentários, um por linha, com até 220 caracteres cada.');}
+    if(c.seguir){const alvos=perfis(c.perfisSeguir);if(!alvos.length||alvos.length>10||alvos.some(p=>! /^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(p)||p.includes('..')||p===c.username))throw Error('Informe até 10 perfis válidos para seguir, diferentes da própria conta.');}
     if (c.novoUsuario && (!/^[a-z0-9._]{3,30}$/.test(c.novoUsuario) || /^\.|\.$|\.\./.test(c.novoUsuario))) throw Error('O novo @ deve ter de 3 a 30 letras, números, ponto ou _ (sem ponto no começo/fim).');
     if ([...c.bio].length > 150) throw Error('A bio deve ter até 150 caracteres.');
     if (c.foto && (!/^data:image\/(jpeg|png);base64,[a-z0-9+/]+=*$/i.test(c.foto) || c.foto.length > 7 * 1024 * 1024)) throw Error('Escolha uma foto JPG ou PNG de até 5 MB.');
@@ -28,16 +35,16 @@
   }
   // Posts the routine liked or saved, for the console and the report (no secrets involved).
   function postsResumo(j) {
-    return (j.interacoes || []).filter(i => i.estado !== 'enviando').slice(-30).map(i => ({acao:i.acao, estado:i.estado, postKey:i.postKey, url:i.url || '', autor:i.autor || '', legenda:i.legenda || ''}));
+    return (j.interacoes || []).filter(i => i.estado !== 'enviando').slice(-30).map(i => ({acao:i.acao, estado:i.estado, postKey:i.postKey, url:i.url || '', autor:i.autor || '', legenda:i.legenda || '',comentario:i.comentario || ''}));
   }
   function resumo(j) {
     if (!j) return null;
-    return {id:j.id, username:j.config.username, usuarioFinal:j.usuarioFinal || '', email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,posts:postsResumo(j),bloqueioInstagram:!!j.bloqueioInstagram,ritmoHumano:j.config.ritmoHumano!==false,precisaCredenciais:!!j.precisaCredenciais,gmailPronto:!!j.gmail?.pronto,lote:resumoLote(j.lote)};
+    return {id:j.id, username:j.config.username, usuarioFinal:j.usuarioFinal || '', email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),comentarios:(j.interacoes||[]).filter(i=>i.acao==='comentar'&&i.estado==='confirmado').length,seguidos:(j.seguimentos||[]).filter(i=>i.estado==='confirmado').length,solicitacoes:(j.seguimentos||[]).filter(i=>i.estado==='solicitado').length,seguimentos:(j.seguimentos||[]).map(i=>({username:i.username,estado:i.estado})),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,posts:postsResumo(j),bloqueioInstagram:!!j.bloqueioInstagram,ritmoHumano:j.config.ritmoHumano!==false,precisaCredenciais:!!j.precisaCredenciais,gmailPronto:!!j.gmail?.pronto,lote:resumoLote(j.lote)};
   }
   // Only e-mail, @usuário and per-account outcomes leave the worker; never passwords, photo or Story image.
   function resumoLote(l) {
     if (!l) return null;
-    return {indice:l.indice, total:l.contas.length, contas:l.contas.map(c => ({email:c.email, username:c.username, status:c.status, curtidas:c.resultado?.curtidas ?? null, salvos:c.resultado?.salvos ?? null, posts:c.resultado?.posts || null, etapas:c.resultado?.etapas || null, eventos:(c.resultado?.eventos || []).slice(-40)}))};
+    return {indice:l.indice, total:l.contas.length, contas:l.contas.map(c => ({email:c.email, username:c.username, status:c.status, curtidas:c.resultado?.curtidas ?? null, salvos:c.resultado?.salvos ?? null,comentarios:c.resultado?.comentarios??null,seguidos:c.resultado?.seguidos??null,solicitacoes:c.resultado?.solicitacoes??null,seguimentos:c.resultado?.seguimentos||[], posts:c.resultado?.posts || null, etapas:c.resultado?.etapas || null, eventos:(c.resultado?.eventos || []).slice(-40)}))};
   }
   function codigo(texto) {
     const matches = [...String(texto || '').matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m => m[1]);
@@ -45,5 +52,5 @@
     if (unicos.length !== 1) throw Error('Abra somente a mensagem do Instagram que contém o código de seis dígitos, ou cole o código no Maturador.');
     return unicos[0];
   }
-  globalThis.EstudioMaturadorCore = {validar,resumo,codigo,finalizados,terminada,postsResumo};
+  globalThis.EstudioMaturadorCore = {validar,resumo,codigo,finalizados,terminada,postsResumo,perfis,comentarios};
 })();

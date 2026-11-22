@@ -8,8 +8,8 @@ const limpar=(r,base)=>({
   chave:base.chave,jobId:base.jobId,username:txt(r.username,40),email:txt(r.email,254),status:txt(r.status,30),atualizadoEm:Number(base.atualizadoEm)||Date.now(),
   etapas:(Array.isArray(r.etapas)?r.etapas:[]).slice(0,12).map(e=>({id:txt(e.id,20),nome:txt(e.nome,60),status:txt(e.status,20),resultado:txt(e.resultado,240)})),
   eventos:(Array.isArray(r.eventos)?r.eventos:[]).slice(-60).map(e=>({em:Number(e.em)||0,nivel:txt(e.nivel,10),mensagem:txt(e.mensagem,240)})),
-  curtidas:Number(r.curtidas)||0,salvos:Number(r.salvos)||0,
-  posts:(Array.isArray(r.posts)?r.posts:[]).slice(-30).map(p=>({acao:txt(p.acao,10),estado:txt(p.estado,12),postKey:txt(p.postKey,90),url:txt(p.url,120),autor:txt(p.autor,30),legenda:txt(p.legenda,160)})),
+  curtidas:Number(r.curtidas)||0,salvos:Number(r.salvos)||0,comentarios:Number(r.comentarios)||0,seguidos:Number(r.seguidos)||0,solicitacoes:Number(r.solicitacoes)||0,seguimentos:(Array.isArray(r.seguimentos)?r.seguimentos:[]).slice(0,10).map(i=>({username:txt(i.username,30),estado:txt(i.estado,20)})),
+  posts:(Array.isArray(r.posts)?r.posts:[]).slice(-30).map(p=>({acao:txt(p.acao,10),estado:txt(p.estado,12),postKey:txt(p.postKey,90),url:txt(p.url,120),autor:txt(p.autor,30),legenda:txt(p.legenda,160),comentario:txt(p.comentario,440)})),
   tempoSegundos:Number(r.tempoSegundos)||0,minutos:Number(r.minutos)||0,roladas:Number(r.roladas)||0});
 // One record per account (list jobs) or per run (single account). Pending list accounts have nothing to store yet.
 export function registrosDoJob(j){
@@ -49,8 +49,8 @@ export async function limparHistorico(owner){
 // One row per @username: how many days it has been maturing, totals and the runs behind it.
 export function agruparContas(regs,agora=Date.now()){
   const mapa=new Map();
-  for(const r of regs){if(!r.username)continue;const g=mapa.get(r.username)||{username:r.username,email:'',execucoes:[],curtidas:0,salvos:0,inicio:Infinity};
-    g.execucoes.push(r);g.curtidas+=r.curtidas;g.salvos+=r.salvos;g.inicio=Math.min(g.inicio,r.inicio||r.atualizadoEm);if(r.email)g.email=r.email;mapa.set(r.username,g);}
+  for(const r of regs){if(!r.username)continue;const g=mapa.get(r.username)||{username:r.username,email:'',execucoes:[],curtidas:0,salvos:0,comentarios:0,seguidos:0,inicio:Infinity};
+    g.execucoes.push(r);g.curtidas+=r.curtidas;g.salvos+=r.salvos;g.comentarios+=r.comentarios||0;g.seguidos+=r.seguidos||0;g.inicio=Math.min(g.inicio,r.inicio||r.atualizadoEm);if(r.email)g.email=r.email;mapa.set(r.username,g);}
   return [...mapa.values()].map(g=>{g.execucoes.sort((a,b)=>b.atualizadoEm-a.atualizadoEm);return {...g,ultima:g.execucoes[0],dia:Math.max(1,Math.floor((agora-g.inicio)/DIA)+1)};}).sort((a,b)=>b.ultima.atualizadoEm-a.ultima.atualizadoEm);
 }
 const naoOk=e=>e.status!=='concluido';
@@ -62,11 +62,11 @@ export function planoRefazer(regs){
   const novas=falhas.filter(r=>r.etapas.some(e=>e.id==='cadastro'&&naoOk(e)));
   if(novas.length)return {modo:'nova',contas:novas.map(r=>({email:r.email,username:r.username})),ids:new Set(novas[0].etapas.map(e=>e.id)),restantes:falhas.length-novas.length};
   const r=falhas[0],falhou=new Set(r.etapas.filter(naoOk).map(e=>e.id));
-  return {modo:'existente',username:r.username,flags:{profissional:falhou.has('profissional'),navegar:falhou.has('navegacao'),dm:falhou.has('dm'),publicarStory:falhou.has('story'),refazBio:falhou.has('bio'),refazFoto:falhou.has('foto')},restantes:falhas.length-1};
+  return {modo:'existente',username:r.username,flags:{profissional:falhou.has('profissional'),navegar:falhou.has('navegacao'),dm:falhou.has('dm'),publicarStory:falhou.has('story'),seguir:falhou.has('seguir'),refazBio:falhou.has('bio'),refazFoto:falhou.has('foto')},restantes:falhas.length-1};
 }
 export function aplicarPlano(config,plano,foto=''){
   if(!plano)return {config,foto};
   if(plano.modo==='nova'){return {config:{...config,modo:'nova',contas:plano.contas.map(c=>({email:c.email,username:c.username})),username:plano.contas[0].username,email:plano.contas[0].email},foto};}
   const f=plano.flags;
-  return {config:{...config,modo:'existente',username:plano.username,profissional:f.profissional,navegar:f.navegar,dm:f.dm,publicarStory:f.publicarStory,curtir:f.navegar?config.curtir:false,salvarPosts:f.navegar?config.salvarPosts:false,bio:f.refazBio?config.bio:''},foto:f.refazFoto?foto:''};
+  return {config:{...config,modo:'existente',username:plano.username,profissional:f.profissional,navegar:f.navegar,dm:f.dm,publicarStory:f.publicarStory,seguir:!!f.seguir,comentar:f.navegar?!!config.comentar:false,curtir:f.navegar?config.curtir:false,salvarPosts:f.navegar?config.salvarPosts:false,bio:f.refazBio?config.bio:''},foto:f.refazFoto?foto:''};
 }
