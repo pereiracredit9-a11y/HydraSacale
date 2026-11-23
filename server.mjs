@@ -24,6 +24,7 @@ import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
 import {BioPriv} from "./lib/bio-priv.mjs";
+import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
 import {gerarKitPerfil} from "./lib/profile-kit.mjs";
 import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
@@ -69,6 +70,7 @@ const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map();
 const pagamentos=new Payments(integracoes);
+const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
 const telegram=new TelegramBots(integracoes,pagamentos);
 const licencas=new LicencaExtensao(integracoes);
 const admin=new Admin(integracoes,licencas);
@@ -194,7 +196,7 @@ function rotas(ref, dependencies = {}) {
         const config=await BioPriv.publicada(integracoes,caminho.slice(5));
         if(!config)return responder(res,404,{erro:"Esta bio não está publicada."});
         const html=renderBio(config);
-        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"});
+        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"});
         return res.end(req.method==="HEAD"?undefined:html);
       }
       // O webhook usa HMAC sobre os bytes originais, independente dos cookies do navegador.
@@ -266,7 +268,9 @@ function rotas(ref, dependencies = {}) {
         if(req.method!=="POST")return responder(res,405,{erro:"Use POST."});
         const partes=caminho.split("/").filter(Boolean);if(partes.length!==4)return responder(res,404,{erro:"Destino inválido."});
         const hash=createHmac("sha256","limite-local-bio").update(String(req.headers["x-forwarded-for"]||req.socket.remoteAddress||"")).digest("hex"),minuto=Math.floor(Date.now()/60000),lim=limitesBio.get(hash)||{minuto,n:0};if(lim.minuto!==minuto){lim.minuto=minuto;lim.n=0;}if(++lim.n>120)return responder(res,429,{erro:"Aguarde um momento antes de tentar novamente."});limitesBio.set(hash,lim);if(limitesBio.size>5000)limitesBio.delete(limitesBio.keys().next().value);
-        const row=await paginaPublica(integracoes,partes[2]),raw=await lerCorpo(req,16*1024);let b;try{b=JSON.parse(raw.toString("utf8"));}catch{return responder(res,400,{erro:"Pedido inválido."});}
+        if(partes[3]==="mimo"){const min=Math.floor(Date.now()/60000),lm=limitesMimo.get(hash)||{min,n:0};if(lm.min!==min){lm.min=min;lm.n=0;}limitesMimo.set(hash,lm);if(++lm.n>8)return responder(res,429,{erro:"Aguarde um minuto para enviar outro mimo."});if(limitesMimo.size>5000)limitesMimo.clear();}
+        const row=await paginaPublica(integracoes,partes[2]),raw=await lerCorpo(req,partes[3]==="mimo"?1200*1024:16*1024);let b;try{b=JSON.parse(raw.toString("utf8"));}catch{return responder(res,400,{erro:"Pedido inválido."});}
+        if(partes[3]==="mimo")return responder(res,200,await mimos.criar(row,b,origemPagamentos(req)));
         if(partes[3]==="eventos")return responder(res,200,await bioGrowth.eventos(row,b));
         if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));
         if(partes[3]==="oferta"&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:true},origemPagamentos(req)));
@@ -276,7 +280,7 @@ function rotas(ref, dependencies = {}) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Foxpriv-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[01234567])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[012345678])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -633,6 +637,8 @@ function rotas(ref, dependencies = {}) {
           if(m==="POST" && seg[1]==="clientes" && seg[2]==="entregue"){const cfg=await bio.config();return responder(res,200,await bioGrowth.entregue(contextoHTTP.getStore().owner,cfg.rascunho.id,(await lerJSONCorpo(req)).visitante));}
           if(m==="POST" && seg[1]==="midia")return responder(res,200,await uploadPrevia(integracoes,contextoHTTP.getStore().owner,await lerJSONCorpo(req)));
           if(m==="POST" && seg[1]==="midia-local")return responder(res,200,await salvarPreviaLocal(integracoes,String(req.headers["content-type"]||"").split(";")[0],await lerCorpo(req,50*1024*1024)));
+          if(m==="GET" && seg[1]==="mimos")return responder(res,200,{mimos:await mimos.listar(contextoHTTP.getStore().owner,(await bio.config()).rascunho.id)});
+          if(m==="POST" && seg[1]==="mimos" && seg[2]==="lido")return responder(res,200,await mimos.lido(contextoHTTP.getStore().owner,(await lerJSONCorpo(req)).id));
           if(m==="GET" && !seg[1])return responder(res,200,await com(await bio.config()));
           if(m==="PUT" && !seg[1])return responder(res,200,await com(await bio.salvar(await lerJSONCorpo(req))));
           if(m==="POST" && seg[1]==="instagram")return responder(res,200,await com(await bio.importarInstagram()));

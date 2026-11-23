@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm} from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import {BioMimos,validarMimo} from "../lib/bio-mimo.mjs";
+import {pastas} from "../lib/util.mjs";
+const pix={chave:"123e4567-e89b-12d3-a456-426614174000",nome:"Conta demonstracao",cidade:"Sao Paulo"};
+const cfg=(extra={})=>({mimo:{ativo:true,minimo:499,audio:true},pagamento:{provedor:"estatico"},pix,...extra});
+test("mimo: valor mínimo, mensagem ou áudio obrigatórios e áudio validado",()=>{
+  assert.throws(()=>validarMimo({mimo:{ativo:false}},{centavos:999,mensagem:"oi"}),/não recebe/);
+  assert.throws(()=>validarMimo(cfg(),{centavos:498,mensagem:"oi"}),/começa em/);
+  assert.throws(()=>validarMimo(cfg(),{centavos:499}),/mensagem ou grave/);
+  assert.throws(()=>validarMimo(cfg(),{centavos:499,audio:"abc",audioTipo:"text/html"}),/Áudio inválido/);
+  assert.throws(()=>validarMimo(cfg(),{centavos:499,audio:"@@@",audioTipo:"audio/webm"}),/Áudio inválido/);
+  assert.throws(()=>validarMimo(cfg({mimo:{ativo:true,minimo:499,audio:false}}),{centavos:499,audio:"AAAA",audioTipo:"audio/webm"}),/não recebe áudio/);
+  const ok=validarMimo(cfg(),{centavos:12345,mensagem:"  Obrigada!  ",audio:"AAAA",audioTipo:"audio/webm;codecs=opus"});
+  assert.deepEqual([ok.centavos,ok.mensagem,ok.audioTipo],[12345,"Obrigada!","audio/webm"]);
+  assert.equal(validarMimo(cfg(),{centavos:499,mensagem:"oi"}).centavos,499);
+});
+test("mimo: com Pix próprio devolve o código, guarda o recado e o criador lista",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-mimo-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const manager={base:pastas(raiz),cloud:false},m=new BioMimos(manager,{store:{pedido:async()=>null}});
+  const row={id:"pagina-1",usuario_id:"dono",config:cfg()},req="11111111-1111-4111-8111-111111111111",vis="22222222-2222-4222-8222-222222222222";
+  const r=await m.criar(row,{requestId:req,visitante:vis,centavos:1000,mensagem:"Adoro seu conteúdo"},"https://x.test");
+  assert.equal(r.estatico,true);assert.ok(r.codigo.startsWith("000201"));
+  await m.criar(row,{requestId:req,visitante:vis,centavos:1000,mensagem:"Adoro seu conteúdo"},"https://x.test");
+  const lista=await m.listar("dono","pagina-1");
+  assert.equal(lista.length,1);assert.equal(lista[0].mensagem,"Adoro seu conteúdo");assert.equal(lista[0].centavos,1000);assert.equal(lista[0].confirmado,false);assert.equal(lista[0].verificavel,false);
+  assert.deepEqual(await m.listar("outro","pagina-1"),[]);
+  await m.lido("dono",req);assert.equal((await m.listar("dono","pagina-1"))[0].status,"lido");
+  await assert.rejects(()=>m.criar(row,{requestId:"x",visitante:vis,centavos:1000,mensagem:"oi"}),/inválida/);
+});

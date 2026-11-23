@@ -18,7 +18,7 @@ test("bio inicial usa modelo laranja com três planos e foto da conta Instagram 
   let consultas=0;e.cliente=()=>({contas:async()=>{consultas++;return[{_id:"outra",platform:"instagram",profilePicture:"https://example.com/outra.jpg"},{_id:"minha-conta",platform:"instagram",username:"meu_perfil",displayName:"Meu perfil",profilePicture:"https://example.com/minha.jpg"}];}});
   const b=new BioPriv(e,{base:pastas(raiz),cloud:false},"dono"),c=await b.config();
   assert.equal(c.rascunho.cor,"#f68d3d");assert.equal(c.rascunho.avatar,"https://example.com/minha.jpg");assert.equal(c.rascunho.nome,"Meu perfil");
-  assert.deepEqual(c.rascunho.botoes.map(b=>b.titulo),["1 mês","3 meses","6 meses"]);assert.ok(c.rascunho.botoes.every(b=>b.rotulo==="Assinar agora"));
+  assert.deepEqual(c.rascunho.botoes.map(b=>b.titulo),["1 mês","3 meses","6 meses","Pack de fotos","Ligação de vídeo · 15 min"]);assert.ok(c.rascunho.botoes.filter(b=>b.grupo!=="extra").every(b=>b.rotulo==="Assinar agora"));
   await b.salvar({...c.rascunho,avatar:"https://example.com/foto-personalizada.jpg"});const antes=consultas;
   assert.equal((await b.config()).rascunho.avatar,"https://example.com/foto-personalizada.jpg");assert.equal(consultas,antes);
 });

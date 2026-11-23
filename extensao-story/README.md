@@ -1,6 +1,6 @@
 # Estúdio Story Companion
 
-## Outlook e pool privado · v4.27.0
+## Outlook e pool privado · v4.28.0
 
 O cadastro em lista aceita Gmail e Outlook/Hotmail. O provedor é identificado
 pelo endereço. No ícone do Companion, use **Permitir Outlook e login Microsoft**
@@ -17,7 +17,7 @@ Maturador. O Instagram pode recusar reutilização do endereço; a contagem não
 garante aceitação. Confirmações repetidas não aumentam o contador. O histórico
 local começa nesta versão; contas anteriores não são inferidas automaticamente.
 
-## Tracker: todos os vídeos do perfil · v4.27.0
+## Tracker: todos os vídeos do perfil · v4.28.0
 
 Em **Tracker → Acervo do Instagram**, informe o perfil e clique em **Carregar
 perfil**. O padrão é **Só vídeos** e **Todos do perfil, sem limite**. A leitura

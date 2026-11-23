@@ -27,3 +27,14 @@ test('editor concentra a prévia e agrupa ajustes; seletor de aparelho é um con
   const c=validarBio({nome:'Ana',slug:'perfil-teste',usuario:'ana',botoes:[]}),html=vBioPriv({bioPriv:{rascunho:c}},esc);assert.ok(html.includes('data-bio-tab="pagina"'));assert.ok(html.includes('data-bio-panel="ajustes" hidden'));assert.ok(html.includes('Prévia editável'));assert.ok(html.includes('bio-design-canvas'));assert.ok(!html.includes('bio-editor-grade'));
   const meta=vMetadadosVideo({},'Campanha');assert.match(meta,/<select[^>]*data-np-meta-aparelho="Campanha"/);assert.doesNotMatch(meta,/<select[^>]*hidden/);assert.ok(meta.includes('iPhone 17'));assert.ok(!meta.includes('meta-picker'));
 });
+test('trilha por visitante: toques, arraste e rolagem em ordem, só do dispositivo escolhido',async t=>{
+  const dados=await mkdtemp(path.join(os.tmpdir(),'foxpriv-trilha-'));t.after(()=>rm(dados,{recursive:true,force:true}));
+  const g=new BioGrowth({cloud:false,base:{dados}}),row={id:randomUUID(),usuario_id:'dono',config:{botoes:[{id:'plano1'}],rastreamento:{ativo:true,mapaCalor:true}}},a=randomUUID(),b=randomUUID();
+  const ev=(tipo,alvo,tela='mobile',x=10,y=20,p=0)=>({id:randomUUID(),tipo,alvo,tela,x,y,x2:60,y2:70,profundidade:p});
+  await g.eventos(row,{visitante:a,eventos:[ev('visita','pagina'),ev('clique','pagina','mobile',30,40),ev('arraste','pagina','mobile',20,30),ev('rolagem','pagina','mobile',0,0,75),ev('clique','pagina','desktop',5,5)]});
+  await g.eventos(row,{visitante:b,eventos:[ev('clique','pagina','mobile',50,50)]});
+  const d=await g.painel('dono',row.id,'mobile');
+  assert.deepEqual(d.trilhas[a].map(e=>e.tipo),['visita','clique','arraste','rolagem']);
+  assert.equal(d.trilhas[a][3].p,75);assert.equal(d.trilhas[b].length,1);
+  const html=vClientesBio({clientesFoco:a,clientes:{...d,pagina:{botoes:[]}}},esc);assert.ok(html.includes('clienteMapaSair'));assert.ok(html.includes('movimentos neste dispositivo'));
+});

@@ -12,6 +12,7 @@ import {prepararAcervoInstagram,guardarIdentidadeAcervo} from './maturador-insta
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
+import {EXTRAS_PADRAO} from './bio-model.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
 import {errosPlataformas,youtubePadrao} from "./platform-settings.mjs";
 import {secaoEdicaoLocal, vBibliotecaVideos} from "./local-editing.mjs";
@@ -156,7 +157,7 @@ instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarMaturador(S,api,render,aviso,trocarContexto);
 const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
-async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const d=await api(bioUrl("clientes?tela="+(S.clientesTela||"mobile")));if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
+async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const [d,mm]=await Promise.all([api(bioUrl("clientes?tela="+(S.clientesTela||"mobile"))),api(bioUrl("mimos")).catch(()=>({mimos:[]}))]);d.mimos=mm.mimos;if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
   try{const r=await api(bioUrl());if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId){S.bioPriv=r;S.bioPaginaId=r.atual||S.bioPaginaId;}}
@@ -244,7 +245,7 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
   S.alertas = null; S.clonador = null;
-  S.bioPriv=null;S.bioPaginaId=null;S.clientes=null;
+  S.bioPriv=null;S.bioPaginaId=null;S.clientes=null;S.clientesFoco=null;
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
@@ -2395,7 +2396,7 @@ function render() {
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
   if(S.aba==="clientes" && S.clientes===null)carregarClientes();
-  if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes);
+  if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes,S.clientesFoco);
 }
 
 function irPara(hash) {
@@ -2568,10 +2569,13 @@ document.addEventListener("click", async (ev) => {
   if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
   if(a==="clientesFiltrar"){S.clientesBusca=document.getElementById("clientesBusca")?.value||"";S.clientesPagina=0;render();return;}
   if(a==="clienteEntregue")return comBotao(el,async()=>{await api(bioUrl("clientes/entregue"),{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
+  if(a==="clienteMapa"){S.clientesFoco=el.dataset.visitante;render();document.querySelector(".clientes-map-card")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
+  if(a==="clienteMapaSair"){S.clientesFoco=null;render();return;}
+  if(a==="mimoLido")return comBotao(el,async()=>{await api("bio-priv/mimos/lido",{metodo:"POST",corpo:{id:el.dataset.id}});const m=S.clientes?.mimos?.find(x=>x.id===el.dataset.id);if(m)m.status="lido";render();});
   if(a==="bioCarregar")return carregarBio();
   if(a==="bioTrocarPagina"){if(el.dataset.id===S.bioPaginaId)return;S.bioPaginaId=el.dataset.id;S.bioPriv=null;S.clientes=null;render();return;}
-  if(a==="bioNovaPagina"||a==="bioDuplicarPagina")return comBotao(el,async()=>{const contexto=S.integracaoId+"/"+S.contaId;const r=await api("bio-priv/paginas",{metodo:"POST",corpo:a==="bioDuplicarPagina"?{duplicarDe:S.bioPriv.rascunho.id}:{}});if(contexto!==S.integracaoId+"/"+S.contaId)return;S.bioPriv=r;S.bioPaginaId=r.atual;S.clientes=null;render();aviso(a==="bioDuplicarPagina"?"Página duplicada. Ajuste e publique quando quiser.":"Nova página criada.");});
-  if(a==="bioExcluirPagina")return comBotao(el,async()=>{const atual=S.bioPriv?.rascunho;if(!atual||(S.bioPriv.paginas||[]).length<2)return;if(!confirm("Excluir a página “"+(atual.nome||atual.slug)+"”? Se estiver no ar, ela sai do ar e o endereço fica livre."))return;const contexto=S.integracaoId+"/"+S.contaId;const r=await api("bio-priv/paginas/"+encodeURIComponent(atual.id),{metodo:"DELETE"});if(contexto!==S.integracaoId+"/"+S.contaId)return;S.bioPriv=r;S.bioPaginaId=r.atual;S.clientes=null;render();aviso("Página excluída.");});
+  if(a==="bioNovaPagina"||a==="bioDuplicarPagina")return comBotao(el,async()=>{const contexto=S.integracaoId+"/"+S.contaId;const r=await api("bio-priv/paginas",{metodo:"POST",corpo:a==="bioDuplicarPagina"?{duplicarDe:S.bioPriv.rascunho.id}:{}});if(contexto!==S.integracaoId+"/"+S.contaId)return;S.bioPriv=r;S.bioPaginaId=r.atual;S.clientes=null;S.clientesFoco=null;render();aviso(a==="bioDuplicarPagina"?"Página duplicada. Ajuste e publique quando quiser.":"Nova página criada.");});
+  if(a==="bioExcluirPagina")return comBotao(el,async()=>{const atual=S.bioPriv?.rascunho;if(!atual||(S.bioPriv.paginas||[]).length<2)return;if(!confirm("Excluir a página “"+(atual.nome||atual.slug)+"”? Se estiver no ar, ela sai do ar e o endereço fica livre."))return;const contexto=S.integracaoId+"/"+S.contaId;const r=await api("bio-priv/paginas/"+encodeURIComponent(atual.id),{metodo:"DELETE"});if(contexto!==S.integracaoId+"/"+S.contaId)return;S.bioPriv=r;S.bioPaginaId=r.atual;S.clientes=null;S.clientesFoco=null;render();aviso("Página excluída.");});
   if(["bioSalvar","bioPublicar","bioDespublicar","bioInstagram"].includes(a))return comBotao(el,async()=>{
     const contexto=S.integracaoId+"/"+S.contaId;
     const rota={bioPublicar:"publicar",bioDespublicar:"despublicar",bioInstagram:"instagram"}[a];
@@ -2586,6 +2590,8 @@ document.addEventListener("click", async (ev) => {
     const c=S.bioPriv.rascunho,i=Number(el.dataset.i);
     if(a==="bioTema")Object.assign(c,{cor:el.dataset.cor,fundo:el.dataset.fundo,texto:el.dataset.texto});
     if(a==="bioAdicionar"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),titulo:"Meu conteúdo",subtitulo:"",tipo:"link",url:"",centavos:0,ativo:true});}
+    if(a==="bioAdicionarExtra"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),grupo:"extra",titulo:"Novo pack",subtitulo:"",rotulo:"Quero",tipo:"link",url:"",centavos:0,ativo:true});}
+    if(a==="bioExtrasPadrao"){const faltam=EXTRAS_PADRAO().filter(x=>!c.botoes.some(b=>b.id===x.id));if(!faltam.length)return aviso("Os packs prontos já estão na página.",true);if(c.botoes.length+faltam.length>20)return aviso("Use até 20 botões.",true);c.botoes.push(...faltam);aviso("Pack de fotos e ligação de vídeo adicionados. Defina o checkout ou o Pix de cada um.");}
     if(a==="bioRemover")c.botoes.splice(i,1);
     if(a==="bioMover"){const j=i+Number(el.dataset.direcao);if(c.botoes[i] && c.botoes[j])[c.botoes[i],c.botoes[j]]=[c.botoes[j],c.botoes[i]];}
     render();return;
