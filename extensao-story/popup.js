@@ -120,6 +120,7 @@ $("permitirGmail").addEventListener("click", async () => {
     mostrarStatus(permitido ? "Acesso permitido apenas ao Gmail e ao login do Google. A extensão só abre o Gmail das contas da sua lista e lê o código do Instagram." : "Permissão não concedida. Você pode colar o código no Maturador.");
   } catch { mostrarStatus("Não foi possível habilitar a leitura. Você pode colar o código no Maturador.", true); }
 });
+$("permitirZernio").addEventListener("click",async()=>{try{const ok=await chrome.permissions.request({origins:['https://zernio.com/*']});mostrarStatus(ok?'Zernio permitida: cadastro, chave privada e conexão da dupla.':'Permissão Zernio não concedida.');}catch{mostrarStatus('Não foi possível habilitar a Zernio.',true);}});
 $("permitirOutlook").addEventListener("click", async () => {
   try {
     const permitido=await chrome.permissions.request({origins:['https://outlook.live.com/*','https://login.live.com/*','https://login.microsoftonline.com/*','https://account.live.com/*']});

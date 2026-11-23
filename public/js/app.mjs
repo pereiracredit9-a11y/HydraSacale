@@ -1372,9 +1372,9 @@ function vDirect() {
         <li><b>Link:</b> pode mandar link. Ele vai no texto e num botão. Quem não segue sua conta recebe só o texto, por isso o link vai nos dois lugares.</li>
         <li><b>Tamanho:</b> até 1.000 caracteres sem link e até 640 com botão de link.</li>
         <li><b>Prazo do Instagram:</b> responde comentários de até 7 dias atrás e uma vez por comentário.</li>
-        <li><b>Quantidade:</b> pode criar quantas automações quiser (o Zernio não publica limite). No plano grátis do Zernio cabem 10.000 directs por mês. Passando disso, os envios param até o mês virar, a não ser que você cadastre um cartão no Zernio (US$ 1 a cada 10 mil). A resposta pública no comentário não conta.</li>
+        ${S.estado?.linha === 'instagram' ? '<li><b>Quantidade:</b> pode criar quantas automações quiser. Os envios seguem os limites de mensagens do próprio Instagram. A resposta pública no comentário não conta.</li>' : '<li><b>Quantidade:</b> pode criar quantas automações quiser (o Zernio não publica limite). No plano grátis do Zernio cabem 10.000 directs por mês. Passando disso, os envios param até o mês virar, a não ser que você cadastre um cartão no Zernio (US$ 1 a cada 10 mil). A resposta pública no comentário não conta.</li>'}
         <li><b>Pausar ou excluir:</b> pausar para de responder e guarda tudo; excluir apaga a automação. O post continua no ar nos dois casos.</li>
-        <li><b>Atraso:</b> normalmente responde em segundos. Se o Instagram atrasar o aviso, o Zernio confere de novo a cada 10 minutos.</li>
+        ${S.estado?.linha === 'instagram' ? '<li><b>Atraso:</b> normalmente responde em segundos, assim que o Instagram avisa o Estúdio.</li>' : '<li><b>Atraso:</b> normalmente responde em segundos. Se o Instagram atrasar o aviso, o Zernio confere de novo a cada 10 minutos.</li>'}
       </ul>
     </aside>
   </div>`;
@@ -2106,7 +2106,7 @@ function vResultados() {
     <div class="sec-cab"><div><span class="rotulo">Tabela</span><h2>Todos os posts do período</h2></div></div>
     <div class="res-tab"><table><thead><tr><th>Post</th><th>Dia</th><th>Tipo</th><th>Visualiz.</th><th>Alcance</th><th>Curtidas</th><th>Coment.</th><th>Salvos</th><th>Envios</th><th>Engaj.</th></tr></thead>
     <tbody>${r.posts.map((p) => `<tr><td class="t"><button class="midia-link" data-acao="feedAbrirPost" data-p="${esc(p.id)}">${esc(p.titulo)}</button></td><td class="num">${fmtDia(p.publicadoEm)}</td><td>${NOME_TIPO[p.tipo]}</td><td class="num">${mil(p.n.views)}</td><td class="num">${mil(p.n.alcance)}</td><td class="num">${mil(p.n.curtidas)}</td><td class="num">${mil(p.n.comentarios)}</td><td class="num">${mil(p.n.salvos)}</td><td class="num">${mil(p.n.compart)}</td><td class="num">${pctBR(p.n.engajamento, 2)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="ajuda" style="margin:0">Os números vêm do Instagram pelo Zernio e são atualizados algumas vezes por dia${r.atualizadoEm ? ` (última: ${fmtData(r.atualizadoEm)})` : ""}.</p>
+    <p class="ajuda" style="margin:0">Os números vêm do Instagram ${S.estado?.linha === 'instagram' ? 'pela API oficial' : 'pelo Zernio'} e são atualizados algumas vezes por dia${r.atualizadoEm ? ` (última: ${fmtData(r.atualizadoEm)})` : ""}.</p>
   </section>` : ""}`;
 }
 
@@ -2999,7 +2999,6 @@ document.addEventListener("click", async (ev) => {
       aviso(quandoLocal ? 'Story agendado pela API oficial.' : 'Story enviado para processamento no Instagram.');
     } finally { S.officialStorySending = false; URL.revokeObjectURL(local); }
   });
-  if (S.estado?.linha === 'instagram' && ['storyPreparar', 'storyAgendar', 'storyPublicar', 'storyConfirmarPublicacao'].includes(a)) return aviso('Use o envio de Story pela API oficial. Stickers de link não são disponibilizados pela Meta.', true);
   if (a === "storyPreparar") {
     const d = S.storyLink;
     const ownerPreparacao=chaveStory();

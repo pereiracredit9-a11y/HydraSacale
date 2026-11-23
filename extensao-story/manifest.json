@@ -101,6 +101,7 @@
     "https://outlook.live.com/*",
     "https://login.live.com/*",
     "https://login.microsoftonline.com/*",
-    "https://account.live.com/*"
+    "https://account.live.com/*",
+    "https://zernio.com/*"
   ]
 }

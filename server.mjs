@@ -1,4 +1,5 @@
 import {UserWorkspace} from './lib/user-workspace.mjs';
+import {MaturadorZernio} from './lib/maturador-zernio.mjs';
 import {EmailPool} from './lib/email-pool.mjs';
 import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
@@ -154,6 +155,7 @@ const defaultIntegrationManager = integracoes;
 function rotas(ref, dependencies = {}) {
   const integracoes = dependencies.integracoes || defaultIntegrationManager;
   const instagramRoutes = createInstagramAccountRoutes();
+  const maturadorZernio = new MaturadorZernio(integracoes);
   const principal = dependencies.estudio || estudio;
   return (req, res) => contextoHTTP.run({ manager: integracoes }, async () => {
     let estudio = principal;
@@ -251,6 +253,13 @@ function rotas(ref, dependencies = {}) {
         const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim();
         try { return responder(res, 200, await licencas.verificar(await lerJSONCorpo(req), ip, { registrar: caminho.endsWith("/ativar") }).catch((e) => { if ([401, 403, 429].includes(e.status)) admin.registrar(e.status === 429 ? "licenca.bloqueada" : "licenca.invalida", ip, null, {}); throw e; })); }
         catch (e) { return responder(res, e.status || 503, { erro: e.message }); }
+      }
+      // Narrow signed handoff from the Companion. No cookie or caller-supplied owner.
+      if(caminho==='/api/maturador-zernio/operar'){
+        res.setHeader('Cache-Control','no-store, private');
+        if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
+        try {const raw=await lerCorpo(req,12*1024);return responder(res,200,await maturadorZernio.operar(JSON.parse(raw.toString('utf8'))));}
+        catch(e){return responder(res,e.status||503,{erro:e.status?e.message:'Não foi possível confirmar a etapa Zernio. Tente novamente pelo Foxpriv.'});}
       }
       if (!origemOk(req, ref)) { admin.registrar("csrf.bloqueado", ipDe(req), null, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." }); }
       if(caminho.startsWith("/api/bio-publica/")){
@@ -398,6 +407,11 @@ function rotas(ref, dependencies = {}) {
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
           if (protegido && seg[0] !== "minha-conta") { try { await admin.checar(user, ipDe(req)); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); } }
+          if(m==='POST'&&seg[0]==='maturador-zernio'&&seg[1]==='preparar'){
+            res.setHeader('Cache-Control','no-store, private');
+            const b=await lerJSONCorpo(req);await emailPool.verificar(user.id,b.contas?.map(c=>c.email));
+            return responder(res,200,await maturadorZernio.emitir(user.id,b.contas));
+          }
           if(seg[0]==='email-pool'){
             res.setHeader('Cache-Control','no-store, private');
             if(m==='GET'&&seg.length===1)return responder(res,200,await emailPool.listar(user.id));

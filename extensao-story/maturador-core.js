@@ -1,5 +1,5 @@
 (() => {
-  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário'};
+  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário',zernio:'Conectar dupla à Zernio'};
   const perfis=texto=>[...new Set(String(texto||'').split(/[\s,;]+/).map(p=>p.replace(/^@/,'').toLowerCase()).filter(Boolean))];
   const comentarios=texto=>String(texto||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
   const finalizados = ['concluido','concluido-com-erros','cancelado'];
@@ -29,7 +29,10 @@
       const d = new Date(c.nascimento + 'T12:00:00Z');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(c.nascimento) || !Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== c.nascimento || d > new Date() || d.getUTCFullYear() < 1900) throw Error('Informe uma data de nascimento válida.');
     }
-    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:k==='seguir'?c.seguir:k==='usuario'?!!c.novoUsuario:c.navegar);
+    c.conectarZernio=c.modo==='nova'&&input.conectarZernio===true;
+    if(c.conectarZernio&&c.novoUsuario)throw Error('Para conectar a dupla Zernio, informe o @ final na lista e deixe a troca de usuário desativada.');
+    if(c.conectarZernio)c.profissional=true;
+    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:k==='seguir'?c.seguir:k==='usuario'?!!c.novoUsuario:k==='zernio'?c.conectarZernio:c.navegar);
     if (!plano.length) throw Error('Escolha foto, bio, novo @, conta profissional ou navegação.');
     return {config:c, etapas:plano.map(id => ({id, nome:etapas[id], status:'pendente'}))};
   }
@@ -39,7 +42,7 @@
   }
   function resumo(j) {
     if (!j) return null;
-    return {id:j.id, username:j.config.username, usuarioFinal:j.usuarioFinal || '', email:j.config.email || '', status:j.status, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),comentarios:(j.interacoes||[]).filter(i=>i.acao==='comentar'&&i.estado==='confirmado').length,seguidos:(j.seguimentos||[]).filter(i=>i.estado==='confirmado').length,solicitacoes:(j.seguimentos||[]).filter(i=>i.estado==='solicitado').length,seguimentos:(j.seguimentos||[]).map(i=>({username:i.username,estado:i.estado})),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,posts:postsResumo(j),bloqueioInstagram:!!j.bloqueioInstagram,ritmoHumano:j.config.ritmoHumano!==false,precisaCredenciais:!!j.precisaCredenciais,gmailPronto:!!j.gmail?.pronto,lote:resumoLote(j.lote)};
+    return {id:j.id, username:j.config.username, usuarioFinal:j.usuarioFinal || '', email:j.config.email || '', status:j.status, conectarZernio:!!j.config.conectarZernio, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),comentarios:(j.interacoes||[]).filter(i=>i.acao==='comentar'&&i.estado==='confirmado').length,seguidos:(j.seguimentos||[]).filter(i=>i.estado==='confirmado').length,solicitacoes:(j.seguimentos||[]).filter(i=>i.estado==='solicitado').length,seguimentos:(j.seguimentos||[]).map(i=>({username:i.username,estado:i.estado})),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,posts:postsResumo(j),bloqueioInstagram:!!j.bloqueioInstagram,ritmoHumano:j.config.ritmoHumano!==false,precisaCredenciais:!!j.precisaCredenciais,gmailPronto:!!j.gmail?.pronto,lote:resumoLote(j.lote)};
   }
   // Only e-mail, @usuário and per-account outcomes leave the worker; never passwords, photo or Story image.
   function resumoLote(l) {

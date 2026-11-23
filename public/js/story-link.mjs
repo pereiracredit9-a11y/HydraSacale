@@ -12,7 +12,6 @@ export function podePrepararStory(d) {
 }
 
 export function vStoryLink(S, esc, IC) {
-  if (S.estado?.linha === 'instagram') return `<section class="cartao secao"><h2>Publicar Story</h2><p>O Story será enviado pela API oficial para a conta selecionada no menu lateral. A Meta não disponibiliza sticker de link por essa API.</p><label for="officialStoryFile">Imagem ou vídeo</label><input id="officialStoryFile" type="file" accept="image/jpeg,image/png,video/mp4,video/quicktime" ${S.officialStorySending?'disabled':''}><label for="officialStoryWhen">Agendar (opcional)</label><input id="officialStoryWhen" type="datetime-local" ${S.officialStorySending?'disabled':''}><p class="ajuda">Deixe a data vazia para publicar agora. O horário usa o fuso configurado no Estúdio.</p><button class="btn prim" data-acao="officialStorySend" ${S.officialStorySending?'disabled':''}>${S.officialStorySending?'Enviando…':'Enviar Story'}</button></section>`;
   const d = S.storyLink;
   const extInstalada = !!d.extensaoInstalada;
   const estilo = estiloSticker(d),mencaoPos=estiloMencao(d),abas = d.diagnostico?.abas || [];
