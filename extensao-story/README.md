@@ -1,5 +1,22 @@
 # Estúdio Story Companion
 
+## Outlook e pool privado · v4.27.0
+
+O cadastro em lista aceita Gmail e Outlook/Hotmail. O provedor é identificado
+pelo endereço. No ícone do Companion, use **Permitir Outlook e login Microsoft**
+para habilitar o acesso opcional ao Outlook. Verificações extras são concluídas
+na aba oficial. A leitura do código confere conta, remetente, destinatário e data.
+
+No Maturador, **Pool Outlook** permite pegar de 1 a 10 e-mails por retirada.
+Cada e-mail passa a pertencer a um único usuário e aparece em **Meu pool privado**.
+**Usar** coloca a credencial na lista de cadastro; **Copiar** copia a credencial
+privada. As senhas são cifradas no servidor e ficam somente na memória durante a rotina.
+
+O histórico guarda cadastros confirmados por e-mail, com limite de cinco no
+Maturador. O Instagram pode recusar reutilização do endereço; a contagem não
+garante aceitação. Confirmações repetidas não aumentam o contador. O histórico
+local começa nesta versão; contas anteriores não são inferidas automaticamente.
+
 ## Tracker: todos os vídeos do perfil · v4.27.0
 
 Em **Tracker → Acervo do Instagram**, informe o perfil e clique em **Carregar
