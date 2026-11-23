@@ -187,3 +187,16 @@ test("painel conta contas por rede (ativas x desconectadas) e classifica cada fu
   assert.equal(f.ia.estado, "inativo"); assert.equal(f.manutencao.estado, "ok"); assert.equal(f.cron.estado === "ok", false);
   assert.equal(r.resumoFuncoes.ok + r.resumoFuncoes.atencao + r.resumoFuncoes.problema + r.resumoFuncoes.inativo, r.funcoes.length);
 }));
+
+test("cadastro guarda o @ do Instagram como pedido de testador; a pessoa atualiza e o admin libera", async () => comAdmin(async () => {
+  const { adm } = montar();
+  const { arrobaInstagram } = await import("../lib/admin.mjs");
+  assert.equal(arrobaInstagram("@Meu.Perfil_1"), "Meu.Perfil_1"); assert.equal(arrobaInstagram("https://www.instagram.com/meu.perfil/?hl=pt"), "meu.perfil"); assert.equal(arrobaInstagram("com espaço e @@"), "com"); assert.equal(arrobaInstagram("<script>"), "");
+  await adm.aoCadastrar(U1, "pessoa@exemplo.com", "1.1.1.1", true, "@pessoa.teste");
+  let c = await adm.d.controle(U1); assert.equal(c.instagram, "pessoa.teste"); assert.equal(c.tester, "pedido");
+  assert.deepEqual(await adm.meuTester({ id: U1, email: "pessoa@exemplo.com" }), { instagram: "pessoa.teste", tester: "pedido" });
+  await adm.aoCadastrar(U2, "sem@exemplo.com", "1.1.1.1", true);
+  assert.deepEqual(await adm.meuTester({ id: U2 }), { instagram: "", tester: "nenhum" });
+  await assert.rejects(adm.definirInstagram({ id: U2, email: "sem@exemplo.com" }, "<x>"), /Informe só o @/);
+  assert.deepEqual(await adm.definirInstagram({ id: U2, email: "sem@exemplo.com" }, "@sem.arroba"), { instagram: "sem.arroba", tester: "pedido" });
+}));

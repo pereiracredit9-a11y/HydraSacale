@@ -30,7 +30,7 @@ import {gerarKitPerfil} from "./lib/profile-kit.mjs";
 import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
 import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
 import {BioGrowth,paginaPublica} from "./lib/bio-growth.mjs";
-import {MerchantPayments as Payments} from "./lib/revolut-payments.mjs";
+import {GatewayPayments as Payments} from "./lib/savagepay-payments.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
@@ -228,6 +228,13 @@ function rotas(ref, dependencies = {}) {
         try{return responder(res,200,await pagamentos.webhookRevolut(partes[3],await lerCorpo(req,32768),req.headers));}
         catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
       }
+      if(caminho.startsWith('/api/webhooks/savagepay/')){
+        if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
+        const partes=caminho.split('/').filter(Boolean);if(partes.length!==5)return responder(res,404,{erro:'Destino inválido.'});
+        let body;try{body=JSON.parse((await lerCorpo(req,65536)).toString('utf8'));}catch{return responder(res,400,{erro:'Evento inválido.'});}
+        try{return responder(res,200,await pagamentos.webhookSavage(partes[3],partes[4],body));}
+        catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
+      }
       if(caminho.startsWith('/api/webhooks/nxgate/')){
         if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
         const partes=caminho.split('/').filter(Boolean);if(partes.length!==5)return responder(res,404,{erro:'Destino inválido.'});
@@ -261,7 +268,7 @@ function rotas(ref, dependencies = {}) {
         res.setHeader('Cache-Control','no-store, private');
         if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
         try {const raw=await lerCorpo(req,12*1024);return responder(res,200,await maturadorZernio.operar(JSON.parse(raw.toString('utf8'))));}
-        catch(e){return responder(res,e.status||503,{erro:e.status?e.message:'Não foi possível confirmar a etapa Zernio. Tente novamente pelo Foxpriv.'});}
+        catch(e){return responder(res,e.status||503,{erro:e.status?e.message:'Não foi possível confirmar a etapa Zernio. Tente novamente pelo Hydra Scale.'});}
       }
       if (!origemOk(req, ref)) { admin.registrar("csrf.bloqueado", ipDe(req), null, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." }); }
       if(caminho.startsWith("/api/bio-publica/")){
@@ -279,8 +286,8 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="oferta")return responder(res,200,bioGrowth.cupom(row));
         return responder(res,404,{erro:"Ação não encontrada."});
       }
-      if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Foxpriv-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[012345678])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=HydraScale-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -313,7 +320,7 @@ function rotas(ref, dependencies = {}) {
             await videoLibrary.pronta();
             const origin = process.env.SITE_URL || ((process.env.VERCEL === "1" ? "https://" : "http://") + req.headers.host);
             const zip = await gerarKit({url:origin,token:emitirVinculo(user.id,videoLibrary.secret)});
-            res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Foxpriv-Edicao.zip","Cache-Control":"no-store"});return res.end(zip);
+            res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=HydraScale-Edicao.zip","Cache-Control":"no-store"});return res.end(zip);
           }
           if (m === "GET" && !seg[1]) { const offset=Number(url.searchParams.get("offset"))||0; if(!Number.isSafeInteger(offset)||offset<0)return responder(res,400,{erro:"Página inválida."}); return responder(res,200,await videoLibrary.listar(user.id,offset)); }
           if (m === "POST" && seg[1] === "upload") return responder(res,200,await videoLibrary.upload(user.id,await lerJSONCorpo(req)));
@@ -346,7 +353,7 @@ function rotas(ref, dependencies = {}) {
               if (!cap.ok) { admin.registrar("captcha.falha", ipDe(req), null, {}); return responder(res, 400, { erro: cap.indisponivel ? "Não consegui validar o captcha agora. Tente de novo." : "Não conseguimos confirmar que você é uma pessoa. Tente de novo." }); }
             }
             const r = await cadastrarUsuario(b.email, b.senha, b.nome);
-            r.aprovacao = await admin.aoCadastrar(r.id, r.email, ipDe(req), b.termos === true).catch(() => "aprovado");
+            r.aprovacao = await admin.aoCadastrar(r.id, r.email, ipDe(req), b.termos === true, b.instagram).catch(() => "aprovado");
             return responder(res, 201, r);
           }
           if (m === "POST" && seg[1] === "entrar") {
@@ -443,6 +450,8 @@ function rotas(ref, dependencies = {}) {
             return responder(res, 404, { erro: "Rota não encontrada." });
           }
           if (seg[0] === "minha-conta") {
+            if (m === "GET" && seg[1] === "instagram") return responder(res, 200, await admin.meuTester(user));
+            if (m === "POST" && seg[1] === "instagram") return responder(res, 200, await admin.definirInstagram(user, (await lerJSONCorpo(req)).instagram));
             if (m === "GET" && seg[1] === "exportar") return responder(res, 200, await admin.exportarConta(user));
             if (m === "POST" && seg[1] === "excluir") { const r = await admin.excluirConta(user, (await lerJSONCorpo(req)).confirmacao); res.setHeader("Set-Cookie", cookiesAoSair(req)); return responder(res, 200, r); }
             return responder(res, 404, { erro: "Rota não encontrada." });
@@ -508,6 +517,8 @@ function rotas(ref, dependencies = {}) {
           if(seg[0]==='pagamentos'){
             if(m==='GET'&&!seg[1])return responder(res,200,await pagamentos.listar(user.id,origemPagamentos(req)));
             if(m==='PUT'&&seg[1]==='nxgate'&&!seg[2])return responder(res,200,await pagamentos.salvar(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
+            if(m==='PUT'&&seg[1]==='savagepay'&&!seg[2])return responder(res,200,await pagamentos.salvarSavage(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
+            if(m==='POST'&&seg[1]==='savagepay'&&seg[2]==='testar')return responder(res,200,await pagamentos.testar(user.id,(await lerJSONCorpo(req)).id));
             if(m==='POST'&&seg[1]==='nxgate'&&seg[2]==='testar')return responder(res,200,await pagamentos.testar(user.id,(await lerJSONCorpo(req)).id));
             if(seg[1]==='revolut'){
               if(m==='PUT'&&!seg[2])return responder(res,200,await pagamentos.salvarRevolut(user.id,await lerJSONCorpo(req),origemPagamentos(req)));

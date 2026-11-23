@@ -16,9 +16,9 @@ function limpar(m){
  if(!botoes.some(b=>b.ativo))throw Error('O modelo precisa ter pelo menos um plano ativo.');
  const indice=Number.isInteger(p.saida?.botaoIndice)&&p.saida.botaoIndice>=0&&p.saida.botaoIndice<botoes.length&&botoes[p.saida.botaoIndice].ativo?p.saida.botaoIndice:botoes.findIndex(b=>b.ativo);
  const growth=normalizarCrescimento({saida:p.saida,transicao:p.transicao,rastreamento:p.rastreamento});
- return{versao:1,nome:texto(m.nome,60)||'Meu modelo Bio Priv',pagina:{modelo:'priv',cor:cor(p.cor,'#f68d3d'),fundo:cor(p.fundo,'#f9f6f2'),texto:cor(p.texto,'#262626'),arredondado:p.arredondado!==false,chamada:texto(p.chamada,100)||'Assinaturas',descricao:texto(p.descricao,800),destaqueTitulo:texto(p.destaqueTitulo,60)||'Seu acesso',destaqueEnfase:texto(p.destaqueEnfase,60)||'exclusivo.',destaqueTexto:texto(p.destaqueTexto,180),botoes,saida:{ativa:growth.saida.ativa,titulo:growth.saida.titulo,texto:growth.saida.texto,desconto:growth.saida.desconto,botaoIndice:indice},transicao:growth.transicao,rastreamento:growth.rastreamento}};
+ return{versao:1,nome:texto(m.nome,60)||'Meu modelo Hydra Priv',pagina:{modelo:'priv',cor:cor(p.cor,'#f68d3d'),fundo:cor(p.fundo,'#f9f6f2'),texto:cor(p.texto,'#262626'),arredondado:p.arredondado!==false,chamada:texto(p.chamada,100)||'Assinaturas',descricao:texto(p.descricao,800),destaqueTitulo:texto(p.destaqueTitulo,60)||'Seu acesso',destaqueEnfase:texto(p.destaqueEnfase,60)||'exclusivo.',destaqueTexto:texto(p.destaqueTexto,180),botoes,saida:{ativa:growth.saida.ativa,titulo:growth.saida.titulo,texto:growth.saida.texto,desconto:growth.saida.desconto,botaoIndice:indice},transicao:growth.transicao,rastreamento:growth.rastreamento}};
 }
-export function prepararModelo(c,nome='Meu modelo Bio Priv'){
+export function prepararModelo(c,nome='Meu modelo Hydra Priv'){
  return limpar({versao:1,nome,pagina:{...c,saida:{...c.saida,botaoIndice:(c.botoes||[]).findIndex(b=>b.id===c.saida?.botaoId)}}});
 }
 export function gerarCodigoModelo(c,nome){

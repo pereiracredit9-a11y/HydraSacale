@@ -177,7 +177,7 @@ function telaFluxos() {
   return `<section class="tg-vidro tg-destaque"><div class="tg-destaque-tx"><span class="tg-selo">${ico("spark", 14)} Pronto para usar</span><h2>Funil completo</h2><p class="tg-ajuda">Um funil inteiro já montado: é só trocar os textos e os preços, vincular o bot e ativar.</p>
       <ul class="tg-lista-ck">${itens.map((x) => `<li>${ico("check", 14)} ${x}</li>`).join("")}</ul></div>
       <button class="btn prim" data-tg="usarmodelo" ${tg.ocupado ? "disabled" : ""}>Usar este funil</button></section>
-    <section class="tg-vidro tg-destaque"><div class="tg-destaque-tx"><span class="tg-selo">${ico("flow", 14)} Roteiro completo</span><h2>Foxpriv</h2><p class="tg-ajuda">Conversa passo a passo, com esperas pela resposta, lembretes, 4 cobranças Pix e entrega do grupo VIP. Depois de criar, use Copiar mídias para o Telegram.</p>
+    <section class="tg-vidro tg-destaque"><div class="tg-destaque-tx"><span class="tg-selo">${ico("flow", 14)} Roteiro completo</span><h2>Hydra Scale</h2><p class="tg-ajuda">Conversa passo a passo, com esperas pela resposta, lembretes, 4 cobranças Pix e entrega do grupo VIP. Depois de criar, use Copiar mídias para o Telegram.</p>
       <ul class="tg-lista-ck"><li>${ico("check", 14)} 133 blocos já ligados</li><li>${ico("check", 14)} Caminho de quem não responde</li><li>${ico("check", 14)} Caminho de quem não paga</li><li>${ico("check", 14)} 7 mídias para copiar</li></ul></div>
       <button class="btn prim" data-tg="usarfoxpriv" ${tg.ocupado ? "disabled" : ""}>Usar este funil</button></section>
     <form id="tgClonar" class="tg-vidro tg-destaque tg-clonar"><div class="tg-destaque-tx"><span class="tg-selo">${ico("flow", 14)} Do Companion</span><h2>Clonar fluxo Telegram</h2><p class="tg-ajuda">Escolha o ZIP gerado pela extensão (Tracker &gt; Telegram Funil). O Estúdio monta o fluxo inteiro: mensagens, pausas, preços e Pix, entregas, sobe as mídias e guarda o nome, o @ e a foto do bot.</p>
@@ -188,7 +188,7 @@ function telaFluxos() {
     <div class="tg-duas tg-duas-iguais">
       <form id="tgFluxoNovo" class="tg-vidro tg-bloco"><h3>Criar do zero</h3><label class="tg-f"><span>Nome do fluxo</span><input id="tgFluxoNome" maxlength="40" placeholder="Ex.: Conversão VIP" required></label><button class="btn" type="submit" ${tg.ocupado ? "disabled" : ""}>Criar fluxo vazio</button></form>
       <form id="tgImportar" class="tg-vidro tg-bloco"><h3>Importar de outro bot</h3><p class="tg-ajuda">Cole o código gerado pela extensão no Shark Bot (SHK1…), escolha o arquivo do fluxo (.json), ou use o código STG1… / o JSON do Telegram Desktop.</p>
-        <label class="tg-f"><span>Nome do fluxo</span><input id="tgImpNome" maxlength="40" placeholder="Em branco: Foxpriv (fluxo do Shark Bot) ou o nome do arquivo"></label>
+        <label class="tg-f"><span>Nome do fluxo</span><input id="tgImpNome" maxlength="40" placeholder="Em branco: Hydra Scale (fluxo do Shark Bot) ou o nome do arquivo"></label>
         <label class="tg-envio"><span>${ico("clip", 15)} <span id="tgImpArqNome">${tg.impArq ? esc(tg.impArq) : "Escolher arquivo .json"}</span></span><input type="file" id="tgImpArq" accept=".json,.txt,application/json,text/plain"></label>
         <textarea id="tgImpCodigo" rows="2" placeholder="Cole aqui: SHK1.H4sIAAAA… ou STG1.eyJ2…" spellcheck="false"></textarea><button class="btn" type="submit" ${tg.ocupado ? "disabled" : ""}>Importar fluxo</button></form></div>
     ${tg.biblioteca.length ? `<h3 class="tg-sub-t">Biblioteca da plataforma <small>${tg.biblioteca.length}</small></h3><div class="tg-grid">${tg.biblioteca.map(cartaoBib).join("")}</div>` : ""}
@@ -476,7 +476,7 @@ async function acao(e, S, api, aviso) {
   if (a === "copiarum") return copiarMidias(S, api, aviso, Number(el.dataset.ix));
   if (a === "irbloco") { const n = tg.rasc.config.grafo.nos[Number(el.dataset.ix)]; if (n) { focarNo(tg.fluxoId, n.id); tg.visao = "canvas"; tg.secao = "roteiro"; } return redesenha(); }
   if (a === "usarmodelo") return criarFluxo(S, api, aviso, { nome: "Funil completo", modelo: true });
-  if (a === "usarfoxpriv") return criarFluxo(S, api, aviso, { nome: "Foxpriv", modelo: "foxpriv" });
+  if (a === "usarfoxpriv") return criarFluxo(S, api, aviso, { nome: "Hydra Scale", modelo: "foxpriv" });
   if (a === "modelo") { if (tg.sujo || valor("boasVindas").length || valor("oferta.planos").length) if (!confirm("Isto substitui o conteúdo atual deste fluxo pelo funil completo de exemplo. Continuar?")) return; return atualizar(S, api, aviso, async () => { const r = await api("telegram/modelo"); tg.rasc.config = r.config; tg.sujo = true; }, "Funil completo carregado. Salve para guardar."); }
   if (a === "vincular") { const v = document.getElementById("tgAddBot")?.value; return v && ligarFluxo(S, api, aviso, v, tg.fluxoId); }
   if (a === "desvincular") return ligarFluxo(S, api, aviso, id, null);
@@ -619,7 +619,7 @@ async function lerArquivoImport(input, S, api, aviso) {
   if (arq.size > 12 * 1024 * 1024) return aviso("Arquivo grande demais (máximo 12 MB).", true);
   tg.impTexto = await arq.text(); tg.impArq = `${arq.name} (${Math.round(arq.size / 1024)} KB)`;
   const el = document.getElementById("tgImpArqNome"); if (el) el.textContent = tg.impArq;
-  const campo = document.getElementById("tgImpNome"); if (campo && !campo.value) { try { const o = JSON.parse(tg.impTexto), f = o?.data?.flow ?? o?.flow ?? o; if (f?.nodes && f?.edges) campo.value = "Foxpriv"; else if (f?.name) campo.value = String(f.name).slice(0, 40); } catch { /* outro formato */ } }
+  const campo = document.getElementById("tgImpNome"); if (campo && !campo.value) { try { const o = JSON.parse(tg.impTexto), f = o?.data?.flow ?? o?.flow ?? o; if (f?.nodes && f?.edges) campo.value = "Hydra Scale"; else if (f?.name) campo.value = String(f.name).slice(0, 40); } catch { /* outro formato */ } }
 }
 
 async function criarBot(S, api, aviso) {

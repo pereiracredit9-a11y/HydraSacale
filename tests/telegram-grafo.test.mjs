@@ -150,11 +150,11 @@ test("fluxo real: quem não responde cai nos lembretes, e quem não paga recebe 
   b.andar(601); await b.motor().tempo(lb); assert.ok(b.textos().includes("o que foi meu bem? deu algum problema ?"), "caiu no caminho de 'não pagou'");
 });
 
-test("modelo Foxpriv embutido: o servidor cria o fluxo em grafo pronto para usar, sem precisar do arquivo", async () => {
+test("modelo Hydra Scale embutido: o servidor cria o fluxo em grafo pronto para usar, sem precisar do arquivo", async () => {
   const { TelegramBots } = await import("../lib/telegram-bots.mjs");
   const manager = { base: { dados: fs.mkdtempSync(path.join(os.tmpdir(), "fx-")) }, cloud: false, db: null, segredo: async () => "s".repeat(40) };
   const svc = new TelegramBots(manager, { store: {}, credenciais: async () => ({}), makeClient: () => ({}) }, { makeApi: () => ({}) });
-  const dono = "11111111-1111-4111-8111-111111111111", { fluxo } = await svc.criarFluxo(dono, { nome: "Foxpriv", modelo: "foxpriv" });
+  const dono = "11111111-1111-4111-8111-111111111111", { fluxo } = await svc.criarFluxo(dono, { nome: "Hydra Scale", modelo: "foxpriv" });
   assert.equal(fluxo.config.versao, 3); assert.equal(fluxo.config.grafo.nos.length, 134); assert.equal(fluxo.config.grafo.arestas.length, 179);
   assert.deepEqual(problemas(normalizarFluxo(fluxo.config), { vip_chat_id: "-1" }), ["1 mídia(s) sem arquivo ou link."]);
   assert.ok(!JSON.stringify(fluxo.config).includes("1003132890706"), "o ID do grupo original não vai junto");
@@ -184,7 +184,7 @@ const UA = "11111111-1111-4111-8111-111111111111", UB = "22222222-2222-4222-8222
 
 test("exportar fluxo: o código leva o funil inteiro; outra conta importa só com o código; file_id vira link de origem", async () => {
   const svc = await servicoLocal();
-  const { fluxo } = await svc.criarFluxo(UA, { nome: "Foxpriv", modelo: "foxpriv" });
+  const { fluxo } = await svc.criarFluxo(UA, { nome: "Hydra Scale", modelo: "foxpriv" });
   const f = await svc.store.fluxo(fluxo.id), m = f.config.grafo.nos.find((n) => n.tipo === "midia");
   m.midia.origem = "https://origem.exemplo.com/video.mp4"; m.midia.url = ""; m.midia.fileId = "AgADabc123"; await svc.store.salvarFluxo(f); // já copiada para o Telegram do bot A
   const ex = await svc.exportarFluxo(UA, fluxo.id);
@@ -192,7 +192,7 @@ test("exportar fluxo: o código leva o funil inteiro; outra conta importa só co
   const noEx = ex.config.grafo.nos.find((n) => n.id === m.id); assert.equal(noEx.midia.fileId, ""); assert.equal(noEx.midia.url, "https://origem.exemplo.com/video.mp4");
   await assert.rejects(svc.exportarFluxo(UB, fluxo.id), /não encontrado/i); // só o dono exporta
   const r = await svc.importarCodigo(UB, " " + ex.codigo.toLowerCase() + " ", "");
-  assert.equal(r.fluxo.nome, "Foxpriv"); assert.equal(r.fluxo.config.grafo.nos.length, 134);
+  assert.equal(r.fluxo.nome, "Hydra Scale"); assert.equal(r.fluxo.config.grafo.nos.length, 134);
   assert.equal((await svc.store.fluxos(UB)).length, 1); assert.equal((await svc.store.fluxos(UA)).length, 1);
   assert.equal((await svc.store.codigo(ex.codigo)).usos, 1);
   await assert.rejects(svc.importarCodigo(UB, "FOX-AAAAAAAAAA"), /não encontrado/i); await assert.rejects(svc.importarCodigo(UB, "ABC"), /inválido/i);
@@ -205,9 +205,9 @@ test("biblioteca da plataforma: só administrador publica; qualquer conta usa; r
     const svc = await servicoLocal(), { fluxo } = await svc.criarFluxo(UA, { nome: "Meu funil", modelo: "foxpriv" });
     assert.ok(svc.ehAdmin("DONO@exemplo.com") && !svc.ehAdmin("curioso@exemplo.com") && !svc.ehAdmin(""));
     await assert.rejects(svc.publicar(UA, "curioso@exemplo.com", { fluxoId: fluxo.id }), /administradores/);
-    const p = await svc.publicar(UA, "dono@exemplo.com", { fluxoId: fluxo.id, nome: "Funil Foxpriv", descricao: "Roteiro completo com Pix" });
-    const lista = await svc.biblioteca(); assert.equal(lista.length, 1); assert.deepEqual([lista[0].nome, lista[0].roteiro, lista[0].blocos, lista[0].usos], ["Funil Foxpriv", true, 134, 0]);
-    const usado = await svc.usarBiblioteca(UB, p.id, ""); assert.equal(usado.fluxo.nome, "Funil Foxpriv"); assert.equal(usado.fluxo.config.grafo.nos.length, 134); assert.equal((await svc.biblioteca())[0].usos, 1);
+    const p = await svc.publicar(UA, "dono@exemplo.com", { fluxoId: fluxo.id, nome: "Funil Hydra Scale", descricao: "Roteiro completo com Pix" });
+    const lista = await svc.biblioteca(); assert.equal(lista.length, 1); assert.deepEqual([lista[0].nome, lista[0].roteiro, lista[0].blocos, lista[0].usos], ["Funil Hydra Scale", true, 134, 0]);
+    const usado = await svc.usarBiblioteca(UB, p.id, ""); assert.equal(usado.fluxo.nome, "Funil Hydra Scale"); assert.equal(usado.fluxo.config.grafo.nos.length, 134); assert.equal((await svc.biblioteca())[0].usos, 1);
     await assert.rejects(svc.despublicar("curioso@exemplo.com", p.id), /administradores/);
     await svc.despublicar("outro@exemplo.com", p.id); assert.equal((await svc.biblioteca()).length, 0);
     assert.equal((await svc.store.fluxos(UB)).length, 1, "quem já usou continua com a cópia"); await assert.rejects(svc.usarBiblioteca(UB, p.id), /não está mais/);

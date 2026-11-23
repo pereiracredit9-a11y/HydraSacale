@@ -13,7 +13,7 @@
       try { origemOk = sender.id === chrome.runtime.id && Number.isInteger(sender.tab?.id) && new URL(sender.url).origin === "https://web.telegram.org"; } catch { /* origem inválida */ }
       if (!origemOk) throw Error("Origem não autorizada.");
       if (!/^blob:https:\/\/web\.telegram\.org\//.test(String(m.url || ""))) throw Error("Arquivo não permitido.");
-      const arquivo = "Foxpriv/Funis/" + nomeSeguro(m.nome) + ".zip";
+      const arquivo = "Hydra Scale/Funis/" + nomeSeguro(m.nome) + ".zip";
       nomes.set(m.url, arquivo); setTimeout(() => nomes.delete(m.url), 120000);
       const id = await chrome.downloads.download({ url: m.url, filename: arquivo, saveAs: true, conflictAction: "uniquify" });
       return { ok: true, id };

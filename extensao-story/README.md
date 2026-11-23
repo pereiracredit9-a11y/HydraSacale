@@ -1,6 +1,6 @@
 # Estúdio Story Companion
 
-## Outlook e pool privado · v4.28.0
+## Outlook e pool privado · v4.29.0
 
 O cadastro em lista aceita Gmail e Outlook/Hotmail. O provedor é identificado
 pelo endereço. No ícone do Companion, use **Permitir Outlook e login Microsoft**
@@ -17,7 +17,7 @@ Maturador. O Instagram pode recusar reutilização do endereço; a contagem não
 garante aceitação. Confirmações repetidas não aumentam o contador. O histórico
 local começa nesta versão; contas anteriores não são inferidas automaticamente.
 
-## Tracker: todos os vídeos do perfil · v4.28.0
+## Tracker: todos os vídeos do perfil · v4.29.0
 
 Em **Tracker → Acervo do Instagram**, informe o perfil e clique em **Carregar
 perfil**. O padrão é **Só vídeos** e **Todos do perfil, sem limite**. A leitura
@@ -25,7 +25,7 @@ percorre feed e Reels até o fim, reúne publicações repetidas e mantém as le
 As 60 prévias iniciais na grade não limitam a quantidade carregada ou baixada.
 
 Clique em **Baixar todos os vídeos em ZIP** e escolha uma pasta. Acervos grandes
-geram várias partes: importe todas juntas no Foxpriv. Para baixar menos, escolha
+geram várias partes: importe todas juntas no Hydra Scale. Para baixar menos, escolha
 uma quantidade ou ajuste a seleção. Se parar ou o Instagram interromper a leitura,
 **Continuar carregando o perfil** retoma do ponto encontrado; uma lista parcial é
 identificada como incompleta. Atualize a extensão no Chrome para usar esta versão.
@@ -102,7 +102,7 @@ retirados da interface padrão.
 
 As abas **Criador**, **Tracker** e **Mídias** compartilham a mesma janela livre.
 A transferência não cria painel sobre o Telegram. O azul #2952E3 foi restaurado
-e o nome da extensão foi corrigido para **Foxpriv Companion** em UTF-8.
+e o nome da extensão foi corrigido para **Hydra Scale Companion** em UTF-8.
 
 Em Mídias, os grupos e canais carregados na lista do Telegram são identificados
 e podem ser buscados por nome. **Buscar mais grupos** percorre a lista da pasta
@@ -142,7 +142,7 @@ conteúdo protegido não é contornado. Guia: [TRANSFERIR-MIDIAS.md](TRANSFERIR-
 ## Dois modos no popup
 
 O popup tem um seletor no topo: **Criador** (Instagram: Story com link, Maturador, importar perfil) e **Tracker**
-(copiar a estrutura de um funil de Telegram para o Foxpriv). No Tracker, os botões agem na aba aberta:
+(copiar a estrutura de um funil de Telegram para o Hydra Scale). No Tracker, os botões agem na aba aberta:
 
 - Telegram Web: Iniciar/Parar gravação, Capturar a tela e Copiar código do funil.
 - Shark Bot: Copiar este fluxo (código SHK1…) e Baixar todos os fluxos.
@@ -164,7 +164,7 @@ copiar. No popup ou na janela livre da extensão, selecione **Tracker**:
    Entrega, Assinatura). Menus com preço são
    reconhecidos sozinhos.
 3. Clique em **Copiar código** (ou **Baixar**) e cole em Bot Telegram > Fluxos >
-   Importar de outro bot, no Foxpriv.
+   Importar de outro bot, no Hydra Scale.
 
 A gravação é local: a extensão só lê as mensagens da tela e não envia nada a
 nenhum servidor. Fotos, vídeos e áudios vêm sem o arquivo (apenas o tipo e a
@@ -237,7 +237,7 @@ não inclui senha, código de e-mail nem o conteúdo da biografia. Os eventos s�
 guardados neste perfil do Chrome junto com o andamento e podem ser vistos ao
 reabrir o acompanhamento.
 
-No Foxpriv, abra **Maturador → Preparar Instagram**. Teste a conexão,
+No Hydra Scale, abra **Maturador → Preparar Instagram**. Teste a conexão,
 selecione a aba e informe o @usuário. Escolha a foto, escreva a bio, configure
 o tipo de conta profissional e, se desejar, uma sessão de navegação no feed
 ou nos Reels. Revise os dados e clique em **Iniciar preparação**.
@@ -280,7 +280,7 @@ Prepara e publica um Story com link pelo Chrome, usando a conta já conectada ao
 ## Usar
 
 1. Extraia o ZIP e carregue a pasta com `manifest.json` em `chrome://extensions`, com Modo do desenvolvedor ativado.
-2. Abra o Instagram e o Foxpriv no mesmo perfil do Chrome. Recarregue as duas páginas depois de atualizar a extensão.
+2. Abra o Instagram e o Hydra Scale no mesmo perfil do Chrome. Recarregue as duas páginas depois de atualizar a extensão.
 3. Em Story com link, teste a conexão, escolha um JPEG vertical 9:16 de até 10 MB, informe o link HTTPS e o texto do botão.
 4. Clique em Preparar no Instagram. A extensão valida a conta e o link, compõe a imagem com as opções escolhidas e envia a imagem ao armazenamento do Instagram sem publicá-la.
 5. Confira conta, imagem e destino na prévia aberta no Chrome. Volte ao Estúdio, escolha Publicar agora ou Agendar e confirme.
@@ -295,7 +295,7 @@ A posição, tamanho, cores e texto são desenhados na imagem; a publicação in
 
 ## Sessão e confirmação
 
-As permissões `cookies` e `declarativeNetRequestWithHostAccess` permitem usar a sessão conectada e o transporte de mídia do Instagram. `alarms` executa os agendamentos e `unlimitedStorage` guarda as imagens da fila local. A extensão lê somente os cookies necessários de `instagram.com`, mantém a autenticação em memória e envia as requisições de publicação diretamente ao Instagram. Senhas e cookies não são enviados ao Foxpriv nem gravados nos rascunhos. A regra de compatibilidade de rede se limita às requisições da própria extensão para `i.instagram.com`.
+As permissões `cookies` e `declarativeNetRequestWithHostAccess` permitem usar a sessão conectada e o transporte de mídia do Instagram. `alarms` executa os agendamentos e `unlimitedStorage` guarda as imagens da fila local. A extensão lê somente os cookies necessários de `instagram.com`, mantém a autenticação em memória e envia as requisições de publicação diretamente ao Instagram. Senhas e cookies não são enviados ao Hydra Scale nem gravados nos rascunhos. A regra de compatibilidade de rede se limita às requisições da própria extensão para `i.instagram.com`.
 
 O transporte usa a interface de sessão do Instagram, que não é a API pública Graph e pode mudar. Erros de login, desafios ou rejeições interrompem a operação; a extensão não resolve desafios automaticamente.
 
@@ -313,7 +313,7 @@ Uma prévia preparada comprova validação de conta/link e recebimento da imagem
 - Os seletores do Gmail e do login Google foram validados apenas com DOM de teste; podem variar na página real.
 ## Exportar fluxos do Shark Bot
 
-Com a extensão instalada, o Shark Bot (sharkbot.com.br) ganha um painel **Exportar para o Foxpriv** no canto
+Com a extensão instalada, o Shark Bot (sharkbot.com.br) ganha um painel **Exportar para o Hydra Scale** no canto
 inferior esquerdo:
 
 - **Copiar código**: copia um código `SHK1…` com o fluxo inteiro (blocos, textos, tempos, preços e ligações).
@@ -335,7 +335,7 @@ A clonagem do ZIP agora distribui as publicações por conta. Ao começar agora,
 1. Entre no Instagram neste Chrome. Abra **Tracker → Acervo do Instagram** no Companion.
 2. Use o perfil aberto ou informe o @/URL. Adicione quantos perfis de origem precisar.
 3. **Carregar perfil** prepara a lista de publicações. Revise os cards, filtre fotos/vídeos/Reels e marque os desejados. Informe a quantidade e clique em **Baixar**. Esse botão usa a lista carregada e não inicia outra varredura. Para ampliar a lista, use **Carregar todas as publicações** antes de baixar. A captura auxiliar usa uma janela sem foco; os vídeos completos ficam em `reels/`, com legendas no manifesto e em TXT.
-4. Em **Foxpriv → Importar perfil**, selecione todos os ZIPs e todas as partes geradas. O navegador reúne os carrosséis e mantém as origens separadas.
+4. Em **Hydra Scale → Importar perfil**, selecione todos os ZIPs e todas as partes geradas. O navegador reúne os carrosséis e mantém as origens separadas.
 5. Marque os destinos conectados. Escolha publicar agora ou agendar data e hora, revise a prévia e inicie a clonagem.
 
 O download usa a sessão já conectada; não exige Python, credenciais de API ou outro programa. Percorre as páginas do feed e dos Reels acessíveis. Não inclui Stories/destaques nesta captura. Restrição de acesso, paginação interrompida e falhas de mídia aparecem como pendências no resultado e nos manifestos. Uma captura parcial não comprova que todos os posts do perfil foram baixados.

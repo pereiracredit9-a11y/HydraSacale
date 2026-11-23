@@ -72,3 +72,5 @@
   .meta-connected-row>.btn { flex: 1 1 100%; margin-left: 0; }
   .ajustes-organizados .conta-l .btn { margin-left: 0; flex: 1 1 100%; }
 }
+
+.tester-linha{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.tester-linha input{flex:1;min-width:180px}

@@ -1,25 +1,47 @@
-// Raposa do Foxpriv: a mesma geometria usada nos ícones estáticos.
-export const marcaRaposa = `
-  <defs><linearGradient id="raposa-cobre" x1="65" y1="30" x2="135" y2="172" gradientUnits="userSpaceOnUse"><stop stop-color="#ffc47a"/><stop offset=".38" stop-color="#ed9745"/><stop offset="1" stop-color="#b8532c"/></linearGradient></defs>
-  <path class="logo-body" style="fill:url(#raposa-cobre)" pathLength="100" d="m100 176-50-35-23-37 10-25-7-60 46 32 24-8 24 8 46-32-7 60 10 25-23 37Z"/>
-  <path class="logo-ear" d="m42 39 7 40 17-21Zm116 0-7 40-17-21Z"/>
-  <path class="logo-facet" d="m37 79 39-28-15 34 39 46-50-22-23-5Zm126 0-39-28 15 34-39 46 50-22 23-5Z"/>
-  <path class="logo-face" d="m29 105 28 2 25 21 18 30 18-30 25-21 28-2-23 34-48 34-48-34Z"/>
-  <path class="logo-blaze" d="m76 51 24 22 24-22-24-8Z"/>
-  <g class="logo-look"><g class="logo-eyes"><path d="m48 88 37 14-5 11-19-9Zm104 0-37 14 5 11 19-9Z"/><path class="logo-eye-light" d="m59 97 18 7-3 3-10-4Zm82 0-18 7 3 3 10-4Z"/></g></g>
-  <path class="logo-bridge" d="m100 84-15 36 15 25 15-25Z"/>
-  <path class="logo-nose" d="m89 140 11-3 11 3-11 12Z"/>
-  <path class="logo-smile" pathLength="100" d="M100 151v8m-7 4 7-4 7 4"/>`;
+// Hydra Scale: o mesmo desenho alimenta a animação de entrada, o app instalado, os favicons e as notificações.
+const M = (pts) => pts.map(([x, y]) => [200 - x, y]);
+const D = (pts, fecha = false) => pts.map(([x, y], i) => (i ? "L" : "M") + x + " " + y).join("") + (fecha ? "Z" : "");
+// Seis tentáculos em ângulos secos, cada um termina num gancho.
+const TENTACULOS = [
+  [[70, 82], [52, 72], [36, 76], [31, 90], [40, 100], [54, 97], [58, 86], [50, 80]],
+  [[72, 106], [50, 108], [34, 120], [33, 138], [45, 150], [62, 148], [67, 134], [58, 125], [49, 128]],
+  [[84, 124], [75, 144], [64, 158], [66, 173], [80, 179], [90, 169], [87, 157], [78, 157]],
+];
+const CABECA = [[67, 56], [78, 49], [100, 45], [122, 49], [133, 56], [136, 80], [128, 102], [118, 114], [116, 138], [84, 138], [82, 114], [72, 102], [64, 80]];
+const CHIFRE_E = [[64, 36], [79, 53], [65, 55]];
+const FENDA_E = [[78, 78], [97, 85], [94, 92], [78, 87]];
+const TESTA = [[100, 56], [108, 70], [100, 82], [92, 70]];
 
+export const marcaHydra = `
+  <defs>
+    <linearGradient id="hydra-aco" x1="100" y1="36" x2="100" y2="182" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset=".62" stop-color="#e7e9ef"/><stop offset="1" stop-color="#9a9eab"/></linearGradient>
+    <radialGradient id="hydra-brasa" cx="100" cy="86" r="70" gradientUnits="userSpaceOnUse"><stop stop-color="#ff2a3d" stop-opacity=".55"/><stop offset="1" stop-color="#ff2a3d" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle class="logo-aura" cx="100" cy="88" r="70" fill="url(#hydra-brasa)"/>
+  <g class="logo-tentaculos" fill="none" stroke="url(#hydra-aco)" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="3" stroke-linecap="butt">
+    ${TENTACULOS.map((t, i) => `<path class="logo-t logo-t${i * 2 + 1}" pathLength="100" d="${D(t)}"/><path class="logo-t logo-t${i * 2 + 2}" pathLength="100" d="${D(M(t))}"/>`).join("\n    ")}
+  </g>
+  <g class="logo-cabeca">
+    <path class="logo-chifre" d="${D(CHIFRE_E, true)}"/><path class="logo-chifre" d="${D(M(CHIFRE_E), true)}"/>
+    <path class="logo-head" style="fill:url(#hydra-aco)" d="${D(CABECA, true)}"/>
+    <path class="logo-testa" d="${D(TESTA, true)}"/>
+    <g class="logo-olhos"><path class="logo-olho" d="${D(FENDA_E, true)}"/><path class="logo-olho" d="${D(M(FENDA_E), true)}"/></g>
+  </g>`;
+
+export function vMarcaHydraMini(classe = "") {
+  return `<svg class="${classe}" aria-hidden="true" viewBox="24 30 152 156" fill="none"><g stroke="currentColor" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="3">${TENTACULOS.map((t) => `<path d="${D(t)}"/><path d="${D(M(t))}"/>`).join("")}</g><path fill="currentColor" d="${D(CABECA, true)}"/><path fill="currentColor" d="${D(CHIFRE_E, true)}"/><path fill="currentColor" d="${D(M(CHIFRE_E), true)}"/><path fill="var(--bio-fundo,#fff)" d="${D(TESTA, true)}"/><path fill="var(--bio-acento,#ff2a3d)" d="${D(FENDA_E, true)}"/><path fill="var(--bio-acento,#ff2a3d)" d="${D(M(FENDA_E), true)}"/></svg>`;
+}
+
+export const marcaRaposa = marcaHydra; // nome antigo, mantido para quem ainda importa
 let sequenciaLogo = 0;
 
 export function vLogoAnimada(compacta = false) {
-  const marca = marcaRaposa.replaceAll('raposa-cobre', `raposa-cobre-${++sequenciaLogo}`);
-  return `<div class="logo-motion${compacta ? ' logo-motion--compacta' : ''}" aria-hidden="true">
+  const marca = marcaHydra.replaceAll("hydra-aco", `hydra-aco-${++sequenciaLogo}`).replaceAll("hydra-brasa", `hydra-brasa-${sequenciaLogo}`);
+  return `<div class="logo-motion${compacta ? " logo-motion--compacta" : ""}" aria-hidden="true">
     <svg class="logo-mark" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
       ${marca}
     </svg>
-    ${compacta ? '' : '<div class="logo-signature"><span>foxpriv<i>.</i></span></div>'}
+    ${compacta ? "" : '<div class="logo-signature"><span>HYDRA <b>SCALE</b></span></div>'}
   </div>`;
 }
 

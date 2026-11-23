@@ -41,8 +41,8 @@ export function instalarPainelPagamentos(S,api,render,aviso){
    if(acao==='copy-checkout'){const j=p.pedidos.find(j=>j.pedido===b.dataset.pedido);if(j?.checkoutUrl){await navigator.clipboard.writeText(j.checkoutUrl);aviso('Link de pagamento copiado.');}return;}
    b.disabled=true;const id=p.conexao,provider=p.provedor;
    if(acao==='save'){
-    const key=get('pagChave'),pem=get('pagPrivateKey'),result=await api('pagamentos/'+provider,{metodo:'PUT',corpo:{ambiente:p.filtros.ambiente,nome:get('pagNome').value,chave:key.value,ativa:get('pagAtiva').checked,...(provider==='revolut'?{privateKey:pem.value,removerAssinatura:get('pagRemoverAssinatura').checked}:{})}});
-    key.value='';if(pem)pem.value='';if(S.pagamentos===p&&p.provedor===provider)p.conexao=result.integracao.id;aviso('Conexão salva. Credenciais protegidas no servidor.');
+    const key=get('pagChave'),pem=get('pagPrivateKey'),result=await api('pagamentos/'+provider,{metodo:'PUT',corpo:{ambiente:p.filtros.ambiente,nome:get('pagNome').value,chave:key.value,ativa:get('pagAtiva').checked,...(provider==='revolut'?{privateKey:pem.value,removerAssinatura:get('pagRemoverAssinatura').checked}:{}),...(provider==='savagepay'?{segredo:get('pagSegredo').value}:{})}});
+    key.value='';if(pem)pem.value='';const seg=get('pagSegredo');if(seg)seg.value='';if(S.pagamentos===p&&p.provedor===provider)p.conexao=result.integracao.id;aviso('Conexão salva. Credenciais protegidas no servidor.');
    }
    if(acao==='test'||acao==='webhook'){const r=await api('pagamentos/'+provider+'/'+(acao==='test'?'testar':'webhook'),{metodo:'POST',corpo:{id}});aviso(r.mensagem);}
    if(acao==='reconcile'){const r=await api('pagamentos/reconciliar',{metodo:'POST',corpo:{ambiente:p.filtros.ambiente,id}});aviso(`${r.consultadas} cobrança(s) consultada(s), ${r.confirmadas} confirmada(s), ${r.falhas} com falha.`);}

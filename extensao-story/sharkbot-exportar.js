@@ -1,4 +1,4 @@
-// Exporta um fluxo do Shark Bot para o Foxpriv. Roda só na sua aba do Shark Bot, com a sua sessão: lê o fluxo da própria
+// Exporta um fluxo do Shark Bot para o Hydra Scale. Roda só na sua aba do Shark Bot, com a sua sessão: lê o fluxo da própria
 // página (mesma chamada que o editor faz) e gera um código (SHK1…) para colar em Bot Telegram > Fluxos > Importar de outro bot.
 // Nada é enviado para servidores: o código fica na sua área de transferência (ou num arquivo).
 (async () => { if (!(await globalThis.EstudioLicenca?.liberado())) return;
@@ -89,7 +89,7 @@
     button.b{flex:1;padding:7px 9px;border-radius:9px;border:1px solid #ffffff26;background:#ffffff0f;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
     button.b:hover{background:#ffffff1c}button.pr{background:linear-gradient(120deg,#22d3ee,#6366f1 60%,#a855f7);border:0}
     .t{margin:0;font-size:11.5px;color:#9aa8c7;line-height:1.5}
-  </style><div class="p"><div class="h"><b>Exportar para o Foxpriv</b><button class="m" id="min" title="Minimizar">-</button></div><div class="c" id="c"></div></div>`;
+  </style><div class="p"><div class="h"><b>Exportar para o Hydra Scale</b><button class="m" id="min" title="Minimizar">-</button></div><div class="c" id="c"></div></div>`;
   const c = sh.getElementById("c"); let min = false;
   sh.getElementById("min").onclick = () => { min = !min; c.className = "c" + (min ? " fechado" : ""); sh.getElementById("min").textContent = min ? "+" : "-"; };
   function pintar(msg) {

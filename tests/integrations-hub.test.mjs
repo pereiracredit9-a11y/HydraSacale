@@ -5,7 +5,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 test('catálogo abre cada provedor sem expor formulários de outras integrações',()=>{
  const s={integracoes:[]};let html=vPainelPagamentos(s,esc);for(const name of ['NxGate','Revolut','Zernio'])assert.ok(html.includes(name));assert.equal(html.includes('id="pagChave"'),false);
  s.pagamentos.provedor='nxgate';s.pagamentos.aba='config';html=vPainelPagamentos(s,esc);assert.ok(html.includes('id="pagChave"'));assert.equal(html.includes('id="pagPrivateKey"'),false);assert.equal(html.includes('pagamentos-tabela'),false);
- s.pagamentos.provedor='revolut';html=vPainelPagamentos(s,esc);assert.ok(html.includes('id="pagPrivateKey"'));assert.ok(html.includes('data-aba="cobrancas"'));assert.equal(html.includes('Crie uma chave para o Foxpriv'),false);
+ s.pagamentos.provedor='revolut';html=vPainelPagamentos(s,esc);assert.ok(html.includes('id="pagPrivateKey"'));assert.ok(html.includes('data-aba="cobrancas"'));assert.equal(html.includes('Crie uma chave para o Hydra Scale'),false);
 });
 test('evento solicita identificação da conexão no servidor e troca de dono limpa a seleção',async()=>{
  const s={aba:'integracoes',loginUsuario:{id:'a'}};vPainelPagamentos(s,esc);Object.assign(s.pagamentos,{provedor:'revolut',conexao:'cfg-1',aba:'eventos'});const calls=[];

@@ -11,7 +11,7 @@ export async function abrirFunilZip(buffer) {
   const arq = await lerZip(buffer), j = arq.get("funil.json");
   if (!j) throw new Error("Este ZIP não tem o funil.json. Use o ZIP gerado pela extensão em Tracker > Telegram Funil.");
   let meta; try { meta = JSON.parse(new TextDecoder().decode(await j.ler())); } catch { throw new Error("Não consegui ler o funil.json deste ZIP."); }
-  if (meta?.formato !== FORMATO || !Array.isArray(meta.passos)) throw new Error("Este ZIP não é de um funil gravado pela extensão do Foxpriv.");
+  if (meta?.formato !== FORMATO || !Array.isArray(meta.passos)) throw new Error("Este ZIP não é de um funil gravado pela extensão do Hydra Scale.");
   return { meta, arq };
 }
 

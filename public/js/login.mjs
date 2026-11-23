@@ -20,16 +20,16 @@ function formulario() {
   return `
     <div class="login-card">
       <aside class="login-visual">
-        <div class="login-brand"><img src="/img/estudio-192.png?v=raposa-2" alt=""><div>Foxpriv<span>SEU ESPAÇO CRIATIVO</span></div></div>
+        <div class="login-brand"><img src="/img/estudio-192.png?v=hydra-1" alt=""><div>Hydra Scale<span>SEU ESPAÇO CRIATIVO</span></div></div>
         <div class="login-visual-corpo">
           <div class="login-mascote">${vLogoAnimada()}<button class="logo-replay" type="button" data-logo-replay aria-label="Repetir animação da logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Rever animação</button></div>
-          <p class="login-visual-frase">Você cria.<br><b>Foxpriv cuida.</b></p>
+          <p class="login-visual-frase">Você cria.<br><b>Hydra Scale cuida.</b></p>
           <p class="login-visual-descricao">Das ideias às conversas, um espaço para dar vida ao seu conteúdo.</p>
         </div>
         <div class="login-visual-pe"><span>CRIAR. PUBLICAR. CONECTAR.</span><span>Instagram · TikTok · YouTube</span></div>
       </aside>
       <section class="login-form-lado">
-        <button class="login-mobile-brand" type="button" data-logo-replay aria-label="Rever animação da logo">${vLogoAnimada(true)}<span>Foxpriv</span></button>
+        <button class="login-mobile-brand" type="button" data-logo-replay aria-label="Rever animação da logo">${vLogoAnimada(true)}<span>Hydra Scale</span></button>
         <span class="login-eyebrow">${entrar ? "BOM TER VOCÊ POR AQUI" : "SUAS IDEIAS COMEÇAM AQUI"}</span>
         <h1 class="login-logo">${entrar ? "Vamos criar<br>algo incrível?" : "Seu próximo<br>capítulo começa aqui."}</h1>
         <p class="login-sub">${entrar ? "Entre na sua conta e faça acontecer." : "Crie sua conta e dê espaço às suas ideias."}</p>
@@ -38,6 +38,11 @@ function formulario() {
           <div class="login-campo">
             <label for="lgNome">Seu nome</label>
             <input type="text" id="lgNome" placeholder="Como quer ser chamado?" autocomplete="name">
+          </div>
+          <div class="login-campo">
+            <label for="lgInstagram">Seu @ do Instagram</label>
+            <input type="text" id="lgInstagram" placeholder="@seuperfil" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40">
+            <small style="opacity:.7;font-size:11px">Usamos para liberar a API oficial do Instagram na sua conta.</small>
           </div>`}
           <div class="login-campo">
             <label for="lgEmail">Email</label>
@@ -67,7 +72,7 @@ function formulario() {
 export function vLogin() {
   if (S.estado?.precisaConfigurar) {
     const faltando = S.estado.faltando || [];
-    return `<div class="login-fundo"><div class="login-centro"><section class="login-config" role="alert"><div class="login-visual-logo"><img src="/img/estudio-192.png?v=raposa-2" alt=""></div><span class="rotulo">CONFIGURAÇÃO DO ESTÚDIO</span><h1>Falta configurar o acesso</h1><p>O projeto está publicado, mas faltam variáveis obrigatórias do Supabase no Vercel. Adicione-as em <b>Settings → Environment Variables</b> e faça um novo deploy:</p><ul>${faltando.map((nome) => `<li><code>${esc(nome)}</code></li>`).join("")}</ul><p>Use os valores do seu próprio projeto Supabase. Não publique chaves secretas no GitHub nem em variáveis com prefixo <code>NEXT_PUBLIC_</code>.</p></section></div></div>`;
+    return `<div class="login-fundo"><div class="login-centro"><section class="login-config" role="alert"><div class="login-visual-logo"><img src="/img/estudio-192.png?v=hydra-1" alt=""></div><span class="rotulo">CONFIGURAÇÃO DO ESTÚDIO</span><h1>Falta configurar o acesso</h1><p>O projeto está publicado, mas faltam variáveis obrigatórias do Supabase no Vercel. Adicione-as em <b>Settings → Environment Variables</b> e faça um novo deploy:</p><ul>${faltando.map((nome) => `<li><code>${esc(nome)}</code></li>`).join("")}</ul><p>Use os valores do seu próprio projeto Supabase. Não publique chaves secretas no GitHub nem em variáveis com prefixo <code>NEXT_PUBLIC_</code>.</p></section></div></div>`;
   }
   if (!S.estado?.supabase) return ""; // sem Supabase: sem gate
   if (S.estado?.logado) return "";
@@ -102,7 +107,7 @@ export function montarLogin(recarregar) {
           if (!$l("#lgTermos")?.checked) throw new Error("Aceite os Termos de Uso e a Política de Privacidade para criar a conta.");
           const captcha = S.estado?.turnstile ? (window.turnstile?.getResponse?.(captchaId) || "") : "";
           if (S.estado?.turnstile && !captcha) throw new Error("Confirme que você não é um robô.");
-          const r = await fetch("/api/auth/cadastrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha, nome, termos: true, turnstile: captcha }) });
+          const r = await fetch("/api/auth/cadastrar", { method: "POST", headers: { "x-estudio": "1", "Content-Type": "application/json" }, body: JSON.stringify({ email, senha, nome, instagram: $l("#lgInstagram")?.value || "", termos: true, turnstile: captcha }) });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(d.erro || "Não consegui criar a conta.");
           S.modo = "entrar";
@@ -174,7 +179,7 @@ export function mostrarBoasVindas(usuario) {
   dialog.id = 'boasVindasTeste';
   dialog.style.cssText = 'max-width:460px;width:calc(100% - 40px);box-sizing:border-box;padding:28px;border:1px solid #6574a6;border-radius:20px;background:#161b2b;color:#fff;line-height:1.6';
   dialog.setAttribute('aria-labelledby', 'bemVindoTitulo');
-  dialog.innerHTML = '<span>FOXPRIV PRO · FASE DE TESTES</span><h2 id="bemVindoTitulo">Bem-vindo, ' + esc(nome) + '!</h2><p>Seu espaço para criar, organizar e publicar conteúdo está pronto para você explorar.</p><p>Estamos em fase de testes: alguns recursos podem mudar ou apresentar instabilidades. Conte para quem te convidou o que funcionou e o que podemos melhorar.</p><p>Comece em Ajustes para conectar suas contas. Depois, organize sua pauta e revise seus conteúdos antes de publicar.</p><button class="btn prim" autofocus>Entendi, vamos começar</button>';
+  dialog.innerHTML = '<span>HYDRA SCALE PRO · FASE DE TESTES</span><h2 id="bemVindoTitulo">Bem-vindo, ' + esc(nome) + '!</h2><p>Seu espaço para criar, organizar e publicar conteúdo está pronto para você explorar.</p><p>Estamos em fase de testes: alguns recursos podem mudar ou apresentar instabilidades. Conte para quem te convidou o que funcionou e o que podemos melhorar.</p><p>Comece em Ajustes para conectar suas contas. Depois, organize sua pauta e revise seus conteúdos antes de publicar.</p><button class="btn prim" autofocus>Entendi, vamos começar</button>';
   const fechar = () => { try { localStorage.setItem(chave, '1'); } catch {} dialog.close(); dialog.remove(); };
   dialog.querySelector('button').addEventListener('click', fechar);
   dialog.addEventListener('cancel', e => { e.preventDefault(); fechar(); });

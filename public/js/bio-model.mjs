@@ -9,6 +9,7 @@ export function modeloBioPriv(perfil={}) {
     saida:{ativa:true,titulo:"Antes de ir, tenho uma oferta para você",texto:"Aproveite 50% de desconto no plano mensal e venha conhecer meus conteúdos de perto.",desconto:50,botaoId:"plano-mensal",minutos:15},
     transicao:{ativa:true,segundos:5,titulo:"Falta pouco para o seu acesso",texto:"Confira o destino do seu plano. Você pode continuar agora ou cancelar."},
     rastreamento:{ativo:true,mapaCalor:true},
+    entrada:{ativa:false,segundos:5,titulo:"Preparando seu acesso exclusivo",texto:"Só um instante, estamos organizando tudo para você.",pular:false},
     mimo:{ativo:true,titulo:"Deixe um mimo",texto:"Quer me agradecer? Mande uma mensagem ou grave um áudio para mim.",minimo:499,audio:true},
     botoes:[
       {id:"plano-mensal",titulo:"1 mês",subtitulo:"Acesso por 30 dias",rotulo:"Assinar agora",tipo:"link",url:"",centavos:1990,ativo:true},

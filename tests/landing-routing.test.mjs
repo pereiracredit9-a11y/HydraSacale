@@ -18,7 +18,7 @@ test('domínio abre a landing; painel e cadastro abrem o aplicativo', async () =
       const response = await fetch(base + pathname);
       assert.equal(response.status, 200);
       const html = await response.text();
-      assert.match(html, /Você cria\. Foxpriv cuida\./);
+      assert.match(html, /Você cria\. Hydra Scale cuida\./);
       assert.match(html, /href="\/painel"/);
       assert.match(html, /href="\/painel\?cadastro=1"/);
       assert.doesNotMatch(html, /src="\/js\/app\.mjs/);

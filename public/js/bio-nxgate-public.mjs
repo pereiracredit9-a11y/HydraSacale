@@ -1,3 +1,4 @@
+import {gatewayPix,pedirCliente,colocarPixel} from './bio-cliente-public.mjs';
 export function iniciarNxGateBio(d){
  if(d.pagamento?.provedor!=='nxgate')return;
  const byId=id=>document.getElementById(id),prefix='/api/bio-publica/'+encodeURIComponent(d.slug)+'/';
@@ -9,23 +10,25 @@ export function iniciarNxGateBio(d){
  function qr(el,code){el.replaceChildren();if(!code)return;const q=globalThis.qrcode(0,'M');q.addData(code);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});}
  function mostrar(j,oferta,status){
   if(j.codigo&&!gerados.has(j.pedido)){gerados.add(j.pedido);document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'gerado',plano:oferta?'oferta':active?.plano||'oferta'}}));}
+  if(j.liveView)colocarPixel(oferta?byId('bioOferta'):byId('bioPixDialog'),j.liveView);
   const valor=(j.centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   if(oferta){byId('bioOfertaPreco').textContent='De '+(j.original/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por '+valor;byId('bioOfertaCodigo').value=j.codigo;qr(byId('bioOfertaQR'),j.codigo);byId('bioOfertaPagamento').hidden=false;}
   else{byId('bioPixTitulo').textContent=j.titulo;byId('bioPixValor').textContent=valor;byId('bioPixCodigo').value=j.codigo;qr(byId('bioPixQR'),j.codigo);}
-  status.textContent=j.status==='paid'?'Pagamento confirmado pela NxGate. A entrega do acesso depende do criador.':j.ambiente==='sandbox'?'Sandbox: este Pix é de teste e não envolve dinheiro real.':j.codigo?'Pix pronto. Confira o recebedor e o valor no seu banco. Aguardando confirmação…':'A NxGate está preparando o código Pix…';
+  status.textContent=j.status==='paid'?'Pagamento confirmado. A entrega do acesso depende do criador.':j.ambiente==='sandbox'?'Sandbox: este Pix é de teste e não envolve dinheiro real.':j.codigo?'Pix pronto. Confira o recebedor e o valor no seu banco. Aguardando confirmação…':'O Pix está sendo preparado…';
  }
  async function abrir(plano,oferta=false){
   stop();const id=sequence,dialog=byId(oferta?'bioOferta':'bioPixDialog'),status=byId(oferta?'bioOfertaStatus':'bioPixStatus');
   dialog.dataset.planoAtivo=oferta?'oferta':plano;if(!dialog.open)dialog.showModal();
-  if(d.preview){status.textContent='Prévia: nenhuma cobrança NxGate é criada. Publique após conectar e testar sua integração.';return;}
+  if(d.preview){status.textContent='Prévia: nenhuma cobrança é criada. Publique após conectar e testar sua integração.';return;}
   const button=oferta?byId('bioGerarOferta'):null;if(button)button.disabled=true;
   if(!oferta){byId('bioPixCodigo').value='';byId('bioPixQR').replaceChildren();byId('bioPixValor').textContent='';}else byId('bioOfertaPagamento').hidden=true;
-  status.textContent='Preparando seu Pix com a NxGate…';
+  status.textContent='Preparando seu Pix…';
   const key=(oferta?'oferta':plano),storage='bio-pedido/'+d.slug+'/'+key;
   let request=sessions.get(key);
   if(!request){try{const saved=sessionStorage.getItem(storage);if(saved&&/^[0-9a-f-]{36}$/i.test(saved))request=saved;}catch{}request||=crypto.randomUUID();sessions.set(key,request);try{sessionStorage.setItem(storage,request);}catch{}}
   try{
-   const j=await post(oferta?'oferta':'pagamento',{plano,oferta,requestId:request,visitante});
+   let cliente;if(gatewayPix(d)){cliente=await pedirCliente();if(!cliente){if(dialog.open)dialog.close();return;}if(sequence!==id)return;status.textContent='Preparando seu Pix…';}
+   const j=await post(oferta?'oferta':'pagamento',{plano,oferta,requestId:request,visitante,...(cliente?{cliente}:{})});
    if(sequence!==id||!dialog.open)return;active={...j,oferta,plano};mostrar(j,oferta,status);
    const started=Date.now();
    async function poll(){

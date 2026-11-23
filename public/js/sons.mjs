@@ -1,4 +1,4 @@
-// Sons de toque do Foxpriv (efeitos CC0 do pack "glass" do uisfx). Web Audio: baixa latência no celular.
+// Sons de toque do Hydra Scale (efeitos CC0 do pack "glass" do uisfx). Web Audio: baixa latência no celular.
 // Tudo é opcional: se o navegador bloquear áudio ou o arquivo faltar, o app segue normal em silêncio.
 const CHAVE = "foxpriv-sons";
 const CUES = ["press", "release", "hover", "toggle-on", "toggle-off", "select", "check", "success", "error", "notification", "swipe", "open", "close", "back", "delete", "long-press", "drop", "reaction", "achievement"];

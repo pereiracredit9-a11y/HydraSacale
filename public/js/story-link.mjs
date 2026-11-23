@@ -41,7 +41,7 @@ export function vStoryLink(S, esc, IC) {
         <div class="sl-pills">${estadoPills}</div>
       </div>
       <div class="sl-hero-acoes">
-        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=${VERSAO_COMPANION}" download="Foxpriv-Story-Companion-${VERSAO_COMPANION}.zip">${extInstalada ? "Atualizar Companion" : "Baixar Companion"} · v${VERSAO_COMPANION}</a>
+        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=${VERSAO_COMPANION}" download="HydraScale-Story-Companion-${VERSAO_COMPANION}.zip">${extInstalada ? "Atualizar Companion" : "Baixar Companion"} · v${VERSAO_COMPANION}</a>
         <a class="btn sm" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
         <button class="btn sm" data-acao="storyChecarExtensao">${extInstalada ? "Atualizar verificação" : "Verificar instalação"}</button>
       </div>

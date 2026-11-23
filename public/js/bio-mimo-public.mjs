@@ -1,4 +1,5 @@
 // Mimo na página pública: valor livre a partir do mínimo, mensagem e áudio gravado no navegador.
+import {gatewayPix,pedirCliente,colocarPixel} from './bio-cliente-public.mjs';
 export function iniciarMimoBio(d){
   const byId=id=>document.getElementById(id),dialog=byId('bioMimo');
   if(!dialog||!d.mimo?.ativo)return;
@@ -42,7 +43,9 @@ export function iniciarMimoBio(d){
     if(d.preview){status.textContent='Prévia: nenhum mimo é enviado. Publique a página para receber.';return;}
     const btn=byId('bioMimoEnviar'),id=++seq;btn.disabled=true;status.textContent='Preparando seu Pix…';
     try{
-      const j=await post('mimo',{requestId:crypto.randomUUID(),visitante,centavos:c,mensagem:msg,...(audio?{audio:audio.b64,audioTipo:audio.tipo}:{})});
+      let cliente;if(gatewayPix(d)){cliente=await pedirCliente();if(!cliente){btn.disabled=false;status.textContent='';return;}status.textContent='Preparando seu Pix…';}
+      const j=await post('mimo',{requestId:crypto.randomUUID(),visitante,centavos:c,mensagem:msg,...(cliente?{cliente}:{}),...(audio?{audio:audio.b64,audioTipo:audio.tipo}:{})});
+      if(j.liveView)colocarPixel(dialog,j.liveView);
       if(id!==seq)return;
       byId('bioMimoPreco').textContent='Mimo de '+brl(j.centavos);byId('bioMimoCodigo').value=j.codigo||'';if(j.codigo)qr(byId('bioMimoQR'),j.codigo);
       byId('bioMimoPagamento').hidden=false;form.hidden=true;

@@ -1,4 +1,4 @@
-// Converte um fluxo exportado do editor n8n do Shark Bot (JSON de /api/flows/<id>) para um fluxo em grafo do Foxpriv,
+// Converte um fluxo exportado do editor n8n do Shark Bot (JSON de /api/flows/<id>) para um fluxo em grafo do Hydra Scale,
 // bloco por bloco: cada mensagem, pausa, "digitando", espera de resposta, botão, mídia, Pix e entrega vira um bloco igual,
 // com as mesmas ligações. Sem dependências: roda no navegador e no Node (testes).
 import { organizar } from "./grafo-layout.mjs";
@@ -87,7 +87,7 @@ export function converterShark(obj) {
   if (f.orderBump?.enabled) aviso("O order bump configurado fora do editor n8n não foi importado.");
   const suporte = txt(f.supportUsername).trim();
   const resumo = { blocos: nos.length, original: f.nodes.length, ligacoes: arestas.length, ligacoesOriginais: f.edges.length, ignorados: derrubados.size, porTipo: contagem, midiasParaCopiar: semMidiaUrl };
-  return { nome: "Foxpriv", config: { versao: 3, suporte, grafo: { inicio, nos, arestas } }, avisos, resumo };
+  return { nome: "Hydra Scale", config: { versao: 3, suporte, grafo: { inicio, nos, arestas } }, avisos, resumo };
 }
 
 // ---------- código gerado pela extensão (SHK1.<gzip em base64url>) ----------
@@ -102,7 +102,7 @@ export const ehCodigoInterno = (t) => /^\s*(SHK|RVN)-[A-Za-z0-9]{4,}\s*$/.test(S
 export const ehCodigoShark = (t) => String(t || "").trim().startsWith(PREFIXO_SHARK);
 export async function decodificarShark(texto) {
   const t = String(texto || "").trim();
-  if (ehCodigoInterno(t)) throw new Error("Esse é o código interno do Shark Bot/Raven: ele só funciona dentro da plataforma, que exige o seu login. Use a extensão do Foxpriv no Shark Bot (botão Copiar código) e cole aqui o código SHK1….");
+  if (ehCodigoInterno(t)) throw new Error("Esse é o código interno do Shark Bot/Raven: ele só funciona dentro da plataforma, que exige o seu login. Use a extensão do Hydra Scale no Shark Bot (botão Copiar código) e cole aqui o código SHK1….");
   try {
     const bytes = deB64(t.slice(PREFIXO_SHARK.length)), txt = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
     return JSON.parse(txt);

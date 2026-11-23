@@ -25,7 +25,7 @@ export async function iniciarPwa() {
 }
 export async function instalarPwa() {
   if (!instalar) return "No menu do navegador, escolha Instalar aplicativo ou Adicionar à tela de início. No iPhone, use Compartilhar no Safari.";
-  await instalar.prompt(); await instalar.userChoice; instalar = null; return "Use o ícone do Foxpriv na tela inicial para abrir o aplicativo.";
+  await instalar.prompt(); await instalar.userChoice; instalar = null; return "Use o ícone do Hydra Scale na tela inicial para abrir o aplicativo.";
 }
 export async function ativarNotificacoes(api) {
   if (!window.isSecureContext || !("PushManager" in window) || !("Notification" in window)) throw Error("Abra o Estúdio em HTTPS e use um navegador com notificações. No iPhone, instale na tela de início antes de ativar.");
@@ -38,16 +38,16 @@ export async function ativarNotificacoes(api) {
   if(subscription?.options?.applicationServerKey){const antiga=new Uint8Array(subscription.options.applicationServerKey);if(antiga.length!==chave.length||antiga.some((v,i)=>v!==chave[i])){await subscription.unsubscribe();subscription=null;}}
   subscription ||= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
   await api("notificacoes", { metodo: "POST", corpo: { subscription: subscription.toJSON() } });
-  await mostrarNotificacaoSistema("Foxpriv", {body:"Notificações ativadas. Os alertas desta conta chegam aqui, mesmo com o aplicativo fechado.",tag:"foxpriv-ativacao",url:"/painel#ajustes"});
+  await mostrarNotificacaoSistema("Hydra Scale", {body:"Notificações ativadas. Os alertas desta conta chegam aqui, mesmo com o aplicativo fechado.",tag:"foxpriv-ativacao",url:"/painel#ajustes"});
   try{await api('notificacoes/eventos',{metodo:'POST'});}catch(e){return 'Avisos ativados neste dispositivo. Não foi possível conectar os eventos automáticos: '+e.message+' Abra Alertas desta conta para tentar novamente.';}
   return "Notificações do sistema ativadas para esta conta. Escolha os tipos de alerta em Ajustes.";
 }
 export async function mostrarNotificacaoSistema(titulo,{body,tag,url="/painel#semana"}={},pedirPermissao=false){
-  if(!window.isSecureContext||!("Notification" in window)||!("serviceWorker" in navigator))throw Error("Instale o Foxpriv e use HTTPS para receber notificações do sistema.");
+  if(!window.isSecureContext||!("Notification" in window)||!("serviceWorker" in navigator))throw Error("Instale o Hydra Scale e use HTTPS para receber notificações do sistema.");
   if(pedirPermissao&&Notification.permission!=="granted")await Notification.requestPermission();
-  if(Notification.permission!=="granted")throw Error("Ative as notificações do Foxpriv para receber avisos na central do aparelho.");
+  if(Notification.permission!=="granted")throw Error("Ative as notificações do Hydra Scale para receber avisos na central do aparelho.");
   const r=await registroAtivo();
-  await r.showNotification(titulo,{body,tag,icon:"/img/estudio-192.png?v=raposa-2",badge:"/img/estudio-192.png?v=raposa-2",data:{url}});
+  await r.showNotification(titulo,{body,tag,icon:"/img/estudio-192.png?v=hydra-1",badge:"/img/estudio-192.png?v=hydra-1",data:{url}});
 }
 export async function desativarNotificacoes(api) {
   const r = await registroAtivo(), sub = await r.pushManager.getSubscription();
@@ -55,5 +55,5 @@ export async function desativarNotificacoes(api) {
   return "Notificações desativadas para esta conta neste dispositivo.";
 }
 export function vPwa() {
-  return `<section class="cartao secao"><span class="rotulo">FOXPRIV COM VOCÊ</span><h2>Aplicativo e notificações</h2><p class="desc">Receba os alertas da conta na central de notificações do aparelho, inclusive com o Foxpriv fechado.</p><div class="acoes"><button class="btn" data-acao="instalarPwa">Instalar aplicativo</button><button class="btn prim" data-acao="ativarNotificacoes">Ativar notificações no aparelho</button><button class="btn" data-acao="desativarNotificacoes">Desativar neste dispositivo</button><button class="btn" data-acao="testarAlertas">Testar push no aparelho</button></div><p class="ajuda">Requer permissão do navegador, conexão com a internet e servidor ou agendador ativo. No iPhone, instale pelo Safari antes de ativar.</p></section>`;
+  return `<section class="cartao secao"><span class="rotulo">HYDRA SCALE COM VOCÊ</span><h2>Aplicativo e notificações</h2><p class="desc">Receba os alertas da conta na central de notificações do aparelho, inclusive com o Hydra Scale fechado.</p><div class="acoes"><button class="btn" data-acao="instalarPwa">Instalar aplicativo</button><button class="btn prim" data-acao="ativarNotificacoes">Ativar notificações no aparelho</button><button class="btn" data-acao="desativarNotificacoes">Desativar neste dispositivo</button><button class="btn" data-acao="testarAlertas">Testar push no aparelho</button></div><p class="ajuda">Requer permissão do navegador, conexão com a internet e servidor ou agendador ativo. No iPhone, instale pelo Safari antes de ativar.</p></section>`;
 }

@@ -101,5 +101,5 @@ try{
   await js("document.querySelector('[data-bio-pix]').click()");await esperar("#bioPixQR svg");
   assert.equal(await js("document.getElementById('bioPixDialog').open"),true);
   assert.ok(await js("document.getElementById('bioPixCodigo').value.startsWith('000201')"));await shot("bio-pix-mobile.png");
-  console.log(JSON.stringify({ok:true,artefatos:raiz,verificado:["sidebar e recolhimento","menu mobile","ajustes e alertas","cor e posição do sticker","Reels de teste na tela","três vídeos e legenda preservados","rolagem e foco após redesenho","agenda de 1 em 1 hora com revisao","Bio Priv publicada localmente e QR Pix mobile"]}));
+  console.log(JSON.stringify({ok:true,artefatos:raiz,verificado:["sidebar e recolhimento","menu mobile","ajustes e alertas","cor e posição do sticker","Reels de teste na tela","três vídeos e legenda preservados","rolagem e foco após redesenho","agenda de 1 em 1 hora com revisao","Hydra Priv publicada localmente e QR Pix mobile"]}));
 }finally{console.log("ARTEFATOS="+raiz);socket?.close();child.kill();srv.closeAllConnections();await new Promise(r=>srv.close(r));}

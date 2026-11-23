@@ -30,7 +30,7 @@ test('contador por e-mail é persistente e idempotente; a sexta conta é recusad
   await Promise.all([report(3),report(4),report(5)]);await assert.rejects(report(6),/5 contas/);
   const reload=new EmailPool({cloud:false,base:{dados}},{env});assert.equal((await reload.listar('a')).meus[0].criadas,5);
 });
-test('contador local da extensão não duplica confirmação e separa donos do Foxpriv',async()=>{
+test('contador local da extensão não duplica confirmação e separa donos do Hydra Scale',async()=>{
   const stored={},ctx={chrome:{storage:{local:{get:async k=>({[k]:structuredClone(stored[k])}),set:async v=>Object.assign(stored,structuredClone(v))}}}};vm.runInNewContext(await readFile(new URL('../extensao-story/maturador-email-usage.js',import.meta.url),'utf8'),ctx);const u=ctx.EstudioEmailUsage;
   const owner='estudio-maturador-v1:https://seuestudio.vercel.app:user/integration/account';
   for(let i=0;i<5;i++)await u.registrar(owner,{email:'a.na+alias@gmail.com',username:'perfil'+i,registro:'j'+i});

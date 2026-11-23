@@ -1,6 +1,6 @@
-/* Foxpriv: mascot, sign-in and the installed app's opening sequence. */
+/* Hydra Scale: mascot, sign-in and the installed app's opening sequence. */
 .login-fundo {
-  background: radial-gradient(ellipse at 20% 10%, #17335b 0, transparent 50%), #080f20;
+  background: radial-gradient(ellipse at 20% 10%, #2b0a10 0, transparent 50%), #070709;
   display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow-y: auto;
   padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
 }
@@ -24,7 +24,7 @@
 .login-visual-descricao { margin: 0; max-width: 310px; font-size: 13px; line-height: 1.7; color: #93a4bc; }
 .login-visual-pe { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 26px; color: #8b9bb2; font-size: 10px; }
 .login-visual-pe span:first-child { font-size: 8px; letter-spacing: .16em; }
-.login-form-lado { padding: 54px 48px 36px; color: #14223b; --texto: #14223b; --texto-2: #5b687c; --texto-3: #7c889a; --marca: #285ce3; --superficie-2: #edf1f7; color-scheme: light; }
+.login-form-lado { padding: 54px 48px 36px; color: #14223b; --texto: #14223b; --texto-2: #5b687c; --texto-3: #7c889a; --marca: #e11d2e; --superficie-2: #edf1f7; color-scheme: light; }
 .login-eyebrow { color: #577297; font-size: 9px; font-weight: 700; letter-spacing: .18em; margin-bottom: 16px; }
 .login-logo { font-size: 35px; line-height: 1.15; letter-spacing: -.055em; font-weight: 600; margin-bottom: 14px; color: #14223b; }
 .login-sub { font-size: 13px; color: #69768b; margin-bottom: 30px; }
@@ -33,7 +33,7 @@
 .login-campo input { height: 49px; background: #fff; border: 1px solid #dce2ec; border-radius: 11px; color: #14223b; padding: 12px 14px; font-size: 16px; box-shadow: 0 2px 3px #11274803; }
 .login-campo input::placeholder { color: #929cad; font-size: 13px; }
 .login-ver { color: #63738d; top: 50%; }
-.login-btn { height: 49px; margin-top: 4px; border-radius: 11px; background: #285ce3; color: #fff; font-size: 13px; box-shadow: 0 6px 15px #285ce322; }
+.login-btn { height: 49px; margin-top: 4px; border-radius: 11px; background: #e11d2e; color: #fff; font-size: 13px; box-shadow: 0 6px 15px #e11d2e22; }
 .login-troca { margin-top: 24px; font-size: 11px; color: #69768b; }
 .login-troca button { font-size: 11px; }
 .login-assinatura { display: flex; align-items: center; justify-content: center; gap: 10px; color: #7c889a; font-size: 9px; margin-top: 42px; }
@@ -41,9 +41,9 @@
 .login-mobile-brand { display: none; }
 .login-erro { color: #a61f37; border-color: #f3c4cb; background: #fff0f2; }
 .login-aviso { color: #176447; border-color: #b6dfca; background: #edf9f2; }
-.marca-logo { background: #080f20; }
+.marca-logo { background: #0b0b0e; }
 
-#appSplash { background: radial-gradient(ellipse at 50% 40%, #12274b, #080f20 68%); gap: 0; pointer-events: auto; animation: studio-splash-fim .4s 3s forwards; }
+#appSplash { background: radial-gradient(ellipse at 50% 40%, #2a0a10, #070709 68%); gap: 0; pointer-events: auto; animation: studio-splash-fim .4s 3s forwards; }
 #appSplash .splash-scene { position: relative; width: 206px; height: 206px; display: grid; place-items: center; margin-bottom: 28px; animation: studio-chegada .7s ease both; }
 #appSplash img { width: 174px; height: 174px; border-radius: 50%; box-shadow: none; animation: studio-flutua 3s ease-in-out infinite; z-index: 1; }
 #appSplash .studio-orbita { animation: studio-orbita 7s linear infinite; }

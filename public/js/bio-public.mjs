@@ -3,6 +3,7 @@ import {iniciarTransicaoBio} from "./bio-transition.mjs";
 import {iniciarNxGateBio} from "./bio-nxgate-public.mjs";
 import {gerarPix} from "./pix-code.mjs";
 import {iniciarMimoBio} from "./bio-mimo-public.mjs";
+import {iniciarEntrada} from "./bio-entrada-public.mjs";
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el||dados.pagamento?.provedor==='nxgate')return;const botao=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botao)return;
@@ -17,4 +18,5 @@ document.getElementById("bioPixCopiar").addEventListener("click",async()=>{const
 iniciarCrescimentoBio(dados);
 iniciarTransicaoBio(dados);
 iniciarNxGateBio(dados);
+iniciarEntrada(dados);
 iniciarMimoBio(dados);

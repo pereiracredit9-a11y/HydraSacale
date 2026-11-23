@@ -4,7 +4,7 @@
   const PREFIX='foxpriv-zernio-secret:',origins=['https://zernio.com/*'];
   const read=async id=>(await chrome.storage.session.get(PREFIX+id))[PREFIX+id];
   async function guardar(id,grupos,origin,contas){
-    if(!Array.isArray(grupos)||!grupos.length||grupos.length>10)throw Error('Revise as duplas Zernio pelo Foxpriv.');
+    if(!Array.isArray(grupos)||!grupos.length||grupos.length>10)throw Error('Revise as duplas Zernio pelo Hydra Scale.');
     const safe=grupos.map(g=>({email:String(g.email||''),usuarios:Array.isArray(g.usuarios)?g.usuarios.map(String):[],ticket:String(g.ticket||'')}));
     for(let i=0;i<contas.length;i+=2){const g=safe[i/2],expected=contas.slice(i,i+2).map(c=>c.username);if(!g||g.email!==contas[i].email||g.ticket.length<40||g.ticket.length>4096||g.usuarios.length!==expected.length||expected.some(u=>!g.usuarios.includes(u)))throw Error('A dupla Zernio mudou. Revise a lista antes de iniciar.');}
     if(safe.length!==Math.ceil(contas.length/2))throw Error('Duplas Zernio inválidas.');
@@ -14,17 +14,17 @@
     await chrome.storage.session.set({[PREFIX+id]:{origin,grupos:safe}});
   }
   async function api(secret,g,username,acao,token){
-    let r;try{r=await fetch(secret.origin+'/api/maturador-zernio/operar',{method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:g.ticket,username,acao,...(token?{token}:{})}),signal:AbortSignal.timeout(45000)});}catch{throw Error('A conexão com o Foxpriv falhou. A chave continua temporariamente na extensão; clique em Continuar.');}
+    let r;try{r=await fetch(secret.origin+'/api/maturador-zernio/operar',{method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:g.ticket,username,acao,...(token?{token}:{})}),signal:AbortSignal.timeout(45000)});}catch{throw Error('A conexão com o Hydra Scale falhou. A chave continua temporariamente na extensão; clique em Continuar.');}
     const b=await r.json();if(!r.ok)throw Error(b.erro||'A Zernio não confirmou esta etapa.');return b;
   }
   async function passo(j,{checkpoint,ativo}){
     const secret=await read(j.id),cofre=await EstudioCadastro.ler(j.id),g=secret?.grupos[Math.floor((j.lote?.indice||0)/2)];
-    if(!g||!cofre?.senha)return{bloqueado:true,nota:'Retome pelo Foxpriv para renovar a autorização Zernio e as senhas temporárias.',credenciais:!cofre?.senha};
+    if(!g||!cofre?.senha)return{bloqueado:true,nota:'Retome pelo Hydra Scale para renovar a autorização Zernio e as senhas temporárias.',credenciais:!cofre?.senha};
     const state=j.zernio||(j.zernio={}),username=j.config.username;
     if(!g.usuarios.includes(username))return{bloqueado:true,nota:'O @ final mudou. Revise a dupla Zernio antes de conectar.'};
     const result=await api(secret,g,username,state.oauth?'conferir':g.token?'chave':'preparar',g.token);
     if(!await ativo())return{andamento:true,nota:'Fluxo pausado.'};
-    if(result.concluido){delete g.token;await chrome.storage.session.set({[PREFIX+j.id]:secret});return{concluido:true,nota:'@'+username+' conectado ao Foxpriv · dupla Zernio com uma única chave.'};}
+    if(result.concluido){delete g.token;await chrome.storage.session.set({[PREFIX+j.id]:secret});return{concluido:true,nota:'@'+username+' conectado ao Hydra Scale · dupla Zernio com uma única chave.'};}
     let tab=state.tabId?await chrome.tabs.get(state.tabId).catch(()=>null):null;
     if(result.authUrl){
       const u=new URL(result.authUrl);if(u.protocol!=='https:'||!['zernio.com','www.instagram.com','instagram.com'].includes(u.hostname))return{bloqueado:true,nota:'Endereço de autorização não reconhecido.'};
@@ -83,7 +83,7 @@
       set(e,email);set(p,senha);
       const submit=find(/^(Create account|Sign in|Log in)$/i);
       if(submit&&!submit.disabled)return{acao:'submit'};
-      return{bloqueado:true,nota:'Conclua a verificação Cloudflare na aba Zernio. Depois clique em Continuar no Foxpriv.'};
+      return{bloqueado:true,nota:'Conclua a verificação Cloudflare na aba Zernio. Depois clique em Continuar no Hydra Scale.'};
     }
     if(!location.pathname.startsWith('/dashboard'))return{bloqueado:true,nota:'Conclua a confirmação de e-mail ou a apresentação da Zernio na aba aberta e clique em Continuar.'};
     // No key is created until the expected login is visibly identified.
@@ -102,7 +102,7 @@
     const inputs=[...document.querySelectorAll('input')].filter(e=>visible(e)&&['text',''].includes(e.type)),name=inputs.find(e=>/key name/i.test(e.labels?.[0]?.textContent||e.placeholder||''))||(inputs.length===1?inputs[0]:null);
     const create=find(/^Create key$/i);
     if(name&&create){
-      set(name,'CONTA USER · Foxpriv');
+      set(name,'CONTA USER · Hydra Scale');
       const rw=find(/^Read and write$/i);if(rw)rw.click();
       const all=[...document.querySelectorAll('input[type="checkbox"],[role="switch"]')].filter(visible);
       if(all.length===1){const on=all[0].checked===true||all[0].getAttribute('aria-checked')==='true';if(!on)all[0].click();}

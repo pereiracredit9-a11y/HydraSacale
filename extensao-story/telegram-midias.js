@@ -2,8 +2,8 @@
 (async () => { if (!(await globalThis.EstudioLicenca?.liberado())) return;
   "use strict";
   document.getElementById("estudio-telegram-midias")?.remove();
-  if (globalThis.__estudioTelegramMidias === "4.28.0") return;
-  globalThis.__estudioTelegramMidias = "4.28.0";
+  if (globalThis.__estudioTelegramMidias === "4.29.0") return;
+  globalThis.__estudioTelegramMidias = "4.29.0";
   const C = globalThis.EstudioTelegramMidias;
   let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Nova transferência. Escolha a origem e o destino pela lista.", erro = false;
   const sessao = crypto.randomUUID();
@@ -226,7 +226,7 @@
   .grupos{display:grid;gap:9px}.grupo{display:grid;grid-template-columns:1fr auto;gap:5px 8px;padding:11px;border:1px solid #ffffff12;border-radius:9px;background:#11141a}.grupo small{font-size:9px;letter-spacing:1px;color:#8590a5}.grupo b{font-size:12px;font-weight:500;overflow-wrap:anywhere;grid-column:1}.grupo button{grid-column:2;grid-row:1/3;align-self:center;padding:7px;font-size:10px}
   button{border:1px solid #ffffff20;border-radius:7px;background:#ffffff05;color:#d9dfec;padding:9px 11px;font-size:11px}button:hover{background:#ffffff0a}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #9bb4ff;outline-offset:2px}.prim{background:#3f5fb8;border-color:#607dcc;color:white}.linha{display:flex;gap:8px;flex-wrap:wrap}.linha>button{flex:1}.linha>label{flex:1;min-width:120px}
   label{display:grid;gap:7px;font-size:11px;color:#9ba6ba}select,input{width:100%;min-width:0;background:#0f1219;border:1px solid #ffffff22;border-radius:7px;padding:9px;color:#e5e9f2;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #ffffff12;border-radius:9px;padding:11px 0}.stats>div{padding:0 11px}.stats>div+div{border-left:1px solid #ffffff10}.stats small{display:block;font-size:9px;color:#8d98ad}.stats b{display:block;font-size:20px;font-weight:500;margin-top:4px}.nota{font-size:10px;color:#8793a9;line-height:1.65;margin:0}.aviso{padding:11px;border:1px solid #ffffff14;border-radius:8px;color:#b4bfd3;background:#11151e;font-size:11px;line-height:1.6;overflow-wrap:anywhere}.aviso.erro{border-color:#aa8c4c60;color:#e3c98b}.revisao{display:grid;gap:10px;border:1px solid #64799e50;border-radius:9px;padding:12px}.revisao b{font-size:12px}.revisao label{display:flex;align-items:start;line-height:1.5}.revisao input{width:auto;margin-top:2px}footer{padding:0 16px 15px}.fim{font-size:10px;color:#8b97af;line-height:1.6}progress{width:100%;height:5px;accent-color:#6f8cda}summary{cursor:pointer;color:#a5b3ce;font-size:11px}details p{font-size:10px;line-height:1.65;color:#8a97af}
-  </style><section hidden><header><div><h2>Transferir mídias</h2><small>FOXPRIV / TELEGRAM</small></div><button id="fechar" aria-label="Fechar painel">×</button></header><main>
+  </style><section hidden><header><div><h2>Transferir mídias</h2><small>HYDRA SCALE / TELEGRAM</small></div><button id="fechar" aria-label="Fechar painel">×</button></header><main>
   <div class="grupos"><div class="grupo"><small>01 · ORIGEM</small><b id="origem">Não escolhida</b><button id="usarOrigem">Usar grupo aberto</button></div><div class="grupo"><small>02 · DESTINO</small><b id="destino">Não escolhido</b><button id="usarDestino">Usar grupo aberto</button></div></div>
   <p class="nota">Crie seu grupo no Telegram. Marque a origem e o destino acima; depois volte à origem para carregar as mídias.</p>
   <div class="linha"><label>Tipos de mídia<select id="filtro"><option value="ambos">Imagens e vídeos</option><option value="imagem">Só imagens</option><option value="video">Só vídeos</option></select></label><label>Quantidade a copiar<input id="quantidade" type="number" min="1" step="1" inputmode="numeric" placeholder="Todas as encontradas"></label></div>

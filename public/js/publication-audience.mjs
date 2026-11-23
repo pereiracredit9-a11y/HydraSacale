@@ -8,7 +8,7 @@ export function orientacaoPublico({audio='',publico=''}={}){
       ? 'Vídeo informado como só música, sem fala. A música sozinha não identifica um país ou idioma de público.'
       : audio==='outro'
         ? 'Vídeo informado como falado em outro idioma. Confira se a fala e as legendas combinam com o público escolhido.'
-        : 'Informe como é o áudio deste vídeo para receber a orientação. O Foxpriv não analisa automaticamente a fala do arquivo.';
+        : 'Informe como é o áudio deste vídeo para receber a orientação. O Hydra Scale não analisa automaticamente a fala do arquivo.';
   return {regiao,texto,aviso:'O país escolhido é uma intenção de público. A entrega orgânica é definida pelo Instagram e pode alcançar outras regiões.'};
 }
 

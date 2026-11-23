@@ -1,11 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><title>Raposa do Foxpriv</title><rect width="200" height="200" fill="#0c1320"/><style>.logo-body{fill:#ed9745}.logo-ear{fill:#442d2b}.logo-facet{fill:#bf642e;opacity:.55}.logo-face{fill:#fff1dd}.logo-blaze{fill:#ffd498}.logo-bridge{fill:#d67936}.logo-eyes{fill:#172235}.logo-eye-light{fill:#fff1dd}.logo-nose{fill:#172235}.logo-smile{fill:none;stroke:#172235;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}</style><g transform="translate(26 26) scale(.74)">
-  <defs><linearGradient id="raposa-cobre" x1="65" y1="30" x2="135" y2="172" gradientUnits="userSpaceOnUse"><stop stop-color="#ffc47a"/><stop offset=".38" stop-color="#ed9745"/><stop offset="1" stop-color="#b8532c"/></linearGradient></defs>
-  <path class="logo-body" style="fill:url(#raposa-cobre)" pathLength="100" d="m100 176-50-35-23-37 10-25-7-60 46 32 24-8 24 8 46-32-7 60 10 25-23 37Z"/>
-  <path class="logo-ear" d="m42 39 7 40 17-21Zm116 0-7 40-17-21Z"/>
-  <path class="logo-facet" d="m37 79 39-28-15 34 39 46-50-22-23-5Zm126 0-39-28 15 34-39 46 50-22 23-5Z"/>
-  <path class="logo-face" d="m29 105 28 2 25 21 18 30 18-30 25-21 28-2-23 34-48 34-48-34Z"/>
-  <path class="logo-blaze" d="m76 51 24 22 24-22-24-8Z"/>
-  <g class="logo-look"><g class="logo-eyes"><path d="m48 88 37 14-5 11-19-9Zm104 0-37 14 5 11 19-9Z"/><path class="logo-eye-light" d="m59 97 18 7-3 3-10-4Zm82 0-18 7 3 3 10-4Z"/></g></g>
-  <path class="logo-bridge" d="m100 84-15 36 15 25 15-25Z"/>
-  <path class="logo-nose" d="m89 140 11-3 11 3-11 12Z"/>
-  <path class="logo-smile" pathLength="100" d="M100 151v8m-7 4 7-4 7 4"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><title>Hydra Scale</title><rect width="200" height="200" fill="#0b0b0e"/><style>.logo-chifre{fill:#fff}.logo-testa{fill:#0b0b0e}.logo-olho{fill:#ff2a3d}</style><g transform="translate(0 0) scale(1)">
+  <defs>
+    <linearGradient id="hydra-aco" x1="100" y1="36" x2="100" y2="182" gradientUnits="userSpaceOnUse"><stop stop-color="#ffffff"/><stop offset=".62" stop-color="#e7e9ef"/><stop offset="1" stop-color="#9a9eab"/></linearGradient>
+    <radialGradient id="hydra-brasa" cx="100" cy="86" r="70" gradientUnits="userSpaceOnUse"><stop stop-color="#ff2a3d" stop-opacity=".55"/><stop offset="1" stop-color="#ff2a3d" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle class="logo-aura" cx="100" cy="88" r="70" fill="url(#hydra-brasa)"/>
+  <g class="logo-tentaculos" fill="none" stroke="url(#hydra-aco)" stroke-width="9" stroke-linejoin="miter" stroke-miterlimit="3" stroke-linecap="butt">
+    <path class="logo-t logo-t1" pathLength="100" d="M70 82L52 72L36 76L31 90L40 100L54 97L58 86L50 80"/><path class="logo-t logo-t2" pathLength="100" d="M130 82L148 72L164 76L169 90L160 100L146 97L142 86L150 80"/>
+    <path class="logo-t logo-t3" pathLength="100" d="M72 106L50 108L34 120L33 138L45 150L62 148L67 134L58 125L49 128"/><path class="logo-t logo-t4" pathLength="100" d="M128 106L150 108L166 120L167 138L155 150L138 148L133 134L142 125L151 128"/>
+    <path class="logo-t logo-t5" pathLength="100" d="M84 124L75 144L64 158L66 173L80 179L90 169L87 157L78 157"/><path class="logo-t logo-t6" pathLength="100" d="M116 124L125 144L136 158L134 173L120 179L110 169L113 157L122 157"/>
+  </g>
+  <g class="logo-cabeca">
+    <path class="logo-chifre" d="M64 36L79 53L65 55Z"/><path class="logo-chifre" d="M136 36L121 53L135 55Z"/>
+    <path class="logo-head" style="fill:url(#hydra-aco)" d="M67 56L78 49L100 45L122 49L133 56L136 80L128 102L118 114L116 138L84 138L82 114L72 102L64 80Z"/>
+    <path class="logo-testa" d="M100 56L108 70L100 82L92 70Z"/>
+    <g class="logo-olhos"><path class="logo-olho" d="M78 78L97 85L94 92L78 87Z"/><path class="logo-olho" d="M122 78L103 85L106 92L122 87Z"/></g>
+  </g></g></svg>

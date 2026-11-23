@@ -47,7 +47,7 @@ test("rascunhos não alteram página pública, slugs são únicos e contas mant�
   await b.salvar(config());await assert.rejects(b.publicar(),/em uso/);assert.equal((await a.config()).rascunho.nome,"Novo rascunho");
   await a.publicar();assert.equal((await BioPriv.publicada(manager,"perfil-teste")).nome,"Novo rascunho");await a.despublicar();assert.equal(await BioPriv.publicada(manager,"perfil-teste"),null);
 });
-test("rotas de Bio Priv salvam, publicam, exibem Pix e retiram a página do ar",async t=>{
+test("rotas de Hydra Priv salvam, publicam, exibem Pix e retiram a página do ar",async t=>{
   const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-http-"));process.env.ESTUDIO_PASTA=raiz;process.env.ESTUDIO_DEV_HOT="1";process.env.ESTUDIO_SEM_SUPABASE="1";
   const {iniciar}=await import("../server.mjs");const {srv,porta}=await iniciar(0),base=`http://127.0.0.1:${porta}`;
   t.after(async()=>{srv.closeAllConnections();await new Promise(r=>srv.close(r));await rm(raiz,{recursive:true,force:true});delete process.env.ESTUDIO_PASTA;delete process.env.ESTUDIO_SEM_SUPABASE;});
@@ -69,4 +69,14 @@ test("bio: várias páginas por conta, cada uma com seu endereço, e a antiga co
   assert.equal((await outra.config()).rascunho.nome,"Segunda");
   await outra.remover(segunda.rascunho.id);assert.equal((await b.lista()).length,2);
   const raiz2=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-unica-"));t.after(()=>rm(raiz2,{recursive:true,force:true}));const sozinho=new BioPriv(new Estudio(pastas(raiz2)),{base:pastas(raiz2),cloud:false},"dono");const unica=await sozinho.config();await assert.rejects(()=>sozinho.remover(unica.rascunho.id),/ao menos uma/);
+});
+test("bio: tela de entrada aceita 5, 10 ou 15 segundos e aparece só quando ligada",async()=>{
+  const {vEntrada}=await import("../public/js/bio-entrada-view.mjs");
+  const base={nome:"Ana",slug:"ana-bio",usuario:"ana",botoes:[]};
+  assert.equal(validarBio(base).entrada.ativa,false);assert.equal(validarBio(base).entrada.segundos,5);
+  assert.equal(validarBio({...base,entrada:{ativa:true,segundos:10}}).entrada.segundos,10);assert.equal(validarBio({...base,entrada:{ativa:true,segundos:7}}).entrada.segundos,5);assert.equal(validarBio({...base,entrada:{ativa:true,segundos:"15"}}).entrada.segundos,15);
+  assert.equal(vEntrada(validarBio(base)),"");
+  const c=validarBio({...base,entrada:{ativa:true,segundos:15,titulo:"<b>Oi</b>",pular:true}}),html=vEntrada(c);
+  assert.ok(html.includes("--dur:15s"));assert.ok(!html.includes("<b>Oi</b>"));assert.ok(html.includes("data-bio-entrada-pular"));assert.ok(!/ hidden>/.test(html));
+  assert.ok(/ hidden>/.test(vEntrada(c,{preview:true})));assert.ok(!vEntrada(validarBio({...base,entrada:{ativa:true}})).includes("data-bio-entrada-pular"));
 });

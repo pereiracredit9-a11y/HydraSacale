@@ -1,0 +1,10 @@
+// Tela de entrada: a pessoa espera alguns segundos (5, 10 ou 15) antes de ver a página.
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const url=s=>{try{const u=new URL(s);return u.protocol==="https:"?u.href:"";}catch{return /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(s||"")?s:"";}};
+export const SEGUNDOS_ENTRADA=[5,10,15];
+export function vEntrada(c,{preview=false}={}){
+  const e=c.entrada;if(!e?.ativa)return "";
+  const s=SEGUNDOS_ENTRADA.includes(Number(e.segundos))?Number(e.segundos):5,foto=url(c.avatar),nome=c.nome||"";
+  const x=Number.isFinite(Number(c.avatarX))?Number(c.avatarX):50,y=Number.isFinite(Number(c.avatarY))?Number(c.avatarY):50,z=Number.isFinite(Number(c.avatarZoom))?Number(c.avatarZoom):100;
+  return `<div id="bioEntrada" class="bio-entrada ${preview?"":"rodando"}" style="--dur:${s}s" role="dialog" aria-modal="true" aria-labelledby="bioEntradaTitulo" ${preview?"hidden":""}><div class="bio-entrada-brilho" aria-hidden="true"></div><div class="bio-entrada-card"><div class="bio-entrada-anel"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trilha" cx="60" cy="60" r="54"/><circle class="progresso" cx="60" cy="60" r="54"/></svg><span class="bio-entrada-foto">${foto?`<img src="${esc(foto)}" alt="" style="object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${Math.min(300,Math.max(100,z))/100})" referrerpolicy="no-referrer">`:`<b>${esc(nome.slice(0,1).toUpperCase()||"•")}</b>`}</span></div><span class="bio-entrada-rotulo">ACESSO EXCLUSIVO</span><h1 id="bioEntradaTitulo">${esc(e.titulo||"Preparando seu acesso")}</h1><p>${esc(e.texto||"")}</p><ul class="bio-entrada-passos" aria-hidden="true"><li>Verificando seu acesso</li><li>Carregando os conteúdos</li><li>Tudo pronto</li></ul><div class="bio-entrada-tempo" role="timer"><b id="bioEntradaN">${s}</b><small>segundos</small></div>${e.pular?`<button type="button" class="bio-entrada-pular" data-bio-entrada-pular>Entrar agora</button>`:""}</div></div>`;
+}

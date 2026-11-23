@@ -395,12 +395,12 @@ const inicioSemana = (dia) => somaDias(dia, -((diaDaSemana(dia) + 6) % 7)); // s
 function aplicarMarca() {
   const m = S.estado.marca;
   document.documentElement.style.setProperty("--marca", m.cor || "#2952E3");
-  const nome = !m.nome || /^seu est(?:\u00fa|\u00c3\u00ba|\u00c3\u0192\u00c2\u00ba)dio$/iu.test(m.nome.trim()) ? "Foxpriv" : m.nome;
+  const nome = !m.nome || /^seu est(?:\u00fa|\u00c3\u00ba|\u00c3\u0192\u00c2\u00ba)dio$/iu.test(m.nome.trim()) ? "Hydra Scale" : m.nome;
   $("#marcaNome").textContent = nome;
   $("#marcaSub").textContent = m.usuario ? `@${m.usuario}` : "Seu espaço de criação";
   const logo = $("#marcaLogo");
-  logo.innerHTML = `<img src="${esc(m.logo || "/img/raposa-simbolo.svg?v=3")}" alt="Foxpriv">`;
-  document.title = nome === "Foxpriv" ? nome : `${nome} · Foxpriv`;
+  logo.innerHTML = `<img src="${esc(m.logo || "/img/hydra-simbolo.svg?v=hydra-1")}" alt="Hydra Scale">`;
+  document.title = nome === "Hydra Scale" ? nome : `${nome} · Hydra Scale`;
   $("#chipDemo").hidden = !S.estado.demo;
   $("#chipDemo").title = ehGHL() ? "Nada é publicado de verdade até você colar o token do GoHighLevel em Ajustes" : "Nada é publicado de verdade até você colar a chave do Zernio em Ajustes";
   const prontos = S.itens.filter((i) => i.status === "pronto" && i.origem !== "exemplo" && nivelConf(i) !== "erro").length;
@@ -2221,11 +2221,17 @@ function vPublicarInstagram(conexoes) {
     <label>Legenda<textarea id="igPubLegenda" rows="3" maxlength="2200"></textarea></label>
     <button class="btn prim" data-acao="publicarInstagram" ${S.instagramPublicando ? "disabled" : ""}>${S.instagramPublicando ? "Publicando… pode levar alguns minutos" : "Publicar agora"}</button></div>`;
 }
+function secaoTester() {
+  const t = S.testerInstagram;
+  if (!t || t.carregando || t.tester === "liberado" && S.instagramStatus?.connected) return "";
+  const msg = { nenhum: "Informe o @ do seu Instagram para pedirmos a liberação da API oficial.", pedido: "Pedido enviado. Assim que for liberado, você recebe um convite de testador no Instagram.", liberado: "Liberado. Aceite o convite em Instagram, Configurações, Apps e sites, Convites de testador. Depois é só conectar abaixo." }[t.tester] || "";
+  return `<section class="cartao secao tester-card"><div class="meta-connect-head"><div><h2>Liberação da API oficial</h2><p class="desc">${esc(msg)}</p></div><span class="pill ${t.tester === "liberado" ? "st-publicado" : "st-rascunho"}">${{ nenhum: "Sem pedido", pedido: "Aguardando", liberado: "Liberado" }[t.tester] || ""}</span></div><div class="tester-linha"><input id="testerInstagram" value="${t.instagram ? "@" + esc(t.instagram) : ""}" placeholder="@seuperfil" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" aria-label="Seu @ do Instagram"><button class="btn prim" data-acao="testerEnviar">${t.tester === "nenhum" ? "Pedir liberação" : "Atualizar @"}</button></div></section>`;
+}
 function secaoMeta() {
   const instagram = S.instagramStatus || { configured: false, connected: false, missing: ["IG_APP_ID", "IG_APP_SECRET", "IG_REDIRECT_URI", "STATE_SECRET", "SITE_URL"] };
   const connections = instagram.connections || [];
   const label = S.instagramConnecting ? "Conectando…" : instagram.state === "reconnect_required" ? "Reconexão necessária" : instagram.connected ? "Instagram conectado" : instagram.error ? "Erro na conexão" : "Desconectado";
-  return `<section class="cartao secao meta-connect-card">
+  return `${secaoTester()}<section class="cartao secao meta-connect-card">
     <div class="meta-connect-head"><div><h2>Conectar Instagram</h2><p class="desc">Autorize sua conta profissional na página oficial do Instagram. Cada conexão fica vinculada à sua conta do Estúdio.</p></div><span class="pill ${instagram.connected ? 'st-publicado' : 'st-rascunho'}">${label}</span></div>
     ${connections.map(c => `<div class="meta-connected-row">${c.profile_picture_url ? `<img src="${esc(c.profile_picture_url)}" alt="" width="44" height="44" style="border-radius:50%;object-fit:cover">` : ""}<div class="campo"><b>@${esc(c.username)}</b><span>${esc(c.name || "")} · ${esc(c.account_type)}</span><span class="ajuda">${c.status === "reconnect_required" ? "Reconexão necessária" : `Acesso válido até ${esc(new Date(c.expires_at).toLocaleDateString("pt-BR"))}`}</span>${c.webhook_status === "pending" ? `<span class="ajuda">Assinatura de eventos pendente.</span>` : ""}</div>${c.status === "reconnect_required" ? `<button class="btn" data-acao="conectarInstagram" ${!instagram.configured ? "disabled" : ""}>Reconectar</button>` : ""}<button class="btn fant perigo" data-acao="desconectarInstagram" data-connection="${esc(c.id)}">Desconectar</button></div>`).join("")}
     ${instagram.error ? `<div class="meta-connect-note">${esc(instagramLoginErrorMessage(instagram.error))}</div>` : ""}
@@ -2259,7 +2265,7 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Foxpriv</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-meta","Meta"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"],["config-sons","Sons"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}
+  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Hydra Scale</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-meta","Meta"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"],["config-sons","Sons"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2290,14 +2296,14 @@ function vAjustes() {
     </section>
     <section class="cartao secao" id="config-aparencia">
       <h2>Aparência</h2>
-      <p class="desc">Escolha o visual do Foxpriv. A mudança vale na hora e fica salva neste aparelho.</p>
+      <p class="desc">Escolha o visual do Hydra Scale. A mudança vale na hora e fica salva neste aparelho.</p>
       <div class="tema-cards" role="group" aria-label="Tema">
         ${[["dark", "Azul noturno", "O visual original, escuro com brilho azul.", "azul"], ["foxpriv", "Vermelho e preto", "Grafite e preto, com detalhes em vermelho.", "vermelho"]].map(([v, t, d, c]) => `<button type="button" class="tema-card" data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}"><span class="tema-previa ${c}" aria-hidden="true"><i></i><b></b></span><strong>${t}</strong><small>${d}</small></button>`).join("")}
       </div>
     </section>
     <section class="cartao secao" id="config-sons">
       <h2>Sons e lembretes</h2>
-      <p class="desc">Sons de toque e um lembrete amigável quando você fica um tempo sem mexer no Foxpriv. Tudo é opcional e fica salvo neste aparelho.</p>
+      <p class="desc">Sons de toque e um lembrete amigável quando você fica um tempo sem mexer no Hydra Scale. Tudo é opcional e fica salvo neste aparelho.</p>
       ${(() => { const so = window.foxSons?.config?.() || { ligado: true, volume: 0.45, toque: true }, le = window.foxLembrete?.config?.() || { ligado: true, minutos: 45 }; return `
       <div class="fx-linha"><div><b>Sons do app</b><small>Toques e confirmações dentro do app.</small></div><label class="chave-liga"><input type="checkbox" data-fx="som-ligado" ${so.ligado ? "checked" : ""} aria-label="Ligar sons do app"></label></div>
       <div class="fx-linha"><div><b>Som ao tocar nos botões</b><small>Um clique suave em botões, abas e chaves.</small></div><label class="chave-liga"><input type="checkbox" data-fx="som-toque" ${so.toque ? "checked" : ""} aria-label="Som ao tocar nos botões"></label></div>
@@ -2323,7 +2329,7 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Bio Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Foxpriv";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
@@ -2384,6 +2390,7 @@ function render() {
   if (S.aba === "semana" && !S.panorama) carregarPanorama();
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
+  if (S.aba === "ajustes" && S.testerInstagram == null) { S.testerInstagram = { carregando: true }; api("minha-conta/instagram").then((r) => { S.testerInstagram = r; if (S.aba === "ajustes") render(); }).catch(() => {}); }
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if (S.aba === "clonador" && S.clonador === null) carregarClonador();
   if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
@@ -2569,6 +2576,7 @@ document.addEventListener("click", async (ev) => {
   if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
   if(a==="clientesFiltrar"){S.clientesBusca=document.getElementById("clientesBusca")?.value||"";S.clientesPagina=0;render();return;}
   if(a==="clienteEntregue")return comBotao(el,async()=>{await api(bioUrl("clientes/entregue"),{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
+  if(a==="testerEnviar")return comBotao(el,async()=>{const r=await api("minha-conta/instagram",{metodo:"POST",corpo:{instagram:document.getElementById("testerInstagram")?.value||""}});S.testerInstagram=r;render();aviso("Pedido enviado. Avisaremos quando for liberado.");});
   if(a==="clienteMapa"){S.clientesFoco=el.dataset.visitante;render();document.querySelector(".clientes-map-card")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(a==="clienteMapaSair"){S.clientesFoco=null;render();return;}
   if(a==="mimoLido")return comBotao(el,async()=>{await api("bio-priv/mimos/lido",{metodo:"POST",corpo:{id:el.dataset.id}});const m=S.clientes?.mimos?.find(x=>x.id===el.dataset.id);if(m)m.status="lido";render();});
@@ -2581,10 +2589,10 @@ document.addEventListener("click", async (ev) => {
     const rota={bioPublicar:"publicar",bioDespublicar:"despublicar",bioInstagram:"instagram"}[a];
     let r;
     if(["bioSalvar","bioPublicar","bioInstagram"].includes(a))r=await api(bioUrl(),{metodo:"PUT",corpo:S.bioPriv.rascunho});
-    if(contexto!==S.integracaoId+"/"+S.contaId)throw Error("A conta mudou durante a operação. Recarregue a Bio Priv.");
+    if(contexto!==S.integracaoId+"/"+S.contaId)throw Error("A conta mudou durante a operação. Recarregue a Hydra Priv.");
     if(rota)r=await api(bioUrl(rota),{metodo:"POST"});
     if(contexto!==S.integracaoId+"/"+S.contaId)return;
-    S.bioPriv=r;render();aviso({bioSalvar:"Rascunho da bio salvo.",bioPublicar:"Sua Bio Priv foi publicada.",bioDespublicar:"Página retirada do ar.",bioInstagram:"Perfil importado da conta conectada."}[a]);
+    S.bioPriv=r;render();aviso({bioSalvar:"Rascunho da bio salvo.",bioPublicar:"Sua Hydra Priv foi publicada.",bioDespublicar:"Página retirada do ar.",bioInstagram:"Perfil importado da conta conectada."}[a]);
   });
   if(a?.startsWith("bio") && S.bioPriv?.rascunho){
     const c=S.bioPriv.rascunho,i=Number(el.dataset.i);
@@ -3453,7 +3461,7 @@ async function iniciar() {
   iniciarPwa();
   const sc = new URLSearchParams(location.search);
   if (sc.get("integracao") && sc.get("conta")) { S.integracaoId = sc.get("integracao"); S.contaId = sc.get("conta"); }
-  try { definirTema(localStorage.getItem("estudio-tema") || "dark"); } catch { definirTema("dark"); }
+  try { definirTema(localStorage.getItem("estudio-tema") || "foxpriv"); } catch { definirTema("foxpriv"); }
 
   const q = new URLSearchParams(location.search);
   // Login: sem Supabase ou já logado, nada muda. Não logado, o gate cobre a tela.
