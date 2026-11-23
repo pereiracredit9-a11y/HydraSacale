@@ -34,3 +34,22 @@ test("tela do ranking: pódio 2-1-3, lista a partir da 4ª e posição da pessoa
   assert.ok(vRankingFaturamento({periodo:"mes",rk:{rows:[],eu:null},perfil:{}}).includes("Ninguém no ranking neste mês"));
   assert.ok(!vRankingFaturamento({rk:{rows:[{posicao:1,nick:"<img onerror=x>",centavos:1,foto:""}]},perfil:{}}).includes("<img onerror"));
 });
+import {centavosDeTexto,perfilRanking} from "../lib/user-workspace.mjs";
+test("faturamento informado: aceita formatos brasileiros e só vale na data informada",()=>{
+  assert.equal(centavosDeTexto("16.480,00"),1648000);assert.equal(centavosDeTexto("561,90"),56190);assert.equal(centavosDeTexto("561,9"),56190);assert.equal(centavosDeTexto("1200"),120000);assert.equal(centavosDeTexto("7.215"),721500);assert.equal(centavosDeTexto("4360.50"),436050);assert.equal(centavosDeTexto(""),0);assert.equal(centavosDeTexto("abc"),0);
+  assert.throws(()=>perfilRanking({fatDia:"1e9"}),/só números/);
+});
+test("ranking: o que a pessoa informa entra com selo declarado; pagamentos maiores prevalecem; lançamentos do administrador entram na soma",async t=>{
+  const w=await montar(t),dia="2026-11-23";
+  await w.salvarPerfil("hugo",{nick:"Hugo",arroba:"hugo.gdh",participar:true,fatDia:"900,00",fatMes:"20.000,00"},dia);
+  await w.salvarPerfil("ana",{nick:"Cleidson Cortez",participar:true,fatDia:"100,00"},dia); // pagamentos confirmados (561,90) são maiores
+  await w.salvarRankingManual("admin@x.com",{participantes:[{nick:"Boris",arroba:"@Boris.gdh",foto:"/img/ranking/boris.png",lancamentos:[{data:"2026-11-01",centavos:721500,nota:"mês"}]}]});
+  const d=await w.rankingFaturamento("dia",dia,"hugo");
+  assert.deepEqual(d.rows.map(r=>[r.nick,r.centavos,r.origem]),[["Hugo",90000,"declarado"],["Cleidson Cortez",56190,"confirmado"],["Bia",30000,"confirmado"],["Eva",5000,"confirmado"]]);
+  assert.equal(d.eu.posicao,1);
+  const m=await w.rankingFaturamento("mes",dia,"hugo");assert.deepEqual(m.rows.slice(0,3).map(r=>[r.nick,r.centavos]),[["Hugo",2000000],["Boris",721500],["Cleidson Cortez",57190]]);
+  assert.equal((await w.rankingFaturamento("dia","2026-11-24","hugo")).rows.filter(r=>r.origem==="declarado").length,0,"o valor informado ontem não vale hoje");
+  await assert.rejects(()=>w.salvarRankingManual("a",{participantes:[{nick:"X",foto:"https://evil.example/x.png",lancamentos:[]}]}),/Foto inválida/);
+  await assert.rejects(()=>w.salvarRankingManual("a",{participantes:[{nick:"X",lancamentos:[{data:"2026-11-01",centavos:-5}]}]}),/Valor inválido/);
+  assert.equal((await w.rankingManual()).atualizadoPor,"admin@x.com");
+});

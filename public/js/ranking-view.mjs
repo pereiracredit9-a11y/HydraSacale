@@ -22,6 +22,12 @@ function perfil(s) {
     <button class="btn prim" data-growth="salvarPerfil" ${s.busy ? "disabled" : ""}>Salvar meu perfil</button></div></details>`;
 }
 
+function adminCard(r) {
+  const lista = r.manual || [], total = (p) => (p.lancamentos || []).reduce((n, l) => n + l.centavos, 0);
+  return `<details class="rk-admin"><summary><span><b>Lançamentos do administrador</b><small>Só você vê esta área</small></span><em>${lista.length} participante${lista.length === 1 ? "" : "s"}</em></summary><div class="rk-admin-corpo"><p>Faturamento de quem vendeu dentro da plataforma e ainda não tem pedido registrado. Cada salvamento guarda quem lançou e quando.</p>
+    ${lista.length ? `<ul>${lista.map((p) => `<li>${avatar(p)}<span><b>${esc(p.nick)}</b><small>@${esc(p.arroba)} · ${(p.lancamentos || []).length} lançamento(s)</small></span><strong>${esc(brl(total(p)))}</strong><button type="button" class="btn sm" data-growth="rkRemover" data-id="${esc(p.id)}">Remover</button></li>`).join("")}</ul>` : ""}
+    <button type="button" class="btn prim" data-growth="rkPreset">Lançar Cortez, Boris e Mateus</button></div></details>`;
+}
 export function vRankingFaturamento(s) {
   const periodo = s.periodo === "mes" ? "mes" : "dia", r = s.rk || { rows: [], eu: null }, rows = r.rows || [], eu = r.eu;
   const hoje = r.dia ? new Date(r.dia + "T12:00:00") : new Date(), rotulo = periodo === "mes" ? hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) : hoje.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
@@ -33,6 +39,7 @@ export function vRankingFaturamento(s) {
       <div class="rk-periodos" role="tablist" aria-label="Período">${[["dia", "Hoje"], ["mes", "Este mês"]].map(([k, n]) => `<button type="button" role="tab" data-growth="periodo" data-periodo="${k}" aria-selected="${periodo === k}">${n}</button>`).join("")}</div></header>
     <p data-growth-status role="status" class="rk-status">${esc(s.erro || s.status)}</p>
     ${perfil(s)}
+    ${r.admin ? adminCard(r) : ""}
     <section class="rk-palco"><div class="rk-palco-cab"><div><span class="rotulo">CLASSIFICAÇÃO OFICIAL</span><h2>Placar ao vivo</h2></div><small><i></i>Atualiza a cada minuto</small></div>
       ${podio(rows)}${vazio}
       ${lista ? `<div class="rk-tabela-cab"><span>POSIÇÃO</span><span>COMPETIDOR</span><span>FATURAMENTO</span></div><ol class="rk-lista">${lista}</ol>` : ""}
