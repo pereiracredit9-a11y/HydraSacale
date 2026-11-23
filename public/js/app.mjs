@@ -2390,6 +2390,7 @@ function render() {
   if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
+  if(S.aba==="bio-priv" && S.bioPriv && !S.bioPriv.carregando && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||(!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro)))carregarPagamentos(S,api,render);
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
   if(S.aba==="clientes" && S.clientes===null)carregarClientes();
