@@ -14,7 +14,7 @@ async function montar(t){
   const pedidos=[pago("ana",56190,"2026-11-23T13:00:00Z"),pago("ana",1000,"2026-11-10T13:00:00Z"),pago("bia",30000,"2026-11-23T15:00:00Z"),pago("caio",99999,"2026-11-23T16:00:00Z"),pago("dani",88000,"2026-11-23T17:00:00Z",{moeda:"EUR"}),pago("eva",5000,"2026-11-23T18:00:00Z"),{...pago("fabio",70000,"2026-11-23T18:00:00Z"),status:"waiting"},pago("gui",2000,"2026-10-30T12:00:00Z")];
   await writeFile(path.join(base.dados,"pagamentos-nxgate.json"),JSON.stringify({integracoes:[],pedidos,eventos:[]}));
   await perfil("ana",{nick:"Cleidson Cortez",participar:true});await perfil("bia",{nick:"Bia",arroba:"bia.ofc",participar:true});await perfil("caio",{nick:"Caio",participar:false});await perfil("eva",{nick:"Eva",participar:true});
-  return new UserWorkspace({base,cloud:false});
+  return new UserWorkspace({base,cloud:false,rankingInicial:false});
 }
 test("ranking de faturamento soma só pagamentos confirmados em reais, respeita o dia e o mês e a privacidade",async t=>{
   const w=await montar(t),dia=await w.rankingFaturamento("dia","2026-11-23","bia");
@@ -62,4 +62,19 @@ test("prévia de exemplo: sete participantes fictícios marcados, abaixo dos lan
   assert.equal(ex.rows[0].centavos,56190,"o valor real de 561,90 continua em primeiro");
   assert.equal(real.exemplo,undefined);assert.ok(!real.rows.some(r=>r.exemplo),"o ranking real não recebe os fictícios");
   const mes=comExemplo(await w.rankingFaturamento("mes",dia,"admin"));assert.equal(mes.rows[0].nick,"Cortez");assert.equal(mes.rows[0].centavos,1648000);assert.ok(mes.rows.filter(r=>r.exemplo).every(r=>r.centavos<=70000));
+});
+
+import {RANKING_INICIAL} from "../lib/user-workspace.mjs";
+test("ranking: Cortez, Boris e Mateus já vêm lançados por padrão, valem só nas datas e o admin pode salvar outra lista",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-rank-padrao-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const base=pastas(raiz);await mkdir(path.join(base.dados,"workspace","perfis"),{recursive:true});await writeFile(path.join(base.dados,"pagamentos-nxgate.json"),JSON.stringify({integracoes:[],pedidos:[],eventos:[]}));
+  const w=new UserWorkspace({base,cloud:false});
+  assert.equal(RANKING_INICIAL.length,3);assert.equal((await w.rankingManual()).padrao,true);
+  const mes=await w.rankingFaturamento("mes","2026-11-23",null);
+  assert.deepEqual(mes.rows.map(r=>[r.posicao,r.nick,r.arroba,r.centavos,r.foto]),[[1,"Cortez","cortez.gdh",1648000,"/img/ranking/cortez.png"],[2,"Boris","boris.gdh",721500,"/img/ranking/boris.png"],[3,"Mateus","theus.gdh",436000,"/img/ranking/mateus.png"]]);
+  const dia=await w.rankingFaturamento("dia","2026-11-23",null);assert.deepEqual(dia.rows.map(r=>[r.nick,r.centavos]),[["Cortez",56190]]);
+  assert.equal((await w.rankingFaturamento("dia","2026-11-24",null)).rows.length,0,"o valor do dia 23 não vale no dia 24");
+  assert.equal((await w.rankingFaturamento("mes","2026-12-02",null)).rows.length,0,"os lançamentos de novembro não valem em dezembro");
+  await w.salvarRankingManual("admin@x.com",{participantes:[]});const vazio=await w.rankingManual();assert.equal(vazio.padrao,undefined);assert.equal(vazio.participantes.length,0);
+  assert.equal((await w.rankingFaturamento("mes","2026-11-23",null)).rows.length,0,"depois de salvar uma lista vazia, a lista inicial não volta");
 });
