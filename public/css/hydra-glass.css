@@ -97,3 +97,26 @@ body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent 100%); }
 .topo .abas::-webkit-scrollbar, .topo .abas::-webkit-scrollbar-button, .topo .abas::-webkit-scrollbar-track { display: none !important; width: 0; height: 0; }
 .topo .topo-in { border-radius: 30px; }
+
+/* ===== Faixa recolhida: tudo centralizado numa coluna única de 58px ===== */
+@media (min-width: 801px) {
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .topo-in { padding: 14px 10px 12px; align-items: stretch; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .marca { justify-content: center; padding: 4px 0; height: 52px; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .marca-identidade,
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .aba .t,
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .aba .cont,
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .sidebar-recolher span,
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .nav-grupo .nav-chevron,
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .op-status > div,
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .op-status > em { display: none !important; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .op-status { width: 46px; height: 46px; margin: 2px auto 6px; padding: 0; gap: 0; justify-content: center; align-items: center; border-radius: 16px; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .op-status > i { margin: 0; width: 10px; height: 10px; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .sidebar-recolher { justify-content: center; padding: 4px 0; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .abas { padding: 0 !important; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .aba { justify-content: center; padding: 5px 0; gap: 0; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .nav-grupo { justify-content: center; padding: 14px 0 6px; font-size: 0 !important; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .nav-grupo::after { flex: none; width: 26px; min-width: 0; background: rgba(255, 255, 255, .16); }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .topo-dir { align-items: center; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .conta-card { justify-content: center; padding: 8px 0; width: 100%; gap: 0; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .conta-resumo, body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .conta-seta { display: none !important; }
+}

@@ -15,9 +15,12 @@
 .logo-olhos { transform-origin: 100px 86px; }
 .logo-olho { fill: var(--logo-accent); transform-origin: 100px 86px; animation: hydra-acordar 1.1s 1.15s both; }
 .logo-olhos { animation: hydra-piscar 6s 3.2s infinite; }
-.logo-signature { overflow: hidden; margin-top: 4px; padding: 0 4px 6px; }
-.logo-signature > span { display: block; color: var(--logo-ink); font: 800 30px/1.1 var(--f-titulo, inherit); letter-spacing: .26em; text-transform: uppercase; animation: hydra-assinar .8s 1.5s cubic-bezier(.2,.8,.2,1) both; }
-.logo-signature b { color: var(--logo-accent); font-weight: 800; }
+.logo-signature { position: relative; display: flex; justify-content: center; margin-top: 8px; padding: 0 0 12px; width: max-content; max-width: none; }
+.logo-signature > span { display: flex; align-items: baseline; justify-content: center; gap: .5em; white-space: nowrap; color: var(--logo-ink); font: 800 34px/1.1 var(--f-titulo, inherit); letter-spacing: .2em; text-transform: uppercase; }
+.logo-signature b { display: inline-block; font-weight: 800; opacity: 0; transform: translateY(45%) scale(.94); filter: blur(7px); animation: hydra-palavra .75s cubic-bezier(.2,.8,.2,1) both; }
+.logo-w1 { color: var(--logo-ink); animation-delay: 1.35s !important; text-shadow: 0 0 24px #ffffff30; }
+.logo-w2 { color: var(--logo-accent); animation-delay: 1.6s !important; text-shadow: 0 0 26px #ff2a3d66; }
+.logo-signature::after { content: ""; position: absolute; left: 50%; bottom: 0; height: 2px; width: 0; transform: translateX(-50%); border-radius: 2px; background: linear-gradient(90deg, transparent, #ff2a3d 30%, #ff7a45 70%, transparent); box-shadow: 0 0 14px #ff2a3d88; animation: hydra-linha .9s 2s cubic-bezier(.2,.8,.2,1) forwards; }
 .logo-replay { display: inline-flex; align-items: center; justify-content: center; gap: 7px; align-self: center; border: 0; background: none; padding: 10px; color: #8a8a94; font-size: 10px; cursor: pointer; transition: color .15s; }
 .logo-replay svg { width: 12px; height: 12px; }
 .logo-replay:hover, .logo-replay:focus-visible { color: #f5f5f7; }
@@ -37,9 +40,9 @@
 .logo-motion--compacta .logo-mark { width: 70px; height: 70px; margin-top: -6px; margin-left: -6px; filter: none; }
 .logo-motion--compacta .logo-t { animation: hydra-crescer .6s cubic-bezier(.5,0,.2,1) both; }
 #appSplash { background: radial-gradient(ellipse at 50% 40%, #2a0a10, #070709 68%); animation: studio-splash-fim .4s 3.6s forwards; }
-#appSplash [data-logo-splash] { width: 300px; }
+#appSplash [data-logo-splash] { width: min(440px, 92vw); }
 #appSplash .logo-mark { width: 230px; height: 230px; filter: drop-shadow(0 18px 44px #ff2a3d44); }
-#appSplash .logo-signature > span { font-size: 28px; }
+#appSplash .logo-signature > span { font-size: clamp(24px, 6.4vw, 34px); }
 #appSplash p { color: #8a8a94; font-size: 8px; letter-spacing: .3em; margin: 22px 0 0; animation: hydra-legenda .6s 2s both; }
 .splash-progresso i { background: linear-gradient(90deg, #ff2a3d, #ff7a45); }
 @keyframes hydra-crescer { to { stroke-dashoffset: 0; } }
@@ -49,7 +52,8 @@
 @keyframes hydra-piscar { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
 @keyframes hydra-aura-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
 @keyframes hydra-aura-pulso { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(1.08); } }
-@keyframes hydra-assinar { from { opacity: 0; transform: translateY(110%); letter-spacing: .7em; } to { opacity: 1; transform: translateY(0); letter-spacing: .26em; } }
+@keyframes hydra-palavra { to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes hydra-linha { to { width: 100%; } }
 @keyframes hydra-legenda { from { opacity: 0; } to { opacity: 1; } }
 .login-mobile-brand { border: 0; background: transparent; color: inherit; padding: 0; text-align: left; font-family: inherit; cursor: pointer; }
 @media (max-width: 760px) { .login-mobile-brand { gap: 13px; } }

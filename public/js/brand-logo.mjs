@@ -41,7 +41,7 @@ export function vLogoAnimada(compacta = false) {
     <svg class="logo-mark" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
       ${marca}
     </svg>
-    ${compacta ? "" : '<div class="logo-signature"><span>HYDRA <b>SCALE</b></span></div>'}
+    ${compacta ? "" : '<div class="logo-signature"><span><b class="logo-w1">HYDRA</b><b class="logo-w2">SCALE</b></span></div>'}
   </div>`;
 }
 
