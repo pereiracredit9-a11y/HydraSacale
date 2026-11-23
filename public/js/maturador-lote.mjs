@@ -2,9 +2,12 @@
 // persisted shapes: only {email, username} items are returned for storage/autosave.
 export const MAX_CONTAS=20;
 const GMAIL=/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/;
+const OUTLOOK=/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/;
+export const provedorEmail=email=>GMAIL.test(String(email||'').trim().toLowerCase())?'gmail':OUTLOOK.test(String(email||'').trim().toLowerCase())?'outlook':null;
 const USUARIO=/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/;
 export const limparUsuario=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
 export const canonicoGmail=email=>String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
+export const canonicoEmail=email=>{email=String(email||'').trim().toLowerCase();return provedorEmail(email)==='gmail'?'gmail:'+canonicoGmail(email):email.split('@')[0].split('+')[0]+'@'+email.split('@')[1];};
 export function sugerirUsuario(email,usados=new Set()){
   let base=String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replace(/[^a-z0-9._]/g,'').replace(/\.{2,}/g,'.').replace(/^\.+|\.+$/g,'').slice(0,26)||'conta';
   let nome=base,n=1;while(usados.has(nome)){n++;nome=base.slice(0,26)+n;}return nome;
@@ -15,7 +18,7 @@ export function sugerirUsuario(email,usados=new Set()){
 // whitespace or separators, so the password is everything left after the e-mail, optional
 // @usuario token and labels are removed. Returns {itens,erros,ignoradas}.
 const EMAIL=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
-const ROTULO=/(?:^|(?<=[\s:;,|\t=-]))(?:senha(?:\s+do\s+gmail)?|password|pass|pwd|e-?mail|gmail|login)\s*[:=-]\s*/gi;
+const ROTULO=/(?:^|(?<=[\s:;,|\t=-]))(?:senha(?:\s+do\s+(?:gmail|outlook|hotmail|e-?mail))?|password|pass|pwd|e-?mail|gmail|outlook|hotmail|login)\s*[:=-]\s*/gi;
 const SEP=/^[\s:;,|\t=>-]+|[\s:;,|\t]+$/g;
 const TOKEN_USUARIO=/(?:^|[\s,;|\t])@([A-Za-z0-9._]{1,30})(?=$|[\s,;|\t])/;
 function extrair(restante){
@@ -28,7 +31,7 @@ export function analisarLista(texto){
   const itens=[],erros=[];let ignoradas=0,n=0,pendente=null;
   const fechar=()=>{
     if(!pendente)return;const {email,senha,username,linha}=pendente;pendente=null;
-    if(!GMAIL.test(email)){erros.push('Linha '+linha+': só Gmail é aceito ('+email+').');return;}
+    if(!provedorEmail(email)){erros.push('Linha '+linha+': use Gmail ou Outlook/Hotmail ('+email+').');return;}
     if(!senha){erros.push('Linha '+linha+': falta a senha de '+email+'.');return;}
     itens.push({email,senha,...(username?{username}:{})});
   };
@@ -51,11 +54,11 @@ export function analisarLista(texto){
 export function validarLote(contas,{senhaPadrao,senhas=[]}={}){
   const erros=[];if(!Array.isArray(contas)||!contas.length)return ['Adicione ao menos uma conta.'];if(contas.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');
   if(typeof senhaPadrao!=='string'||senhaPadrao.length<8||senhaPadrao.length>200)erros.push('A senha padrão do Instagram deve ter de 8 a 200 caracteres.');
-  const mailboxes=new Set(),usuarios=new Set();
+  const mailboxes=new Map(),usuarios=new Set();
   contas.forEach((c,i)=>{const n=i+1,email=String(c.email||'').trim().toLowerCase(),u=limparUsuario(c.username);
-    if(!GMAIL.test(email))erros.push('Linha '+n+': informe um Gmail válido.');else{const k=canonicoGmail(email);if(mailboxes.has(k))erros.push('Linha '+n+': este Gmail já está na lista.');mailboxes.add(k);}
+    if(!provedorEmail(email))erros.push('Linha '+n+': informe um Gmail ou Outlook/Hotmail válido.');else{const k=canonicoEmail(email);mailboxes.set(k,(mailboxes.get(k)||0)+1);if(mailboxes.get(k)>5)erros.push('Linha '+n+': limite de 5 cadastros por e-mail.');}
     if(!USUARIO.test(u)||u.includes('..'))erros.push('Linha '+n+': confira o @usuário do Instagram.');else{if(usuarios.has(u))erros.push('Linha '+n+': este @usuário já está na lista.');usuarios.add(u);}
-    if(!senhas[i]||senhas[i].length>200)erros.push('Linha '+n+': informe a senha do Gmail.');});
+    if(!senhas[i]||senhas[i].length>200)erros.push('Linha '+n+': informe a senha do e-mail.');});
   return erros;
 }
 // Safe-to-store view: no password, trimmed, bounded.

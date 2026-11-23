@@ -1,3 +1,11 @@
+## Atualização local 4.26.0 — todos os vídeos do perfil (23/11/2026)
+
+- Pedido: Tracker deve carregar o perfil inteiro para baixar todos os vídeos. `Carregar perfil` agora pagina o filtro escolhido até o fim; padrão `Só vídeos` + seletor visível `Todos do perfil, sem limite`. `Carregar todo o perfil` ignora o campo de quantidade. As 60 prévias visíveis não limitam o acervo.
+- Corrigido cache que podia encerrar uma listagem parcial ou reutilizar uma quantidade menor: retoma o cursor até satisfazer o pedido e considera somente as abas exigidas pelo filtro. Baixar todos completa a listagem antes do ZIP. Pausa, erros e cursor repetido preservam a lista e indicam incompletude.
+- Versões, bridge, requisitos do painel, aliases e cache PWA sincronizados em 4.26.0. ZIP `public/Foxpriv-Story-Companion-4.26.0.zip`, aliases regenerados; pacotes históricos preservados.
+- Validação: primeiro grupo 49/49; segundo grupo ampliado 82/82 (há testes em comum). QA no portal `Tracker — captura Instagram`: 137 vídeos únicos em 11 páginas, 60 cards visíveis, 137 MP4 + 137 TXT em 2 ZIPs; todos reabertos pelo importador real, sem repetir paginação no download. Dados e bytes de mídia simulados. Script reproduzível `Documents/Codex/video-analysis/foxpriv-all-videos-qa.js`.
+- NÃO validado nesta entrega: perfil real do Instagram. NÃO instalado/recarregado no Chrome nem publicado em produção. É necessário atualizar a extensão para usar 4.26.0. Servidores locais de prévia 4747 (app) e 57931 (fixture de captura/clonagem) iniciados nesta sessão.
+
 ## Atualizacao local 4.18.0 - ritmo da clonagem
 
 Pedido atual: distribuir posts no tempo, sem limite diario e sem rajadas de 19 posts. profile-batch.mjs agora agenda cada conta com intervalo visivel (padrao 240 min; opcoes 60/120/240/720/1440). Comecar agora envia somente o primeiro; demais agendados usando config.agora/fuso do destino. Recusa explicita de spam/checkpoint/429 interrompe proximos envios. clone-job persiste horarios; recuperar fila nao envia automaticamente. 49 testes focados passaram, incluindo caso realista de 19 posts e API de agendamento. Versao 4.18.0 e ZIPs gerados. Nao foi publicado nem recarregado no Chrome nesta entrega. Havia alteracoes locais previas 4.16/4.17 de outro trabalho: preservadas, sem commit geral. Agendamentos existentes nao foram alterados.

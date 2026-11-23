@@ -120,6 +120,12 @@ $("permitirGmail").addEventListener("click", async () => {
     mostrarStatus(permitido ? "Acesso permitido apenas ao Gmail e ao login do Google. A extensão só abre o Gmail das contas da sua lista e lê o código do Instagram." : "Permissão não concedida. Você pode colar o código no Maturador.");
   } catch { mostrarStatus("Não foi possível habilitar a leitura. Você pode colar o código no Maturador.", true); }
 });
+$("permitirOutlook").addEventListener("click", async () => {
+  try {
+    const permitido=await chrome.permissions.request({origins:['https://outlook.live.com/*','https://login.live.com/*','https://login.microsoftonline.com/*','https://account.live.com/*']});
+    mostrarStatus(permitido?'Acesso ao Outlook e login Microsoft permitido para as contas da sua lista.':'Permissão não concedida. Você pode colar o código no Maturador.');
+  } catch {mostrarStatus('Não foi possível habilitar o Outlook. Você pode colar o código no Maturador.',true);}
+});
 
 // Etapa do funil, baixar só o código e limpar a captura.
 $("tgSecao").addEventListener("change", async (e) => { try { const t = await abaAtiva(); if (new URL(t.url).hostname !== "web.telegram.org") throw Error("Abra o Telegram Web."); await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "secao", sec: e.target.value }); status2("Etapa marcada."); } catch (err) { status2(err.message, true); } });

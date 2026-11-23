@@ -20,14 +20,43 @@ test('contar e depois gerar ZIP reutiliza a lista sem chamar o Instagram novamen
 test('Gerar ZIP tenta de novo a seção com erro e preserva o feed já contado',async()=>{
   const calls=[];let falha=true;const cache=criarCacheCaptura({ator:()=>1,esperar:async()=>{},pedir:async d=>{calls.push(d.section);if(d.section==='reels'&&falha)throw Error('A rota web foi redirecionada.');return {posts:[{...post(d.section==='feed'?1:2),reel:d.section==='reels'}],more:false};}});
   const antes=await cache.listar(f);assert.equal(antes.posts.length,1);assert.match(antes.avisos.join(' '),/redirecionada/);
-  falha=false;const depois=await cache.listar(f,{reutilizar:true});assert.deepEqual(calls,['feed','reels','reels','reels','reels','reels']); // 1 tentativa + 3 repetições na primeira busca, depois a nova buscaassert.equal(depois.posts.length,2);assert.equal(depois.parcial,false);assert.deepEqual(depois.avisos,[]);
+  falha=false;const depois=await cache.listar(f,{reutilizar:true});assert.deepEqual(calls,['feed','reels','reels','reels','reels','reels']); // 1 tentativa + 3 repetições na primeira busca, depois a nova busca
+  assert.equal(depois.posts.length,2);assert.equal(depois.parcial,false);assert.deepEqual(depois.avisos,[]);
 });
 test('parar preserva os posts e continuar retoma no cursor exato, inclusive após reabrir',async()=>{
   let stop=false;const calls=[],saved=new Map();
   const config={ator:()=>1,parou:()=>stop,guardar:async(k,v)=>saved.set(k,structuredClone(v)),carregar:async k=>saved.get(k),esperar:async()=>{},pedir:async d=>{calls.push(d);if(!d.cursor&&d.section==='feed'){stop=true;return {posts:[post(1)],more:true,cursor:'pagina2'};}return {posts:[post(2)],more:false};}};
   const cache=criarCacheCaptura(config),parcial=await cache.listar(f);assert.equal(parcial.posts.length,1);assert.equal(parcial.parcial,true);
-  stop=false;const novo=criarCacheCaptura(config);assert.equal((await novo.listar(f,{reutilizar:true})).posts.length,1);assert.equal(calls.length,1);
-  const completo=await novo.listar(f);assert.equal(calls[1].cursor,'pagina2');assert.equal(calls[2].section,'reels');assert.equal(completo.parcial,false);
+  stop=false;const novo=criarCacheCaptura(config);
+  const completo=await novo.listar(f,{reutilizar:true});assert.equal(completo.posts.length,2);assert.equal(calls[1].cursor,'pagina2');assert.equal(calls[2].section,'reels');assert.equal(completo.parcial,false);
+});
+
+test('todos os vídeos percorre feed e Reels até o fim, acima de 60, sem duplicar',async()=>{
+  const calls=[],video=n=>({...post(n),midias:[{tipo:'video',url:'https://s.cdninstagram.com/'+n+'.mp4'}]});
+  const cache=criarCacheCaptura({ator:()=>1,esperar:async()=>{},pedir:async d=>{
+    calls.push(d);const start=Number(d.cursor)||0,end=Math.min(start+20,d.section==='feed'?80:137);
+    return{posts:Array.from({length:end-start},(_,i)=>d.section==='feed'&&i%2?post(start+i):{...video(start+i),reel:d.section==='reels'}),more:end<(d.section==='feed'?80:137),cursor:String(end)};
+  }});
+  const r=await cache.listar(f,{tipo:'video',reutilizar:true});
+  assert.equal(calls.filter(c=>c.section==='feed').length,4);assert.equal(calls.filter(c=>c.section==='reels').length,7);
+  assert.equal(selecionarCaptura(r.posts,{tipo:'video'}).length,137);assert.equal(r.parcial,false);assert.deepEqual(r.avisos,[]);
+  const again=await cache.listar(f,{tipo:'video',reutilizar:true});assert.equal(calls.length,11);assert.equal(again.posts.length,137);
+});
+
+test('aumentar a quantidade continua o cache e Reels completos não encerram a busca dos vídeos do feed',async()=>{
+  const calls=[],cache=criarCacheCaptura({ator:()=>1,esperar:async()=>{},pedir:async d=>{
+    calls.push(d);const start=Number(d.cursor)||0;
+    return{posts:Array.from({length:5},(_,i)=>({...post((d.section==='feed'?100:0)+start+i),reel:d.section==='reels',midias:[{tipo:'video',url:'https://s.cdninstagram.com/v.mp4'}]})),more:start<20,cursor:String(start+5)};
+  }});
+  await cache.listar(f,{tipo:'reels',limite:10,reutilizar:true});assert.equal(calls.length,2);
+  const larger=await cache.listar(f,{tipo:'reels',limite:20,reutilizar:true});assert.equal(calls.length,4);assert.equal(larger.posts.length,20);
+  const reels=await cache.listar(f,{tipo:'reels',reutilizar:true});assert.equal(reels.parcial,false);assert.deepEqual(reels.avisos,[]);assert.equal(calls.length,5);
+  const videos=await cache.listar(f,{tipo:'video',reutilizar:true});assert.equal(calls.length,10);assert.equal(videos.posts.length,50);assert.equal(videos.parcial,false);
+});
+
+test('paginação repetida preserva a lista e informa captura incompleta',async()=>{
+  const cache=criarCacheCaptura({ator:()=>1,esperar:async()=>{},pedir:async()=>({posts:[{...post(1),reel:true}],more:true,cursor:'mesma'})});
+  const r=await cache.listar(f,{tipo:'reels'});assert.equal(r.posts.length,1);assert.equal(r.parcial,true);assert.match(r.avisos.join(' '),/repetiu/);
 });
 test('sessões diferentes não compartilham a contagem',async()=>{
   let ator='1',calls=0;const cache=criarCacheCaptura({ator:()=>ator,pedir:async()=>{calls++;return {posts:[post(1)],more:false};}});

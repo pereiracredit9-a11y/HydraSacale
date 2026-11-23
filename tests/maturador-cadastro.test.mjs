@@ -56,7 +56,7 @@ async function fixture({script,step,perm=true,instagramLogado=false}={}){
     HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this._v=v;},get(){return this._v;}})},setTimeout:f=>{timers.push(f);return timers.length;}};
   Object.defineProperty(sandbox,'document',{get:()=>world.doc});Object.defineProperty(sandbox,'location',{get:()=>world.loc});
   const context=vm.createContext(sandbox);
-  for(const f of ['maturador-core.js','maturador-cadastro.js','maturador-background.js'])vm.runInContext(await source(f),context);
+  for(const f of ['maturador-core.js','maturador-outlook.js','maturador-email-usage.js','maturador-cadastro.js','maturador-background.js'])vm.runInContext(await source(f),context);
   const call=(m,s=SENDER)=>new Promise(r=>{let ok=false;for(const f of listeners)if(f(m,s,r)===true)ok=true;if(!ok)r({ignorado:true});});
   const tick=()=>new Promise(r=>setTimeout(r,0));
   async function drain(n=300){for(let i=0;i<n&&timers.length;i++){timers.shift()();await tick();await tick();}}
@@ -66,13 +66,30 @@ async function fixture({script,step,perm=true,instagramLogado=false}={}){
 }
 const GMAIL_OK=()=>({pronto:true,nota:'Gmail confirmado'});
 
+test('lote misto Gmail e Outlook abre cada provedor, confirma a conta e apaga senhas ao terminar',async()=>{
+  const x=await fixture({script:GMAIL_OK});const r=await x.start({contas:[{email:'ana@gmail.com',username:'ana1',senha:'gmail-pass-1'},{email:'bia@outlook.com',username:'bia2',senha:'gmail-pass-2'}]});
+  assert.equal(r.ok,true);await x.drain();assert.equal(x.job().status,'concluido');
+  assert.ok(x.tabs.some(t=>t.url?.startsWith('https://mail.google.com/')));
+  assert.ok(x.tabs.some(t=>t.url?.startsWith('https://login.live.com/')));
+  assert.equal(Object.keys(x.session).length,0);assert.equal(vaza(x.local),false);
+});
+
+test('mesmo e-mail cria até cinco perfis: conta só após envio e confirmação, bloqueia o sexto',async()=>{
+  const x=await fixture({script:GMAIL_OK,step:m=>m.etapa==='cadastro'&&!m.cadastroEnviado?{andamento:true,cadastroEnviado:true,nota:'Cadastro enviado'}:{concluido:true,nota:'Confirmado'}});
+  const contas=Array.from({length:5},(_,i)=>({email:'ana@gmail.com',username:'perfil'+i,senha:'gmail-pass-1'}));
+  assert.equal((await x.start({contas})).ok,true);await x.drain();assert.equal(x.job().status,'concluido');
+  const usos=(await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:OWNER})).usosEmail;assert.equal(usos['gmail:ana'].contas.length,5);
+  const sexta=await x.start({contas:[{email:'a.na+alias@googlemail.com',username:'perfil6',senha:'gmail-pass-1'}]});assert.equal(sexta.ok,false);assert.match(sexta.nota,/5 cadastros/);
+  assert.equal(vaza(x.local),false);
+});
+
 test('lista exige confirmação, permissão Google, sessão limpa e rejeita Gmail/usuário repetidos',async()=>{
   const x=await fixture();
   assert.match((await x.start({confirmarLista:false})).nota,/confirme/i);
-  assert.match((await x.start({contas:[{email:'a.na@gmail.com',username:'a',senha:'s'},{email:'ana+x@gmail.com',username:'b',senha:'s'}]})).nota,/mesmo Gmail/);
+  assert.match((await x.start({contas:Array.from({length:6},(_,i)=>({email:i%2?'a.na@gmail.com':'ana+x@gmail.com',username:'perfil'+i,senha:'s'}))})).nota,/5 cadastros/);
   assert.match((await x.start({contas:[{email:'a@gmail.com',username:'igual',senha:'s'},{email:'b@gmail.com',username:'igual',senha:'s'}]})).nota,/usuário diferente/);
   assert.match((await x.start({senha:'curta'})).nota,/8 a 200/);
-  assert.match((await x.start({contas:[{email:'a@outlook.com',username:'a',senha:'s'}]})).nota,/Gmail válido/);
+  assert.match((await x.start({contas:[{email:'a@yahoo.com',username:'a',senha:'s'}]})).nota,/Gmail ou Outlook\/Hotmail válido/);
   assert.equal(Object.keys(x.session).length,0);assert.equal(x.tabs.length,0);
   const sem=await fixture({perm:false});assert.match((await sem.start()).nota,/Permitir acesso ao Gmail/);assert.equal(sem.tabs.length,0);
   const logado=await fixture({instagramLogado:true});assert.match((await logado.start()).nota,/sem conta conectada/);assert.equal(logado.tabs.length,0);

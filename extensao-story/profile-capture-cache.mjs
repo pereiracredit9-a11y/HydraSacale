@@ -2,19 +2,22 @@
 export function criarCacheCaptura({pedir,ator=()=>'',parou=()=>false,progresso=()=>{},esperar=ms=>new Promise(r=>setTimeout(r,ms)),guardar=async()=>{},carregar=async()=>null,agora=()=>Date.now()}={}){
   const memoria=new Map(),ttl=30*60*1000;
   const chave=f=>String(ator())+'/'+f.id+'/'+f.usuario;
-  const snapshot=s=>({posts:[...s.posts.values()].sort((a,b)=>a.data-b.data),parcial:Object.values(s.secoes).some(x=>!x.fim),avisos:[...Object.entries(s.secoes).filter(([,v])=>v.erro).map(([k,v])=>k+': '+v.erro),...(Object.values(s.secoes).some(x=>!x.fim)?['Listagem parcial: o ZIP contém somente as publicações já encontradas.']:[])]});
+  const snapshot=(s,secoes)=>({posts:[...s.posts.values()].sort((a,b)=>a.data-b.data),parcial:secoes.some(k=>!s.secoes[k].fim),avisos:[...secoes.filter(k=>s.secoes[k].erro).map(k=>k+': '+s.secoes[k].erro),...(secoes.some(k=>!s.secoes[k].fim)?['Listagem parcial: o ZIP contém somente as publicações já encontradas.']:[])]});
   async function obter(f){const k=chave(f);let s=memoria.get(k);if(!s){const saved=await carregar(k).catch(()=>null);if(saved&&agora()-saved.em<ttl&&Array.isArray(saved.posts)&&saved.secoes)s={...saved,posts:new Map(saved.posts.map(p=>[p.id,p]))};}if(s&&agora()-s.em<ttl){memoria.set(k,s);return s;}return null;}
   async function salvar(f,s){s.em=agora();memoria.set(chave(f),s);await guardar(chave(f),{...s,posts:[...s.posts.values()]}).catch(()=>{});}
   // Falha momentânea do Instagram (rede, limite, paginação) não encerra a busca: tenta a mesma página de novo, com espera crescente.
   async function pedirComRetentativa(dados){for(let t=0;;t++){try{return await pedir(dados);}catch(e){if(/conta.*mudou/i.test(e.message)||t>=3||parou())throw e;progresso('O Instagram não respondeu; tentando de novo ('+(t+1)+' de 3)…');await esperar(1500*(t+1)*(t+1));}}}
   async function listar(f,{reutilizar=false,limite=null,tipo='ambos'}={}){
+    const secoes=tipo==='reels'?['reels']:tipo==='image'?['feed']:['feed','reels'];
     const combina=p=>tipo==='reels'?p.reel:tipo==='video'?p.midias.some(m=>m.tipo==='video'):tipo==='image'?p.midias.some(m=>m.tipo==='image'):true;
-    const saida=s=>{const r=snapshot(s);if(limite&&r.posts.filter(combina).length>=limite&&!Object.values(s.secoes).some(x=>x.erro)){r.avisos=[];r.limitada=true;}return r;};
+    const saida=s=>{const r=snapshot(s,secoes);if(limite&&r.posts.filter(combina).length>=limite&&!secoes.some(k=>s.secoes[k].erro)){r.avisos=[];r.limitada=true;}return r;};
     let s=await obter(f);
-    if(s&&!Object.values(s.secoes).some(x=>x.erro)&&((reutilizar&&!s.limitada)||Object.values(s.secoes).every(x=>x.fim))){progresso('Usando '+s.posts.size+' publicações já encontradas de @'+f.usuario+'.');return saida(s);}
+    // Reutilizar metadados não significa encerrar uma listagem parcial: só retorna
+    // quando a quantidade solicitada ou o fim de todas as abas necessárias foi alcançado.
+    if(s&&!secoes.some(k=>s.secoes[k].erro)&&(secoes.every(k=>s.secoes[k].fim)||reutilizar&&limite&&[...s.posts.values()].filter(combina).length>=limite)){progresso('Usando '+s.posts.size+' publicações já encontradas de @'+f.usuario+'.');return saida(s);}
     const contados=()=>[...s.posts.values()].filter(combina).length;
     s ||= {em:agora(),posts:new Map(),secoes:{feed:{cursor:'',fim:false,vistos:[]},reels:{cursor:'',fim:false,vistos:[]}}};
-    const secoes=tipo==='reels'?['reels']:tipo==='image'?['feed']:['feed','reels'];s.limitada=!!limite;
+    s.limitada=!!limite;
     for(const section of secoes){const sec=s.secoes[section];sec.ids ||= [];if(sec.fim)continue;
       while(!parou()){
         if(limite&&contados()>=limite)break; // a quantidade vale para o total (feed + Reels), não para cada aba

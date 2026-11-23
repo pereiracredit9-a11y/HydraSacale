@@ -2,19 +2,20 @@
 // exposed to content scripts, reports, autosave or the website status response.
 (() => {
   const PREFIX='estudio-cadastro-secret:', origins=['https://mail.google.com/*','https://accounts.google.com/*'];
+  const provedor=email=>/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':null;
   const user=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
   function validar(contas,senha){
     if(!Array.isArray(contas)||!contas.length||contas.length>20)throw Error('Informe de 1 a 20 contas nesta lista.');
     if(typeof senha!=='string'||senha.length<8||senha.length>200)throw Error('A senha padrão do Instagram deve ter de 8 a 200 caracteres.');
-    const emails=new Set(),usuarios=new Set();
+    const emails=new Map(),usuarios=new Set();
     return contas.map((item,i)=>{
       const email=String(item.email||'').trim().toLowerCase(),username=user(item.username);
-      if(!/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(email))throw Error('Linha '+(i+1)+': informe um Gmail válido.');
-      const canonical=email.split('@')[0].split('+')[0].replaceAll('.','');
-      if(emails.has(canonical))throw Error('A lista contém o mesmo Gmail mais de uma vez.');emails.add(canonical);
+      if(!provedor(email))throw Error('Linha '+(i+1)+': informe um Gmail ou Outlook/Hotmail válido.');
+      const canonical=provedor(email)==='gmail'?email.split('@')[0].split('+')[0].replaceAll('.',''):'outlook:'+email.split('@')[0].split('+')[0]+'@'+email.split('@')[1];
+      emails.set(canonical,(emails.get(canonical)||0)+1);if(emails.get(canonical)>5)throw Error('A lista permite até 5 cadastros por e-mail.');
       if(!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username)||username.includes('..'))throw Error('Linha '+(i+1)+': confira o usuário do Instagram.');
       if(usuarios.has(username))throw Error('Cada conta precisa de um usuário diferente.');usuarios.add(username);
-      if(typeof item.senha!=='string'||!item.senha||item.senha.length>200)throw Error('Linha '+(i+1)+': informe a senha do Gmail.');
+      if(typeof item.senha!=='string'||!item.senha||item.senha.length>200)throw Error('Linha '+(i+1)+': informe a senha do e-mail.');
       return {email,username,senha:item.senha};
     });
   }
@@ -25,12 +26,13 @@
   }
   const ler=async id=>(await chrome.storage.session.get(PREFIX+id))[PREFIX+id];
   const apagar=async id=>chrome.storage.session?.remove(PREFIX+id);
-  async function permitido(){return chrome.permissions.contains({origins});}
+  async function permitido(email){return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
   const destino=email=>'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(email);
   async function abrir(j){
-    if(!await permitido())throw Error('No ícone da extensão, clique em Permitir acesso ao Gmail e ao login Google.');
+    const provider=provedor(j.config.email)||'gmail';
+    if(!await permitido(j.config.email))throw Error('No ícone da extensão, clique em '+(provider==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
     let tab;if(j.gmail?.tabId)tab=await chrome.tabs.get(j.gmail.tabId).catch(()=>null);
-    if(!tab){tab=await chrome.tabs.create({url:destino(j.config.email),active:false});await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});}
+    if(!tab){tab=await chrome.tabs.create({url:provider==='outlook'?EstudioOutlook.login(j.config.email):destino(j.config.email),active:false});await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});}
     j.gmail={...(j.gmail||{}),tabId:tab.id};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
@@ -40,6 +42,23 @@
     if(tab.status==='loading'&&Date.now()-g.carregandoDesde<15000)return {esperar:true,nota:'Aguardando o Gmail carregar…'};
     const url=tab.url||tab.pendingUrl;if(!url)return {esperar:true,nota:'Aguardando o endereço da aba do Gmail…'};
     const u=new URL(url);
+    if(provedor(j.config.email)==='outlook'){
+      if(['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(u.origin)){
+        if(!credencial)return{bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
+        const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.entrar,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada}]});
+        const result=r?.result||{bloqueado:true,nota:'O login Microsoft não respondeu.'};
+        if(result.emailEnviado)g.emailEnviado=true;if(result.senhaEnviada)g.senhaEnviada=true;return result;
+      }
+      if(u.origin!=='https://outlook.live.com')return{bloqueado:true,nota:'A aba saiu do Outlook oficial. Confira a aba antes de continuar.'};
+      const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.ler,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo]});
+      const result=r?.result||{esperar:true,nota:'Aguardando os controles do Outlook…'};
+      if(result.entrar){
+        if(g.loginAberto)return{bloqueado:true,nota:'Selecione o Outlook '+j.config.email+' na aba aberta e clique em Continuar.'};
+        g.loginAberto=true;delete g.emailEnviado;delete g.senhaEnviada;
+        await chrome.tabs.update(tab.id,{url:EstudioOutlook.login(j.config.email)});return{esperar:true,nota:'Abrindo o login Microsoft da conta informada…'};
+      }
+      return result;
+    }
     if(u.origin==='https://accounts.google.com'){
       if(!credencial)return {bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:loginGoogle,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada}]});
@@ -142,5 +161,5 @@
     }
     return aindaAtivo();
   }
-  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,passo,sairInstagram};
+  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,passo,sairInstagram,provedor};
 })();

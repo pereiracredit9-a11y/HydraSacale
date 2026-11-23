@@ -7,7 +7,7 @@ const state=S=>{if(S.maturador?.chave!==chave(S))S.maturador={chave:chave(S),car
 export async function carregarMaturador(S,api,render){const u=state(S);if(u.carregando)return;u.carregando=true;u.erro=null;try{const d=await api('maturador');if(state(S)===u)u.dados=d;}catch(e){if(state(S)===u)u.erro=e.message;}finally{u.carregando=false;if(S.aba==='maturador')render();}}
 export function vMaturador(S,esc){return vDashboard(S,state(S),esc);}
 export function instalarMaturador(S,api,render,aviso,trocarConta){
-  instalarPreparacaoInstagram(S,render,aviso);
+  instalarPreparacaoInstagram(S,render,aviso,api);
   const reload=()=>carregarMaturador(S,api,render),get=id=>document.getElementById(id);
   const atual=(u)=>{if(state(S)!==u)throw Error('A conta mudou. Volte à conta de origem para continuar.');};
   async function trabalho(u,fn){if(u.busy)return;u.busy=true;try{await fn();}catch(e){if(state(S)===u){u.mensagem=e.message;aviso(e.message,true);}}finally{u.busy=false;if(state(S)===u)await reload();}}

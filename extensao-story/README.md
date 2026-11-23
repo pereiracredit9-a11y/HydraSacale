@@ -1,5 +1,18 @@
 # Estúdio Story Companion
 
+## Tracker: todos os vídeos do perfil · v4.27.0
+
+Em **Tracker → Acervo do Instagram**, informe o perfil e clique em **Carregar
+perfil**. O padrão é **Só vídeos** e **Todos do perfil, sem limite**. A leitura
+percorre feed e Reels até o fim, reúne publicações repetidas e mantém as legendas.
+As 60 prévias iniciais na grade não limitam a quantidade carregada ou baixada.
+
+Clique em **Baixar todos os vídeos em ZIP** e escolha uma pasta. Acervos grandes
+geram várias partes: importe todas juntas no Foxpriv. Para baixar menos, escolha
+uma quantidade ou ajuste a seleção. Se parar ou o Instagram interromper a leitura,
+**Continuar carregando o perfil** retoma do ponto encontrado; uma lista parcial é
+identificada como incompleta. Atualize a extensão no Chrome para usar esta versão.
+
 ## Envio próprio e direto · v3.4.0
 
 Abra a origem no Telegram Web K, selecione-a na aba Mídias, carregue os arquivos,

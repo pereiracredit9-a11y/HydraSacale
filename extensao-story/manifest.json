@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Foxpriv Companion",
-  "version": "4.25.0",
+  "version": "4.27.0",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {
@@ -97,6 +97,10 @@
   ],
   "optional_host_permissions": [
     "https://mail.google.com/*",
-    "https://accounts.google.com/*"
+    "https://accounts.google.com/*",
+    "https://outlook.live.com/*",
+    "https://login.live.com/*",
+    "https://login.microsoftonline.com/*",
+    "https://account.live.com/*"
   ]
 }

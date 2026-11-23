@@ -10,7 +10,7 @@ import {STORY_PADRAO,STORY_PADRAO_ID,STORY_PADRAO_LINK,listaStories,PRESETS,pres
 import {avatar} from '../public/js/maturador-instagram-wizard.mjs';
 
 test('lista colada aceita separadores comuns, mantém a senha inteira e recusa linhas inválidas',()=>{
-  const r=analisarLista('ana@gmail.com senha com espaço\r\nbia@gmail.com:abc:def\n\n  caio@googlemail.com;x1y2z3\nruim@outlook.com 12345678\nsemsenha@gmail.com');
+  const r=analisarLista('ana@gmail.com senha com espaço\r\nbia@gmail.com:abc:def\n\n  caio@googlemail.com;x1y2z3\nruim@yahoo.com 12345678\nsemsenha@gmail.com');
   assert.deepEqual(r.itens.map(i=>[i.email,i.senha]),[['ana@gmail.com','senha com espaço'],['bia@gmail.com','abc:def'],['caio@googlemail.com','x1y2z3']]);
   assert.equal(r.erros.length,2);assert.match(r.erros[0],/Linha 4/);
   assert.equal(analisarLista(Array.from({length:21},(_,i)=>`u${i}@gmail.com senha`).join('\n')).erros.some(e=>/20/.test(e)),true);
@@ -20,10 +20,11 @@ test('validação rejeita Gmail repetido por pontos/+, @usuário repetido, senha
   assert.deepEqual(validarLote(ok,{senhaPadrao:'12345678',senhas:['x','y']}),[]);
   assert.equal(canonicoGmail('A.na+teste@gmail.com'),'ana');
   const dup=validarLote([...ok,{email:'ana+2@gmail.com',username:'ana'}],{senhaPadrao:'12345678',senhas:['x','y','z']});
-  assert.ok(dup.some(e=>/Gmail já está/.test(e))&&dup.some(e=>/@usuário já está/.test(e)));
+  assert.ok(dup.some(e=>/@usuário já está/.test(e)));
+  assert.ok(validarLote(Array.from({length:6},(_,i)=>({email:i%2?'a.na@gmail.com':'ana+teste@gmail.com',username:'perfil'+i})),{senhaPadrao:'12345678',senhas:Array(6).fill('s')}).some(e=>/5 cadastros/.test(e)));
   assert.ok(validarLote(ok,{senhaPadrao:'curta',senhas:['x','y']}).some(e=>/8 a 200/.test(e)));
-  assert.ok(validarLote(ok,{senhaPadrao:'12345678',senhas:['x','']}).some(e=>/senha do Gmail/.test(e)));
-  assert.ok(validarLote([{email:'x@yahoo.com',username:'ok'}],{senhaPadrao:'12345678',senhas:['x']}).some(e=>/Gmail válido/.test(e)));
+  assert.ok(validarLote(ok,{senhaPadrao:'12345678',senhas:['x','']}).some(e=>/senha do e-mail/.test(e)));
+  assert.ok(validarLote([{email:'x@yahoo.com',username:'ok'}],{senhaPadrao:'12345678',senhas:['x']}).some(e=>/Gmail ou Outlook\/Hotmail válido/.test(e)));
   assert.ok(validarLote([{email:'x@gmail.com',username:'a..b'}],{senhaPadrao:'12345678',senhas:['x']}).some(e=>/@usuário/.test(e)));
 });
 test('sugestão de @usuário vem do Gmail, evita colisão e fica dentro do formato do Instagram',()=>{
@@ -64,7 +65,7 @@ test('importação em massa organiza texto bagunçado: rótulos em linhas separa
   const r=analisarLista('Email: dani@gmail.com\nSenha: Pa@ss1234\nEmail: edu@gmail.com\nSenha: outra-senha\n@edu.oficial\nlixo qualquer\nfe@gmail.com\t@fe.ig\tsegredo123');
   assert.deepEqual(r.itens,[{email:'dani@gmail.com',senha:'Pa@ss1234'},{email:'edu@gmail.com',senha:'outra-senha',username:'edu.oficial'},{email:'fe@gmail.com',senha:'segredo123',username:'fe.ig'}]);
   assert.equal(r.erros.length,0);assert.equal(r.ignoradas,1);
-  const ruim=analisarLista('ruim@outlook.com 12345678\nsemsenha@gmail.com');assert.equal(ruim.itens.length,0);assert.equal(ruim.erros.length,2);
+  const ruim=analisarLista('ruim@yahoo.com 12345678\nsemsenha@gmail.com');assert.equal(ruim.itens.length,0);assert.equal(ruim.erros.length,2);
 });
 test('Story padrão é igual para toda a plataforma: preto, link do YouTube, botão curto e sem duplicar',()=>{
   assert.equal(STORY_PADRAO.id,STORY_PADRAO_ID);assert.match(STORY_PADRAO_LINK,/^https:\/\/www\.youtube\.com\//);assert.ok(STORY_PADRAO.textoBotao.length<=30);

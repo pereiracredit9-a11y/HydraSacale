@@ -1,16 +1,17 @@
-import {iniciarCrescimentoBio} from "./bio-growth-public.mjs?v=5";
+import {iniciarCrescimentoBio} from "./bio-growth-public.mjs?v=6";
 import {iniciarTransicaoBio} from "./bio-transition.mjs";
 import {iniciarNxGateBio} from "./bio-nxgate-public.mjs";
 import {gerarPix} from "./pix-code.mjs";
+let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el||dados.pagamento?.provedor==='nxgate')return;const botao=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botao)return;
   document.getElementById("bioPixTitulo").textContent=botao.titulo;document.getElementById("bioPixStatus").textContent="";document.getElementById("bioPixQR").replaceChildren();document.getElementById("bioPixCodigo").value="";
-  try{const codigo=gerarPix({...dados.pix,centavos:botao.centavos});document.getElementById("bioPixCodigo").value=codigo;document.getElementById("bioPixValor").textContent=(botao.centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const qr=globalThis.qrcode(0,"M");qr.addData(codigo);qr.make();document.getElementById("bioPixQR").innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});}
+  planoAtivo=botao.id;try{const codigo=gerarPix({...dados.pix,centavos:botao.centavos});document.getElementById("bioPixCodigo").value=codigo;document.getElementById("bioPixValor").textContent=(botao.centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const qr=globalThis.qrcode(0,"M");qr.addData(codigo);qr.make();document.getElementById("bioPixQR").innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'gerado',plano:botao.id}}));}
   catch(e){document.getElementById("bioPixStatus").textContent=e.message;}
   dialog.showModal();
 });
 document.getElementById("bioPixFechar").addEventListener("click",()=>dialog.close());
-document.getElementById("bioPixCopiar").addEventListener("click",async()=>{const field=document.getElementById("bioPixCodigo"),status=document.getElementById("bioPixStatus");if(!field.value)return;try{await navigator.clipboard.writeText(field.value);status.textContent="Código copiado. Cole no aplicativo do seu banco.";}catch{field.focus();field.select();status.textContent="Selecione e copie o código acima.";}});
+document.getElementById("bioPixCopiar").addEventListener("click",async()=>{const field=document.getElementById("bioPixCodigo"),status=document.getElementById("bioPixStatus");if(!field.value)return;try{await navigator.clipboard.writeText(field.value);status.textContent="Código copiado. Cole no aplicativo do seu banco.";document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'copiado',plano:dialog.dataset.planoAtivo||planoAtivo}}));}catch{field.focus();field.select();status.textContent="Selecione e copie o código acima.";}});
 
 iniciarCrescimentoBio(dados);
 iniciarTransicaoBio(dados);

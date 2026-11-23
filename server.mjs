@@ -1,4 +1,5 @@
 import {UserWorkspace} from './lib/user-workspace.mjs';
+import {EmailPool} from './lib/email-pool.mjs';
 import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
 import {Maturador} from './lib/maturador.mjs';
@@ -58,6 +59,7 @@ const estudio = new Estudio(P);
 const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
 const userWorkspace=new UserWorkspace(integracoes);
+const emailPool=new EmailPool(integracoes);
 const notificacoesCache = new WeakMap();
 function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, contextoHTTP.getStore()?.manager || integracoes)); return notificacoesCache.get(e); }
 const contextoHTTP = new AsyncLocalStorage();
@@ -265,7 +267,7 @@ function rotas(ref, dependencies = {}) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=Foxpriv-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[012345])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[01234567])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -396,6 +398,16 @@ function rotas(ref, dependencies = {}) {
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
           if (protegido && seg[0] !== "minha-conta") { try { await admin.checar(user, ipDe(req)); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); } }
+          if(seg[0]==='email-pool'){
+            res.setHeader('Cache-Control','no-store, private');
+            if(m==='GET'&&seg.length===1)return responder(res,200,await emailPool.listar(user.id));
+            if(m==='POST'&&seg[1]==='reservar')return responder(res,200,await emailPool.reservar(user.id,(await lerJSONCorpo(req)).quantidade));
+            if(m==='POST'&&seg[1]==='credenciais')return responder(res,200,await emailPool.credenciais(user.id,(await lerJSONCorpo(req)).ids));
+            if(m==='POST'&&seg[1]==='verificar')return responder(res,200,await emailPool.verificar(user.id,(await lerJSONCorpo(req)).emails));
+            if(m==='POST'&&seg[1]==='confirmar')return responder(res,200,await emailPool.confirmar(user.id,await lerJSONCorpo(req)));
+            if(m==='POST'&&seg[1]==='importar'){if(!admin.ehAdmin(user.email))return responder(res,403,{erro:'Só o administrador pode abastecer o pool.'});return responder(res,200,await emailPool.importar((await lerJSONCorpo(req)).contas));}
+            return responder(res,404,{erro:'Rota não encontrada.'});
+          }
           if(seg[0]==='workspace'){
             if(m==='GET'&&seg.length===1)return responder(res,200,{perfil:await userWorkspace.perfil(user.id),campanhas:await userWorkspace.campanhas(user.id),metricas:await userWorkspace.minhasMetricas(user.id)});
             if(m==='PUT'&&seg[1]==='perfil')return responder(res,200,{perfil:await userWorkspace.salvarPerfil(user.id,await lerJSONCorpo(req))});
