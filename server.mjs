@@ -627,16 +627,17 @@ function rotas(ref, dependencies = {}) {
           if(m==="POST" && seg[2]==="finalizar")return responder(res,200,await finalizarImportacao(estudio,id,await lerJSONCorpo(req)));
         }
         if(seg[0]==="bio-priv"){
-          const bio=new BioPriv(estudio,integracoes,contextoHTTP.getStore().owner);
+          const bio=new BioPriv(estudio,integracoes,contextoHTTP.getStore().owner,url.searchParams.get("pagina")),com=async r=>({...r,paginas:await bio.lista(),atual:r.rascunho.id});
+          if(seg[1]==="paginas"){if(m==="POST"&&!seg[2])return responder(res,201,await com(await bio.criar(await lerJSONCorpo(req).catch(()=>({})))));if(m==="DELETE"&&ID_SEGURO.test(seg[2]||"")){const resto=await new BioPriv(estudio,integracoes,contextoHTTP.getStore().owner).remover(seg[2]);return responder(res,200,await com(resto));}return responder(res,405,{erro:"Ação da bio inválida."});}
           if(m==="GET" && seg[1]==="clientes"){const cfg=await bio.config();return responder(res,200,{...await bioGrowth.painel(contextoHTTP.getStore().owner,cfg.rascunho.id,url.searchParams.get("tela")),pagina:cfg.rascunho,publicada:cfg.publicada});}
           if(m==="POST" && seg[1]==="clientes" && seg[2]==="entregue"){const cfg=await bio.config();return responder(res,200,await bioGrowth.entregue(contextoHTTP.getStore().owner,cfg.rascunho.id,(await lerJSONCorpo(req)).visitante));}
           if(m==="POST" && seg[1]==="midia")return responder(res,200,await uploadPrevia(integracoes,contextoHTTP.getStore().owner,await lerJSONCorpo(req)));
           if(m==="POST" && seg[1]==="midia-local")return responder(res,200,await salvarPreviaLocal(integracoes,String(req.headers["content-type"]||"").split(";")[0],await lerCorpo(req,50*1024*1024)));
-          if(m==="GET" && !seg[1])return responder(res,200,await bio.config());
-          if(m==="PUT" && !seg[1])return responder(res,200,await bio.salvar(await lerJSONCorpo(req)));
-          if(m==="POST" && seg[1]==="instagram")return responder(res,200,await bio.importarInstagram());
-          if(m==="POST" && seg[1]==="publicar")return responder(res,200,await bio.publicar());
-          if(m==="POST" && seg[1]==="despublicar")return responder(res,200,await bio.despublicar());
+          if(m==="GET" && !seg[1])return responder(res,200,await com(await bio.config()));
+          if(m==="PUT" && !seg[1])return responder(res,200,await com(await bio.salvar(await lerJSONCorpo(req))));
+          if(m==="POST" && seg[1]==="instagram")return responder(res,200,await com(await bio.importarInstagram()));
+          if(m==="POST" && seg[1]==="publicar")return responder(res,200,await com(await bio.publicar()));
+          if(m==="POST" && seg[1]==="despublicar")return responder(res,200,await com(await bio.despublicar()));
           return responder(res,405,{erro:"Ação da bio inválida."});
         }
         if (m === "GET" && seg[0] === "estado") return responder(res, 200, await estudio.estado());

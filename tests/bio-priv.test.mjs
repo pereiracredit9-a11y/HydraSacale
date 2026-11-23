@@ -57,3 +57,16 @@ test("rotas de Bio Priv salvam, publicam, exibem Pix e retiram a página do ar",
   r=await fetch(base+"/bio/perfil-teste");assert.equal(r.status,200);assert.match(r.headers.get("content-security-policy"),/object-src 'none'/);assert.match(await r.text(),/data-bio-pix="pix-1"/);
   r=await fetch(base+"/api/bio-priv/despublicar",{method:"POST",headers:{"x-estudio":"1"}});assert.equal(r.status,200);assert.equal((await fetch(base+"/bio/perfil-teste")).status,404);
 });
+test("bio: várias páginas por conta, cada uma com seu endereço, e a antiga continua funcionando",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-varias-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const e=new Estudio(pastas(raiz)),manager={base:pastas(raiz),cloud:false},b=new BioPriv(e,manager,"dono");
+  const primeira=await b.config();await b.salvar({...primeira.rascunho,nome:"Primeira",slug:"minha-bio",pix});
+  const segunda=await b.criar();assert.notEqual(segunda.rascunho.id,primeira.rascunho.id);assert.match(segunda.rascunho.slug,/-2$/);
+  const copia=await b.criar({duplicarDe:primeira.rascunho.id});assert.notEqual(copia.rascunho.id,primeira.rascunho.id);assert.equal(copia.rascunho.nome,"Primeira");assert.equal(copia.publicada,null);
+  assert.equal((await b.lista()).length,3);
+  const outra=new BioPriv(e,manager,"dono",segunda.rascunho.id);await outra.salvar({...segunda.rascunho,nome:"Segunda"});
+  assert.equal((await new BioPriv(e,manager,"dono",primeira.rascunho.id).config()).rascunho.nome,"Primeira");
+  assert.equal((await outra.config()).rascunho.nome,"Segunda");
+  await outra.remover(segunda.rascunho.id);assert.equal((await b.lista()).length,2);
+  const raiz2=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-unica-"));t.after(()=>rm(raiz2,{recursive:true,force:true}));const sozinho=new BioPriv(new Estudio(pastas(raiz2)),{base:pastas(raiz2),cloud:false},"dono");const unica=await sozinho.config();await assert.rejects(()=>sozinho.remover(unica.rascunho.id),/ao menos uma/);
+});

@@ -155,10 +155,11 @@ instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarMaturador(S,api,render,aviso,trocarContexto);
-async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const d=await api("bio-priv/clientes?tela="+(S.clientesTela||"mobile"));if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
+const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
+async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const d=await api(bioUrl("clientes?tela="+(S.clientesTela||"mobile")));if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
-  try{const r=await api("bio-priv");if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId)S.bioPriv=r;}
+  try{const r=await api(bioUrl());if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId){S.bioPriv=r;S.bioPaginaId=r.atual||S.bioPaginaId;}}
   catch(e){if(S.bioPriv===pedido)S.bioPriv={erro:e.message};}
   if(S.aba==="bio-priv")render();
 }
@@ -243,7 +244,7 @@ function blocoSeguir({ ligado, id, extra = "", travado = false }) {
 const rascunhosPorConta = new Map();
 function limparDadosDaConta(draft = {}) {
   S.alertas = null; S.clonador = null;
-  S.bioPriv=null;S.clientes=null;
+  S.bioPriv=null;S.bioPaginaId=null;S.clientes=null;
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
@@ -2566,15 +2567,18 @@ document.addEventListener("click", async (ev) => {
   if(a==="clientesExportar"){if(!S.clientes?.clientes)return;const u=URL.createObjectURL(new Blob([csvClientes(S.clientes)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Clientes-Bio-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
   if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
   if(a==="clientesFiltrar"){S.clientesBusca=document.getElementById("clientesBusca")?.value||"";S.clientesPagina=0;render();return;}
-  if(a==="clienteEntregue")return comBotao(el,async()=>{await api("bio-priv/clientes/entregue",{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
+  if(a==="clienteEntregue")return comBotao(el,async()=>{await api(bioUrl("clientes/entregue"),{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
   if(a==="bioCarregar")return carregarBio();
+  if(a==="bioTrocarPagina"){if(el.dataset.id===S.bioPaginaId)return;S.bioPaginaId=el.dataset.id;S.bioPriv=null;S.clientes=null;render();return;}
+  if(a==="bioNovaPagina"||a==="bioDuplicarPagina")return comBotao(el,async()=>{const contexto=S.integracaoId+"/"+S.contaId;const r=await api("bio-priv/paginas",{metodo:"POST",corpo:a==="bioDuplicarPagina"?{duplicarDe:S.bioPriv.rascunho.id}:{}});if(contexto!==S.integracaoId+"/"+S.contaId)return;S.bioPriv=r;S.bioPaginaId=r.atual;S.clientes=null;render();aviso(a==="bioDuplicarPagina"?"Página duplicada. Ajuste e publique quando quiser.":"Nova página criada.");});
+  if(a==="bioExcluirPagina")return comBotao(el,async()=>{const atual=S.bioPriv?.rascunho;if(!atual||(S.bioPriv.paginas||[]).length<2)return;if(!confirm("Excluir a página “"+(atual.nome||atual.slug)+"”? Se estiver no ar, ela sai do ar e o endereço fica livre."))return;const contexto=S.integracaoId+"/"+S.contaId;const r=await api("bio-priv/paginas/"+encodeURIComponent(atual.id),{metodo:"DELETE"});if(contexto!==S.integracaoId+"/"+S.contaId)return;S.bioPriv=r;S.bioPaginaId=r.atual;S.clientes=null;render();aviso("Página excluída.");});
   if(["bioSalvar","bioPublicar","bioDespublicar","bioInstagram"].includes(a))return comBotao(el,async()=>{
     const contexto=S.integracaoId+"/"+S.contaId;
     const rota={bioPublicar:"publicar",bioDespublicar:"despublicar",bioInstagram:"instagram"}[a];
     let r;
-    if(["bioSalvar","bioPublicar","bioInstagram"].includes(a))r=await api("bio-priv",{metodo:"PUT",corpo:S.bioPriv.rascunho});
+    if(["bioSalvar","bioPublicar","bioInstagram"].includes(a))r=await api(bioUrl(),{metodo:"PUT",corpo:S.bioPriv.rascunho});
     if(contexto!==S.integracaoId+"/"+S.contaId)throw Error("A conta mudou durante a operação. Recarregue a Bio Priv.");
-    if(rota)r=await api("bio-priv/"+rota,{metodo:"POST"});
+    if(rota)r=await api(bioUrl(rota),{metodo:"POST"});
     if(contexto!==S.integracaoId+"/"+S.contaId)return;
     S.bioPriv=r;render();aviso({bioSalvar:"Rascunho da bio salvo.",bioPublicar:"Sua Bio Priv foi publicada.",bioDespublicar:"Página retirada do ar.",bioInstagram:"Perfil importado da conta conectada."}[a]);
   });
