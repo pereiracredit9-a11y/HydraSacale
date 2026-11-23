@@ -71,7 +71,7 @@ test("ranking: Cortez, Boris e Mateus já vêm lançados por padrão, valem só 
   const w=new UserWorkspace({base,cloud:false});
   assert.equal(RANKING_INICIAL.length,3);assert.equal((await w.rankingManual()).padrao,true);
   const mes=await w.rankingFaturamento("mes","2026-11-23",null);
-  assert.deepEqual(mes.rows.map(r=>[r.posicao,r.nick,r.arroba,r.centavos,r.foto]),[[1,"Cortez","cortez.gdh",1648000,"/img/ranking/cortez.png"],[2,"Boris","boris.gdh",721500,"/img/ranking/boris.png"],[3,"Mateus","theus.gdh",436000,"/img/ranking/mateus.png"]]);
+  assert.ok(mes.rows.every(r=>r.origem==="validado"));assert.deepEqual(mes.rows.map(r=>[r.posicao,r.nick,r.arroba,r.centavos,r.foto]),[[1,"Cortez","cortez.gdh",1648000,"/img/ranking/cortez.png"],[2,"Boris","boris.gdh",721500,"/img/ranking/boris.png"],[3,"Mateus","theus.gdh",436000,"/img/ranking/mateus.png"]]);
   const dia=await w.rankingFaturamento("dia","2026-11-23",null);assert.deepEqual(dia.rows.map(r=>[r.nick,r.centavos]),[["Cortez",56190]]);
   assert.equal((await w.rankingFaturamento("dia","2026-11-24",null)).rows.length,0,"o valor do dia 23 não vale no dia 24");
   assert.equal((await w.rankingFaturamento("mes","2026-12-02",null)).rows.length,0,"os lançamentos de novembro não valem em dezembro");
