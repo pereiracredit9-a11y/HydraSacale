@@ -31,3 +31,9 @@ const mono=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 30 152 156" widt
 await png(mono,96,'public/img/hydra-badge.png',{transparente:true});
 await rm(tmp,{recursive:true,force:true});
 console.log('Marca Hydra Scale gerada: SVGs, ícones do app, badge de notificação e logo da extensão.');
+
+// Mascote das páginas de venda: o monstro dos mares emergindo, com bolhas e ondas.
+const bolhas=[[34,300,7],[58,262,4],[352,280,6],[330,236,3.5],[70,120,3],[340,110,4.5],[300,60,3]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#ff6b78" stroke-opacity=".55" stroke-width="1.6"/>`).join('');
+const ondas=`<path d="M0 372c28-14 56-14 84 0s56 14 84 0 56-14 84 0 56 14 84 0 56-14 84 0V400H0Z" fill="#12090c"/><path d="M0 384c28-10 56-10 84 0s56 10 84 0 56-10 84 0 56 10 84 0 56-10 84 0" fill="none" stroke="#ff2a3d" stroke-opacity=".5" stroke-width="2"/>`;
+const mascote=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><title>Hydra Scale</title>${estilo}<g transform="translate(30 20) scale(1.7)">${marcaHydra}</g>${bolhas}</svg>`;
+await writeFile(rel('public/landing-v2/img/hydra-mascote.svg'),mascote);

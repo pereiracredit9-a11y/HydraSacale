@@ -13,6 +13,7 @@ import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
 import {EXTRAS_PADRAO} from './bio-model.mjs';
+import {vPainelContas} from './hydra-contas.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
 import {errosPlataformas,youtubePadrao} from "./platform-settings.mjs";
 import {secaoEdicaoLocal, vBibliotecaVideos} from "./local-editing.mjs";
@@ -567,6 +568,7 @@ function vSemana() {
       <button class="btn prim" data-acao="encaixar" ${encaixaveis ? "" : "disabled"}>${IC.raio}${encaixaveis ? `Encaixar ${encaixaveis} pronto${encaixaveis > 1 ? "s" : ""}` : "Encaixar prontos na grade"}</button>
     </div>
   </div>
+  ${vPainelContas(S, esc, { agendados, atencao })}
   <div class="hero-sem">
     ${blocoProximo(marcados)}
     <div class="numeros">
@@ -2328,6 +2330,7 @@ function render() {
   const restaurarTextoDm=ativoAnterior?.id==="dmTexto";
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
+  tela.setAttribute?.("data-aba", S.aba);
   if (!S.estado && S.aba!=="integracoes") {
     const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
@@ -2390,6 +2393,7 @@ function render() {
   if (S.aba === "semana" && !S.panorama) carregarPanorama();
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
   if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
+  if (S.aba === "semana" && S.saude == null && !S.saudeTentou) { S.saudeTentou = true; carregarSaude().then(() => { if (S.aba === "semana") render(); }); }
   if (S.aba === "ajustes" && S.testerInstagram == null) { S.testerInstagram = { carregando: true }; api("minha-conta/instagram").then((r) => { S.testerInstagram = r; if (S.aba === "ajustes") render(); }).catch(() => {}); }
   if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if (S.aba === "clonador" && S.clonador === null) carregarClonador();
@@ -2576,6 +2580,9 @@ document.addEventListener("click", async (ev) => {
   if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
   if(a==="clientesFiltrar"){S.clientesBusca=document.getElementById("clientesBusca")?.value||"";S.clientesPagina=0;render();return;}
   if(a==="clienteEntregue")return comBotao(el,async()=>{await api(bioUrl("clientes/entregue"),{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
+  if (a === "contaDetalhe") { S.contaDetalhe = S.contaDetalhe === el.dataset.chave ? null : el.dataset.chave; render(); return; }
+  if (a === "contaFechar") { S.contaDetalhe = null; render(); return; }
+  if (a === "contaMetricas") { await trocarContexto(el.dataset.integracao, el.dataset.conta); S.contaDetalhe = null; location.hash = "#resultados"; return; }
   if(a==="testerEnviar")return comBotao(el,async()=>{const r=await api("minha-conta/instagram",{metodo:"POST",corpo:{instagram:document.getElementById("testerInstagram")?.value||""}});S.testerInstagram=r;render();aviso("Pedido enviado. Avisaremos quando for liberado.");});
   if(a==="clienteMapa"){S.clientesFoco=el.dataset.visitante;render();document.querySelector(".clientes-map-card")?.scrollIntoView({behavior:"smooth",block:"start"});return;}
   if(a==="clienteMapaSair"){S.clientesFoco=null;render();return;}
