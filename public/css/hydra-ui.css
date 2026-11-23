@@ -1,10 +1,4 @@
 /* Hydra Scale: tentáculos atrás da dashboard e painel de contas. */
-#tela[data-aba="semana"] { position: relative; }
-#tela[data-aba="semana"]::before, #tela[data-aba="semana"]::after { content: ""; position: fixed; z-index: 0; pointer-events: none; background: url(/img/hydra-tentaculos.svg) no-repeat center / contain; opacity: .2; animation: hy-ondula 11s ease-in-out infinite; }
-#tela[data-aba="semana"]::before { right: -90px; top: 40px; width: 640px; height: 640px; }
-#tela[data-aba="semana"]::after { left: -150px; bottom: -120px; width: 560px; height: 560px; transform: scale(-1, -1); opacity: .13; animation-delay: -5s; }
-#tela[data-aba="semana"] > * { position: relative; z-index: 1; }
-@keyframes hy-ondula { 0%, 100% { translate: 0 0; rotate: 0deg; } 50% { translate: -14px 10px; rotate: 2.2deg; } }
 .hy-contas { margin: 18px 0 24px; padding: 20px 22px 18px; border: 1px solid var(--linha); border-radius: 24px; background: color-mix(in srgb, var(--superficie) 88%, transparent); backdrop-filter: blur(10px); }
 .hy-contas > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hy-contas h2 { margin: 6px 0 0; font-size: 20px; letter-spacing: -.5px; }
@@ -37,5 +31,4 @@
 .hy-det-numeros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .hy-det-numeros > div { display: grid; gap: 3px; padding: 12px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--linha); } .hy-det-numeros b { font-size: 20px; letter-spacing: -.6px; } .hy-det-numeros span { font-size: 10px; color: var(--texto-3); }
 .hy-det-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 @keyframes hy-pulso { 50% { opacity: .45; } } @keyframes hy-pulso-anel { 50% { box-shadow: 0 0 0 6px #ff2a3d22; } }
-@media (max-width: 700px) { .hy-metricas, .hy-det-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); } #tela[data-aba="semana"]::before { width: 420px; height: 420px; right: -120px; } .hy-contas { padding: 16px; } }
-@media (prefers-reduced-motion: reduce) { #tela[data-aba="semana"]::before, #tela[data-aba="semana"]::after, .hy-story.ruim .hy-anel { animation: none; } }
+@media (max-width: 700px) { .hy-metricas, .hy-det-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (prefers-reduced-motion: reduce) { 

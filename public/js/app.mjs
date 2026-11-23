@@ -1768,7 +1768,16 @@ async function carregarSaude() {
   pintarFaixa();
   if (S.aba === "ajustes" && !document.activeElement?.closest?.(".ajustes")) render();
 }
+function pintarStatusOperacao() {
+  const el = document.getElementById?.("opStatus"); if (!el) return;
+  const ruins = (S.saude?.contas || []).filter((c) => !c.ok).length, sem = S.saude == null;
+  el.dataset.estado = sem ? "carregando" : ruins ? "ruim" : "ok";
+  const t = document.getElementById("opStatusTexto"), g = document.getElementById("opStatusTag");
+  if (t) t.textContent = sem ? "Verificando as contas" : ruins ? `${ruins} conta${ruins > 1 ? "s" : ""} com problema` : "Tudo sincronizado";
+  if (g) g.textContent = sem ? "…" : ruins ? "atenção" : "online";
+}
 function pintarFaixa() {
+  pintarStatusOperacao();
   const f = $("#faixaSaude");
   if (!f) return;
   const ruins = (S.saude?.contas || []).filter((c) => !c.ok);
@@ -2331,6 +2340,7 @@ function render() {
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
   tela.setAttribute?.("data-aba", S.aba);
+  pintarStatusOperacao();
   if (!S.estado && S.aba!=="integracoes") {
     const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");

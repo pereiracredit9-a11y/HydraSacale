@@ -3,10 +3,10 @@ const mobile = window.matchMedia("(max-width: 800px)");
 const abas = [...menu.querySelectorAll(".aba")];
 const conta = topo.querySelector(".topo-dir");
 const recolher=document.getElementById("recolherMenuLateral");
-let compacto=false;try{compacto=localStorage.getItem("estudio-menu-recolhido")==="true";}catch{}
-function compactar(valor){compacto=valor;document.body.classList.toggle("menu-recolhido",valor);recolher?.setAttribute("aria-expanded",String(!valor));recolher?.setAttribute("aria-label",valor?"Expandir menu lateral":"Recolher menu lateral");if(recolher)recolher.title=valor?"Expandir menu":"Recolher menu";try{localStorage.setItem("estudio-menu-recolhido",String(valor));}catch{}}
-recolher?.addEventListener("click",()=>{compactar(!compacto);atualizarDicas();});compactar(compacto);
-function atualizarDicas(){abas.forEach(b=>{if(compacto&&!mobile.matches)b.title=b.getAttribute("aria-label")||b.textContent.trim();else b.removeAttribute("title");});}
+let fixo=false;try{fixo=localStorage.getItem("estudio-menu-fixo")==="true";}catch{}
+function aplicarModo(){document.body.classList.toggle("menu-fixo",fixo);document.body.classList.toggle("menu-auto",!fixo);document.body.classList.remove("menu-recolhido");recolher?.setAttribute("aria-pressed",String(fixo));recolher?.setAttribute("aria-label",fixo?"Ocultar o menu automaticamente":"Fixar o menu aberto");if(recolher){recolher.title=fixo?"Ocultar automático":"Fixar menu";const t=recolher.querySelector("span");if(t)t.textContent=fixo?"Ocultar automático":"Fixar menu";}try{localStorage.setItem("estudio-menu-fixo",String(fixo));}catch{}}
+recolher?.addEventListener("click",()=>{fixo=!fixo;aplicarModo();atualizarDicas();});aplicarModo();
+function atualizarDicas(){abas.forEach(b=>{if(!fixo&&!mobile.matches)b.title=b.getAttribute("aria-label")||b.textContent.trim();else b.removeAttribute("title");});}
 atualizarDicas();
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-config-destino]");if(b)document.getElementById(b.dataset.configDestino)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});});
 document.addEventListener("click",ev=>{if(!ev.target.closest(".conta-seletor"))document.querySelectorAll(".conta-seletor[open]").forEach(e=>e.open=false);});
