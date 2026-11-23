@@ -2,16 +2,16 @@
 html { background: #05060a; }
 body { background: transparent !important; }
 .hy-fundo { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #05060a; }
-.hy-fundo { --hy-tint: #2b66ff; }
-html[data-theme="foxpriv"] .hy-fundo { --hy-tint: #ff2a3d; }
-.hy-fundo::before { content: ""; position: absolute; inset: -8%; background: linear-gradient(var(--hy-tint), var(--hy-tint)), url(/img/hydra-kraken.jpg) 58% 40% / cover no-repeat; background-blend-mode: color, normal; filter: brightness(.82) saturate(1.15) contrast(1.1); animation: hy-kraken 42s ease-in-out infinite alternate; will-change: transform; }
+.hy-fundo { --hy-tint: #2f5fc8; }
+html[data-theme="foxpriv"] .hy-fundo { --hy-tint: #a8222f; }
+.hy-fundo::before { content: ""; position: absolute; inset: -8%; background: linear-gradient(var(--hy-tint), var(--hy-tint)), url(/img/hydra-kraken.jpg) 58% 40% / cover no-repeat; background-blend-mode: color, normal; filter: brightness(.66) saturate(.74) contrast(1.06); animation: hy-kraken 42s ease-in-out infinite alternate; will-change: transform; }
 .hy-fundo::after { content: ""; position: absolute; inset: 0; background:
-  radial-gradient(90% 70% at 72% 22%, transparent 0, #05060a66 55%, #05060ae6 100%),
-  linear-gradient(180deg, #05060ab8 0, #05060a40 38%, #05060af0 100%),
-  radial-gradient(60% 50% at 18% 92%, color-mix(in srgb, var(--hy-tint) 18%, transparent), transparent 70%); animation: hy-respira 9s ease-in-out infinite alternate; }
+  radial-gradient(90% 70% at 72% 22%, #05060a30 0, #05060a88 55%, #05060af0 100%),
+  linear-gradient(180deg, #05060acc 0, #05060a66 38%, #05060af5 100%),
+  radial-gradient(60% 50% at 18% 92%, color-mix(in srgb, var(--hy-tint) 10%, transparent), transparent 70%); animation: hy-respira 9s ease-in-out infinite alternate; }
 @keyframes hy-kraken { 0% { transform: scale(1.04) translate3d(-1.2%, 0, 0); } 50% { transform: scale(1.12) translate3d(1%, -1.2%, 0); } 100% { transform: scale(1.18) translate3d(-.6%, .8%, 0); } }
 @keyframes hy-respira { from { opacity: .94; } to { opacity: 1; } }
-body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(.5) saturate(1.05) contrast(1.05); }
+body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(.42) saturate(.68) contrast(1.04); }
 
 /* Cartões em vidro */
 .cartao, .hero-sem > *, .numeros > *, .dia, .hy-contas, .hy-metricas > div, .hy-detalhe, .hy-det-numeros > div, .conta-card, .bloco-comeco {
@@ -58,8 +58,6 @@ body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(
   .sidebar-recolher svg { width: 36px; height: 36px; padding: 10px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, .04); }
   .topo .topo-dir { padding: 10px 0 0; border-top: 1px solid rgba(255, 255, 255, .08); }
   .topo .conta-card { border-radius: 18px; padding: 8px; gap: 10px; background: rgba(255, 255, 255, .06) !important; }
-  .topo:not(:hover):not(:focus-within) .conta-resumo, .topo:not(:hover):not(:focus-within) .conta-seta { display: none; }
-  body.menu-fixo .topo .conta-resumo, body.menu-fixo .topo .conta-seta { display: grid; }
 }
 /* Cartão de status da operação */
 .op-status { display: flex; align-items: center; gap: 12px; flex: none; margin: 2px 0 4px; padding: 11px 12px; border-radius: 18px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .09); }
@@ -78,7 +76,8 @@ body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(
 /* Menu recolhido: nada pode passar da largura da faixa */
 .topo .abas { scrollbar-width: none; } .topo .abas::-webkit-scrollbar { display: none; }
 @media (min-width: 801px) {
-  .topo .aba, .topo .marca, .sidebar-recolher, .topo .conta-card { gap: 0; }
+  .topo .aba, .topo .marca, .sidebar-recolher { gap: 0; }
+  .topo .conta-card { gap: 12px; }
   .topo .aba { padding: 5px 11px; }
   .topo .aba .t, .topo .marca-identidade { margin-left: 0; }
   body.menu-fixo .topo .aba .t, .topo:hover .aba .t, .topo:focus-within .aba .t { margin-left: 12px; }
@@ -120,3 +119,12 @@ body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(
   body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .conta-card { justify-content: center; padding: 8px 0; width: 100%; gap: 0; }
   body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .conta-resumo, body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .conta-seta { display: none !important; }
 }
+
+/* Cartão da conta: três linhas com respiro, sem uma colar na outra */
+.topo .conta-card .conta-resumo { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; flex: 1; line-height: 1.3; }
+.topo .conta-card .conta-resumo small, .topo .conta-card .conta-resumo b, .topo .conta-card .conta-resumo em { display: block; line-height: 1.3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topo .conta-card .conta-resumo small { font-size: 9px; letter-spacing: .1em; opacity: .65; }
+.topo .conta-card .conta-resumo b { font-size: 13px; letter-spacing: -.01em; }
+.topo .conta-card .conta-resumo em { font-size: 11px; opacity: .6; font-style: normal; }
+.topo .conta-card .conta-seta { display: block; flex: none; width: 16px; height: 16px; }
+.topo .conta-card { align-items: center; min-height: 64px; }
