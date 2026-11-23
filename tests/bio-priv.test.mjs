@@ -80,3 +80,15 @@ test("bio: tela de entrada aceita 5, 10 ou 15 segundos e aparece só quando liga
   assert.ok(html.includes("--dur:15s"));assert.ok(!html.includes("<b>Oi</b>"));assert.ok(html.includes("data-bio-entrada-pular"));assert.ok(!/ hidden>/.test(html));
   assert.ok(/ hidden>/.test(vEntrada(c,{preview:true})));assert.ok(!vEntrada(validarBio({...base,entrada:{ativa:true}})).includes("data-bio-entrada-pular"));
 });
+test("bio: na nuvem o rascunho fica na conta da pessoa, sem depender de rede conectada",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-nuvem-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const linhas=new Map();
+  const db={from:tabela=>({select:()=>({eq:(_,id)=>({maybeSingle:async()=>({data:linhas.get(tabela+id)||null,error:null})})}),upsert:async(row)=>{linhas.set(tabela+row.usuario_id,{dados:row.dados});return{error:null};}})};
+  const manager={base:pastas(raiz),cloud:true,db};
+  const e=new Estudio(pastas(raiz)),b=new BioPriv(e,manager,"pessoa-1");
+  const c=await b.config();await b.salvar({...c.rascunho,nome:"Sem conta conectada"});
+  const outroProcesso=new BioPriv(new Estudio(pastas(path.join(raiz,"outro"))),manager,"pessoa-1");
+  assert.equal((await outroProcesso.config()).rascunho.nome,"Sem conta conectada");
+  await outroProcesso.criar();assert.equal((await b.lista()).length,2);
+  assert.equal((await new BioPriv(e,manager,"pessoa-2").config()).rascunho.nome!=="Sem conta conectada",true);
+});

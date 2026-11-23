@@ -564,12 +564,12 @@ function rotas(ref, dependencies = {}) {
               } else if (protegido) {
                 const base = path.join(P.dados, "sem-integracao", user.id.replace(/[^a-zA-Z0-9-]/g, ""));
                 estudio = new Estudio(pastas(base));
-                if (m !== "GET" && m !== "HEAD") return responder(res, 409, { erro: "Não consegui abrir a conexão desta conta. Reconecte a integração em Ajustes." });
+                if (m !== "GET" && m !== "HEAD" && seg[0] !== "bio-priv") return responder(res, 409, { erro: "Não consegui abrir a conexão desta conta. Reconecte a integração em Ajustes." });
               }
             } else if (protegido) {
               const base = path.join(P.dados, "sem-integracao", user.id.replace(/[^a-zA-Z0-9-]/g, ""));
               estudio = new Estudio(pastas(base));
-              if (m !== "GET" && m !== "HEAD") return responder(res, 409, { erro: "Conecte uma integração Zernio com conta ativa em Ajustes." });
+              if (m !== "GET" && m !== "HEAD" && seg[0] !== "bio-priv") return responder(res, 409, { erro: "Conecte uma integração Zernio com conta ativa em Ajustes." });
             }
           }
         }
