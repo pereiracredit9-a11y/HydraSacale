@@ -1,5 +1,5 @@
 import {vRankingFaturamento} from './ranking-view.mjs';
-import {presetRanking} from './ranking-preset.mjs';
+import {presetRanking,centavosDeTexto,inicioSemana} from './ranking-preset.mjs';
 import {vVariacoesLegenda} from './caption-variations.mjs';
 import {vMetadadosVideo} from './video-metadata-options.mjs';
 import {montarPlano,executarPlano} from './profile-batch.mjs';
@@ -7,7 +7,7 @@ import {novoProgressoClonagem,atualizarProgressoClonagem,vProgressoClonagem} fro
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>Number.isFinite(n)?n.toLocaleString('pt-BR'):'—';
 let env,api,render;const estados=new Map();
-const urlRanking=s=>'workspace/ranking?criterio=faturamento&periodo='+(s.periodo||'dia')+(s.exemplo?'&exemplo=1':'');
+const urlRanking=s=>'workspace/ranking?criterio=faturamento&periodo='+(s.periodo||'semana')+(s.exemplo?'&exemplo=1':'');
 function estado(){const key=env?.().owner||'local';if(!estados.has(key))estados.set(key,{loaded:false,busy:false,perfil:{nick:'',arroba:'',foto:'',participar:false},campanhas:[],videos:[],selecionados:[],destinos:[],contas:[],form:{nome:'',legenda:'',modo:'agora',inicio:'',limpar:true,aparelho:'nenhum',legendas:{}},metricas:{contas:[]},criterio:'views',ranking:[],status:'',erro:''});return estados.get(key);}
 export function vPerfilRanking(){const s=estado();return `<section class="cartao secao growth-profile" data-growth-panel="perfil"><span class="rotulo">SEU PERFIL NA PLATAFORMA</span><h2>Nick, @ e foto do ranking</h2>${s.perfil.foto?`<img class="growth-avatar" src="${esc(s.perfil.foto)}" alt="Sua foto">`:''}<div class="growth-fields"><label>Nick<input data-growth-perfil="nick" maxlength="40" value="${esc(s.perfil.nick)}" placeholder="Como você quer aparecer"></label><label>@ público<input data-growth-perfil="arroba" maxlength="31" value="${esc(s.perfil.arroba)}" placeholder="@seunick"></label><label>Foto de perfil<input type="file" data-growth-foto accept="image/jpeg,image/png,image/webp"></label></div><label class="growth-check"><input type="checkbox" data-growth-perfil="participar" ${s.perfil.participar?'checked':''}> Aparecer no ranking da plataforma com meu nick, foto e visualizações</label><button class="btn prim" data-growth="salvarPerfil" ${s.busy?'disabled':''}>Salvar meu perfil</button><p data-growth-status role="status">${esc(s.erro||s.status)}</p></section>`;}
 export function vRanking(){return vRankingFaturamento(estado());}
@@ -34,8 +34,9 @@ export function instalarGrowthTools(getEnv,send,redesenhar){env=getEnv;api=send;
   }catch(e){s.erro=e.message;}finally{if(s.busy){s.busy=false;if(atual(s))render();}}});
   document.addEventListener('click',async e=>{const btn=e.target.closest('[data-growth]');if(!btn)return;const s=estado();if(s.busy)return;const action=btn.dataset.growth;s.busy=true;s.erro='';render();try{
     if(action==='rkPreset'||action==='rkRemover'){const atual=s.rk?.manual||[];let lista;if(action==='rkRemover')lista=atual.filter(p=>p.id!==btn.dataset.id);else{const ids=new Set(atual.map(p=>p.id));lista=[...atual,...presetRanking(s.rk.dia).filter(p=>!ids.has(p.id))];}await api('workspace/ranking-manual',{metodo:'PUT',corpo:{participantes:lista}});s.rk=await api(urlRanking(s));status(s,action==='rkPreset'?'Lançamentos salvos com o seu nome e a data.':'Lançamento removido.');}
+    if(action==='rkLancar'){const quem=document.getElementById('rkQuem')?.value,centavos=centavosDeTexto(document.getElementById('rkValor')?.value),dataEsc=document.getElementById('rkData')?.value,per=document.getElementById('rkPer')?.value||'dia',data=per==='semana'&&dataEsc?inicioSemana(dataEsc):per==='mes'&&dataEsc?dataEsc.slice(0,8)+'01':dataEsc;if(!quem||!centavos||!data)throw Error('Escolha o participante, informe o valor e a data.');const lista=(s.rk?.manual||[]).map(p=>p.id===quem?{...p,lancamentos:[...(p.lancamentos||[]),{data,centavos,periodo:per,nota:'Lançado pelo administrador'}]}:p);await api('workspace/ranking-manual',{metodo:'PUT',corpo:{participantes:lista}});s.rk=await api(urlRanking(s));status(s,'Valor lançado com o seu nome e a data.');}
     if(action==='rkExemplo'){s.exemplo=!s.exemplo;s.rk=await api(urlRanking(s));}
-    if(action==='periodo'){s.periodo=btn.dataset.periodo==='mes'?'mes':'dia';s.rk=await api(urlRanking(s));}
+    if(action==='periodo'){s.periodo=btn.dataset.periodo==='dia'?'dia':'semana';s.rk=await api(urlRanking(s));}
     if(action==='criterio'){s.criterio=btn.dataset.criterio;s.ranking=(await api('workspace/ranking?criterio='+s.criterio)).ranking;}
     if(action==='salvarPerfil'){s.perfil=(await api('workspace/perfil',{metodo:'PUT',corpo:s.perfil})).perfil;s.rk=await api(urlRanking(s));status(s,'Perfil salvo.');}
     if(action==='atualizarVideos'||action==='maisVideos'){await biblioteca(s,action==='maisVideos');s.contas=(await api('clonador')).contas.filter(c=>c.rede==='instagram'&&c.ativa!==false);}

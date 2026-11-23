@@ -40,5 +40,5 @@ test('campanhas são isoladas por dono e não permitem alterar envio iniciado',a
 test('progresso não duplica conclusão e distingue origens e contas',()=>{
   const p=novoProgressoClonagem(3),e={chave:'i/a/fonte1/post',postId:'1',resultado:'enviado'};atualizarProgressoClonagem(p,e);atualizarProgressoClonagem(p,e);assert.equal(p.concluidos,1);
   atualizarProgressoClonagem(p,{...e,chave:'i/a/fonte2/post',resultado:'erro'});atualizarProgressoClonagem(p,{...e,chave:'i/b/fonte1/post',resultado:'existente'});assert.equal(p.concluidos,3);assert.equal(p.falhas,1);assert.equal(p.existentes,1);
-  assert.match(vRanking(),/Placar ao vivo/);assert.match(vRanking(),/data-periodo="mes"/);assert.match(vRanking(),/data-growth="salvarPerfil"/);
+  assert.match(vRanking(),/Placar ao vivo/);assert.match(vRanking(),/data-periodo="semana"/);assert.match(vRanking(),/data-growth="salvarPerfil"/);
 });

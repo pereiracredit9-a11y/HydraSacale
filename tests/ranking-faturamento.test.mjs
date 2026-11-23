@@ -31,7 +31,7 @@ test("tela do ranking: pódio 2-1-3, lista a partir da 4ª e posição da pessoa
   const html=vRankingFaturamento({periodo:"dia",rk:{dia:"2026-11-23",rows,eu:{posicao:5,centavos:20000}},perfil:{nick:"Pessoa 5",participar:true}});
   assert.ok(html.indexOf("rk-l2")<html.indexOf("rk-l1")&&html.indexOf("rk-l1")<html.indexOf("rk-l3"));
   assert.equal((html.match(/class="rk-linha/g)||[]).length,3);assert.ok(html.includes(brl(20000))&&html.includes("SUA POSIÇÃO")&&html.includes('data-growth="periodo"'));
-  assert.ok(vRankingFaturamento({periodo:"mes",rk:{rows:[],eu:null},perfil:{}}).includes("Ninguém no ranking neste mês"));
+  assert.ok(vRankingFaturamento({periodo:"semana",rk:{rows:[],eu:null},perfil:{}}).includes("Ninguém no ranking esta semana"));assert.ok(vRankingFaturamento({periodo:"dia",rk:{rows:[],eu:null},perfil:{}}).includes("Ninguém no ranking hoje"));
   assert.ok(!vRankingFaturamento({rk:{rows:[{posicao:1,nick:"<img onerror=x>",centavos:1,foto:""}]},perfil:{}}).includes("<img onerror"));
 });
 import {centavosDeTexto,perfilRanking} from "../lib/user-workspace.mjs";
@@ -64,17 +64,21 @@ test("prévia de exemplo: sete participantes fictícios marcados, abaixo dos lan
   const mes=comExemplo(await w.rankingFaturamento("mes",dia,"admin"));assert.equal(mes.rows[0].nick,"Cortez");assert.equal(mes.rows[0].centavos,1648000);assert.ok(mes.rows.filter(r=>r.exemplo).every(r=>r.centavos<=70000));
 });
 
-import {RANKING_INICIAL} from "../lib/user-workspace.mjs";
+import {RANKING_INICIAL,inicioSemana} from "../lib/user-workspace.mjs";
 test("ranking: Cortez, Boris e Mateus já vêm lançados por padrão, valem só nas datas e o admin pode salvar outra lista",async t=>{
   const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-rank-padrao-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
   const base=pastas(raiz);await mkdir(path.join(base.dados,"workspace","perfis"),{recursive:true});await writeFile(path.join(base.dados,"pagamentos-nxgate.json"),JSON.stringify({integracoes:[],pedidos:[],eventos:[]}));
   const w=new UserWorkspace({base,cloud:false});
   assert.equal(RANKING_INICIAL.length,3);assert.equal((await w.rankingManual()).padrao,true);
-  const mes=await w.rankingFaturamento("mes","2026-11-23",null);
-  assert.ok(mes.rows.every(r=>r.origem==="validado"));assert.deepEqual(mes.rows.map(r=>[r.posicao,r.nick,r.arroba,r.centavos,r.foto]),[[1,"Cortez","cortez.gdh",1648000,"/img/ranking/cortez.png"],[2,"Boris","boris.gdh",721500,"/img/ranking/boris.png"],[3,"Mateus","theus.gdh",436000,"/img/ranking/mateus.png"]]);
-  const dia=await w.rankingFaturamento("dia","2026-11-23",null);assert.deepEqual(dia.rows.map(r=>[r.nick,r.centavos]),[["Cortez",56190]]);
+  const semana=await w.rankingFaturamento("semana","2026-11-23",null);
+  assert.ok(semana.rows.every(r=>r.origem==="validado"));
+  assert.deepEqual(semana.rows.map(r=>[r.posicao,r.nick,r.arroba,r.centavos,r.foto]),[[1,"Cortez","cortez.gdh",1648000,"/img/ranking/cortez.png"],[2,"Boris","boris.gdh",721500,"/img/ranking/boris.png"],[3,"Mateus","theus.gdh",436000,"/img/ranking/mateus.png"]]);
+  const dia=await w.rankingFaturamento("dia","2026-11-23",null);assert.deepEqual(dia.rows.map(r=>[r.nick,r.centavos]),[["Boris",240500],["Mateus",145333],["Cortez",56190]],"hoje: 1/3 da semana para Boris e Mateus e 561,90 para o Cortez");
+  assert.deepEqual((await w.rankingFaturamento("semana","2026-11-26",null)).rows.map(r=>r.centavos),[1648000,721500,436000],"vale a semana toda, de segunda a domingo");
+  assert.equal((await w.rankingFaturamento("semana","2026-11-30",null)).rows.length,0,"a semana seguinte começa zerada");
+  assert.deepEqual((await w.rankingFaturamento("mes","2026-11-23",null)).rows.map(r=>r.centavos),[1648000,721500,436000],"o mês nunca fica abaixo da semana");
   assert.equal((await w.rankingFaturamento("dia","2026-11-24",null)).rows.length,0,"o valor do dia 23 não vale no dia 24");
-  assert.equal((await w.rankingFaturamento("mes","2026-12-02",null)).rows.length,0,"os lançamentos de novembro não valem em dezembro");
+  assert.equal((await w.rankingFaturamento("mes","2026-12-02",null)).rows.length,0,"os lançamentos de novembro não valem em dezembro");assert.equal(inicioSemana("2026-11-29"),"2026-11-23");assert.equal(inicioSemana("2026-11-23"),"2026-11-23");assert.equal(inicioSemana("2026-12-02"),"2026-11-30");
   await w.salvarRankingManual("admin@x.com",{participantes:[]});const vazio=await w.rankingManual();assert.equal(vazio.padrao,undefined);assert.equal(vazio.participantes.length,0);
   assert.equal((await w.rankingFaturamento("mes","2026-11-23",null)).rows.length,0,"depois de salvar uma lista vazia, a lista inicial não volta");
 });

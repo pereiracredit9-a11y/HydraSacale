@@ -274,7 +274,7 @@ function rotas(ref, dependencies = {}) {
       if (!origemOk(req, ref)) { admin.registrar("csrf.bloqueado", ipDe(req), null, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." }); }
       if (caminho === "/api/ranking-publico") {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET." });
-        const per = url.searchParams.get("periodo") === "mes" ? "mes" : "dia", agora = Date.now(), em = (globalThis.__rankingPublico ||= new Map()), c = em.get(per);
+        const per = ["dia", "semana", "mes"].includes(url.searchParams.get("periodo")) ? url.searchParams.get("periodo") : "semana", agora = Date.now(), em = (globalThis.__rankingPublico ||= new Map()), c = em.get(per);
         if (!c || agora - c.t > 60000) {
           const r = await userWorkspace.rankingFaturamento(per, agoraNoFuso("America/Sao_Paulo").slice(0, 10), null);
           em.set(per, { t: agora, dados: { periodo: per, dia: r.dia, rows: r.rows.slice(0, 50).map(({ posicao, nick, arroba, foto, centavos, origem }) => ({ posicao, nick, arroba, foto, centavos, origem })) } });
