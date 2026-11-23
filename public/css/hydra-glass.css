@@ -2,21 +2,25 @@
 html { background: #05060a; }
 body { background: transparent !important; }
 .hy-fundo { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #05060a; }
-.hy-fundo::before { content: ""; position: absolute; inset: -8%; background: url(/img/hydra-kraken.jpg) 58% 40% / cover no-repeat; filter: brightness(.55) saturate(1.25) contrast(1.08); animation: hy-kraken 42s ease-in-out infinite alternate; will-change: transform; }
+.hy-fundo { --hy-tint: #2b66ff; }
+html[data-theme="foxpriv"] .hy-fundo { --hy-tint: #ff2a3d; }
+.hy-fundo::before { content: ""; position: absolute; inset: -8%; background: linear-gradient(var(--hy-tint), var(--hy-tint)), url(/img/hydra-kraken.jpg) 58% 40% / cover no-repeat; background-blend-mode: color, normal; filter: brightness(.82) saturate(1.15) contrast(1.1); animation: hy-kraken 42s ease-in-out infinite alternate; will-change: transform; }
 .hy-fundo::after { content: ""; position: absolute; inset: 0; background:
   radial-gradient(90% 70% at 72% 22%, transparent 0, #05060a66 55%, #05060ae6 100%),
   linear-gradient(180deg, #05060ab8 0, #05060a40 38%, #05060af0 100%),
-  radial-gradient(60% 50% at 18% 92%, #ff2a3d22, transparent 70%); animation: hy-respira 9s ease-in-out infinite alternate; }
+  radial-gradient(60% 50% at 18% 92%, color-mix(in srgb, var(--hy-tint) 18%, transparent), transparent 70%); animation: hy-respira 9s ease-in-out infinite alternate; }
 @keyframes hy-kraken { 0% { transform: scale(1.04) translate3d(-1.2%, 0, 0); } 50% { transform: scale(1.12) translate3d(1%, -1.2%, 0); } 100% { transform: scale(1.18) translate3d(-.6%, .8%, 0); } }
 @keyframes hy-respira { from { opacity: .94; } to { opacity: 1; } }
-body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(.38) saturate(1.1); }
+body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(.5) saturate(1.05) contrast(1.05); }
 
 /* Cartões em vidro */
-.cartao, .hero-sem > *, .numeros > *, .dia, .hy-contas, .hy-metricas > div, .hy-detalhe, .hy-det-numeros > div, .conta-card, .bloco-comeco, .sem-topo + * {
+.cartao, .hero-sem > *, .numeros > *, .dia, .hy-contas, .hy-metricas > div, .hy-detalhe, .hy-det-numeros > div, .conta-card, .bloco-comeco {
   background: rgba(255, 255, 255, .04) !important; border: 1px solid rgba(255, 255, 255, .1) !important;
   -webkit-backdrop-filter: blur(16px) saturate(1.35); backdrop-filter: blur(16px) saturate(1.35); box-shadow: 0 10px 34px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .06);
 }
 .hy-contas { background: rgba(255, 255, 255, .035) !important; }
+.hero-sem > .numeros, .numeros { background: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border-radius: 0 !important; }
+.hy-metricas { margin: 18px 0 0; }
 .dia { background: rgba(255, 255, 255, .03) !important; }
 
 /* Menu lateral de vidro: só os ícones; ao passar o mouse abre; ao tirar, volta a se ocultar. */
@@ -70,3 +74,26 @@ body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(
 }
 @media (prefers-reduced-motion: reduce) { .hy-fundo::before, .hy-fundo::after, .op-status > i { animation: none; } .topo { transition: none; } }
 @media (min-width: 801px) { body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .op-status { padding: 11px 0; justify-content: center; gap: 0; } body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .op-status > i { margin: 0; } }
+
+/* Menu recolhido: nada pode passar da largura da faixa */
+.topo .abas { scrollbar-width: none; } .topo .abas::-webkit-scrollbar { display: none; }
+@media (min-width: 801px) {
+  .topo .aba, .topo .marca, .sidebar-recolher, .topo .conta-card { gap: 0; }
+  .topo .aba { padding: 5px 11px; }
+  .topo .aba .t, .topo .marca-identidade { margin-left: 0; }
+  body.menu-fixo .topo .aba .t, .topo:hover .aba .t, .topo:focus-within .aba .t { margin-left: 12px; }
+  body.menu-fixo .topo .marca-identidade, .topo:hover .marca-identidade, .topo:focus-within .marca-identidade { margin-left: 11px; }
+  .sidebar-recolher { padding: 6px 11px; } .sidebar-recolher span { margin-left: 0; }
+  body.menu-fixo .sidebar-recolher span, .topo:hover .sidebar-recolher span, .topo:focus-within .sidebar-recolher span { margin-left: 12px; }
+  .topo .marca { padding: 4px 11px; }
+  .op-status { box-sizing: border-box; width: 100%; min-width: 0; overflow: hidden; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .op-status { padding: 12px 0; justify-content: center; gap: 0; }
+  body:not(.menu-fixo) .topo:not(:hover):not(:focus-within) .conta-card { justify-content: center; padding: 8px 0; }
+  .topo .conta-card, .topo #contaAtiva { box-sizing: border-box; max-width: 100%; }
+  .topo .nav-grupo { padding-left: 11px; padding-right: 11px; }
+}
+/* Lista do menu: sem caixa quadrada, sem setinhas de rolagem; as pontas esmaecem */
+.topo .abas { background: transparent !important; border: 0 !important; border-radius: 22px !important; box-shadow: none !important; scrollbar-width: none !important; -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 22px), transparent 100%); }
+.topo .abas::-webkit-scrollbar, .topo .abas::-webkit-scrollbar-button, .topo .abas::-webkit-scrollbar-track { display: none !important; width: 0; height: 0; }
+.topo .topo-in { border-radius: 30px; }

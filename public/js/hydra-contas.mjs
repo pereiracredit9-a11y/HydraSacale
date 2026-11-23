@@ -22,9 +22,9 @@ export function vPainelContas(S, esc, { agendados = 0, atencao = 0 } = {}) {
   const chip = (c, i) => `<button type="button" class="hy-story ${estados[i]}" data-acao="contaDetalhe" data-chave="${esc(c.integ + "/" + c.id)}" aria-pressed="${det === c}" aria-label="@${esc(c.usuario)}, ${ROTULO[estados[i]]}"><span class="hy-anel">${foto(c, esc)}<i aria-hidden="true"></i></span><b>@${esc(c.usuario)}</b><small>${esc(REDES[c.rede] || c.rede)}</small></button>`;
   return `<section class="hy-contas" aria-label="Suas contas e a saúde da operação">
     <header><div><span class="rotulo">SUAS CONTAS</span><h2>${contas.length} conta${contas.length > 1 ? "s" : ""} na operação</h2></div><span class="hy-geral ${geral}"><i></i>${textoGeral}</span></header>
-    <div class="hy-metricas"><div><b>${ativas}<small>/${contas.length}</small></b><span>contas ativas</span></div><div><b>${ruins + pausadas}</b><span>precisam de atenção</span></div><div><b>${agendados}</b><span>posts agendados</span></div><div><b>${atencao}</b><span>publicações com alerta</span></div></div>
     <div class="hy-stories" role="list">${contas.map(chip).join("")}</div>
     ${det ? vDetalhe(S, det, estadoConta(S, det), esc) : '<p class="hy-dica">Toque numa conta para ver a saúde e as métricas dela.</p>'}
+    <div class="hy-metricas"><div><b>${ativas}<small>/${contas.length}</small></b><span>contas ativas</span></div><div><b>${ruins + pausadas}</b><span>precisam de atenção</span></div><div><b>${agendados}</b><span>posts agendados</span></div><div><b>${atencao}</b><span>publicações com alerta</span></div></div>
   </section>`;
 }
 function vDetalhe(S, c, estado, esc) {

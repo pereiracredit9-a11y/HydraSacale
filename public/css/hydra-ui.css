@@ -7,10 +7,10 @@
 .hy-geral.atencao i, .hy-estado.off i { background: #e8a363; box-shadow: 0 0 0 3px #e8a36325; }
 .hy-geral.critico, .hy-estado.ruim { color: #ff4d5e; }
 .hy-geral.critico i, .hy-estado.ruim i { background: #ff2a3d; box-shadow: 0 0 0 3px #ff2a3d30; animation: hy-pulso 1.6s infinite; }
-.hy-metricas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0 18px; }
+.hy-metricas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0 0; }
 .hy-metricas > div { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie-2); }
 .hy-metricas b { font-size: 24px; letter-spacing: -1px; } .hy-metricas b small { font-size: 13px; color: var(--texto-3); font-weight: 500; } .hy-metricas span { font-size: 10px; color: var(--texto-3); }
-.hy-stories { display: flex; gap: 18px; overflow-x: auto; padding: 6px 4px 10px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.hy-stories { margin-top: 16px; display: flex; gap: 18px; overflow-x: auto; padding: 6px 4px 10px; scroll-snap-type: x proximity; scrollbar-width: thin; }
 .hy-story { flex: none; display: grid; justify-items: center; gap: 6px; width: 84px; border: 0; background: none; color: inherit; cursor: pointer; scroll-snap-align: start; font: inherit; }
 .hy-anel { position: relative; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; padding: 3px; background: conic-gradient(from 200deg, #ff2a3d, #ff7a45, #ffb347, #ff2a3d); transition: transform .2s; }
 .hy-anel > img, .hy-anel > .hy-inicial { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--fundo, #0b0b0e); box-sizing: border-box; display: grid; place-items: center; background: var(--superficie-2); font-weight: 800; font-size: 24px; }

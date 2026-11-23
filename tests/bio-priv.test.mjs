@@ -92,3 +92,24 @@ test("bio: na nuvem o rascunho fica na conta da pessoa, sem depender de rede con
   await outroProcesso.criar();assert.equal((await b.lista()).length,2);
   assert.equal((await new BioPriv(e,manager,"pessoa-2").config()).rascunho.nome!=="Sem conta conectada",true);
 });
+test("bio: pedidos ao mesmo tempo não apagam páginas umas das outras",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-corrida-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const manager={base:pastas(raiz),cloud:false},novo=()=>new BioPriv(new Estudio(pastas(raiz)),manager,"dono");
+  // vários pedidos chegam juntos, inclusive antes de existir qualquer rascunho
+  const iniciais=await Promise.all([novo().config(),novo().config(),novo().lista(),novo().config()]);
+  assert.equal(new Set(iniciais.filter(x=>x.rascunho).map(x=>x.rascunho.id)).size,1);
+  const criadas=await Promise.all([novo().criar(),novo().criar(),novo().criar()]);
+  assert.equal(new Set(criadas.map(p=>p.rascunho.slug)).size,3);
+  const lista=await novo().lista();assert.equal(lista.length,4);
+  await Promise.all(lista.map((p,i)=>new BioPriv(new Estudio(pastas(raiz)),manager,"dono",p.id).config().then(c=>new BioPriv(new Estudio(pastas(raiz)),manager,"dono",p.id).salvar({...c.rascunho,nome:"Página "+i}))));
+  const depois=await novo().lista();assert.equal(depois.length,4);assert.deepEqual(depois.map(p=>p.nome).sort(),["Página 0","Página 1","Página 2","Página 3"]);
+});
+test("bio: na nuvem, se o rascunho sumiu, as páginas publicadas voltam; sem a migração e sem conta o erro é claro",async t=>{
+  const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-recupera-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
+  const publicadas=[{config:{id:"11111111-1111-4111-8111-111111111111",slug:"minha-bio",nome:"Primeira",usuario:"a",botoes:[]},slug:"minha-bio",ativa:true,atualizado_em:"2026-11-20T00:00:00Z"},{config:{id:"22222222-2222-4222-8222-222222222222",slug:"outra-bio",nome:"Segunda",usuario:"a",botoes:[]},slug:"outra-bio",ativa:false,atualizado_em:"2026-11-21T00:00:00Z"}];
+  const db={from:tabela=>({select:()=>({eq:()=>(tabela==="estudio_bio_rascunhos"?{maybeSingle:async()=>({data:null,error:null})}:{order:async()=>({data:publicadas,error:null})})})})};
+  const b=new BioPriv(new Estudio(pastas(raiz)),{base:pastas(raiz),cloud:true,db},"pessoa");
+  const lista=await b.lista();assert.deepEqual(lista.map(p=>[p.slug,p.publicada]),[["minha-bio",true],["outra-bio",false]]);
+  const semTabela={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:{code:"42P01"}})})})})};
+  await assert.rejects(()=>new BioPriv(new Estudio(pastas(raiz)),{base:pastas(raiz),cloud:true,db:semTabela},"pessoa").lista(),/migração 019/);
+});
