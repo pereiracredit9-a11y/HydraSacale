@@ -2,6 +2,7 @@
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const brl = (centavos) => (Number(centavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pos = (n) => String(n).padStart(2, "0");
+const nomeVisivel = (r) => (r.exemplo ? `<span class="rk-borrado">${esc(nome(r))}</span>` : esc(nome(r)));
 const nome = (r) => r.nick || (r.arroba ? "@" + r.arroba : "Participante");
 const avatar = (r, cls = "") => (r.foto ? `<img class="rk-foto ${cls}" src="${esc(r.foto)}" alt="Foto de ${esc(nome(r))}">` : `<span class="rk-foto rk-inicial ${cls}" aria-hidden="true">${esc(nome(r).replace(/^@/, "").slice(0, 1).toUpperCase())}</span>`);
 const selo = (o) => `<i class="rk-selo ${o === "confirmado" ? "confirmado" : "declarado"}">${o === "confirmado" ? "confirmado" : "declarado"}</i>`;
@@ -10,7 +11,7 @@ const COROA = '<svg class="rk-coroa" viewBox="0 0 24 24" fill="currentColor" ari
 function podio(rows) {
   const [p1, p2, p3] = rows;
   const lugar = (r, n) => (r
-    ? `<div class="rk-lugar rk-l${n}${r.meu ? " meu" : ""}">${n === 1 ? COROA : ""}${avatar(r)}<b>${esc(nome(r))}</b><small>${esc(brl(r.centavos))}</small>${selo(r.origem)}<div class="rk-degrau"><strong>${pos(n)}</strong><span>${n === 1 ? "LÍDER" : "PÓDIO"}</span></div></div>`
+    ? `<div class="rk-lugar rk-l${n}${r.meu ? " meu" : ""}">${n === 1 ? COROA : ""}${avatar(r)}<b>${nomeVisivel(r)}</b><small>${esc(brl(r.centavos))}</small>${selo(r.origem)}<div class="rk-degrau"><strong>${pos(n)}</strong><span>${n === 1 ? "LÍDER" : "PÓDIO"}</span></div></div>`
     : `<div class="rk-lugar rk-l${n} vazio"><span class="rk-foto rk-inicial" aria-hidden="true">·</span><b>Vaga aberta</b><small>—</small><div class="rk-degrau"><strong>${pos(n)}</strong><span>PÓDIO</span></div></div>`);
   return `<div class="rk-podio" role="list" aria-label="Pódio">${lugar(p2, 2)}${lugar(p1, 1)}${lugar(p3, 3)}</div>`;
 }
@@ -28,7 +29,7 @@ function adminCard(r) {
   const lista = r.manual || [], total = (p) => (p.lancamentos || []).reduce((n, l) => n + l.centavos, 0);
   return `<details class="rk-admin"><summary><span><b>Lançamentos do administrador</b><small>Só você vê esta área</small></span><em>${lista.length} participante${lista.length === 1 ? "" : "s"}</em></summary><div class="rk-admin-corpo"><p>Faturamento de quem vendeu dentro da plataforma e ainda não tem pedido registrado. Cada salvamento guarda quem lançou e quando.</p>
     ${lista.length ? `<ul>${lista.map((p) => `<li>${avatar(p)}<span><b>${esc(p.nick)}</b><small>@${esc(p.arroba)} · ${(p.lancamentos || []).length} lançamento(s)</small></span><strong>${esc(brl(total(p)))}</strong><button type="button" class="btn sm" data-growth="rkRemover" data-id="${esc(p.id)}">Remover</button></li>`).join("")}</ul>` : ""}
-    <button type="button" class="btn prim" data-growth="rkPreset">Lançar Cortez, Boris e Mateus</button></div></details>`;
+    <div class="rk-admin-acoes"><button type="button" class="btn prim" data-growth="rkPreset">Lançar Cortez, Boris e Mateus</button><button type="button" class="btn" data-growth="rkExemplo">${r.exemplo ? "Voltar ao ranking real" : "Prévia com dados de exemplo"}</button></div></div></details>`;
 }
 export function vRankingPublico(r, periodo) {
   const rows = r?.rows || [], lista = rows.slice(3).map((x) => `<li class="rk-linha"><span class="rk-pos">${pos(x.posicao)}</span>${avatar(x)}<span class="rk-quem"><b>${esc(nome(x))}</b><small>${x.arroba ? "@" + esc(x.arroba) : "Participante"}</small></span><strong class="rk-valor">${esc(brl(x.centavos))}</strong>${selo(x.origem)}</li>`).join("");
@@ -38,12 +39,13 @@ export function vRankingPublico(r, periodo) {
 export function vRankingFaturamento(s) {
   const periodo = s.periodo === "mes" ? "mes" : "dia", r = s.rk || { rows: [], eu: null }, rows = r.rows || [], eu = r.eu;
   const hoje = r.dia ? new Date(r.dia + "T12:00:00") : new Date(), rotulo = periodo === "mes" ? hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) : hoje.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
-  const lista = rows.slice(3).map((x) => `<li class="rk-linha${x.meu ? " meu" : ""}"><span class="rk-pos">${pos(x.posicao)}</span>${avatar(x)}<span class="rk-quem"><b>${esc(nome(x))}</b><small>${x.arroba ? "@" + esc(x.arroba) : "Participante"}${x.meu ? " · você" : ""}</small></span><strong class="rk-valor">${esc(brl(x.centavos))}</strong>${selo(x.origem)}</li>`).join("");
+  const lista = rows.slice(3).map((x) => `<li class="rk-linha${x.meu ? " meu" : ""}"><span class="rk-pos">${pos(x.posicao)}</span>${avatar(x)}<span class="rk-quem"><b>${nomeVisivel(x)}</b><small>${x.exemplo ? '<span class="rk-borrado">@exemplo</span>' : x.arroba ? "@" + esc(x.arroba) : "Participante"}${x.meu ? " · você" : ""}</small></span><strong class="rk-valor">${esc(brl(x.centavos))}</strong>${selo(x.origem)}</li>`).join("");
   const vazio = !rows.length ? `<div class="rk-vazio"><b>Ninguém no ranking ${periodo === "mes" ? "neste mês" : "hoje"} ainda.</b><p>Informe o seu faturamento no perfil acima e ligue “Aparecer no ranking” para entrar. Pagamentos confirmados pela plataforma também contam.</p></div>` : "";
   const minha = eu ? `<section class="rk-eu"><span class="rotulo">SUA POSIÇÃO</span><div class="rk-linha meu"><span class="rk-pos">${eu.posicao ? pos(eu.posicao) : "—"}</span>${avatar({ nick: (s.perfil || {}).nick || "Você", foto: (s.perfil || {}).foto })}<span class="rk-quem"><b>${esc((s.perfil || {}).nick || "Você")}</b><small>${(s.perfil || {}).participar ? "Sua conta" : "Sua conta · privada, só você vê"}</small></span><strong class="rk-valor">${esc(brl(eu.centavos))}</strong></div></section>` : "";
   return `<div class="growth-page rk-pagina" data-growth-panel="ranking">
     <header class="rk-cab"><div><span class="rotulo">COMUNIDADE HYDRA SCALE</span><h1>Ranking</h1><p>Faturamento informado pelos participantes · ${esc(rotulo)} · horário de Brasília</p></div>
       <a class="btn sm rk-publico" href="/ranking" target="_blank" rel="noopener">Ver página pública ↗</a><div class="rk-periodos" role="tablist" aria-label="Período">${[["dia", "Hoje"], ["mes", "Este mês"]].map(([k, n]) => `<button type="button" role="tab" data-growth="periodo" data-periodo="${k}" aria-selected="${periodo === k}">${n}</button>`).join("")}</div></header>
+    ${r.exemplo ? '<div class="rk-exemplo" role="note"><b>DADOS DE EXEMPLO</b><span>Prévia só para o administrador: nomes fictícios e borrados. Nada disto aparece para os outros usuários nem na página pública.</span></div>' : ""}
     <p data-growth-status role="status" class="rk-status">${esc(s.erro || s.status)}</p>
     ${perfil(s)}
     ${r.admin ? adminCard(r) : ""}

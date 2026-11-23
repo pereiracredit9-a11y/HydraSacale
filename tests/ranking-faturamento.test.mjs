@@ -53,3 +53,13 @@ test("ranking: o que a pessoa informa entra com selo declarado; pagamentos maior
   await assert.rejects(()=>w.salvarRankingManual("a",{participantes:[{nick:"X",lancamentos:[{data:"2026-11-01",centavos:-5}]}]}),/Valor inválido/);
   assert.equal((await w.rankingManual()).atualizadoPor,"admin@x.com");
 });
+import {comExemplo,participantesExemplo} from "../lib/ranking-exemplo.mjs";
+test("prévia de exemplo: sete participantes fictícios marcados, abaixo dos lançamentos reais e sem tocar no ranking real",async t=>{
+  const w=await montar(t),dia="2026-11-23";
+  await w.salvarRankingManual("admin@x.com",{participantes:[{nick:"Cortez",arroba:"cortez.gdh",foto:"/img/ranking/cortez.png",lancamentos:[{data:dia,centavos:56190},{data:"2026-11-01",centavos:1591810}]}]});
+  const real=await w.rankingFaturamento("dia",dia,"admin"),ex=comExemplo(real);
+  assert.equal(participantesExemplo("dia").length,7);assert.ok(ex.exemplo&&ex.rows.filter(r=>r.exemplo).length===7&&ex.rows.every((r,i)=>r.posicao===i+1));
+  assert.equal(ex.rows[0].centavos,56190,"o valor real de 561,90 continua em primeiro");
+  assert.equal(real.exemplo,undefined);assert.ok(!real.rows.some(r=>r.exemplo),"o ranking real não recebe os fictícios");
+  const mes=comExemplo(await w.rankingFaturamento("mes",dia,"admin"));assert.equal(mes.rows[0].nick,"Cortez");assert.equal(mes.rows[0].centavos,1648000);assert.ok(mes.rows.filter(r=>r.exemplo).every(r=>r.centavos<=70000));
+});

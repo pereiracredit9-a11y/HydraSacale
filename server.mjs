@@ -1,4 +1,5 @@
 import {UserWorkspace} from './lib/user-workspace.mjs';
+import {comExemplo} from './lib/ranking-exemplo.mjs';
 import {MaturadorZernio} from './lib/maturador-zernio.mjs';
 import {EmailPool} from './lib/email-pool.mjs';
 import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
@@ -448,7 +449,7 @@ function rotas(ref, dependencies = {}) {
             if(m==='POST'&&seg[1]==='campanhas')return responder(res,200,{campanha:await userWorkspace.campanha(user.id,await lerJSONCorpo(req))});
             if(m==='POST'&&seg[1]==='metricas'&&seg[2]==='preparar')return responder(res,200,{contas:await prepararMetricas(integracoes,userWorkspace,user.id,principal)});
             if(m==='POST'&&seg[1]==='metricas')return responder(res,200,{conta:await atualizarMetricaConta(integracoes,userWorkspace,user.id,principal,await lerJSONCorpo(req))});
-            if(m==='GET'&&seg[1]==='ranking'&&url.searchParams.get('criterio')==='faturamento'){const dia=agoraNoFuso('America/Sao_Paulo').slice(0,10),adm=admin.ehAdmin(user.email),r=await userWorkspace.rankingFaturamento(url.searchParams.get('periodo')||'dia',dia,user.id);return responder(res,200,adm?{...r,admin:true,manual:(await userWorkspace.rankingManual()).participantes}:r);}
+            if(m==='GET'&&seg[1]==='ranking'&&url.searchParams.get('criterio')==='faturamento'){const dia=agoraNoFuso('America/Sao_Paulo').slice(0,10),adm=admin.ehAdmin(user.email),r0=await userWorkspace.rankingFaturamento(url.searchParams.get('periodo')||'dia',dia,user.id),r=adm&&url.searchParams.get('exemplo')==='1'?comExemplo(r0):r0;return responder(res,200,adm?{...r,admin:true,manual:(await userWorkspace.rankingManual()).participantes}:r);}
             if(seg[1]==='ranking-manual'){if(!admin.ehAdmin(user.email)){admin.registrar('admin.tentativa',ipDe(req),user.id,{caminho:'ranking-manual'});return responder(res,403,{erro:'Somente o administrador lança faturamento manual.'});}if(m==='GET')return responder(res,200,await userWorkspace.rankingManual());if(m==='PUT'){const r=await userWorkspace.salvarRankingManual(user.email,await lerJSONCorpo(req));admin.registrar('ranking.manual',ipDe(req),user.id,{participantes:r.participantes.length});return responder(res,200,r);}}
             if(m==='GET'&&seg[1]==='ranking')return responder(res,200,{dia:agoraNoFuso('America/Sao_Paulo').slice(0,10),ranking:await userWorkspace.ranking(agoraNoFuso('America/Sao_Paulo').slice(0,10),user.id,url.searchParams.get('criterio')||'views')});
             return responder(res,404,{erro:'Rota não encontrada.'});
