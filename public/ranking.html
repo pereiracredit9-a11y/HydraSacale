@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ranking · Hydra Scale</title>
+  <meta name="description" content="Ranking de faturamento da comunidade Hydra Scale, atualizado a cada minuto.">
+  <meta name="theme-color" content="#0b0b0e">
+  <link rel="icon" href="/img/estudio-192.png?v=hydra-1" type="image/png">
+  <script>try{var t=localStorage.getItem("estudio-tema")==="dark"?"dark":"foxpriv";document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","foxpriv");}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/bio-editor.css?v=10">
+  <link rel="stylesheet" href="/css/ranking-hydra.css?v=5">
+  <link rel="stylesheet" href="/css/hydra-glass.css?v=10">
+</head>
+<body class="rkp-body">
+  <div class="hy-fundo" aria-hidden="true"></div>
+  <header class="rkp-topo"><a class="rkp-marca" href="/"><img src="/img/hydra-simbolo.svg?v=hydra-1" alt=""><span>Hydra Scale</span></a><a class="btn prim sm" href="/painel">Entrar na plataforma</a></header>
+  <main class="rkp-wrap">
+    <div class="rkp-cab"><div><span class="rotulo">COMUNIDADE HYDRA SCALE</span><h1>Ranking</h1><p id="rkpSub">Faturamento informado pelos participantes · horário de Brasília</p></div>
+      <div class="rk-periodos" role="tablist" aria-label="Período"><button type="button" role="tab" data-p="dia" aria-selected="true">Hoje</button><button type="button" role="tab" data-p="mes" aria-selected="false">Este mês</button></div></div>
+    <div id="rkp" aria-live="polite"><p class="rkp-rodape">Carregando o placar…</p></div>
+    <p class="rkp-rodape">Os valores são informados pelos próprios participantes. O selo “confirmado” aparece quando o valor vem de pagamentos da plataforma.</p>
+  </main>
+  <script type="module" src="/js/ranking-publico.mjs?v=1"></script>
+</body>
+</html>

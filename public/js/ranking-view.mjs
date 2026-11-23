@@ -20,7 +20,7 @@ function perfil(s) {
   return `<details class="rk-perfil" ${s.rkPerfilAberto || !p.nick ? "open" : ""}><summary><span class="rk-perfil-id">${p.foto ? `<img class="rk-foto" src="${esc(p.foto)}" alt="Sua foto">` : `<span class="rk-foto rk-inicial" aria-hidden="true">${esc((p.nick || "V").slice(0, 1).toUpperCase())}</span>`}<span><b>${esc(p.nick || "Monte o seu perfil")}</b><small>${p.participar ? "Aparece no ranking" : "Perfil privado"}</small></span></span><em>Editar perfil</em></summary>
     <div class="rk-perfil-corpo"><div class="rk-campos"><label>Nick<input data-growth-perfil="nick" maxlength="40" value="${esc(p.nick)}" placeholder="Como você quer aparecer"></label><label>@ público<input data-growth-perfil="arroba" maxlength="31" value="${esc(p.arroba)}" placeholder="@seunick"></label><label class="rk-upload">Foto de perfil<input type="file" data-growth-foto accept="image/jpeg,image/png,image/webp"></label></div>
     <div class="rk-campos rk-fat"><label>Faturamento de hoje (R$)<input data-growth-perfil="fatDia" inputmode="decimal" maxlength="20" value="${esc(fd)}" placeholder="0,00"></label><label>Faturamento do mês (R$)<input data-growth-perfil="fatMes" inputmode="decimal" maxlength="20" value="${esc(fm)}" placeholder="0,00"></label><p class="rk-nota">Você informa o seu faturamento e a comunidade vê com o selo “declarado”. Pagamentos confirmados pela plataforma ganham o selo “confirmado”. Cada valor vale só no dia ou no mês em que foi informado.</p></div>
-    <label class="rk-chave"><span><b>Aparecer no ranking</b><small>Mostra seu nick, sua foto e o seu faturamento para a comunidade.</small></span><span class="bio-switch"><input type="checkbox" role="switch" data-growth-perfil="participar" ${p.participar ? "checked" : ""} aria-label="Aparecer no ranking"><i></i></span></label>
+    <label class="rk-chave"><span><b>Aparecer no ranking</b><small>Mostra seu nick, sua foto e o seu faturamento no ranking público.</small></span><span class="bio-switch"><input type="checkbox" role="switch" data-growth-perfil="participar" ${p.participar ? "checked" : ""} aria-label="Aparecer no ranking"><i></i></span></label>
     <button class="btn prim" data-growth="salvarPerfil" ${s.busy ? "disabled" : ""}>Salvar meu perfil</button></div></details>`;
 }
 
@@ -30,6 +30,11 @@ function adminCard(r) {
     ${lista.length ? `<ul>${lista.map((p) => `<li>${avatar(p)}<span><b>${esc(p.nick)}</b><small>@${esc(p.arroba)} · ${(p.lancamentos || []).length} lançamento(s)</small></span><strong>${esc(brl(total(p)))}</strong><button type="button" class="btn sm" data-growth="rkRemover" data-id="${esc(p.id)}">Remover</button></li>`).join("")}</ul>` : ""}
     <button type="button" class="btn prim" data-growth="rkPreset">Lançar Cortez, Boris e Mateus</button></div></details>`;
 }
+export function vRankingPublico(r, periodo) {
+  const rows = r?.rows || [], lista = rows.slice(3).map((x) => `<li class="rk-linha"><span class="rk-pos">${pos(x.posicao)}</span>${avatar(x)}<span class="rk-quem"><b>${esc(nome(x))}</b><small>${x.arroba ? "@" + esc(x.arroba) : "Participante"}</small></span><strong class="rk-valor">${esc(brl(x.centavos))}</strong>${selo(x.origem)}</li>`).join("");
+  const vazio = !rows.length ? `<div class="rk-vazio"><b>Ninguém no ranking ${periodo === "mes" ? "neste mês" : "hoje"} ainda.</b><p>Entre na plataforma, informe o seu faturamento no perfil e ligue “Aparecer no ranking”.</p></div>` : "";
+  return `<section class="rk-palco"><div class="rk-palco-cab"><div><span class="rotulo">CLASSIFICAÇÃO OFICIAL</span><h2>Placar ao vivo</h2></div><small><i></i>Atualiza a cada minuto</small></div>${podio(rows)}${vazio}${lista ? `<div class="rk-tabela-cab"><span>POSIÇÃO</span><span>COMPETIDOR</span><span>FATURAMENTO</span></div><ol class="rk-lista">${lista}</ol>` : ""}</section>`;
+}
 export function vRankingFaturamento(s) {
   const periodo = s.periodo === "mes" ? "mes" : "dia", r = s.rk || { rows: [], eu: null }, rows = r.rows || [], eu = r.eu;
   const hoje = r.dia ? new Date(r.dia + "T12:00:00") : new Date(), rotulo = periodo === "mes" ? hoje.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) : hoje.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
@@ -38,7 +43,7 @@ export function vRankingFaturamento(s) {
   const minha = eu ? `<section class="rk-eu"><span class="rotulo">SUA POSIÇÃO</span><div class="rk-linha meu"><span class="rk-pos">${eu.posicao ? pos(eu.posicao) : "—"}</span>${avatar({ nick: (s.perfil || {}).nick || "Você", foto: (s.perfil || {}).foto })}<span class="rk-quem"><b>${esc((s.perfil || {}).nick || "Você")}</b><small>${(s.perfil || {}).participar ? "Sua conta" : "Sua conta · privada, só você vê"}</small></span><strong class="rk-valor">${esc(brl(eu.centavos))}</strong></div></section>` : "";
   return `<div class="growth-page rk-pagina" data-growth-panel="ranking">
     <header class="rk-cab"><div><span class="rotulo">COMUNIDADE HYDRA SCALE</span><h1>Ranking</h1><p>Faturamento informado pelos participantes · ${esc(rotulo)} · horário de Brasília</p></div>
-      <div class="rk-periodos" role="tablist" aria-label="Período">${[["dia", "Hoje"], ["mes", "Este mês"]].map(([k, n]) => `<button type="button" role="tab" data-growth="periodo" data-periodo="${k}" aria-selected="${periodo === k}">${n}</button>`).join("")}</div></header>
+      <a class="btn sm rk-publico" href="/ranking" target="_blank" rel="noopener">Ver página pública ↗</a><div class="rk-periodos" role="tablist" aria-label="Período">${[["dia", "Hoje"], ["mes", "Este mês"]].map(([k, n]) => `<button type="button" role="tab" data-growth="periodo" data-periodo="${k}" aria-selected="${periodo === k}">${n}</button>`).join("")}</div></header>
     <p data-growth-status role="status" class="rk-status">${esc(s.erro || s.status)}</p>
     ${perfil(s)}
     ${r.admin ? adminCard(r) : ""}

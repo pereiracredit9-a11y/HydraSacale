@@ -271,6 +271,15 @@ function rotas(ref, dependencies = {}) {
         catch(e){return responder(res,e.status||503,{erro:e.status?e.message:'Não foi possível confirmar a etapa Zernio. Tente novamente pelo Hydra Scale.'});}
       }
       if (!origemOk(req, ref)) { admin.registrar("csrf.bloqueado", ipDe(req), null, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Pedido bloqueado: só a tela do estúdio pode fazer isso." }); }
+      if (caminho === "/api/ranking-publico") {
+        if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET." });
+        const per = url.searchParams.get("periodo") === "mes" ? "mes" : "dia", agora = Date.now(), em = (globalThis.__rankingPublico ||= new Map()), c = em.get(per);
+        if (!c || agora - c.t > 60000) {
+          const r = await userWorkspace.rankingFaturamento(per, agoraNoFuso("America/Sao_Paulo").slice(0, 10), null);
+          em.set(per, { t: agora, dados: { periodo: per, dia: r.dia, rows: r.rows.slice(0, 50).map(({ posicao, nick, arroba, foto, centavos, origem }) => ({ posicao, nick, arroba, foto, centavos, origem })) } });
+        }
+        res.setHeader("Cache-Control", "public, max-age=30, s-maxage=60"); return responder(res, 200, em.get(per).dados);
+      }
       if(caminho.startsWith("/api/bio-publica/")){
         if(req.method!=="POST")return responder(res,405,{erro:"Use POST."});
         const partes=caminho.split("/").filter(Boolean);if(partes.length!==4)return responder(res,404,{erro:"Destino inválido."});
@@ -983,7 +992,7 @@ function rotas(ref, dependencies = {}) {
       }
 
       // a tela
-      const rel = caminho === "/" ? "conheca.html" : /^\/painel\/?$/.test(caminho) ? "index.html" : caminho.slice(1);
+      const rel = caminho === "/" ? "conheca.html" : /^\/painel\/?$/.test(caminho) ? "index.html" : /^\/ranking\/?$/.test(caminho) ? "ranking.html" : caminho.slice(1);
       const alvo = path.resolve(P.publico, rel);
       if (!alvo.startsWith(P.publico + path.sep) && alvo !== path.join(P.publico, "index.html")) return responder(res, 404, { erro: "Não encontrado." });
       return servirArquivo(req, res, alvo);
