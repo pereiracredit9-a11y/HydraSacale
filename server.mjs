@@ -439,6 +439,7 @@ function rotas(ref, dependencies = {}) {
             if(m==='POST'&&seg[1]==='campanhas')return responder(res,200,{campanha:await userWorkspace.campanha(user.id,await lerJSONCorpo(req))});
             if(m==='POST'&&seg[1]==='metricas'&&seg[2]==='preparar')return responder(res,200,{contas:await prepararMetricas(integracoes,userWorkspace,user.id,principal)});
             if(m==='POST'&&seg[1]==='metricas')return responder(res,200,{conta:await atualizarMetricaConta(integracoes,userWorkspace,user.id,principal,await lerJSONCorpo(req))});
+            if(m==='GET'&&seg[1]==='ranking'&&url.searchParams.get('criterio')==='faturamento'){const dia=agoraNoFuso('America/Sao_Paulo').slice(0,10);return responder(res,200,await userWorkspace.rankingFaturamento(url.searchParams.get('periodo')||'dia',dia,user.id));}
             if(m==='GET'&&seg[1]==='ranking')return responder(res,200,{dia:agoraNoFuso('America/Sao_Paulo').slice(0,10),ranking:await userWorkspace.ranking(agoraNoFuso('America/Sao_Paulo').slice(0,10),user.id,url.searchParams.get('criterio')||'views')});
             return responder(res,404,{erro:'Rota não encontrada.'});
           }
@@ -455,6 +456,19 @@ function rotas(ref, dependencies = {}) {
             if (m === "GET" && seg[1] === "exportar") return responder(res, 200, await admin.exportarConta(user));
             if (m === "POST" && seg[1] === "excluir") { const r = await admin.excluirConta(user, (await lerJSONCorpo(req)).confirmacao); res.setHeader("Set-Cookie", cookiesAoSair(req)); return responder(res, 200, r); }
             return responder(res, 404, { erro: "Rota não encontrada." });
+          }
+          if (seg[0] === "foto-conta" && m === "GET") {
+            // Foto de perfil buscada pelo servidor: o Instagram bloqueia o carregamento direto no navegador e os links expiram.
+            let alvo; try { alvo = new URL(String(url.searchParams.get("u") || "")); } catch { return responder(res, 400, { erro: "Endereço da foto inválido." }); }
+            const permitido = (h) => /(^|\.)(cdninstagram\.com|fbcdn\.net|instagram\.com|zernio\.com)$/i.test(h);
+            if (alvo.protocol !== "https:" || alvo.username || alvo.password || alvo.port || !permitido(alvo.hostname)) return responder(res, 400, { erro: "Origem da foto não permitida." });
+            try {
+              const r = await fetch(alvo, { redirect: "manual", signal: AbortSignal.timeout(6000), headers: { "User-Agent": "Mozilla/5.0 (compatible; HydraScale/1.0)", Accept: "image/*" } });
+              const tipo = String(r.headers.get("content-type") || "").split(";")[0];
+              if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(tipo)) return responder(res, 404, { erro: "Foto indisponível." });
+              const bytes = Buffer.from(await r.arrayBuffer()); if (bytes.length > 3 * 1024 * 1024) return responder(res, 404, { erro: "Foto indisponível." });
+              res.writeHead(200, { "Content-Type": tipo, "Content-Length": bytes.length, "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" }); return res.end(bytes);
+            } catch { return responder(res, 404, { erro: "Foto indisponível." }); }
           }
           if (seg[0] === "avisos" && m === "GET") return responder(res, 200, { avisos: await admin.avisosAtivos() });
           if (seg[0] === "admin") {

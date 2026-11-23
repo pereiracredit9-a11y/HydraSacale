@@ -1,0 +1,47 @@
+/* Ranking: cabeçalho, perfil editável, pódio e lista */
+.rk-pagina { max-width: 1040px; margin: 0 auto; padding-bottom: 60px; }
+.rk-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+.rk-cab h1 { margin: 6px 0 6px; font-size: 40px; letter-spacing: -1.6px; } .rk-cab p { margin: 0; font-size: 12px; color: var(--texto-3); }
+.rk-periodos { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 16px; background: rgba(255, 255, 255, .04); }
+.rk-periodos button { border: 0; background: transparent; color: var(--texto-2); font: 650 12px var(--f-texto, inherit); padding: 10px 18px; border-radius: 12px; cursor: pointer; transition: background .18s, color .18s; }
+.rk-periodos button[aria-selected="true"] { color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--marca) 55%, transparent), color-mix(in srgb, var(--marca) 22%, transparent)); box-shadow: 0 6px 18px color-mix(in srgb, var(--marca) 25%, transparent); }
+.rk-status { min-height: 0; margin: 0 0 8px; font-size: 12px; color: var(--texto-3); } .rk-status:empty { display: none; }
+.rk-foto { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none; display: grid; place-items: center; background: var(--superficie-2); border: 2px solid rgba(255, 255, 255, .14); aspect-ratio: 1/1; }
+.rk-inicial { font-weight: 800; font-size: 20px; color: var(--texto-2); }
+/* perfil */
+.rk-perfil { margin-bottom: 18px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .04); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); overflow: hidden; }
+.rk-perfil > summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; cursor: pointer; list-style: none; } .rk-perfil > summary::-webkit-details-marker { display: none; }
+.rk-perfil-id { display: flex; align-items: center; gap: 14px; } .rk-perfil-id span:last-child { display: grid; gap: 2px; } .rk-perfil-id b { font-size: 14px; } .rk-perfil-id small { font-size: 11px; color: var(--texto-3); }
+.rk-perfil > summary em { font-style: normal; font-size: 11px; font-weight: 650; padding: 7px 14px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .14); color: var(--texto-2); }
+.rk-perfil-corpo { display: grid; gap: 16px; padding: 4px 18px 18px; border-top: 1px solid rgba(255, 255, 255, .07); }
+.rk-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; } .rk-campos label { display: grid; gap: 7px; font-size: 11px; color: var(--texto-2); }
+.rk-chave { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .08); cursor: pointer; } .rk-chave > span:first-child { display: grid; gap: 3px; } .rk-chave b { font-size: 13px; } .rk-chave small { font-size: 11px; color: var(--texto-3); }
+.rk-perfil-corpo .btn { justify-self: start; }
+/* palco */
+.rk-palco { padding: 22px; border-radius: 26px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .035); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.rk-palco-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; } .rk-palco-cab h2 { margin: 6px 0 0; font-size: 26px; letter-spacing: -.8px; }
+.rk-palco-cab small { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--texto-3); } .rk-palco-cab small i { width: 7px; height: 7px; border-radius: 50%; background: #37c978; box-shadow: 0 0 0 3px #37c97825; animation: hy-pulso 2.4s infinite; }
+.rk-podio { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 14px; align-items: end; margin: 26px 0 18px; padding: 24px 12px 0; border-radius: 22px; background: radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, #f5c542 14%, transparent), transparent 70%), rgba(0, 0, 0, .22); }
+.rk-lugar { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
+.rk-lugar .rk-foto { width: 74px; height: 74px; border-width: 3px; margin-bottom: 4px; } .rk-l1 .rk-foto { width: 92px; height: 92px; border-color: #f5c542; box-shadow: 0 0 0 5px #f5c54222, 0 12px 34px #f5c54233; }
+.rk-l2 .rk-foto { border-color: #c9ced8; } .rk-l3 .rk-foto { border-color: #c98a55; }
+.rk-coroa { width: 28px; height: 28px; color: #f5c542; filter: drop-shadow(0 4px 12px #f5c54266); margin-bottom: -6px; animation: rk-flutua 3s ease-in-out infinite; }
+.rk-lugar b { max-width: 100%; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-lugar small { font-size: 12px; color: var(--texto-2); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+.rk-degrau { display: grid; place-items: center; gap: 2px; width: 100%; padding: 14px 6px 12px; border-radius: 16px 16px 0 0; border: 1px solid rgba(255, 255, 255, .1); border-bottom: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)); }
+.rk-degrau strong { font-size: 28px; letter-spacing: -1px; } .rk-degrau span { font-size: 8.5px; letter-spacing: .2em; color: var(--texto-3); }
+.rk-l1 .rk-degrau { padding-top: 30px; padding-bottom: 20px; background: linear-gradient(180deg, #f5c54233, #f5c5420a); border-color: #f5c54255; } .rk-l1 .rk-degrau strong { color: #f5c542; }
+.rk-l2 .rk-degrau { padding-top: 20px; } .rk-lugar.meu .rk-foto { box-shadow: 0 0 0 4px color-mix(in srgb, var(--marca) 45%, transparent); } .rk-lugar.vazio { opacity: .5; }
+.rk-tabela-cab { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; padding: 4px 14px 8px; font-size: 9px; letter-spacing: .16em; color: var(--texto-3); }
+.rk-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rk-linha { display: grid; grid-template-columns: 70px auto 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .035); transition: background .18s, transform .18s; } .rk-linha:hover { background: rgba(255, 255, 255, .06); transform: translateX(2px); }
+.rk-linha .rk-foto { width: 40px; height: 40px; border-width: 2px; } .rk-pos { font-size: 20px; font-weight: 700; color: var(--texto-3); letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.rk-quem { display: grid; gap: 2px; min-width: 0; } .rk-quem b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-quem small { font-size: 11px; color: var(--texto-3); }
+.rk-valor { font-size: 15px; font-variant-numeric: tabular-nums; letter-spacing: -.4px; }
+.rk-linha.meu { border-color: color-mix(in srgb, var(--marca) 50%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--marca) 14%, transparent), rgba(255, 255, 255, .03)); }
+.rk-eu { margin-top: 20px; display: grid; gap: 10px; } .rk-eu .rk-linha { grid-template-columns: 70px auto 1fr auto; }
+.rk-vazio { text-align: center; padding: 26px 18px; color: var(--texto-2); } .rk-vazio b { display: block; font-size: 15px; margin-bottom: 6px; } .rk-vazio p { margin: 0 auto; max-width: 460px; font-size: 12px; line-height: 1.6; color: var(--texto-3); }
+@keyframes rk-flutua { 50% { transform: translateY(-4px); } }
+@media (max-width: 700px) { .rk-cab h1 { font-size: 32px; } .rk-campos { grid-template-columns: 1fr; } .rk-palco { padding: 16px; border-radius: 22px; } .rk-podio { gap: 8px; padding: 18px 6px 0; } .rk-lugar .rk-foto { width: 54px; height: 54px; } .rk-l1 .rk-foto { width: 68px; height: 68px; } .rk-degrau strong { font-size: 22px; } .rk-linha, .rk-eu .rk-linha { grid-template-columns: 38px auto 1fr auto; gap: 10px; padding: 9px 10px; } .rk-tabela-cab { grid-template-columns: 38px 1fr auto; } .rk-pos { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .rk-coroa, .rk-palco-cab small i { animation: none; } .rk-linha { transition: none; } }
+.rk-l1 .rk-degrau { min-height: 116px; align-content: start; } .rk-l2 .rk-degrau { min-height: 88px; align-content: start; } .rk-l3 .rk-degrau { min-height: 66px; align-content: start; }
+.rk-podio { margin-bottom: 22px; }

@@ -11,7 +11,10 @@ export function estadoConta(S, c) {
   const s = (S.saude?.contas || []).find((x) => x.rede === c.rede && (x.id ? x.id === c.id : x.usuario === c.usuario));
   return s && s.ok === false ? "ruim" : "ok";
 }
-const foto = (c, esc, cls = "") => (c.foto && /^https:\/\//.test(c.foto) ? `<img class="${cls}" src="${esc(c.foto)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="hy-inicial ${cls}">${esc(String(c.usuario || "?").slice(0, 1).toUpperCase())}</span>`);
+const letra = (c) => String(c.usuario || "?").replace(/^@/, "").slice(0, 1).toUpperCase();
+const foto = (c, esc, cls = "") => (c.foto && /^https:\/\//.test(c.foto) ? `<img class="${cls}" src="/api/foto-conta?u=${encodeURIComponent(c.foto)}" alt="" loading="lazy" decoding="async" data-hy-letra="${esc(letra(c))}">` : `<span class="hy-inicial ${cls}">${esc(letra(c))}</span>`);
+// Se a foto não carregar, troca pela inicial em vez de deixar um círculo preto.
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("error", (ev) => { const i = ev.target; if (i?.tagName !== "IMG" || i.dataset?.hyLetra === undefined) return; const s = document.createElement("span"); s.className = "hy-inicial " + i.className; s.textContent = i.dataset.hyLetra; i.replaceWith(s); }, true);
 const ROTULO = { ok: "Saudável", ruim: "Com problema", off: "Pausada" };
 export function vPainelContas(S, esc, { agendados = 0, atencao = 0 } = {}) {
   const contas = contasDaOperacao(S);
