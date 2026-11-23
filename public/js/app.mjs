@@ -2276,7 +2276,9 @@ function vAjustes() {
       <input type="time" class="hora-add" data-dia="${d}" aria-label="Adicionar horário na ${DIAS[d]}">
     </div></div>`;
   }).join("");
-  return `<div class="ajustes ajustes-organizados"><header class="ajustes-cab"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Hydra Scale</h1><p>Suas contas, alertas e preferências, em um só lugar.</p><nav class="ajustes-atalhos" aria-label="Categorias dos ajustes">${[["config-contas","Contas"],["config-meta","Meta"],["config-alertas","Avisos"],["config-publicacao","Publicação"],["config-edicao","Edição"],["config-aparencia","Aparência"],["config-sons","Sons"]].map(([id,n])=>`<button type="button" data-config-destino="${id}">${n}</button>`).join("")}</nav></header>${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}
+  const TABS_AJ = [["contas","Contas"],["meta","Instagram oficial"],["avisos","Alertas e app"],["publicacao","Publicação"],["edicao","Edição de vídeo"],["aparencia","Aparência e sons"],["conta","Perfil e conta"]], ICO_AJ = {"contas":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20a6.5 6.5 0 0 1 13 0M17 5.5a3.5 3.5 0 0 1 0 6.5M18.5 20a6 6 0 0 0-2-4.4\"/>","meta":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M17.5 6.5h.01\"/>","avisos":"<path d=\"M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21a2 2 0 0 0 4 0\"/>","publicacao":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>","edicao":"<path d=\"m4 20 4-1 11-11-3-3L5 16zM14 6l3 3\"/>","aparencia":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3a9 9 0 0 0 0 18z\" fill=\"currentColor\"/>","conta":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/>"}, abaAj = TABS_AJ.some(([g]) => g === S.ajusteAba) ? S.ajusteAba : "contas";
+  return `<div class="ajustes ajustes-organizados" data-aba="${abaAj}"><header class="ajustes-cab"><div class="ajt-titulo"><span class="rotulo">DO SEU JEITO</span><h1>Ajustes do Hydra Scale</h1><p>Suas contas, alertas e preferências, cada coisa na sua seção.</p></div><nav class="ajustes-atalhos ajt-tabs" role="tablist" aria-label="Seções dos ajustes">${TABS_AJ.map(([g,n])=>`<button type="button" role="tab" class="ajt-tab" data-acao="ajusteAba" data-g="${g}" aria-selected="${abaAj===g}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_AJ[g]}</svg><span>${n}</span></button>`).join("")}</nav></header>
+    <div class="ajt-g" data-g="contas">${vIntegracoes(S,esc).replace('<section ','<section id="config-contas" ')}
     ${ehGHL() ? secaoContasGHL() : S.integracoes?.length || e.demo ? "" : `<section class="cartao secao">
       <h2>Contas</h2>
       <p class="desc">O Zernio conecta suas redes e envia as publicações. Os recursos dependem do plano e das permissões de cada conta.</p>
@@ -2290,9 +2292,11 @@ function vAjustes() {
       ${conta("tiktok", IC.tt)}
       <button class="btn sm" data-acao="atualizarContas" style="align-self:flex-start">Atualizar contas conectadas</button>
     </section>`}
-    ${secaoMeta().replace('<section ', '<section id="config-meta" ')}${secaoLoginMeta()}
-    ${vAlertas(S,esc)}${vPwa()}${vPerfilRanking()}
-    ${secaoEdicaoLocal().replace('<section ','<section id="config-edicao" ')}
+    </div>
+    <div class="ajt-g" data-g="meta">${secaoMeta().replace('<section ', '<section id="config-meta" ')}${secaoLoginMeta()}</div>
+    <div class="ajt-g" data-g="avisos">${vAlertas(S,esc)}${vPwa()}</div>
+    <div class="ajt-g" data-g="edicao">${secaoEdicaoLocal().replace('<section ','<section id="config-edicao" ')}</div>
+    <div class="ajt-g" data-g="publicacao">
     <section class="cartao secao" id="config-publicacao">
       <h2>Grade de horários</h2>
       <p class="desc">Os horários em que seus posts saem. “Encaixar prontos” usa esta grade.</p>
@@ -2305,6 +2309,8 @@ function vAjustes() {
       <div class="grade-ed">${porDia}</div>
       <div class="campo"><label for="ajFuso">Fuso horário</label><select id="ajFuso">${FUSOS.map(([v, t]) => `<option value="${v}" ${e.fuso === v ? "selected" : ""}>${t}</option>`).join("")}${FUSOS.some(([v]) => v === e.fuso) ? "" : `<option value="${esc(e.fuso)}" selected>${esc(e.fuso)}</option>`}</select></div>
     </section>
+    </div>
+    <div class="ajt-g" data-g="aparencia">
     <section class="cartao secao" id="config-aparencia">
       <h2>Aparência</h2>
       <p class="desc">Escolha o visual do Hydra Scale. A mudança vale na hora e fica salva neste aparelho.</p>
@@ -2322,12 +2328,16 @@ function vAjustes() {
       <div class="fx-linha"><div><b>Lembrete de ociosidade</b><small>Com o app aberto, envia um lembrete à central de notificações.</small></div><label class="chave-liga"><input type="checkbox" data-fx="lembrete-ligado" ${le.ligado ? "checked" : ""} aria-label="Ligar lembrete de ociosidade"></label></div>
       <div class="fx-linha"><div><b>Avisar depois de</b><small>Tempo parado até o lembrete aparecer.</small></div><select data-fx="lembrete-min" aria-label="Tempo até o lembrete">${[[15, "15 minutos"], [30, "30 minutos"], [45, "45 minutos"], [60, "1 hora"], [120, "2 horas"], [240, "4 horas"]].map(([m, n]) => `<option value="${m}" ${le.minutos === m ? "selected" : ""}>${n}</option>`).join("")}</select><button type="button" class="btn sm" data-fx="lembrete-teste">Ver exemplo</button></div>`; })()}
     </section>
+    </div>
+    <div class="ajt-g" data-g="conta">
+    ${vPerfilRanking()}
     ${S.loginUsuario ? `
     <section class="cartao secao">
       <h2>Sua conta</h2>
       <p class="desc">Entrou como <b>${esc(S.loginUsuario.email || "")}</b>. Os eventos do estúdio ficam registrados no Supabase.</p>
       <button class="btn sm" data-acao="sairConta">Sair da conta</button>
     </section>` : ""}
+    </div>
   </div>`;
 }
 
@@ -2590,6 +2600,7 @@ document.addEventListener("click", async (ev) => {
   if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
   if(a==="clientesFiltrar"){S.clientesBusca=document.getElementById("clientesBusca")?.value||"";S.clientesPagina=0;render();return;}
   if(a==="clienteEntregue")return comBotao(el,async()=>{await api(bioUrl("clientes/entregue"),{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
+  if (a === "ajusteAba") { S.ajusteAba = el.dataset.g; render(); document.querySelector(".ajustes")?.scrollIntoView({ block: "start" }); return; }
   if (a === "contaDetalhe") { S.contaDetalhe = S.contaDetalhe === el.dataset.chave ? null : el.dataset.chave; render(); return; }
   if (a === "contaFechar") { S.contaDetalhe = null; render(); return; }
   if (a === "contaMetricas") { await trocarContexto(el.dataset.integracao, el.dataset.conta); S.contaDetalhe = null; location.hash = "#resultados"; return; }

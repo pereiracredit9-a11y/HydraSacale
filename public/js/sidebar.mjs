@@ -8,7 +8,7 @@ function aplicarModo(){document.body.classList.toggle("menu-fixo",fixo);document
 recolher?.addEventListener("click",()=>{fixo=!fixo;aplicarModo();atualizarDicas();});aplicarModo();
 function atualizarDicas(){abas.forEach(b=>{if(!fixo&&!mobile.matches)b.title=b.getAttribute("aria-label")||b.textContent.trim();else b.removeAttribute("title");});}
 atualizarDicas();
-document.addEventListener("click",ev=>{const b=ev.target.closest("[data-config-destino]");if(b)document.getElementById(b.dataset.configDestino)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});});
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-config-destino]");if(b){const alvo=document.getElementById(b.dataset.configDestino),g=alvo?.closest(".ajt-g")?.dataset.g,aba=g&&document.querySelector(`.ajt-tab[data-g="${g}"]`);if(aba&&aba.getAttribute("aria-selected")!=="true"){aba.click();setTimeout(()=>document.getElementById(b.dataset.configDestino)?.scrollIntoView({behavior:"smooth",block:"start"}),80);return;}}if(b)document.getElementById(b.dataset.configDestino)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});});
 document.addEventListener("click",ev=>{if(!ev.target.closest(".conta-seletor"))document.querySelectorAll(".conta-seletor[open]").forEach(e=>e.open=false);});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape")document.querySelectorAll(".conta-seletor[open]").forEach(e=>{e.open=false;e.querySelector("summary")?.focus();});});
 function abrir(aberto, devolverFoco = false) {

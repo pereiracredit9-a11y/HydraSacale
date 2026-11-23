@@ -128,3 +128,12 @@ body:has(#tela:not([data-aba="semana"])) .hy-fundo::before { filter: brightness(
 .topo .conta-card .conta-resumo em { font-size: 11px; opacity: .6; font-style: normal; }
 .topo .conta-card .conta-seta { display: block; flex: none; width: 16px; height: 16px; }
 .topo .conta-card { align-items: center; min-height: 64px; }
+
+/* Celular e telas de toque: sem desfoque pesado nem animação contínua, para rodar liso e poupar bateria */
+@media (max-width: 800px), (pointer: coarse) {
+  .hy-fundo::before { animation: none; transform: scale(1.12); filter: brightness(.5) saturate(.7) contrast(1.04); }
+  .hy-fundo::after { animation: none; }
+  .cartao, .hero-sem > *, .numeros > *, .dia, .hy-contas, .hy-metricas > div, .hy-detalhe, .hy-det-numeros > div, .conta-card, .bloco-comeco { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(16, 16, 20, .74) !important; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+  .topo { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10, 10, 14, .94); }
+  .logo-aura, .logo-t, .op-status > i { animation-iteration-count: 1; }
+}

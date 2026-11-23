@@ -47,7 +47,7 @@ export async function mostrarNotificacaoSistema(titulo,{body,tag,url="/painel#se
   if(pedirPermissao&&Notification.permission!=="granted")await Notification.requestPermission();
   if(Notification.permission!=="granted")throw Error("Ative as notificações do Hydra Scale para receber avisos na central do aparelho.");
   const r=await registroAtivo();
-  await r.showNotification(titulo,{body,tag,icon:"/img/estudio-192.png?v=hydra-1",badge:"/img/estudio-192.png?v=hydra-1",data:{url}});
+  await r.showNotification(titulo,{body,tag,icon:"/img/estudio-192.png?v=hydra-1",badge:"/img/hydra-badge.png?v=hydra-1",data:{url}});
 }
 export async function desativarNotificacoes(api) {
   const r = await registroAtivo(), sub = await r.pushManager.getSubscription();

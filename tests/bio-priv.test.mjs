@@ -113,3 +113,10 @@ test("bio: na nuvem, se o rascunho sumiu, as páginas publicadas voltam; sem a m
   const semTabela={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:null,error:{code:"42P01"}})})})})};
   await assert.rejects(()=>new BioPriv(new Estudio(pastas(raiz)),{base:pastas(raiz),cloud:true,db:semTabela},"pessoa").lista(),/migração 019/);
 });
+test("bio: a chave de marca troca o topo entre hydra e privacy",()=>{
+  const base={nome:"Ana",slug:"ana-bio",usuario:"ana",botoes:[]};
+  assert.equal(validarBio(base).marca,"hydra");assert.equal(validarBio({...base,marca:"privacy"}).marca,"privacy");assert.equal(validarBio({...base,marca:"<x>"}).marca,"hydra");
+  const hydra=renderBio(validarBio(base)),priv=renderBio(validarBio({...base,marca:"privacy"}));
+  assert.ok(hydra.includes('bio-marca-palavra">hydra')&&hydra.includes("Hydra Priv · Hydra Scale")&&!hydra.includes('bio-marca-palavra">privacy'));
+  assert.ok(priv.includes('bio-marca-palavra">privacy')&&priv.includes("Conteúdo privado")&&!priv.includes('bio-marca-palavra">hydra')&&priv.includes("<title>Ana · Privacy</title>"));
+});
