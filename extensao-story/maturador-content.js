@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.47.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.47.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.50.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.50.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -43,6 +43,15 @@
     const code=document.querySelector('input[name="email_confirmation_code"],input[name="security_code"],input[name="confirmationCode"],input[autocomplete="one-time-code"]')||[...document.querySelectorAll('input')].find(e=>visible(e)&&!['hidden','checkbox','radio','submit','button','password'].includes(e.type)&&rotuloCodigo(e));
     if(code && visible(code)){
       if(!m.codigo)return pendente('Aguardando o código enviado ao e-mail. Abra a mensagem no Gmail ou cole o código no Maturador.',{codigoEmail:true});
+      // Mesmo código do ciclo anterior ainda na tela: o Instagram não aceitou. Em vez de repetir o
+      // mesmo valor para sempre, pede um código novo e avisa o background para buscar um e-mail mais recente.
+      if(state.ultimoCodigo===m.codigo){
+        state.codigoRepetido=(state.codigoRepetido||0)+1;
+        if(state.codigoRepetido>=2){
+          const reenviar=botao(/^(nao recebi o codigo|didn.t receive (the )?code|resend code|reenviar codigo|enviar novo codigo)$/);
+          if(reenviar){await relatar(m,'O código anterior não confirmou. Pedindo um novo código ao Instagram…');clicar(reenviar,id);state.ultimoCodigo=null;state.codigoRepetido=0;await espera(1000);return {andamento:true,codigoEmail:true,pedirNovoCodigo:true,nota:'Novo código solicitado ao Instagram. Consultando o e-mail…'};}
+        }
+      }else{state.ultimoCodigo=m.codigo;state.codigoRepetido=0;}
       await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!clicar(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
       await espera(1200);return {andamento:true,nota:'Código enviado. Conferindo o resultado do cadastro…'};
     }
@@ -76,12 +85,14 @@
         const [ano,mes,dia]=c.nascimento.split('-').map(Number);
         const meses=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
         const clique=e=>['pointerdown','mousedown','pointerup','mouseup','click'].forEach(t=>e.dispatchEvent(new (t.startsWith('p')?PointerEvent:MouseEvent)(t,{bubbles:true,cancelable:true,view:window,button:0})));
-        const combos=[...document.querySelectorAll('[role="combobox"]')].filter(e=>visible(e)&&/^(dia|mes|ano|day|month|year)$/.test(normal((e.innerText||'').split('\n')[0])));
+        // O rótulo (Dia/Mês/Ano) às vezes só fica no aria-label: o texto visível muda para o valor escolhido.
+        const rotuloCampo=e=>normal(e.getAttribute('aria-label')||(e.innerText||'').split('\n')[0]);
+        const combos=[...document.querySelectorAll('[role="combobox"]')].filter(e=>visible(e)&&/^(dia|mes|ano|day|month|year)\b/.test(rotuloCampo(e)));
         const selects3=[...document.querySelectorAll('select')].filter(visible);
         let faltou=false;
         if(combos.length===3){
           for(const box of combos){
-            const r=normal((box.innerText||'').split('\n')[0]),qual=/^(dia|day)$/.test(r)?'dia':/^(mes|month)$/.test(r)?'mes':'ano',alvo=qual==='dia'?String(dia):qual==='mes'?meses[mes-1]:String(ano);
+            const r=rotuloCampo(box),qual=/^(dia|day)\b/.test(r)?'dia':/^(mes|month)\b/.test(r)?'mes':'ano',alvo=qual==='dia'?String(dia):qual==='mes'?meses[mes-1]:String(ano);
             if(box.getAttribute('aria-expanded')!=='true'){clique(box);await espera(450);}
             const lista=document.getElementById(box.getAttribute('aria-controls')||'')||document.querySelector('[role="listbox"]');
             const ops=[...(lista?.querySelectorAll('[role="option"]')||[])];
@@ -381,7 +392,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.47.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.50.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;

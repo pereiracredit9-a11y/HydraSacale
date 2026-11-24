@@ -1,3 +1,15 @@
+## 4.50.0 — Código travado não repete para sempre
+
+Quando o Instagram não aceitava o código digitado e a mesma tela continuava pedindo confirmação, a extensão ficava preenchendo o mesmo código antigo sem avisar o Instagram para enviar um novo, e às vezes nem clicava em Continuar de novo. Agora, depois de duas tentativas com o mesmo código sem avançar, ela clica em "Não recebi o código" e busca um e-mail mais recente que esse pedido, em vez de reler a mesma mensagem antiga.
+
+## 4.49.0 — Mesmo e-mail não refaz o login, data de nascimento mais robusta
+
+Ao trocar para a próxima conta da lista com o mesmo e-mail, a aba do Outlook já conectada é reaproveitada: a extensão vai direto para o cadastro no Instagram, sem reabrir login nem passar pelas telas da Microsoft de novo. A seleção de Dia/Mês/Ano no cadastro agora também lê o rótulo pelo aria-label, para não travar quando o Instagram já mostra um valor em vez do nome do campo.
+
+## 4.48.0 — Sair do travamento de troca de conta, código em verde
+
+Clicar em Continuar depois de uma troca de conta Outlook que falhou agora dá uma chance nova de verdade, em vez de repetir a mesma recusa para sempre. A identificação da conta aberta no Outlook também confere o painel do avatar (abrindo-o se preciso) quando a árvore de pastas não mostra o nome. Encontrar o código e confirmar o Outlook aparecem em verde no console, não mais como informação comum.
+
 ## 4.47.0 — Código do Outlook e retomada do cadastro
 
 Lê o código da mensagem aberta com o cabeçalho recolhido, usando o remetente visível e o destinatário no rodapé do e-mail. Reconhece a data brasileira mostrada por minuto. Não precisa expandir detalhes. Código informado no painel segue direto para o Instagram; ao retomar após a confirmação feita na própria aba do Instagram, confere a conta e continua sem consultar o e-mail novamente. O console agrupa o resumo e limita a lista de cadastros para evitar linhas vazias e afastamento dos controles.

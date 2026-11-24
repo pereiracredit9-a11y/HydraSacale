@@ -99,6 +99,17 @@
         break;
       }
     }
+    // Painel de conta (avatar no topo): já aberto, ou abre para conferir, com o texto
+    // "Terminar sessão" / "Iniciar sessão com uma conta diferente" que só existe nele.
+    if(!active.length){
+      const marcador=all('button,a,div,span').find(e=>/terminar sess[ãa]o|sign\s*out|iniciar sess[ãa]o com uma conta difere|sign in with a different account/i.test(String(e.textContent||'').trim()));
+      if(marcador){
+        let painel=marcador;for(let n=marcador,i=0;n&&n!==document.body&&i<6;n=n.parentElement,i++)if(n.innerText&&n.innerText.length>painel.innerText.length)painel=n;
+        const achados=emails(painel.innerText);
+        if(achados.length===1)active.push(achados[0]);
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));
+      }else if(account){account.click();return{esperar:true,nota:'Conferindo a conta pelo menu do Outlook…'};}
+    }
     // Janelas de dicas/promoções cobrem a tela e travam a leitura: fecha só as claramente opcionais.
     const dica=all('button').find(b=>/^(n[aã]o tenho interesse|not interested)$/i.test(String(b.innerText||'').trim()));
     if(dica&&!active.length){dica.click();return{esperar:true,nota:'Fechando um aviso do Outlook…'};}

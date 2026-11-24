@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.47.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.50.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -55,9 +55,14 @@
   async function ativarProxima(k,j,revisao){
     j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
     await stop(j);segredos.delete(j.id);const n=++j.lote.indice,item=j.lote.contas[n];
+    // Mesmo e-mail da conta anterior: o Outlook já está logado nesta aba, não mexe nele de novo.
+    const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
     await globalThis.EstudioEmailUsage?.conferir(k,[item]);const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username});
-    Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+'.'});
-    for(const key of ['zernio','gmail','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram'])delete j[key];
+    Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
+    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram'];
+    if(!mesmoEmail)chaves.push('gmail');
+    for(const key of chaves)delete j[key];
+    if(mesmoEmail&&j.gmail){delete j.gmail.buscaAberta;delete j.gmail.carregandoDesde;}
     delete j.lote.trocar;delete j.lote.limpando;item.status='ativo';await gravar(k,j);await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});agendar(k);
   }
   async function acompanharGmail(k,j,buscar=false){
@@ -65,7 +70,7 @@
     if(!credencial){j.status='aguardando';j.precisaCredenciais=true;j.nota='As senhas temporárias expiraram. Digite novamente as senhas das contas restantes para continuar.';await gravar(k,j);return;}
     const r=await EstudioCadastro.passo(j,credencial,buscar);
     const fresh=await ler(k);if(fresh.status!=='ativo'||(fresh.revisao||0)!==rev)return;
-    fresh.gmail=j.gmail;fresh.nota=r.nota;fresh.nivel=r.bloqueado?'warn':'info';
+    fresh.gmail=j.gmail;fresh.nota=r.nota;fresh.nivel=r.bloqueado?'warn':(r.codigo||r.pronto)?'success':'info';
     if(r.pronto){fresh.gmail.pronto=true;fresh.tentativasGmail=0;}
     if(r.codigo){segredos.set(j.id,{codigo:r.codigo});delete fresh.emailPendente;fresh.tentativasGmail=0;}
     if(r.bloqueado){fresh.status='aguardando';fresh.precisaCredenciais=!!r.credenciais;}
@@ -162,9 +167,12 @@
           }
         }
       }else{
-        let secret=segredos.get(j.id);segredos.delete(j.id);
+        let secret=segredos.get(j.id);
         if(j.lote&&step.id==='cadastro'){const cofre=await EstudioCadastro.ler(j.id);secret={...secret,senha:cofre?.senha};}
         r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STEP',jobId:j.id,etapa:step.id,etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status})),config:j.config,identity,verificar,perfilSeguir:alvoSeguir,cadastroEnviado:!!j.cadastroEnviado,senha:secret?.senha,codigo:secret?.codigo,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0});
+        // Guarda o código enquanto a mesma tela de confirmação ainda está pendente (o clique pode não ter avançado);
+        // só libera quando a etapa terminou, mudou de tela ou já pediu um código novo ao Instagram.
+        if(!(step.id==='cadastro'&&secret?.codigo&&r?.andamento&&!r?.concluido&&!r?.codigoEmail&&!r?.pedirNovoCodigo))segredos.delete(j.id);
       }
       j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
       const atual=j.etapas.find(s=>s.id===step.id);delete j.intent;delete j.verificarEtapa;j.falhasComunicacao=0;
@@ -173,7 +181,7 @@
         atual.status='executando';j.nota=r.nota||'Perfil processado: @'+alvoSeguir;j.nivel=r.concluido?'success':'warn';j.avancos=0;await gravar(k,j);agendar(k);return;
       }
       if(r?.cadastroEnviado)j.cadastroEnviado=true;
-      if(r?.codigoEmail&&j.lote){j.emailPendente=true;j.nota='O Instagram solicitou o código. Consultando o e-mail desta conta…';await gravar(k,j);agendar(k);return;}
+      if(r?.codigoEmail&&j.lote){if(r?.pedirNovoCodigo)j.inicioConta=Date.now();j.emailPendente=true;j.nota=r?.pedirNovoCodigo?(r.nota||'Novo código solicitado ao Instagram. Consultando o e-mail…'):'O Instagram solicitou o código. Consultando o e-mail desta conta…';await gravar(k,j);agendar(k);return;}
       if(r?.recarregar){j.verificarEtapa=true;j.nota=r.nota;j.nivel='info';await gravar(k,j);await chrome.tabs.reload(j.tabId);agendar(k);return;}
       if(r?.tentarNovamente){if(verificar)j.verificarEtapa=true;j.tentativas=(j.tentativas||0)+1;if(j.tentativas<=12){j.nota=r.nota||'Aguardando o carregamento da etapa…';j.nivel='info';await gravar(k,j);agendar(k);return;}r={erro:true,nota:'A página não disponibilizou os controles desta etapa após as tentativas de carregamento.'};}
       if(r?.concluido){if(step.id==='cadastro'&&j.cadastroEnviado){await identificar(j);await globalThis.EstudioEmailUsage?.registrar(k,{email:j.config.email,username:j.config.username,registro:j.id+':'+(j.lote?.indice||0)});}atual.status='concluido';atual.resultado=r.nota;j.nivel='success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;}await gravar(k,j);agendar(k);}
@@ -270,7 +278,7 @@
       if(m.codigo){delete j.emailPendente;j.tentativasGmail=0;if(j.gmail)j.gmail.pronto=true;}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}
-      delete j.bloqueioInstagram;j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+      delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }
     throw Error('Comando não reconhecido.');
   }
