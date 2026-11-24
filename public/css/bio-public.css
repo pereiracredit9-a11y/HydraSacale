@@ -10,14 +10,24 @@ a{color:inherit}button,input,textarea{font:inherit}button,a{-webkit-tap-highligh
 .bio-card-perfil{border-radius:var(--bio-raio,24px);overflow:hidden;background:var(--bio-cartao,#fff);border:1px solid color-mix(in srgb,var(--bio-texto) 8%,transparent);box-shadow:0 12px 50px #38200a04}
 .bio-capa{height:198px;position:relative;overflow:hidden;background:linear-gradient(120deg,color-mix(in srgb,var(--bio-acento) 18%,#fff),color-mix(in srgb,var(--bio-acento) 68%,#fff))}
 .bio-capa>img{height:100%;width:100%;object-fit:cover;display:block}.bio-capa-decor{position:absolute;width:360px;height:360px;border:1px solid #ffffff5e;border-radius:50%;right:-30px;top:-170px;box-shadow:0 0 0 50px #ffffff15,0 0 0 100px #ffffff0a}
-.bio-avatar-wrap{position:relative;display:inline-block}
-.bio-online-dot{position:absolute;right:calc(8% + 10px);bottom:calc(8% + 10px);width:22%;height:22%;min-width:14px;min-height:14px;max-width:22px;max-height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4ade80,#16a34a);border:3px solid var(--bio-cartao,#fff);box-shadow:0 0 0 1px #22c55e66,0 2px 6px #0004;z-index:2;animation:bioOnlinePulse 2.2s ease-in-out infinite}
-@keyframes bioOnlinePulse{0%,100%{box-shadow:0 0 0 1px #22c55e66,0 2px 6px #0004}50%{box-shadow:0 0 0 6px #22c55e26,0 2px 6px #0004}}
-.bio-online-bolha{position:absolute;left:calc(100% + 16px);top:18%;background:linear-gradient(160deg,#2b3246,#1a2030);color:#fff;font-size:12px;font-weight:600;line-height:1.35;padding:10px 15px;border-radius:20px;max-width:150px;box-shadow:0 10px 24px #0005,inset 0 1px 0 #ffffff14;z-index:3;overflow-wrap:break-word}
-.bio-online-bolha::before,.bio-online-bolha::after{content:"";position:absolute;left:-14px;background:inherit;box-shadow:inset 0 1px 0 #ffffff14;border-radius:50%}
-.bio-online-bolha::before{width:11px;height:11px;bottom:-2px}
-.bio-online-bolha::after{width:6px;height:6px;bottom:-10px;left:-20px}
-@media(max-width:500px){.bio-online-bolha{font-size:11px;max-width:120px;padding:7px 10px;left:calc(100% + 7px)}}
+.bio-topo-linha{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.bio-avatar-wrap{position:relative;display:inline-block;flex:none}
+/* Bolinha "online" na moldura, como no Instagram: canto inferior direito, por cima da borda. */
+.bio-online-dot{position:absolute;right:5%;bottom:5%;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4ade80,#16a34a);border:3px solid var(--bio-cartao,#fff);box-shadow:0 2px 6px #0005;z-index:2;animation:bioOnlinePulse 2.2s ease-in-out infinite}
+@keyframes bioOnlinePulse{0%,100%{box-shadow:0 0 0 0 #22c55e55,0 2px 6px #0005}50%{box-shadow:0 0 0 6px #22c55e00,0 2px 6px #0005}}
+/* Balão flutuante acima da linha do nome, saindo do avatar. */
+.bio-online-bolha{position:absolute;left:calc(100% - 6px);bottom:calc(100% - 26px);background:linear-gradient(160deg,#2b3246,#1a2030);color:#fff;font-size:12px;font-weight:600;line-height:1.35;padding:9px 14px;border-radius:18px;width:max-content;max-width:190px;box-shadow:0 10px 24px #0006,inset 0 1px 0 #ffffff14;z-index:3;overflow-wrap:break-word;animation:bioBolha 3.4s ease-in-out infinite}
+.bio-online-bolha::before,.bio-online-bolha::after{content:"";position:absolute;background:#1d2333;border-radius:50%}
+.bio-online-bolha::before{width:10px;height:10px;left:-4px;bottom:-6px}
+.bio-online-bolha::after{width:6px;height:6px;left:-11px;bottom:-12px}
+@keyframes bioBolha{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.bio-nome{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.bio-nome .bio-selo{width:22px;height:22px;flex:none}
+.bio-topo-linha .bio-midias{border:0;margin:0 0 6px;padding:0;gap:14px;justify-content:flex-end}.bio-topo-linha .bio-midias li{font-size:13px;gap:5px}.bio-topo-linha .bio-midias svg{width:16px;height:16px}
+.bio-abas{display:grid;grid-template-columns:1fr 1fr;margin-top:20px;background:var(--bio-cartao,#fff);border:1px solid color-mix(in srgb,var(--bio-texto) 9%,transparent);border-radius:16px;overflow:hidden}
+.bio-abas button{display:flex;align-items:center;justify-content:center;gap:8px;padding:15px 8px;background:none;border:0;border-bottom:2px solid transparent;color:var(--bio-texto);font-size:14px;font-weight:600;cursor:pointer}
+.bio-abas button svg{width:18px;height:18px}.bio-abas button.on{color:var(--bio-acento);border-bottom-color:var(--bio-acento)}
+.bio-feed-previas[data-filtro="midias"] .bio-post-previa:not([data-tipo="video"]){display:none}
+@media(max-width:500px){.bio-online-bolha{font-size:11px;max-width:150px;padding:7px 11px}.bio-online-dot{width:16px;height:16px;border-width:2px}.bio-topo-linha .bio-midias{gap:10px}.bio-topo-linha .bio-midias li{font-size:12px}.bio-nome .bio-selo{width:19px;height:19px}}
 .bio-perfil{padding:0 30px 28px}.bio-avatar{position:relative;width:108px;height:108px;border-radius:50%;border:4px solid var(--bio-acento);padding:3px;background:var(--bio-cartao,#fff);margin-top:-54px;display:grid;place-items:center;color:var(--bio-texto);font-size:33px;font-weight:700;box-shadow:0 4px 15px #00000008}.bio-avatar>img,.bio-avatar>span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:color-mix(in srgb,var(--bio-acento) 12%,var(--bio-cartao,#fff))}
 .bio-perfil h1{font-size:27px;font-weight:800;line-height:1.22;letter-spacing:-1px;margin:17px 0 4px;overflow-wrap:anywhere}.bio-usuario{font-size:14px;font-weight:500;line-height:1.6;color:color-mix(in srgb,var(--bio-texto) 55%,transparent);text-decoration:none}
 .bio-descricao{font-size:14px;font-weight:500;line-height:1.7;margin:15px 0 20px;max-width:590px;white-space:pre-line;overflow-wrap:anywhere;color:color-mix(in srgb,var(--bio-texto) 86%,transparent)}

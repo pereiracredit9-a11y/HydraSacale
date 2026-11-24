@@ -31,8 +31,11 @@ export function normalizarEntregavel(e){
   return{tipo:TIPOS_ENTREGA.includes(e.tipo)?e.tipo:"nenhum",titulo:t(e.titulo,90)||TITULO_ENTREGA,texto:t(e.texto,250)||MENSAGENS_ENTREGA[TIPOS_ENTREGA.includes(e.tipo)?e.tipo:"nenhum"],botId:t(e.botId,64),grupoId:t(e.grupoId,40)||"vip",validadeHoras:Math.max(1,Math.min(168,Math.round(Number(e.validadeHoras))||24)),areaTitulo:t(e.areaTitulo,80)||"Área de membros",itens};
 }
 function normalizarBumps(lista){const vistos=new Set(),saida=[];for(const [i,b] of (Array.isArray(lista)?lista:[]).slice(0,6).entries()){const titulo=t(b?.titulo,60);if(!titulo)continue;let id=/^[a-z0-9-]{1,64}$/i.test(b.id||"")?String(b.id):"bump-"+(i+1);while(vistos.has(id))id+="-x";vistos.add(id);const centavos=inteiro(b.centavos,0,1000000);saida.push({id,titulo,descricao:t(b.descricao,140),centavos,ativo:b.ativo!==false&&centavos>=100});}return saida;}
-export function normalizarCrescimento(v={}){return{
-  midias:{ativo:v.midias?.ativo===true,fotos:inteiro(v.midias?.fotos,0,9999999),videos:inteiro(v.midias?.videos,0,9999999),bloqueados:inteiro(v.midias?.bloqueados,0,9999999),curtidas:t(v.midias?.curtidas,8)},
+export function normalizarCrescimento(v={}){const m0=v.midias||{},nunca=!Number(m0.fotos)&&!Number(m0.videos)&&!Number(m0.bloqueados)&&!m0.curtidas,m=nunca?{}:m0,sem=k=>m[k]===undefined||m[k]===null||m[k]==="";return{
+  // Contador de conteúdo ligado por padrão, com números iniciais editáveis no Ajustes.
+  midias:{ativo:m.ativo!==false,fotos:sem("fotos")?21:inteiro(m.fotos,0,9999999),videos:sem("videos")?17:inteiro(m.videos,0,9999999),bloqueados:sem("bloqueados")?24:inteiro(m.bloqueados,0,9999999),curtidas:sem("curtidas")?"17.5K":t(m.curtidas,8)},
+  online:{ativo:v.online?.ativo!==false,mensagem:t(v.online?.mensagem,80)},
+  abas:{ativo:v.abas?.ativo!==false,postagens:v.abas?.postagens==null||v.abas.postagens===""?57:inteiro(v.abas.postagens,0,999999),midias:v.abas?.midias==null||v.abas.midias===""?38:inteiro(v.abas.midias,0,999999)},
   bumps:normalizarBumps(v.bumps),
   entregavel:normalizarEntregavel(v.entregavel),
   verificado:{ativo:v.verificado?.ativo===true,confirmo:v.verificado?.confirmo===true},

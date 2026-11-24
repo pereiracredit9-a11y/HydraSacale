@@ -40,3 +40,6 @@ if(dados.mimo?.ativo)import("./bio-mimo-public.mjs").then(m=>m.iniciarMimoBio(da
   document.addEventListener("click",()=>videos.forEach(tocar),{once:true,passive:true});
   videos.forEach(tocar);
 })();
+
+// Abas "Postagens / Mídias": Mídias mostra só os vídeos das prévias.
+document.addEventListener("click",e=>{const b=e.target.closest("[data-bio-aba]");if(!b)return;const nav=b.closest(".bio-abas"),feed=document.querySelector(".bio-feed-previas");nav?.querySelectorAll("[data-bio-aba]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-selected",String(on));});if(feed)feed.dataset.filtro=b.dataset.bioAba==="midias"&&feed.querySelector('[data-tipo="video"]')?"midias":"todas";});
