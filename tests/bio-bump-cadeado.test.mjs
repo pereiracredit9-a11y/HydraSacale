@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {bumpsSelecionados,aplicarBumps} from "../lib/bio-bumps.mjs";
+import {normalizarCrescimento,BUMPS_PRONTOS} from "../public/js/bio-growth-config.mjs";
+import {renderBio} from "../public/js/bio-template.mjs";
+test("order bump: o servidor soma só extras ativos da configuração publicada",()=>{
+  const cfg=normalizarCrescimento({bumps:[{id:"ligacao-video",titulo:"Ligação de vídeo comigo",centavos:599,ativo:true},{id:"off",titulo:"Desligado",centavos:500,ativo:false},{id:"barato",titulo:"Barato demais",centavos:50}]});
+  assert.deepEqual(cfg.bumps.map(b=>[b.id,b.ativo]),[["ligacao-video",true],["off",false],["barato",false]]);
+  const sel=bumpsSelecionados(cfg,["ligacao-video","ligacao-video"]);
+  assert.equal(sel.length,1);
+  const r=aplicarBumps({id:"p",titulo:"1 mês"},1990,sel);
+  assert.equal(r.centavos,2589);assert.equal(r.plano.titulo,"1 mês + Ligação de vídeo comigo");
+  assert.throws(()=>bumpsSelecionados(cfg,["off"]),/não está mais disponível/);
+  assert.throws(()=>bumpsSelecionados(cfg,["inventado"]),/não está mais disponível/);
+  assert.throws(()=>bumpsSelecionados(cfg,"x"),/inválida/);
+  assert.deepEqual(bumpsSelecionados(cfg,undefined),[]);
+});
+test("modelos prontos de extras existem e respeitam o mínimo",()=>{
+  assert.ok(BUMPS_PRONTOS.some(b=>/ligação de vídeo/i.test(b.titulo)&&b.centavos===599));
+  assert.ok(BUMPS_PRONTOS.some(b=>/nome no meu corpo/i.test(b.titulo)));
+  assert.ok(BUMPS_PRONTOS.every(b=>b.centavos>=100));
+});
+test("saída: gatilho por tempo, atraso e desconto até 90%",()=>{
+  const s=normalizarCrescimento({saida:{ativa:true,desconto:95,gatilho:"tempo",atrasoSeg:120}}).saida;
+  assert.deepEqual([s.desconto,s.gatilho,s.atrasoSeg],[90,"tempo",120]);
+  assert.equal(normalizarCrescimento({saida:{gatilho:"x",atrasoSeg:1}}).saida.gatilho,"saida");
+  assert.equal(normalizarCrescimento({saida:{atrasoSeg:1}}).saida.atrasoSeg,5);
+});
+test("página pública mostra contadores, cadeado, extras e favicon",()=>{
+  const c={nome:"Ana",slug:"ana",botoes:[{id:"m",titulo:"1 mês",tipo:"pix",centavos:1990,ativo:true}],...normalizarCrescimento({midias:{ativo:true,fotos:10,videos:5,bloqueados:15,curtidas:"11.2K"},contato:{obrigatorio:true},bumps:[{id:"b1",titulo:"Ligação de vídeo comigo",centavos:599}]})};
+  const h=renderBio(c);
+  assert.match(h,/class="bio-midias"/);assert.match(h,/11\.2K/);
+  assert.match(h,/id="bioPre"/);assert.match(h,/\+ R\$\s?5,99/);assert.match(h,/id="bioPreContato"/);
+  assert.match(h,/rel="icon"[^>]*bio-favicon\.png/);
+  assert.doesNotMatch(renderBio({...c,midias:{ativo:false}}),/class="bio-midias"/);
+  assert.doesNotMatch(renderBio({...c,contato:{obrigatorio:false},bumps:[]}),/id="bioPre"/);
+});

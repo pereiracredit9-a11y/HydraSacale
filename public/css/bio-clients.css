@@ -3,3 +3,14 @@
 .mimos-card{margin-top:18px}.mimos-cab h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mimos-novo{font-size:10px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--marca) 18%,transparent);color:var(--marca)}.mimos-lista{display:grid;gap:10px;margin-top:14px}.mimo{display:grid;gap:9px;padding:14px 16px;border:1px solid var(--linha);border-radius:14px;background:var(--superficie-2)}.mimo.novo{border-color:color-mix(in srgb,var(--marca) 50%,var(--linha))}.mimo header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mimo header strong{font-size:15px}.mimo header small{margin-left:auto;color:var(--texto-3);font-size:10px}.mimo-pg{font-size:10px;padding:3px 9px;border-radius:99px;border:1px solid var(--linha-forte);color:var(--texto-3)}.mimo-pg.ok{border-color:#37c97855;color:#37c978}.mimo p{margin:0;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.mimo audio{width:100%;max-width:380px;height:38px}.mimo .btn{justify-self:start}
 
 .clientes-foco{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:14px 0;padding:13px 16px;border-radius:14px;border:1px solid color-mix(in srgb,var(--marca) 45%,var(--linha));background:color-mix(in srgb,var(--marca) 9%,transparent)}.clientes-foco div{display:grid;gap:3px}.clientes-foco small{font-size:11px;color:var(--texto-3)}.clientes-ver-mapa{margin:8px 0}
+/* Seletores em pílulas (substituem os selects nativos) */
+.cli-grupo{display:grid;gap:8px}.cli-grupo>span{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--texto-3);font-weight:600}
+.cli-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--linha);border-radius:999px;background:var(--superficie-2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cli-seg button{border:0;background:transparent;color:var(--texto-2);padding:9px 16px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.cli-seg button:hover{color:var(--texto);background:#ffffff0d}
+.cli-seg button.sel{background:var(--marca);color:#fff;box-shadow:0 6px 16px #0005,0 1px 0 #ffffff33 inset}
+.cli-seg button:focus-visible{outline:2px solid var(--marca);outline-offset:2px}
+.cli-seg-real{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;overflow:hidden}
+.clientes-map-controls{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.clientes-search{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:600px){.cli-seg{width:100%}.cli-seg button{flex:1;padding:9px 10px}}

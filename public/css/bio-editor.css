@@ -37,3 +37,8 @@
 .bio-oferta-controles { flex-wrap: wrap; }
 .bio-oferta-card > summary { gap: 10px; }
 .bio-oferta-nome { min-width: 0; } .bio-oferta-nome > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.bio-tempo{display:grid;gap:8px}.bio-tempo[hidden]{display:none}.bio-tempo>span{font-size:11px;color:var(--texto-3)}.bio-tempo-linha{display:flex;gap:10px}.bio-tempo-linha input{width:110px}.bio-tempo-linha select{flex:1}
+
+.bio-grade-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:700px){.bio-grade-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bio-bump-presets{display:flex;gap:8px;flex-wrap:wrap}
+.bio-bump-lista{display:grid;gap:12px}.bio-bump-card{display:grid;gap:10px;padding:14px;border:1px solid var(--linha);border-radius:16px;background:var(--superficie-2)}.bio-bump-topo{display:flex;justify-content:space-between;align-items:center}

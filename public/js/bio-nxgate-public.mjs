@@ -23,12 +23,12 @@ export function iniciarNxGateBio(d){
   const button=oferta?byId('bioGerarOferta'):null;if(button)button.disabled=true;
   if(!oferta){byId('bioPixCodigo').value='';byId('bioPixQR').replaceChildren();byId('bioPixValor').textContent='';}else byId('bioOfertaPagamento').hidden=true;
   status.textContent='Preparando seu Pix…';
-  const key=(oferta?'oferta':plano),storage='bio-pedido/'+d.slug+'/'+key;
+  const extras=oferta?[]:(globalThis.__bioBumps||[]).slice().sort(),key=(oferta?'oferta':plano)+(extras.length?'+'+extras.join(','):''),storage='bio-pedido/'+d.slug+'/'+key;
   let request=sessions.get(key);
   if(!request){try{const saved=sessionStorage.getItem(storage);if(saved&&/^[0-9a-f-]{36}$/i.test(saved))request=saved;}catch{}request||=crypto.randomUUID();sessions.set(key,request);try{sessionStorage.setItem(storage,request);}catch{}}
   try{
    let cliente;if(gatewayPix(d)){cliente=await pedirCliente();if(!cliente){if(dialog.open)dialog.close();return;}if(sequence!==id)return;status.textContent='Preparando seu Pix…';}
-   const j=await post(oferta?'oferta':'pagamento',{plano,oferta,requestId:request,visitante,...(cliente?{cliente}:{})});
+   const j=await post(oferta?'oferta':'pagamento',{plano,oferta,requestId:request,visitante,...(extras.length?{bumps:extras}:{}),...(cliente?{cliente}:{})});
    if(sequence!==id||!dialog.open)return;active={...j,oferta,plano};mostrar(j,oferta,status);
    const started=Date.now();
    async function poll(){

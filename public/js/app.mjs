@@ -4,6 +4,7 @@ import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.m
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
+import {BUMPS_PRONTOS} from "./bio-growth-config.mjs";
 import {vRemarketing,csvRemarketing,contatosDoSegmento,MODELOS as MODELOS_RM} from "./bio-remarketing-view.mjs";
 import {aplicarIdentidadePerfil} from './profile-identity.mjs';
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
@@ -2645,6 +2646,9 @@ document.addEventListener("click", async (ev) => {
     if(a==="bioAdicionar"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),titulo:"Meu conteúdo",subtitulo:"",tipo:"link",url:"",centavos:0,ativo:true});}
     if(a==="bioAdicionarExtra"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),grupo:"extra",titulo:"Novo pack",subtitulo:"",rotulo:"Quero",tipo:"link",url:"",centavos:0,ativo:true});}
     if(a==="bioExtrasPadrao"){const faltam=EXTRAS_PADRAO().filter(x=>!c.botoes.some(b=>b.id===x.id));if(!faltam.length)return aviso("Os packs prontos já estão na página.",true);if(c.botoes.length+faltam.length>20)return aviso("Use até 20 botões.",true);c.botoes.push(...faltam);aviso("Pack de fotos e ligação de vídeo adicionados. Defina o checkout ou o Pix de cada um.");}
+    if(a==="bioBumpAdd"){c.bumps||=[];if(c.bumps.length>=6)return aviso("Use até 6 extras.",true);c.bumps.push({id:"bump-"+Date.now().toString(36),titulo:"Meu extra",descricao:"",centavos:599,ativo:true});}
+    if(a==="bioBumpPreset"){c.bumps||=[];const p=BUMPS_PRONTOS.find(x=>x.id===el.dataset.id);if(!p||c.bumps.some(b=>b.id===p.id))return;if(c.bumps.length>=6)return aviso("Use até 6 extras.",true);c.bumps.push({...p,ativo:true});}
+    if(a==="bioBumpRemover")(c.bumps||[]).splice(i,1);
     if(a==="bioRemover")c.botoes.splice(i,1);
     if(a==="bioMover"){const j=i+Number(el.dataset.direcao);if(c.botoes[i] && c.botoes[j])[c.botoes[i],c.botoes[j]]=[c.botoes[j],c.botoes[i]];}
     render();return;
