@@ -18,7 +18,7 @@ export function normalizarCrescimento(v={}){return{
   midias:{ativo:v.midias?.ativo===true,fotos:inteiro(v.midias?.fotos,0,9999999),videos:inteiro(v.midias?.videos,0,9999999),bloqueados:inteiro(v.midias?.bloqueados,0,9999999),curtidas:t(v.midias?.curtidas,8)},
   bumps:normalizarBumps(v.bumps),
   verificado:{ativo:v.verificado?.ativo===true,confirmo:v.verificado?.confirmo===true},
-  provaSocial:{ativa:v.provaSocial?.ativa===true,intervalo:Math.max(10,Math.min(120,Math.round(Number(v.provaSocial?.intervalo))||20)),duracao:Math.max(3,Math.min(10,Math.round(Number(v.provaSocial?.duracao))||5))},
+  provaSocial:{ativa:v.provaSocial?.ativa===true,anonimos:v.provaSocial?.anonimos!==false,intervalo:Math.max(5,Math.min(120,Math.round(Number(v.provaSocial?.intervalo))||10)),duracao:Math.max(3,Math.min(10,Math.round(Number(v.provaSocial?.duracao))||5))},
   upsell:ofertaExtra(v,"upsell"),
   downsell:ofertaExtra(v,"downsell"),
   contato:{obrigatorio:v.contato?.obrigatorio===true,whatsapp:v.contato?.whatsapp!==false,telegram:v.contato?.telegram!==false,titulo:t(v.contato?.titulo,80)||"Antes de continuar",texto:t(v.contato?.texto,200)||"Deixe seu contato para receber a entrega e as novidades."},

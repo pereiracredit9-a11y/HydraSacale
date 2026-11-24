@@ -22,7 +22,7 @@ iniciarEntrada(dados);
 iniciarPreCheckout(dados);
 // Recursos opcionais carregam só quando a página usa (menos JavaScript no primeiro acesso).
 if(dados.upsell?.ativa||dados.downsell?.ativa)import("./bio-ofertas-pos-public.mjs").then(m=>m.iniciarOfertasPos(dados)).catch(()=>{});
-if(dados.provaSocial?.ativa)import("./bio-prova-social-public.mjs").then(m=>m.iniciarProvaSocial(dados)).catch(()=>{});
+if(dados.provaSocial?.ativa)import("./bio-prova-social-public.mjs?v=4.39.0").then(m=>m.iniciarProvaSocial(dados)).catch(()=>{});
 if(dados.mimo?.ativo)import("./bio-mimo-public.mjs").then(m=>m.iniciarMimoBio(dados)).catch(()=>{});
 
 // Vídeos de prévia: todos em loop, mudos e sempre em movimento. Um vigia retoma qualquer vídeo que o navegador pausar ou travar.

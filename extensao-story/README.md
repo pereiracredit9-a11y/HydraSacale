@@ -1,6 +1,10 @@
+## 4.39.0 — Avisos de compras
+
+A aba Visual oferece 100 identificadores anônimos e intervalos de 5 ou 10 segundos para avisos de vendas confirmadas. Demonstração identificada na prévia; consultas públicas isoladas por página e ambiente de produção.
+
 # Estúdio Story Companion
 
-## Reconexão do Companion · v4.38.0
+## Reconexão do Companion · v4.39.0
 
 O Companion reconecta as abas abertas do Estúdio e do Instagram ao atualizar, iniciar e testar a conexão. Scripts antigos são substituídos sem duplicar comandos. O painel distingue falta de resposta de uma versão realmente antiga; falhas de rascunhos não bloqueiam o teste. Nova conta verifica a extensão e a aba disponível sem procurar o usuário que ainda será criado. A reconexão consulta o estado, sem iniciar ou repetir cadastros ou publicações.
 

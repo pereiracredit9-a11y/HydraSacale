@@ -48,8 +48,8 @@ test("upsell e downsell: modelo pronto, normalização e popups só com gateway 
 test("avisos de compra: só dados reais, sem nomes e só quando ligados",async()=>{
   const {Payments}=await import("../lib/payments.mjs");
   const agora=Date.now(),iso=ms=>new Date(agora-ms).toISOString();
-  const pedidos=[{pagina_id:"p",status:"paid",titulo:"1 mês + Ligação",pago_em:iso(120000),visitante:"v1"},{pagina_id:"p",status:"waiting",titulo:"6 meses",pago_em:null},{pagina_id:"outra",status:"paid",titulo:"x",pago_em:iso(1000)}];
-  const pg=Object.create(Payments.prototype);pg.store={dados:async()=>({pedidos,eventos:[]})};
+  const pedidos=[{id:"pedido1",usuario_id:"u",ambiente:"producao",pagina_id:"p",status:"paid",titulo:"1 mês + Ligação",pago_em:iso(120000),visitante:"v1"},{pagina_id:"p",status:"waiting",titulo:"6 meses",pago_em:null},{pagina_id:"outra",status:"paid",titulo:"x",pago_em:iso(1000)}];
+  const pg=Object.create(Payments.prototype);pg.store={comprasPublicas:async()=>pedidos};
   const off=await pg.comprasRecentes({id:"p",usuario_id:"u",config:{provaSocial:{ativa:false}}});assert.deepEqual(off.compras,[]);
   const on=await pg.comprasRecentes({id:"p",usuario_id:"u",config:{provaSocial:{ativa:true},pagamento:{provedor:"nxgate"}}});
   assert.equal(on.compras.length,1);assert.equal(on.compras[0].titulo,"1 mês");assert.ok(on.compras[0].segundos>=119&&!("visitante" in on.compras[0]));
