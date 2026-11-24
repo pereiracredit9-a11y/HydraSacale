@@ -15,6 +15,12 @@
     const corpo=String(document.body?.innerText||'').toLowerCase();
     const primario=one('[data-testid="primaryButton"],#iNext,#idSIButton9,button[type="submit"],input[type="submit"]');
     const campoCodigo=one('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i],input[inputmode="numeric"],input[type="tel"]')||(/(insira|digite|enter)[^.]{0,40}(c[oó]digo|code)|c[oó]digo de (verifica|seguran)|verify your (email|identity)|verifique seu e-?mail/.test(corpo)?one('input[type="text"],input:not([type])'):null);
+    // A caixa pode já estar acessível após a senha, apesar do convite para cadastrar recuperação.
+    // Tenta a rota oficial uma vez. Código obrigatório e CAPTCHA continuam aguardando validação.
+    const protecaoOpcional=/ajude a proteger|help us protect|proteger sua conta|adicione um endere[cç]o de e-?mail|add (an )?email/.test(corpo);
+    const desafio=one('iframe[src*="captcha"],input[name="ProofConfirmation"],#idDiv_SAOTCS_Proofs,#idDiv_SAOTCC_Description');
+    if(enviado.senha&&!enviado.caixaDireta&&protecaoOpcional&&!campoCodigo&&!desafio)
+      return{abrirCaixa:true,esperar:true,nota:'Conferindo se a caixa de entrada já está disponível após o login…'};
     // Etapas pós-login que a Microsoft intercala: termos, "continuar conectado", segurança da conta.
     if(/atualizando\s+os\s+nossos\s+termos|atualizamos\s+o\s+contrato|updating\s+our\s+terms|we.?re\s+updating\s+our\s+terms/.test(corpo)&&(primario||porTexto(/^(avan[cç]ar|next|aceitar|accept|continuar)$/i))){(primario||porTexto(/^(avan[cç]ar|next|aceitar|accept|continuar)$/i)).click();return{esperar:true,nota:'Aceitando a atualização de termos da Microsoft…'};}
     if(/continuar conectado|stay signed in/.test(corpo)){const sim=one('#idSIButton9')||porTexto(/^(sim|yes)$/i)||primario;if(sim){sim.click();return{esperar:true,nota:'Mantendo a conta Microsoft conectada…'};}}

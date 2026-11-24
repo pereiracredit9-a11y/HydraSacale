@@ -1,3 +1,7 @@
+## 4.46.0 — Abrir a caixa após o login Microsoft
+
+Depois de enviar a senha, se aparecer o convite de adicionar um e-mail de recuperação, tenta uma vez abrir `https://outlook.live.com/mail/0/`. Só continua após conferir a conta da caixa aberta. Se a Microsoft exigir código ou CAPTCHA, aguarda a conclusão dessa validação; não repete navegações nem promete pular a autenticação.
+
 ## 4.45.0 — Não encerrar a sessão certa
 
 A identificação da conta aberta no Outlook agora olha só o topo da árvore de pastas. E-mails de remetentes da lista de mensagens deixaram de ser confundidos com outra conta, o que fazia a extensão encerrar uma sessão que já estava na conta certa.

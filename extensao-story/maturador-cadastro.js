@@ -71,9 +71,15 @@
     if(provedor(j.config.email)==='outlook'){
       if(['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(u.origin)){
         if(!credencial)return{bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
-        const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.entrar,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada,seg:g.segEnviado},credencial.seguranca||'']});
+        const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.entrar,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada,seg:g.segEnviado,caixaDireta:g.caixaDiretaTentada},credencial.seguranca||'']});
         const result=r?.result||{bloqueado:true,nota:'O login Microsoft não respondeu.'};
         if(result.emailEnviado)g.emailEnviado=Date.now();if(result.senhaEnviada)g.senhaEnviada=Date.now();if(result.segEnviado){g.segEnviado=Date.now();g.segInicio=Date.now()-30000;}
+        if(result.abrirCaixa){
+          if(g.caixaDiretaTentada)return{bloqueado:true,nota:'A Microsoft ainda pede uma etapa adicional. Conclua na aba do Outlook e continue.'};
+          g.caixaDiretaTentada=true;g.carregandoDesde=Date.now();
+          await chrome.tabs.update(tab.id,{url:'https://outlook.live.com/mail/0/'});
+          return{esperar:true,nota:'Abrindo a caixa de entrada oficial e conferindo a conta informada…'};
+        }
         if(result.codigoSeguranca)return codigoSeguranca(j,tab,credencial.seguranca);
         return result;
       }
@@ -84,7 +90,7 @@
         // Outlook aberto com outra conta: 1ª vez abre o login; depois encerra a sessão Microsoft e inicia uma nova.
         const tentativas=g.loginTentativas||0;
         if(tentativas>=3)return{bloqueado:true,nota:'Não consegui trocar para o Outlook '+j.config.email+'. Entre nele na aba aberta e clique em Continuar.'};
-        g.loginTentativas=tentativas+1;g.loginAberto=true;delete g.emailEnviado;delete g.senhaEnviada;
+        g.loginTentativas=tentativas+1;g.loginAberto=true;delete g.emailEnviado;delete g.senhaEnviada;delete g.caixaDiretaTentada;
         const destinoLogin=EstudioOutlook.login(j.config.email);
         await chrome.tabs.update(tab.id,{url:tentativas===0?destinoLogin:'https://login.live.com/logout.srf?ru='+encodeURIComponent(destinoLogin)});
         return{esperar:true,nota:tentativas===0?'Abrindo o login Microsoft da conta informada…':'Encerrando a sessão anterior e iniciando uma nova no Outlook…'};

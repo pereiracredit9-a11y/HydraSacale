@@ -29,6 +29,24 @@ test('não escreve senha em origens externas nem em verificação Microsoft',()=
   const challenge='iframe[src*="captcha"],input[name="otc"],input[name="ProofConfirmation"],#idDiv_SAOTCS_Proofs,#idDiv_SAOTCC_Description';
   assert.equal(setup('https://login.live.com',{[challenge]:[node()]}).outlook.entrar('ana@outlook.com','segredo',{}).bloqueado,true);
 });
+test('após senha tenta caixa oficial uma vez no convite de recuperação, sem aprovar login por isso',()=>{
+  const {outlook,document}=setup('https://account.live.com');
+  document.body={innerText:'Ajude a proteger sua conta. Adicione um endereço de e-mail.'};
+  assert.equal(outlook.entrar('ana@outlook.com','segredo',{}).abrirCaixa,undefined);
+  const r=outlook.entrar('ana@outlook.com','segredo',{senha:Date.now()});
+  assert.equal(r.abrirCaixa,true);assert.equal(r.pronto,undefined);
+  assert.equal(outlook.entrar('ana@outlook.com','segredo',{senha:Date.now(),caixaDireta:true}).abrirCaixa,undefined);
+});
+test('não tenta caixa direta ao exigir código ou CAPTCHA mesmo depois da senha',()=>{
+  const codigo='input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i],input[inputmode="numeric"],input[type="tel"]';
+  const captcha='iframe[src*="captcha"],input[name="ProofConfirmation"],#idDiv_SAOTCS_Proofs,#idDiv_SAOTCC_Description';
+  for(const seletor of[codigo,captcha]){
+    const {outlook,document}=setup('https://account.live.com',{[seletor]:[node()]});
+    document.body={innerText:'Ajude a proteger sua conta.'};
+    const r=outlook.entrar('ana@outlook.com','segredo',{senha:Date.now()});
+    assert.equal(r.abrirCaixa,undefined);assert.equal(r.bloqueado,true);
+  }
+});
 function mail({sender='security@mail.instagram.com',to='ana@outlook.com',time=new Date().toISOString(),text='Instagram: seu código é 123456',identity='ana@outlook.com'}={}){
   const body=node(text),message=node('',{}, {[S.sender]:[node(sender)],[S.to]:[node(to)],[S.date]:time?[node('',{datetime:time})]:[]});body.closest=()=>message;
   return setup('https://outlook.live.com',{[S.identity]:[node(identity)],[S.body]:[body]});

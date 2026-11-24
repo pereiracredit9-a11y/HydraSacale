@@ -66,6 +66,24 @@ async function fixture({script,step,perm=true,instagramLogado=false}={}){
 }
 const GMAIL_OK=()=>({pronto:true,nota:'Gmail confirmado'});
 
+test('Outlook abre a rota oficial uma vez após a senha e só avança com caixa confirmada',async()=>{
+  let resultado={abrirCaixa:true,esperar:true};
+  const x=await fixture({script:()=>resultado});
+  const j={config:{email:'ana@outlook.com'},gmail:{senhaEnviada:Date.now()},criadoEm:Date.now()};
+  const primeiro=await x.context.EstudioCadastro.passo(j,{senha:'senha-temporaria'});
+  assert.equal(primeiro.esperar,true);assert.equal(primeiro.pronto,undefined);
+  assert.equal(j.gmail.caixaDiretaTentada,true);
+  const tab=x.tabs.find(t=>t.id===j.gmail.tabId);
+  assert.equal(tab.url,'https://outlook.live.com/mail/0/');
+  tab.url='https://account.live.com/proofs/';
+  resultado={bloqueado:true,nota:'Conclua a verificação'};
+  const segundo=await x.context.EstudioCadastro.passo(j,{senha:'senha-temporaria'});
+  assert.equal(segundo.bloqueado,true);assert.equal(tab.url,'https://account.live.com/proofs/');
+  assert.equal(x.chamadas.scripts.at(-1).args[2].caixaDireta,true);
+  tab.url='https://outlook.live.com/mail/0/';resultado={pronto:true};
+  assert.equal((await x.context.EstudioCadastro.passo(j,{senha:'senha-temporaria'})).pronto,true);
+});
+
 test('lote misto Gmail e Outlook abre cada provedor, confirma a conta e apaga senhas ao terminar',async()=>{
   const x=await fixture({script:GMAIL_OK});const r=await x.start({contas:[{email:'ana@gmail.com',username:'ana1',senha:'gmail-pass-1'},{email:'bia@outlook.com',username:'bia2',senha:'gmail-pass-2'}]});
   assert.equal(r.ok,true);await x.drain();assert.equal(x.job().status,'concluido');
