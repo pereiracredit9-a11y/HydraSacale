@@ -1,12 +1,8 @@
-/* Sidebar com brilho na cor do tema: contorno em degradê e destaque ao passar o mouse (usa --marca, que muda com o tema) */
+/* Sidebar: sem brilho ao redor. Ao passar o mouse, um degradê na cor do tema nasce onde o cursor está e se espalha para o canto. */
 .topo{--tema:var(--marca,#ff3b47)}
-.topo::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:0;
-  background:linear-gradient(165deg,color-mix(in srgb,var(--tema) 90%,#fff) 0%,color-mix(in srgb,var(--tema) 25%,transparent) 28%,transparent 52%,color-mix(in srgb,var(--tema) 30%,transparent) 78%,color-mix(in srgb,var(--tema) 85%,transparent) 100%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:.95}
-.topo::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:-1;box-shadow:0 0 34px -10px color-mix(in srgb,var(--tema) 70%,transparent),inset 0 0 40px -22px color-mix(in srgb,var(--tema) 60%,transparent)}
-.topo .aba{transition:background .22s ease,border-color .22s ease,box-shadow .22s ease,color .15s}
-.topo .aba:hover{background:linear-gradient(95deg,color-mix(in srgb,var(--tema) 34%,transparent) 0%,color-mix(in srgb,var(--tema) 12%,transparent) 55%,transparent 100%)!important;border-color:color-mix(in srgb,var(--tema) 45%,transparent)!important;box-shadow:0 0 24px -10px var(--tema),inset 0 1px 0 color-mix(in srgb,var(--tema) 25%,transparent)!important;color:var(--texto)!important}
-.topo .aba:hover svg{color:color-mix(in srgb,var(--tema) 90%,#fff);opacity:1}
-.topo .aba[aria-selected=true]{background:linear-gradient(95deg,color-mix(in srgb,var(--tema) 30%,transparent),color-mix(in srgb,var(--tema) 8%,transparent) 70%,transparent)!important;border-color:color-mix(in srgb,var(--tema) 55%,transparent)!important;box-shadow:0 0 26px -12px var(--tema)!important}
+.topo .aba{--mx:12%;--my:50%;transition:background .2s ease,color .15s}
+.topo .aba:hover{background:radial-gradient(220px circle at var(--mx) var(--my),color-mix(in srgb,var(--tema) 42%,transparent) 0%,color-mix(in srgb,var(--tema) 16%,transparent) 45%,transparent 78%),var(--superficie-2)!important;border-color:color-mix(in srgb,var(--tema) 28%,transparent)!important;box-shadow:none!important;color:var(--texto)!important}
+.topo .aba:hover svg{color:color-mix(in srgb,var(--tema) 85%,#fff);opacity:1}
+.topo .aba[aria-selected=true]{background:radial-gradient(260px circle at 8% 50%,color-mix(in srgb,var(--tema) 32%,transparent),transparent 75%),var(--superficie-2)!important;border-color:color-mix(in srgb,var(--tema) 35%,transparent)!important;box-shadow:none!important}
 button.nav-grupo:hover{color:color-mix(in srgb,var(--tema) 85%,#fff)}
 @media(prefers-reduced-motion:reduce){.topo .aba{transition:none}}
