@@ -1,0 +1,54 @@
+/* Captura de perfil v2: duas etapas claras */
+main{max-width:640px}
+.corpo{padding:28px;display:grid;gap:22px}
+.passo{display:grid;gap:16px;padding:22px;border:1px solid #7da2ff22;border-radius:20px;background:linear-gradient(160deg,#101c36cc,#0b1326cc)}
+.passo[hidden]{display:none}
+.passo-cab{display:flex;gap:14px;align-items:flex-start}
+.passo-cab h2{margin:0 0 4px;font-size:18px;letter-spacing:-.4px;background:none;color:#fff;-webkit-text-fill-color:#fff}
+.passo-cab p{margin:0;font-size:12px;line-height:1.7;color:#8fa6cc}
+.num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px Onest,Inter,sans-serif;color:#fff;background:linear-gradient(135deg,#3b6dff,#8a5cff);box-shadow:0 4px 14px #3b6dff55}
+.busca{display:grid;grid-template-columns:1fr auto;gap:10px}
+.busca input{min-width:0;height:48px;padding:0 16px;font-size:14px}
+.busca .primary{height:48px;padding:0 22px;border-radius:12px;white-space:nowrap}
+.link-btn{justify-self:start;background:none;border:0;padding:0;color:#9db8ff;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;box-shadow:none}
+.link-btn:disabled{opacity:.5}
+.status-busca{margin:0;font-size:12px;color:#8fa6cc;text-align:center;overflow-wrap:anywhere}
+.status-busca.erro{color:#ff9a9a}
+.status-busca:empty{display:none}
+
+/* cartão do perfil */
+#fontes:empty{display:none}
+.captura-perfil{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin:4px 0 0;padding:18px;border-radius:18px;border:1px solid #6d8cff44;background:linear-gradient(150deg,#182a55,#0e1a35);animation:entra .3s ease both}
+.captura-perfil>.avatar,.avatar{flex:none;width:84px;height:84px;min-width:84px;max-width:84px;min-height:84px}
+.captura-perfil>.avatar img,.avatar img{width:78px;height:78px}
+.perfil-nome{display:block;font-size:16px;font-weight:700;letter-spacing:-.3px;color:#fff}
+.perfil-user{display:block;font-size:12px;color:#9db8ff;margin:2px 0 8px}
+.captura-perfil .perfil-bio{margin:0;font-size:12px;line-height:1.6;color:#b4c6e6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.perfil-total{display:inline-flex;margin-top:10px;padding:4px 10px;border-radius:99px;background:#ffffff12;font-size:11px;color:#dbe6ff}
+.captura-perfil>button{align-self:start;font-size:11px;padding:8px 12px}
+.perfil-ok{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#6ee7b7;margin-bottom:6px}
+.perfil-ok::before{content:"";width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+
+/* opções */
+.opcoes{margin:0}
+.opcoes label{padding:14px;border-radius:14px;font-size:12px;color:#dbe6ff}
+.tipos{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tipo{min-height:104px}
+.rotulo{display:block;margin-bottom:8px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#8fa6cc}
+.quantidade{display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:#0a1224;border:1px solid #ffffff14}
+.seg-b{border:0;background:transparent;box-shadow:none;border-radius:10px;padding:11px;font-size:12px;color:#8fa6cc;cursor:pointer}
+.seg-b.sel{background:linear-gradient(150deg,#2c4fc4,#1c3170);color:#fff;box-shadow:0 6px 16px #3b6dff40}
+.qtd{display:flex;align-items:center;gap:12px;font-size:12px;color:#9fb4da}
+.qtd[hidden]{display:none}
+.qtd input{width:110px;height:44px;padding:0 12px;border:1px solid #ffffff25;border-radius:12px;background:#101c31;color:#fff;font-size:15px}
+.grande{height:54px;font-size:15px;border-radius:16px;width:100%}
+.grande:disabled{opacity:.45}
+#cancelar{width:100%;height:44px;border-radius:14px}
+#cancelar[hidden],.andamento[hidden]{display:none}
+.andamento{display:grid;gap:10px}
+.andamento progress{margin:0;height:8px}
+.andamento #status{margin:0;font-size:12px;color:#c9d9f7}
+#resultado:empty{display:none}
+#resultado p{margin:0 0 8px}
+@media(max-width:600px){.corpo{padding:16px}.passo{padding:16px}.busca{grid-template-columns:1fr}.tipos{grid-template-columns:repeat(2,minmax(0,1fr))}.captura-perfil{grid-template-columns:auto 1fr}.captura-perfil>button{grid-column:1/-1;justify-self:end}}
