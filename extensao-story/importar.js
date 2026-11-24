@@ -20,7 +20,7 @@ function desenhar(){
   for(const f of fontes){const card=document.createElement('article');card.className='captura-perfil';card.append(fotoPerfil(f));
     const text=document.createElement('div'),ok=document.createElement('span'),nome=document.createElement('b'),user=document.createElement('span'),bio=document.createElement('p'),total=document.createElement('span');
     ok.className='perfil-ok';ok.textContent='Perfil encontrado';nome.className='perfil-nome';nome.textContent=f.nome||f.usuario;user.className='perfil-user';user.textContent='@'+f.usuario;bio.className='perfil-bio';bio.textContent=f.bio||'Sem biografia.';
-    text.append(ok,nome,user,bio);if(f.total){total.className='perfil-total';total.textContent=f.total.toLocaleString('pt-BR')+' publicações';text.append(total);}
+    text.append(ok,nome,user,bio);if(Number.isFinite(f.total)&&f.total>=0){total.className='perfil-total';total.textContent=f.total.toLocaleString('pt-BR')+' publicações';text.append(total);}
     card.append(text);const rm=document.createElement('button');rm.textContent='Trocar';rm.disabled=ocupado;rm.onclick=()=>{fontes.length=0;el('resultado').replaceChildren();tentou=false;status('Digite o @ de um perfil público ou o link dele.');desenhar();el('origem').focus();};card.append(rm);el('fontes').append(card);}
   el('passoOpcoes').hidden=!fontes.length;el('passoBusca').classList.toggle('feito',!!fontes.length);
   const videos=['video','reels'].includes(el('tipo').value),todos=el('limiteModo').value==='todos';
@@ -30,8 +30,8 @@ function desenhar(){
   el('exportar').textContent=todos?'Capturar todos os '+(videos?'vídeos':'posts')+' e baixar ZIP':'Capturar '+(Number(el('limiteReels').value)||0)+' '+(videos?'vídeos':'publicações')+' e baixar ZIP';
   for(const id of ['origem','tipo','incluirFoto','incluirBio','limiteReels'])el(id).disabled=ocupado;el('qtdBox').hidden=todos;
 }
-async function adicionar(raw){if(ocupado)return;ocupado=true;parar=false;fase='contagem';desenhar();try{const username=usuarioPerfil(raw);status('Buscando @'+username+'…');const r=await comTempo(pedir({section:'profile',username,actor}),45000,'O Instagram não respondeu. Confirme que você está logado no Instagram neste Chrome e tente de novo.');if(!/^d+$/.test(r.perfil.id))throw Error('O Instagram não confirmou a identificação do perfil.');fontes.length=0;fontes.push(r.perfil);el('origem').value='';r.perfil.captura=null;r.perfil.selecionadas=null;el('resultado').replaceChildren();status('Perfil confirmado. Escolha o que capturar abaixo.');}finally{ocupado=false;desenhar();}}
-el('adicionar').onclick=()=>adicionar(el('origem').value).catch(e=>status(e.message));
+async function adicionar(raw){if(ocupado)return;ocupado=true;parar=false;fase='contagem';desenhar();try{const username=usuarioPerfil(raw);status('Buscando @'+username+'…');const r=await comTempo(pedir({section:'profile',username,actor}),45000,'O Instagram não respondeu. Confirme que você está logado no Instagram neste Chrome e tente de novo.');if(!/^\d+$/.test(String(r.perfil?.id||'')))throw Error('O Instagram não confirmou a identificação do perfil.');fontes.length=0;fontes.push(r.perfil);el('origem').value='';r.perfil.captura=null;r.perfil.selecionadas=null;el('resultado').replaceChildren();status('Perfil confirmado. Escolha o que capturar abaixo.');}finally{ocupado=false;desenhar();}}
+el('adicionar').onclick=()=>adicionar(el('origem').value.trim()||el('origem').dataset.perfilAberto||'').catch(e=>status(e.message));
 el('lerPerfil').onclick=async()=>{try{const windowId=Number(params.get('origem'))||undefined,tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*'],...(windowId?{windowId}:{})});const anterior=tabs.find(t=>t.id===Number(params.get('tab'))&&(()=>{try{usuarioPerfil(t.url);return true;}catch{return false;}})()),perfis=tabs.filter(t=>{try{usuarioPerfil(t.url);return true;}catch{return false;}}),tab=perfis.find(t=>t.active)||anterior||(perfis.length===1?perfis[0]:null);if(!tab)throw Error('Abra o perfil desejado no Instagram. Se houver várias abas, deixe esse perfil ativo na janela original.');await adicionar(tab.url);}catch(e){status(e.message);}};
 for(const b of document.querySelectorAll('.seg-b'))b.onclick=()=>{if(ocupado)return;el('limiteModo').value=b.dataset.modo;for(const o of document.querySelectorAll('.seg-b')){const s=o===b;o.classList.toggle('sel',s);o.setAttribute('aria-checked',s);}desenhar();if(b.dataset.modo==='quantidade')el('limiteReels').focus();};
 el('limiteReels').oninput=()=>{el('limiteModo').value='quantidade';desenhar();};
@@ -86,5 +86,5 @@ desenhar();
 (async()=>{try{const windowId=Number(params.get('origem'))||undefined,tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*'],...(windowId?{windowId}:{})}),achados=[];
   for(const t of tabs){try{achados.push({t,u:usuarioPerfil(t.url)});}catch{}}
   const alvo=achados.find(a=>a.t.id===Number(params.get('tab')))||achados.find(a=>a.t.active)||achados[0];
-  if(alvo){el('lerPerfil').textContent='Usar @'+alvo.u+' (aberto no Instagram)';if(!el('origem').value)el('origem').placeholder='@'+alvo.u;}
+  if(alvo){el('origem').dataset.perfilAberto=alvo.u;el('lerPerfil').textContent='Usar @'+alvo.u+' (aberto no Instagram)';if(!el('origem').value)el('origem').placeholder='@'+alvo.u;}
 }catch{}})();
