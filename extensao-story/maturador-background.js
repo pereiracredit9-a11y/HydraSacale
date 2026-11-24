@@ -197,17 +197,11 @@
           await globalThis.EstudioInstagramSession?.ensure(tab.id,config.username);
           await identificar({tabId:tab.id,config});
         } else {
-          // Perfil já conectado: só troca de sessão depois que o usuário confirma no painel. Google e Outlook ficam intactos.
-          const sessaoAtiva=(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value);
-          if(sessaoAtiva){
-            if(m.trocarSessao!==true)throw Error('SESSAO_EXISTENTE: este Chrome está conectado a um perfil do Instagram. Para cadastrar as novas contas, o Instagram precisa sair desse perfil (você poderá entrar nele de novo depois).');
-            for(const c of await chrome.cookies.getAll({domain:'instagram.com'})){if(!/(^|.)instagram.com$/.test(c.domain))continue;await chrome.cookies.remove({url:'https://'+c.domain.replace(/^./,'')+c.path,name:c.name,storeId:c.storeId,...(c.partitionKey?{partitionKey:c.partitionKey}:{})});}
-            for(const t of await chrome.tabs.query({url:['https://www.instagram.com/*']}))try{await chrome.tabs.remove(t.id);}catch{}
-          }
+          if(contas&&(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value))throw Error('Comece esta lista em um perfil do Chrome sem conta conectada ao Instagram. Nenhuma sessão existente será removida.');
           const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*']});
           // A tela "Entrar no Instagram" lista contas lembradas e tem menu, mas não é sessão ativa: só vale o cookie.
-          let comSessao=false;try{comSessao=(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value);}catch{}
-          if(comSessao)throw Error('SESSAO_EXISTENTE: este Chrome está conectado a um perfil do Instagram. Confirme a troca de sessão para criar a nova conta.');
+          let comSessao=true;try{comSessao=(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value);}catch{}
+          for(const t of comSessao?tabs:[]){let status;try{status=await chrome.tabs.sendMessage(t.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'});}catch{}if(status?.sessionLooksActive)throw Error('Este perfil do Chrome já está conectado ao Instagram. Use uma sessão sem conta conectada para cadastrar uma nova.');}
           tab=await chrome.tabs.create({url:'https://www.instagram.com/accounts/emailsignup/',active:true});
         }
         const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[]};
