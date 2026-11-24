@@ -53,10 +53,12 @@
       if(!next||next.disabled)return{esperar:true,nota:'Aguardando o botão de login Microsoft…'};
       set(pw,senha);next.click();return{esperar:true,senhaEnviada:true,nota:'Senha preenchida na Microsoft. Aguardando o Outlook…'};
     }
-    const account=[...document.querySelectorAll('[data-username]')].find(e=>visible(e)&&text(e)===email);
+    // Tela "Escolha uma conta": clica na conta certa; se ela não estiver na lista, entra com uma conta diferente.
+    const account=[...document.querySelectorAll('[data-username]')].find(e=>visible(e)&&text(e)===email)
+      ||todos('div,span,small,p,button,a').filter(e=>!e.children.length&&String(e.textContent||'').trim().toLowerCase()===email).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
     if(account){account.click();return{esperar:true,nota:'Selecionando a conta Outlook informada…'};}
-    const other=one('#otherTile,[data-test-id="otherTile"]');
-    if(other){other.click();return{esperar:true,nota:'Abrindo o login de outra conta Microsoft…'};}
+    const other=one('#otherTile,[data-test-id="otherTile"]')||porTexto(/entrar com uma conta diferente|usar outra conta|use another account|sign in with a different account|sign in with another account/i)||todos('div,span,li').filter(e=>/^(entrar com uma conta diferente|usar outra conta|use another account)$/i.test(String(e.textContent||'').trim())).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
+    if(other){other.click();return{esperar:true,nota:'Entrando com a conta '+email+'…'};}
     // Não aceita automaticamente persistência de sessão, termos, recuperação ou verificações.
     return{bloqueado:true,nota:'A Microsoft apresentou uma etapa adicional. Conclua na aba do Outlook e continue.'};
   }

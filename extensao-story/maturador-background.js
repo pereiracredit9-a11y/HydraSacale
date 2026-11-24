@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.40.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.42.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -245,7 +245,7 @@
       if(j.lote&&m.contas){
         const contas=EstudioCadastro.validar(m.contas,m.senha),esperadas=j.lote.contas.slice(j.lote.indice);
         if(contas.length!==esperadas.length||contas.some((c,i)=>c.email!==esperadas[i].email||c.username!==esperadas[i].username))throw Error('Digite as senhas das mesmas contas pendentes, na mesma ordem.');
-        const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha,m.emailSeguranca||prev?.seguranca);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;}
+        const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha,m.emailSeguranca||prev?.seguranca);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;delete j.gmail.loginTentativas;}
       }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);

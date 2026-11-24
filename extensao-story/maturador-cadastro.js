@@ -81,9 +81,13 @@
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.ler,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo]});
       const result=r?.result||{esperar:true,nota:'Aguardando os controles do Outlook…'};
       if(result.entrar){
-        if(g.loginAberto)return{bloqueado:true,nota:'Selecione o Outlook '+j.config.email+' na aba aberta e clique em Continuar.'};
-        g.loginAberto=true;delete g.emailEnviado;delete g.senhaEnviada;
-        await chrome.tabs.update(tab.id,{url:EstudioOutlook.login(j.config.email)});return{esperar:true,nota:'Abrindo o login Microsoft da conta informada…'};
+        // Outlook aberto com outra conta: 1ª vez abre o login; depois encerra a sessão Microsoft e inicia uma nova.
+        const tentativas=g.loginTentativas||0;
+        if(tentativas>=3)return{bloqueado:true,nota:'Não consegui trocar para o Outlook '+j.config.email+'. Entre nele na aba aberta e clique em Continuar.'};
+        g.loginTentativas=tentativas+1;g.loginAberto=true;delete g.emailEnviado;delete g.senhaEnviada;
+        const destinoLogin=EstudioOutlook.login(j.config.email);
+        await chrome.tabs.update(tab.id,{url:tentativas===0?destinoLogin:'https://login.live.com/logout.srf?ru='+encodeURIComponent(destinoLogin)});
+        return{esperar:true,nota:tentativas===0?'Abrindo o login Microsoft da conta informada…':'Encerrando a sessão anterior e iniciando uma nova no Outlook…'};
       }
       return result;
     }
