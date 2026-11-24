@@ -104,3 +104,7 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-prova-txt{display:grid;gap:1px;min-width:0}.bio-prova-txt b{font-size:13px}.bio-prova-txt span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bio-prova-txt small{font-size:11px;color:#6b6b76}
 .bio-prova-x{flex:none;border:0;background:transparent;color:#6b6b76;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px}
 @media(prefers-reduced-motion:reduce){.bio-prova{transition:none}}
+
+.bio-selo{display:inline-block;width:.78em;height:.78em;margin-left:.3em;vertical-align:-.04em;flex:none}
+
+.bio-usuario-linha{display:inline-flex;align-items:center;gap:6px}.bio-usuario-linha .bio-selo{width:18px;height:18px;margin:0;vertical-align:baseline}

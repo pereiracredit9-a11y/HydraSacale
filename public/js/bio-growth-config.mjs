@@ -17,6 +17,7 @@ function normalizarBumps(lista){const vistos=new Set(),saida=[];for(const [i,b] 
 export function normalizarCrescimento(v={}){return{
   midias:{ativo:v.midias?.ativo===true,fotos:inteiro(v.midias?.fotos,0,9999999),videos:inteiro(v.midias?.videos,0,9999999),bloqueados:inteiro(v.midias?.bloqueados,0,9999999),curtidas:t(v.midias?.curtidas,8)},
   bumps:normalizarBumps(v.bumps),
+  verificado:{ativo:v.verificado?.ativo===true,confirmo:v.verificado?.confirmo===true},
   provaSocial:{ativa:v.provaSocial?.ativa===true,intervalo:Math.max(10,Math.min(120,Math.round(Number(v.provaSocial?.intervalo))||20)),duracao:Math.max(3,Math.min(10,Math.round(Number(v.provaSocial?.duracao))||5))},
   upsell:ofertaExtra(v,"upsell"),
   downsell:ofertaExtra(v,"downsell"),

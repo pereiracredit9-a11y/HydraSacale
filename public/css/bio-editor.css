@@ -91,3 +91,5 @@
 .bio-studio .bio-bump-card,.bio-studio .bio-pos-card{background:var(--fundo)}
 .bio-studio .bio-pos-topo{margin-bottom:0}
 .bio-studio .bio-funil-linha li{padding:10px 14px}
+
+.bio-chip-confirma{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo);font-size:12.5px;line-height:1.5;cursor:pointer}.bio-chip-confirma input{margin-top:2px;flex:none}

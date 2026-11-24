@@ -17,6 +17,13 @@ export function vProvaSocialEditor(c,esc){
   ${gw?"":`<p class="bio-pos-aviso" role="note">Precisa do Pix automático (gateway) para saber quais compras foram confirmadas.</p>`}
   <p class="ajuda">Mostra só compras confirmadas de verdade nas últimas 24 horas, como "Alguém acabou de comprar 1 mês · há 4 min". Não usa nomes e não inventa vendas. Sem compras, nada aparece. A prévia mostra um exemplo.</p></section>`;
 }
+const ESTRELA_SELO="669,79 774,180 920,183 961,323 1085,399 1051,541 1121,669 1020,774 1017,920 877,961 801,1085 659,1051 531,1121 426,1020 280,1017 239,877 115,801 149,659 79,531 180,426 183,280 323,239 399,115 541,149";
+export function vSeloEditor(c,esc){
+  const v=c.verificado||{};
+  return `<section class="cartao secao bio-extras-editor bio-card-conf ${v.ativo&&v.confirmo?"on":""}" id="bioEditorSelo"><header class="bio-conf-cab"><span class="bio-pos-ico" aria-hidden="true"><svg viewBox="0 0 1200 1200"><polygon fill="#45a5f5" points="${ESTRELA_SELO}"/><polygon fill="#fff" points="372,618 427,566 535,675 775,444 827,497 535,780"/></svg></span><div><h2>Selo de verificado</h2><small>Mostra o selo azul ao lado do seu nome</small></div><label class="bio-switch"><input type="checkbox" data-bio-field="verificado.ativo" ${v.ativo?"checked":""} aria-label="Mostrar selo de verificado"><i></i></label></header>
+  <label class="bio-chip-confirma"><input type="checkbox" data-bio-field="verificado.confirmo" ${v.confirmo?"checked":""}><span>Confirmo que este perfil é verificado pelo Instagram.</span></label>
+  <p class="ajuda">O selo só aparece na página com o interruptor ligado e a confirmação marcada. Use somente se o perfil realmente tiver a verificação oficial; mostrar um selo que você não tem engana quem paga.</p></section>`;
+}
 export function vOfertasPosEditor(c,esc){
   const gw=c.pagamento?.provedor==="nxgate",planos=(c.botoes||[]).filter(b=>b.ativo!==false);
   const brl=n=>((Number(n)||0)/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});

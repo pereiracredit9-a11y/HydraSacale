@@ -66,3 +66,10 @@ test("página pública leve: imagens viram arquivos com cache, ETag estável e c
   t=2000;await cache.obter("ana");assert.equal(chamadas,2);cache.limpar();await cache.obter("ana");assert.equal(chamadas,3);
   assert.equal((await criarCacheBio({buscar:async()=>null}).obter("x")),null);
 });
+test("selo de verificado: só aparece com o interruptor ligado e a confirmação marcada",async()=>{
+  const base={nome:"Ana",slug:"ana",botoes:[{id:"m",titulo:"1 mês",tipo:"pix",centavos:1990,ativo:true}]};
+  const com=renderBio({...base,...normalizarCrescimento({verificado:{ativo:true,confirmo:true}})});
+  assert.match(com,/class="bio-selo"/);
+  assert.doesNotMatch(renderBio({...base,...normalizarCrescimento({verificado:{ativo:true,confirmo:false}})}),/bio-selo/);
+  assert.doesNotMatch(renderBio({...base,...normalizarCrescimento({verificado:{ativo:false,confirmo:true}})}),/bio-selo/);
+});
