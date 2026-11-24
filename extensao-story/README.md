@@ -1,3 +1,15 @@
+## 4.45.0 — Não encerrar a sessão certa
+
+A identificação da conta aberta no Outlook agora olha só o topo da árvore de pastas. E-mails de remetentes da lista de mensagens deixaram de ser confundidos com outra conta, o que fazia a extensão encerrar uma sessão que já estava na conta certa.
+
+## 4.44.0 — Escolha de conta Microsoft
+
+Na tela "Escolha uma conta" a extensão agora clica no cartão inteiro da conta (eventos de mouse completos), em vez de só no texto, que a Microsoft ignorava.
+
+## 4.43.0 — Termos, segurança e manter conectado
+
+Reconhece as telas dos termos, de e-mail de segurança e do código pelo texto (não só pelo endereço), responde Sim em "Continuar conectado?" para as próximas contas do mesmo e-mail não precisarem de novo login, e informa o domínio quando a Microsoft abre numa página ainda não tratada.
+
 ## 4.42.0 — Nova sessão Microsoft
 
 Se o Outlook abrir com outra conta, a extensão encerra a sessão Microsoft e inicia uma nova com a conta da vez (até 3 tentativas), sem pedir para você selecionar.
@@ -16,7 +28,7 @@ A aba Visual oferece 100 identificadores anônimos e intervalos de 5 ou 10 segun
 
 # Estúdio Story Companion
 
-## Reconexão do Companion · v4.42.0
+## Reconexão do Companion · v4.45.0
 
 O Companion reconecta as abas abertas do Estúdio e do Instagram ao atualizar, iniciar e testar a conexão. Scripts antigos são substituídos sem duplicar comandos. O painel distingue falta de resposta de uma versão realmente antiga; falhas de rascunhos não bloqueiam o teste. Nova conta verifica a extensão e a aba disponível sem procurar o usuário que ainda será criado. A reconexão consulta o estado, sem iniciar ou repetir cadastros ou publicações.
 

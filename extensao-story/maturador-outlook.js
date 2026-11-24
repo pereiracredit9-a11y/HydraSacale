@@ -14,10 +14,10 @@
     const porTexto=re=>todos('button,a,[role="button"],input[type="submit"],input[type="button"]').find(e=>re.test(String(e.innerText||e.value||e.getAttribute('aria-label')||'').trim()));
     const corpo=String(document.body?.innerText||'').toLowerCase();
     const primario=one('[data-testid="primaryButton"],#iNext,#idSIButton9,button[type="submit"],input[type="submit"]');
-    const campoCodigo=one('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i]');
+    const campoCodigo=one('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i],input[inputmode="numeric"],input[type="tel"]')||(/(insira|digite|enter)[^.]{0,40}(c[oó]digo|code)|c[oó]digo de (verifica|seguran)|verify your (email|identity)|verifique seu e-?mail/.test(corpo)?one('input[type="text"],input:not([type])'):null);
     // Etapas pós-login que a Microsoft intercala: termos, "continuar conectado", segurança da conta.
-    if(/atualizando os nossos termos|atualizamos o contrato|updating our terms|we.?re updating our terms/.test(corpo)&&primario){primario.click();return{esperar:true,nota:'Aceitando a atualização de termos da Microsoft…'};}
-    if(/continuar conectado|stay signed in/.test(corpo)){const nao=one('#idBtn_Back')||porTexto(/^(n[aã]o|no)$/i)||primario;if(nao){nao.click();return{esperar:true,nota:'Respondendo “continuar conectado”…'};}}
+    if(/atualizando\s+os\s+nossos\s+termos|atualizamos\s+o\s+contrato|updating\s+our\s+terms|we.?re\s+updating\s+our\s+terms/.test(corpo)&&(primario||porTexto(/^(avan[cç]ar|next|aceitar|accept|continuar)$/i))){(primario||porTexto(/^(avan[cç]ar|next|aceitar|accept|continuar)$/i)).click();return{esperar:true,nota:'Aceitando a atualização de termos da Microsoft…'};}
+    if(/continuar conectado|stay signed in/.test(corpo)){const sim=one('#idSIButton9')||porTexto(/^(sim|yes)$/i)||primario;if(sim){sim.click();return{esperar:true,nota:'Mantendo a conta Microsoft conectada…'};}}
     if(/(informa[cç][oõ]es de seguran[cç]a|security info).*(adicionad|added)|(adicionad|added).*(informa[cç][oõ]es de seguran[cç]a|security info)/s.test(corpo)&&(primario||porTexto(/^(ok|conclu[ií]do|done|avan[cç]ar|next)$/i))){(porTexto(/^(ok|conclu[ií]do|done)$/i)||primario).click();return{esperar:true,nota:'Segurança da conta Microsoft concluída.'};}
     if(campoCodigo&&seguranca)return{codigoSeguranca:true,nota:'Buscando o código de segurança no seu e-mail de segurança…'};
     if(/ajude a proteger|help us protect|proteger sua conta/.test(corpo)&&!campoCodigo){
@@ -26,7 +26,7 @@
       if(pular){pular.click();return{esperar:true,nota:'Pulando a proteção opcional da conta…'};}
       return{bloqueado:true,nota:'A Microsoft pediu um e-mail de segurança. Informe o e-mail de segurança no formulário ou conclua na aba.'};
     }
-    if(seguranca&&/\/proofs\//i.test(location.pathname)&&!campoCodigo){
+    if(seguranca&&(/\/proofs\//i.test(location.pathname)||/adicione um endere[cç]o de e-?mail|add (an )?email/.test(corpo))&&!campoCodigo){
       const campo=one('input[type="email"],input[name="EmailAddress"],input[type="text"]');
       if(campo){
         if(enviado.seg&&Date.now()-enviado.seg<45000)return{esperar:true,nota:'Aguardando a Microsoft enviar o código de segurança…'};
@@ -53,12 +53,21 @@
       if(!next||next.disabled)return{esperar:true,nota:'Aguardando o botão de login Microsoft…'};
       set(pw,senha);next.click();return{esperar:true,senhaEnviada:true,nota:'Senha preenchida na Microsoft. Aguardando o Outlook…'};
     }
-    // Tela "Escolha uma conta": clica na conta certa; se ela não estiver na lista, entra com uma conta diferente.
+    // Clique de verdade no cartão inteiro (a Microsoft ignora .click() no texto interno do cartão).
+    const clicar=e=>{
+      let alvo=e;
+      for(let n=e;n&&n!==document.body;n=n.parentElement){const r=n.getBoundingClientRect();if(r.width>=180&&r.height>=36&&r.height<=140&&(n.matches('button,[role="button"],a,[role="option"],[role="listitem"],li,[tabindex]')||getComputedStyle(n).cursor==='pointer')){alvo=n;break;}}
+      const r=alvo.getBoundingClientRect(),o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};
+      alvo.focus?.();
+      for(const t of['pointerdown','mousedown','pointerup','mouseup'])alvo.dispatchEvent(new(t.startsWith('pointer')?PointerEvent:MouseEvent)(t,o));
+      alvo.click();
+    };
+    // Tela "Escolha uma conta\": clica na conta certa; se ela não estiver na lista, entra com uma conta diferente.
     const account=[...document.querySelectorAll('[data-username]')].find(e=>visible(e)&&text(e)===email)
       ||todos('div,span,small,p,button,a').filter(e=>!e.children.length&&String(e.textContent||'').trim().toLowerCase()===email).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
-    if(account){account.click();return{esperar:true,nota:'Selecionando a conta Outlook informada…'};}
+    if(account){clicar(account);return{esperar:true,nota:'Selecionando a conta Outlook informada…'};}
     const other=one('#otherTile,[data-test-id="otherTile"]')||porTexto(/entrar com uma conta diferente|usar outra conta|use another account|sign in with a different account|sign in with another account/i)||todos('div,span,li').filter(e=>/^(entrar com uma conta diferente|usar outra conta|use another account)$/i.test(String(e.textContent||'').trim())).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
-    if(other){other.click();return{esperar:true,nota:'Entrando com a conta '+email+'…'};}
+    if(other){clicar(other);return{esperar:true,nota:'Entrando com a conta '+email+'…'};}
     // Não aceita automaticamente persistência de sessão, termos, recuperação ou verificações.
     return{bloqueado:true,nota:'A Microsoft apresentou uma etapa adicional. Conclua na aba do Outlook e continue.'};
   }
@@ -71,13 +80,17 @@
     const account=one('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"]');
     const active=identity.flatMap(e=>emails(e.textContent));
     if(!active.length)active.push(...emails(account?.getAttribute('aria-label')||''),...emails(document.title));
-    // Outlook novo: o nome da conta aparece (às vezes truncado com “…”) na árvore de pastas.
+    // Outlook novo: o nome da conta aparece (às vezes truncado com “…”) no topo da árvore de pastas.
+    // Só olha a árvore de pastas: e-mails de remetentes na lista de mensagens nunca contam como conta aberta.
     if(!active.length){
-      for(const e of all('[role="tree"] *,[role="treeitem"],nav *,[title*="@"],[aria-label*="@"]')){
-        const t=[e.getAttribute('title'),e.getAttribute('aria-label'),e.children.length?'':e.textContent].join(' ');
-        active.push(...emails(t));
-        const cortado=String(e.children.length?'':e.textContent||'').trim().toLowerCase().match(/^([a-z0-9._+-]{6,})@[a-z0-9.-]*(?:…|\.\.\.)$/);
-        if(cortado&&email.startsWith(cortado[0].replace(/(?:…|\.\.\.)$/,'')))active.push(email);
+      for(const e of all('[role="tree"] *,[role="treeitem"]')){
+        if(e.children.length)continue;
+        const t=String(e.textContent||'').trim().toLowerCase();
+        if(!/^[a-z0-9._+-]{4,}@/.test(t))continue;
+        const cortado=t.match(/^([a-z0-9._+-]+@[a-z0-9.-]*)(?:…|\.\.\.)$/);
+        if(cortado)active.push(email.startsWith(cortado[1])?email:'outra-conta');
+        else active.push(...emails(t));
+        break;
       }
     }
     // Janelas de dicas/promoções cobrem a tela e travam a leitura: fecha só as claramente opcionais.

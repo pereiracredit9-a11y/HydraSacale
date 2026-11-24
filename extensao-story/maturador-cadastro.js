@@ -77,7 +77,7 @@
         if(result.codigoSeguranca)return codigoSeguranca(j,tab,credencial.seguranca);
         return result;
       }
-      if(u.origin!=='https://outlook.live.com')return{bloqueado:true,nota:'A aba saiu do Outlook oficial. Confira a aba antes de continuar.'};
+      if(u.origin!=='https://outlook.live.com')return{bloqueado:true,nota:'A aba da Microsoft está em '+u.hostname+', que a extensão ainda não trata. Conclua a etapa na aba e clique em Continuar.'};
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.ler,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo]});
       const result=r?.result||{esperar:true,nota:'Aguardando os controles do Outlook…'};
       if(result.entrar){
@@ -137,7 +137,7 @@
   }
   function digitarCodigo(codigo){
     const v=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-    const c=[...document.querySelectorAll('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i]')].find(v);
+    const c=[...document.querySelectorAll('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i],input[inputmode="numeric"],input[type="tel"],input[type="text"],input:not([type])')].find(v);
     const b=[...document.querySelectorAll('[data-testid="primaryButton"],#iNext,#idSIButton9,button[type="submit"],input[type="submit"]')].find(v);
     if(!c||!b)return false;
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,codigo);c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}));b.click();return true;
