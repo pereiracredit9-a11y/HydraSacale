@@ -159,7 +159,12 @@ function bioAutoSalvar(){
   bioAutoSalvarTimer=setTimeout(async()=>{
     const c=S.bioPriv?.rascunho;if(!c)return;
     const pedido=bioAutoSalvando={id:c.id};
-    try{const r=await api(bioUrl(),{metodo:"PUT",corpo:c});if(bioAutoSalvando===pedido&&S.bioPriv?.rascunho?.id===c.id){S.bioPriv={...S.bioPriv,...r,rascunho:S.bioPriv.rascunho};}}
+    try{
+      const r=await api(bioUrl(),{metodo:"PUT",corpo:c});if(bioAutoSalvando!==pedido||S.bioPriv?.rascunho?.id!==c.id)return;
+      S.bioPriv={...S.bioPriv,...r,rascunho:S.bioPriv.rascunho};
+      // Já está no ar: manda a mudança para a página pública também, sem precisar clicar em Publicar.
+      if(r.publicada){const r2=await api(bioUrl("publicar"),{metodo:"POST"});if(bioAutoSalvando===pedido&&S.bioPriv?.rascunho?.id===c.id)S.bioPriv={...S.bioPriv,...r2,rascunho:S.bioPriv.rascunho};}
+    }
     catch(e){if(bioAutoSalvando===pedido)aviso("Não consegui salvar automaticamente: "+e.message,true);}
   },1500);
 }
