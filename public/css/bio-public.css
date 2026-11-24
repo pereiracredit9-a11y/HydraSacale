@@ -13,8 +13,10 @@ a{color:inherit}button,input,textarea{font:inherit}button,a{-webkit-tap-highligh
 .bio-avatar-wrap{position:relative;display:inline-block}
 .bio-online-dot{position:absolute;right:4%;bottom:4%;width:22%;height:22%;min-width:14px;min-height:14px;max-width:22px;max-height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4ade80,#16a34a);border:3px solid var(--bio-cartao,#fff);box-shadow:0 0 0 1px #22c55e66,0 2px 6px #0004;z-index:2;animation:bioOnlinePulse 2.2s ease-in-out infinite}
 @keyframes bioOnlinePulse{0%,100%{box-shadow:0 0 0 1px #22c55e66,0 2px 6px #0004}50%{box-shadow:0 0 0 6px #22c55e26,0 2px 6px #0004}}
-.bio-online-bolha{position:absolute;left:calc(100% + 10px);top:8%;background:#1f2430;color:#fff;font-size:12px;font-weight:600;line-height:1.3;padding:8px 13px;border-radius:14px 14px 14px 2px;max-width:150px;box-shadow:0 8px 20px #0004;z-index:3;overflow-wrap:break-word}
-.bio-online-bolha::after{content:"";position:absolute;right:100%;top:14px;border:6px solid transparent;border-right-color:#1f2430}
+.bio-online-bolha{position:absolute;left:calc(100% + 16px);top:2%;background:linear-gradient(160deg,#2b3246,#1a2030);color:#fff;font-size:12px;font-weight:600;line-height:1.35;padding:10px 15px;border-radius:20px;max-width:150px;box-shadow:0 10px 24px #0005,inset 0 1px 0 #ffffff14;z-index:3;overflow-wrap:break-word}
+.bio-online-bolha::before,.bio-online-bolha::after{content:"";position:absolute;left:-14px;background:inherit;box-shadow:inset 0 1px 0 #ffffff14;border-radius:50%}
+.bio-online-bolha::before{width:11px;height:11px;bottom:-2px}
+.bio-online-bolha::after{width:6px;height:6px;bottom:-10px;left:-20px}
 @media(max-width:500px){.bio-online-bolha{font-size:11px;max-width:120px;padding:7px 10px;left:calc(100% + 7px)}}
 .bio-perfil{padding:0 30px 28px}.bio-avatar{position:relative;width:108px;height:108px;border-radius:50%;border:4px solid var(--bio-acento);padding:3px;background:var(--bio-cartao,#fff);margin-top:-54px;display:grid;place-items:center;color:var(--bio-texto);font-size:33px;font-weight:700;box-shadow:0 4px 15px #00000008}.bio-avatar>img,.bio-avatar>span{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:color-mix(in srgb,var(--bio-acento) 12%,var(--bio-cartao,#fff))}
 .bio-perfil h1{font-size:27px;font-weight:800;line-height:1.22;letter-spacing:-1px;margin:17px 0 4px;overflow-wrap:anywhere}.bio-usuario{font-size:14px;font-weight:500;line-height:1.6;color:color-mix(in srgb,var(--bio-texto) 55%,transparent);text-decoration:none}

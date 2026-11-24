@@ -153,7 +153,17 @@ instalarEditorStory(()=>S.storyLink,()=>{S.storyLink.rascunhoAlterado=true;},{ra
   S.storyLink={...dados,extensaoInstalada,extensaoVersao,aguardandoPublicacao:false,publicacaoIndefinida:false,publicado:false,agendado:false,draftId:null,jobId:null,instagramTabId:null,diagnostico:null,confirmarConta:false,quando:'',rascunhoAlterado:false};
   gravarLocal(chaveStory(),'{}');
 }}});
-instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);},api,render);
+let bioAutoSalvarTimer=null,bioAutoSalvando=null;
+function bioAutoSalvar(){
+  clearTimeout(bioAutoSalvarTimer);
+  bioAutoSalvarTimer=setTimeout(async()=>{
+    const c=S.bioPriv?.rascunho;if(!c)return;
+    const pedido=bioAutoSalvando={id:c.id};
+    try{const r=await api(bioUrl(),{metodo:"PUT",corpo:c});if(bioAutoSalvando===pedido&&S.bioPriv?.rascunho?.id===c.id){S.bioPriv={...S.bioPriv,...r,rascunho:S.bioPriv.rascunho};}}
+    catch(e){if(bioAutoSalvando===pedido)aviso("Não consegui salvar automaticamente: "+e.message,true);}
+  },1500);
+}
+instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);bioAutoSalvar();},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarMaturador(S,api,render,aviso,trocarContexto);
