@@ -223,6 +223,34 @@ test('código pedido pelo Instagram aciona a leitura do Gmail e o código é ent
   const comCodigo=x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.codigo);assert.ok(comCodigo.length>=1);assert.ok(comCodigo.every(m=>m.id===11&&m.codigo==='654321'));
   assert.equal(x.job().status,'concluido');assert.equal(vaza(x.local),false);assert.equal(Object.keys(x.session).length,0);
 });
+test('código colado no painel é enviado ao Instagram sem voltar ao e-mail bloqueado',async()=>{
+  let consultas=0;
+  const x=await fixture({script:o=>o.args?.[2]===true?(consultas++,{bloqueado:true,nota:'Mensagem sem detalhes'}):GMAIL_OK(),
+    step:m=>m.etapa!=='cadastro'?{concluido:true}:!m.cadastroEnviado?{andamento:true,cadastroEnviado:true}:m.codigo==='654321'?{concluido:true,nota:'Confirmado'}:{codigoEmail:true}});
+  await x.start({contas:[contasPadrao()[0]]});await x.drain(40);
+  assert.equal(x.job().emailPendente,true);assert.equal(x.job().status,'aguardando');
+  const antes=consultas;
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:x.job().id,codigo:'654321'})).ok,true);
+  await x.drain(40);
+  assert.equal(x.job().status,'concluido');assert.equal(consultas,antes);
+  assert.equal(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.codigo==='654321').length,1);
+});
+for(const username of ['ana1','outra'])test('confirmação feita diretamente no Instagram: '+username,async()=>{
+  let consultas=0;
+  const x=await fixture({script:o=>o.args?.[2]===true?(consultas++,{bloqueado:true,nota:'Mensagem sem detalhes'}):GMAIL_OK(),
+    step:m=>m.etapa!=='cadastro'?{concluido:true}:!m.cadastroEnviado?{andamento:true,cadastroEnviado:true}:{codigoEmail:true}});
+  await x.start({contas:[contasPadrao()[0]]});await x.drain(40);
+  assert.equal(x.job().status,'aguardando');
+  const original=x.context.chrome.tabs.sendMessage;
+  x.context.chrome.tabs.sendMessage=async(id,m)=>m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION'?{sessionLooksActive:true,username}:original(id,m);
+  const antes=consultas,envios=x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro').length;
+  await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:x.job().id});await x.drain(40);
+  assert.equal(consultas,antes);
+  assert.equal(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro').length,envios,'Não reenvia cadastro nem código já resolvido');
+  assert.equal(x.job().status,username==='ana1'?'concluido':'aguardando');
+  if(username==='ana1')assert.equal(x.job().emailPendente,undefined);
+  else assert.match(x.job().nota,/conta mudou/);
+});
 test('abrir Gmail da conta só existe para lista ativa e rejeita jobs de outro contexto',async()=>{
   const x=await fixture({script:GMAIL_OK});const r=await x.start();await x.drain(2);
   assert.equal((await x.call({tipo:'ESTUDIO_MAT_GMAIL_OPEN',ownerKey:'outro',jobId:r.job.id})).ok,false);

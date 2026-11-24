@@ -115,16 +115,35 @@
     if(leaves.length>1)return{bloqueado:true,nota:'Abra somente a nova mensagem de confirmação do Instagram; recolha as outras mensagens da conversa no Outlook.'};
     const body=leaves[0];
     if(body){
-      const message=body.closest('[data-convid], [data-testid="message"], [role="article"], article, [aria-label="Reading Pane"], [aria-label="Painel de Leitura"], [role="region"]');
+      let message=body.closest('[data-convid], [data-testid="message"], [role="article"], article, [aria-label="Reading Pane"], [aria-label="Painel de Leitura"], [role="region"]')||body.parentElement;
       if(!message)return{bloqueado:true,nota:'Expanda os detalhes da mensagem do Instagram no Outlook para conferir remetente, destinatário e data.'};
+      // O Outlook pode colocar o corpo numa região interna, separada do cabeçalho.
+      // Sobe apenas dentro do painel que contém uma única mensagem aberta.
+      for(let n=message.parentElement,i=0;n&&n!==document.body&&i<5;n=n.parentElement,i++){
+        const abertos=[...n.querySelectorAll('[role="document"],.allowTextSelection[data-testid="message-body"],div[id^="UniqueMessageBody"]')].filter(visible);
+        const unicos=abertos.filter(b=>!abertos.some(outro=>outro!==b&&b.contains(outro)));
+        if(unicos.length!==1)break;
+        const remetenteVisivel=[...n.querySelectorAll('[email],[data-email],a[href^="mailto:"],button,[role="button"],span')].some(e=>visible(e)&&!body.contains(e)&&/(?:security|no-reply)@mail\.instagram\.com/i.test([e.getAttribute('email'),e.getAttribute('data-email'),e.getAttribute('title'),e.getAttribute('aria-label'),e.textContent].filter(Boolean).join(' ')));
+        if(remetenteVisivel||n.querySelector('[data-testid="message-from"],[data-testid="sender-email"],[email],a[href^="mailto:"],button[aria-expanded]')){message=n;break;}
+      }
+      const cabecalho=[...message.querySelectorAll('[email],[data-email],a[href^="mailto:"],button,[role="button"],[title],[aria-label],time,span')].filter(e=>visible(e)&&!body.contains(e));
+      const enderecos=e=>emails([e.getAttribute('email'),e.getAttribute('data-email'),e.getAttribute('href'),e.getAttribute('aria-label'),e.getAttribute('title'),e.textContent].filter(Boolean).join(' '));
       const sender=message.querySelector('[data-testid="message-from"],[data-test-id="message-from"],[data-testid="sender-email"],.ms-Persona-primaryText [email],[aria-label^="From:"],[aria-label^="De:"]');
-      const senderEmail=String(sender?.getAttribute('email')||sender?.getAttribute('data-email')||emails(sender?.getAttribute('aria-label')||sender?.textContent)[0]||'').toLowerCase();
-      const recipients=[...message.querySelectorAll('[data-testid="message-to"],[data-test-id="message-to"],[data-testid="recipient-email"],[aria-label^="To:"],[aria-label^="Para:"]')].flatMap(e=>emails(e.getAttribute('email')||e.getAttribute('data-email')||e.getAttribute('aria-label')||e.textContent));
-      if(!/^[^@]+@(?:mail\.)?instagram\.com$/.test(senderEmail)||!recipients.includes(email))return{bloqueado:true,nota:'Expanda os detalhes do e-mail no Outlook: preciso confirmar o remetente Instagram e o destinatário desta conta.'};
-      const time=message.querySelector('time[datetime],[data-testid="message-date"]'),raw=time?.getAttribute('datetime')||time?.getAttribute('title')||time?.textContent||'',when=Date.parse(raw);
+      const senderEmail=String(sender?.getAttribute('email')||sender?.getAttribute('data-email')||emails(sender?.getAttribute('aria-label')||sender?.textContent)[0]||cabecalho.flatMap(enderecos).find(e=>/^(?:security|no-reply)@mail\.instagram\.com$/.test(e))||'').toLowerCase();
+      let recipients=[...message.querySelectorAll('[data-testid="message-to"],[data-test-id="message-to"],[data-testid="recipient-email"],[aria-label^="To:"],[aria-label^="Para:"]')].flatMap(e=>emails(e.getAttribute('email')||e.getAttribute('data-email')||e.getAttribute('aria-label')||e.textContent));
+      const content=String(body.innerText||'');
+      // O cabeçalho recolhido mostra apenas "Para: Você". O rodapé da mensagem oficial
+      // também identifica explicitamente o destinatário, sem usar e-mails de outras linhas da caixa.
+      if(!recipients.length){const rodape=content.match(/(?:this message was sent to|esta mensagem foi enviada para)\s+([a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,})/i);if(rodape)recipients=[rodape[1].toLowerCase().replace(/\.$/,'')];}
+      if(!/^[^@]+@(?:mail\.)?instagram\.com$/.test(senderEmail)||!recipients.includes(email))return{bloqueado:true,nota:'Não consegui conferir a mensagem desta conta. Abra o novo e-mail do Instagram ou cole o código no Maturador.'};
+      const time=message.querySelector('time[datetime],[data-testid="message-date"]');
+      const dataCabecalho=cabecalho.flatMap(e=>[e.getAttribute('title'),e.getAttribute('aria-label'),e.textContent]).find(t=>/\b\d{1,2}\/\d{1,2}\/\d{4}\s+\d{1,2}:\d{2}/.test(t||''));
+      const raw=time?.getAttribute('datetime')||time?.getAttribute('title')||time?.textContent||dataCabecalho||'';
+      const br=String(raw).match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      const when=br?+new Date(+br[3],+br[2]-1,+br[1],+br[4],+br[5],+(br[6]||0)):Date.parse(raw),precisao=br&&!br[6]?59999:0;
       if(!Number.isFinite(when))return{bloqueado:true,nota:'Não consegui confirmar a data desta mensagem no Outlook. Expanda os detalhes ou cole o código no Maturador.'};
-      if(when<inicio-5000)return{bloqueado:true,nota:'A mensagem aberta é anterior ao cadastro atual. Abra o novo código no Outlook.'};
-      const content=String(body.innerText||''),codes=[...new Set([...content.matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m=>m[1]))];
+      if(when+precisao<inicio-5000)return{bloqueado:true,nota:'A mensagem aberta é anterior ao cadastro atual. Abra o novo código no Outlook.'};
+      const codes=[...new Set([...content.matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m=>m[1]))];
       if(!/instagram/i.test(content)||!/c[oó]digo|code|confirm|verifica/i.test(content)||codes.length!==1)return{bloqueado:true,nota:'Não consegui identificar um único código nesta mensagem. Cole o código no Maturador.'};
       return{codigo:codes[0],nota:'Código encontrado na mensagem do cadastro atual no Outlook.'};
     }

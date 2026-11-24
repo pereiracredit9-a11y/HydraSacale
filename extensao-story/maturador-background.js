@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.46.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.47.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -77,6 +77,24 @@
     }
     await gravar(k,fresh);if(fresh.status==='ativo')agendar(k);
   }
+  async function conferirCadastroManual(k,j){
+    if(!j.emailPendente||!j.cadastroEnviado||j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')return false;
+    const tab=await chrome.tabs.get(j.tabId);
+    if(tab.status==='loading'||tab.frozen||new URL(tab.url).origin!=='https://www.instagram.com')return false;
+    const sessao=await chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);
+    if(!sessao?.sessionLooksActive)return false;
+    if(sessao.username&&sessao.username!==j.config.username)throw Error('A conta mudou para @'+sessao.username+'. Volte à conta @'+j.config.username+'.');
+    const identity=await identificar(j);
+    if(identity?.username!==j.config.username)return false;
+    const fresh=await ler(k);
+    if(fresh?.status!=='ativo'||fresh.id!==j.id||(fresh.revisao||0)!==(j.revisao||0))return true;
+    const etapa=fresh.etapas.find(e=>e.id==='cadastro');
+    etapa.status='concluido';etapa.resultado='Cadastro confirmado no Instagram após a confirmação manual.';
+    delete fresh.emailPendente;delete fresh.intent;delete fresh.verificarEtapa;segredos.delete(j.id);
+    fresh.identity=identity;fresh.tentativasGmail=0;fresh.avancos=0;fresh.nivel='success';fresh.nota='O Instagram já confirmou esta conta. Continuando a próxima etapa…';
+    await globalThis.EstudioEmailUsage?.registrar(k,{email:fresh.config.email,username:fresh.config.username,registro:fresh.id+':'+(fresh.lote?.indice||0)});
+    await gravar(k,fresh);agendar(k);return true;
+  }
   async function tick(k) {
     if(locks.has(k))return;locks.add(k);
     try{
@@ -89,6 +107,7 @@
         }
         await proximaConta(k,j);return;
       }
+      if(j.lote&&j.emailPendente&&await conferirCadastroManual(k,j))return;
       if(j.lote&&(!j.gmail?.pronto||j.emailPendente)){await acompanharGmail(k,j,!!j.emailPendente);return;}
       const step=j.etapas.find(s=>!C.terminada(s));
       if(!step){j.status=j.etapas.some(s=>s.status==='erro')||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada com erros. Confira os resultados no relatório.';await finalizar(k,j);return;}
@@ -248,6 +267,7 @@
         const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha,m.emailSeguranca||prev?.seguranca);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;delete j.gmail.loginTentativas;}
       }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
+      if(m.codigo){delete j.emailPendente;j.tentativasGmail=0;if(j.gmail)j.gmail.pronto=true;}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}
       delete j.bloqueioInstagram;j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};

@@ -57,6 +57,20 @@ test('Outlook aceita código só da conta correta, remetente Instagram e mensage
   assert.equal(mail({identity:'bia@outlook.com'}).outlook.ler('ana@outlook.com',inicio,true).entrar,true);
   assert.equal(mail().outlook.ler('ana@outlook.com',inicio,false).pronto,true);
 });
+test('cabeçalho recolhido: lê mensagem aberta com Para Você, destinatário no rodapé e data brasileira por minuto',()=>{
+  const agora=new Date(),texto='Hi, Someone tried to sign up for an Instagram account. Enter this confirmation code: 123456. This message was sent to ana@outlook.com.';
+  const data=d=>`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const cabecalho='[email],[data-email],a[href^="mailto:"],button,[role="button"],[title],[aria-label],time,span';
+  const para=node('Para: Você'),remetente=node('Instagram <no-reply@mail.instagram.com>'),hora=node('Ter, '+data(agora));
+  const body=node(texto),message=node('',{}, {[S.to]:[para],[cabecalho]:[remetente,para,hora]});body.closest=()=>message;
+  const {outlook}=setup('https://outlook.live.com',{[S.identity]:[node('ana@outlook.com')],[S.body]:[body]});
+  assert.equal(outlook.ler('ana@outlook.com',+agora,true).codigo,'123456');
+  assert.equal(para.clicked,0,'Não precisa expandir os detalhes');
+  hora.textContent=data(new Date(+agora-120000));hora.innerText=hora.textContent;
+  assert.equal(outlook.ler('ana@outlook.com',+agora,true).bloqueado,true);
+  hora.textContent=data(agora);body.innerText=texto.replace('ana@outlook.com','outra@outlook.com');
+  assert.equal(outlook.ler('ana@outlook.com',+agora,true).bloqueado,true);
+});
 test('pacote declara somente origens Microsoft específicas e carrega módulo antes do cadastro',async()=>{
   const manifest=JSON.parse(await readFile(new URL('../extensao-story/manifest.json',import.meta.url),'utf8')),background=await readFile(new URL('../extensao-story/background.js',import.meta.url),'utf8');
   for(const host of ['https://outlook.live.com/*','https://login.live.com/*'])assert.ok(manifest.optional_host_permissions.includes(host));
