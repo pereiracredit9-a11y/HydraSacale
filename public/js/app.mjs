@@ -3,6 +3,7 @@ import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './p
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
+import {vPainelPriv} from "./bio-dashboard-view.mjs";
 import {aplicarIdentidadePerfil} from './profile-identity.mjs';
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import { vCofre, montarCofre } from "./cofre.mjs";
@@ -74,7 +75,7 @@ const S = {
   },
   storiesFila: [], storyAgendamentos: [], storyAgendamentosErro: "",
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null,
+  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -158,6 +159,7 @@ instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarMaturador(S,api,render,aviso,trocarContexto);
 const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
+async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
 async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const [d,mm]=await Promise.all([api(bioUrl("clientes?tela="+(S.clientesTela||"mobile"))),api(bioUrl("mimos")).catch(()=>({mimos:[]}))]);d.mimos=mm.mimos;if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
@@ -2352,12 +2354,12 @@ function render() {
   tela.setAttribute?.("data-aba", S.aba);
   pintarStatusOperacao();
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
+    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", "priv-painel":"Painel Priv", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2422,6 +2424,7 @@ function render() {
   if (S.aba === "cofre") montarCofre(S, aviso);
   if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
+  if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="bio-priv" && S.bioPriv && !S.bioPriv.carregando && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||(!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro)))carregarPagamentos(S,api,render);
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
@@ -2439,9 +2442,9 @@ function irPara(hash) {
     aba = "direct";
   }
   if (aba === "feed") aba = "posts";
-  if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  if(S.restrito && !["bio-priv","integracoes"].includes(aba)){aba="bio-priv";id=undefined;if(location.hash!=="#bio-priv")history.replaceState(null,"","#bio-priv");}
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
+  if(["bio-priv","priv-painel","clientes"].includes(aba) && !S.modoHot)aba="semana";
+  if(S.restrito && !["priv-painel","bio-priv","clientes","integracoes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "priv-painel", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
@@ -2596,6 +2599,8 @@ document.addEventListener("click", async (ev) => {
   if (a === "npCalMes") { lerNpCampos(); const np=S.novaPub; const mes=np.calMes || np.comecarEm?.slice(0,7) || new Date().toISOString().slice(0,7); const d=new Date(mes+"-01T12:00:00"); d.setMonth(d.getMonth()+Number(el.dataset.direcao)); np.calMes=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); render(); return; }
   if (a === "npCalDia" || a === "npCalHoje") { lerNpCampos(); const np=S.novaPub,agoraConta=somaMinutos(agoraNoFuso(np.fuso || "America/Sao_Paulo"),10); const dia=el.dataset.dia || agoraConta.slice(0,10); np.comecarEm=dia+"T"+(document.querySelector("#npHora")?.value || np.comecarEm?.slice(11,16) || agoraConta.slice(11,16)); np.calAberto=false; render(); return; }
   if (a === "npPublicar") { publicarEmMassa(); return; }
+  if(a==="privPeriodo"){S.privDias=Number(el.dataset.dias)||7;S.privPainel=null;return carregarPrivPainel();}
+  if(a==="privAtualizar"){S.privPainel=null;return carregarPrivPainel();}
   if(a==="clientesAtualizar")return carregarClientes();
   if(a==="clientesExportar"){if(!S.clientes?.clientes)return;const u=URL.createObjectURL(new Blob([csvClientes(S.clientes)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Clientes-Bio-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
   if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
@@ -3488,7 +3493,7 @@ function definirTema(t) {
 // ---------- começo ----------
 // Conta restrita: só Hydra Priv e integrações de pagamento. O servidor também recusa todo o resto.
 function aplicarRestrito() {
-  document.querySelectorAll(".aba").forEach((b) => { const ok = ["bio-priv", "integracoes"].includes(b.dataset.aba); b.hidden = !ok; b.style.display = ok ? "" : "none"; });
+  document.querySelectorAll(".aba").forEach((b) => { const ok = ["priv-painel", "bio-priv", "clientes", "integracoes"].includes(b.dataset.aba); b.hidden = !ok; b.style.display = ok ? "" : "none"; });
   document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = "none"; });
   document.querySelectorAll(".nav-grupo").forEach((g) => { const grupo = g.dataset.grupoToggle, tem = [...document.querySelectorAll('.aba[data-grupo="' + grupo + '"]')].some((b) => !b.hidden); g.style.display = tem ? "" : "none"; });
   document.body.classList.add("conta-restrita");
