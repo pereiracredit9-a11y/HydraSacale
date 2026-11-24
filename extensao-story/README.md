@@ -1,3 +1,11 @@
+## 4.52.0 — Botão Seguir e tela de tipo de conta
+
+O passo "Seguir perfis escolhidos" desistia rápido demais quando o cabeçalho do perfil carregava antes do botão Seguir; agora espera mais alguns segundos antes de desistir, em vez de marcar o perfil como indefinido e pular para o próximo. A tela de escolha entre Criador de conteúdo e Comercial também deixou de ignorar os próprios cartões por causa de um limite de texto curto demais.
+
+## 4.51.0 — Categoria da conta profissional aceita qualquer uma
+
+Na troca para conta profissional, se a categoria configurada não aparecer na lista do Instagram, a extensão agora escolhe qualquer categoria disponível na tela (menos busca e botões de navegação) em vez de travar esperando a categoria exata.
+
 ## 4.50.0 — Código travado não repete para sempre
 
 Quando o Instagram não aceitava o código digitado e a mesma tela continuava pedindo confirmação, a extensão ficava preenchendo o mesmo código antigo sem avisar o Instagram para enviar um novo, e às vezes nem clicava em Continuar de novo. Agora, depois de duas tentativas com o mesmo código sem avançar, ela clica em "Não recebi o código" e busca um e-mail mais recente que esse pedido, em vez de reler a mesma mensagem antiga.

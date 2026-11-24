@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.50.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.50.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.52.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.52.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -197,7 +197,9 @@
     if(/sua conta profissional esta pronta|your professional account is ready|creator profile is ready|business profile is ready|perfil de criador esta pronto|seu perfil de criador|agora voce tem uma conta profissional|you now have a professional account/.test(body))return {concluido:true,nota:'O Instagram confirmou a conta profissional.'};
     if(m.verificar)return pendente('Confira o resultado da conversão no Instagram. Continue para verificar a etapa atual.');
     // The flow is a wizard: type (creator/business) -> category -> contact info -> done. Each tick answers the screen in view.
-    const itens=()=>[...document.querySelectorAll('[role="radio"],[role="option"],[role="button"],[role="menuitem"],button,label,li,div[tabindex="0"]')].filter(e=>visible(e)&&text(e).length<260);
+    // Cartões de tipo de conta trazem título + descrição juntos (bem mais que 260 caracteres);
+    // um limite curto demais descartava o próprio cartão antes de testar o texto.
+    const itens=()=>[...document.querySelectorAll('[role="radio"],[role="option"],[role="button"],[role="menuitem"],button,label,li,div[tabindex="0"]')].filter(e=>visible(e)&&text(e).length<700);
     const menor=lista=>lista.sort((a,b)=>text(a).length-text(b).length)[0];
     const CTA=/^(avancar|continuar|next|continue|concluir|done|comecar|get started|mudar para conta profissional|switch to professional account|ok|salvar|save|enviar|submit)$/;
     state.profTent=(state.profTent||0);
@@ -232,7 +234,10 @@
       const alvo=normal(c.categoria),alvos=[alvo,...(alvo==='blog pessoal'?['personal blog']:[]),...(alvo==='criador de conteudo'?['content creator','digital creator']:[])];
       let op=menor(itens().filter(e=>alvos.some(x=>text(e).includes(x))&&!CTA.test(text(e))));
       if(!op)op=itens().filter(e=>/^(radio|option)$/.test(e.getAttribute('role')||'')||e.matches('input[type=radio]'))[0];
-      if(op){await relatar(m,'Selecionando a categoria "'+c.categoria+'".');clicar(op,id);await espera(350);if(clicar(botao(CTA),id))return {andamento:true,nota:'Categoria escolhida. Avançando…'};return {andamento:true,nota:'Categoria escolhida.'};}
+      // Nenhuma categoria exata encontrada: qualquer uma serve, desde que não seja o campo de busca
+      // nem um botão de navegação (Avançar/Voltar/Cancelar). O importante é sair desta tela.
+      if(!op)op=itens().find(e=>e!==busca&&text(e)&&!CTA.test(text(e))&&!/^(voltar|back|cancelar|cancel|pesquisar|search)/.test(text(e)));
+      if(op){await relatar(m,'Selecionando uma categoria da conta profissional.');clicar(op,id);await espera(350);if(clicar(botao(CTA),id))return {andamento:true,nota:'Categoria escolhida. Avançando…'};return {andamento:true,nota:'Categoria escolhida.'};}
     }
     // 3) Contact details: skip sharing them.
     if(/informacoes de contato|contact (info|details)|revise suas informacoes|review your contact/.test(body)){
@@ -382,7 +387,9 @@
     const botoes=()=>[...header.querySelectorAll('button,[role="button"]')].filter(visible),situacao=()=>botoes().find(b=>/^(seguindo|following|solicitado|requested)$/.test(text(b)));
     const atual=situacao();if(atual)return {concluido:true,estado:/solicitado|requested/.test(text(atual))?'solicitado':'ja-seguia',nota:'@'+alvo+': '+text(atual)+'.'};
     if(m.verificar)return {erro:true,estado:'indefinido',nota:'O envio para @'+alvo+' ficou sem confirmação. Não será repetido automaticamente.'};
-    const btn=botoes().find(b=>!b.disabled&&/^(seguir|follow|seguir de volta|follow back)$/.test(text(b)));
+    const achar=()=>botoes().find(b=>!b.disabled&&/^(seguir|follow|seguir de volta|follow back)$/.test(text(b)));
+    // O cabeçalho pode aparecer antes dos botões de ação carregarem; dá mais alguns segundos antes de desistir.
+    const btn=achar()||await aguardar(achar,id,6000);
     if(!btn)return {erro:true,estado:'indefinido',nota:'Botão Seguir não identificado no perfil @'+alvo+'.'};
     await relatar(m,'Seguindo o perfil escolhido @'+alvo+'.');ativo(id);btn.click();
     const ok=await aguardar(situacao,id,4500);
@@ -392,7 +399,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.50.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.52.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
