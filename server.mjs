@@ -298,7 +298,7 @@ function rotas(ref, dependencies = {}) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=HydraScale-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[012345])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[0123456])\.0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });

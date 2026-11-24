@@ -14,7 +14,7 @@ const icone=(nome)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" str
   coracao:'<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>',
   presente:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 1 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 1 1 0 5"/>',
 }[nome]||""}</svg>`;
-const compacto=n=>n>=1000000?(n/1e6).toFixed(1).replace(/.0$/,"")+"M":n>=1000?(n/1000).toFixed(1).replace(/.0$/,"")+"K":String(n);
+const compacto=n=>n>=1000000?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1000?(n/1000).toFixed(1).replace(/\.0$/,"")+"K":String(n);
 const vMidias=c=>{const m=c.midias;if(!m?.ativo)return "";const it=[["foto",m.fotos,"fotos"],["video",m.videos,"vídeos"],["cadeado",m.bloqueados,"conteúdos bloqueados"],["coracao",m.curtidas,"curtidas"]].filter(([,v])=>v!==undefined&&v!==""&&v!==0&&v!=="0");return it.length?`<ul class="bio-midias" aria-label="Conteúdo da página">${it.map(([i,v,l])=>`<li title="${l}">${icone(i)}<span>${esc(/^\d+$/.test(String(v))?compacto(Number(v)):v)}</span><span class="bio-sr"> ${l}</span></li>`).join("")}</ul>`:"";};
 const num=(v,min,max,d)=>{const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d;};
 export const enquadro=(c,k)=>{const x=num(c[k+'X'],0,100,50),y=num(c[k+'Y'],0,100,50),z=num(c[k+'Zoom'],100,300,100);return `object-position:${x}% ${y}%;transform-origin:${x}% ${y}%;transform:scale(${z/100})`;};

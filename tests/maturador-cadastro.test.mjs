@@ -92,7 +92,8 @@ test('lista exige confirmação, permissão Google, sessão limpa e rejeita Gmai
   assert.match((await x.start({contas:[{email:'a@yahoo.com',username:'a',senha:'s'}]})).nota,/Gmail ou Outlook\/Hotmail válido/);
   assert.equal(Object.keys(x.session).length,0);assert.equal(x.tabs.length,0);
   const sem=await fixture({perm:false});assert.match((await sem.start()).nota,/Permitir acesso ao Gmail/);assert.equal(sem.tabs.length,0);
-  const logado=await fixture({instagramLogado:true});assert.match((await logado.start()).nota,/sem conta conectada/);assert.equal(logado.tabs.length,0);
+  const logado=await fixture({instagramLogado:true});assert.match((await logado.start()).nota,/SESSAO_EXISTENTE/);assert.equal(logado.tabs.length,0);
+  const trocou=await fixture({instagramLogado:true});assert.equal((await trocou.start({trocarSessao:true})).ok,true);assert.equal(trocou.world.cookies.length,0,'a sessão do Instagram sai só depois da confirmação');assert.ok(trocou.tabs.length>0);
 });
 test('senhas ficam só no cofre de sessão (contextos confiáveis): nunca em storage local, resposta, status ou conteúdo do Instagram',async()=>{
   const x=await fixture({script:GMAIL_OK});const r=await x.start();assert.equal(r.ok,true);

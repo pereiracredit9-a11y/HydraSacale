@@ -65,3 +65,10 @@ export function validarLote(contas,{senhaPadrao,senhas=[]}={}){
 export function contasPublicas(contas){
   return (Array.isArray(contas)?contas:[]).slice(0,MAX_CONTAS).map(c=>({email:String(c?.email||'').trim().toLowerCase().slice(0,254),username:limparUsuario(c?.username).slice(0,30)})).filter(c=>c.email||c.username);
 }
+// @usuário automático: base do e-mail + 2 números + 1 letra (ex.: richard67smith42k). Nunca repete um já usado.
+export function usuarioAutomatico(email,usados=new Set(),rnd=Math.random){
+  const base=String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replace(/[^a-z0-9._]/g,'').replace(/\.{2,}/g,'.').replace(/^\.+|\.+$/g,'').slice(0,22)||'conta';
+  const letras='abcdefghjkmnpqrstuvwxyz';
+  for(let t=0;t<60;t++){const nome=base+Math.floor(rnd()*90+10)+letras[Math.floor(rnd()*letras.length)];if(!usados.has(nome))return nome;}
+  return sugerirUsuario(email,usados);
+}

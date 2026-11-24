@@ -15,7 +15,7 @@ export async function imagemPretaDataUrl(){
   return url;
 }
 export const PRESETS=[
-  {id:'padrao',nome:'Padrão',desc:'Navega 5 min no Feed, sem curtir nem salvar.',valores:{profissional:true,tipo:'creator',navegar:true,destino:'feed',minutos:5,intervalo:5,segundoPlano:true,curtir:false,salvarPosts:false,comentar:false,seguir:false,limiteCurtidas:3,limiteSalvos:3,dm:false,publicarStory:false}},
+  {id:'padrao',nome:'Padrão',desc:'1 min no Feed: curte, salva e comenta (até 3, 3 e 2).',valores:{profissional:true,tipo:'creator',navegar:true,destino:'feed',minutos:1,intervalo:3,segundoPlano:true,curtir:true,salvarPosts:true,comentar:true,comentariosTexto:'ME SIGAM QUE EU SIGO DE VOLTA AMOR',limiteComentarios:2,seguir:false,limiteCurtidas:3,limiteSalvos:3,dm:false,publicarStory:false}},
   {id:'leve',nome:'Leve',desc:'3 min, ritmo calmo (8 s).',valores:{navegar:true,destino:'feed',minutos:3,intervalo:8,segundoPlano:true,curtir:false,salvarPosts:false,comentar:false,seguir:false,dm:false,publicarStory:false}},
   {id:'engajamento',nome:'Engajamento',desc:'10 min com até 3 curtidas e 2 salvos.',valores:{navegar:true,destino:'feed',minutos:10,intervalo:6,segundoPlano:true,curtir:true,limiteCurtidas:3,salvarPosts:true,limiteSalvos:2,comentar:false,seguir:false,dm:false,publicarStory:false}},
   {id:'reels',nome:'Reels',desc:'5 min assistindo Reels.',valores:{navegar:true,destino:'reels',minutos:5,intervalo:6,segundoPlano:true,curtir:false,salvarPosts:false,comentar:false,seguir:false,dm:false,publicarStory:false}}];

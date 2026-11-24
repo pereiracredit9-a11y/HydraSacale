@@ -1,6 +1,6 @@
 # Estúdio Story Companion
 
-## Importador integrado · v4.35.0
+## Importador integrado · v4.36.0
 
 A prévia do destino recebe foto e bio do ZIP. O botão Aplicar foto e bio atua nas contas selecionadas sem abrir o Maturador. Criar Bio Priv prepara um novo rascunho com a identidade e até oito mídias selecionadas, incluindo vídeos. A publicação da página continua no editor. Contas de destino mostram foto e usuário; início e intervalo usam cartões, e as variações de legenda usam chaves com spintax ligado por padrão.
 
