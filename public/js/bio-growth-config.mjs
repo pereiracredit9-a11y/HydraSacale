@@ -13,10 +13,21 @@ export const OFERTAS_PADRAO={
   downsell:{ativa:false,titulo:"Espera! Que tal começar mais leve?",texto:"Se o valor pesou, leve o plano mensal agora com um desconto só para você.",desconto:30,botaoId:"plano-mensal"},
 };
 function ofertaExtra(v,tipo){const p=OFERTAS_PADRAO[tipo],o=v?.[tipo]||{};return{ativa:o.ativa===true,titulo:t(o.titulo,90)||p.titulo,texto:t(o.texto,250)||p.texto,desconto:Math.max(0,Math.min(90,Math.round(Number(o.desconto??p.desconto))||0)),botaoId:t(o.botaoId,64)};}
+const TIPOS_ENTREGA=["nenhum","telegram_bot","telegram_grupo","area"],TIPOS_ITEM=["link","texto","video","imagem"];
+const urlHttps=s=>{try{const u=new URL(String(s||""));return u.protocol==="https:"&&!u.username&&!u.password?u.href:"";}catch{return "";}};
+export function normalizarEntregavel(e){
+  e=e&&typeof e==="object"?e:{};const itens=[];
+  for(const [i,x] of (Array.isArray(e.itens)?e.itens:[]).slice(0,50).entries()){
+    const tp=TIPOS_ITEM.includes(x?.tipo)?x.tipo:"link",titulo=t(x?.titulo,80),valor=tp==="texto"?t(x?.valor,4000):urlHttps(x?.valor);
+    if(!titulo||!valor)continue;itens.push({id:/^[a-z0-9-]{1,64}$/i.test(x.id||"")?String(x.id):"item-"+(i+1),tipo:tp,titulo,valor});
+  }
+  return{tipo:TIPOS_ENTREGA.includes(e.tipo)?e.tipo:"nenhum",titulo:t(e.titulo,90)||"Obrigado pela compra!",texto:t(e.texto,250)||"Seu pagamento foi confirmado. Veja abaixo como acessar o seu conteúdo.",botId:t(e.botId,64),grupoId:t(e.grupoId,40)||"vip",validadeHoras:Math.max(1,Math.min(168,Math.round(Number(e.validadeHoras))||24)),areaTitulo:t(e.areaTitulo,80)||"Área de membros",itens};
+}
 function normalizarBumps(lista){const vistos=new Set(),saida=[];for(const [i,b] of (Array.isArray(lista)?lista:[]).slice(0,6).entries()){const titulo=t(b?.titulo,60);if(!titulo)continue;let id=/^[a-z0-9-]{1,64}$/i.test(b.id||"")?String(b.id):"bump-"+(i+1);while(vistos.has(id))id+="-x";vistos.add(id);const centavos=inteiro(b.centavos,0,1000000);saida.push({id,titulo,descricao:t(b.descricao,140),centavos,ativo:b.ativo!==false&&centavos>=100});}return saida;}
 export function normalizarCrescimento(v={}){return{
   midias:{ativo:v.midias?.ativo===true,fotos:inteiro(v.midias?.fotos,0,9999999),videos:inteiro(v.midias?.videos,0,9999999),bloqueados:inteiro(v.midias?.bloqueados,0,9999999),curtidas:t(v.midias?.curtidas,8)},
   bumps:normalizarBumps(v.bumps),
+  entregavel:normalizarEntregavel(v.entregavel),
   verificado:{ativo:v.verificado?.ativo===true,confirmo:v.verificado?.confirmo===true},
   provaSocial:{ativa:v.provaSocial?.ativa===true,anonimos:v.provaSocial?.anonimos!==false,intervalo:Math.max(5,Math.min(120,Math.round(Number(v.provaSocial?.intervalo))||10)),duracao:Math.max(3,Math.min(10,Math.round(Number(v.provaSocial?.duracao))||5))},
   upsell:ofertaExtra(v,"upsell"),

@@ -93,3 +93,12 @@
 .bio-studio .bio-funil-linha li{padding:10px 14px}
 
 .bio-chip-confirma{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo);font-size:12.5px;line-height:1.5;cursor:pointer}.bio-chip-confirma input{margin-top:2px;flex:none}
+
+/* Entregável */
+.bio-ent-ops{display:grid;gap:8px}
+.bio-ent-op{position:relative;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--linha);border-radius:16px;background:var(--fundo);cursor:pointer;transition:border-color .15s}
+.bio-ent-op input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}.bio-ent-op.on{border-color:var(--marca);box-shadow:0 0 0 1px var(--marca) inset}
+.bio-ent-txt b{display:block;font-size:13.5px}.bio-ent-txt small{display:block;font-size:11.5px;color:var(--texto-3);line-height:1.4;margin-top:2px}
+.bio-ent-marca{width:18px;height:18px;border-radius:50%;border:2px solid var(--linha)}.bio-ent-op.on .bio-ent-marca{border-color:var(--marca);background:radial-gradient(circle,var(--marca) 45%,transparent 50%)}
+.bio-ent-add{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.bio-ent-add>div{display:flex;gap:8px;flex-wrap:wrap}.bio-ent-add .btn{font-size:12px;padding:8px 14px;min-height:0}
+.bio-ent-item{display:grid;gap:10px;padding:14px;border:1px solid var(--linha);border-radius:16px;background:var(--fundo)}.bio-ent-item header{display:flex;justify-content:space-between;align-items:center}

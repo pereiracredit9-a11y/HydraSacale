@@ -26,6 +26,7 @@ import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
+import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
 import {gerarKitPerfil} from "./lib/profile-kit.mjs";
@@ -75,6 +76,7 @@ const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map(),bioCache=criarCa
 const pagamentos=new Payments(integracoes);
 const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
 const telegram=new TelegramBots(integracoes,pagamentos);
+const bioEntrega=new BioEntrega({pagamentos,telegram});
 const licencas=new LicencaExtensao(integracoes);
 const admin=new Admin(integracoes,licencas);
 const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
@@ -194,6 +196,11 @@ function rotas(ref, dependencies = {}) {
         catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
       }
       if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho)&&['GET','HEAD'].includes(req.method))return servirArquivo(req,res,path.join(P.dados,'bio-previas',path.basename(caminho)),'public, max-age=31536000, immutable');
+      if(/^\/area\/[a-z0-9-]{3,60}\/?$/.test(caminho)&&["GET","HEAD"].includes(req.method)){
+        const html=await fs.readFile(path.join(P.publico,"area.html"));
+        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; media-src 'self' https: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});
+        return res.end(req.method==="HEAD"?undefined:html);
+      }
       if(caminho.startsWith("/bio-img/")&&["GET","HEAD"].includes(req.method)){
         const [,,slugImg,nomeImg]=caminho.split("/"),v=/^[a-z0-9-]{3,60}$/.test(slugImg||"")?await bioCache.obter(slugImg):null,img=v?.imagens.get(nomeImg||"");
         if(!img)return responder(res,404,{erro:"Imagem não encontrada."});
@@ -297,6 +304,9 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="mimo"){const min=Math.floor(Date.now()/60000),lm=limitesMimo.get(hash)||{min,n:0};if(lm.min!==min){lm.min=min;lm.n=0;}limitesMimo.set(hash,lm);if(++lm.n>8)return responder(res,429,{erro:"Aguarde um minuto para enviar outro mimo."});if(limitesMimo.size>5000)limitesMimo.clear();}
         const row=await paginaPublica(integracoes,partes[2]),raw=await lerCorpo(req,partes[3]==="mimo"?1200*1024:16*1024);let b;try{b=JSON.parse(raw.toString("utf8"));}catch{return responder(res,400,{erro:"Pedido inválido."});}
         if(partes[3]==="mimo")return responder(res,200,await mimos.criar(row,b,origemPagamentos(req)));
+        if(partes[3]==="entrega")return responder(res,200,await bioEntrega.entregar(row,b));
+        if(partes[3]==="area-login")return responder(res,200,await bioEntrega.login(row,b,ipDe(req)));
+        if(partes[3]==="area")return responder(res,200,await bioEntrega.area(row,b));
         if(partes[3]==="compras")return responder(res,200,await pagamentos.comprasRecentes(row));
         if(partes[3]==="eventos")return responder(res,200,await bioGrowth.eventos(row,b));
         if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));

@@ -108,3 +108,9 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-selo{display:inline-block;width:.78em;height:.78em;margin-left:.3em;vertical-align:-.04em;flex:none}
 
 .bio-usuario-linha{display:inline-flex;align-items:center;gap:6px}.bio-usuario-linha .bio-selo{width:18px;height:18px;margin:0;vertical-align:baseline}
+
+.bio-obrigado{text-align:center}.bio-obrigado #bioObrigadoCorpo{display:grid;gap:10px;margin-top:14px}
+.bio-cred{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;padding:12px 14px;border:1px solid color-mix(in srgb,var(--bio-texto) 14%,transparent);border-radius:14px}
+.bio-cred small{grid-column:1/-1;font-size:11px;opacity:.65}.bio-cred code{font:700 18px ui-monospace,Consolas,monospace;letter-spacing:.8px;word-break:break-all}
+.bio-cred-copiar{border:0;border-radius:999px;padding:8px 14px;background:var(--bio-acento);color:var(--bio-botao-texto,#fff);font-weight:700;cursor:pointer}
+.bio-cred-aviso{margin:0;font-size:13px;opacity:.8}.bio-obrigado a.bio-form-enviar,.bio-obrigado a.bio-anonimo{display:block;text-decoration:none;text-align:center}

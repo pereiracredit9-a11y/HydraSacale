@@ -1,0 +1,15 @@
+:root{color-scheme:dark;--bg:#0b0b0f;--cartao:#15151b;--linha:#ffffff1a;--txt:#f3f3f6;--mut:#9a9aa8;--marca:#ff4d5a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(90% 55% at 20% -10%,#ff4d5a22,transparent 60%),var(--bg);color:var(--txt);font-family:Manrope,Inter,system-ui,sans-serif;min-height:100dvh}
+.area{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+.area-cartao{max-width:420px;margin:12vh auto 0;padding:28px;border:1px solid var(--linha);border-radius:24px;background:var(--cartao);box-shadow:0 24px 60px #0008}
+.area-cartao h1{margin:0 0 6px;font-size:24px;letter-spacing:-.6px}.area-cartao p{margin:0 0 18px;color:var(--mut);font-size:14px;line-height:1.6}
+label{display:block;margin:12px 0 6px;font-size:12px;color:var(--mut);font-weight:600}
+input{width:100%;padding:14px 16px;border:1px solid var(--linha);border-radius:14px;background:#0d0d12;color:var(--txt);font:600 15px ui-monospace,Consolas,monospace;letter-spacing:.6px;outline:none}input:focus{border-color:var(--marca);box-shadow:0 0 0 3px #ff4d5a33}
+#areaErro{min-height:18px;margin:12px 0 0;color:#ff9a9a;font-size:13px}
+button[type=submit]{width:100%;margin-top:6px;padding:14px;border:0;border-radius:999px;background:linear-gradient(135deg,#ff4d5a,#e11d48);color:#fff;font:700 15px inherit;cursor:pointer}button[type=submit]:disabled{opacity:.6}
+.area-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:22px}.area-cab small{color:var(--mut)}.area-cab h1{margin:2px 0 0;font-size:28px;letter-spacing:-.8px}
+.area-sair{padding:9px 16px;border:1px solid var(--linha);border-radius:999px;background:transparent;color:var(--txt);cursor:pointer}
+.area-lista{display:grid;gap:14px}.area-item{padding:18px;border:1px solid var(--linha);border-radius:20px;background:var(--cartao)}.area-item h3{margin:0 0 12px;font-size:16px}
+.area-item img,.area-item video{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000}
+.area-texto{margin:0;white-space:pre-wrap;line-height:1.7;color:#d8d8e0}.area-vazio{color:var(--mut)}
+.area-botao,.area-link{display:inline-block;margin-top:8px;color:#fff;text-decoration:none}.area-botao{padding:11px 22px;border-radius:999px;background:linear-gradient(135deg,#ff4d5a,#e11d48);font-weight:700}.area-link{color:var(--mut);font-size:13px;text-decoration:underline}
