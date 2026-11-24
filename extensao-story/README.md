@@ -1,3 +1,11 @@
+## 4.53.0 — Data de nascimento: achada a causa real
+
+Inspecionei a tela de cadastro do Instagram diretamente: o rótulo de Dia/Mês/Ano fica no aria-label como "Selecionar o dia/mês/ano", não começando pela palavra em si. A verificação anterior exigia que o rótulo começasse exatamente com "dia"/"mes"/"ano", então nunca reconhecia esses três campos. Corrigido para procurar a palavra em qualquer parte do rótulo.
+
+## 4.52.0 (continuação) — Continuar não limpava o e-mail/senha já enviados
+
+Clicar em Continuar depois de um bloqueio no login resetava a tentativa de trocar de conta, mas não as marcações de "e-mail já enviado" e "senha já enviada". Se a Microsoft reapresentasse o formulário em branco, a extensão achava que já tinha tentado e barrava de novo sem preencher nada. Agora Continuar também limpa essas marcações.
+
 ## 4.52.0 — Botão Seguir e tela de tipo de conta
 
 O passo "Seguir perfis escolhidos" desistia rápido demais quando o cabeçalho do perfil carregava antes do botão Seguir; agora espera mais alguns segundos antes de desistir, em vez de marcar o perfil como indefinido e pular para o próximo. A tela de escolha entre Criador de conteúdo e Comercial também deixou de ignorar os próprios cartões por causa de um limite de texto curto demais.

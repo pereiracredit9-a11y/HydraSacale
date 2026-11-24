@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.52.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.53.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -278,7 +278,7 @@
       if(m.codigo){delete j.emailPendente;j.tentativasGmail=0;if(j.gmail)j.gmail.pronto=true;}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}
-      delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+      delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }
     throw Error('Comando não reconhecido.');
   }

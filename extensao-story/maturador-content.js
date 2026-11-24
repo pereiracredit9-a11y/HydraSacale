@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.52.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.52.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.53.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.53.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -85,14 +85,15 @@
         const [ano,mes,dia]=c.nascimento.split('-').map(Number);
         const meses=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
         const clique=e=>['pointerdown','mousedown','pointerup','mouseup','click'].forEach(t=>e.dispatchEvent(new (t.startsWith('p')?PointerEvent:MouseEvent)(t,{bubbles:true,cancelable:true,view:window,button:0})));
-        // O rótulo (Dia/Mês/Ano) às vezes só fica no aria-label: o texto visível muda para o valor escolhido.
+        // O rótulo real é "Selecionar o dia/mês/ano" (não começa com a palavra); o texto visível
+        // da caixa muda para o valor assim que uma data já está selecionada por padrão.
         const rotuloCampo=e=>normal(e.getAttribute('aria-label')||(e.innerText||'').split('\n')[0]);
-        const combos=[...document.querySelectorAll('[role="combobox"]')].filter(e=>visible(e)&&/^(dia|mes|ano|day|month|year)\b/.test(rotuloCampo(e)));
+        const combos=[...document.querySelectorAll('[role="combobox"]')].filter(e=>visible(e)&&/\b(dia|mes|ano|day|month|year)\b/.test(rotuloCampo(e)));
         const selects3=[...document.querySelectorAll('select')].filter(visible);
         let faltou=false;
         if(combos.length===3){
           for(const box of combos){
-            const r=rotuloCampo(box),qual=/^(dia|day)\b/.test(r)?'dia':/^(mes|month)\b/.test(r)?'mes':'ano',alvo=qual==='dia'?String(dia):qual==='mes'?meses[mes-1]:String(ano);
+            const r=rotuloCampo(box),qual=/\b(dia|day)\b/.test(r)?'dia':/\b(mes|month)\b/.test(r)?'mes':'ano',alvo=qual==='dia'?String(dia):qual==='mes'?meses[mes-1]:String(ano);
             if(box.getAttribute('aria-expanded')!=='true'){clique(box);await espera(450);}
             const lista=document.getElementById(box.getAttribute('aria-controls')||'')||document.querySelector('[role="listbox"]');
             const ops=[...(lista?.querySelectorAll('[role="option"]')||[])];
@@ -399,7 +400,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.52.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.53.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
