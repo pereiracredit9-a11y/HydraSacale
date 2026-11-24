@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Teste da página</title></head>
+<body style="margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif"><p id="msg" style="padding:24px">Abrindo o teste…</p>
+<script type="module">
+import {renderBio} from "/js/bio-template.mjs";
+let cfg=null;try{cfg=JSON.parse(localStorage.getItem("hydra-teste-config")||"null");}catch{}
+if(!cfg){document.getElementById("msg").textContent='Abra o teste pelo botão "Abrir como teste", dentro da Hydra Priv.';}
+else{document.open();document.write(renderBio(cfg,{teste:true}));document.close();}
+</script></body></html>

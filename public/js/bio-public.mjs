@@ -5,11 +5,12 @@ import {gerarPix} from "./pix-code.mjs";
 import {iniciarEntrada} from "./bio-entrada-public.mjs";
 import {iniciarPreCheckout} from "./bio-precheckout-public.mjs";
 import {iniciarEntregavel} from "./bio-entregavel-public.mjs";
+import {faixaTeste,botaoAprovar} from "./bio-teste-public.mjs";
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el||dados.pagamento?.provedor==='nxgate')return;const botaoBase=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botaoBase)return;const extras=(globalThis.__bioBumps||[]).map(id=>(dados.bumps||[]).find(b=>b.id===id)).filter(Boolean),botao={...botaoBase,titulo:[botaoBase.titulo,...extras.map(b=>b.titulo)].join(" + "),centavos:botaoBase.centavos+extras.reduce((n,b)=>n+b.centavos,0)};
   document.getElementById("bioPixTitulo").textContent=botao.titulo;document.getElementById("bioPixStatus").textContent="";document.getElementById("bioPixQR").replaceChildren();document.getElementById("bioPixCodigo").value="";
-  planoAtivo=botao.id;try{const codigo=gerarPix({...dados.pix,centavos:botao.centavos});document.getElementById("bioPixCodigo").value=codigo;document.getElementById("bioPixValor").textContent=(botao.centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const qr=globalThis.qrcode(0,"M");qr.addData(codigo);qr.make();document.getElementById("bioPixQR").innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'gerado',plano:botao.id}}));}
+  planoAtivo=botao.id;try{const codigo=gerarPix({...dados.pix,centavos:botao.centavos});document.getElementById("bioPixCodigo").value=codigo;document.getElementById("bioPixValor").textContent=(botao.centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const qr=globalThis.qrcode(0,"M");qr.addData(codigo);qr.make();document.getElementById("bioPixQR").innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'gerado',plano:botao.id}}));if(dados.teste)botaoAprovar(dialog,()=>{document.getElementById('bioPixStatus').textContent='Pagamento de teste aprovado.';document.dispatchEvent(new CustomEvent('bio-pago',{detail:{pedido:'teste-estatico',acesso:'teste'}}));});}
   catch(e){document.getElementById("bioPixStatus").textContent=e.message;}
   dialog.showModal();
 });
@@ -22,6 +23,7 @@ iniciarNxGateBio(dados);
 iniciarEntrada(dados);
 iniciarPreCheckout(dados);
 iniciarEntregavel(dados);
+faixaTeste(dados);
 // Recursos opcionais carregam só quando a página usa (menos JavaScript no primeiro acesso).
 if(dados.upsell?.ativa||dados.downsell?.ativa)import("./bio-ofertas-pos-public.mjs").then(m=>m.iniciarOfertasPos(dados)).catch(()=>{});
 if(dados.provaSocial?.ativa)import("./bio-prova-social-public.mjs?v=4.39.0").then(m=>m.iniciarProvaSocial(dados)).catch(()=>{});

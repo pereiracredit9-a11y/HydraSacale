@@ -114,3 +114,7 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-cred small{grid-column:1/-1;font-size:11px;opacity:.65}.bio-cred code{font:700 18px ui-monospace,Consolas,monospace;letter-spacing:.8px;word-break:break-all}
 .bio-cred-copiar{border:0;border-radius:999px;padding:8px 14px;background:var(--bio-acento);color:var(--bio-botao-texto,#fff);font-weight:700;cursor:pointer}
 .bio-cred-aviso{margin:0;font-size:13px;opacity:.8}.bio-obrigado a.bio-form-enviar,.bio-obrigado a.bio-anonimo{display:block;text-decoration:none;text-align:center}
+
+.bio-teste-faixa{position:sticky;top:0;z-index:60;display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 14px;background:#f59e0b;color:#1f1300;font:700 12px/1.3 system-ui,sans-serif;letter-spacing:.3px}
+.bio-teste-faixa button{border:0;border-radius:999px;padding:5px 12px;background:#1f1300;color:#fff;font:700 11px system-ui,sans-serif;cursor:pointer}
+.bio-teste-aprovar{margin-top:10px}.bio-teste-area{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;text-align:left}.bio-teste-area li{padding:10px 12px;border:1px solid color-mix(in srgb,var(--bio-texto) 14%,transparent);border-radius:12px;font-size:13px}

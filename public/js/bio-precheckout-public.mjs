@@ -35,7 +35,7 @@ export function iniciarPreCheckout(d){
     e.preventDefault();const status=byId("bioPreStatus"),btn=byId("bioPreContinuar"),precisaContato=!byId("bioPreContato").hidden;
     if(precisaContato){
       const erro=validar();if(erro){status.textContent=erro;return;}
-      if(!d.preview){
+      if(!d.preview&&!d.teste){
         btn.disabled=true;status.textContent="Salvando…";
         try{
           const r=await fetch("/api/bio-publica/"+encodeURIComponent(d.slug)+"/lead",{method:"POST",headers:{"Content-Type":"application/json","x-estudio":"1"},body:JSON.stringify({visitante:visitante(),nome:byId("bioPreNome").value,canal:byId("bioPreCanal").value,contato:byId("bioPreContatoValor").value,consentimento:true})}),j=await r.json();

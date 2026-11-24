@@ -1,4 +1,5 @@
 import {gatewayPix,pedirCliente,colocarPixel} from './bio-cliente-public.mjs';
+import {simularPedido,botaoAprovar} from './bio-teste-public.mjs';
 export function iniciarNxGateBio(d){
  if(d.pagamento?.provedor!=='nxgate')return;
  const byId=id=>document.getElementById(id),prefix='/api/bio-publica/'+encodeURIComponent(d.slug)+'/';
@@ -10,7 +11,7 @@ export function iniciarNxGateBio(d){
  function qr(el,code){el.replaceChildren();if(!code)return;const q=globalThis.qrcode(0,'M');q.addData(code);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});}
  function mostrar(j,oferta,status){
   if(j.codigo&&!gerados.has(j.pedido)){gerados.add(j.pedido);document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'gerado',plano:oferta?'oferta':active?.plano||'oferta'}}));}
-  if(j.status==='paid'&&!pagosVistos.has(j.pedido)){pagosVistos.add(j.pedido);document.dispatchEvent(new CustomEvent('bio-pago',{detail:{oferta}}));}
+  if(j.status==='paid'&&!pagosVistos.has(j.pedido)){pagosVistos.add(j.pedido);document.dispatchEvent(new CustomEvent('bio-pago',{detail:{oferta,pedido:j.pedido,acesso:j.acesso}}));}
   if(j.liveView)colocarPixel(oferta?byId('bioOferta'):byId('bioPixDialog'),j.liveView);
   const valor=(j.centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   if(oferta){byId('bioOfertaPreco').textContent='De '+(j.original/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por '+valor;byId('bioOfertaCodigo').value=j.codigo;qr(byId('bioOfertaQR'),j.codigo);byId('bioOfertaPagamento').hidden=false;}
@@ -21,6 +22,7 @@ export function iniciarNxGateBio(d){
   stop();const id=sequence,dialog=byId(oferta?'bioOferta':'bioPixDialog'),status=byId(oferta?'bioOfertaStatus':'bioPixStatus');
   dialog.dataset.planoAtivo=oferta?'oferta':plano;if(!dialog.open)dialog.showModal();
   if(d.preview){status.textContent='Prévia: nenhuma cobrança é criada. Publique após conectar e testar sua integração.';return;}
+  if(d.teste){const j=simularPedido(d,{plano,oferta,bumps:oferta?[]:(globalThis.__bioBumps||[])});active={...j,oferta,plano};mostrar(j,oferta,status);status.textContent='Pix de teste: nada é cobrado. Toque em Aprovar para simular o pagamento.';botaoAprovar(oferta?byId('bioOfertaPagamento'):dialog,()=>{mostrar({...j,status:'paid'},oferta,status);status.textContent='Pagamento de teste aprovado.';});return;}
   const button=oferta?byId('bioGerarOferta'):null;if(button)button.disabled=true;
   if(!oferta){byId('bioPixCodigo').value='';byId('bioPixQR').replaceChildren();byId('bioPixValor').textContent='';}else byId('bioOfertaPagamento').hidden=true;
   status.textContent='Preparando seu Pix…';

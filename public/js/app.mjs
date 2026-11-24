@@ -2643,6 +2643,7 @@ document.addEventListener("click", async (ev) => {
   });
   if(a?.startsWith("bio") && S.bioPriv?.rascunho){
     const c=S.bioPriv.rascunho,i=Number(el.dataset.i);
+    if(a==="bioAbrirTeste"){try{localStorage.setItem("hydra-teste-config",JSON.stringify(c));}catch{return aviso("Não consegui preparar o teste neste navegador.",true);}window.open("/teste.html","_blank");aviso("Teste aberto em uma nova aba. Nenhum pagamento real é feito.");return;}
     if(a==="bioTema")Object.assign(c,{cor:el.dataset.cor,fundo:el.dataset.fundo,texto:el.dataset.texto});
     if(a==="bioAdicionar"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),titulo:"Meu conteúdo",subtitulo:"",tipo:c.pagamento?.provedor==="nxgate"?"pix":"link",url:"",centavos:0,ativo:true});}
     if(a==="bioAdicionarExtra"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),grupo:"extra",titulo:"Novo pack",subtitulo:"",rotulo:"Quero",tipo:c.pagamento?.provedor==="nxgate"?"pix":"link",url:"",centavos:0,ativo:true});}
@@ -2657,7 +2658,7 @@ document.addEventListener("click", async (ev) => {
     if(a==="bioBumpRemover")(c.bumps||[]).splice(i,1);
     if(a==="bioRemover")c.botoes.splice(i,1);
     if(a==="bioMover"){const j=i+Number(el.dataset.direcao);if(c.botoes[i] && c.botoes[j])[c.botoes[i],c.botoes[j]]=[c.botoes[j],c.botoes[i]];}
-    render();return;
+    {const painel=document.querySelector(".bio-inspector-panel:not([hidden])"),topo=painel?.scrollTop||0,y=window.scrollY,aberto=[...document.querySelectorAll("details.bio-tool[open],details.bio-oferta-card[open]")].map(d=>d.id||d.querySelector("summary")?.textContent?.trim());render();requestAnimationFrame(()=>{const p=document.querySelector(".bio-inspector-panel:not([hidden])");if(p)p.scrollTop=topo;window.scrollTo(0,y);for(const d of document.querySelectorAll("details.bio-tool,details.bio-oferta-card"))if(aberto.includes(d.id||d.querySelector("summary")?.textContent?.trim()))d.open=true;});}return;
   }
   if (a === "npConfirmarEnvio") { publicarEmMassa(true); return; }
   if (a === "npVoltarRevisao") { S.novaPub.revisao=null;render();return; }

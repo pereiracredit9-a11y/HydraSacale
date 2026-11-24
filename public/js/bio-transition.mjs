@@ -9,8 +9,8 @@ export function iniciarTransicaoBio(d,{doc=document,win=window,navegar=url=>win.
   const destino=doc.getElementById('bioTransicaoDestino'),status=doc.getElementById('bioTransicaoStatus');
   let timer=null,pendente=null,restante=0;
   function limpar(){if(timer!==null)win.clearInterval(timer);timer=null;pendente=null;}
-  function mostrarTempo(){status.textContent=d.preview?'Prévia: nenhum checkout será aberto automaticamente.':restante>0?`Continuando em ${restante} segundo${restante===1?'':'s'}. Você pode ir agora ou cancelar.`:'Seu checkout está pronto.';}
-  function continuar(){const url=pendente;if(!url)return;limpar();dialog.close();if(!d.preview)navegar(url);else status.textContent='Prévia: o checkout não foi aberto.';}
+  function mostrarTempo(){status.textContent=(d.preview||d.teste)?'Prévia: nenhum checkout será aberto automaticamente.':restante>0?`Continuando em ${restante} segundo${restante===1?'':'s'}. Você pode ir agora ou cancelar.`:'Seu checkout está pronto.';}
+  function continuar(){const url=pendente;if(!url)return;limpar();dialog.close();if(!(d.preview||d.teste))navegar(url);else status.textContent='Prévia: o checkout não foi aberto.';}
   cancelar.addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',limpar);
   dialog.addEventListener('cancel',limpar);
@@ -25,7 +25,7 @@ export function iniciarTransicaoBio(d,{doc=document,win=window,navegar=url=>win.
     restante=Math.max(0,Math.min(15,Number(d.transicao.segundos)||0));
     link.href=url;destino.textContent=url;mostrarTempo();
     if(!dialog.open)dialog.showModal();
-    if(d.preview)return;
+    if((d.preview||d.teste))return;
     if(restante===0){continuar();return;}
     timer=win.setInterval(()=>{restante--;mostrarTempo();if(restante<=0)continuar();},1000);
   });

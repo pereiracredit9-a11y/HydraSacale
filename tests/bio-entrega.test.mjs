@@ -47,3 +47,13 @@ test("página pública só leva o tipo do entregável, nunca o conteúdo da áre
   const h=renderBio(cfg);assert.match(h,/id="bioObrigado"/);assert.match(h,/Valeu!/);assert.doesNotMatch(h,/SEGREDO-PRIVADO|privado\.exemplo/);
   assert.doesNotMatch(renderBio({...cfg,entregavel:normalizarEntregavel({tipo:"nenhum"})}),/id="bioObrigado"/);
 });
+test("modo de teste: pedido simulado soma plano e extras, e a página marca o teste sem expor itens reais fora dele",async()=>{
+  const {simularPedido}=await import("../public/js/bio-teste-public.mjs");
+  globalThis.crypto??=(await import("node:crypto")).webcrypto;
+  const d={botoes:[{id:"m",titulo:"1 mês",centavos:1990}],bumps:[{id:"b",titulo:"Ligação",centavos:599}],saida:{botaoId:"m",desconto:50}};
+  const a=simularPedido(d,{plano:"m",bumps:["b"]});assert.equal(a.centavos,2589);assert.match(a.titulo,/1 mês \+ Ligação/);assert.equal(a.status,"waiting");assert.match(a.codigo,/^PIX-DE-TESTE-25\.89-NAO-PAGAR/);
+  assert.equal(simularPedido(d,{oferta:true}).centavos,995);
+  const cfg={nome:"Ana",slug:"ana",botoes:d.botoes,pagamento:{provedor:"nxgate"},entregavel:normalizarEntregavel({tipo:"area",itens:[{tipo:"link",titulo:"Pasta",valor:"https://x.com/a"}]})};
+  assert.match(renderBio(cfg,{teste:true}),/"teste":true/);assert.doesNotMatch(renderBio(cfg),/"teste":true/);assert.doesNotMatch(renderBio(cfg),/x\.com\/a/);
+  assert.match(renderBio(cfg,{teste:true}),/noindex/);
+});

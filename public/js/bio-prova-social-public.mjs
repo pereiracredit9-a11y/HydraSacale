@@ -4,9 +4,9 @@ export function comprasVisiveis(compras){return (Array.isArray(compras)?compras:
 export function iniciarProvaSocial(d){
  const cfg=d.provaSocial;if(!cfg?.ativa)return;
  const intervalo=Math.max(5,Math.min(120,Number(cfg.intervalo)||10))*1000,duracao=Math.max(3,Math.min(8,Number(cfg.duracao)||5))*1000;
- let compras=d.preview?ANONIMOS_COMPRA.map((anonimo,i)=>({anonimo:cfg.anonimos!==false?anonimo:undefined,titulo:d.botoes?.[0]?.titulo||'1 mês',segundos:180+i*60})):[],indice=0,aberto=null,parado=false,carregadoEm=Date.now(),cicloTimer,fecharTimer,refreshTimer;
+ let compras=(d.preview||d.teste)?ANONIMOS_COMPRA.map((anonimo,i)=>({anonimo:cfg.anonimos!==false?anonimo:undefined,titulo:d.botoes?.[0]?.titulo||'1 mês',segundos:180+i*60})):[],indice=0,aberto=null,parado=false,carregadoEm=Date.now(),cicloTimer,fecharTimer,refreshTimer;
  function fechar(){clearTimeout(fecharTimer);if(aberto){const el=aberto;el.classList.remove('on');setTimeout(()=>el.remove(),350);aberto=null;}}
- async function carregar(){if(d.preview||parado)return;try{const r=await fetch('/api/bio-publica/'+encodeURIComponent(d.slug)+'/compras',{method:'POST',headers:{'Content-Type':'application/json','x-estudio':'1'},body:'{}'});if(!r.ok)throw Error('Sem dados');const j=await r.json();compras=comprasVisiveis(j.compras);carregadoEm=Date.now();}catch{compras=[];fechar();}}
+ async function carregar(){if(d.preview||d.teste||parado)return;try{const r=await fetch('/api/bio-publica/'+encodeURIComponent(d.slug)+'/compras',{method:'POST',headers:{'Content-Type':'application/json','x-estudio':'1'},body:'{}'});if(!r.ok)throw Error('Sem dados');const j=await r.json();compras=comprasVisiveis(j.compras);carregadoEm=Date.now();}catch{compras=[];fechar();}}
  function mostrar(){
   if(parado||document.hidden||document.querySelector('dialog[open]'))return;
   const decorrido=Math.max(0,Math.round((Date.now()-carregadoEm)/1000)),visiveis=compras.filter(c=>Number(c.segundos)+decorrido<86400);if(!visiveis.length)return;
@@ -19,7 +19,7 @@ export function iniciarProvaSocial(d){
  }
  function parar(){parado=true;clearTimeout(cicloTimer);clearInterval(refreshTimer);fechar();}
  function ciclo(){if(parado)return;mostrar();cicloTimer=setTimeout(ciclo,intervalo);}
- carregar().then(()=>{if(!parado)cicloTimer=setTimeout(ciclo,d.preview?1200:4000);});
- if(!d.preview)refreshTimer=setInterval(carregar,120000);
+ carregar().then(()=>{if(!parado)cicloTimer=setTimeout(ciclo,(d.preview||d.teste)?1200:4000);});
+ if(!d.preview&&!d.teste)refreshTimer=setInterval(carregar,120000);
  return {parar};
 }

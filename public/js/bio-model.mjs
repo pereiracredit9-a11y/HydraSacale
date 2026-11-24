@@ -9,6 +9,7 @@ export function modeloBioPriv(perfil={}) {
     saida:{ativa:true,titulo:"Antes de ir, tenho uma oferta para você",texto:"Aproveite 50% de desconto no plano mensal e venha conhecer meus conteúdos de perto.",desconto:50,botaoId:"plano-mensal",minutos:15},
     transicao:{ativa:true,segundos:5,titulo:"Falta pouco para o seu acesso",texto:"Confira o destino do seu plano. Você pode continuar agora ou cancelar."},
     rastreamento:{ativo:true,mapaCalor:true},
+    entregavel:{tipo:"nenhum",titulo:"Obrigado pela compra!",texto:"Seu pagamento foi confirmado. Muito obrigado pela confiança!",botId:"",grupoId:"vip",validadeHoras:24,areaTitulo:"Área de membros",itens:[]},
     upsell:{ativa:true,titulo:"Quer levar mais tempo de acesso?",texto:"Seu pagamento foi confirmado! Aproveite agora uma condição especial para ficar mais tempo comigo.",desconto:20,botaoId:"plano-semestral"},
     downsell:{ativa:true,titulo:"Espera! Que tal começar mais leve?",texto:"Se o valor pesou, leve o plano mensal agora com um desconto só para você.",desconto:30,botaoId:"plano-mensal"},
     marca:"hydra",

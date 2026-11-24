@@ -17,7 +17,7 @@ export function iniciarMimoBio(d){
   function limparAudio(){audio=null;const o=byId('bioMimoOuvir');if(o){o.hidden=true;o.removeAttribute('src');}byId('bioMimoRemover').hidden=true;byId('bioMimoTempo').hidden=true;gravar.textContent='Gravar um áudio';gravar.hidden=false;}
   gravar?.addEventListener('click',async()=>{
     if(gravador&&gravador.state==='recording'){gravador.stop();return;}
-    if(d.preview){status.textContent='Prévia: a gravação funciona na página publicada.';return;}
+    if(d.preview||d.teste){status.textContent='Prévia: a gravação funciona na página publicada.';return;}
     if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='Seu navegador não permite gravar áudio aqui. Escreva a mensagem.';return;}
     try{fluxo=await navigator.mediaDevices.getUserMedia({audio:true});}catch{status.textContent='Permita o microfone para gravar, ou escreva sua mensagem.';return;}
     const tipo=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
@@ -40,7 +40,7 @@ export function iniciarMimoBio(d){
     e.preventDefault();const c=centavos(),msg=byId('bioMimoMsg').value.trim();
     if(!Number.isFinite(c)||c<minimo){status.textContent='O mimo começa em '+brl(minimo)+'.';return;}
     if(!msg&&!audio){status.textContent='Escreva uma mensagem ou grave um áudio.';return;}
-    if(d.preview){status.textContent='Prévia: nenhum mimo é enviado. Publique a página para receber.';return;}
+    if(d.preview||d.teste){status.textContent=d.teste?'Teste: nenhum mimo foi enviado.':'Prévia: nenhum mimo é enviado. Publique a página para receber.';return;}
     const btn=byId('bioMimoEnviar'),id=++seq;btn.disabled=true;status.textContent='Preparando seu Pix…';
     try{
       let cliente;if(gatewayPix(d)){cliente=await pedirCliente();if(!cliente){btn.disabled=false;status.textContent='';return;}status.textContent='Preparando seu Pix…';}
