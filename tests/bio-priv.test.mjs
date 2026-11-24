@@ -11,13 +11,13 @@ import {renderBio} from "../public/js/bio-template.mjs";
 import {crcPix,gerarPix} from "../public/js/pix-code.mjs";
 const pix={chave:"123e4567-e89b-12d3-a456-426614174000",nome:"Conta demonstracao",cidade:"Sao Paulo"};
 const config=()=>({nome:"Minha página",usuario:"perfil_teste",slug:"perfil-teste",descricao:"Meus conteúdos",cor:"#ec6e9b",botoes:[{id:"oferta-1",titulo:"Conteúdo exclusivo",tipo:"link",url:"https://example.com/checkout",ativo:true},{id:"pix-1",titulo:"Meu Pix",tipo:"pix",centavos:1990,ativo:true}],pix});
-test("bio inicial usa modelo laranja com três planos e foto da conta Instagram selecionada",async t=>{
+test("bio inicial usa modelo escuro com três planos e foto da conta Instagram selecionada",async t=>{
   const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-modelo-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
   const e=new Estudio(pastas(raiz)),cfg=await e.config();
   await e.gravarConfig({...cfg,chave:"sk_fixture_nao_real_123456789",contas:[{_id:"minha-conta",platform:"instagram",username:"meu_perfil"}]});e.scopeContext={accountId:"minha-conta"};
   let consultas=0;e.cliente=()=>({contas:async()=>{consultas++;return[{_id:"outra",platform:"instagram",profilePicture:"https://example.com/outra.jpg"},{_id:"minha-conta",platform:"instagram",username:"meu_perfil",displayName:"Meu perfil",profilePicture:"https://example.com/minha.jpg"}];}});
   const b=new BioPriv(e,{base:pastas(raiz),cloud:false},"dono"),c=await b.config();
-  assert.equal(c.rascunho.cor,"#f68d3d");assert.equal(c.rascunho.avatar,"https://example.com/minha.jpg");assert.equal(c.rascunho.nome,"Meu perfil");
+  assert.equal(c.rascunho.cor,"#7464ec");assert.equal(c.rascunho.avatar,"https://example.com/minha.jpg");assert.equal(c.rascunho.nome,"Meu perfil");
   assert.deepEqual(c.rascunho.botoes.map(b=>b.titulo),["1 mês","3 meses","6 meses","Pack de fotos","Ligação de vídeo · 15 min"]);assert.ok(c.rascunho.botoes.filter(b=>b.grupo!=="extra").every(b=>b.rotulo==="Assinar agora"));
   await b.salvar({...c.rascunho,avatar:"https://example.com/foto-personalizada.jpg"});const antes=consultas;
   assert.equal((await b.config()).rascunho.avatar,"https://example.com/foto-personalizada.jpg");assert.equal(consultas,antes);

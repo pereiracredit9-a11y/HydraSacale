@@ -1,10 +1,10 @@
-export const COR_PRIV = "#f68d3d";
+export const COR_PRIV = "#7464ec";
 export const EXTRAS_PADRAO=()=>[
   {id:"pack-fotos",grupo:"extra",titulo:"Pack de fotos",subtitulo:"10 fotos + 1 vídeo exclusivo com o seu nome",rotulo:"Quero meu pack",tipo:"link",url:"",centavos:3990,ativo:true},
   {id:"ligacao-video",grupo:"extra",titulo:"Ligação de vídeo · 15 min",subtitulo:"Um papo só nosso, ao vivo, só com você",rotulo:"Quero a ligação",tipo:"link",url:"",centavos:9990,ativo:true},
 ];
 export function modeloBioPriv(perfil={}) {
-  return {...perfil,modelo:"priv",cor:COR_PRIV,fundo:"#f9f6f2",texto:"#262626",arredondado:true,
+  return {...perfil,modelo:"priv",cor:COR_PRIV,fundo:"#10101b",texto:"#f6f5ff",arredondado:true,
     chamada:"Assinaturas",destaqueTitulo:"Seu acesso",destaqueEnfase:"exclusivo.",destaqueTexto:"Vem acompanhar meus conteúdos de perto. Te espero por aqui!",descricao:perfil.descricao || "Um espaço exclusivo para acompanhar meus conteúdos. Escolha seu plano e venha fazer parte.",
     saida:{ativa:true,titulo:"Antes de ir, tenho uma oferta para você",texto:"Aproveite 50% de desconto no plano mensal e venha conhecer meus conteúdos de perto.",desconto:50,botaoId:"plano-mensal",minutos:15},
     transicao:{ativa:true,segundos:5,titulo:"Falta pouco para o seu acesso",texto:"Confira o destino do seu plano. Você pode continuar agora ou cancelar."},
