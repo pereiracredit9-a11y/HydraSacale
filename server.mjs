@@ -30,6 +30,7 @@ import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
 import {gerarKitPerfil} from "./lib/profile-kit.mjs";
 import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
 import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
+import {ehRestrito,rotaPermitida,MENSAGEM_RESTRITO} from "./lib/acesso-restrito.mjs";
 import {BioGrowth,paginaPublica} from "./lib/bio-growth.mjs";
 import {GatewayPayments as Payments} from "./lib/savagepay-payments.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
@@ -326,6 +327,7 @@ function rotas(ref, dependencies = {}) {
           const bearer = String(req.headers.authorization || "").replace(/^Bearer /, "");
           const user = bearer ? lerVinculo(bearer, videoLibrary.secret || "") : await usuarioDaRequisicao(req, res);
           if (!user) return responder(res, 401, {erro:"Entre na sua conta ou baixe um novo kit para renovar o vínculo."});
+          if (!bearer && ehRestrito(user)) return responder(res, 403, {erro:MENSAGEM_RESTRITO, codigo:"restrito"});
           if (m === "GET" && seg[1] === "kit" && !bearer) {
             await videoLibrary.pronta();
             const origin = process.env.SITE_URL || ((process.env.VERCEL === "1" ? "https://" : "http://") + req.headers.host);
@@ -352,7 +354,7 @@ function rotas(ref, dependencies = {}) {
               faltando: process.env.VERCEL === "1" ? faltando : [],
               logado: !!usuario, metaLogin: supabaseDisponivel() && process.env.ESTUDIO_META_LOGIN === "1", turnstile: turnstileSiteKey(), manutencao: await admin.manutencaoPara(usuario).catch(() => null), admin: !!usuario && admin.ehAdmin(usuario.email), bloqueio: usuario ? await admin.situacao(usuario).then((s) => (s.status === "aprovado" ? null : { status: s.status, motivo: s.motivo })).catch(() => null) : null,
               modo:modoUsuario(usuario || (!supabaseDisponivel() ? usuarioLocal() : null)),
-              usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario), provedores: [usuario.app_metadata?.provider, ...(usuario.app_metadata?.providers || [])].filter((v, i, a) => v && a.indexOf(v) === i) } : null,
+              usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario),restrito:ehRestrito(usuario), provedores: [usuario.app_metadata?.provider, ...(usuario.app_metadata?.providers || [])].filter((v, i, a) => v && a.indexOf(v) === i) } : null,
             });
           }
           if (m === "POST" && seg[1] === "cadastrar") {
@@ -403,6 +405,7 @@ function rotas(ref, dependencies = {}) {
           if (m === "GET" && seg[1] === "eventos") {
             const usuario = await usuarioDaRequisicao(req, res);
             if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta pra ver os eventos." });
+            if (ehRestrito(usuario)) return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" });
             const eventos = await listarEventos(usuario.id, {
               limite: Number(url.searchParams.get("limite")) || 100,
               tipo: url.searchParams.get("tipo") || null,
@@ -412,6 +415,7 @@ function rotas(ref, dependencies = {}) {
           if (m === "GET" && seg[1] === "conexao") {
             const usuario = await usuarioDaRequisicao(req, res);
             if (!usuario) return responder(res, 401, { erro: "Entre com a sua conta." });
+            if (ehRestrito(usuario)) return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" });
             return responder(res, 200, { conexao: await lerConexaoZernio(usuario.id) });
           }
           // grava o espelho da conexão Zernio do usuário logado
@@ -428,6 +432,10 @@ function rotas(ref, dependencies = {}) {
           if (!user) return responder(res, 401, { erro: "Entre na sua conta do Estúdio." });
           contextoHTTP.getStore().owner=user.id;
           if (protegido && seg[0] !== "minha-conta") { try { await admin.checar(user, ipDe(req)); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); } }
+          if (protegido && ehRestrito(user)) {
+            try { await admin.rastrearAcesso(user, ipDe(req), req.headers["user-agent"]); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); }
+            if (!rotaPermitida(seg, m)) { admin.registrar("acesso.negado", ipDe(req), user.id, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" }); }
+          }
           if(m==='POST'&&seg[0]==='maturador-zernio'&&seg[1]==='preparar'){
             res.setHeader('Cache-Control','no-store, private');
             const b=await lerJSONCorpo(req);await emailPool.verificar(user.id,b.contas?.map(c=>c.email));
@@ -487,6 +495,7 @@ function rotas(ref, dependencies = {}) {
             const b = m === "POST" ? await lerJSONCorpo(req) : {};
             if (m === "GET" && seg[1] === "resumo") { const base = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "", site = (() => { try { return origemPagamentos(req); } catch { return ""; } })(); return responder(res, 200, { ...(await admin.resumo(e)), metaLogin: { ativo: process.env.ESTUDIO_META_LOGIN === "1", supabase: supabaseDisponivel(), appId: String(process.env.ESTUDIO_META_APP_ID || "").replace(/\D/g, "").slice(0, 20), redirectSupabase: base ? base.replace(/\/$/, "") + "/auth/v1/callback" : "", redirectSite: site ? site + "/entrar-meta.html" : "" } }); }
             if (m === "GET" && seg[1] === "saude") return responder(res, 200, await admin.saude(e));
+            if (m === "GET" && seg[1] === "acessos") return responder(res, 200, await admin.acessos(e));
             if (m === "GET" && seg[1] === "backup") return responder(res, 200, await admin.backup(e));
             if (m === "GET" && seg[1] === "push") return responder(res, 200, await admin.pushInfo(e));
             if (m === "POST" && seg[1] === "push") return responder(res, 200, await admin.pushAssinar(e, b.subscription, b.desativar === true));

@@ -2440,6 +2440,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if(["bio-priv","clientes"].includes(aba) && !S.modoHot)aba="semana";
+  if(S.restrito && !["bio-priv","integracoes"].includes(aba)){aba="bio-priv";id=undefined;if(location.hash!=="#bio-priv")history.replaceState(null,"","#bio-priv");}
   S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
@@ -3485,6 +3486,17 @@ function definirTema(t) {
 }
 
 // ---------- começo ----------
+// Conta restrita: só Hydra Priv e integrações de pagamento. O servidor também recusa todo o resto.
+function aplicarRestrito() {
+  document.querySelectorAll(".aba").forEach((b) => { const ok = ["bio-priv", "integracoes"].includes(b.dataset.aba); b.hidden = !ok; b.style.display = ok ? "" : "none"; });
+  document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = "none"; });
+  document.querySelectorAll(".nav-grupo").forEach((g) => { const grupo = g.dataset.grupoToggle, tem = [...document.querySelectorAll('.aba[data-grupo="' + grupo + '"]')].some((b) => !b.hidden); g.style.display = tem ? "" : "none"; });
+  document.body.classList.add("conta-restrita");
+}
+function estadoRestrito() {
+  S.estado = { agora: new Date().toISOString().replace(/.d+Z$/, ""), fuso: "America/Sao_Paulo", marca: { nome: "Hydra Scale", cor: "#2952E3" }, contas: [], demo: false };
+  S.itens = []; S.erroCarregamento = null; if (!S.semanaIni) S.semanaIni = inicioSemana(S.estado.agora.slice(0, 10)); aplicarMarca();
+}
 async function iniciar() {
   iniciarPwa();
   const sc = new URLSearchParams(location.search);
@@ -3502,7 +3514,7 @@ async function iniciar() {
     return;
   }
   document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = estadoLogin.admin ? "" : "none"; });
-  S.modoHot=(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);
+  S.restrito=!!estadoLogin.usuario?.restrito;S.modoHot=S.restrito||(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);if(S.restrito)aplicarRestrito();
   if (estadoLogin.precisaConfigurar || estadoLogin.supabase && !estadoLogin.logado) {
     tela.innerHTML = "";
     document.body.insertAdjacentHTML("beforeend", vLogin());
@@ -3516,7 +3528,7 @@ async function iniciar() {
     Object.assign(S.storyLink,lerStoryPublicationState());
     if (S.integracaoId && S.contaId) gravarLocal("estudio-contexto-"+(S.loginUsuario?.id || "local"),S.integracaoId+"/"+S.contaId);
     if (sc.has("integracao")) { sc.delete("integracao");sc.delete("conta");history.replaceState(null,"",location.pathname+(sc.size?"?"+sc:"")+location.hash); }
-    await carregar();
+    if (S.restrito) estadoRestrito(); else await carregar();
   } catch (e) {
     S.erroCarregamento = e.message;
     irPara(location.hash || "#semana");
@@ -3539,6 +3551,7 @@ async function iniciar() {
     else if (q.get("error")) aviso("A conexão não terminou. Tente de novo.", true);
   }
   irPara(location.hash || "#semana");
+  if (S.restrito) return;
   if (S.pauta === null) carregarPauta();
   mostrarAvisos(api); setInterval(() => mostrarAvisos(api), 10 * 60_000);
   carregarSaude(); // sem esperar: a tela abre antes e a faixa aparece se alguma conta desconectou
@@ -3549,7 +3562,7 @@ window.addEventListener("hashchange", () => irPara(location.hash));
 // pasta "postar": avisa quando chegou post novo e atualiza a lista
 let postarDesde = Date.now();
 setInterval(async () => {
-  if (document.hidden || !S.estado) return;
+  if (document.hidden || !S.estado || S.restrito) return;
   try {
     const r = await api(`postar?desde=${postarDesde}`);
     postarDesde = r.agora;
@@ -3561,7 +3574,7 @@ setInterval(async () => {
 }, 8_000);
 
 setInterval(async () => {
-  if (document.hidden) return;
+  if (document.hidden || S.restrito) return;
   try {
     const r = await api("sincronizar", { metodo: "POST" });
     if (r.mudou) {
