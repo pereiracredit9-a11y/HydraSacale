@@ -4,7 +4,7 @@ import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.m
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
-import {BUMPS_PRONTOS} from "./bio-growth-config.mjs";
+import {BUMPS_PRONTOS,OFERTAS_PADRAO} from "./bio-growth-config.mjs";
 import {vRemarketing,csvRemarketing,contatosDoSegmento,MODELOS as MODELOS_RM} from "./bio-remarketing-view.mjs";
 import {aplicarIdentidadePerfil} from './profile-identity.mjs';
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
@@ -164,7 +164,7 @@ async function carregarRemarketing(){rmLer();const pedido={carregando:true};S.re
 async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const [d,mm]=await Promise.all([api(bioUrl("clientes?tela="+(S.clientesTela||"mobile"))),api(bioUrl("mimos")).catch(()=>({mimos:[]}))]);d.mimos=mm.mimos;if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId){S.clientes=d;if(!S.bioPaginaId&&d.atual)S.bioPaginaId=d.atual;}}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
-  try{const r=await api(bioUrl());if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId){S.bioPriv=r;S.bioPaginaId=r.atual||S.bioPaginaId;}}
+  try{const r=await api(bioUrl());if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId){const rc=r.rascunho;if(rc?.pagamento?.provedor==="nxgate")for(const b of rc.botoes||[])if(b.tipo==="link"&&!b.url)b.tipo="pix";S.bioPriv=r;S.bioPaginaId=r.atual||S.bioPaginaId;}}
   catch(e){if(S.bioPriv===pedido)S.bioPriv={erro:e.message};}
   if(S.aba==="bio-priv")render();
 }
@@ -2642,9 +2642,10 @@ document.addEventListener("click", async (ev) => {
   if(a?.startsWith("bio") && S.bioPriv?.rascunho){
     const c=S.bioPriv.rascunho,i=Number(el.dataset.i);
     if(a==="bioTema")Object.assign(c,{cor:el.dataset.cor,fundo:el.dataset.fundo,texto:el.dataset.texto});
-    if(a==="bioAdicionar"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),titulo:"Meu conteúdo",subtitulo:"",tipo:"link",url:"",centavos:0,ativo:true});}
-    if(a==="bioAdicionarExtra"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),grupo:"extra",titulo:"Novo pack",subtitulo:"",rotulo:"Quero",tipo:"link",url:"",centavos:0,ativo:true});}
-    if(a==="bioExtrasPadrao"){const faltam=EXTRAS_PADRAO().filter(x=>!c.botoes.some(b=>b.id===x.id));if(!faltam.length)return aviso("Os packs prontos já estão na página.",true);if(c.botoes.length+faltam.length>20)return aviso("Use até 20 botões.",true);c.botoes.push(...faltam);aviso("Pack de fotos e ligação de vídeo adicionados. Defina o checkout ou o Pix de cada um.");}
+    if(a==="bioAdicionar"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),titulo:"Meu conteúdo",subtitulo:"",tipo:c.pagamento?.provedor==="nxgate"?"pix":"link",url:"",centavos:0,ativo:true});}
+    if(a==="bioAdicionarExtra"){if(c.botoes.length>=20)return aviso("Use até 20 botões.",true);c.botoes.push({id:crypto.randomUUID(),grupo:"extra",titulo:"Novo pack",subtitulo:"",rotulo:"Quero",tipo:c.pagamento?.provedor==="nxgate"?"pix":"link",url:"",centavos:0,ativo:true});}
+    if(a==="bioExtrasPadrao"){const faltam=EXTRAS_PADRAO().filter(x=>!c.botoes.some(b=>b.id===x.id)).map(x=>c.pagamento?.provedor==="nxgate"&&!x.url?{...x,tipo:"pix"}:x);if(!faltam.length)return aviso("Os packs prontos já estão na página.",true);if(c.botoes.length+faltam.length>20)return aviso("Use até 20 botões.",true);c.botoes.push(...faltam);aviso("Pack de fotos e ligação de vídeo adicionados. Defina o checkout ou o Pix de cada um.");}
+    if(a==="bioOfertasPronto"){const planos=(c.botoes||[]).filter(b=>b.grupo!=="extra"&&b.ativo!==false&&b.centavos>0).sort((x,y)=>y.centavos-x.centavos);if(!planos.length)return aviso("Defina o preço de pelo menos um plano para montar as ofertas.",true);c.upsell={...OFERTAS_PADRAO.upsell,ativa:true,botaoId:planos[0].id};c.downsell={...OFERTAS_PADRAO.downsell,ativa:true,botaoId:planos[planos.length-1].id};if(c.pagamento?.provedor!=="nxgate")aviso("Modelos montados. Ative o Pix automático (gateway) em Ajustes para eles aparecerem na página.");else aviso("Upsell e downsell montados. Revise os textos e publique.");}
     if(a==="bioBumpAdd"){c.bumps||=[];if(c.bumps.length>=6)return aviso("Use até 6 extras.",true);c.bumps.push({id:"bump-"+Date.now().toString(36),titulo:"Meu extra",descricao:"",centavos:599,ativo:true});}
     if(a==="bioBumpPreset"){c.bumps||=[];const p=BUMPS_PRONTOS.find(x=>x.id===el.dataset.id);if(!p||c.bumps.some(b=>b.id===p.id))return;if(c.bumps.length>=6)return aviso("Use até 6 extras.",true);c.bumps.push({...p,ativo:true});}
     if(a==="bioBumpRemover")(c.bumps||[]).splice(i,1);

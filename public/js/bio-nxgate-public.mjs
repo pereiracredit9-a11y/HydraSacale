@@ -4,12 +4,13 @@ export function iniciarNxGateBio(d){
  const byId=id=>document.getElementById(id),prefix='/api/bio-publica/'+encodeURIComponent(d.slug)+'/';
  let visitante;try{visitante=sessionStorage.getItem('bio-visita/'+d.slug);if(!visitante){visitante=crypto.randomUUID();sessionStorage.setItem('bio-visita/'+d.slug,visitante);}}catch{visitante=crypto.randomUUID();}
  let sequence=0,timer=null,active=null,resume=null;
- const sessions=new Map(),gerados=new Set();
+ const sessions=new Map(),gerados=new Set(),pagosVistos=new Set();
  function stop(){sequence++;if(timer)clearTimeout(timer);timer=null;active=null;resume=null;const button=byId('bioGerarOferta');if(button)button.disabled=false;}
  const post=async(action,body)=>{const r=await fetch(prefix+action,{method:'POST',headers:{'Content-Type':'application/json','x-estudio':'1'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.erro||'Não foi possível concluir a cobrança.');return j;};
  function qr(el,code){el.replaceChildren();if(!code)return;const q=globalThis.qrcode(0,'M');q.addData(code);q.make();el.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});}
  function mostrar(j,oferta,status){
   if(j.codigo&&!gerados.has(j.pedido)){gerados.add(j.pedido);document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'gerado',plano:oferta?'oferta':active?.plano||'oferta'}}));}
+  if(j.status==='paid'&&!pagosVistos.has(j.pedido)){pagosVistos.add(j.pedido);document.dispatchEvent(new CustomEvent('bio-pago',{detail:{oferta}}));}
   if(j.liveView)colocarPixel(oferta?byId('bioOferta'):byId('bioPixDialog'),j.liveView);
   const valor=(j.centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
   if(oferta){byId('bioOfertaPreco').textContent='De '+(j.original/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+' por '+valor;byId('bioOfertaCodigo').value=j.codigo;qr(byId('bioOfertaQR'),j.codigo);byId('bioOfertaPagamento').hidden=false;}

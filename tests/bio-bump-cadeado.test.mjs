@@ -35,3 +35,13 @@ test("página pública mostra contadores, cadeado, extras e favicon",()=>{
   assert.doesNotMatch(renderBio({...c,midias:{ativo:false}}),/class="bio-midias"/);
   assert.doesNotMatch(renderBio({...c,contato:{obrigatorio:false},bumps:[]}),/id="bioPre"/);
 });
+test("upsell e downsell: modelo pronto, normalização e popups só com gateway e produto válido",()=>{
+  const c=normalizarCrescimento({upsell:{ativa:true,botaoId:"plano-semestral",desconto:150},downsell:{ativa:true,botaoId:"plano-mensal"}});
+  assert.deepEqual([c.upsell.ativa,c.upsell.desconto,c.downsell.desconto],[true,90,30]);
+  assert.match(c.downsell.titulo,/mais leve/);
+  const botoes=[{id:"plano-mensal",titulo:"1 mês",tipo:"pix",centavos:1990,ativo:true},{id:"plano-semestral",titulo:"6 meses",tipo:"pix",centavos:8990,ativo:true}];
+  const gw=renderBio({nome:"A",slug:"a",botoes,pagamento:{provedor:"nxgate"},...c});
+  assert.match(gw,/id="bioUpsell"/);assert.match(gw,/id="bioDownsell"/);
+  assert.doesNotMatch(renderBio({nome:"A",slug:"a",botoes,pagamento:{provedor:"estatico"},...c}),/id="bioUpsell"/);
+  assert.doesNotMatch(renderBio({nome:"A",slug:"a",botoes,pagamento:{provedor:"nxgate"},...normalizarCrescimento({upsell:{ativa:true,botaoId:"inexistente"}})}),/id="bioUpsell"/);
+});

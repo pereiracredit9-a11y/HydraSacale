@@ -42,3 +42,17 @@
 .bio-grade-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:700px){.bio-grade-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bio-bump-presets{display:flex;gap:8px;flex-wrap:wrap}
 .bio-bump-lista{display:grid;gap:12px}.bio-bump-card{display:grid;gap:10px;padding:14px;border:1px solid var(--linha);border-radius:16px;background:var(--superficie-2)}.bio-bump-topo{display:flex;justify-content:space-between;align-items:center}
+/* Upsell e downsell */
+.bio-pos-topo{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}.bio-pos-topo h2{margin:0 0 4px}.bio-pos-topo p{margin:0}
+.bio-pos-aviso{margin:0;padding:10px 14px;border:1px solid #f5a52455;border-radius:12px;background:#f5a5240f;font-size:12px;color:var(--texto-2)}
+.bio-pos-grade{display:grid;gap:14px}
+.bio-pos-card{display:grid;gap:12px;padding:16px 18px;border:1px solid var(--linha);border-radius:18px;background:var(--superficie-2);transition:border-color .15s}
+.bio-pos-card.on{border-color:var(--marca);box-shadow:0 0 0 1px var(--marca) inset}
+.bio-pos-card>header{display:flex;gap:12px;align-items:center}.bio-pos-card>header>div{flex:1;min-width:0}.bio-pos-card>header b{display:block;font-size:15px}.bio-pos-card>header small{display:block;font-size:11.5px;color:var(--texto-3)}
+.bio-pos-ico{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#ffffff0f;color:var(--marca)}.bio-pos-ico svg{width:20px;height:20px}
+.bio-pos-linha{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px}
+.bio-pos-preco{margin:0;font-size:13px}.bio-pos-preco s{opacity:.55;margin-left:6px}
+.bio-switch{position:relative;display:inline-block;width:46px;height:26px;flex:none;cursor:pointer}.bio-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.bio-switch i{position:absolute;inset:0;border-radius:999px;background:#ffffff1f;border:1px solid var(--linha);transition:background .2s}.bio-switch i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 6px #0006}
+.bio-switch input:checked+i{background:var(--marca);border-color:var(--marca)}.bio-switch input:checked+i::after{transform:translateX(20px)}
+.bio-switch input:focus-visible+i{outline:2px solid var(--marca);outline-offset:2px}

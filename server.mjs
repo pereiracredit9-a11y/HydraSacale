@@ -291,6 +291,7 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="mimo")return responder(res,200,await mimos.criar(row,b,origemPagamentos(req)));
         if(partes[3]==="eventos")return responder(res,200,await bioGrowth.eventos(row,b));
         if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));
+        if((partes[3]==="upsell"||partes[3]==="downsell")&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:partes[3]},origemPagamentos(req)));
         if(partes[3]==="oferta"&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:true},origemPagamentos(req)));
         if(partes[3]==="pagamento")return responder(res,200,await pagamentos.criarNaPagina(row,b,origemPagamentos(req)));
         if(partes[3]==="pagamento-status")return responder(res,200,await pagamentos.statusNaPagina(row,b));
