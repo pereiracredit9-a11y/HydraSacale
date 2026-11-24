@@ -10,7 +10,7 @@ import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefa
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {atualizarChecklist} from './maturador-checklist.mjs';
 import {analisarLista,validarLote,sugerirUsuario,usuarioAutomatico,contasPublicas,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.39.0';
+const VERSION='4.40.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -171,7 +171,12 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
           if(!nome)break;usados.add(nome);cont.set(k,(cont.get(k)||0)+1);novos.push({email:x.email,username:nome,senha:x.senha});
         }
       }
-      if(novos.length){c.contas=[...(c.contas||[]),...novos.map(({email,username})=>({email,username}))];s.senhas.push(...novos.map(x=>x.senha));state.mensagem=novos.length+' conta(s) adicionada(s). Confira os @usuários antes de iniciar.';}
+      if(novos.length){
+        // Agrupa por e-mail: loga no 1º e cria todas as contas dele, depois segue para o 2º e assim por diante.
+        const todas=[...base,...novos],ordem=[],grupos=new Map();
+        for(const x of todas){const k=provedorEmail(x.email)?canonicoEmail(x.email):'_'+ordem.length;if(!grupos.has(k)){grupos.set(k,[]);ordem.push(k);}grupos.get(k).push(x);}
+        const final=ordem.flatMap(k=>grupos.get(k));
+        c.contas=final.map(({email,username})=>({email,username}));s.senhas.length=0;s.senhas.push(...final.map(x=>x.senha));state.mensagem=novos.length+' conta(s) adicionada(s). Confira os @usuários antes de iniciar.';}
       else state.mensagem='Nada a gerar: preencha o e-mail e a senha na primeira linha, ou o limite de contas já foi atingido.';
       salvarAutomatico();return render();
     }
@@ -182,7 +187,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     if(acao==='relatorio'){const text=relatorioInstagram(state.job),url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download='Relatorio-'+state.job.username+'-'+new Date().toISOString().slice(0,10)+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);return;}
     if(acao==='aba'){const tab=selecionarAbaInstagram(state.abas,state.config.username,Number(b.dataset.tabId));if(!tab||tab.id!==Number(b.dataset.tabId))return;state.tabId=tab.id;state.perfilVerificado={username:tab.username,tabId:tab.id,fotoUrl:tab.fotoUrl,nome:tab.nome};state.mensagem='Perfil @'+tab.username+' selecionado na aba '+tab.id+'.';return render();}
     if(acao==='modo'){const form=get('matInstagramForm');if(!form)return;form.elements.modo.value=b.dataset.modo;form.elements.modo.dispatchEvent(new Event('change',{bubbles:true}));return;}
-    if(['proximo','anterior','passo'].includes(acao)){const atual=state.passo||0,proximo=acao==='passo'?Number(b.dataset.passo):atual+(acao==='proximo'?1:-1);if(proximo<0||proximo>3)return;if(proximo>atual&&!validarAte(proximo))return;mostrarPasso(proximo);return;}
+    if(['proximo','anterior','passo'].includes(acao)){const atual=state.passo||0,nova=state.config.modo==='nova';let proximo=acao==='passo'?Number(b.dataset.passo):atual+(acao==='proximo'?1:-1);if(nova&&acao==='proximo'&&atual===0)proximo=3;if(nova&&acao==='anterior'&&atual===3)proximo=0;if(proximo<0||proximo>3)return;if(proximo>atual&&!validarAte(proximo))return;mostrarPasso(proximo);return;}
     if(acao==='remover-foto'){state.foto='';salvarAutomatico();return render();}
     if(acao==='novo'){limparSegredos();state.job=null;state.config={...defaults(),username:usuarioSelecionado(S)};state.passo=0;state.foto='';state.tabId=null;state.perfilVerificado=null;state.mensagem='';salvarAutomatico();return render();}
     if(acao==='zernio'){return trabalhar(async()=>{await request('ESTUDIO_MAT_ZERNIO_OPEN',{jobId:state.job.id});});}

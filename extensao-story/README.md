@@ -1,10 +1,14 @@
+## 4.40.0 — Login Microsoft sem pausas e várias contas por e-mail
+
+O cadastro com Outlook aceita sozinho os termos da Microsoft, responde "continuar conectado", adiciona o e-mail de segurança (Gmail opcional informado no formulário) e digita o código lido nesse Gmail. Espera o login avançar em vez de pausar, reconhece a conta aberta no Outlook novo e fecha avisos de dicas. O formulário ganhou "Quantas contas criar por e-mail?" com variação automática do @usuário.
+
 ## 4.39.0 — Avisos de compras
 
 A aba Visual oferece 100 identificadores anônimos e intervalos de 5 ou 10 segundos para avisos de vendas confirmadas. Demonstração identificada na prévia; consultas públicas isoladas por página e ambiente de produção.
 
 # Estúdio Story Companion
 
-## Reconexão do Companion · v4.39.0
+## Reconexão do Companion · v4.40.0
 
 O Companion reconecta as abas abertas do Estúdio e do Instagram ao atualizar, iniciar e testar a conexão. Scripts antigos são substituídos sem duplicar comandos. O painel distingue falta de resposta de uma versão realmente antiga; falhas de rascunhos não bloqueiam o teste. Nova conta verifica a extensão e a aba disponível sem procurar o usuário que ainda será criado. A reconexão consulta o estado, sem iniciar ou repetir cadastros ou publicações.
 
