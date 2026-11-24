@@ -107,3 +107,32 @@
 @media(max-width:1100px){.story-link-wrap .story-layout-grade{grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:28px;padding:22px}}
 @media(max-width:860px){.story-link-wrap .story-layout-grade{grid-template-columns:1fr}.story-link-wrap .story-preview-lado{position:static;max-width:280px;justify-self:center;width:100%}}
 @media(max-width:620px){.story-link-wrap .story-layout-grade>.story-form,.story-link-wrap .story-design:not(.story-mention-config){grid-template-columns:1fr}.story-link-wrap .story-conexao{grid-template-columns:1fr}.story-link-wrap .story-conexao>.btn{width:100%}}
+/* === Acabamento: todas as seções iguais, mesmo respiro e largura === */
+.story-link-wrap .story-layout-grade>.story-form{gap:16px;grid-template-columns:minmax(0,1fr)}
+.story-link-wrap .story-form>.story-conexao,
+.story-link-wrap .story-form>.campo,
+.story-link-wrap .story-form>.story-design,
+.story-link-wrap .story-form>.story-mention-config,
+.story-link-wrap .story-form>[class*="rascunho"],
+.story-link-wrap .story-form>div:has(input[placeholder^="Ex.: Oferta"]){grid-column:1/-1;margin:0;padding:20px 22px;border:1px solid var(--linha);border-radius:18px;background:var(--superficie-2);box-sizing:border-box}
+.story-link-wrap .story-form>.campo{display:grid;gap:10px}
+.story-link-wrap .story-form>.campo>label,.story-link-wrap .story-conexao .rotulo,.story-link-wrap .story-mention-config legend,.story-link-wrap .story-mention-config label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--texto-3);font-weight:600;margin:0}
+.story-link-wrap .story-mention-config label{display:grid;gap:10px}
+.story-link-wrap .story-mention-config legend{padding:0 8px}
+.story-link-wrap .story-form .campo input,.story-link-wrap .story-mention-config input[type=text],.story-link-wrap .story-mention-config input:not([type]){width:100%;min-height:46px;box-sizing:border-box}
+.story-link-wrap .story-form .ajuda{margin:0}
+.story-link-wrap .story-conexao{grid-template-columns:minmax(0,1fr) auto}
+.story-link-wrap .story-conexao>div .rotulo{display:block;margin-bottom:2px}
+.story-link-wrap .story-design:not(.story-mention-config){padding:22px;gap:22px 32px}
+.story-link-wrap .story-design>.ajuda:last-of-type{border-top:1px solid var(--linha);border-image:none;padding-top:16px;margin-top:2px}
+.story-link-wrap .story-design-cor>input[type=color]{margin-right:0}
+.story-link-wrap .story-design-cor{gap:12px 14px}
+.story-link-wrap .story-design-cor>label{flex-basis:100%;width:100%}
+.story-link-wrap .story-posicao{padding:12px 16px;background:var(--fundo)}
+.story-link-wrap .story-mention-config{display:grid;gap:14px}
+.story-link-wrap .story-mention-config details{border:1px solid var(--linha);border-radius:12px;padding:12px 16px;background:var(--fundo);font-size:12px;color:var(--texto-2)}
+.story-link-wrap .story-mention-config details summary{cursor:pointer}
+.story-link-wrap .story-mention-config details[open]{display:grid;gap:14px}
+.story-link-wrap .story-form>div[style*="flex"]{grid-column:1/-1;padding:4px 0 0!important;border:0!important;background:none!important;display:flex;gap:12px;margin:0!important}
+.story-link-wrap .story-form>div[style*="flex"] .btn{min-height:46px;padding:0 26px;border-radius:999px}
+.story-link-wrap .story-form>.sl-passos{grid-column:1/-1;border:0;border-top:1px solid var(--linha);padding:20px 0 0;background:none}

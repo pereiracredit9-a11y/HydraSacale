@@ -82,3 +82,9 @@ el('exportar').onclick=async()=>{
   catch(e){status('Exportação interrompida: '+e.message);}finally{exportando=false;for(const f of fontes)await pedir({section:'finish',username:f.usuario,userId:f.id,actor}).catch(()=>{});ocupado=false;desenhar();}
 };
 desenhar();
+// Identifica sozinho o perfil aberto no Instagram e oferece usá-lo com um clique.
+(async()=>{try{const windowId=Number(params.get('origem'))||undefined,tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*'],...(windowId?{windowId}:{})}),achados=[];
+  for(const t of tabs){try{achados.push({t,u:usuarioPerfil(t.url)});}catch{}}
+  const alvo=achados.find(a=>a.t.id===Number(params.get('tab')))||achados.find(a=>a.t.active)||achados[0];
+  if(alvo){el('lerPerfil').textContent='Usar @'+alvo.u+' (aberto no Instagram)';if(!el('origem').value)el('origem').placeholder='@'+alvo.u;}
+}catch{}})();

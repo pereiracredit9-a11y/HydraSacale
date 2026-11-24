@@ -3,7 +3,7 @@
   const clean=s=>String(s||'').replace(/^@/,'').trim().toLowerCase();
   let switching=false;
   async function read(path,{method='GET',form={},actor,tabId}={}) {
-    if(!/^\/api\/v1\/(clips\/user\/|feed\/user\/\d+\/|media\/\d+(?:_\d+)?\/info\/|accounts\/current_user\/)/.test(path))throw Error('Rota de leitura inválida.');
+    if(!/^\/api\/v1\/(clips\/user\/|feed\/user\/\d+\/|media\/\d+(?:_\d+)?\/info\/|accounts\/current_user\/|users\/web_profile_info\/\?username=[a-z0-9._]{1,30}$)/.test(path))throw Error('Rota de leitura inválida.');
     const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*']});
     const tab=tabId?tabs.find(t=>t.id===tabId):tabs.find(t=>t.active)||tabs[0];
     if(!tab)throw Object.assign(Error('Abra o Instagram neste Chrome para ler os Reels.'),{codigo:'IG_TAB_MISSING'});

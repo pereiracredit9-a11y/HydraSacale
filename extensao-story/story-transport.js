@@ -186,10 +186,16 @@
     const username=clean(d.username);if(!/^[a-z0-9._]{1,30}$/.test(username))throw Error('Informe um @usuário válido.');
     if(d.section==='finish'){await globalThis.EstudioInstagramSession?.closeReelsPages({username,actor:s.uid});return {actor:s.uid};}
     if(d.section==='profile'){
-      const r=await request(s,`/api/v1/users/${encodeURIComponent(username)}/usernameinfo/`),u=r.user;
-      if(!u||clean(u.username)!==username)throw Error('O Instagram não confirmou este perfil.');
+      let u=null,erroPerfil;
+      try{u=(await request(s,`/api/v1/users/${encodeURIComponent(username)}/usernameinfo/`)).user;}catch(e){erroPerfil=e;}
+      if(!u||!/^\d+$/.test(String(u.pk||u.pk_id||u.id||''))){
+        // Alternativa pela rota web (lida pela aba do Instagram) quando a rota do app não devolve a identificação.
+        try{const w=globalThis.EstudioInstagramSession?await EstudioInstagramSession.read('/api/v1/users/web_profile_info/?username='+encodeURIComponent(username),{actor:s.uid}):null,wu=w?.data?.user||w?.user;if(wu&&clean(wu.username)===username)u={...(u||{}),username:wu.username,full_name:wu.full_name,biography:wu.biography,hd_profile_pic_url_info:{url:wu.profile_pic_url_hd||wu.profile_pic_url},pk:wu.id||wu.pk,media_count:wu.edge_owner_to_timeline_media?.count};}catch(e){erroPerfil||=e;}
+      }
+      if(!u)throw Error('O Instagram não confirmou este perfil.'+(erroPerfil?' '+erroPerfil.message:''));
+      if(clean(u.username)!==username)throw Error('O Instagram não confirmou este perfil.');
       if((await cookie('ds_user_id'))?.value!==s.uid)throw Error('A conta mudou durante a captura.');
-      return{actor:s.uid,perfil:{usuario:username,nome:String(u.full_name||''),bio:String(u.biography||''),fotoUrl:u.hd_profile_pic_url_info?.url||u.profile_pic_url||'',id:String(u.pk||u.pk_id||''),total:Number(u.media_count)||0}};
+      return{actor:s.uid,perfil:{usuario:username,nome:String(u.full_name||''),bio:String(u.biography||''),fotoUrl:u.hd_profile_pic_url_info?.url||u.profile_pic_url||'',id:String(u.pk||u.pk_id||u.id||''),total:Number(u.media_count)||0}};
     }
     if(!/^\d+$/.test(d.userId||''))throw Error('Carregue o perfil primeiro.');
     const lerMidia=async id=>{
