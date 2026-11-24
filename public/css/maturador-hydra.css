@@ -1,0 +1,87 @@
+/* Maturador · visual Hydra: vidro sobre o fundo do polvo e a cor da marca (azul no tema padrão,
+   vermelho no Foxpriv). Substitui o preto e branco de maturador-polish.css. Carregado por último. */
+.mat-instagram,.mat-run-console{
+  --mp-fg:#F4F6FB;--mp-on:#fff;--mp-bg:transparent;--mp-r:18px;
+  --mp-card:linear-gradient(150deg,rgb(22 30 52/80%),rgb(10 14 26/84%));
+  --mp-card2:rgb(255 255 255/6%);
+  --mp-line:rgb(255 255 255/11%);--mp-line2:rgb(255 255 255/22%);
+  --mp-mut:#AEB8CE;
+  --mp-glow:color-mix(in srgb,var(--marca) 45%,transparent);
+  --mp-ok:#4ADE80;--mp-bad:#FF7A7A;--mp-warn:#F5B342;
+}
+.mat-instagram{background:transparent;color:var(--mp-fg);font-family:var(--f-titulo)}
+.mat-instagram h3,.mat-instagram b{color:var(--mp-fg)}
+
+/* Superfícies de vidro: cartões, listas e blocos */
+.mat-instagram .mat-pool,.mat-instagram .mat-conectadas,.mat-instagram .mat-bulk,
+.mat-instagram .mat-email-usage,.mat-instagram .mat-profile-card,.mat-instagram .mat-routine-option,
+.mat-instagram .mat-review,.mat-instagram .mat-instagram-review{
+  background:linear-gradient(150deg,rgb(22 30 52/78%),rgb(10 14 26/84%));
+  backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  border:1px solid rgb(255 255 255/10%);border-radius:18px;
+  box-shadow:0 18px 50px -20px #000a,inset 0 1px 0 #ffffff1f;
+}
+.mat-instagram .mat-conectadas{padding:16px 18px;margin:0 0 14px;border-color:color-mix(in srgb,var(--marca) 35%,transparent)}
+.mat-instagram .mat-conectadas .mat-bulk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.mat-instagram .mat-conectadas .mat-bulk-head>div{min-width:0;flex:1 1 260px}
+.mat-instagram .mat-conectadas .mat-bulk-head b{font-size:15px;letter-spacing:-.01em}
+
+/* Cada conta conectada: cartão com provedor, e-mail, quantidade (1 a 5) e o botão de usar */
+.mat-instagram .mat-conectada{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;
+  padding:12px 14px;margin-top:10px;border-radius:14px;
+  border:1px solid rgb(255 255 255/12%);background:rgb(255 255 255/5%);
+  transition:border-color .2s,background .2s;
+}
+.mat-instagram .mat-conectada:hover{border-color:color-mix(in srgb,var(--marca) 60%,transparent);background:rgb(255 255 255/8%)}
+.mat-instagram .mat-conectada-prov{
+  font-family:var(--f-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  padding:5px 10px;border-radius:99px;color:#fff;
+  background:linear-gradient(135deg,var(--marca),color-mix(in srgb,var(--marca) 60%,#000));
+}
+.mat-instagram .mat-conectada-info{min-width:0}
+.mat-instagram .mat-conectada-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.mat-instagram .mat-conectada-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mat-instagram .mat-conectada-qtd{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--mp-mut);margin:0}
+.mat-instagram .mat-conectada-qtd select{
+  min-width:74px;padding:7px 10px;border-radius:10px;cursor:pointer;
+  background:rgb(0 0 0/38%);color:var(--mp-fg);border:1px solid var(--mp-line2);
+}
+.mat-instagram .mat-conectada-qtd select:focus{outline:2px solid color-mix(in srgb,var(--marca) 70%,transparent);outline-offset:2px}
+@media (max-width:640px){.mat-instagram .mat-conectada{grid-template-columns:1fr}}
+
+/* Chips do pool: e-mail, contador e ações */
+.mat-instagram .mat-chip{background:rgb(255 255 255/6%);border:1px solid rgb(255 255 255/12%);border-radius:99px}
+.mat-instagram .mat-chip.cheio{border-color:color-mix(in srgb,var(--mp-ok) 60%,transparent)}
+.mat-instagram .mat-chip b{color:var(--mp-fg)}
+
+/* Botões e destaques na cor da marca (antes eram brancos) */
+.mat-instagram .btn.prim,.mat-run-console .btn.prim,.mat-console-footer .btn.prim{
+  background:linear-gradient(135deg,var(--marca),color-mix(in srgb,var(--marca) 70%,#000));
+  border-color:transparent;color:#fff;
+  box-shadow:0 10px 28px -12px color-mix(in srgb,var(--marca) 85%,transparent);
+}
+.mat-instagram .btn.prim:hover:not(:disabled),.mat-run-console .btn.prim:hover:not(:disabled){filter:brightness(1.08);background:linear-gradient(135deg,var(--marca),color-mix(in srgb,var(--marca) 70%,#000))}
+.mat-instagram .btn:not(.prim){background:rgb(255 255 255/6%);border:1px solid rgb(255 255 255/14%);color:var(--mp-fg)}
+.mat-instagram .btn:not(.prim):hover:not(:disabled){background:rgb(255 255 255/12%);border-color:color-mix(in srgb,var(--marca) 55%,transparent)}
+.mat-instagram .btn:disabled{opacity:.45}
+
+.mat-instagram .mat-ig-rail-step.active>span,.mat-instagram .mat-ig-mode.selected>span{
+  background:var(--marca);color:#fff;border-color:transparent;
+}
+.mat-instagram .mat-ig-mode.selected{border-color:color-mix(in srgb,var(--marca) 70%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--marca) 40%,transparent),0 14px 34px -18px var(--marca)}
+.mat-instagram .mat-ig-progress i{background:linear-gradient(90deg,var(--marca),var(--marca-clara))}
+.mat-instagram .mat-ig-step-title>span{
+  color:#fff;background:color-mix(in srgb,var(--marca) 22%,transparent);border-color:color-mix(in srgb,var(--marca) 50%,transparent);
+}
+.mat-run-console .mat-console-progress progress::-webkit-progress-value{background:linear-gradient(90deg,var(--marca),var(--marca-clara))}
+.mat-run-console .mat-console-state.ativo::before{background:var(--marca);box-shadow:0 0 0 4px color-mix(in srgb,var(--marca) 25%,transparent)}
+
+/* Campos: fundo escuro translúcido e foco na cor da marca */
+.mat-instagram input:not([type="checkbox"]):not([type="radio"]),.mat-instagram select,.mat-instagram textarea{
+  background:rgb(0 0 0/34%);color:var(--mp-fg);border:1px solid var(--mp-line2);border-radius:12px;
+}
+.mat-instagram input:focus,.mat-instagram select:focus,.mat-instagram textarea:focus{
+  outline:2px solid color-mix(in srgb,var(--marca) 70%,transparent);outline-offset:1px;border-color:transparent;
+}
+.mat-instagram .mat-ig-hint,.mat-instagram small{color:var(--mp-mut)}

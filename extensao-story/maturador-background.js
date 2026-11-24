@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.58.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.59.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -199,6 +199,7 @@
 
   async function executar(m,sender) {
     const k=chave(m,sender), j=await ler(k);
+    if(m.tipo==='ESTUDIO_MAT_CONTAS_CONECTADAS')return {ok:true,...(await EstudioCadastro.contasConectadas())};
     if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:VERSAO,job:C.resumo(j),usosEmail:await globalThis.EstudioEmailUsage?.listar(k)||{},gmail:await Promise.resolve(globalThis.EstudioCadastro?.permitido()).catch(()=>false),outlook:await Promise.resolve(globalThis.EstudioCadastro?.permitido("conta@outlook.com")).catch(()=>false)};
     if(m.tipo==='ESTUDIO_MAT_START') {
       if(criando)throw Error('Uma preparação já está sendo iniciada.');criando=true;
@@ -314,7 +315,7 @@
     if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='comentar'?'Comentário':m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+(existing.autor?' (@'+existing.autor+')':'')+(m.confirmado===true&&existing.legenda?' — "'+existing.legenda.slice(0,80)+'"':'')+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
   });actionQueues.set(k,operation);return operation;}
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO)$/.test(m?.tipo || '') || !permitido(s))return false;
+    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS)$/.test(m?.tipo || '') || !permitido(s))return false;
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{

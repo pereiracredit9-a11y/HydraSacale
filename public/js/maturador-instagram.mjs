@@ -10,7 +10,7 @@ import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefa
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {atualizarChecklist} from './maturador-checklist.mjs';
 import {analisarLista,validarLote,sugerirUsuario,usuarioAutomatico,contasPublicas,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.58.0';
+const VERSION='4.59.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -173,6 +173,16 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     }
     if(acao==='preset'){const p=PRESETS.find(x=>x.id===b.dataset.preset);if(!p)return;Object.assign(state.config,p.valores);salvarAutomatico();return render();}
     if(acao==='adicionar-conta'){const c=state.config;if((c.contas?.length||0)>=MAX_CONTAS)return;c.contas=[...(c.contas||[]),{email:'',username:''}];segredos().senhas.length=c.contas.length-1;segredos().senhas.push('');salvarAutomatico();return render();}
+    if(acao==='conectadas-identificar'){return trabalhar(async(st,key)=>{const r=await request('ESTUDIO_MAT_CONTAS_CONECTADAS');if(owner(S)!==key)return;st.conectadas=r.contas||[];st.conectadasNota=r.nota||'';st.mensagem=st.conectadas.length?st.conectadas.length+' conta(s) conectada(s) identificada(s).':'Nenhuma conta conectada encontrada.';});}
+    if(acao==='conectada-usar'){
+      const bloco=b.closest('.mat-conectada'),qtd=Math.min(5,Math.max(1,Number(bloco?.querySelector('select')?.value)||1)),email=String(b.dataset.email||'').trim().toLowerCase(),c=state.config,s=segredos();
+      if(!provedorEmail(email))return aviso('Escolha um Gmail ou Outlook identificado.',true);
+      const usados=new Set(),lista=[];
+      for(let i=0;i<qtd;i++){const u=usuarioAutomatico(email,usados);usados.add(u);lista.push({email,username:u,pulaLogin:true});}
+      c.modo='nova';c.contas=lista;if(!c.nascimento)c.nascimento='2005-03-30';if(!String(c.nome||'').trim())c.nome=usuarioAutomatico(email,new Set());
+      s.senhas.length=0;s.senhas.push(...lista.map(()=>''));
+      state.mensagem=qtd+' conta(s) com '+email+' (já conectado). Confira os @usuários e inicie.';salvarAutomatico();return render();
+    }
     if(acao==='multiplicar'){
       const form=get('matInstagramForm'),c=state.config,n=Math.min(5,Math.max(1,Number(form?.elements.porEmail?.value)||1)),estilo=form?.elements.estiloUser?.value||'numero',s=segredos();
       const base=(c.contas||[]).map((x,i)=>({...x,senha:s.senhas[i]||form?.querySelector(`input[name="conta-senha"][data-i="${i}"]`)?.value||'',pulaLogin:!!x.pulaLogin}));

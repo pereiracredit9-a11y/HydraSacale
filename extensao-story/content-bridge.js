@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.58.0";
+  const VERSAO = "4.59.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -66,7 +66,7 @@
   const receber = (event) => {
     try{if(!chrome.runtime.id)return;}catch{return;}
     if (event.source !== window || !origemPermitida || event.origin !== location.origin || !event.data) return;
-    if (/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO)$/.test(event.data.tipo || "") && typeof event.data.requestId === "string") {
+    if (/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS)$/.test(event.data.tipo || "") && typeof event.data.requestId === "string") {
       const {tipo,requestId,ownerKey,jobId,config,senha,codigo,tabId,confirmado,confirmarLista,zernioPlan} = event.data;
       const ativo = event.data.ativo === true, emailSeguranca = typeof event.data.emailSeguranca === "string" ? event.data.emailSeguranca.slice(0, 120) : "";
       // Only plain strings reach the worker; extra fields in list items are dropped.

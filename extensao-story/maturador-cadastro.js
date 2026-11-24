@@ -284,5 +284,39 @@
     }
     return aindaAtivo();
   }
-  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,passo,sairInstagram,provedor};
+  // Lê, nas abas já logadas, quais Gmail/Outlook estão conectados. Não digita e-mail nem senha.
+  function identificarOutlook(){
+    const emails=s=>(String(s||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
+    const visivel=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    const achados=emails(document.title).map(email=>({email,nome:''}));
+    for(const e of [...document.querySelectorAll('#mectrl_currentAccount_secondary,#mectrl_currentAccount_primary,[data-testid="account-email"]')].filter(visivel))
+      for(const email of emails(e.textContent))achados.push({email,nome:''});
+    return achados;
+  }
+  async function contasConectadas(){
+    const achadas=[],avisos=[];
+    const add=(email,nome='')=>{const e=String(email||'').trim().toLowerCase(),p=provedor(e);if(!p||achadas.some(x=>x.email===e))return;achadas.push({provedor:p,email:e,nome:String(nome||'').replace(/\s+/g,' ').trim().slice(0,60)});};
+    if(await chrome.permissions.contains({origins})){
+      for(const t of await chrome.tabs.query({url:['https://mail.google.com/*']}).catch(()=>[])){
+        try{const [r]=await chrome.scripting.executeScript({target:{tabId:t.id},func:identificarGmail,args:[]});if(r?.result)add(r.result);}catch{}
+      }
+    }else avisos.push('Permita o acesso ao Gmail no ícone da extensão para identificar essas contas.');
+    if(await chrome.permissions.contains({origins:EstudioOutlook.origins})){
+      let achouOutlook=false;
+      for(const t of await chrome.tabs.query({url:['https://outlook.live.com/*','https://login.live.com/*','https://account.live.com/*','https://login.microsoftonline.com/*']}).catch(()=>[])){
+        try{
+          const [r]=await chrome.scripting.executeScript({target:{tabId:t.id},func:identificarOutlook,args:[]});
+          for(const c of r?.result||[])add(c.email,c.nome);
+          // Se o menu da conta estiver aberto, ele lista também as outras contas Microsoft do navegador.
+          const [m]=await chrome.scripting.executeScript({target:{tabId:t.id},func:EstudioOutlook.contasVisiveis}).catch(()=>[]);
+          for(const c of m?.result||[])add(c.email,c.nome);
+          achouOutlook=true;
+        }catch{}
+      }
+      if(achouOutlook&&!achadas.some(x=>x.provedor==='outlook'))avisos.push('Abra o avatar da conta no Outlook e clique em Identificar de novo para ver as outras contas Microsoft.');
+    }else avisos.push('Permita o Outlook e o login Microsoft no ícone da extensão para identificar essas contas.');
+    const nota=achadas.length?'Escolha uma conta e de 1 a 5 contas para criar com ela.':'Nenhuma conta aberta encontrada. Deixe o Gmail ou o Outlook logados neste Chrome e clique em Identificar de novo.';
+    return {contas:achadas,nota:[avisos.join(' '),nota].filter(Boolean).join(' ')};
+  }
+  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,passo,sairInstagram,provedor,contasConectadas};
 })();

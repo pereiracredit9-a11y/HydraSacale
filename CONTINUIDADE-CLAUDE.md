@@ -1,3 +1,7 @@
+## 4.59.0 — contas conectadas no Chrome (não publicado)
+
+- Identificar Gmail/Outlook abertos (identificarOutlook + contasVisiveis) e usar 1–5 contas com "já conectado". Visual novo do Maturador (maturador-hydra.css) aplicado; conferido só na prévia.
+
 ## 4.58.0 — excluir e-mails do pool de vez (não publicado)
 
 - Botão Excluir por e-mail (email-pool/descartar); migração 020 precisa ser aplicada antes do deploy. Testes do pool 6 ok.

@@ -1,3 +1,12 @@
+## 4.59.0 — Contas conectadas no Chrome para o Maturador
+
+- Nova seção "Contas conectadas neste Chrome" na criação de contas: o botão **Identificar contas abertas** lê os Gmail e Outlook já logados (título da aba e menu da conta Microsoft). Não digita e-mail nem senha.
+- Escolha uma conta e de **1 a 5** contas do Instagram para criar com ela ("Usar esta conta"). As contas entram na lista como "já conectado", sem senha.
+- Mensagem nova `ESTUDIO_MAT_CONTAS_CONECTADAS` (content-bridge.js e maturador-background.js).
+- Testes: `tests/maturador-conectadas.test.mjs` (5 ok).
+- Novo visual do Maturador (public/css/maturador-hydra.css, carregado por último): vidro sobre o fundo do Hydra e cor da marca, no lugar do preto e branco. Conferido só numa prévia com o bloco de contas conectadas; o restante da tela não foi visto logado.
+- Não testado no Gmail/Outlook reais.
+
 ## 4.58.0 — Excluir e-mails do pool de vez
 
 - Pool de e-mails: novo botão **Excluir** em cada e-mail retirado. O e-mail sai do seu pool privado e nunca volta ao pool geral, nem por "Devolver" nem por nova retirada. Pede confirmação antes.
