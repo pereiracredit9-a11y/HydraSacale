@@ -38,3 +38,16 @@ test('contador local da extensão não duplica confirmação e separa donos do H
   await assert.rejects(u.conferir(owner,[{email:'ana@googlemail.com'}]),/5 cadastros/);
   await u.conferir(owner.replace(':user/',':outro/'),[{email:'ana@gmail.com'}]);assert.ok(!JSON.stringify(stored).includes('senha'));
 });
+test('excluir é definitivo: sai do pool privado, não volta com devolver, não abre credencial nem serve para cadastro',async t=>{
+  const {pool}=await fixture(t,2);const {reservados}=await pool.reservar('a',2);const [x,y]=reservados;
+  assert.deepEqual(await pool.descartar('b',[x.id]),{excluidos:0});
+  assert.deepEqual(await pool.descartar('a',[x.id]),{excluidos:1});
+  assert.deepEqual(await pool.descartar('a',[x.id]),{excluidos:0});
+  const meus=(await pool.listar('a')).meus;assert.deepEqual(meus.map(c=>c.id),[y.id]);
+  assert.equal((await pool.devolver('a',[x.id])).devolvidos,0);
+  await assert.rejects(pool.credenciais('a',[x.id]),/não pertence/);
+  await assert.rejects(pool.verificar('a',[x.email]),/excluído/);
+  await assert.rejects(pool.reservar('c',1),/suficientes/);
+  await assert.rejects(pool.descartar('a',[]),/Escolha/);
+  assert.equal((await pool.credenciais('a',[y.id])).contas[0].email,y.email);
+});

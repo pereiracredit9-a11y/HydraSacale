@@ -1,3 +1,10 @@
+## 4.58.0 — Excluir e-mails do pool de vez
+
+- Pool de e-mails: novo botão **Excluir** em cada e-mail retirado. O e-mail sai do seu pool privado e nunca volta ao pool geral, nem por "Devolver" nem por nova retirada. Pede confirmação antes.
+- Excluído não libera credenciais nem serve para novo cadastro (`credenciais`, `verificar` e `reservar` o ignoram).
+- Migração nova: `supabase/migracao-020-email-pool-excluir.sql` (coluna `descartado_em`, aditiva). **Aplicar no SQL Editor do Supabase antes de publicar**: sem ela, o painel do pool mostra erro.
+- Testes: `tests/email-pool.test.mjs` (6 ok).
+
 ## 4.57.0 — Continuar sozinho, 2º código do mesmo e-mail, criador de conteúdo e Story com menção
 
 - "Continuar automaticamente quando travar" não ligava: a ponte do site e o worker descartavam o comando. Agora liga, fica salvo e aparece marcado depois de atualizar o painel. A ponte também passou a encaminhar "Já estou conectado" e o e-mail de segurança, que antes se perdiam.

@@ -1,3 +1,7 @@
+## 4.58.0 — excluir e-mails do pool de vez (não publicado)
+
+- Botão Excluir por e-mail (email-pool/descartar); migração 020 precisa ser aplicada antes do deploy. Testes do pool 6 ok.
+
 ## 4.57.0 — correções das prints de 24/11/2026 (Claude, não publicado)
 
 - Toggle "Continuar automaticamente" não ligava: ESTUDIO_MAT_AUTO faltava nas listas de content-bridge.js e maturador-background.js, a ponte não repassava `ativo` e o resumo não devolvia `autoRetomar`. A ponte também descartava `pulaLogin` e `emailSeguranca` (corrigido).
