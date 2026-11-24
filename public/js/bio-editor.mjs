@@ -40,6 +40,8 @@ export function instalarEditorBio(get,onAlterado=()=>{},api,render=()=>{}){
   document.addEventListener('click',ev=>{if(!ev.target.closest('[data-bio-prova-testar]'))return;const c=get()?.rascunho,iframe=document.getElementById('bioPreview');if(!c||!iframe)return;iframe.srcdoc=renderBio({...c,provaSocial:{...c.provaSocial,ativa:true}},{preview:true});});
   document.addEventListener("click",ev=>{
     if(ev.target.closest('[data-bio-entrada-testar]')){clearTimeout(temporizador);recarregarPrevia();const f=document.getElementById('bioPreview');f?.addEventListener('load',()=>{try{f.contentWindow.bioEntradaTestar?.();}catch{}},{once:true});return;}
+    const tema=ev.target.closest('[data-acao="bioTema"]');
+    if(tema){const c=get()?.rascunho;if(!c)return;c.cor=tema.dataset.cor;c.fundo=tema.dataset.fundo;c.texto=tema.dataset.texto;atualizar();render();return;}
     const preset=ev.target.closest('[data-bio-oferta-padrao]'),teste=ev.target.closest('[data-bio-oferta-testar]');
     if(!preset&&!teste)return;const c=get()?.rascunho;if(!c)return;
     if(preset){c.saida={...c.saida,ativa:true,desconto:50,titulo:'Antes de ir, aproveite esta oferta',texto:'Aproveite 50% de desconto no seu pacote. Você pode fechar esta oferta e continuar navegando.'};onAlterado();render();}
