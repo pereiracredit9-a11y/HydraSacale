@@ -21,7 +21,8 @@ test('agendamento cruza meia-noite e múltiplas origens compartilham a fila do d
   const p=montarPlano([d,outro],contas,{0:['i/a','i/b'],1:['i/a']},{modo:'agendar',inicio:'2026-11-19T23:00',intervalo:120});
   assert.deepEqual(p.filter(x=>x.conta.conta==='a').map(x=>x.quando),['2026-11-19T23:00','2026-11-20T01:00','2026-11-20T03:00']);
   assert.equal(p.find(x=>x.conta.conta==='b').quando,'2026-11-19T23:00');
-  for(const intervalo of [0,-1,1,59,NaN,Infinity])assert.throws(()=>montarPlano([d],contas,{0:['i/a']},{modo:'agora',intervalo}),/intervalo/);
+  for(const intervalo of [0,-1,NaN,Infinity,43201])assert.throws(()=>montarPlano([d],contas,{0:['i/a']},{modo:'agora',intervalo}),/intervalo/);
+  for(const intervalo of [1,5,59,43200])assert.doesNotThrow(()=>montarPlano([d],contas,{0:['i/a']},{modo:'agora',intervalo}));
 });
 
 test('horários guardados não se transformam em publicação imediata ao retomar',()=>{

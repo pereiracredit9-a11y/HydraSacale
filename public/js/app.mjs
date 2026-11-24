@@ -161,7 +161,7 @@ const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.inclu
 async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
 function rmLer(){const dono="foxpriv-rm-"+(S.loginUsuario?.id||"local");if(!S.rmModelos){try{S.rmModelos=JSON.parse(lerLocal(dono+"-msg")||"{}");}catch{S.rmModelos={};}}if(!S.rmFeitos){try{S.rmFeitos=JSON.parse(lerLocal(dono+"-feitos")||"{}");}catch{S.rmFeitos={};}}return dono;}
 async function carregarRemarketing(){rmLer();const pedido={carregando:true};S.remarketing=pedido;render();try{const r=await api("bio-priv/remarketing");if(S.remarketing===pedido)S.remarketing=r;}catch(e){if(S.remarketing===pedido)S.remarketing={erro:e.message};}if(S.aba==="remarketing")render();}
-async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const [d,mm]=await Promise.all([api(bioUrl("clientes?tela="+(S.clientesTela||"mobile"))),api(bioUrl("mimos")).catch(()=>({mimos:[]}))]);d.mimos=mm.mimos;if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId)S.clientes=d;}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
+async function carregarClientes(){const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.clientes=pedido;try{const [d,mm]=await Promise.all([api(bioUrl("clientes?tela="+(S.clientesTela||"mobile"))),api(bioUrl("mimos")).catch(()=>({mimos:[]}))]);d.mimos=mm.mimos;if(S.clientes===pedido&&contexto===S.integracaoId+"/"+S.contaId){S.clientes=d;if(!S.bioPaginaId&&d.atual)S.bioPaginaId=d.atual;}}catch(e){if(S.clientes===pedido)S.clientes={erro:e.message};}if(S.aba==="clientes")render();}
 async function carregarBio(){
   const pedido={carregando:true},contexto=S.integracaoId+"/"+S.contaId;S.bioPriv=pedido;
   try{const r=await api(bioUrl());if(S.bioPriv===pedido && contexto===S.integracaoId+"/"+S.contaId){S.bioPriv=r;S.bioPaginaId=r.atual||S.bioPaginaId;}}
@@ -289,7 +289,7 @@ async function carregarClonador() {
 }
 async function salvarClonador(patch) {
   const c = S.clonador; if (!c || c.carregando || c.erro) return;
-  const antes = { ligado: c.ligado, modo: c.modo, atrasoMin: c.atrasoMin, atrasoMaxMin: c.atrasoMaxMin, destinos: c.destinos };
+  const antes = { ligado: c.ligado, modo: c.modo, atrasoMin: c.atrasoMin, atrasoMaxMin: c.atrasoMaxMin, comentarioAtivo: c.comentarioAtivo, comentario: c.comentario, destinos: c.destinos };
   const novo = { ...antes, ...patch };
   Object.assign(c, novo); render();
   try {
@@ -362,6 +362,7 @@ function vClonador() {
         <div class="campo"><label for="clnAtraso">${c.modo === "aleatorio" ? "Mínimo (minutos)" : "Intervalo (minutos)"}</label><input type="number" id="clnAtraso" min="0" max="120" step="1" inputmode="numeric" value="${Number(c.atrasoMin) || 0}"></div>
         ${c.modo === "aleatorio" ? `<div class="campo"><label for="clnAtrasoMax">Máximo (minutos)</label><input type="number" id="clnAtrasoMax" min="${Number(c.atrasoMin) || 0}" max="240" step="1" inputmode="numeric" value="${Number(c.atrasoMaxMin) || 0}"></div>` : ""}
       </div>
+      <div class="cln-comentario"><label class="story-confirmar"><input type="checkbox" id="clnComentarioAtivo" ${c.comentarioAtivo ? "checked" : ""}> Comentar automaticamente em cada post clonado</label>${c.comentarioAtivo ? `<div class="campo"><label for="clnComentario">Mensagem do comentário</label><input type="text" id="clnComentario" maxlength="2200" value="${esc(c.comentario ?? "PRESENTINHO NOS STORYS")}" placeholder="PRESENTINHO NOS STORYS"><span class="ajuda">Sai como primeiro comentário quando o post for publicado. A legenda já é copiada junto. O Instagram não permite fixar o comentário por aqui.</span></div>` : ""}</div>
       <p class="ajuda">${c.modo === "aleatorio" ? `Cada filha sai de ${Number(c.atrasoMin) || 0} a ${Number(c.atrasoMaxMin) || 0} min depois da anterior, num horário sorteado a cada post. Isso evita o padrão de contas postando em fila certinha.` : `Cada filha sai com esse intervalo de diferença (a 1ª depois de ${Number(c.atrasoMin) || 0} min, a 2ª depois do dobro, e assim por diante).`} Postar o mesmo conteúdo em várias contas no mesmo minuto aumenta o risco de o Instagram limitar as contas. Contas desconectadas ficam em cinza e não entram no fluxo.</p>`;
   const storyHist = S.storyReplicas?.itens?.length ? `<article class="clonador-hist"><div><b>Story com link</b><small>replicado das contas filhas</small></div><ul>${S.storyReplicas.itens.map((j) => { const r = resumoReplica(j); return r ? `<li class="${r[0] === "ok" ? "ok" : r[0] === "erro" ? "ruim" : ""}"><span>${esc("@" + j.filha.usuario)}</span><small>${esc(r[1] + " · " + r[2])}</small></li>` : ""; }).join("")}</ul></article>` : "";
   const historico = `<section class="cartao secao cln-hist"><h2>Últimas cópias</h2>${storyHist}${hist.length
@@ -2610,6 +2611,7 @@ document.addEventListener("click", async (ev) => {
   if(a==="rmExportar"){const lista=contatosDoSegmento(S.remarketing,S.rmSeg);if(!lista.length)return;const u=URL.createObjectURL(new Blob([csvRemarketing(lista)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Remarketing-Hydra-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
   if(a==="privPeriodo"){S.privDias=Number(el.dataset.dias)||7;S.privPainel=null;return carregarPrivPainel();}
   if(a==="privAtualizar"){S.privPainel=null;return carregarPrivPainel();}
+  if(a==="clientesPagina"){if(!el.dataset.id||el.dataset.id===S.bioPaginaId&&S.clientes?.atual===el.dataset.id)return;S.bioPaginaId=el.dataset.id;S.bioPriv=null;S.clientesFoco=null;S.clientes=null;return carregarClientes();}
   if(a==="clientesAtualizar")return carregarClientes();
   if(a==="clientesExportar"){if(!S.clientes?.clientes)return;const u=URL.createObjectURL(new Blob([csvClientes(S.clientes)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Clientes-Bio-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
   if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
@@ -3683,7 +3685,7 @@ async function carregarCriadorTikTok(forcar=false){
  if(S.novaPubAberta)lerNpCampos();S.criadorTikTok=info;if(S.novaPubAberta)destino.criadorTikTok=info;render();
 }
 
-document.addEventListener("change",ev=>{if(ev.target.id==="clientesTela"){S.clientesTela=ev.target.value;carregarClientes();}if(ev.target.id==="clientesFiltro"){S.clientesFiltro=ev.target.value;S.clientesPagina=0;render();}});
+document.addEventListener("change",ev=>{if(ev.target.id==="clnComentarioAtivo"){salvarClonador({comentarioAtivo:ev.target.checked});return;}if(ev.target.id==="clnComentario"){salvarClonador({comentario:ev.target.value});return;}if(ev.target.id==="clientesTela"){S.clientesTela=ev.target.value;carregarClientes();}if(ev.target.id==="clientesFiltro"){S.clientesFiltro=ev.target.value;S.clientesPagina=0;render();}});
 async function abrirMidiaInterna(url) {
   const contexto=S.integracaoId+"/"+S.contaId;
   const pool=()=>[...(S.feedPub?.posts||[]),...(S.res?.posts||[]),...(S.res?.melhores||[]),...(S.panorama?.videos||[])];

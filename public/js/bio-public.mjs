@@ -22,3 +22,12 @@ iniciarNxGateBio(dados);
 iniciarEntrada(dados);
 iniciarPreCheckout(dados);
 iniciarMimoBio(dados);
+
+// Vídeos de prévia: todos tocam em loop, mudos, e só rodam enquanto estão na tela (evita travar vários ao mesmo tempo).
+(()=>{const videos=[...document.querySelectorAll(".bio-post-midia video")];if(!videos.length)return;
+  for(const v of videos){v.muted=true;v.defaultMuted=true;v.loop=true;v.setAttribute("playsinline","");v.preload="auto";}
+  const tocar=v=>{const p=v.play();if(p&&p.catch)p.catch(()=>{});};
+  if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)tocar(e.target);else e.target.pause();}},{threshold:.2});videos.forEach(v=>io.observe(v));}
+  else videos.forEach(tocar);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)for(const v of videos){const r=v.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)tocar(v);}});
+})();

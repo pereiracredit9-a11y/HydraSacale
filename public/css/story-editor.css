@@ -148,3 +148,16 @@
 .story-link-wrap .story-form>div.sl-passos>div:not([style]){padding:10px 14px;border:1px solid var(--linha);border-radius:12px;background:var(--fundo)}
 .story-link-wrap .story-form>div.sl-passos>div:not([style]) b{color:var(--marca);margin-right:6px}
 .story-link-wrap .story-form>div[style*="flex"]:not(.sl-passos){gap:12px!important;margin:4px 0 0!important}
+/* Respiro: espaçamento maior entre blocos e coluna única em telas médias */
+.story-link-wrap .story-layout-grade>.story-form{gap:22px}
+.story-link-wrap .story-form>div[style*="flex"]:not(.sl-passos){margin:10px 0 12px!important;padding:0!important}
+.story-link-wrap .story-form>div[style*="flex"]:not(.sl-passos) .pill{padding:11px 16px}
+@media(max-width:1100px){
+  .story-link-wrap .story-layout-grade{grid-template-columns:minmax(0,1fr);gap:28px;padding:20px}
+  .story-link-wrap .story-preview-lado{position:static;order:-1;max-width:300px;width:100%;justify-self:center}
+  .story-link-wrap .story-layout-grade>.story-form{gap:20px}
+}
+@media(max-width:620px){
+  .story-link-wrap .story-layout-grade{padding:14px;border-radius:18px}
+  .story-link-wrap .story-form>.story-conexao,.story-link-wrap .story-form>.campo,.story-link-wrap .story-form>.story-design,.story-link-wrap .story-form>.sl-passos,.story-link-wrap .story-form>.story-mention-config{padding:16px}
+}
