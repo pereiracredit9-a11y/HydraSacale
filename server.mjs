@@ -684,6 +684,7 @@ function rotas(ref, dependencies = {}) {
           if(m==="POST" && seg[1]==="midia-local")return responder(res,200,await salvarPreviaLocal(integracoes,String(req.headers["content-type"]||"").split(";")[0],await lerCorpo(req,50*1024*1024)));
           if(m==="GET" && seg[1]==="mimos")return responder(res,200,{mimos:await mimos.listar(contextoHTTP.getStore().owner,(await bio.config()).rascunho.id)});
           if(m==="POST" && seg[1]==="mimos" && seg[2]==="lido")return responder(res,200,await mimos.lido(contextoHTTP.getStore().owner,(await lerJSONCorpo(req)).id));
+          if(m==="GET" && seg[1]==="remarketing"){const peds=(await pagamentos.store.dados(contextoHTTP.getStore().owner,new Date(Date.now()-90*86400000).toISOString(),{ambiente:"producao"}).catch(()=>({pedidos:[]}))).pedidos;res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.remarketing(contextoHTTP.getStore().owner,peds));}
           if(m==="GET" && seg[1]==="dashboard"){const dias=[1,7,30].includes(Number(url.searchParams.get("dias")))?Number(url.searchParams.get("dias")):7,peds=(await pagamentos.store.dados(contextoHTTP.getStore().owner,new Date(Date.now()-dias*86400000).toISOString(),{ambiente:"producao"}).catch(()=>({pedidos:[]}))).pedidos;return responder(res,200,await bioGrowth.dashboard(contextoHTTP.getStore().owner,dias,peds));}
           if(m==="GET" && !seg[1])return responder(res,200,await com(await bio.config()));
           if(m==="PUT" && !seg[1])return responder(res,200,await com(await bio.salvar(await lerJSONCorpo(req))));

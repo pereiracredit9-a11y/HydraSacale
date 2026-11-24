@@ -37,3 +37,16 @@
 .pv-priv{text-align:center}
 @media(max-width:1000px){.pv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pv-grade,.pv-grade.tres{grid-template-columns:1fr}}
 @media(max-width:520px){.pv-kpi b{font-size:24px}.pv-cab h1{font-size:24px}.pv-telas li{grid-template-columns:auto 1fr auto}.pv-telas li .pv-num:last-child{display:none}}
+/* Remarketing */
+.rm-aviso{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;border-color:#f5a52455!important}.rm-aviso p{margin:4px 0 0;font-size:12.5px;color:var(--texto-2)}
+.rm-segs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.rm-segs button{display:grid;gap:3px;text-align:left;padding:14px 16px;border:1px solid var(--linha);border-radius:18px;background:linear-gradient(160deg,#ffffff0d,#ffffff04);color:var(--texto);cursor:pointer;transition:border-color .15s,transform .12s}
+.rm-segs button:hover{border-color:#ffffff30}.rm-segs button.sel{border-color:var(--marca);box-shadow:0 8px 24px #0005,0 0 0 1px var(--marca) inset}
+.rm-segs b{font-size:24px;letter-spacing:-.6px}.rm-segs span{font-size:12.5px;font-weight:600}.rm-segs small{font-size:10.5px;color:var(--texto-3);line-height:1.4}
+#rmModelo{width:100%;min-height:84px;border-radius:14px;padding:12px 14px;font:inherit;font-size:13px;line-height:1.6;resize:vertical;box-sizing:border-box}
+.rm-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rm-lista li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--linha);border-radius:16px;background:var(--superficie-2)}
+.rm-lista li.feito{opacity:.55}
+.rm-quem b{display:block;font-size:14px}.rm-quem small,.rm-info small{display:block;font-size:11px;color:var(--texto-3)}.rm-info span{font-size:12.5px;color:var(--texto-2)}
+.rm-acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:1000px){.rm-segs{grid-template-columns:repeat(2,minmax(0,1fr))}.rm-lista li{grid-template-columns:1fr}.rm-acoes{justify-content:flex-start}}
