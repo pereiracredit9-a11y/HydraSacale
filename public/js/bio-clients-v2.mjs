@@ -54,5 +54,5 @@ export function desenharCalorBio(d,focoId=null){
     if(!doc.body.dataset.heatReadonly){doc.body.dataset.heatReadonly='true';doc.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();},true);}
   }catch{}};
   iframe.onload=draw;const type=document.getElementById('clientesHeatType');if(type)type.onchange=draw;
-  if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(iframe);
+  if(typeof ResizeObserver!=='undefined'){let w0=0,h0=0;new ResizeObserver(es=>{const r=es[0]?.contentRect;if(r&&Math.abs(r.width-w0)<1&&Math.abs(r.height-h0)<1)return;w0=r?.width||0;h0=r?.height||0;draw();}).observe(iframe);}
 }

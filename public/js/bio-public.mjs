@@ -23,11 +23,14 @@ iniciarEntrada(dados);
 iniciarPreCheckout(dados);
 iniciarMimoBio(dados);
 
-// Vídeos de prévia: todos tocam em loop, mudos, e só rodam enquanto estão na tela (evita travar vários ao mesmo tempo).
+// Vídeos de prévia: todos em loop, mudos e sempre em movimento. Um vigia retoma qualquer vídeo que o navegador pausar ou travar.
 (()=>{const videos=[...document.querySelectorAll(".bio-post-midia video")];if(!videos.length)return;
-  for(const v of videos){v.muted=true;v.defaultMuted=true;v.loop=true;v.setAttribute("playsinline","");v.preload="auto";}
-  const tocar=v=>{const p=v.play();if(p&&p.catch)p.catch(()=>{});};
-  if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)tocar(e.target);else e.target.pause();}},{threshold:.2});videos.forEach(v=>io.observe(v));}
-  else videos.forEach(tocar);
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)for(const v of videos){const r=v.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight)tocar(v);}});
+  const tocar=v=>{if(document.hidden)return;const p=v.play();if(p&&p.catch)p.catch(()=>{});};
+  for(const v of videos){v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.setAttribute("playsinline","");v.preload="auto";
+    for(const ev of ["pause","stalled","waiting","suspend","ended"])v.addEventListener(ev,()=>setTimeout(()=>{if(v.paused||v.ended)tocar(v);},250));
+    v.addEventListener("loadeddata",()=>tocar(v));v.addEventListener("canplay",()=>tocar(v));}
+  setInterval(()=>{for(const v of videos)if(v.paused||v.ended||v.readyState<2)tocar(v);},1500);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)videos.forEach(tocar);});
+  document.addEventListener("click",()=>videos.forEach(tocar),{once:true,passive:true});
+  videos.forEach(tocar);
 })();

@@ -80,3 +80,4 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-pre-total{margin:14px 0 0;font-weight:700;text-align:center}
 .bio-consent{display:flex;gap:10px;align-items:flex-start;font-size:12px;line-height:1.5;margin-top:12px;cursor:pointer}.bio-consent input{margin-top:2px;accent-color:var(--bio-acento)}
 #bioPre form{display:grid;gap:4px}#bioPre select,#bioPre input:not([type=checkbox]){width:100%;box-sizing:border-box}
+.bio-post-midia>video{background:#1a1612;transform:translateZ(0);backface-visibility:hidden;will-change:transform}
