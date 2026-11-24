@@ -28,11 +28,37 @@
   const apagar=async id=>chrome.storage.session?.remove(PREFIX+id);
   async function permitido(email){return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
   const destino=email=>'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(email);
+  const canonicoGmail=email=>String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
+  function identificarGmail(){
+    if(location.origin!=='https://mail.google.com')return '';
+    const extrair=s=>(String(s||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
+    const titulo=[...new Set(extrair(document.title))];if(titulo.length===1)return titulo[0];
+    const visivel=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    const contas=[...new Set([...document.querySelectorAll('a[href*="SignOutOptions"],a[aria-label*="Google"],button[aria-label*="Google"]')].filter(visivel).flatMap(e=>extrair(e.getAttribute('aria-label')||e.getAttribute('title'))))];
+    return contas.length===1?contas[0]:'';
+  }
+  async function abrirCadastro(){
+    const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*']}),tab=tabs.find(t=>t.active)||tabs[0];
+    const store=tab&&(await chrome.cookies.getAllCookieStores()).find(s=>s.tabIds.includes(tab.id));
+    const consulta={domain:'instagram.com',...(store?{storeId:store.id}:{})};
+    const cookies=await chrome.cookies.getAll(consulta);
+    if(cookies.some(c=>c.name==='sessionid'&&c.value)){
+      for(const c of cookies){if(!/(^|\.)instagram\.com$/.test(c.domain))continue;await chrome.cookies.remove({url:'https://'+c.domain.replace(/^\./,'')+c.path,name:c.name,storeId:c.storeId,...(c.partitionKey?{partitionKey:c.partitionKey}:{})});}
+      if((await chrome.cookies.getAll(consulta)).some(c=>c.name==='sessionid'&&c.value))throw Error('O Instagram não encerrou a sessão atual. Confira a aba antes de tentar novamente.');
+    }
+    const url='https://www.instagram.com/accounts/emailsignup/';
+    if(tab){await chrome.tabs.update(tab.id,{url,active:true});return chrome.tabs.get(tab.id);}
+    return chrome.tabs.create({url,active:true});
+  }
   async function abrir(j){
     const provider=provedor(j.config.email)||'gmail';
     if(!await permitido(j.config.email))throw Error('No ícone da extensão, clique em '+(provider==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
     let tab;if(j.gmail?.tabId)tab=await chrome.tabs.get(j.gmail.tabId).catch(()=>null);
+    if(!tab&&provider==='gmail')for(const candidata of await chrome.tabs.query({url:['https://mail.google.com/*']})){
+      try{const [r]=await chrome.scripting.executeScript({target:{tabId:candidata.id},func:identificarGmail,args:[]});if(typeof r?.result==='string'&&provedor(r.result)==='gmail'&&canonicoGmail(r.result)===canonicoGmail(j.config.email)){tab=candidata;break;}}catch{}
+    }
     if(!tab){tab=await chrome.tabs.create({url:provider==='outlook'?EstudioOutlook.login(j.config.email):destino(j.config.email),active:false});await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});}
+    await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});
     j.gmail={...(j.gmail||{}),tabId:tab.id};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
@@ -113,12 +139,16 @@
   function lerGmail(email,inicio,buscar,buscaAberta){
     if(location.origin!=='https://mail.google.com')return {bloqueado:true,nota:'Origem de e-mail inválida.'};
     const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-    const contas=[...document.querySelectorAll('a[href*="SignOutOptions"],a[aria-label*="Google"],button[aria-label*="Google"]')].filter(visible).map(e=>e.getAttribute('aria-label')||e.getAttribute('title')||'');
-    const emails=contas.flatMap(s=>s.match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
-    // The Gmail tab title ("Inbox - user@gmail.com - Gmail") also names the open account, in any UI language.
-    const titulo=(String(document.title||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
-    if(!emails.includes(email)&&!titulo.includes(email))return emails.length||titulo.length?{entrar:true}:{esperar:true,nota:'Conferindo a identidade da conta aberta no Gmail…'};
+    const extrair=s=>(String(s||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
+    const titulo=[...new Set(extrair(document.title))];
+    const contas=[...new Set([...document.querySelectorAll('a[href*="SignOutOptions"],a[aria-label*="Google"],button[aria-label*="Google"]')].filter(visible).flatMap(e=>extrair(e.getAttribute('aria-label')||e.getAttribute('title'))))];
+    const atual=titulo.length===1?titulo[0]:contas.length===1?contas[0]:'';
+    const canonico=e=>String(e||'').toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
+    if(!atual)return {esperar:true,nota:'Conferindo qual conta está aberta no Gmail…'};
+    if(!/^[^@]+@(?:gmail|googlemail)\.com$/.test(atual)||canonico(atual)!==canonico(email))return {entrar:true};
     if(!buscar)return {pronto:true,nota:'Gmail confirmado: '+email+'. Iniciando o cadastro no Instagram…'};
+    const esperado='after:'+Math.floor(inicio/1000-5),query=decodeURIComponent(location.hash);
+    if(!buscaAberta||!query.startsWith('#search/')||!query.includes(esperado)||!query.includes('to:'+email)||!query.includes('from:(security@mail.instagram.com OR no-reply@mail.instagram.com)'))return {buscar:true};
     // Fast path: Instagram puts the code in the subject ("740690 is your Instagram code"), so read the list row.
     // Only the newest matching row from Instagram, addressed to this inbox and not older than this signup, is accepted.
     const padrao=/(?:^|\D)(\d{6})\s+(?:is your Instagram code|é seu código do Instagram|e seu codigo do Instagram)|código do Instagram[^\d]{0,24}(\d{6})/i;
@@ -130,8 +160,6 @@
       if(quando&&quando<inicio-90000)continue;
       return {codigo:hit[1]||hit[2],nota:'Código encontrado no assunto do e-mail do Instagram.'};
     }
-    const esperado='after:'+Math.floor(inicio/1000-5),query=decodeURIComponent(location.hash);
-    if(!buscaAberta||!query.startsWith('#search/')||!query.includes(esperado)||!query.includes('to:'+email))return {buscar:true};
     const bodies=[...document.querySelectorAll('.adn .a3s')].filter(visible);
     if(bodies.length===1){
       const message=bodies[0].closest('.adn'),sender=message.querySelector('.gD[email]')?.getAttribute('email')?.toLowerCase();
@@ -161,5 +189,5 @@
     }
     return aindaAtivo();
   }
-  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,passo,sairInstagram,provedor};
+  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,passo,sairInstagram,provedor};
 })();

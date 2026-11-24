@@ -6,7 +6,7 @@ async function fixture({hidden=true,bio='Minha bio'}={}){
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
   const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
-  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,bio,navegar,interagir,seguir,comentarPost};\n  chrome.runtime.onMessage.addListener'),context);
+  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
 test('a bio é confirmada pela sessão mesmo com a barra lateral compacta e DOM ainda vazio',async()=>{
@@ -102,4 +102,14 @@ test('seguir limita o clique ao cabeçalho do perfil autorizado e preserva perfi
   assert.equal((await x.api.seguir(m)).estado,'confirmado');assert.equal((await x.api.seguir(m)).estado,'ja-seguia');assert.equal(cliques,1);
   assert.equal((await x.api.seguir({...m,perfilSeguir:'outro'})).erro,true);assert.equal(cliques,1);
   btn.innerText='Seguir';assert.equal((await x.api.seguir({...m,verificar:true})).erro,true);assert.equal(cliques,1);
+});
+
+
+test('tela de perfil lembrado segue Criar nova conta, sem clicar em Continuar o perfil antigo',async()=>{
+ const x=await fixture();let novo=0,continuar=0;
+ const button=t=>({innerText:t,disabled:false,getBoundingClientRect:()=>({width:200,height:40}),getAttribute:()=>null,click(){if(t==='Criar nova conta')novo++;else continuar++;}});
+ const buttons=[button('Continuar'),button('Usar outro perfil'),button('Criar nova conta')];
+ x.doc.querySelectorAll=q=>q==='button,[role="button"],a'?buttons:[];
+ const pending=x.api.cadastro({jobId:'job',config:{username:'novo_perfil',email:'ana@gmail.com'}});await x.flush();x.timers.shift()();
+ const r=await pending;assert.equal(novo,1);assert.equal(continuar,0);assert.equal(r.andamento,true);assert.match(r.nota,/nova conta/);
 });

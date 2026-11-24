@@ -83,7 +83,7 @@ test('mesmo e-mail cria até cinco perfis: conta só após envio e confirmação
   assert.equal(vaza(x.local),false);
 });
 
-test('lista exige confirmação, permissão Google, sessão limpa e rejeita Gmail/usuário repetidos',async()=>{
+test('lista exige autorização e permissão Google; encerra a sessão do Instagram e valida a lista',async()=>{
   const x=await fixture();
   assert.match((await x.start({confirmarLista:false})).nota,/confirme/i);
   assert.match((await x.start({contas:Array.from({length:6},(_,i)=>({email:i%2?'a.na@gmail.com':'ana+x@gmail.com',username:'perfil'+i,senha:'s'}))})).nota,/5 cadastros/);
@@ -92,8 +92,8 @@ test('lista exige confirmação, permissão Google, sessão limpa e rejeita Gmai
   assert.match((await x.start({contas:[{email:'a@yahoo.com',username:'a',senha:'s'}]})).nota,/Gmail ou Outlook\/Hotmail válido/);
   assert.equal(Object.keys(x.session).length,0);assert.equal(x.tabs.length,0);
   const sem=await fixture({perm:false});assert.match((await sem.start()).nota,/Permitir acesso ao Gmail/);assert.equal(sem.tabs.length,0);
-  const logado=await fixture({instagramLogado:true});assert.match((await logado.start()).nota,/SESSAO_EXISTENTE/);assert.equal(logado.tabs.length,0);
-  const trocou=await fixture({instagramLogado:true});assert.equal((await trocou.start({trocarSessao:true})).ok,true);assert.equal(trocou.world.cookies.length,0,'a sessão do Instagram sai só depois da confirmação');assert.ok(trocou.tabs.length>0);
+  const logado=await fixture({instagramLogado:true});assert.equal((await logado.start()).ok,true);assert.equal(logado.world.cookies.length,0);assert.equal(logado.tabs[0].url,'https://www.instagram.com/accounts/emailsignup/');
+  const trocou=await fixture({instagramLogado:true});assert.equal((await trocou.start({trocarSessao:true})).ok,true);assert.equal(trocou.world.cookies.length,0,'mantém compatibilidade com versões anteriores do painel');assert.ok(trocou.tabs.length>0);
 });
 test('senhas ficam só no cofre de sessão (contextos confiáveis): nunca em storage local, resposta, status ou conteúdo do Instagram',async()=>{
   const x=await fixture({script:GMAIL_OK});const r=await x.start();assert.equal(r.ok,true);
@@ -236,4 +236,44 @@ test('bloqueio do Instagram marca a rotina, aparece no status e some ao continua
   assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:r.job.id})).ok,true);s=await x.status();assert.equal(s.bloqueioInstagram,false);
   // A page cannot forge the flag with a non-boolean value.
   await x.call({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:r.job.id,nota:'x',bloqueado:true,acaoBloqueada:'sim'},FROM_IG);assert.equal((await x.status()).bloqueioInstagram,false);
+});
+
+
+test('cadastro encerra só o Instagram, preserva Google e reutiliza a aba aberta',async()=>{
+  const x=await fixture({instagramLogado:true});
+  x.tabs.push({id:7,url:'https://www.instagram.com/?flo=true',active:true,status:'complete'});
+  x.tabs.push({id:8,url:'https://mail.google.com/mail/u/0/',status:'complete'});
+  x.world.cookies.push({name:'google-session',value:'connected',domain:'.google.com',path:'/',storeId:'0'});
+  const r=await x.start();assert.equal(r.ok,true);assert.equal(r.job.tabId,7);
+  assert.equal(x.tabs.length,2);assert.equal(x.tabs[0].url,'https://www.instagram.com/accounts/emailsignup/');assert.equal(x.tabs[1].url,'https://mail.google.com/mail/u/0/');
+  assert.ok(x.world.cookies.some(c=>c.domain==='.google.com'));
+  assert.ok(x.removidos.every(c=>c.url.startsWith('https://instagram.com/')));
+});
+test('se o Instagram não encerrar a sessão, não inicia cadastro por cima da conta atual',async()=>{
+  const x=await fixture({instagramLogado:true});x.context.chrome.cookies.remove=async()=>null;
+  const r=await x.start();assert.equal(r.ok,false);assert.match(r.nota,/não encerrou a sessão/);assert.equal(x.tabs.length,0);assert.equal(Object.keys(x.session).length,0);
+});
+test('Gmail conectado é reaproveitado sem pedir login nem enviar senha',async()=>{
+  const x=await fixture();x.tabs.push({id:8,url:'https://mail.google.com/mail/u/1/',status:'complete'});
+  x.world.doc={...docDe({}),title:'Inbox - ana@gmail.com - Gmail'};
+  const j={config:{email:'a.na+cadastro@googlemail.com'}};
+  const r=await x.context.EstudioCadastro.passo(j,null,false);
+  assert.equal(r.pronto,true);assert.equal(j.gmail.tabId,8);assert.equal(x.tabs.length,1);
+  assert.ok(x.chamadas.scripts.every(c=>!vaza(c.args)));assert.ok(!x.tabs.some(t=>t.url.includes('accounts.google.com')));
+});
+test('identidade do Gmail prioriza a caixa ativa, não outra conta listada no menu',async()=>{
+  const x=await fixture();x.tabs.push({id:8,url:'https://mail.google.com/mail/u/0/',status:'complete'});
+  x.world.doc={...docDe({[SEL.contas]:[contaGoogle('ana@gmail.com'),contaGoogle('bia@gmail.com')]}),title:'Inbox - bia@gmail.com - Gmail'};
+  const j={config:{email:'ana@gmail.com'},gmail:{tabId:8}};
+  const r=await x.context.EstudioCadastro.passo(j,{senha:'gmail-pass-1'},false);
+  assert.equal(r.pronto,undefined);assert.match(x.tabs[0].url,/accounts\.google\.com\/AddSession/);
+});
+test('assunto com código só é lido após filtrar remetente, destinatário e data do cadastro',async()=>{
+  const x=await fixture();x.tabs.push({id:8,url:'https://mail.google.com/mail/u/0/',status:'complete'});
+  const row=el({text:'Instagram\n123456 is your Instagram code',kids:{'span[title]':[]}});
+  x.world.doc={...docDe({'tr.zA':[row]}),title:'Inbox - ana@gmail.com - Gmail'};
+  const inicio=Date.now(),j={config:{email:'ana@gmail.com'},inicioConta:inicio,gmail:{tabId:8}};
+  const first=await x.context.EstudioCadastro.passo(j,null,true);assert.equal(first.codigo,undefined);assert.match(x.tabs[0].url,/#search\//);
+  x.world.loc.hash=new URL(x.tabs[0].url).hash;
+  const result=await x.context.EstudioCadastro.passo(j,null,true);assert.equal(result.codigo,'123456');
 });

@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.36.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.37.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -197,19 +197,7 @@
           await globalThis.EstudioInstagramSession?.ensure(tab.id,config.username);
           await identificar({tabId:tab.id,config});
         } else {
-          // Perfil já conectado: só troca de sessão depois que o usuário confirma no painel. Google e Outlook ficam intactos.
-          let sessaoAtiva=false;
-          let temCookie=false;try{temCookie=(await chrome.cookies.getAll({domain:'instagram.com'})).some(c=>c.name==='sessionid'&&c.value);}catch{}
-          if(temCookie){
-            if(contas)sessaoAtiva=true;
-            else for(const t of await chrome.tabs.query({url:['https://www.instagram.com/*']})){let status;try{status=await chrome.tabs.sendMessage(t.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'});}catch{}if(status?.sessionLooksActive)sessaoAtiva=true;}
-          }
-          if(sessaoAtiva){
-            if(m.trocarSessao!==true)throw Error('SESSAO_EXISTENTE: este Chrome está conectado a um perfil do Instagram. Para cadastrar as novas contas, o Instagram precisa sair desse perfil (você poderá entrar nele de novo depois).');
-            for(const c of await chrome.cookies.getAll({domain:'instagram.com'})){if(!/(^|\.)instagram\.com$/.test(c.domain))continue;await chrome.cookies.remove({url:'https://'+c.domain.replace(/^\./,'')+c.path,name:c.name,storeId:c.storeId,...(c.partitionKey?{partitionKey:c.partitionKey}:{})});}
-            for(const t of await chrome.tabs.query({url:['https://www.instagram.com/*']}))try{await chrome.tabs.remove(t.id);}catch{}
-          }
-          tab=await chrome.tabs.create({url:'https://www.instagram.com/accounts/emailsignup/',active:true});
+          tab=await EstudioCadastro.abrirCadastro();
         }
         const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[]};
         try{

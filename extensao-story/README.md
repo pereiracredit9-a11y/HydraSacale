@@ -1,5 +1,10 @@
 # Estúdio Story Companion
 
+## Cadastro com sessões abertas · v4.37.0
+
+Ao iniciar uma lista autorizada, o Companion encerra a sessão atual do Instagram e abre o cadastro na mesma aba. A tela de perfil lembrado segue por Criar nova conta. O Gmail conectado da conta informada é reaproveitado; Google e Outlook permanecem conectados. O código só é lido após confirmar a caixa ativa e filtrar remetente, destinatário e horário do cadastro. Verificações adicionais continuam sendo resolvidas na página oficial.
+
+
 ## Importador integrado · v4.36.0
 
 A prévia do destino recebe foto e bio do ZIP. O botão Aplicar foto e bio atua nas contas selecionadas sem abrir o Maturador. Criar Bio Priv prepara um novo rascunho com a identidade e até oito mídias selecionadas, incluindo vídeos. A publicação da página continua no editor. Contas de destino mostram foto e usuário; início e intervalo usam cartões, e as variações de legenda usam chaves com spintax ligado por padrão.
