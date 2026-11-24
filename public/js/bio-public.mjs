@@ -43,3 +43,6 @@ if(dados.mimo?.ativo)import("./bio-mimo-public.mjs").then(m=>m.iniciarMimoBio(da
 
 // Abas "Postagens / Mídias": Mídias mostra só os vídeos das prévias.
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bio-aba]");if(!b)return;const nav=b.closest(".bio-abas"),feed=document.querySelector(".bio-feed-previas");nav?.querySelectorAll("[data-bio-aba]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-selected",String(on));});if(feed)feed.dataset.filtro=b.dataset.bioAba==="midias"&&feed.querySelector('[data-tipo="video"]')?"midias":"todas";});
+
+// Prévias recebem a maioria dos toques: tocar numa prévia abre o plano principal (o rastreamento do toque continua).
+document.addEventListener("click",e=>{if(!e.target.closest("[data-bio-previa]")||e.target.closest("a,button,video[controls]"))return;const plano=document.querySelector(".bio-planos .bio-plano-link:not([disabled])");if(plano)setTimeout(()=>plano.click(),0);});
