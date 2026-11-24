@@ -1,6 +1,6 @@
 (() => {
-  const VERSAO = "4.37.0", BUILD = "session-transport-250-runner";
-  if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD) return;
+  const VERSAO = "4.38.0", BUILD = "session-transport-250-runner";
+  if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD && globalThis.__ESTUDIO_INSTAGRAM__?.versao === VERSAO) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
     if (!e) return false;
@@ -116,6 +116,7 @@
     panel.append(visual,details);backdrop.append(panel);shadow.append(css,backdrop);document.body.append(host);close.focus();
   }
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if(globalThis.__ESTUDIO_INSTAGRAM__!==estado)return false;
     if(msg.tipo === "ESTUDIO_STORY_AGENDADO") {
       estado.enviado = true; document.getElementById("estudio-story-preview")?.remove();
       progresso("Story agendado para " + new Date(msg.when).toLocaleString("pt-BR") + ". Acompanhe no Hydra Scale.");

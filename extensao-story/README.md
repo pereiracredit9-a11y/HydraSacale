@@ -1,5 +1,10 @@
 # Estúdio Story Companion
 
+## Reconexão do Companion · v4.38.0
+
+O Companion reconecta as abas abertas do Estúdio e do Instagram ao atualizar, iniciar e testar a conexão. Scripts antigos são substituídos sem duplicar comandos. O painel distingue falta de resposta de uma versão realmente antiga; falhas de rascunhos não bloqueiam o teste. Nova conta verifica a extensão e a aba disponível sem procurar o usuário que ainda será criado. A reconexão consulta o estado, sem iniciar ou repetir cadastros ou publicações.
+
+
 ## Cadastro com sessões abertas · v4.37.0
 
 Ao iniciar uma lista autorizada, o Companion encerra a sessão atual do Instagram e abre o cadastro na mesma aba. A tela de perfil lembrado segue por Criar nova conta. O Gmail conectado da conta informada é reaproveitado; Google e Outlook permanecem conectados. O código só é lido após confirmar a caixa ativa e filtrar remetente, destinatário e horário do cadastro. Verificações adicionais continuam sendo resolvidas na página oficial.

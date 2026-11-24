@@ -1,11 +1,11 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.37.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.37.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.38.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.38.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
   const espera=ms=>new Promise(r=>setTimeout(r,ms));
-  function ativo(id){if(state.parado || state.jobId!==id)throw Error('Preparação pausada.');}
+  function ativo(id){if(globalThis.__ESTUDIO_MATURADOR__!==state || state.parado || state.jobId!==id)throw Error('Preparação pausada.');}
   async function aguardar(fn,id,ms=10000){const inicio=Date.now();while(Date.now()-inicio<ms){ativo(id);const r=fn();if(r)return r;await espera(250);}return null;}
   function usuario(){
     if(globalThis.EstudioInstagramIdentity)return EstudioInstagramIdentity.usuario(document,location,getComputedStyle);
@@ -379,8 +379,9 @@
     return ok?{concluido:true,estado:/solicitado|requested/.test(text(ok))?'solicitado':'confirmado',nota:'@'+alvo+': '+text(ok)+'.'}:{erro:true,estado:'indefinido',nota:'Sem confirmação ao seguir @'+alvo+'. Confira no Instagram.'};
   }
   chrome.runtime.onMessage.addListener((m,s,r)=>{
+    if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.37.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.38.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;

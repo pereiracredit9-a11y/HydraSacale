@@ -53,7 +53,7 @@ test('console e relatório da lista mostram o resultado por conta e não contêm
 });
 test('ponte do site sanitiza a lista: só strings, no máximo 20 itens, sem encaminhar campos extras',async()=>{
   const script=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');const enviados=[],listeners={},window={dispatchEvent(){},postMessage(){},addEventListener(t,cb){listeners[t]=cb;}};
-  vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://seuestudio.vercel.app',protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{},chrome:{runtime:{sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
+  vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://seuestudio.vercel.app',protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{},chrome:{runtime:{id:'extension',sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
   const send=data=>listeners.message({source:window,origin:'https://seuestudio.vercel.app',data});
   send({tipo:'ESTUDIO_MAT_START',requestId:'r',ownerKey:'k',config:{},senha:'x',confirmarLista:true,contas:[{email:'a@gmail.com',username:'a',senha:'s',extra:'x',__proto__:{z:1}},{email:{toString(){return 'x';}},username:5,senha:null}]});
   assert.deepEqual(JSON.parse(JSON.stringify(enviados[0].contas)),[{email:'a@gmail.com',username:'a',senha:'s'},{email:'',username:'',senha:''}]);assert.equal(enviados[0].confirmarLista,true);

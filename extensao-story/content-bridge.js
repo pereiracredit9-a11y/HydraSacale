@@ -1,5 +1,6 @@
 (() => {
-  const VERSAO = "4.37.0";
+  globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
+  const VERSAO = "4.38.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -62,7 +63,8 @@
     }
   }
 
-  window.addEventListener("message", (event) => {
+  const receber = (event) => {
+    try{if(!chrome.runtime.id)return;}catch{return;}
     if (event.source !== window || !origemPermitida || event.origin !== location.origin || !event.data) return;
     if (/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN)$/.test(event.data.tipo || "") && typeof event.data.requestId === "string") {
       const {tipo,requestId,ownerKey,jobId,config,senha,codigo,tabId,confirmado,confirmarLista,zernioPlan} = event.data;
@@ -109,5 +111,7 @@
         error=>postar(scheduled[1],{requestId:event.data.requestId,resultado:{ok:false,note:error.message}})
       );
     }
-  });
+  };
+  window.addEventListener('message',receber);
+  globalThis.__ESTUDIO_BRIDGE__={dispose:()=>window.removeEventListener?.('message',receber)};
 })();

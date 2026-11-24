@@ -1,6 +1,7 @@
 importScripts("licenca-gate.js", "licenca.js");
+importScripts("companion-reconnect.js");
 importScripts("story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
-const VERSAO = "4.37.0";
+const VERSAO = "4.38.0";
 importScripts('profile-capture-background.js');
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
@@ -14,18 +15,17 @@ function remetentePermitido(sender) {
 }
 async function verificarAba(tab) {
   try {
-    let status; try { status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:"ESTUDIO_CHECK_INSTAGRAM_SESSION"})); } catch {}
-    if(status?.versao && status.versao!==VERSAO) {
-      return {id:tab.id,title:tab.title || "Instagram",ok:false,sessionLooksActive:false,note:"A aba está usando uma versão antiga do Companion. Recarregue o Instagram e o Estúdio após atualizar a extensão."};
+    let status;try{status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}));}catch{}
+    if(status?.licenca==='bloqueada')return {id:tab.id,title:tab.title||'Instagram',url:tab.url,...status};
+    if(!status?.versao||status.versao!==VERSAO){
+      await chrome.scripting.executeScript({target:{tabId:tab.id},files:['licenca-gate.js','instagram-identity.js','story-draft.js','content-instagram.js','maturador-content.js']});
+      status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}));
     }
-    if(!status?.versao) {
-      await chrome.scripting.executeScript({target:{tabId:tab.id},files:["instagram-identity.js","story-draft.js","content-instagram.js"]});
-      status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:"ESTUDIO_CHECK_INSTAGRAM_SESSION"}));
-    }
-    return {id:tab.id,title:tab.title || "Instagram",url:tab.url,ativa:!!tab.active,...status};
-  } catch(e) { return {id:tab.id,title:"Instagram",url:tab.url,ok:false,sessionLooksActive:false,note:"Não foi possível carregar o Companion nesta aba. Recarregue o Instagram e tente novamente.",erro:e.message}; }
+    return {id:tab.id,title:tab.title||'Instagram',url:tab.url,ativa:!!tab.active,...status};
+  }catch(e){return {id:tab.id,title:'Instagram',url:tab.url,ok:false,sessionLooksActive:false,note:'Não foi possível reconectar o Companion nesta aba. Confira o acesso da extensão ao Instagram.',erro:e.message};}
 }
 async function diagnosticar(msg) {
+  await globalThis.EstudioCompanionReconnect?.reconectarPainel();
   const tabs=(await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]})).slice(0,10);
   const expected=limpo(msg.expectedUsername);
   let confirmada=null;
