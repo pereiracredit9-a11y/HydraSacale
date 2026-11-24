@@ -2,10 +2,8 @@ import {iniciarCrescimentoBio} from "./bio-growth-public.mjs?v=6";
 import {iniciarTransicaoBio} from "./bio-transition.mjs";
 import {iniciarNxGateBio} from "./bio-nxgate-public.mjs";
 import {gerarPix} from "./pix-code.mjs";
-import {iniciarMimoBio} from "./bio-mimo-public.mjs";
 import {iniciarEntrada} from "./bio-entrada-public.mjs";
 import {iniciarPreCheckout} from "./bio-precheckout-public.mjs";
-import {iniciarOfertasPos} from "./bio-ofertas-pos-public.mjs";
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el||dados.pagamento?.provedor==='nxgate')return;const botaoBase=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botaoBase)return;const extras=(globalThis.__bioBumps||[]).map(id=>(dados.bumps||[]).find(b=>b.id===id)).filter(Boolean),botao={...botaoBase,titulo:[botaoBase.titulo,...extras.map(b=>b.titulo)].join(" + "),centavos:botaoBase.centavos+extras.reduce((n,b)=>n+b.centavos,0)};
@@ -22,8 +20,10 @@ iniciarTransicaoBio(dados);
 iniciarNxGateBio(dados);
 iniciarEntrada(dados);
 iniciarPreCheckout(dados);
-iniciarOfertasPos(dados);
-iniciarMimoBio(dados);
+// Recursos opcionais carregam só quando a página usa (menos JavaScript no primeiro acesso).
+if(dados.upsell?.ativa||dados.downsell?.ativa)import("./bio-ofertas-pos-public.mjs").then(m=>m.iniciarOfertasPos(dados)).catch(()=>{});
+if(dados.provaSocial?.ativa)import("./bio-prova-social-public.mjs").then(m=>m.iniciarProvaSocial(dados)).catch(()=>{});
+if(dados.mimo?.ativo)import("./bio-mimo-public.mjs").then(m=>m.iniciarMimoBio(dados)).catch(()=>{});
 
 // Vídeos de prévia: todos em loop, mudos e sempre em movimento. Um vigia retoma qualquer vídeo que o navegador pausar ou travar.
 (()=>{const videos=[...document.querySelectorAll(".bio-post-midia video")];if(!videos.length)return;

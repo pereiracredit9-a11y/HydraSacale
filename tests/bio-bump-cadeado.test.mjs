@@ -45,3 +45,24 @@ test("upsell e downsell: modelo pronto, normalização e popups só com gateway 
   assert.doesNotMatch(renderBio({nome:"A",slug:"a",botoes,pagamento:{provedor:"estatico"},...c}),/id="bioUpsell"/);
   assert.doesNotMatch(renderBio({nome:"A",slug:"a",botoes,pagamento:{provedor:"nxgate"},...normalizarCrescimento({upsell:{ativa:true,botaoId:"inexistente"}})}),/id="bioUpsell"/);
 });
+test("avisos de compra: só dados reais, sem nomes e só quando ligados",async()=>{
+  const {Payments}=await import("../lib/payments.mjs");
+  const agora=Date.now(),iso=ms=>new Date(agora-ms).toISOString();
+  const pedidos=[{pagina_id:"p",status:"paid",titulo:"1 mês + Ligação",pago_em:iso(120000),visitante:"v1"},{pagina_id:"p",status:"waiting",titulo:"6 meses",pago_em:null},{pagina_id:"outra",status:"paid",titulo:"x",pago_em:iso(1000)}];
+  const pg=Object.create(Payments.prototype);pg.store={dados:async()=>({pedidos,eventos:[]})};
+  const off=await pg.comprasRecentes({id:"p",usuario_id:"u",config:{provaSocial:{ativa:false}}});assert.deepEqual(off.compras,[]);
+  const on=await pg.comprasRecentes({id:"p",usuario_id:"u",config:{provaSocial:{ativa:true},pagamento:{provedor:"nxgate"}}});
+  assert.equal(on.compras.length,1);assert.equal(on.compras[0].titulo,"1 mês");assert.ok(on.compras[0].segundos>=119&&!("visitante" in on.compras[0]));
+});
+test("página pública leve: imagens viram arquivos com cache, ETag estável e cache curto em memória",async()=>{
+  const {extrairImagens,criarCacheBio}=await import("../lib/bio-publico-cache.mjs");
+  const png="data:image/png;base64,"+Buffer.from("imagem-de-teste").toString("base64");
+  const cfg={nome:"A",slug:"ana",avatar:png,capa:png,botoes:[{id:"m",titulo:"1 mês",tipo:"pix",centavos:1990,ativo:true}],pagamento:{provedor:"nxgate"}};
+  const {config,imagens}=extrairImagens(cfg,"ana");
+  assert.match(config.avatar,/^\/bio-img\/ana\/avatar-[0-9a-f]{12}\.png$/);assert.equal(imagens.size,2);
+  let chamadas=0,t=0;const cache=criarCacheBio({buscar:async()=>{chamadas++;return cfg;},ttl:1000,agora:()=>t});
+  const a=await cache.obter("ana"),b=await cache.obter("ana");assert.equal(chamadas,1);assert.strictEqual(a,b);
+  assert.ok(a.html.length<20000&&!a.html.includes("base64,"+png.split(",")[1]));assert.match(a.html,/modulepreload/);assert.match(a.html,/\/bio-img\/ana\/avatar-/);
+  t=2000;await cache.obter("ana");assert.equal(chamadas,2);cache.limpar();await cache.obter("ana");assert.equal(chamadas,3);
+  assert.equal((await criarCacheBio({buscar:async()=>null}).obter("x")),null);
+});

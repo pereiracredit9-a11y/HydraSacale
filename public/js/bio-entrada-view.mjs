@@ -1,6 +1,6 @@
 // Tela de entrada: a pessoa espera alguns segundos (5, 10 ou 15) antes de ver a página.
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const url=s=>{try{const u=new URL(s);return u.protocol==="https:"?u.href:"";}catch{return /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(s||"")?s:"";}};
+const url=s=>{if(/^\/bio-img\/[a-z0-9-]{3,60}\/(avatar|capa)-[0-9a-f]{12}\.(jpg|png|webp)$/.test(s||""))return s;try{const u=new URL(s);return u.protocol==="https:"?u.href:"";}catch{return /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(s||"")?s:"";}};
 export const SEGUNDOS_ENTRADA=[5,10,15];
 export function vEntrada(c,{preview=false}={}){
   const e=c.entrada;if(!e?.ativa)return "";

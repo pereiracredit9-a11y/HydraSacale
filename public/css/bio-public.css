@@ -97,3 +97,10 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 #bioOferta .bio-oferta-desconto>span,#bioUpsell .bio-oferta-desconto>span,#bioDownsell .bio-oferta-desconto>span{color:var(--bio-botao-texto,#fff);max-width:none;opacity:.95}
 
 .bio-post-metricas{display:flex;justify-content:flex-end;gap:18px;padding:12px 4px 2px;color:color-mix(in srgb,var(--bio-texto) 65%,transparent)}.bio-post-metricas span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.bio-post-metricas svg{width:17px;height:17px}
+
+.bio-prova{position:fixed;left:16px;bottom:16px;z-index:50;display:flex;gap:12px;align-items:center;max-width:min(340px,calc(100vw - 32px));padding:12px 14px;border-radius:18px;background:#fffffff2;color:#20202a;border:1px solid #00000014;box-shadow:0 16px 40px #0003;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s}
+.bio-prova.on{opacity:1;transform:none}
+.bio-prova-ico{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#16a34a;color:#fff;font-weight:700}
+.bio-prova-txt{display:grid;gap:1px;min-width:0}.bio-prova-txt b{font-size:13px}.bio-prova-txt span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bio-prova-txt small{font-size:11px;color:#6b6b76}
+.bio-prova-x{flex:none;border:0;background:transparent;color:#6b6b76;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px}
+@media(prefers-reduced-motion:reduce){.bio-prova{transition:none}}

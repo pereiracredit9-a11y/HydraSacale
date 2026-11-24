@@ -2,7 +2,7 @@ import {vBrinde} from "./bio-growth-view.mjs";
 import {vMarcaHydraMini} from "./brand-logo.mjs";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const url=s=>{try{const u=new URL(s);return u.protocol==="https:"&&!u.username&&!u.password?u.href:"";}catch{return "";}};
-const imagem=s=>/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(s||"")?s:url(s);
+const imagem=s=>/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(s||"")||/^\/bio-img\/[a-z0-9-]{3,60}\/(avatar|capa)-[0-9a-f]{12}\.(jpg|png|webp)$/.test(s||"")?s:url(s);
 const icone=(nome)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${{
   cadeado:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
   seta:'<path d="M5 12h14m-5-5 5 5-5 5"/>',

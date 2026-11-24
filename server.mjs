@@ -25,13 +25,14 @@ import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
 import {BioPriv} from "./lib/bio-priv.mjs";
+import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
 import {gerarKitPerfil} from "./lib/profile-kit.mjs";
 import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
 import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
 import {ehRestrito,rotaPermitida,MENSAGEM_RESTRITO} from "./lib/acesso-restrito.mjs";
-import {BioGrowth,paginaPublica} from "./lib/bio-growth.mjs";
+import {BioGrowth,paginaPublica,limparPaginasPublicas} from "./lib/bio-growth.mjs";
 import {GatewayPayments as Payments} from "./lib/savagepay-payments.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
@@ -70,7 +71,7 @@ const contextoHTTP = new AsyncLocalStorage();
 const PORTA_INICIAL = Number(process.env.PORTA || 4747);
 const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
-const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map();
+const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map(),bioCache=criarCacheBio({buscar:(slug)=>BioPriv.publicada(integracoes,slug)});
 const pagamentos=new Payments(integracoes);
 const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
 const telegram=new TelegramBots(integracoes,pagamentos);
@@ -193,13 +194,20 @@ function rotas(ref, dependencies = {}) {
         catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
       }
       if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho)&&['GET','HEAD'].includes(req.method))return servirArquivo(req,res,path.join(P.dados,'bio-previas',path.basename(caminho)),'public, max-age=31536000, immutable');
+      if(caminho.startsWith("/bio-img/")&&["GET","HEAD"].includes(req.method)){
+        const [,,slugImg,nomeImg]=caminho.split("/"),v=/^[a-z0-9-]{3,60}$/.test(slugImg||"")?await bioCache.obter(slugImg):null,img=v?.imagens.get(nomeImg||"");
+        if(!img)return responder(res,404,{erro:"Imagem não encontrada."});
+        res.writeHead(200,{"Content-Type":img.tipo,"Content-Length":img.bytes.length,"Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff"});
+        return res.end(req.method==="HEAD"?undefined:img.bytes);
+      }
       if(caminho.startsWith("/bio/")){
         if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
-        const config=await BioPriv.publicada(integracoes,caminho.slice(5));
-        if(!config)return responder(res,404,{erro:"Esta bio não está publicada."});
-        const html=renderBio(config);
-        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"});
-        return res.end(req.method==="HEAD"?undefined:html);
+        const v=await bioCache.obter(caminho.slice(5));
+        if(!v)return responder(res,404,{erro:"Esta bio não está publicada."});
+        const cab={"Cache-Control":"public, max-age=0, s-maxage=20, stale-while-revalidate=120","ETag":v.etag,"X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"};
+        if(req.headers["if-none-match"]===v.etag){res.writeHead(304,cab);return res.end();}
+        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8",...cab});
+        return res.end(req.method==="HEAD"?undefined:v.html);
       }
       // O webhook usa HMAC sobre os bytes originais, independente dos cookies do navegador.
       if (caminho.startsWith("/api/zernio-webhook/")) {
@@ -289,6 +297,7 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="mimo"){const min=Math.floor(Date.now()/60000),lm=limitesMimo.get(hash)||{min,n:0};if(lm.min!==min){lm.min=min;lm.n=0;}limitesMimo.set(hash,lm);if(++lm.n>8)return responder(res,429,{erro:"Aguarde um minuto para enviar outro mimo."});if(limitesMimo.size>5000)limitesMimo.clear();}
         const row=await paginaPublica(integracoes,partes[2]),raw=await lerCorpo(req,partes[3]==="mimo"?1200*1024:16*1024);let b;try{b=JSON.parse(raw.toString("utf8"));}catch{return responder(res,400,{erro:"Pedido inválido."});}
         if(partes[3]==="mimo")return responder(res,200,await mimos.criar(row,b,origemPagamentos(req)));
+        if(partes[3]==="compras")return responder(res,200,await pagamentos.comprasRecentes(row));
         if(partes[3]==="eventos")return responder(res,200,await bioGrowth.eventos(row,b));
         if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));
         if((partes[3]==="upsell"||partes[3]==="downsell")&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:partes[3]},origemPagamentos(req)));
@@ -688,10 +697,10 @@ function rotas(ref, dependencies = {}) {
           if(m==="GET" && seg[1]==="remarketing"){const peds=(await pagamentos.store.dados(contextoHTTP.getStore().owner,new Date(Date.now()-90*86400000).toISOString(),{ambiente:"producao"}).catch(()=>({pedidos:[]}))).pedidos;res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.remarketing(contextoHTTP.getStore().owner,peds));}
           if(m==="GET" && seg[1]==="dashboard"){const dias=[1,7,30].includes(Number(url.searchParams.get("dias")))?Number(url.searchParams.get("dias")):7,peds=(await pagamentos.store.dados(contextoHTTP.getStore().owner,new Date(Date.now()-dias*86400000).toISOString(),{ambiente:"producao"}).catch(()=>({pedidos:[]}))).pedidos;return responder(res,200,await bioGrowth.dashboard(contextoHTTP.getStore().owner,dias,peds));}
           if(m==="GET" && !seg[1])return responder(res,200,await com(await bio.config()));
-          if(m==="PUT" && !seg[1])return responder(res,200,await com(await bio.salvar(await lerJSONCorpo(req))));
+          if(m==="PUT" && !seg[1]){const r=await com(await bio.salvar(await lerJSONCorpo(req)));bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
           if(m==="POST" && seg[1]==="instagram")return responder(res,200,await com(await bio.importarInstagram()));
-          if(m==="POST" && seg[1]==="publicar")return responder(res,200,await com(await bio.publicar()));
-          if(m==="POST" && seg[1]==="despublicar")return responder(res,200,await com(await bio.despublicar()));
+          if(m==="POST" && seg[1]==="publicar"){const r=await com(await bio.publicar());bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
+          if(m==="POST" && seg[1]==="despublicar"){const r=await com(await bio.despublicar());bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
           return responder(res,405,{erro:"Ação da bio inválida."});
         }
         if (m === "GET" && seg[0] === "estado") return responder(res, 200, await estudio.estado());
