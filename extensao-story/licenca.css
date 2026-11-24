@@ -1,15 +1,18 @@
 .lic-travado{overflow:hidden!important}
-.lic-tela{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 80% at 50% -10%,#1b2f6e,#05070f 70%)}
-.lic-caixa{width:min(100%,340px);display:grid;gap:12px;justify-items:center;text-align:center}
+.lic-tela{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 80% at 50% -10%,#1b2f6ecc,#05070ff2 70%);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+.lic-caixa{width:min(100%,340px);display:grid;gap:12px;justify-items:center;text-align:center;padding:26px 22px;border:1px solid #ffffff1f;border-radius:28px;background:linear-gradient(160deg,#ffffff14,#ffffff06);box-shadow:0 24px 60px #0008,0 1px 0 #ffffff22 inset}
 .lic-logo{width:56px;height:56px;border-radius:18px;box-shadow:0 0 30px #3b6dff55}
 .lic-caixa h1{margin:2px 0 0;font-size:20px;letter-spacing:-.4px}
-.lic-texto{margin:0;color:#9db0d6;font-size:12px;line-height:1.6}
-.lic-campo{width:100%;padding:14px;border-radius:14px;border:1px solid #7da2ff40;background:#0b1326;color:#fff;font:600 13px ui-monospace,Consolas,monospace;text-align:center;letter-spacing:.8px;outline:none}
+.lic-texto{margin:0;color:#aebde0;font-size:12px;line-height:1.6}
+.lic-campo{width:100%;padding:14px;border-radius:999px;border:1px solid #ffffff26;background:#ffffff0d;color:#fff;font:600 13px ui-monospace,Consolas,monospace;text-align:center;letter-spacing:.8px;outline:none}
 .lic-campo:focus{border-color:#6d8cff;box-shadow:0 0 0 4px #3b6dff33}
 .lic-manter{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:#c7d4f2;cursor:pointer}
-.lic-botao{width:100%;padding:13px;border:0;border-radius:999px;background:linear-gradient(135deg,#3b6dff,#7b5cff);color:#fff;font:700 13px inherit;cursor:pointer;box-shadow:0 10px 26px #3b6dff44}
+.lic-botao{width:100%;padding:14px;border:0;border-radius:999px;background:linear-gradient(135deg,#3b6dff,#7b5cff);color:#fff;font:700 13px inherit;cursor:pointer;box-shadow:0 10px 26px #3b6dff55}
 .lic-botao:disabled{opacity:.6;cursor:wait}
-.lic-erro{min-height:16px;margin:0;color:#ff9b9b;font-size:12px}
+.lic-erro{min-height:16px;margin:0;color:#ff9b9b;font-size:12px;line-height:1.5}
 .lic-ajuda{color:#9db8ff;font-size:11.5px}
-.lic-nota{color:#7f90b3;font-size:10.5px;line-height:1.5}
-.lic-sair{display:block;margin:6px auto 14px;background:none;border:0;color:#7f90b3;font:11px inherit;text-decoration:underline;cursor:pointer}
+.lic-nota{color:#8091b5;font-size:10.5px;line-height:1.5}
+.lic-chip{display:flex;align-items:center;gap:8px;margin:12px 22px 0;padding:8px 8px 8px 14px;border:1px solid #ffffff17;border-radius:999px;background:#ffffff0a;font-size:11px;color:#b9c8ea}
+.lic-chip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lic-ponto{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+.lic-sair{padding:6px 12px!important;border-radius:999px;font-size:10px!important;background:#ffffff0d!important;border:1px solid #ffffff1f!important;color:#c7d4f2!important;cursor:pointer}

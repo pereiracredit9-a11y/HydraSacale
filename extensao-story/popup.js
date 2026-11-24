@@ -17,16 +17,19 @@ async function verificarSessao() {
   const dot = document.getElementById("sessionDot");
   text.textContent = "Verificando…";
   dot.style.background = "#f6b94b";
+  document.getElementById("perfil").textContent = "Verificando sua conta…";
   try {
-    const result = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_CHECK_INSTAGRAM_SESSION", tabId:Number(document.getElementById("instagramTab").value) || undefined });
+    const result = await Promise.race([chrome.runtime.sendMessage({ tipo: "ESTUDIO_CHECK_INSTAGRAM_SESSION", tabId:Number(document.getElementById("instagramTab").value) || undefined }), new Promise((_, no) => setTimeout(() => no(Error("prazo")), 12000))]);
+    if (result && result.licenca === "bloqueada") { document.getElementById("perfil").textContent = "Extensão bloqueada"; text.textContent = result.nota || "Entre com a sua chave do Hydra Scale."; dot.style.background = "#ff7070"; return; }
     const select=document.getElementById("instagramTab"); select.replaceChildren();
     for(const a of result?.abas || []) { const o=document.createElement("option");o.value=a.id;o.textContent=(a.username?"@"+a.username:"Perfil não identificado")+" · aba "+a.id;select.append(o); }
     if(result?.selecionada) select.value=result.selecionada;
     document.getElementById("perfil").textContent=result?.username?"@"+result.username:result?.abas?.length?"Confira o perfil no Instagram":"Instagram não encontrado";
     text.textContent = result?.note || "Abra Instagram para verificar a sessão.";
     dot.style.background = result?.sessionLooksActive ? "#36ce91" : "#f6b94b";
-  } catch {
-    text.textContent = "Não foi possível verificar. Abra Instagram e tente novamente.";
+  } catch (e) {
+    document.getElementById("perfil").textContent = "Sem resposta da extensão";
+    text.textContent = e && e.message === "prazo" ? "A extensão em segundo plano não respondeu. Recarregue-a em chrome://extensions e abra o popup de novo." : "Não foi possível verificar. Abra o Instagram e tente novamente.";
     dot.style.background = "#ff7070";
   }
 }
