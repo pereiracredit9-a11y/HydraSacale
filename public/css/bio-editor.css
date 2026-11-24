@@ -56,3 +56,7 @@
 .bio-switch i{position:absolute;inset:0;border-radius:999px;background:#ffffff1f;border:1px solid var(--linha);transition:background .2s}.bio-switch i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 6px #0006}
 .bio-switch input:checked+i{background:var(--marca);border-color:var(--marca)}.bio-switch input:checked+i::after{transform:translateX(20px)}
 .bio-switch input:focus-visible+i{outline:2px solid var(--marca);outline-offset:2px}
+
+.bio-previa-curtidas{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--texto-3)}.bio-previa-curtidas input{width:90px}
+
+.bio-vendas-dica{margin:0 0 4px;padding:10px 14px;border:1px solid var(--linha);border-radius:12px;background:var(--superficie-2);font-size:12px;line-height:1.5;color:var(--texto-2)}.bio-vendas-dica b{color:var(--marca)}

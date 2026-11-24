@@ -92,3 +92,8 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 #bioOferta .bio-oferta-desconto,#bioUpsell .bio-oferta-desconto,#bioDownsell .bio-oferta-desconto{display:inline-grid;gap:2px;margin:6px 0 16px;padding:14px 28px;border-radius:20px;background:var(--bio-acento);color:var(--bio-botao-texto,#fff);box-shadow:0 14px 30px color-mix(in srgb,var(--bio-acento) 35%,transparent)}
 #bioOferta .bio-oferta-desconto span,#bioUpsell .bio-oferta-desconto span,#bioDownsell .bio-oferta-desconto span{font-size:11px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;opacity:.9}
 #bioUpsell,#bioDownsell{text-align:center;overflow:visible;border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bio-acento) 12%,#fff),#fff 55%)}.bio-oferta-preco{text-align:center;font-weight:700;margin:6px 0 14px}.bio-oferta-pos .bio-anonimo{margin-top:8px}
+/* Selo de desconto: texto sempre com contraste sobre a cor da página (antes ficava da mesma cor do fundo no tema rosa) */
+#bioOferta .bio-oferta-desconto>b,#bioUpsell .bio-oferta-desconto>b,#bioDownsell .bio-oferta-desconto>b{color:var(--bio-botao-texto,#fff);text-shadow:0 1px 0 #0000001f}
+#bioOferta .bio-oferta-desconto>span,#bioUpsell .bio-oferta-desconto>span,#bioDownsell .bio-oferta-desconto>span{color:var(--bio-botao-texto,#fff);max-width:none;opacity:.95}
+
+.bio-post-metricas{display:flex;justify-content:flex-end;gap:18px;padding:12px 4px 2px;color:color-mix(in srgb,var(--bio-texto) 65%,transparent)}.bio-post-metricas span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}.bio-post-metricas svg{width:17px;height:17px}
