@@ -19,10 +19,10 @@
       return {email,username,senha:item.senha};
     });
   }
-  async function guardar(id,contas,senha){
+  async function guardar(id,contas,senha,seguranca=''){
     if(!chrome.storage.session)throw Error('Atualize o Chrome para usar credenciais temporárias.');
     await chrome.storage.session.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
-    await chrome.storage.session.set({[PREFIX+id]:{contas,senha}});
+    await chrome.storage.session.set({[PREFIX+id]:{contas,senha,seguranca:/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(seguranca).trim().toLowerCase())?String(seguranca).trim().toLowerCase():''}});
   }
   const ler=async id=>(await chrome.storage.session.get(PREFIX+id))[PREFIX+id];
   const apagar=async id=>chrome.storage.session?.remove(PREFIX+id);
@@ -71,9 +71,11 @@
     if(provedor(j.config.email)==='outlook'){
       if(['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(u.origin)){
         if(!credencial)return{bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
-        const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.entrar,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada}]});
+        const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.entrar,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada,seg:g.segEnviado},credencial.seguranca||'']});
         const result=r?.result||{bloqueado:true,nota:'O login Microsoft não respondeu.'};
-        if(result.emailEnviado)g.emailEnviado=true;if(result.senhaEnviada)g.senhaEnviada=true;return result;
+        if(result.emailEnviado)g.emailEnviado=Date.now();if(result.senhaEnviada)g.senhaEnviada=Date.now();if(result.segEnviado){g.segEnviado=Date.now();g.segInicio=Date.now()-30000;}
+        if(result.codigoSeguranca)return codigoSeguranca(j,tab,credencial.seguranca);
+        return result;
       }
       if(u.origin!=='https://outlook.live.com')return{bloqueado:true,nota:'A aba saiu do Outlook oficial. Confira a aba antes de continuar.'};
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.ler,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo]});
@@ -89,7 +91,7 @@
       if(!credencial)return {bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:loginGoogle,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada}]});
       const result=r?.result||{bloqueado:true,nota:'O login Google não respondeu.'};
-      if(result.emailEnviado)g.emailEnviado=true;if(result.senhaEnviada)g.senhaEnviada=true;
+      if(result.emailEnviado)g.emailEnviado=Date.now();if(result.senhaEnviada)g.senhaEnviada=Date.now();
       return result;
     }
     if(u.origin!=='https://mail.google.com')return {bloqueado:true,nota:'A aba de e-mail saiu do Gmail oficial. Confira a aba antes de continuar.'};
@@ -110,6 +112,47 @@
     }
     return result;
   }
+  // Código de segurança da Microsoft enviado ao e-mail de segurança (Gmail do usuário, aberto neste Chrome).
+  async function codigoSeguranca(j,tab,seg){
+    const g=j.gmail,q='from:(account-security-noreply@accountprotection.microsoft.com) newer_than:1d';
+    if(!await chrome.permissions.contains({origins}))return{bloqueado:true,nota:'Para ler o código de segurança, clique no ícone da extensão em Permitir acesso ao Gmail e ao login Google.'};
+    if(g.codigoMsEnviado&&Date.now()-g.codigoMsEnviado<45000)return{esperar:true,nota:'Aguardando a Microsoft aceitar o código de segurança…'};
+    if(g.codigoMsEnviado)return{bloqueado:true,nota:'A Microsoft não aceitou o código de segurança. Confira a aba e continue.'};
+    let gt=g.segTabId?await chrome.tabs.get(g.segTabId).catch(()=>null):null;
+    if(!gt){gt=await chrome.tabs.create({url:destino(seg)+'#search/'+encodeURIComponent(q),active:false});g.segTabId=gt.id;await chrome.tabs.update(gt.id,{autoDiscardable:false}).catch(()=>{});return{esperar:true,nota:'Abrindo o Gmail de segurança para ler o código…'};}
+    g.segBuscaDesde=g.segBuscaDesde||Date.now();
+    if(Date.now()-g.segBuscaDesde>150000)return{bloqueado:true,nota:'O código da Microsoft não chegou ao Gmail de segurança. Confira e clique em Continuar.'};
+    let r;try{[r]=await chrome.scripting.executeScript({target:{tabId:gt.id},func:lerCodigoMicrosoft,args:[seg,g.segInicio||Date.now()-120000]});}
+    catch(e){return{bloqueado:true,nota:'Não consegui ler o Gmail de segurança ('+String(e?.message||e).slice(0,100)+'). Confira se ele está aberto e entre nele.'};}
+    const res=r?.result||{esperar:true,nota:'Aguardando o Gmail de segurança…'};
+    if(!res.codigo)return res;
+    const [d]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:digitarCodigo,args:[res.codigo]});
+    if(!d?.result)return{esperar:true,nota:'Aguardando o campo do código na Microsoft…'};
+    g.codigoMsEnviado=Date.now();delete g.segBuscaDesde;chrome.tabs.remove(gt.id).catch(()=>{});delete g.segTabId;
+    return{esperar:true,nota:'Código de segurança enviado à Microsoft.'};
+  }
+  function digitarCodigo(codigo){
+    const v=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    const c=[...document.querySelectorAll('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i]')].find(v);
+    const b=[...document.querySelectorAll('[data-testid="primaryButton"],#iNext,#idSIButton9,button[type="submit"],input[type="submit"]')].find(v);
+    if(!c||!b)return false;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,codigo);c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}));b.click();return true;
+  }
+  function lerCodigoMicrosoft(seg,inicio){
+    if(location.origin!=='https://mail.google.com')return{bloqueado:true,nota:'Origem de e-mail inválida.'};
+    const v=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    if(!document.title.toLowerCase().includes(seg))return{esperar:true,nota:'Conferindo se o Gmail aberto é '+seg+'…'};
+    const corpos=[...document.querySelectorAll('.adn .a3s')].filter(v);
+    if(corpos.length===1){
+      const m=corpos[0].closest('.adn'),remetente=(m.querySelector('.gD[email]')?.getAttribute('email')||'').toLowerCase();
+      const quando=Number(m.getAttribute('data-internal-date')||m.querySelector('[data-internal-date]')?.getAttribute('data-internal-date')||0);
+      const t=corpos[0].innerText||'',hit=t.match(/(?:c[oó]digo de seguran[cç]a|security code)\s*:?\s*(\d{6})/i);
+      if(/microsoft\.com$/.test(remetente)&&hit&&(!quando||quando>=inicio-90000))return{codigo:hit[1],nota:'Código de segurança Microsoft encontrado.'};
+    }
+    const linha=[...document.querySelectorAll('tr.zA')].filter(v).find(r=>/microsoft/i.test(r.innerText)&&/(c[oó]digo de seguran[cç]a|security code)/i.test(r.innerText));
+    if(linha){linha.click();return{esperar:true,nota:'Abrindo o e-mail de segurança da Microsoft…'};}
+    return{esperar:true,nota:'Aguardando o código chegar ao Gmail de segurança…'};
+  }
   function loginGoogle(email,senha,enviado){
     if(location.origin!=='https://accounts.google.com')return {bloqueado:true,nota:'Origem de login inválida.'};
     const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
@@ -121,6 +164,7 @@
     if(erro)return {bloqueado:true,nota:'O Google informou um erro no login. Confira a mensagem diretamente na aba.'};
     const id=document.querySelector('input[type="email"]');
     if(visible(id)){
+      if(enviado.email&&Date.now()-enviado.email<45000)return {esperar:true,nota:'Aguardando o Google avançar após o e-mail…'};
       if(enviado.email)return {bloqueado:true,nota:'O Google não avançou após o e-mail. Confira a aba de login.'};
       const next=document.querySelector('#identifierNext button,#identifierNext');if(!next||next.disabled)return {esperar:true,nota:'Aguardando o campo de e-mail do Google…'};
       set(id,email);next.click();return {esperar:true,emailEnviado:true,nota:'E-mail preenchido no login Google. Aguardando a senha…'};
@@ -128,6 +172,7 @@
     const pw=[...document.querySelectorAll('input[type="password"]')].find(visible);
     if(pw){
       if(!emailAtivo||emailAtivo.toLowerCase()!==email)return {bloqueado:true,nota:'Não consegui confirmar o Gmail desta tela de senha. Confira a conta no Google.'};
+      if(enviado.senha&&Date.now()-enviado.senha<45000)return {esperar:true,nota:'Aguardando o Google confirmar a senha…'};
       if(enviado.senha)return {bloqueado:true,nota:'O Google não confirmou o login. Confira a senha ou a verificação na aba.'};
       const next=document.querySelector('#passwordNext button,#passwordNext');if(!next||next.disabled)return {esperar:true,nota:'Aguardando o botão de login do Google…'};
       set(pw,senha);next.click();return {esperar:true,senhaEnviada:true,nota:'Senha preenchida no Google. Aguardando o acesso ao Gmail…'};

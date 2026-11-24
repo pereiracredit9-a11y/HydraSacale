@@ -61,7 +61,7 @@
     delete j.lote.trocar;delete j.lote.limpando;item.status='ativo';await gravar(k,j);await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});agendar(k);
   }
   async function acompanharGmail(k,j,buscar=false){
-    const cofre=await EstudioCadastro.ler(j.id),credencial=cofre?.contas[j.lote.indice],rev=j.revisao||0;
+    const cofre=await EstudioCadastro.ler(j.id),credencial=cofre?.contas[j.lote.indice]&&{...cofre.contas[j.lote.indice],seguranca:cofre.seguranca||''},rev=j.revisao||0;
     if(!credencial){j.status='aguardando';j.precisaCredenciais=true;j.nota='As senhas temporárias expiraram. Digite novamente as senhas das contas restantes para continuar.';await gravar(k,j);return;}
     const r=await EstudioCadastro.passo(j,credencial,buscar);
     const fresh=await ler(k);if(fresh.status!=='ativo'||(fresh.revisao||0)!==rev)return;
@@ -203,7 +203,7 @@
         try{
           if(contas){
             job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente'}))};job.inicioConta=job.criadoEm;
-            await EstudioCadastro.guardar(job.id,contas,m.senha);
+            await EstudioCadastro.guardar(job.id,contas,m.senha,m.emailSeguranca);
             if(config.conectarZernio)await EstudioZernio.guardar(job.id,m.zernioPlan,origem(sender),contas);
           }
           await chrome.tabs.update(tab.id,{autoDiscardable:false});
@@ -245,7 +245,7 @@
       if(j.lote&&m.contas){
         const contas=EstudioCadastro.validar(m.contas,m.senha),esperadas=j.lote.contas.slice(j.lote.indice);
         if(contas.length!==esperadas.length||contas.some((c,i)=>c.email!==esperadas[i].email||c.username!==esperadas[i].username))throw Error('Digite as senhas das mesmas contas pendentes, na mesma ordem.');
-        const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;}
+        const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha,m.emailSeguranca||prev?.seguranca);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;}
       }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);

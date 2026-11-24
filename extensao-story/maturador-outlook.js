@@ -4,16 +4,42 @@
   const origins=['https://outlook.live.com/*','https://login.live.com/*','https://login.microsoftonline.com/*','https://account.live.com/*'];
   const destino=email=>'https://outlook.live.com/mail/0/?login_hint='+encodeURIComponent(email);
   const login=email=>'https://login.live.com/login.srf?wa=wsignin1.0&wreply='+encodeURIComponent('https://outlook.live.com/owa/')+'&login_hint='+encodeURIComponent(email)+'&prompt=select_account';
-  function entrar(email,senha,enviado){
-    if(!['https://login.live.com','https://login.microsoftonline.com'].includes(location.origin))return{bloqueado:true,nota:'Conclua a verificação na página oficial da Microsoft e continue.'};
+  function entrar(email,senha,enviado,seguranca){
+    if(!['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(location.origin))return{bloqueado:true,nota:'Conclua a verificação na página oficial da Microsoft e continue.'};
     const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
     const one=s=>[...document.querySelectorAll(s)].find(visible);
     const text=e=>String(e?.getAttribute('data-username')||e?.textContent||'').trim().toLowerCase();
     const set=(e,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));};
-    if(one('iframe[src*="captcha"],input[name="otc"],input[name="ProofConfirmation"],#idDiv_SAOTCS_Proofs,#idDiv_SAOTCC_Description'))return{bloqueado:true,nota:'A Microsoft pediu uma verificação. Conclua na aba do Outlook e clique em Continuar.'};
+    const todos=s=>[...document.querySelectorAll(s)].filter(visible);
+    const porTexto=re=>todos('button,a,[role="button"],input[type="submit"],input[type="button"]').find(e=>re.test(String(e.innerText||e.value||e.getAttribute('aria-label')||'').trim()));
+    const corpo=String(document.body?.innerText||'').toLowerCase();
+    const primario=one('[data-testid="primaryButton"],#iNext,#idSIButton9,button[type="submit"],input[type="submit"]');
+    const campoCodigo=one('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i]');
+    // Etapas pós-login que a Microsoft intercala: termos, "continuar conectado", segurança da conta.
+    if(/atualizando os nossos termos|atualizamos o contrato|updating our terms|we.?re updating our terms/.test(corpo)&&primario){primario.click();return{esperar:true,nota:'Aceitando a atualização de termos da Microsoft…'};}
+    if(/continuar conectado|stay signed in/.test(corpo)){const nao=one('#idBtn_Back')||porTexto(/^(n[aã]o|no)$/i)||primario;if(nao){nao.click();return{esperar:true,nota:'Respondendo “continuar conectado”…'};}}
+    if(/(informa[cç][oõ]es de seguran[cç]a|security info).*(adicionad|added)|(adicionad|added).*(informa[cç][oõ]es de seguran[cç]a|security info)/s.test(corpo)&&(primario||porTexto(/^(ok|conclu[ií]do|done|avan[cç]ar|next)$/i))){(porTexto(/^(ok|conclu[ií]do|done)$/i)||primario).click();return{esperar:true,nota:'Segurança da conta Microsoft concluída.'};}
+    if(campoCodigo&&seguranca)return{codigoSeguranca:true,nota:'Buscando o código de segurança no seu e-mail de segurança…'};
+    if(/ajude a proteger|help us protect|proteger sua conta/.test(corpo)&&!campoCodigo){
+      if(seguranca){const add=porTexto(/adicionar e-?mail|add email|add an email/i)||primario;if(add){add.click();return{esperar:true,nota:'Abrindo a adição do e-mail de segurança…'};}}
+      const pular=porTexto(/ignorar|pular|agora n[aã]o|skip|not now|cancelar/i);
+      if(pular){pular.click();return{esperar:true,nota:'Pulando a proteção opcional da conta…'};}
+      return{bloqueado:true,nota:'A Microsoft pediu um e-mail de segurança. Informe o e-mail de segurança no formulário ou conclua na aba.'};
+    }
+    if(seguranca&&/\/proofs\//i.test(location.pathname)&&!campoCodigo){
+      const campo=one('input[type="email"],input[name="EmailAddress"],input[type="text"]');
+      if(campo){
+        if(enviado.seg&&Date.now()-enviado.seg<45000)return{esperar:true,nota:'Aguardando a Microsoft enviar o código de segurança…'};
+        if(enviado.seg)return{bloqueado:true,nota:'A Microsoft não avançou após o e-mail de segurança. Confira a aba.'};
+        if(!primario||primario.disabled)return{esperar:true,nota:'Aguardando o botão do e-mail de segurança…'};
+        set(campo,seguranca);primario.click();return{esperar:true,segEnviado:true,nota:'E-mail de segurança informado. Aguardando o código…'};
+      }
+    }
+    if(campoCodigo||one('iframe[src*="captcha"],input[name="ProofConfirmation"],#idDiv_SAOTCS_Proofs,#idDiv_SAOTCC_Description'))return{bloqueado:true,nota:'A Microsoft pediu uma verificação. Conclua na aba do Outlook e clique em Continuar.'};
     if(one('#usernameError,#passwordError,#errorMessage,[role="alert"]')?.textContent.trim())return{bloqueado:true,nota:'A Microsoft informou um erro. Confira o login diretamente na aba do Outlook.'};
     const next=one('#idSIButton9,button[type="submit"],input[type="submit"]'),id=one('input[name="loginfmt"],input[type="email"]');
     if(id){
+      if(enviado.email&&Date.now()-enviado.email<45000)return{esperar:true,nota:'Aguardando a Microsoft avançar após o e-mail…'};
       if(enviado.email)return{bloqueado:true,nota:'A Microsoft não avançou após o e-mail. Confira a aba do Outlook.'};
       if(!next||next.disabled)return{esperar:true,nota:'Aguardando o login Microsoft…'};
       set(id,email);next.click();return{esperar:true,emailEnviado:true,nota:'E-mail preenchido na Microsoft. Aguardando a senha…'};
@@ -22,6 +48,7 @@
     if(pw){
       const identidade=one('#displayName,#idDiv_PWD_Username,#userDisplayName,[data-testid="identityBanner"]');
       if(text(identidade)!==email)return{bloqueado:true,nota:'Não consegui confirmar a conta desta tela de senha. Selecione o Outlook informado.'};
+      if(enviado.senha&&Date.now()-enviado.senha<45000)return{esperar:true,nota:'Aguardando a Microsoft confirmar a senha…'};
       if(enviado.senha)return{bloqueado:true,nota:'A Microsoft não confirmou o login. Confira a senha ou a verificação na aba.'};
       if(!next||next.disabled)return{esperar:true,nota:'Aguardando o botão de login Microsoft…'};
       set(pw,senha);next.click();return{esperar:true,senhaEnviada:true,nota:'Senha preenchida na Microsoft. Aguardando o Outlook…'};
@@ -42,6 +69,18 @@
     const account=one('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"]');
     const active=identity.flatMap(e=>emails(e.textContent));
     if(!active.length)active.push(...emails(account?.getAttribute('aria-label')||''),...emails(document.title));
+    // Outlook novo: o nome da conta aparece (às vezes truncado com “…”) na árvore de pastas.
+    if(!active.length){
+      for(const e of all('[role="tree"] *,[role="treeitem"],nav *,[title*="@"],[aria-label*="@"]')){
+        const t=[e.getAttribute('title'),e.getAttribute('aria-label'),e.children.length?'':e.textContent].join(' ');
+        active.push(...emails(t));
+        const cortado=String(e.children.length?'':e.textContent||'').trim().toLowerCase().match(/^([a-z0-9._+-]{6,})@[a-z0-9.-]*(?:…|\.\.\.)$/);
+        if(cortado&&email.startsWith(cortado[0].replace(/(?:…|\.\.\.)$/,'')))active.push(email);
+      }
+    }
+    // Janelas de dicas/promoções cobrem a tela e travam a leitura: fecha só as claramente opcionais.
+    const dica=all('button').find(b=>/^(n[aã]o tenho interesse|not interested)$/i.test(String(b.innerText||'').trim()));
+    if(dica&&!active.length){dica.click();return{esperar:true,nota:'Fechando um aviso do Outlook…'};}
     if(!active.includes(email)){
       if(active.length)return{entrar:true};
       if(account&&account.getAttribute('aria-expanded')!=='true'){account.click();return{esperar:true,nota:'Conferindo a identidade da conta aberta no Outlook…'};}
