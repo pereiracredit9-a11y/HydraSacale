@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.53.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.55.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -263,6 +263,7 @@
       if(!status?.sessionLooksActive || status.username!==j.config.username)throw Error('Confirme a conta @'+j.config.username+' antes de concluir a etapa.');
       etapa.status='concluido';etapa.fonte='confirmado-pelo-usuario';if(etapa.id==='foto')j.config.foto='';j.status='ativo';j.avancos=0;delete j.intent;j.nota='Etapa conferida por você no Instagram.';await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }
+    if(m.tipo==='ESTUDIO_MAT_AUTO'){if(C.finalizados.includes(j.status))throw Error('Esta preparação já terminou.');j.autoRetomar=!!m.ativo;await gravar(k,j);return {ok:true,job:C.resumo(j)};}
     if(m.tipo==='ESTUDIO_MAT_RESUME') {
       if(!['pausado','aguardando'].includes(j.status))throw Error('Esta preparação já está em execução.');
       if((m.codigo || (m.senha&&!j.lote)) && j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')throw Error('Código e senha são usados somente no cadastro.');
@@ -278,7 +279,7 @@
       if(m.codigo){delete j.emailPendente;j.tentativasGmail=0;if(j.gmail)j.gmail.pronto=true;}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}
-      delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+      delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }
     throw Error('Comando não reconhecido.');
   }
@@ -334,7 +335,15 @@
   });
   chrome.tabs.onUpdated.addListener((id,info)=>{if(info.status==='complete')todos().then(entries=>entries.filter(([,j])=>j.tabId===id && j.status==='ativo').forEach(([k])=>agendar(k)));});
   chrome.tabs.onRemoved.addListener(id=>{todos().then(async entries=>{for(const [k,j]of entries)if(j.tabId===id && !C.finalizados.includes(j.status)){j.status='pausado';j.nota='A aba foi fechada. Reabra o Instagram e inicie uma nova preparação após cancelar esta.';segredos.delete(j.id);await gravar(k,j);}});});
-  chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)todos().then(entries=>entries.filter(([,j])=>j.status==='ativo').forEach(([k])=>tick(k)));});
+  // "Continuar automaticamente": a cada 30s (o mesmo alarme que mantém o tick vivo mesmo com o
+  // service worker suspenso) tenta sozinho, sem precisar do painel aberto nem de alguém clicar.
+  async function autoRetomar(k,j){
+    if(j.status!=='aguardando'||!j.autoRetomar||j.precisaCredenciais||j.precisaSenha)return;
+    delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}
+    j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Continuando sozinho (automático)…';
+    await chrome.tabs.update(j.tabId,{autoDiscardable:false}).catch(()=>{});await gravar(k,j);agendar(k);
+  }
+  chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)todos().then(entries=>{entries.filter(([,j])=>j.status==='ativo').forEach(([k])=>tick(k));entries.filter(([,j])=>j.status==='aguardando'&&j.autoRetomar).forEach(([k,j])=>autoRetomar(k,j));});});
   chrome.runtime.onStartup.addListener(()=>todos().then(async entries=>{for(const [k,j]of entries)if(j.status==='ativo'){j.status='pausado';j.nota='O Chrome reiniciou. Confira a conta e continue a preparação.';await gravar(k,j);}}));
   chrome.alarms.create(ALARM,{periodInMinutes:.5});
 })();

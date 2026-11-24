@@ -1,3 +1,11 @@
+## 4.55.0 — Trocar conta sem logar de novo, continuar sozinho, código em caixinhas
+
+Ao conferir a identidade no Outlook, se a conta pedida já aparece no menu do avatar (conta já conhecida neste navegador), a extensão agora clica direto nela, em vez de encerrar a sessão e fazer login do zero. Nova opção "Continuar automaticamente quando travar" no console: liga pelo checkbox, e o próprio background da extensão (não precisa do painel aberto) tenta retomar sozinho a cada 30s, sem precisar clicar em Continuar. O código de segurança da Microsoft às vezes vem em 6 caixinhas separadas, uma por dígito — a extensão só sabia preencher um campo único; agora distribui certo. A mensagem genérica "etapa adicional" dá mais algumas voltas antes de pedir ajuda (podia ser só a tela ainda carregando), e quando realmente precisa de você, lista as contas visíveis na tela. No painel, usar um e-mail do pool que já está na lista de cadastro agora repõe a senha na mesma linha, em vez de duplicar a conta.
+
+## 4.54.0 — Loop de troca de conta no Outlook
+
+Depois de confirmar a senha, a extensão às vezes concluía errado que a conta aberta no Outlook era outra, mesmo já estando certa, e entrava num ciclo de encerrar sessão e logar de novo sem fim (o "Continuar" reiniciava as tentativas em vez de travar, mas o problema voltava). Agora uma leitura de identidade só é aceita depois de se repetir duas vezes seguidas, e quando mesmo assim não há certeza, a mensagem final lista as contas que aparecem na tela e pede para clicar na conta certa, em vez de insistir sozinha indefinidamente.
+
 ## 4.53.0 — Data de nascimento: achada a causa real
 
 Inspecionei a tela de cadastro do Instagram diretamente: o rótulo de Dia/Mês/Ano fica no aria-label como "Selecionar o dia/mês/ano", não começando pela palavra em si. A verificação anterior exigia que o rótulo começasse exatamente com "dia"/"mes"/"ano", então nunca reconhecia esses três campos. Corrigido para procurar a palavra em qualquer parte do rótulo.

@@ -105,6 +105,15 @@
       const marcador=all('button,a,div,span').find(e=>/terminar sess[ãa]o|sign\s*out|iniciar sess[ãa]o com uma conta difere|sign in with a different account/i.test(String(e.textContent||'').trim()));
       if(marcador){
         let painel=marcador;for(let n=marcador,i=0;n&&n!==document.body&&i<6;n=n.parentElement,i++)if(n.innerText&&n.innerText.length>painel.innerText.length)painel=n;
+        // Este painel lista a conta atual e também outras contas já conhecidas neste navegador
+        // (sem precisar de senha de novo). Se a conta pedida estiver ali, troca direto para ela.
+        const linha=[...painel.querySelectorAll('div,span,small,p,button,a')].find(e=>!e.children.length&&emails(e.textContent)[0]===email);
+        if(linha){
+          const clicavel=linha.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||linha.parentElement;
+          const r=clicavel.getBoundingClientRect(),o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};
+          clicavel.focus?.();for(const t of['pointerdown','mousedown','pointerup','mouseup'])clicavel.dispatchEvent(new(t.startsWith('pointer')?PointerEvent:MouseEvent)(t,o));clicavel.click();
+          return{esperar:true,nota:'Trocando para a conta '+email+' já conhecida neste navegador…'};
+        }
         const achados=emails(painel.innerText);
         if(achados.length===1)active.push(achados[0]);
         document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));
@@ -166,5 +175,24 @@
     if(row){row.click();return{esperar:true,nota:'Abrindo a mensagem do Instagram no Outlook…'};}
     return{esperar:true,semMensagem:true,nota:'Aguardando a confirmação chegar ao Outlook…'};
   }
-  globalThis.EstudioOutlook={origins,destino,login,entrar,ler};
+  // Lista as contas que a tela "Escolha uma conta" (ou o painel do avatar) está mostrando agora,
+  // só para compor uma mensagem clara quando a extensão não consegue confirmar sozinha.
+  function contasVisiveis(){
+    const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    const emails=s=>(String(s||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
+    // Só varre a página se houver um marcador claro de tela de conta; nunca em cima de uma lista de
+    // mensagens, onde e-mails de remetente nunca devem ser confundidos com contas disponíveis.
+    const marcador=[...document.querySelectorAll('div,span,p,h1,h2')].find(e=>visible(e)&&/escolha uma conta|choose an account|terminar sess[ãa]o|sign out|iniciar sess[ãa]o com uma conta difere|sign in with a different account/i.test(String(e.textContent||'').trim()));
+    if(!marcador)return[];
+    const vistos=new Set(),contas=[];
+    for(const e of [...document.querySelectorAll('div,span,small,p,button,a')]){
+      if(!visible(e)||e.children.length)continue;
+      const email=emails(e.textContent)[0];if(!email||vistos.has(email))continue;
+      const cartao=e.closest('button,[role="button"],a,[role="listitem"],li')||e.parentElement;
+      const nome=[...(cartao?.querySelectorAll('div,span,b,strong')||[])].map(n=>String(n.textContent||'').trim()).find(t=>t&&!t.includes('@')&&t.length<40)||'';
+      vistos.add(email);contas.push({email,nome});
+    }
+    return contas.slice(0,6);
+  }
+  globalThis.EstudioOutlook={origins,destino,login,entrar,ler,contasVisiveis};
 })();

@@ -10,7 +10,7 @@ import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefa
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {atualizarChecklist} from './maturador-checklist.mjs';
 import {analisarLista,validarLote,sugerirUsuario,usuarioAutomatico,contasPublicas,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.53.0';
+const VERSION='4.55.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -132,6 +132,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
   document.addEventListener('submit',e=>{if(e.target.id!=='matInstagramForm')return;e.preventDefault();const form=e.target;preservar(form);if((a().passo||0)<3){if(validarAte((a().passo||0)+1))mostrarPasso((a().passo||0)+1);return;}if(!validarAte(4))return;const confirmarStory=!!form.elements.confirmarStory?.checked;let lista=null;
     if(a().config.modo==='nova'){const s=segredos(),contas=a().config.contas||[],padrao=s.padrao||form.elements.senhaPadrao?.value||'',senhas=contas.map((_,i)=>s.senhas[i]||form.querySelector('[name="conta-senha"][data-i="'+i+'"]')?.value||'');const erros=validarLote(contas,{senhaPadrao:padrao,senhas});if(erros.length){mostrarPasso(0);return aviso(erros[0],true);}if(!form.elements.confirmarLista?.checked)return aviso('Confirme na revisão a autorização para usar os e-mails da lista.',true);lista={contas:contas.map((x,i)=>({email:x.email,username:x.username,senha:senhas[i]})),senha:padrao};}
     salvarAutomatico();trabalhar(async(state,key)=>{try{const {contas:_lista,...resto}=state.config;const config={...resto,foto:state.foto||'',confirmarStory};if(config.publicarStory)config.story=await storyDaRotina(state,key);if(owner(S)!==key)return;if(lista&&typeof api==='function')await api('email-pool/verificar',{metodo:'POST',corpo:{emails:lista.contas.map(c=>c.email)}});const zernioPlan=lista&&config.conectarZernio?(await api('maturador-zernio/preparar',{metodo:'POST',corpo:{contas:lista.contas.map(({email,username})=>({email,username}))}})).grupos:undefined;if(owner(S)!==key)return;const enviar=(extra={})=>request('ESTUDIO_MAT_START',lista?{config,zernioPlan,confirmarLista:true,contas:lista.contas,senha:lista.senha,emailSeguranca:String(document.querySelector('#matInstagramForm [name="emailSeguranca"]')?.value||'').trim().toLowerCase(),...extra}:{config,tabId:Number(state.tabId),...extra});const r=await enviar();if(owner(S)===key){state.job=r.job;if(lista){entrega={owner:key,jobId:r.job?.id||'',senha:lista.senha,contas:lista.contas.map(x=>({email:x.email,username:x.username,senha:x.senha}))};/* senhas ficam só na memória desta aba (nunca salvas) para não sumirem do formulário; somem ao recarregar a página */}state.mensagem='Rotina iniciada. Acompanhe o console.';}}finally{lista=null;}});});
+  document.addEventListener('change',e=>{if(!e.target.matches('[data-mat-auto-continuar]'))return;const state=a(),key=owner(S);if(!state?.job)return;const ativo=e.target.checked;request('ESTUDIO_MAT_AUTO',{jobId:state.job.id,ativo}).then(r=>{if(owner(S)===key)state.job=r.job;}).catch(()=>{e.target.checked=!ativo;});});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-mat-auto]');if(!b)return;const state=a();if(!state)return;const acao=b.dataset.matAuto;preservar(get('matInstagramForm'));if(['passo','proximo','anterior','remover-foto','fechar'].includes(acao))salvarAutomatico();
     if(['pool-atualizar','pool-reservar','pool-usar','pool-copiar','pool-devolver','pool-usar-todos'].includes(acao)){const quantidade=Number(get('matPoolQuantidade')?.value),id=b.dataset.id;return trabalhar(async(st,key)=>{
       if(acao==='pool-devolver'){const r=await api('email-pool/devolver',{metodo:'POST',corpo:id?{ids:[id]}:{}});st.mensagem=r.devolvidos?r.devolvidos+' e-mail(s) devolvido(s) ao pool geral.':'Nenhum e-mail sem uso para devolver.';}
@@ -139,7 +140,19 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
       if(acao==='pool-reservar'){const rr=await api('email-pool/reservar',{metodo:'POST',corpo:{quantidade}});const ids=(rr.reservados||[]).map(x=>x.id).filter(Boolean);if(ids.length){const cr=await api('email-pool/credenciais',{metodo:'POST',corpo:{ids}});if(owner(S)!==key)return;const n=adicionarDoPool(st,cr.contas||[]);salvarAutomatico();st.mensagem=n+' e-mail(s) pegos e adicionados à lista de cadastro.';}}
       if(acao==='pool-usar'||acao==='pool-copiar'){const r=await api('email-pool/credenciais',{metodo:'POST',corpo:{ids:[id]}});if(owner(S)!==key)return;const conta=r.contas[0];if(!conta||acao==='pool-usar'&&conta.criadas>=5)throw Error('Este e-mail já chegou a 5 cadastros confirmados.');
         if(acao==='pool-copiar'){await navigator.clipboard.writeText(conta.email+':'+conta.senha);st.mensagem='Credencial copiada do seu pool privado.';}
-        else{const list=st.config.contas||=[];if(list.length>=20)throw Error('A lista aceita até 20 cadastros.');const i=list.length===1&&!list[0].email?0:list.length;const username=usuarioAutomatico(conta.email,new Set(list.map(c=>c.username)));list[i]={email:conta.email,username};segredos().senhas[i]=conta.senha;st.config.modo='nova';salvarAutomatico();st.mensagem='E-mail adicionado à lista de cadastro.';}}
+        else{
+          const list=st.config.contas||=[];
+          // Se este e-mail já está na lista (ex.: foi devolvido e pego de novo), só repõe a senha
+          // na mesma linha, em vez de duplicar a conta.
+          const existente=list.findIndex(c=>canonicoEmail(c.email)===canonicoEmail(conta.email));
+          if(existente>=0){segredos().senhas[existente]=conta.senha;st.mensagem='Senha deste e-mail reposta na lista.';}
+          else{
+            if(list.length>=20)throw Error('A lista aceita até 20 cadastros.');
+            const i=list.length===1&&!list[0].email?0:list.length,username=usuarioAutomatico(conta.email,new Set(list.map(c=>c.username)));
+            list[i]={email:conta.email,username};segredos().senhas[i]=conta.senha;st.mensagem='E-mail adicionado à lista de cadastro.';
+          }
+          st.config.modo='nova';salvarAutomatico();
+        }}
       await carregarPool(st,key);
     });}
     if(acao==='fechar'){state.aberto=false;return render();}

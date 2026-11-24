@@ -81,20 +81,35 @@
           return{esperar:true,nota:'Abrindo a caixa de entrada oficial e conferindo a conta informada…'};
         }
         if(result.codigoSeguranca)return codigoSeguranca(j,tab,credencial.seguranca);
+        // A mensagem genérica "etapa adicional" às vezes é só a tela da Microsoft ainda carregando
+        // (ex.: "Escolha uma conta" aparecendo com animação). Dá algumas voltas antes de pedir ajuda.
+        if(result.bloqueado&&/apresentou uma etapa adicional/.test(result.nota||'')){
+          const tentativas=(g.etapaDesconhecida=(g.etapaDesconhecida||0)+1);
+          if(tentativas<=4)return{esperar:true,nota:'Aguardando a tela da Microsoft terminar de carregar…'};
+        }else delete g.etapaDesconhecida;
         return result;
       }
       if(u.origin!=='https://outlook.live.com')return{bloqueado:true,nota:'A aba da Microsoft está em '+u.hostname+', que a extensão ainda não trata. Conclua a etapa na aba e clique em Continuar.'};
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.ler,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo]});
       const result=r?.result||{esperar:true,nota:'Aguardando os controles do Outlook…'};
       if(result.entrar){
+        // Uma leitura isolada de "conta errada" pode ser um estado intermediário da página (painel ainda
+        // carregando). Só age na segunda vez seguida, para não encerrar sessão à toa.
+        g.entrarSeguidas=(g.entrarSeguidas||0)+1;
+        if(g.entrarSeguidas<2)return{esperar:true,nota:'Conferindo de novo a identidade da conta no Outlook…'};
         // Outlook aberto com outra conta: 1ª vez abre o login; depois encerra a sessão Microsoft e inicia uma nova.
         const tentativas=g.loginTentativas||0;
-        if(tentativas>=3)return{bloqueado:true,nota:'Não consegui trocar para o Outlook '+j.config.email+'. Entre nele na aba aberta e clique em Continuar.'};
-        g.loginTentativas=tentativas+1;g.loginAberto=true;delete g.emailEnviado;delete g.senhaEnviada;delete g.caixaDiretaTentada;
+        if(tentativas>=3){
+          const [c]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.contasVisiveis}).catch(()=>[]);
+          const contas=(c?.result||[]).map(x=>x.nome?x.nome+' ('+x.email+')':x.email).join(', ');
+          return{bloqueado:true,nota:'Não consegui confirmar sozinho a conta '+j.config.email+' no Outlook.'+(contas?' Contas na tela: '+contas+'.':'')+' Clique na conta '+j.config.email+' (ou "Entrar com uma conta diferente") na aba aberta e depois em Continuar.'};
+        }
+        g.loginTentativas=tentativas+1;g.loginAberto=true;g.entrarSeguidas=0;delete g.emailEnviado;delete g.senhaEnviada;delete g.caixaDiretaTentada;
         const destinoLogin=EstudioOutlook.login(j.config.email);
         await chrome.tabs.update(tab.id,{url:tentativas===0?destinoLogin:'https://login.live.com/logout.srf?ru='+encodeURIComponent(destinoLogin)});
         return{esperar:true,nota:tentativas===0?'Abrindo o login Microsoft da conta informada…':'Encerrando a sessão anterior e iniciando uma nova no Outlook…'};
       }
+      g.entrarSeguidas=0;
       return result;
     }
     if(u.origin==='https://accounts.google.com'){
@@ -143,10 +158,19 @@
   }
   function digitarCodigo(codigo){
     const v=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-    const c=[...document.querySelectorAll('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i],input[inputmode="numeric"],input[type="tel"],input[type="text"],input:not([type])')].find(v);
+    const definirCampo=(e,val)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,val);e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));};
     const b=[...document.querySelectorAll('[data-testid="primaryButton"],#iNext,#idSIButton9,button[type="submit"],input[type="submit"]')].find(v);
+    const digitos=String(codigo).split('');
+    // Algumas telas usam uma caixinha por dígito, em vez de um campo só.
+    const grupo=[...document.querySelectorAll('input[maxlength="1"]')].filter(v);
+    if(grupo.length===digitos.length&&grupo.length>=4){
+      grupo.forEach((campo,i)=>{campo.focus?.();definirCampo(campo,digitos[i]);campo.dispatchEvent(new KeyboardEvent('keyup',{key:digitos[i],bubbles:true}));});
+      grupo[grupo.length-1].dispatchEvent(new Event('blur',{bubbles:true}));
+      if(b)b.click();return true;
+    }
+    const c=[...document.querySelectorAll('input[name="otc"],input[name="iOttText"],input[autocomplete="one-time-code"],#idTxtBx_SAOTCC_OTC,input[aria-label*="código" i],input[aria-label*="code" i],input[inputmode="numeric"],input[type="tel"],input[type="text"],input:not([type])')].find(v);
     if(!c||!b)return false;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(c,codigo);c.dispatchEvent(new Event('input',{bubbles:true}));c.dispatchEvent(new Event('change',{bubbles:true}));b.click();return true;
+    definirCampo(c,codigo);b.click();return true;
   }
   function lerCodigoMicrosoft(seg,inicio){
     if(location.origin!=='https://mail.google.com')return{bloqueado:true,nota:'Origem de e-mail inválida.'};
