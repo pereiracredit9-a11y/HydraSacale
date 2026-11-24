@@ -46,6 +46,6 @@ test('recusa de spam interrompe os posts seguintes sem repetição automática',
 
 test('ritmo e explicação do primeiro post estão visíveis antes de iniciar',()=>{
   const html=vLotePerfil({dados:dados(19),lote:{contas,mapa:{},modo:'agora',intervalo:240}});
-  assert.match(html,/data-perfil-lote="intervalo"/);assert.match(html,/value="240" selected/);
+  assert.match(html,/data-perfil-lote="intervalo"/);assert.match(html,/value="240" checked/);
   assert.match(html,/primeiro post sai agora/);assert.match(html,/demais entram na agenda/);
 });

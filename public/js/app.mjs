@@ -11,7 +11,6 @@ import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mj
 import { vCofre, montarCofre } from "./cofre.mjs";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
-import {prepararAcervoInstagram,guardarIdentidadeAcervo} from './maturador-instagram.mjs';
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
@@ -146,11 +145,9 @@ instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId
   let foto='';
   if(d.perfil.foto){const f=await d.abrir(d.perfil.foto),b=await createImageBitmap(f),canvas=document.createElement('canvas'),r=Math.min(1,400/Math.max(b.width,b.height));canvas.width=Math.max(1,Math.round(b.width*r));canvas.height=Math.max(1,Math.round(b.height*r));canvas.getContext('2d').drawImage(b,0,0,canvas.width,canvas.height);b.close();foto=canvas.toDataURL('image/jpeg',.85);}
   if(contexto!==chaveStory())throw Error('A conta mudou. Escolha o destino novamente.');
-  if(aplicar)return await aplicarIdentidadePerfil({username:destino.usuario,novoUsuario:destino.novoUsuario||'',bio:d.perfil.bio,foto,ownerKey:[S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/')},{progresso});
-  if(destino&&(destino.integracao!==S.integracaoId||destino.conta!==S.contaId)){await guardarIdentidadeAcervo([S.loginUsuario?.id||'local',destino.integracao,destino.conta].join('/'),destino.usuario,{bio:d.perfil.bio,foto});return;}
-  await carregarMaturador(S,api,()=>{});if(contexto!==chaveStory())throw Error('A conta mudou.');
-  await prepararAcervoInstagram(S,{bio:d.perfil.bio,foto});if(!destino)irPara('#maturador');
-});
+  const alvo=destino||{...c,integracao:S.integracaoId,conta:S.contaId};
+  return await aplicarIdentidadePerfil({username:alvo.usuario,novoUsuario:alvo.novoUsuario||'',bio:d.perfil.bio,foto,ownerKey:[S.loginUsuario?.id||'local',alvo.integracao,alvo.conta].join('/')},{progresso});
+},cfg=>{S.bioPriv=cfg;S.bioPaginaId=cfg.atual||cfg.rascunho.id;irPara('#bio-priv');});
 instalarEditorStory(()=>S.storyLink,()=>{S.storyLink.rascunhoAlterado=true;},{rascunhos:{getOwner:chaveStory,render,aviso,aplicar:dados=>{
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={...dados,extensaoInstalada,extensaoVersao,aguardandoPublicacao:false,publicacaoIndefinida:false,publicado:false,agendado:false,draftId:null,jobId:null,instagramTabId:null,diagnostico:null,confirmarConta:false,quando:'',rascunhoAlterado:false};
