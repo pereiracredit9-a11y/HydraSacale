@@ -58,12 +58,13 @@ export function validarLote(contas,{senhaPadrao,senhas=[]}={}){
   contas.forEach((c,i)=>{const n=i+1,email=String(c.email||'').trim().toLowerCase(),u=limparUsuario(c.username);
     if(!provedorEmail(email))erros.push('Linha '+n+': informe um Gmail ou Outlook/Hotmail válido.');else{const k=canonicoEmail(email);mailboxes.set(k,(mailboxes.get(k)||0)+1);if(mailboxes.get(k)>5)erros.push('Linha '+n+': limite de 5 cadastros por e-mail.');}
     if(!USUARIO.test(u)||u.includes('..'))erros.push('Linha '+n+': confira o @usuário do Instagram.');else{if(usuarios.has(u))erros.push('Linha '+n+': este @usuário já está na lista.');usuarios.add(u);}
-    if(!senhas[i]||senhas[i].length>200)erros.push('Linha '+n+': informe a senha do e-mail.');});
+    if(!c.pulaLogin&&(!senhas[i]||senhas[i].length>200))erros.push('Linha '+n+': informe a senha do e-mail, ou marque "já conectado".');
+    else if(senhas[i]&&senhas[i].length>200)erros.push('Linha '+n+': senha do e-mail muito longa.');});
   return erros;
 }
 // Safe-to-store view: no password, trimmed, bounded.
 export function contasPublicas(contas){
-  return (Array.isArray(contas)?contas:[]).slice(0,MAX_CONTAS).map(c=>({email:String(c?.email||'').trim().toLowerCase().slice(0,254),username:limparUsuario(c?.username).slice(0,30)})).filter(c=>c.email||c.username);
+  return (Array.isArray(contas)?contas:[]).slice(0,MAX_CONTAS).map(c=>({email:String(c?.email||'').trim().toLowerCase().slice(0,254),username:limparUsuario(c?.username).slice(0,30),...(c?.pulaLogin?{pulaLogin:true}:{})})).filter(c=>c.email||c.username);
 }
 // @usuário automático: base do e-mail + 2 números + 1 letra (ex.: richard67smith42k). Nunca repete um já usado.
 export function usuarioAutomatico(email,usados=new Set(),rnd=Math.random){

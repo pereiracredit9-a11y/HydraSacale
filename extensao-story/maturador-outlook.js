@@ -194,5 +194,31 @@
     }
     return contas.slice(0,6);
   }
-  globalThis.EstudioOutlook={origins,destino,login,entrar,ler,contasVisiveis};
+  // Modo "já estou conectado": nunca digita e-mail nem senha. Só trata telas que não pedem
+  // credencial (termos, continuar conectado) e troca de conta clicando num cartão já conhecido.
+  function trocarSemSenha(email){
+    if(!['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(location.origin))return{bloqueado:true,nota:'Conclua a troca de conta na página oficial da Microsoft e continue.'};
+    const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+    const one=s=>[...document.querySelectorAll(s)].find(visible);
+    const text=e=>String(e?.getAttribute('data-username')||e?.textContent||'').trim().toLowerCase();
+    const todos=s=>[...document.querySelectorAll(s)].filter(visible);
+    const porTexto=re=>todos('button,a,[role="button"],input[type="submit"],input[type="button"]').find(e=>re.test(String(e.innerText||e.value||e.getAttribute('aria-label')||'').trim()));
+    const corpo=String(document.body?.innerText||'').toLowerCase();
+    const primario=one('[data-testid="primaryButton"],#iNext,#idSIButton9,button[type="submit"],input[type="submit"]');
+    if(/atualizando\s+os\s+nossos\s+termos|atualizamos\s+o\s+contrato|updating\s+our\s+terms|we.?re\s+updating\s+our\s+terms/.test(corpo)&&(primario||porTexto(/^(avan[cç]ar|next|aceitar|accept|continuar)$/i))){(primario||porTexto(/^(avan[cç]ar|next|aceitar|accept|continuar)$/i)).click();return{esperar:true,nota:'Aceitando a atualização de termos da Microsoft…'};}
+    if(/continuar conectado|stay signed in/.test(corpo)){const sim=one('#idSIButton9')||porTexto(/^(sim|yes)$/i)||primario;if(sim){sim.click();return{esperar:true,nota:'Mantendo a conta Microsoft conectada…'};}}
+    const clicar=e=>{
+      let alvo=e;
+      for(let n=e;n&&n!==document.body;n=n.parentElement){const r=n.getBoundingClientRect();if(r.width>=180&&r.height>=36&&r.height<=140&&(n.matches('button,[role="button"],a,[role="option"],[role="listitem"],li,[tabindex]')||getComputedStyle(n).cursor==='pointer')){alvo=n;break;}}
+      const r=alvo.getBoundingClientRect(),o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};
+      alvo.focus?.();for(const t of['pointerdown','mousedown','pointerup','mouseup'])alvo.dispatchEvent(new(t.startsWith('pointer')?PointerEvent:MouseEvent)(t,o));alvo.click();
+    };
+    const account=[...document.querySelectorAll('[data-username]')].find(e=>visible(e)&&text(e)===email)
+      ||todos('div,span,small,p,button,a').filter(e=>!e.children.length&&String(e.textContent||'').trim().toLowerCase()===email).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
+    if(account){clicar(account);return{esperar:true,nota:'Selecionando a conta '+email+' já conectada…'};}
+    if(one('input[name="loginfmt"],input[type="email"],input[name="passwd"],input[type="password"]'))
+      return{bloqueado:true,nota:'Você marcou "já estou conectado" para '+email+', mas o Chrome não está logado nessa conta. Entre manualmente na aba do Outlook ou desmarque a opção e informe a senha.'};
+    return{bloqueado:true,nota:'A Microsoft apresentou uma etapa adicional. Conclua na aba do Outlook e continue.'};
+  }
+  globalThis.EstudioOutlook={origins,destino,login,entrar,ler,contasVisiveis,trocarSemSenha};
 })();

@@ -10,7 +10,7 @@ import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefa
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {atualizarChecklist} from './maturador-checklist.mjs';
 import {analisarLista,validarLote,sugerirUsuario,usuarioAutomatico,contasPublicas,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.55.0';
+const VERSION='4.56.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -128,9 +128,9 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     if(e.target.name==='conta-senha'){segredos().senhas[Number(e.target.dataset.i)]=e.target.value;return;}
     if(e.target.name==='senhaPadrao'){segredos().padrao=e.target.value;return;}
     preservar(get('matInstagramForm'));if(e.target.name==='username'){a().editouUsuario=true;a().perfilVerificado=null;a().tabId=null;const select=get('matIgTab');if(select)select.value='';const badge=document.querySelector('.mat-ig-verified');if(badge){badge.textContent='Perfil não verificado';badge.classList.remove('verified');}}revisar();salvarAutomatico();});
-  document.addEventListener('change',e=>{if(!e.target.closest('#matInstagramForm'))return;if(e.target.name==='tabId'){const tab=selecionarAbaInstagram(a().abas,a().config.username,e.target.value);a().tabId=tab?.id||null;a().perfilVerificado=tab?{username:tab.username,tabId:tab.id,fotoUrl:tab.fotoUrl,nome:tab.nome}:null;render();return;}revisar();});
+  document.addEventListener('change',e=>{if(!e.target.closest('#matInstagramForm'))return;if(e.target.name==='conta-pula'){const i=Number(e.target.dataset.i),c=a().config.contas?.[i];if(c){c.pulaLogin=e.target.checked;if(e.target.checked)segredos().senhas[i]='';salvarAutomatico();render();}return;}if(e.target.name==='tabId'){const tab=selecionarAbaInstagram(a().abas,a().config.username,e.target.value);a().tabId=tab?.id||null;a().perfilVerificado=tab?{username:tab.username,tabId:tab.id,fotoUrl:tab.fotoUrl,nome:tab.nome}:null;render();return;}revisar();});
   document.addEventListener('submit',e=>{if(e.target.id!=='matInstagramForm')return;e.preventDefault();const form=e.target;preservar(form);if((a().passo||0)<3){if(validarAte((a().passo||0)+1))mostrarPasso((a().passo||0)+1);return;}if(!validarAte(4))return;const confirmarStory=!!form.elements.confirmarStory?.checked;let lista=null;
-    if(a().config.modo==='nova'){const s=segredos(),contas=a().config.contas||[],padrao=s.padrao||form.elements.senhaPadrao?.value||'',senhas=contas.map((_,i)=>s.senhas[i]||form.querySelector('[name="conta-senha"][data-i="'+i+'"]')?.value||'');const erros=validarLote(contas,{senhaPadrao:padrao,senhas});if(erros.length){mostrarPasso(0);return aviso(erros[0],true);}if(!form.elements.confirmarLista?.checked)return aviso('Confirme na revisão a autorização para usar os e-mails da lista.',true);lista={contas:contas.map((x,i)=>({email:x.email,username:x.username,senha:senhas[i]})),senha:padrao};}
+    if(a().config.modo==='nova'){const s=segredos(),contas=a().config.contas||[],padrao=s.padrao||form.elements.senhaPadrao?.value||'',senhas=contas.map((_,i)=>s.senhas[i]||form.querySelector('[name="conta-senha"][data-i="'+i+'"]')?.value||'');const erros=validarLote(contas,{senhaPadrao:padrao,senhas});if(erros.length){mostrarPasso(0);return aviso(erros[0],true);}if(!form.elements.confirmarLista?.checked)return aviso('Confirme na revisão a autorização para usar os e-mails da lista.',true);lista={contas:contas.map((x,i)=>({email:x.email,username:x.username,senha:senhas[i],pulaLogin:!!x.pulaLogin})),senha:padrao};}
     salvarAutomatico();trabalhar(async(state,key)=>{try{const {contas:_lista,...resto}=state.config;const config={...resto,foto:state.foto||'',confirmarStory};if(config.publicarStory)config.story=await storyDaRotina(state,key);if(owner(S)!==key)return;if(lista&&typeof api==='function')await api('email-pool/verificar',{metodo:'POST',corpo:{emails:lista.contas.map(c=>c.email)}});const zernioPlan=lista&&config.conectarZernio?(await api('maturador-zernio/preparar',{metodo:'POST',corpo:{contas:lista.contas.map(({email,username})=>({email,username}))}})).grupos:undefined;if(owner(S)!==key)return;const enviar=(extra={})=>request('ESTUDIO_MAT_START',lista?{config,zernioPlan,confirmarLista:true,contas:lista.contas,senha:lista.senha,emailSeguranca:String(document.querySelector('#matInstagramForm [name="emailSeguranca"]')?.value||'').trim().toLowerCase(),...extra}:{config,tabId:Number(state.tabId),...extra});const r=await enviar();if(owner(S)===key){state.job=r.job;if(lista){entrega={owner:key,jobId:r.job?.id||'',senha:lista.senha,contas:lista.contas.map(x=>({email:x.email,username:x.username,senha:x.senha}))};/* senhas ficam só na memória desta aba (nunca salvas) para não sumirem do formulário; somem ao recarregar a página */}state.mensagem='Rotina iniciada. Acompanhe o console.';}}finally{lista=null;}});});
   document.addEventListener('change',e=>{if(!e.target.matches('[data-mat-auto-continuar]'))return;const state=a(),key=owner(S);if(!state?.job)return;const ativo=e.target.checked;request('ESTUDIO_MAT_AUTO',{jobId:state.job.id,ativo}).then(r=>{if(owner(S)===key)state.job=r.job;}).catch(()=>{e.target.checked=!ativo;});});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-mat-auto]');if(!b)return;const state=a();if(!state)return;const acao=b.dataset.matAuto;preservar(get('matInstagramForm'));if(['passo','proximo','anterior','remover-foto','fechar'].includes(acao))salvarAutomatico();
@@ -174,7 +174,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     if(acao==='adicionar-conta'){const c=state.config;if((c.contas?.length||0)>=MAX_CONTAS)return;c.contas=[...(c.contas||[]),{email:'',username:''}];segredos().senhas.length=c.contas.length-1;segredos().senhas.push('');salvarAutomatico();return render();}
     if(acao==='multiplicar'){
       const form=get('matInstagramForm'),c=state.config,n=Math.min(5,Math.max(1,Number(form?.elements.porEmail?.value)||1)),estilo=form?.elements.estiloUser?.value||'numero',s=segredos();
-      const base=(c.contas||[]).map((x,i)=>({...x,senha:s.senhas[i]||form?.querySelector(`input[name="conta-senha"][data-i="${i}"]`)?.value||''}));
+      const base=(c.contas||[]).map((x,i)=>({...x,senha:s.senhas[i]||form?.querySelector(`input[name="conta-senha"][data-i="${i}"]`)?.value||'',pulaLogin:!!x.pulaLogin}));
       const usados=new Set(base.map(x=>usuarioLimpo(x.username)).filter(Boolean)),cont=new Map(),feitos=new Set(),novos=[];
       for(const x of base)if(provedorEmail(x.email)){const k=canonicoEmail(x.email);cont.set(k,(cont.get(k)||0)+1);}
       for(const x of base){
@@ -183,7 +183,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
         while((cont.get(k)||0)<n&&base.length+novos.length<MAX_CONTAS){
           let nome;
           for(let g=0;g<80;g++,t++){nome=estilo==='letra'?raiz+String.fromCharCode(97+((t-2)%26)):estilo==='mistura'?raiz+Math.floor(Math.random()*90+10)+'abcdefghjkmnpqrstuvwxyz'[Math.floor(Math.random()*23)]:raiz+t;if(!usados.has(nome))break;nome=null;}
-          if(!nome)break;usados.add(nome);cont.set(k,(cont.get(k)||0)+1);novos.push({email:x.email,username:nome,senha:x.senha});
+          if(!nome)break;usados.add(nome);cont.set(k,(cont.get(k)||0)+1);novos.push({email:x.email,username:nome,senha:x.senha,pulaLogin:x.pulaLogin});
         }
       }
       if(novos.length){
@@ -191,8 +191,8 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
         const todas=[...base,...novos],ordem=[],grupos=new Map();
         for(const x of todas){const k=provedorEmail(x.email)?canonicoEmail(x.email):'_'+ordem.length;if(!grupos.has(k)){grupos.set(k,[]);ordem.push(k);}grupos.get(k).push(x);}
         const final=ordem.flatMap(k=>grupos.get(k));
-        c.contas=final.map(({email,username})=>({email,username}));s.senhas.length=0;s.senhas.push(...final.map(x=>x.senha));state.mensagem=novos.length+' conta(s) adicionada(s). Confira os @usuários antes de iniciar.';}
-      else state.mensagem='Nada a gerar: preencha o e-mail e a senha na primeira linha, ou o limite de contas já foi atingido.';
+        c.contas=final.map(({email,username,pulaLogin})=>({email,username,...(pulaLogin?{pulaLogin:true}:{})}));s.senhas.length=0;s.senhas.push(...final.map(x=>x.senha));state.mensagem=novos.length+' conta(s) adicionada(s). Confira os @usuários antes de iniciar.';}
+      else state.mensagem='Nada a gerar: preencha o e-mail e a senha (ou marque "já conectado") na primeira linha, ou o limite de contas já foi atingido.';
       salvarAutomatico();return render();
     }
     if(acao==='remover-conta'){const c=state.config,i=Number(b.dataset.i);if((c.contas?.length||0)<2||!Number.isInteger(i)||i<0||i>=c.contas.length)return;c.contas.splice(i,1);segredos().senhas.splice(i,1);salvarAutomatico();return render();}

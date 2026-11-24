@@ -15,8 +15,8 @@
       emails.set(canonical,(emails.get(canonical)||0)+1);if(emails.get(canonical)>5)throw Error('A lista permite até 5 cadastros por e-mail.');
       if(!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username)||username.includes('..'))throw Error('Linha '+(i+1)+': confira o usuário do Instagram.');
       if(usuarios.has(username))throw Error('Cada conta precisa de um usuário diferente.');usuarios.add(username);
-      if(typeof item.senha!=='string'||!item.senha||item.senha.length>200)throw Error('Linha '+(i+1)+': informe a senha do e-mail.');
-      return {email,username,senha:item.senha};
+      if(!item.pulaLogin&&(typeof item.senha!=='string'||!item.senha||item.senha.length>200))throw Error('Linha '+(i+1)+': informe a senha do e-mail, ou marque "já estou conectado".');
+      return {email,username,senha:item.senha||'',pulaLogin:!!item.pulaLogin};
     });
   }
   async function guardar(id,contas,senha,seguranca=''){
@@ -50,19 +50,23 @@
     if(tab){await chrome.tabs.update(tab.id,{url,active:true});return chrome.tabs.get(tab.id);}
     return chrome.tabs.create({url,active:true});
   }
-  async function abrir(j){
+  async function abrir(j,credencial){
     const provider=provedor(j.config.email)||'gmail';
     if(!await permitido(j.config.email))throw Error('No ícone da extensão, clique em '+(provider==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
     let tab;if(j.gmail?.tabId)tab=await chrome.tabs.get(j.gmail.tabId).catch(()=>null);
     if(!tab&&provider==='gmail')for(const candidata of await chrome.tabs.query({url:['https://mail.google.com/*']})){
       try{const [r]=await chrome.scripting.executeScript({target:{tabId:candidata.id},func:identificarGmail,args:[]});if(typeof r?.result==='string'&&provedor(r.result)==='gmail'&&canonicoGmail(r.result)===canonicoGmail(j.config.email)){tab=candidata;break;}}catch{}
     }
-    if(!tab){tab=await chrome.tabs.create({url:provider==='outlook'?EstudioOutlook.login(j.config.email):destino(j.config.email),active:false});await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});}
+    if(!tab){
+      // "Já estou conectado": abre direto na caixa de entrada, nunca na tela de login.
+      const url=provider==='outlook'?(credencial?.pulaLogin?EstudioOutlook.destino(j.config.email):EstudioOutlook.login(j.config.email)):destino(j.config.email);
+      tab=await chrome.tabs.create({url,active:false});await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});
+    }
     await chrome.tabs.update(tab.id,{autoDiscardable:false}).catch(()=>{});
-    j.gmail={...(j.gmail||{}),tabId:tab.id};return tab;
+    j.gmail={...(j.gmail||{}),tabId:tab.id,pulaLogin:!!credencial?.pulaLogin};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
-    const tab=await abrir(j),g=j.gmail;
+    const tab=await abrir(j,credencial),g=j.gmail;
     // Gmail keeps connections open and a background tab can stay "loading"; after 15 s read it anyway.
     g.carregandoDesde=g.carregandoDesde||Date.now();
     if(tab.status==='loading'&&Date.now()-g.carregandoDesde<15000)return {esperar:true,nota:'Aguardando o Gmail carregar…'};
@@ -70,6 +74,15 @@
     const u=new URL(url);
     if(provedor(j.config.email)==='outlook'){
       if(['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(u.origin)){
+        if(credencial?.pulaLogin){
+          const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.trocarSemSenha,args:[j.config.email]});
+          const result=r?.result||{bloqueado:true,nota:'A Microsoft não respondeu.'};
+          if(result.bloqueado&&/apresentou uma etapa adicional/.test(result.nota||'')){
+            const tentativas=(g.etapaDesconhecida=(g.etapaDesconhecida||0)+1);
+            if(tentativas<=4)return{esperar:true,nota:'Aguardando a tela da Microsoft terminar de carregar…'};
+          }else delete g.etapaDesconhecida;
+          return result;
+        }
         if(!credencial)return{bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
         const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.entrar,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada,seg:g.segEnviado,caixaDireta:g.caixaDiretaTentada},credencial.seguranca||'']});
         const result=r?.result||{bloqueado:true,nota:'O login Microsoft não respondeu.'};
@@ -113,6 +126,7 @@
       return result;
     }
     if(u.origin==='https://accounts.google.com'){
+      if(credencial?.pulaLogin)return{bloqueado:true,nota:'Você marcou "já estou conectado" para '+j.config.email+', mas o Chrome não está logado nesse Gmail. Entre manualmente na aba ou desmarque a opção e informe a senha.'};
       if(!credencial)return {bloqueado:true,credenciais:true,nota:'As credenciais temporárias expiraram. Digite novamente as senhas para continuar.'};
       const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:loginGoogle,args:[j.config.email,credencial.senha,{email:g.emailEnviado,senha:g.senhaEnviada}]});
       const result=r?.result||{bloqueado:true,nota:'O login Google não respondeu.'};
