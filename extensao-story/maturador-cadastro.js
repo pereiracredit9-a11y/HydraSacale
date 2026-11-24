@@ -103,7 +103,7 @@
         return result;
       }
       if(u.origin!=='https://outlook.live.com')return{bloqueado:true,nota:'A aba da Microsoft está em '+u.hostname+', que a extensão ainda não trata. Conclua a etapa na aba e clique em Continuar.'};
-      const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.ler,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo]});
+      const [r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:EstudioOutlook.ler,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo,g.codigosUsados||[]]});
       const result=r?.result||{esperar:true,nota:'Aguardando os controles do Outlook…'};
       if(result.entrar){
         // Uma leitura isolada de "conta errada" pode ser um estado intermediário da página (painel ainda
@@ -135,7 +135,7 @@
     }
     if(u.origin!=='https://mail.google.com')return {bloqueado:true,nota:'A aba de e-mail saiu do Gmail oficial. Confira a aba antes de continuar.'};
     let r;
-    try{[r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:lerGmail,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo,!!g.buscaAberta]});}
+    try{[r]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:lerGmail,args:[j.config.email,j.inicioConta||j.criadoEm,!!buscarCodigo,!!g.buscaAberta,g.codigosUsados||[]]});}
     catch(e){return {bloqueado:true,nota:'Não consegui ler o Gmail desta aba ('+String(e?.message||e).slice(0,140)+'). Confira se a aba mostra a caixa de entrada de '+j.config.email+' e clique em Continuar.'};}
     const result=r?.result||{esperar:true,nota:'Aguardando os controles do Gmail…'};
     if(result.entrar){
@@ -229,7 +229,8 @@
     if(account){account.click();return {esperar:true,nota:'Selecionando o Gmail informado…'};}
     return {bloqueado:true,nota:'O Google apresentou uma etapa adicional. Conclua o login na aba aberta e continue.'};
   }
-  function lerGmail(email,inicio,buscar,buscaAberta){
+  function lerGmail(email,inicio,buscar,buscaAberta,usadosLista){
+    const usados=new Set((Array.isArray(usadosLista)?usadosLista:[]).map(String));
     if(location.origin!=='https://mail.google.com')return {bloqueado:true,nota:'Origem de e-mail inválida.'};
     const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
     const extrair=s=>(String(s||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
@@ -250,7 +251,7 @@
       if(!hit||!/instagram/i.test(t.split('\n')[0]+' '+(row.querySelector('.yW')?.innerText||'')))continue;
       if(/(?:signed up|sign up|cadastr)/i.test(t)&&!t.toLowerCase().includes(email.split('@')[0]))continue;
       const quando=[...row.querySelectorAll('span[title]')].map(s=>Date.parse(s.getAttribute('title'))).find(n=>!Number.isNaN(n));
-      if(quando&&quando<inicio-90000)continue;
+      if(quando&&quando<inicio-90000)continue;if(usados.has(hit[1]||hit[2]))continue;
       return {codigo:hit[1]||hit[2],nota:'Código encontrado no assunto do e-mail do Instagram.'};
     }
     const bodies=[...document.querySelectorAll('.adn .a3s')].filter(visible);
@@ -259,9 +260,10 @@
       const recipients=[...message.querySelectorAll('[email]')].map(e=>e.getAttribute('email')?.toLowerCase());
       if(!/^[^@]+@(?:mail\.)?instagram\.com$/.test(sender||'')||!recipients.includes(email))return {bloqueado:true,nota:'Não consegui conferir o remetente e o destinatário do código. Expanda os detalhes da mensagem no Gmail.'};
       const timestamp=message.getAttribute('data-internal-date')||message.querySelector('[data-internal-date]')?.getAttribute('data-internal-date');
-      if(timestamp&&Number(timestamp)<inicio-5000)return {bloqueado:true,nota:'A mensagem aberta é anterior ao cadastro atual. Abra o novo código.'};
+      if(timestamp&&Number(timestamp)<inicio-5000){const linha=[...document.querySelectorAll('tr.zA')].find(visible);if(linha){linha.click();return {esperar:true,nota:'A mensagem aberta é de um cadastro anterior. Abrindo a mais nova…'};}return {esperar:true,semMensagem:true,nota:'Aguardando o novo código do Instagram chegar ao Gmail…'};}
       const text=bodies[0].innerText||'',codes=[...new Set([...text.matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m=>m[1]))];
       if(!/instagram/i.test(text)||!/c[oó]digo|code|confirm|verifica/i.test(text)||codes.length!==1)return {bloqueado:true,nota:'Não consegui identificar um único código nesta mensagem. Cole o código no Maturador.'};
+      if(usados.has(codes[0]))return {esperar:true,semMensagem:true,nota:'Esse código já foi usado. Aguardando o novo código do Instagram…'};
       return {codigo:codes[0],nota:'Código encontrado na mensagem do cadastro atual.'};
     }
     const row=[...document.querySelectorAll('.zA')].find(visible);

@@ -56,7 +56,7 @@ test('ponte do site sanitiza a lista: só strings, no máximo 20 itens, sem enca
   vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://seuestudio.vercel.app',protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{},chrome:{runtime:{id:'extension',sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
   const send=data=>listeners.message({source:window,origin:'https://seuestudio.vercel.app',data});
   send({tipo:'ESTUDIO_MAT_START',requestId:'r',ownerKey:'k',config:{},senha:'x',confirmarLista:true,contas:[{email:'a@gmail.com',username:'a',senha:'s',extra:'x',__proto__:{z:1}},{email:{toString(){return 'x';}},username:5,senha:null}]});
-  assert.deepEqual(JSON.parse(JSON.stringify(enviados[0].contas)),[{email:'a@gmail.com',username:'a',senha:'s'},{email:'',username:'',senha:''}]);assert.equal(enviados[0].confirmarLista,true);
+  assert.deepEqual(JSON.parse(JSON.stringify(enviados[0].contas)),[{email:'a@gmail.com',username:'a',senha:'s',pulaLogin:false},{email:'',username:'',senha:'',pulaLogin:false}]);assert.equal(enviados[0].confirmarLista,true);
   send({tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',contas:Array.from({length:21},()=>({email:'a@gmail.com'})),confirmarLista:'sim'});assert.equal(enviados[1].contas,undefined);assert.equal(enviados[1].confirmarLista,false);
   send({tipo:'ESTUDIO_MAT_GMAIL_OPEN',requestId:'r3',ownerKey:'k',jobId:'j'});assert.equal(enviados[2].tipo,'ESTUDIO_MAT_GMAIL_OPEN');
   send({tipo:'ESTUDIO_MAT_QUALQUER',requestId:'r4'});assert.equal(enviados.length,3);
@@ -72,8 +72,8 @@ test('Story padrão é igual para toda a plataforma: preto, link do YouTube, bot
   const l=listaStories([{id:'meu',titulo:'Meu'},{id:STORY_PADRAO_ID,titulo:'copia'}]);assert.deepEqual(l.map(s=>s.id),[STORY_PADRAO_ID,'meu']);assert.equal(listaStories(null)[0].id,STORY_PADRAO_ID);
 });
 test('presets são válidos para o worker e o ativo é reconhecido',async()=>{
-  const {EstudioMaturadorCore:core}=await (async()=>{const ctx=vm.createContext({});vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js',import.meta.url),'utf8'),ctx);return {EstudioMaturadorCore:ctx.EstudioMaturadorCore};})();
-  for(const p of PRESETS){const c={modo:'existente',username:'ana',bio:'x',profissional:false,...p.valores};assert.doesNotThrow(()=>core.validar(c),p.id);}
+  const {EstudioMaturadorCore:core}=await (async()=>{const ctx=vm.createContext({URL});vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js',import.meta.url),'utf8'),ctx);return {EstudioMaturadorCore:ctx.EstudioMaturadorCore};})();
+  for(const p of PRESETS){const c={modo:'existente',username:'ana',bio:'x',profissional:false,...p.valores,...(p.valores.publicarStory?{confirmarStory:true,story:{imageDataUrl:'data:image/jpeg;base64,AAAA',link:STORY_PADRAO_LINK,buttonText:STORY_PADRAO.textoBotao,mention:{username:STORY_PADRAO.mencao}}}:{})};assert.doesNotThrow(()=>core.validar(c),p.id);}
   assert.equal(presetAtivo(PRESETS[0].valores),'padrao');assert.equal(presetAtivo({navegar:true,minutos:99}),'');
 });
 test('assistente mostra presets, chaves, Story padrão selecionável, painel em massa e avatar da conta',()=>{
@@ -85,4 +85,15 @@ test('assistente mostra presets, chaves, Story padrão selecionável, painel em 
   assert.match(html,/<img data-avatar[^>]*src="https:\/\/scontent\.cdninstagram\.com\/x\.jpg"/);assert.doesNotMatch(html,/Ana <b>/);assert.match(html,/data-progress-bar/);
   a.config.modo='nova';html=vMaturador(S,esc);assert.match(html,/id="matIgColar"/);assert.match(html,/Organizar e adicionar/);assert.doesNotMatch(html,/<details class="mat-lote-colar"/);
   assert.doesNotMatch(avatar({username:'x',fotoUrl:'javascript:alert(1)'},esc),/<img/);assert.match(avatar({username:'zed'},esc),/>Z</);
+});
+test('"Continuar automaticamente": a ponte e o worker aceitam o comando e o estado volta no resumo',async()=>{
+  const script=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');const enviados=[],listeners={},window={dispatchEvent(){},postMessage(){},addEventListener(t,cb){listeners[t]=cb;}};
+  vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://seuestudio.vercel.app',protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{},chrome:{runtime:{id:'extension',sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
+  listeners.message({source:window,origin:'https://seuestudio.vercel.app',data:{tipo:'ESTUDIO_MAT_AUTO',requestId:'r',ownerKey:'k',jobId:'j',ativo:true}});
+  assert.equal(enviados[0]?.tipo,'ESTUDIO_MAT_AUTO');assert.equal(enviados[0].ativo,true);
+  listeners.message({source:window,origin:'https://seuestudio.vercel.app',data:{tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',confirmarLista:true,contas:[{email:'a@outlook.com',username:'a',pulaLogin:true}]}});
+  assert.equal(enviados[1].contas[0].pulaLogin,true);
+  const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');assert.match(bg,/ESTUDIO_MAT_\(STATUS\|[^)]*\|AUTO\)\$/);
+  const ctx=vm.createContext({URL});vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js',import.meta.url),'utf8'),ctx);
+  assert.equal(ctx.EstudioMaturadorCore.resumo({id:'j',config:{username:'a',minutos:1},etapas:[],autoRetomar:true}).autoRetomar,true);
 });

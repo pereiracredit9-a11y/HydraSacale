@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.56.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.56.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.57.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.57.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -207,7 +207,7 @@
     const tela=()=>String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,50);
     // 1) Creator / business choice (cards, radios or buttons).
     const tipoRe=c.tipo==='creator'?/criador de conteudo|^criador|creator/:/empresa|comercial|business/;
-    if(/voce e (um )?criador|qual (opcao )?descreve|que tipo de conta|which (best )?describes|creator or business|criador de conteudo ou|empresa/.test(body)&&!/selecione uma categoria|select a category|choose a category|qual categoria/.test(body)){
+    if(/voce e (um )?criador|qual (opcao )?(melhor )?descreve|melhor descreve voce|que tipo de conta|which (option )?(best )?describes|describes you best|creator or business|criador de conteudo ou|empresa|(criador de conteudo[\s\S]{0,400}comercial)/.test(body)&&!/selecione uma categoria|select a category|choose a category|qual categoria/.test(body)){
       // O cartão pode ser um div simples: sobe até o contêiner clicável que contém o texto e o círculo de seleção.
       let cartao=menor(itens().filter(e=>tipoRe.test(text(e))));
       if(cartao){
@@ -327,9 +327,14 @@
     if(post){const link=[...post.querySelectorAll('a[href]')].map(a=>{try{return new URL(a.href,location.origin).pathname.match(/^\/(p|reel)\/([a-z0-9_-]+)\//i);}catch{return null;}}).find(Boolean);if(link)postKey=link[1]+':'+link[2];}
     // Feed without <article>: locate the post from its own Like/Save icons.
     if(!postKey){const alt=postPorIcones(noEcra);if(alt){post=alt.post;postKey=alt.postKey;}}
+    // Página/modal de um post aberto (vindo do Explorar): o endereço identifica o post.
+    if(!postKey){const pg=location.pathname.match(/^\/(?:[a-z0-9._]+\/)?p\/([a-z0-9_-]{5,})\/?/i);if(pg){post=[...document.querySelectorAll('[role="dialog"]')].filter(visible).find(d=>linksDePost(d).length||d.querySelector('[aria-label]'))||document.querySelector('main')||document.body;postKey='p:'+pg[1];if(visitados().has(postKey)){fecharPost();return;}}}
     // The Reels viewer: the reel in view is identified by the address bar.
     if(!postKey){const reel=location.pathname.match(/^\/(?:reel|reels)\/([a-z0-9_-]{5,})\/?/i);if(reel){post=document.querySelector('main')||document.body;postKey='reel:'+reel[1];}}
     if(!post||!postKey){
+      // Conta nova: o feed vem vazio. Abre um post ainda não visitado (Explorar ou sugestões) pelo próprio link,
+      // sem recarregar a página; se não houver nenhum na tela, vai para o Explorar.
+      if(await abrirOutroPost(m))return;
       const rotulos=[...new Set([...document.querySelectorAll('svg[aria-label],[role="button"][aria-label]')].filter(visible).map(e=>String(e.getAttribute('aria-label')).slice(0,22)))].slice(0,7).join(', ');
       await aviso('sempost',('Curtir/salvar: não encontrei um post na tela (artigos '+document.querySelectorAll('article').length+', links de post '+document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"]').length+', página '+location.pathname.slice(0,24)+'). Rótulos visíveis: '+(rotulos||'nenhum')+'.').slice(0,235));return;
     }
@@ -348,6 +353,19 @@
       await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_RESULT',jobId:id,postKey,acao,confirmado:!!done});
     }
     if(c.comentar)await comentarPost(m,post,postKey);
+    visitados().add(postKey);salvarVisitados();
+    // Num post aberto a partir do Explorar, volta para a grade e escolhe o próximo.
+    if(/^\/(?:[a-z0-9._]+\/)?(p|reels?)\/[a-z0-9_-]{5,}/i.test(location.pathname)&&state.navegacao?.abriuPost){state.navegacao.abriuPost=false;fecharPost();}
+  }
+  function visitados(){if(!state.visitados){let l=[];try{l=JSON.parse(sessionStorage.getItem('estudio-mat-visitados')||'[]');}catch{}state.visitados=new Set(Array.isArray(l)?l.slice(-300):[]);}return state.visitados;}
+  function salvarVisitados(){try{sessionStorage.setItem('estudio-mat-visitados',JSON.stringify([...visitados()].slice(-300)));}catch{}}
+  function fecharPost(){const fechar=[...document.querySelectorAll('[aria-label]')].filter(visible).find(e=>/^(fechar|close)$/.test(normal(e.getAttribute('aria-label'))));const b=fechar&&(fechar.closest('button,[role="button"]')||fechar.parentElement);if(b){b.click();return;}if(history.length>1)history.back();else location.assign('/explore/');}
+  async function abrirOutroPost(m){
+    const n=state.navegacao;if(!n)return false;
+    const ja=visitados(),links=[...document.querySelectorAll('a[href]')].filter(a=>visible(a)&&!a.closest('nav')).map(a=>{let mm=null;try{mm=new URL(a.href,location.origin).pathname.match(/^\/(?:[a-z0-9._]+\/)?(p|reels?)\/([a-z0-9_-]{5,})\/?$/i);}catch{}return mm&&{a,key:(mm[1].toLowerCase().startsWith('reel')?'reel':'p')+':'+mm[2]};}).filter(x=>x&&!ja.has(x.key));
+    if(links.length){const alvo=links[Math.floor(Math.random()*Math.min(links.length,9))];alvo.a.scrollIntoView?.({block:'center'});ativo(m.jobId);n.abriuPost=true;alvo.a.click();await relatar(m,'Feed sem posts: abrindo o post '+alvo.key+' para interagir.');await espera(1800);return true;}
+    if(!/^\/explore\/?$/.test(location.pathname)&&Date.now()-(n.irExplorar||0)>15000){n.irExplorar=Date.now();await relatar(m,'Feed vazio nesta conta nova: indo ao Explorar para achar posts.');const ex=[...document.querySelectorAll('a[href]')].find(a=>visible(a)&&/^\/explore\/?$/.test(new URL(a.href,location.origin).pathname));ativo(m.jobId);if(ex)ex.click();else location.assign('/explore/');await espera(1800);return true;}
+    return false;
   }  async function navegar(m){
     const {jobId:id,config:c}=m;await conta(c);
     if(state.navegacao?.jobId===id&&!state.navegacao.parada){state.navegacao.pump();return {andamento:true,nota:c.segundoPlano===false?'Navegação em execução.':'Navegação em execução, inclusive em outras abas.'};}
@@ -400,7 +418,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.56.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.57.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;

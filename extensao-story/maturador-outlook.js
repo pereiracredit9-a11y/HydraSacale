@@ -69,15 +69,19 @@
       alvo.click();
     };
     // Tela "Escolha uma conta\": clica na conta certa; se ela não estiver na lista, entra com uma conta diferente.
-    const account=[...document.querySelectorAll('[data-username]')].find(e=>visible(e)&&text(e)===email)
-      ||todos('div,span,small,p,button,a').filter(e=>!e.children.length&&String(e.textContent||'').trim().toLowerCase()===email).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
+    // Cartão da conta já conectada ("Escolha uma conta"): aceita o e-mail dentro de um texto maior
+    // (nome + e-mail, "Conectado"), em aria-label/title, ou com espaços invisíveis no meio.
+    const limpo=v=>String(v||'').replace(/[​-‏‪-‮⁠﻿]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+    const temEmail=v=>new RegExp('(^|[^a-z0-9._%+-])'+email.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9.-])').test(limpo(v));
+    const account=[...document.querySelectorAll('[data-username],[data-email]')].find(e=>visible(e)&&limpo(e.getAttribute('data-username')||e.getAttribute('data-email'))===email)
+      ||todos('div,span,small,p,button,a,[role="button"],[role="option"],[role="listitem"],li,[tabindex]').filter(e=>(temEmail(e.textContent)&&String(e.textContent||'').length<220)||temEmail(e.getAttribute('aria-label'))||temEmail(e.getAttribute('title'))).filter(e=>!/entrar com uma conta diferente|usar outra conta|use another account|sign in with a different account/i.test(String(e.textContent||''))).sort((a,b)=>String(a.textContent||'').length-String(b.textContent||'').length).map(e=>e.closest('button,[role="button"],a,[role="option"],[role="listitem"],[tabindex],li')||e)[0];
     if(account){clicar(account);return{esperar:true,nota:'Selecionando a conta Outlook informada…'};}
     const other=one('#otherTile,[data-test-id="otherTile"]')||porTexto(/entrar com uma conta diferente|usar outra conta|use another account|sign in with a different account|sign in with another account/i)||todos('div,span,li').filter(e=>/^(entrar com uma conta diferente|usar outra conta|use another account)$/i.test(String(e.textContent||'').trim())).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
     if(other){clicar(other);return{esperar:true,nota:'Entrando com a conta '+email+'…'};}
     // Não aceita automaticamente persistência de sessão, termos, recuperação ou verificações.
     return{bloqueado:true,nota:'A Microsoft apresentou uma etapa adicional. Conclua na aba do Outlook e continue.'};
   }
-  function ler(email,inicio,buscar){
+  function ler(email,inicio,buscar,usadosLista){
     if(location.origin!=='https://outlook.live.com')return{bloqueado:true,nota:'Origem de e-mail inválida para o Outlook.'};
     const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
     const all=s=>[...document.querySelectorAll(s)].filter(visible),one=s=>all(s)[0];
@@ -130,11 +134,11 @@
     if(!buscar)return{pronto:true,nota:'Outlook confirmado: '+email+'. Iniciando o cadastro no Instagram…'};
     // Somente mensagem aberta com remetente, destinatário e data verificáveis.
     // Não lê códigos de previews da caixa de entrada, onde esses dados são incompletos.
+    // Mesmo e-mail em várias contas: códigos já usados nesta caixa nunca são lidos de novo.
+    const usados=new Set((Array.isArray(usadosLista)?usadosLista:[]).map(String));
     const bodies=all('[role="document"],.allowTextSelection[data-testid="message-body"],div[id^="UniqueMessageBody"]');
     const leaves=bodies.filter(b=>!bodies.some(other=>other!==b&&b.contains(other)));
-    if(leaves.length>1)return{bloqueado:true,nota:'Abra somente a nova mensagem de confirmação do Instagram; recolha as outras mensagens da conversa no Outlook.'};
-    const body=leaves[0];
-    if(body){
+    const avaliar=body=>{
       let message=body.closest('[data-convid], [data-testid="message"], [role="article"], article, [aria-label="Reading Pane"], [aria-label="Painel de Leitura"], [role="region"]')||body.parentElement;
       if(!message)return{bloqueado:true,nota:'Expanda os detalhes da mensagem do Instagram no Outlook para conferir remetente, destinatário e data.'};
       // O Outlook pode colocar o corpo numa região interna, separada do cabeçalho.
@@ -166,12 +170,20 @@
       const codes=[...new Set([...content.matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m=>m[1]))];
       if(!/instagram/i.test(content)||!/c[oó]digo|code|confirm|verifica/i.test(content)||codes.length!==1)return{bloqueado:true,nota:'Não consegui identificar um único código nesta mensagem. Cole o código no Maturador.'};
       return{codigo:codes[0],nota:'Código encontrado na mensagem do cadastro atual no Outlook.'};
-    }
+    };
+    // Linha mais nova da lista com código ainda não usado. O assunto oficial traz o código ("123456 is your Instagram code")
+    // e a lista do Outlook mostra só hora:minuto, por isso a janela de tempo considera o minuto inteiro.
+    const linhaNova=()=>{const agora=new Date();return all('[role="option"],[role="listitem"],[data-convid]').filter(e=>!e.querySelector('[role="option"],[role="listitem"]')).map(e=>{const t=String(e.innerText||'');const c=t.match(/(?:^|\D)(\d{6})\s+(?:is your Instagram code|é seu código do Instagram|e seu codigo do Instagram)/i);if(!c||usados.has(c[1]))return null;const h=t.match(/(?:^|\s)(\d{1,2}):(\d{2})(?=\s|$)/);if(!h)return null;const d=new Date(agora);d.setHours(+h[1],+h[2],0,0);if(d-agora>3600000)d.setDate(d.getDate()-1);return{e,codigo:c[1],quando:+d,top:e.getBoundingClientRect().top};}).filter(x=>x&&x.quando+59999>=inicio-5000).sort((a,b)=>b.quando-a.quando||a.top-b.top)[0]||null;};
+    let problema=null;
+    for(const body of leaves){const r=avaliar(body);if(r.codigo&&!usados.has(r.codigo))return r;if(!r.codigo&&!/anterior ao cadastro/.test(r.nota||''))problema=problema||r;}
+    const nova=linhaNova();
+    if(nova){const q=new Date(nova.quando);return{codigo:nova.codigo,nota:'Código lido no e-mail mais novo do Instagram nesta caixa ('+String(q.getHours()).padStart(2,'0')+':'+String(q.getMinutes()).padStart(2,'0')+').'};}
+    if(problema&&leaves.length===1)return problema;
     const search=one('input[aria-label="Search"],input[aria-label="Pesquisar"],input[placeholder="Search"],input[placeholder="Pesquisar"],input[role="combobox"]');
     const query='from:(security@mail.instagram.com OR no-reply@mail.instagram.com) to:'+email+' received:>='+new Date(inicio-5000).toISOString().slice(0,10);
     if(search&&search.value!==query){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,query);search.dispatchEvent(new Event('input',{bubbles:true}));search.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',bubbles:true}));search.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',bubbles:true}));return{esperar:true,nota:'Buscando o novo código do Instagram no Outlook…'};}
     if(!search||search.value!==query)return{bloqueado:true,nota:'Abra no Outlook a mensagem de confirmação recebida agora e clique em Continuar.'};
-    const row=all('[role="option"],[role="listitem"]').find(e=>/instagram/i.test(e.innerText||'')&&/\b\d{6}\b/.test(e.innerText||''));
+    const row=all('[role="option"],[role="listitem"]').find(e=>/instagram/i.test(e.innerText||'')&&(String(e.innerText||'').match(/\b\d{6}\b/g)||[]).some(c=>!usados.has(c)));
     if(row){row.click();return{esperar:true,nota:'Abrindo a mensagem do Instagram no Outlook…'};}
     return{esperar:true,semMensagem:true,nota:'Aguardando a confirmação chegar ao Outlook…'};
   }
@@ -213,9 +225,14 @@
       const r=alvo.getBoundingClientRect(),o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};
       alvo.focus?.();for(const t of['pointerdown','mousedown','pointerup','mouseup'])alvo.dispatchEvent(new(t.startsWith('pointer')?PointerEvent:MouseEvent)(t,o));alvo.click();
     };
-    const account=[...document.querySelectorAll('[data-username]')].find(e=>visible(e)&&text(e)===email)
-      ||todos('div,span,small,p,button,a').filter(e=>!e.children.length&&String(e.textContent||'').trim().toLowerCase()===email).map(e=>e.closest('button,[role="button"],a,[role="listitem"],[tabindex],li')||e)[0];
+    // Cartão da conta já conectada ("Escolha uma conta"): aceita o e-mail dentro de um texto maior
+    // (nome + e-mail, "Conectado"), em aria-label/title, ou com espaços invisíveis no meio.
+    const limpo=v=>String(v||'').replace(/[​-‏‪-‮⁠﻿]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+    const temEmail=v=>new RegExp('(^|[^a-z0-9._%+-])'+email.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9.-])').test(limpo(v));
+    const account=[...document.querySelectorAll('[data-username],[data-email]')].find(e=>visible(e)&&limpo(e.getAttribute('data-username')||e.getAttribute('data-email'))===email)
+      ||todos('div,span,small,p,button,a,[role="button"],[role="option"],[role="listitem"],li,[tabindex]').filter(e=>(temEmail(e.textContent)&&String(e.textContent||'').length<220)||temEmail(e.getAttribute('aria-label'))||temEmail(e.getAttribute('title'))).filter(e=>!/entrar com uma conta diferente|usar outra conta|use another account|sign in with a different account/i.test(String(e.textContent||''))).sort((a,b)=>String(a.textContent||'').length-String(b.textContent||'').length).map(e=>e.closest('button,[role="button"],a,[role="option"],[role="listitem"],[tabindex],li')||e)[0];
     if(account){clicar(account);return{esperar:true,nota:'Selecionando a conta '+email+' já conectada…'};}
+    if(temEmail(document.body?.innerText)&&primario&&!primario.disabled&&!one('input[name="loginfmt"],input[type="email"],input[name="passwd"],input[type="password"]')&&/^(continuar|continue|avan[cç]ar|next|sim|yes|entrar|sign in)$/i.test(String(primario.innerText||primario.value||'').trim())){primario.click();return{esperar:true,nota:'Continuando com a conta '+email+' já conectada…'};}
     if(one('input[name="loginfmt"],input[type="email"],input[name="passwd"],input[type="password"]'))
       return{bloqueado:true,nota:'Você marcou "já estou conectado" para '+email+', mas o Chrome não está logado nessa conta. Entre manualmente na aba do Outlook ou desmarque a opção e informe a senha.'};
     return{bloqueado:true,nota:'A Microsoft apresentou uma etapa adicional. Conclua na aba do Outlook e continue.'};

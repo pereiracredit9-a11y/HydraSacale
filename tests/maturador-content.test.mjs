@@ -6,7 +6,7 @@ async function fixture({hidden=true,bio='Minha bio'}={}){
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
   const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
-  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost};\n  chrome.runtime.onMessage.addListener'),context);
+  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
 test('a bio é confirmada pela sessão mesmo com a barra lateral compacta e DOM ainda vazio',async()=>{
@@ -38,7 +38,7 @@ test('Reels sem <article>: identifica o reel pelo endereço, curte/salva e envia
   assert.equal(intents[0].postKey,'reel:CxYz123abc');assert.deepEqual(JSON.parse(JSON.stringify(intents[0].info)),{url:'https://www.instagram.com/reel/CxYz123abc/',autor:'criador.top',legenda:'Receita rápida de pão caseiro em 10 minutos'});
 });
 test('quando não há post ou botão, a extensão avisa o motivo no console, no máximo uma vez a cada 30 s',async()=>{
-  const x=await fixture();x.api.state.navegacao={jobId:'job'};const m={jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}};
+  const x=await fixture();x.loc.pathname='/explore/';x.api.state.navegacao={jobId:'job'};const m={jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}};
   await x.api.interagir(m);await x.api.interagir(m);
   const avisos=x.messages.filter(a=>a.tipo==='ESTUDIO_MAT_EVENT');assert.equal(avisos.length,1);assert.match(avisos[0].nota,/não encontrei um post na tela/);
   // Post visible but without a like button.
@@ -64,7 +64,7 @@ test('Feed sem <article>: acha o post pelos próprios botões, escolhe o mais pr
   assert.deepEqual(x.messages.filter(m=>m.tipo==='ESTUDIO_MAT_POST_INTENT').map(m=>m.postKey),['p:AAA','p:AAA']);
 });
 test('container ambíguo (dois posts no mesmo bloco) nunca é usado: avisa em vez de agir',async()=>{
-  const x=await fixture();x.api.state.navegacao={jobId:'job'};const {A}=feedSemArtigo(x,{ambiguo:true});
+  const x=await fixture();x.loc.pathname='/explore/';x.api.state.navegacao={jobId:'job'};const {A}=feedSemArtigo(x,{ambiguo:true});
   await x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}});
   assert.equal(A.like.cliques,undefined);assert.equal(x.messages.filter(m=>m.tipo==='ESTUDIO_MAT_POST_INTENT').length,0);
   assert.match(x.messages.find(m=>m.tipo==='ESTUDIO_MAT_EVENT').nota,/não encontrei um post na tela/);
@@ -112,4 +112,40 @@ test('tela de perfil lembrado segue Criar nova conta, sem clicar em Continuar o 
  x.doc.querySelectorAll=q=>q==='button,[role="button"],a'?buttons:[];
  const pending=x.api.cadastro({jobId:'job',config:{username:'novo_perfil',email:'ana@gmail.com'}});await x.flush();x.timers.shift()();
  const r=await pending;assert.equal(novo,1);assert.equal(continuar,0);assert.equal(r.andamento,true);assert.match(r.nota,/nova conta/);
+});
+
+// Conta nova: o feed vem vazio. A rotina vai ao Explorar, abre um post ainda não visitado e age nele.
+const rodarComTimers=async(x,p)=>{for(let i=0;i<40;i++){await x.flush();while(x.timers.length)x.timers.shift()();}return p;};
+test('feed vazio de conta nova: vai ao Explorar em vez de só avisar',async()=>{
+  const x=await fixture();let destino='';x.loc.assign=u=>{destino=u;};x.api.state.navegacao={jobId:'job'};
+  await rodarComTimers(x,x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}}));
+  assert.equal(destino,'/explore/');assert.match(x.messages.find(m=>m.tipo==='ESTUDIO_MAT_EVENT').nota,/Explorar/);
+});
+test('no Explorar abre um post ainda não visitado pelo próprio link',async()=>{
+  const x=await fixture();x.loc.pathname='/explore/';x.api.state.navegacao={jobId:'job'};let aberto=0;
+  const link={href:'https://www.instagram.com/p/NOVO123/',getBoundingClientRect:()=>({width:200,height:200,top:100,bottom:300}),closest:()=>null,click(){aberto++;}};
+  x.doc.querySelectorAll=q=>q==='a[href]'?[link]:[];
+  await rodarComTimers(x,x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}}));
+  assert.equal(aberto,1);assert.equal(x.api.state.navegacao.abriuPost,true);assert.match(x.messages.find(m=>m.tipo==='ESTUDIO_MAT_EVENT').nota,/p:NOVO123/);
+});
+test('post aberto pelo endereço /p/: curte e depois volta para a grade',async()=>{
+  const x=await fixture();x.loc.pathname='/p/NOVO123/';x.api.state.navegacao={jobId:'job',abriuPost:true};let liked=false,fechou=0;
+  const box=()=>({width:24,height:24,top:200,bottom:230});
+  const like={getBoundingClientRect:box,getAttribute:k=>k==='aria-label'?(liked?'Descurtir':'Curtir'):null,closest:()=>({click(){liked=true;}})};
+  const fechar={getBoundingClientRect:box,getAttribute:k=>k==='aria-label'?'Fechar':null,closest:()=>({click(){fechou++;}})};
+  const main={querySelectorAll:q=>q==='a[href]'?[]:[like]};
+  x.doc.querySelector=q=>q==='main'?main:null;x.doc.querySelectorAll=q=>q==='[aria-label]'?[fechar]:[];
+  await rodarComTimers(x,x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}}));
+  assert.equal(liked,true);assert.deepEqual(x.messages.filter(m=>m.tipo==='ESTUDIO_MAT_POST_INTENT').map(m=>m.postKey),['p:NOVO123']);assert.equal(fechou,1);
+});
+test('tela "Qual opção melhor descreve você?" é reconhecida e o cartão Criador de conteúdo é marcado',async()=>{
+  const x=await fixture();let marcado=0;
+  const vis=()=>({width:300,height:120,top:100,bottom:220});
+  const card={innerText:'Criador de conteúdo Melhor para figuras públicas, produtores de conteúdo, artistas e influenciadores.',getBoundingClientRect:vis,getAttribute:()=>null,querySelectorAll:()=>[],querySelector:()=>null,matches:()=>false,dispatchEvent(){},click(){marcado++;}};
+  const comercial={...card,innerText:'Comercial Melhor para varejistas, negócios locais, marcas',click(){}};
+  const avancar={innerText:'Avançar',disabled:false,getBoundingClientRect:vis,getAttribute:()=>null,querySelectorAll:()=>[],querySelector:()=>null,matches:()=>false,dispatchEvent(){},click(){}};
+  x.doc.body={innerText:'Qual opção melhor descreve você?\nCriador de conteúdo\nMelhor para figuras públicas\nComercial\nMelhor para varejistas\nAvançar'};
+  x.doc.querySelectorAll=q=>q.startsWith('button,[role="button"],input')?[avancar]:[card,comercial,avancar];
+  const r=await rodarComTimers(x,x.api.profissional({jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}}));
+  assert.equal(marcado,1);assert.doesNotMatch(r.nota,/Não reconheci/);assert.match(r.nota,/tipo de conta/i);
 });

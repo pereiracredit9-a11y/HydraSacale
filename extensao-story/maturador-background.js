@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.56.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.57.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -72,7 +72,7 @@
     const fresh=await ler(k);if(fresh.status!=='ativo'||(fresh.revisao||0)!==rev)return;
     fresh.gmail=j.gmail;fresh.nota=r.nota;fresh.nivel=r.bloqueado?'warn':(r.codigo||r.pronto)?'success':'info';
     if(r.pronto){fresh.gmail.pronto=true;fresh.tentativasGmail=0;}
-    if(r.codigo){segredos.set(j.id,{codigo:r.codigo});delete fresh.emailPendente;fresh.tentativasGmail=0;}
+    if(r.codigo){segredos.set(j.id,{codigo:r.codigo});fresh.gmail.codigosUsados=[...(fresh.gmail.codigosUsados||[]),r.codigo].slice(-20);delete fresh.emailPendente;fresh.tentativasGmail=0;}
     if(r.bloqueado){fresh.status='aguardando';fresh.precisaCredenciais=!!r.credenciais;}
     else if(!r.pronto&&!r.codigo){
       fresh.tentativasGmail=(fresh.tentativasGmail||0)+1;
@@ -276,7 +276,7 @@
         const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha,m.emailSeguranca||prev?.seguranca);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;delete j.gmail.loginTentativas;}
       }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
-      if(m.codigo){delete j.emailPendente;j.tentativasGmail=0;if(j.gmail)j.gmail.pronto=true;}
+      if(m.codigo){delete j.emailPendente;j.tentativasGmail=0;if(j.gmail){j.gmail.pronto=true;j.gmail.codigosUsados=[...(j.gmail.codigosUsados||[]),m.codigo].slice(-20);}}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}
       delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
@@ -314,7 +314,7 @@
     if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='comentar'?'Comentário':m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+(existing.autor?' (@'+existing.autor+')':'')+(m.confirmado===true&&existing.legenda?' — "'+existing.legenda.slice(0,80)+'"':'')+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
   });actionQueues.set(k,operation);return operation;}
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN)$/.test(m?.tipo || '') || !permitido(s))return false;
+    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO)$/.test(m?.tipo || '') || !permitido(s))return false;
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{

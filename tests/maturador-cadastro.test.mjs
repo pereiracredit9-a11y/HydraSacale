@@ -210,7 +210,7 @@ test('Gmail: só lê o código da conta aberta confirmada, com remetente/destina
   const outraConta=await roda({},docDe({[SEL.contas]:[contaGoogle('bia@gmail.com')],[SEL.corpos]:[certa.corpo]}),{hash:busca});assert.equal(outraConta.codigo,undefined);assert.match(gmailTab.url,/accounts\.google\.com\/AddSession.*ana%40gmail\.com/);
   const falso=mensagem({remetente:'golpe@exemplo.com'});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[falso.corpo]}),{hash:busca})).nota,/remetente/);
   const outroDest=mensagem({para:'bia@gmail.com'});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[outroDest.corpo]}),{hash:busca})).nota,/remetente e o destinat/);
-  const velha=mensagem({data:inicio-3600000});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[velha.corpo]}),{hash:busca})).nota,/anterior ao cadastro/);
+  const velha=mensagem({data:inicio-3600000});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[velha.corpo]}),{hash:busca})).nota,/Aguardando o novo código|cadastro anterior/);
   velha.msg.attrs['data-internal-date']=String(inicio-3600000);
   const ambigua=mensagem({texto:'Instagram código 123456 ou 654321'});assert.match((await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[ambigua.corpo]}),{hash:busca})).nota,/único código/);
   const buscaErrada=await roda({},docDe({[SEL.contas]:[contaGoogle('ana@gmail.com')],[SEL.corpos]:[certa.corpo]}),{hash:'#inbox'});assert.equal(buscaErrada.codigo,undefined);

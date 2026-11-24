@@ -1,3 +1,13 @@
+## 4.57.0 — correções das prints de 24/11/2026 (Claude, não publicado)
+
+- Toggle "Continuar automaticamente" não ligava: ESTUDIO_MAT_AUTO faltava nas listas de content-bridge.js e maturador-background.js, a ponte não repassava `ativo` e o resumo não devolvia `autoRetomar`. A ponte também descartava `pulaLogin` e `emailSeguranca` (corrigido).
+- 2º código do mesmo Outlook: `ler` agora recebe `g.codigosUsados` (gravado em acompanharGmail e no RESUME com código), ignora mensagem aberta antiga e lê a linha mais nova "NNNNNN is your Instagram code" com janela de minuto inteiro. Gmail também ignora códigos usados.
+- Conta profissional: regex aceita "qual opção melhor descreve você".
+- Seletor de conta Microsoft: cartão que CONTÉM o e-mail (nome+e-mail), aria-label/title, e "Continuar como…".
+- Feed vazio: interagir() abre post não visitado (sessionStorage `estudio-mat-visitados`) ou vai ao /explore/; em /p/CODE age e fecha/volta.
+- Story: padrão ligado (publicarStory:true, storyId padrão) e menção obrigatória @cleidson._costa (MENCAO_OBRIGATORIA em maturador-padroes.mjs); confirmação já vem marcada.
+- Suíte completa: 888 testes, 884 ok, 4 ignorados, 0 falhas. ZIP 4.57.0 gerado. NÃO validado em Instagram/Outlook reais; não publicado nem recarregado no Chrome.
+
 ## Foxpriv 4.27.0 — Outlook, pool, editor e rastreamento (23/11/2026)
 
 - Pedidos acumulados: Outlook no cadastro; contador de até cinco perfis confirmados por e-mail; pool global com retirada exclusiva de até 10 e-mails por vez; simplificar Importação, Maturador, Campanhas, Bio Priv e Clientes; corrigir seletor de aparelho; mapa de toques/arrastes e etapas do Pix.

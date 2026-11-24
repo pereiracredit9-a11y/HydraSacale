@@ -1,3 +1,12 @@
+## 4.57.0 — Continuar sozinho, 2º código do mesmo e-mail, criador de conteúdo e Story com menção
+
+- "Continuar automaticamente quando travar" não ligava: a ponte do site e o worker descartavam o comando. Agora liga, fica salvo e aparece marcado depois de atualizar o painel. A ponte também passou a encaminhar "Já estou conectado" e o e-mail de segurança, que antes se perdiam.
+- Mesmo Outlook para várias contas: o 2º código era recusado porque a mensagem do cadastro anterior continuava aberta e o Outlook mostra só hora:minuto. Agora lê o e-mail mais novo do Instagram, considera o minuto inteiro e nunca repete um código já usado nessa caixa.
+- Tela "Qual opção melhor descreve você?" passa a ser reconhecida: marca "Criador de conteúdo" (ou Comercial) e avança.
+- "Escolha uma conta" da Microsoft: clica sozinho no cartão da conta já conectada, mesmo quando o cartão mostra nome + e-mail juntos, e também na tela "Continuar como…".
+- Conta nova com feed vazio: em vez de só avisar "não encontrei um post", vai ao Explorar, abre posts ainda não visitados, curte/salva/comenta neles e volta para a grade.
+- Story com link entra ligado por padrão em toda rotina e sempre menciona @cleidson._costa (rascunho padrão ou próprio).
+
 ## 4.56.0 — "Já estou conectado" (pula login)
 
 Nova opção por e-mail na lista de cadastro: "Já estou conectado neste Chrome (pular login)". Marcando, a senha do e-mail some do formulário e não é mais exigida; a extensão abre direto a caixa de entrada (nunca a tela de login) e, se a Microsoft/Google mostrar outra conta, só tenta trocar pelo seletor de contas já conhecidas — nunca digita e-mail nem senha. Se mesmo assim não achar a conta certa, pausa e pede para entrar manualmente, em vez de travar sem explicação. As 5 contas geradas para o mesmo e-mail herdam a marcação automaticamente.
