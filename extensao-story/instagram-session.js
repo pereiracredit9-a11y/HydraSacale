@@ -47,7 +47,19 @@
         const acha=re=>{const lista=[...document.querySelectorAll(CLICAVEL+',div,span,svg')].filter(visible).filter(e=>rotulos(e).some(s=>s.length<40&&re.test(s)));lista.sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length);const e=lista[0];return e?(e.closest(CLICAVEL)||e):null;};
         const TROCAR=/^(trocar|trocar de conta|trocar de contas|trocar conta|alternar contas?|mudar de conta|trocar perfil|switch accounts?|switch)$/i;
         const MAIS=/^(mais|more|opções|options|configurações|settings|menu)$/i;
-        let dialog=[...document.querySelectorAll('[role="dialog"]')].find(visible);
+        // Só vale o diálogo que é de fato o seletor (título "Trocar de conta" ou com o @ procurado). Outro diálogo aberto
+        // (Novo, Nota, notificações…) é fechado antes, senão a troca olha o lugar errado e conclui que o seletor está vazio.
+        const SELETOR=/(trocar de contas?|switch accounts?)/i;
+        const ehSeletor=d=>SELETOR.test((d.textContent||'').slice(0,240))||[...d.querySelectorAll('span,div')].some(e=>visible(e)&&norm(e.textContent)===username);
+        const dialogos=()=>[...document.querySelectorAll('[role="dialog"]')].filter(visible);
+        let dialog=dialogos().find(ehSeletor);
+        if(!dialog){
+          for(let k=0;k<3&&dialogos().length;k++){
+            const fechar=dialogos().map(d=>d.querySelector('[aria-label="Fechar"],[aria-label="Close"]')).find(Boolean);
+            if(fechar)(fechar.closest('button,[role="button"]')||fechar).click();else document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+            await espera(350);
+          }
+        }
         if(!dialog){
           let open=acha(TROCAR);
           if(!open){const more=acha(MAIS);if(more){more.click();for(let i=0;i<14&&!open;i++){await espera(250);open=acha(TROCAR);}}}
@@ -57,11 +69,11 @@
         for(let i=0;i<24;i++){
           const scopes=[...document.querySelectorAll('[role="dialog"]')].filter(visible);
           if(i>=4&&!scopes.length)scopes.push(document.body); // o seletor nem sempre é role=dialog: procura o @ na página (a conta de destino só aparece ali)
-          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){if(scope===document.body&&label.closest('main,article,header,nav a[href^="/"]'))continue;const row=label.closest('button,[role="button"],[role="menuitem"],[role="link"],div[tabindex],a:not([href^="/"])')||label;row.click();return {clicked:true};}}
+          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){if(scope===document.body&&label.closest('main,article,header,nav a[href^="/"]'))continue;const row=label.closest('button,[role="button"],[role="menuitem"],[role="link"],div[tabindex],a:not([href^="/"])')||label;row.scrollIntoView?.({block:'center'});row.click();return {clicked:true};}}
           await espera(250);
         }
         const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span,[role="menu"] span,[role="listbox"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,10).join(' | ');
-        return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
+        return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'; diálogos abertos: '+dialogos().length+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
       if(!r?.clicked)throw Error(r?.erro||'Troca não confirmada.');
       for(let i=0;i<18;i++){await new Promise(r=>setTimeout(r,450));try{if(await who()===username)return {username,tabId};}catch{}}
       throw Error('O Instagram não confirmou a troca para @'+username+'. Confira o seletor antes de continuar.');

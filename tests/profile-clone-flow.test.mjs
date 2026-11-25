@@ -55,3 +55,14 @@ test('foto e bio aguardam a conclusão real do job de cada conta',async()=>{
   await aplicarIdentidadePerfil({username:'destino',bio:'Bio',foto:'data:image/jpeg;base64,x',ownerKey:'u/i/c'},{pedir,esperar:async()=>{}});
   assert.equal(polls,2);assert.equal(calls[1].p.config.username,'destino');assert.equal(calls[1].p.ownerKey,'u/i/c');assert.equal(calls[1].p.config.navegar,false);
 });
+
+test('troca de conta: só aceita o diálogo que é o seletor, fecha outros diálogos e rola até a conta', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const f = await readFile(new URL('../extensao-story/instagram-session.js', import.meta.url), 'utf8');
+  assert.match(f, /const ehSeletor=d=>SELETOR\.test/);                 // não usa mais "o primeiro diálogo visível"
+  assert.match(f, /let dialog=dialogos\(\)\.find\(ehSeletor\)/);
+  assert.match(f, /aria-label="Fechar"\],\[aria-label="Close"\]/);      // fecha Novo/Nota/notificações antes
+  assert.match(f, /scrollIntoView\?\.\(\{block:'center'\}\);row\.click\(\)/);
+  assert.match(f, /diálogos abertos: /);                                // erro diz o que a tela tinha
+  assert.doesNotMatch(f, /let dialog=\[\.\.\.document\.querySelectorAll\('\[role="dialog"\]'\)\]\.find\(visible\)/);
+});

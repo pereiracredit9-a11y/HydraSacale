@@ -1,3 +1,7 @@
+## 4.78.0 — Troca de conta pelo seletor do Instagram
+
+- Corrigido: a extensão podia olhar o diálogo errado (Novo, Nota…) e dizer "seletor vazio" mesmo com a conta no Trocar de conta. Agora só aceita o diálogo do seletor, fecha os outros, rola até a conta e o erro informa quantos diálogos havia abertos.
+
 ## 4.77.0 — Dock de andamento e aviso no aparelho
 
 - A barra de progresso virou uma **dock** com setinha: expandida mostra a etapa atual, o rumo (Validar contas, @ foto e bio, Postar) e o histórico com hora, conta por conta e erros. Aberta, ela não some sozinha.

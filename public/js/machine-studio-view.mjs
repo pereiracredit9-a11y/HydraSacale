@@ -23,40 +23,11 @@ export async function carregarMachine(S, api, render) {
   finally { u.carregando = false; if (S.aba === "machine") render(); }
 }
 
-function estiloMachine() {
-  return `<style id="machineCss">
-  #machine .ms-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:14px}
-  #machine .ms-card{background:var(--cartao,#161a24);border:1px solid var(--borda,#263042);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-  #machine .ms-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--marca,#e11d48) 18%,transparent);color:var(--marca,#e11d48)}
-  #machine .ms-ico svg{width:22px;height:22px}
-  #machine .ms-card h3{margin:0;font-size:1.05rem}
-  #machine .ms-card .ms-desc{color:var(--suave,#94a3b8);font-size:.85rem;line-height:1.35;margin:0}
-  #machine .ms-drop{display:flex;align-items:center;gap:10px;border:1px dashed var(--borda,#334155);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:.85rem}
-  #machine .ms-drop input{display:none}
-  #machine .ms-drop.tem{border-style:solid;border-color:var(--marca,#e11d48)}
-  #machine .ms-drop .ms-mini{width:38px;height:38px;border-radius:8px;object-fit:cover;background:#0b0e14;flex:0 0 auto}
-  #machine .ms-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  #machine select.ms-res,#machine .ms-cfg input{background:#0b0e14;border:1px solid var(--borda,#334155);border-radius:10px;color:inherit;padding:8px 10px;font:inherit}
-  #machine .ms-cfg input{width:100%}
-  #machine .ms-saida{border-radius:12px;overflow:hidden;background:#0b0e14;border:1px solid var(--borda,#263042)}
-  #machine .ms-saida video{width:100%;display:block}
-  #machine .ms-status{font-size:.82rem;color:var(--suave,#94a3b8);display:flex;align-items:center;gap:8px;min-height:18px}
-  #machine .ms-dot{width:8px;height:8px;border-radius:50%;background:var(--marca,#e11d48);animation:msPulse 1s infinite}
-  @keyframes msPulse{0%,100%{opacity:.35}50%{opacity:1}}
-  #machine .ms-config{background:var(--cartao,#161a24);border:1px solid var(--borda,#263042);border-radius:16px;padding:18px;margin-top:18px}
-  #machine .ms-config h3{margin:0 0 4px}
-  #machine .ms-config label{display:block;font-size:.8rem;color:var(--suave,#94a3b8);margin:12px 0 4px}
-  #machine .ms-badge{font-size:.72rem;padding:3px 9px;border-radius:999px;border:1px solid currentColor}
-  #machine .ms-ok{color:#22c55e}#machine .ms-no{color:#f59e0b}
-  #machine .ms-passo{background:#0b0e14;border:1px solid var(--borda,#263042);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:.86rem;line-height:1.5}
-  #machine .ms-passo code{background:#161a24;padding:1px 6px;border-radius:6px}
-  </style>`;
-}
 
 export function vMachine(S, esc) {
   const u = st(S);
-  if (u.carregando && !u.cfg) return `<header class="topo"><h1>Machine Studio</h1></header><p class="ms-status"><span class="ms-dot"></span>Carregando…</p>`;
-  if (u.erro && !u.cfg) return `<header class="topo"><h1>Machine Studio</h1></header><p class="aviso ruim">${esc(u.erro)}</p><button class="botao" data-ms="recarregar">Tentar de novo</button>`;
+  if (u.carregando && !u.cfg) return pagina(`${cabecalho()}<p class="ms-status"><span class="ms-dot"></span>Carregando…</p>`);
+  if (u.erro && !u.cfg) return pagina(`${cabecalho()}<p class="ms-aviso ruim">${esc(u.erro)}</p><button class="btn" data-ms="recarregar">Tentar de novo</button>`);
 
   const cfg = u.cfg || { configurado: false, workflows: {}, modelos: {} };
   const configurado = cfg.configurado;
@@ -67,20 +38,20 @@ export function vMachine(S, esc) {
     const rodando = job.status && job.status !== "COMPLETED" && job.status !== "ERRO";
     const dropImg = w.precisa.includes("imagem") ? `
       <label class="ms-drop ${arq.imagem ? "tem" : ""}" data-ms-drop="${id}:imagem">
-        ${arq.imagemPreview ? `<img class="ms-mini" src="${arq.imagemPreview}" alt="">` : `<span class="ms-ico" style="width:38px;height:38px">${ICONE["motion-clone"]}</span>`}
+        ${arq.imagemPreview ? `<img class="ms-mini" src="${arq.imagemPreview}" alt="">` : `<span class="ms-ico">${ICONE["motion-clone"]}</span>`}
         <span>${arq.imagem ? esc(arq.nomeImagem || "Imagem pronta") : "Imagem do personagem (foto)"}</span>
         <input type="file" accept="image/png,image/jpeg,image/webp" data-ms-file="${id}:imagem">
       </label>` : "";
     const dropVid = w.precisa.includes("video") ? `
       <label class="ms-drop ${arq.video ? "tem" : ""}" data-ms-drop="${id}:video">
-        <span class="ms-ico" style="width:38px;height:38px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></span>
+        <span class="ms-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></span>
         <span>${arq.video ? esc(arq.nomeVideo || "Vídeo pronto") : (id === "upscale" ? "Vídeo para aumentar" : "Vídeo de referência (movimento)")}</span>
         <input type="file" accept="video/mp4,video/quicktime,video/webm" data-ms-file="${id}:video">
       </label>` : "";
-    const res = w.resolucoes?.length ? `<label class="ms-row" style="font-size:.8rem;color:var(--suave,#94a3b8)">Resolução
+    const res = w.resolucoes?.length ? `<label>Resolução
       <select class="ms-res" data-ms-res="${id}">${w.resolucoes.map((r) => `<option ${((u.res?.[id] || w.resolucaoPadrao) === r) ? "selected" : ""}>${r}</option>`).join("")}</select></label>` : "";
     const saida = job.video ? `<div class="ms-saida"><video src="${job.video}" controls playsinline></video></div>
-      <a class="botao" href="${job.video}" download="${id}.mp4" target="_blank" rel="noopener">Baixar vídeo</a>` : "";
+      <a class="btn" href="${job.video}" download="${id}.mp4" target="_blank" rel="noopener">Baixar vídeo</a>` : "";
     const statusTxt = job.erro ? `<span class="ms-no">${esc(job.erro)}</span>`
       : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}`
         : job.video ? `<span class="ms-ok">Pronto</span>` : "";
@@ -88,21 +59,21 @@ export function vMachine(S, esc) {
       <div class="ms-row"><span class="ms-ico">${ICONE[id] || ""}</span><h3>${esc(w.nome)}</h3></div>
       <p class="ms-desc">${esc(w.descricao)}</p>
       ${dropImg}${dropVid}${res}
-      <div class="ms-row"><button class="botao primario" data-ms="rodar" data-wf="${id}" ${rodando || !configurado ? "disabled" : ""}>${rodando ? "Processando…" : "Gerar"}</button></div>
+      <div class="ms-row"><button class="btn prim" data-ms="rodar" data-wf="${id}" ${rodando || !configurado ? "disabled" : ""}>${rodando ? "Processando…" : "Gerar"}</button></div>
       <div class="ms-status">${statusTxt}</div>
       ${saida}
     </article>`;
   }).join("");
 
-  const aviso = configurado ? "" : `<p class="aviso ${S.admin ? "" : "ruim"}">${S.admin ? "Configure a chave do fal abaixo para liberar os workflows." : "Os workflows ainda não foram liberados pelo administrador."}</p>`;
+  const avisoMigracao = cfg.erro ? `<p class="ms-aviso ruim">${esc(cfg.erro)}</p>` : "";
+  const aviso = configurado ? "" : `<p class="ms-aviso ${S.ehAdmin ? "" : "ruim"}">${S.ehAdmin ? "Configure a chave do fal abaixo para liberar os workflows." : "Os workflows ainda não foram liberados pelo administrador."}</p>`;
 
-  return `
-    <header class="topo"><div><h1>Machine Studio</h1><p class="sub">Workflows de vídeo com IA — imagem + vídeo viram um vídeo novo.</p></div>
-      <button class="botao" data-ms="recarregar">Atualizar</button></header>
-    ${aviso}
-    <div class="ms-grid">${cards}</div>
-    ${S.admin ? vConfigAdmin(cfg, esc) : ""}`;
+  return pagina(`${cabecalho(true)}${avisoMigracao}${aviso}<div class="ms-grid">${cards}</div>${S.ehAdmin ? vConfigAdmin(cfg, esc) : ""}`);
 }
+
+// Contêiner único da tela: é nele que o CSS (public/css/machine-studio.css) se apoia.
+const pagina = (corpo) => `<div class="ms-pagina" id="machine">${corpo}</div>`;
+const cabecalho = (acoes) => `<header class="ms-cab"><div><span class="rotulo">VÍDEO COM IA</span><h1>Machine Studio</h1><p class="ms-sub">Workflows de vídeo com IA: imagem + vídeo viram um vídeo novo.</p></div>${acoes ? '<button class="btn" data-ms="recarregar">Atualizar</button>' : ""}</header>`;
 
 function rotuloStatus(s, fila) {
   if (s === "IN_QUEUE") return fila != null ? `Na fila (posição ${fila})…` : "Na fila…";
@@ -124,8 +95,8 @@ function vConfigAdmin(cfg, esc) {
     <label>Chave da API do fal</label>
     <input type="password" data-ms-cfg="falkey" placeholder="${cfg.configurado ? "•••••••• (já configurada — digite para trocar)" : "cole a chave do fal aqui"}" autocomplete="off">
     ${linhas}
-    <div class="ms-row" style="margin-top:14px"><button class="botao primario" data-ms="salvar-cfg">Salvar configuração</button>
-      <a class="botao" href="/docs/machine-studio-setup.md" target="_blank" rel="noopener">Passo a passo</a></div>
+    <div class="ms-row" style="margin-top:14px"><button class="btn prim" data-ms="salvar-cfg">Salvar configuração</button>
+      <a class="btn" href="/docs/machine-studio-setup.md" target="_blank" rel="noopener">Passo a passo</a></div>
     <div class="ms-passo">
       <b>Como deixar pronto pra turma:</b><br>
       1. Crie conta em <code>fal.ai</code>, adicione crédito e gere a chave em <b>Settings › API Keys</b>.<br>
