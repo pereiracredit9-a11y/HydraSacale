@@ -1,3 +1,11 @@
+## 4.113.0 — Avisos de venda saem na hora, sem esperar o próximo ciclo
+
+- **Fila esvaziada de uma vez:** o envio mandava só 10 avisos por vez e o resto esperava 15 s a 1 min. Agora ele repete os lotes até acabar a fila (limite de cerca de 7 s por chamada). Vale ao salvar, ao tocar em "Notificar todas as vendas", no teste e no ciclo automático.
+
+## 4.112.0 — Planos lado a lado no editor
+
+- **Lista de planos:** os planos e packs aparecem lado a lado como cartões; ao abrir um para editar, ele ocupa a linha inteira.
+
 ## 4.111.0 — Posição em 4 colunas e pagamento em 3 colunas
 
 - **Plano no editor:** a linha "Posição na página" (título, subir, descer e remover) fica em 1 linha com 4 colunas; as formas de pagamento ficam em 1 linha com 3 colunas.

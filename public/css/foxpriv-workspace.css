@@ -71,3 +71,12 @@
 .bio-pay-grupo{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bio-pay-op .bio-pay-txt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:560px){.bio-pay-grupo{grid-template-columns:1fr}}
+
+/* Ajuste 4: planos lado a lado como cartões; o plano aberto ocupa a linha inteira para editar */
+.bio-ofertas-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;align-items:start}
+.bio-ofertas-lista>.bio-oferta-card{margin:0;min-width:0}
+.bio-ofertas-lista>.bio-oferta-card[open]{grid-column:1/-1}
+.bio-ofertas-lista>.bio-oferta-card>summary{gap:10px}
+.bio-ofertas-lista>.bio-oferta-card .bio-oferta-nome{min-width:0}
+.bio-ofertas-lista>.bio-oferta-card .bio-oferta-nome b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:560px){.bio-ofertas-lista{grid-template-columns:1fr}}
