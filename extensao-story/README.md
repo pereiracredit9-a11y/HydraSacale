@@ -1,3 +1,13 @@
+## 4.111.0 — Posição em 4 colunas e pagamento em 3 colunas
+
+- **Plano no editor:** a linha "Posição na página" (título, subir, descer e remover) fica em 1 linha com 4 colunas; as formas de pagamento ficam em 1 linha com 3 colunas.
+
+## 4.110.0 — Editor ainda mais compacto e celular mais largo
+
+- **Planos:** nome, preço e texto do botão lado a lado (a descrição ocupa a linha de baixo).
+- **Identidade:** capa e avatar mais baixos e menos espaço entre os campos e as seções.
+- **Prévia:** o celular do editor ficou mais largo (450 px em telas grandes).
+
 ## 4.109.0 — Editor mais compacto
 
 - **Campos e planos:** campos mais baixos, nome/preço e botão/descrição lado a lado, formas de pagamento em grade de 2 colunas e menos espaço entre os blocos do editor, para rolar menos.

@@ -45,3 +45,29 @@
 .bio-pay-op .bio-pay-txt b{font-size:12px}.bio-pay-op .bio-pay-txt small{font-size:10px;line-height:1.3}
 .bio-editor .story-confirmar{font-size:12px;margin-top:2px}
 @media(max-width:560px){.bio-oferta-grade,.bio-pay-grupo{grid-template-columns:1fr}}
+
+/* Ajuste 2: plano com 3 campos lado a lado, identidade mais curta e celular mais largo */
+.bio-oferta-grade{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.bio-oferta-grade .bio-campo:nth-child(4){grid-column:1/-1}
+.bio-workspace-v2 .bio-identidade-fotos{gap:14px;margin-bottom:8px}
+.bio-workspace-v2 .bio-identidade-thumb{height:78px}
+.bio-workspace-v2 .bio-identidade-avatar .bio-identidade-thumb{width:78px;height:78px}
+.bio-workspace-v2 .bio-identidade-avatar .bio-identidade-thumb>button{padding:3px 0 6px}
+.bio-workspace-v2 .bio-identity-card{padding:12px 14px}
+.bio-workspace-v2 .bio-identity-card .bio-campo{margin:7px 0 0!important;gap:4px}
+.bio-workspace-v2 .bio-campo textarea{min-height:56px}
+.bio-workspace-v2 .bio-settings-section>summary{padding:9px 14px;gap:10px}
+.bio-workspace-v2 .bio-settings-section>div{padding:0 14px 12px}
+.bio-workspace-v2 .bio-inspector-title{margin-bottom:8px}
+.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 470px}
+.bio-studio-workspace .bio-device{width:450px}
+@media (max-width:1280px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 400px}.bio-studio-workspace .bio-device{width:380px}}
+@media (max-width:1180px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 350px}.bio-studio-workspace .bio-device{width:330px}}
+@media (max-width:900px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:1fr}.bio-studio-workspace .bio-device{width:min(420px,100%)}}
+
+/* Ajuste 3: posição em 1 linha x 4 colunas; forma de pagamento em 1 linha x 3 colunas */
+.bio-oferta-controles{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:6px}
+.bio-oferta-controles .btn{white-space:nowrap}
+.bio-pay-grupo{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bio-pay-op .bio-pay-txt small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:560px){.bio-pay-grupo{grid-template-columns:1fr}}
