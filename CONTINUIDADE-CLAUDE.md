@@ -1,3 +1,16 @@
+## 4.92.0 — Central de Contas em inglês, perfil pronto no celular e faixa "Suas contas" atualizada
+
+- **Correção real:** o cartão "1 perfil" nunca era reconhecido (a expressão `perfis?` não casa "perfil"). Agora `perfil|perfis|profiles?`.
+- **Central de Contas em inglês:** entende "Name" e "Username" além de "Nome" e "Nome de usuário"; na lista de perfis acha a linha cuja legenda é "Instagram" (ao lado de Facebook e Threads) e entra pela raiz `accountscenter.instagram.com/`. Testado rodando o script de verdade contra telas simuladas em inglês e português.
+- **Push no celular por perfil:** novo tipo de alerta **"Perfil pronto"** (ligado por padrão): cada perfil que termina de receber foto, bio, nome e @ dispara um push do servidor para os aparelhos assinados (`POST /api/notificacoes/perfil`), com o @ novo no título. Sem aparelho assinado, cai no aviso local. Limite de 30 a cada 10 minutos. O resumo final da clonagem continua.
+- **Faixa "Suas contas":** a cada perfil concluído o Estúdio relê @ e foto das contas do Instagram oficial (`POST /api/instagram/sync`, `sync` e `syncAll` no serviço) e recarrega as contas.
+
+## 4.91.0 — CORREÇÃO: etapa "Nome" derrubava a aba do Instagram
+
+- Bug da 4.89: a etapa nova **"Nome do perfil"** não tinha rota no mapa de etapas, e a extensão abria `instagram.comundefined`, derrubando a aba (e as contas seguintes falhavam com "não encontrei nenhuma aba"). Rota cadastrada, endereço protegido contra `undefined` e novo teste que exige rota para **toda** etapa.
+- Troca de conta: o log do usuário mostrou que o modal agora **abre** (`diálogos abertos: 1; clique em: div[role=button]:Trocar`). Agora a lista rola enquanto procura o @ (a conta pode estar mais abaixo) e o erro lista até 40 nomes em vez de 10.
+- No mesmo log, o **@ foi trocado com sucesso** pela Central de Contas (`novo @kauanaruanindio02`).
+
 ## 4.90.0 — Central de Contas: páginas diretas de nome e @
 
 - Em vez de procurar cartões e linhas, a extensão abre direto `accountscenter.instagram.com/profiles/<id>/name/` (nome) e `/username/` (@), com `entrypoint=account_overview&theme=dark`.

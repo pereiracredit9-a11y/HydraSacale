@@ -92,9 +92,9 @@ test('identidade: checa a extensão antes e não espera 60 s por conta quando el
 test('Central de Contas: roteiro real (cartão "N perfil" → linha Nome/Nome de usuário), clique real e etapa de nome', async () => {
   const { readFile } = await import('node:fs/promises');
   const f = await readFile(new URL('../extensao-story/accountcenter-background.js', import.meta.url), 'utf8');
-  assert.match(f, /procura\(\/\^\\d\+ perfis\?\$\/\)/);                              // abre o perfil pelo cartão "1 perfil" (a tela mostra o e-mail, não o @)
+  assert.match(f, /procura\(\/\^\\d\+ \(perfil\|perfis\|profiles\?\)\$\/\)/);                              // abre o perfil pelo cartão "1 perfil" (a tela mostra o e-mail, não o @)
   assert.match(f, /empate\[empate\.length-1\]/);assert.match(f, /'pointerdown','mousedown','pointerup','mouseup'/);   // mais interno + clique real
-  assert.match(f, /LINHA=ehNome\?\/\^nome\$\/:\/\^nome de usuario\$\//);            // "Nome" e "Nome de usuário" são linhas diferentes
+  assert.match(f, /LINHA=ehNome\?\/\^\(nome\|name\)\$\/:\/\^\(nome de usuario\|username\)\$\//);            // "Nome" e "Nome de usuário" são linhas diferentes
   assert.match(f, /linha\.fundo:t===1\?linha\.clicavel/);                            // tenta interno, clicável e pai até o campo aparecer
   assert.match(f, /trocarNome/);assert.match(f, /rodarPagina\(tabId,nome,clean\(atual\),'nome',ctx\)/);assert.match(f, /EstudioAccountCenter=\{variantes,trocarUsuario,trocarNome/);
   const bg = await readFile(new URL('../extensao-story/maturador-background.js', import.meta.url), 'utf8');
@@ -140,9 +140,51 @@ test('Central de Contas: sem fbid na API, usa o id do único perfil da lista e a
   const a = await centralDeContas({ lerFbid: async () => { throw Error('sem acesso'); }, resultados: [{ estado: 'navegar', id: ID }, { estado: 'enviado' }] });
   const r = await a.AC.trocarUsuario({ tabId: 5, atual: 'ana', alvo: 'ana01', identidade: async () => ({ username: 'ana01' }), pausa: async () => {} });
   assert.equal(r.concluido, true);
-  assert.equal(a.urls[0], 'https://accountscenter.instagram.com/profiles/');                                                            // primeiro a lista
+  assert.equal(a.urls[0], 'https://accountscenter.instagram.com/');                                                                     // sem fbid: entra pela raiz da Central de Contas
   assert.equal(a.urls[1], `https://accountscenter.instagram.com/profiles/${ID}/username/?entrypoint=account_overview&theme=dark`);      // depois a página direta
   const falha = await centralDeContas({ lerFbid: async () => ({ data: { user: { fbid: ID } } }), resultados: [{ estado: 'sem-campo', visto: 'Nome | Foto do perfil' }] });
   const e = await falha.AC.trocarNome({ tabId: 5, atual: 'ana', nome: 'Ana', pausa: async () => {} });
   assert.equal(e.erro, true);assert.match(e.nota, /não achei o campo/);assert.match(e.nota, /Na tela: Nome \| Foto do perfil/);
+});
+
+
+// Tela simulada da Central de Contas: roda o script de verdade (passosNaPagina) contra uma "página" que reage aos cliques.
+async function rodarTela(roteiro, { cand, atual, linha }) {
+  const { readFile } = await import('node:fs/promises');
+  const cliques = [], tela = { els: [], inputs: [] };
+  const el = (texto, aoClicar, extra = {}) => ({ innerText: texto, tagName: 'DIV', disabled: false, type: '', parentElement: null, getClientRects: () => [{}], getBoundingClientRect: () => ({ left: 0, top: 0, width: 10, height: 10 }), getAttribute: () => null, scrollIntoView() {}, dispatchEvent() {}, closest() { return this; }, click() { cliques.push(texto.split('\n')[0]); aoClicar?.(); }, ...extra });
+  class HTMLInputElement { set value(v) { this._v = v; } get value() { return this._v; } }
+  const campo = Object.assign(new HTMLInputElement(), el('', null, { type: 'text', closest: () => ({ innerText: '' }), dispatchEvent() {} }));
+  roteiro({ tela, el, campo });
+  const ctx = vm.createContext({ URL, Date, HTMLInputElement, Event: class { constructor(t) { this.type = t; } }, setTimeout: fn => { fn(); return 0; }, clearTimeout() {},
+    document: { body: { innerText: '' }, querySelectorAll: sel => sel === 'input' ? tela.inputs : /password|href/.test(sel) ? [] : tela.els },
+    chrome: { tabs: { update: async () => {}, get: async () => ({ status: 'complete' }) } } });
+  vm.runInContext(await readFile(new URL('../extensao-story/accountcenter-background.js', import.meta.url), 'utf8'), ctx);
+  const r = await ctx.EstudioAccountCenter.passosNaPagina(cand, atual, linha, false);
+  return { r, cliques, digitado: campo._v };
+}
+test('Central de Contas em INGLÊS: acha a linha do Instagram (não Facebook/Threads), abre Username e salva', async () => {
+  const { r, cliques, digitado } = await rodarTela(({ tela, el, campo }) => {
+    const salvar = el('Continue', () => { tela.els = []; tela.inputs = []; });
+    const abrirCampo = () => { tela.els = [salvar]; tela.inputs = [campo]; };
+    const modal = () => { tela.els = [el('Name', null), el('Username', abrirCampo), el('Profile picture', null), el('Avatar', null)]; };
+    tela.els = [el('Cleidson Pereira Costa\nFacebook', null), el('cleidson._costa\nInstagram', modal), el('cleidson._costa\nThreads', null), el('Add accounts', null)];
+  }, { cand: 'novo.usuario', atual: 'cleidson._costa', linha: 'usuario' });
+  assert.equal(r.estado, 'enviado');assert.equal(digitado, 'novo.usuario');
+  assert.deepEqual(cliques, ['cleidson._costa', 'Username', 'Continue']);                     // 1º a linha do Instagram, depois Username, depois salvar
+});
+test('Central de Contas em INGLÊS: "Name" abre o nome (não o Username) e em PORTUGUÊS o cartão "1 perfil" abre Nome / Nome de usuário', async () => {
+  const en = await rodarTela(({ tela, el, campo }) => {
+    const salvar = el('Save', () => { tela.els = []; tela.inputs = []; });
+    const modal = () => { tela.els = [el('Name', () => { tela.els = [salvar]; tela.inputs = [campo]; }), el('Username', null)]; };
+    tela.els = [el('cleidson._costa\nInstagram', modal)];
+  }, { cand: 'Cleidson C', atual: 'cleidson._costa', linha: 'nome' });
+  assert.equal(en.r.estado, 'enviado');assert.equal(en.digitado, 'Cleidson C');assert.deepEqual(en.cliques, ['cleidson._costa', 'Name', 'Save']);
+  const pt = await rodarTela(({ tela, el, campo }) => {
+    const salvar = el('Continuar', () => { tela.els = []; tela.inputs = []; });
+    const modal = () => { tela.els = [el('Nome', null), el('Nome de usuário', () => { tela.els = [salvar]; tela.inputs = [campo]; }), el('Foto do perfil', null)]; };
+    const cartao = el('donna@outlook.com\n1 perfil', modal), filho = el('1 perfil', () => cartao.click(), { closest: () => cartao });   // na página real "1 perfil" é um filho do cartão
+    tela.els = [cartao, filho, el('Checkup de Segurança da Meta', null)];
+  }, { cand: 'ana01', atual: 'donna77', linha: 'usuario' });
+  assert.equal(pt.r.estado, 'enviado');assert.equal(pt.digitado, 'ana01');assert.deepEqual(pt.cliques, ['donna@outlook.com', 'Nome de usuário', 'Continuar']);   // "Nome" não é clicado para o @
 });

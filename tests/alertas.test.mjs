@@ -166,3 +166,20 @@ test("tela escapa dados, oferece controles acessíveis e mantém Sharkbot desati
   const html = vAlertas({ alertas: { tipos: [{ id: "venda", nome: "Venda", descricao: "Sharkbot", pendente: true }], preferencias: {}, historico: [{ title: "<script>", body: "texto", em: new Date().toISOString(), entrega: "pendente" }] } }, esc);
   assert.match(html, /role="switch"/); assert.match(html, /data-alerta="venda"[^>]*disabled/); assert.doesNotMatch(html, /<script>/); assert.match(html, /&lt;script>/);
 });
+
+test("perfil pronto: enfileira push só com aparelho assinado e preferência ligada, normaliza o texto e limita a rajada", async (t) => {
+  const { n } = await servico(t, async () => {});
+  assert.deepEqual(await n.perfilPronto({ titulo: "Perfil pronto: @ana" }), { ok: true, entregue: false, motivo: "sem-assinatura" });
+  await assert.rejects(() => n.perfilPronto({ titulo: "   " }), /título/i);
+  const ec = createECDH("prime256v1"); ec.generateKeys();
+  await n.assinar({ endpoint: "https://fcm.googleapis.com/fcm/send/perfil", keys: { p256dh: ec.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url") } });
+  const r = await n.perfilPronto({ titulo: "  Perfil   pronto:  @ana  ", corpo: "Foto,   bio e nome aplicados." });
+  assert.equal(r.entregue, true);
+  const h = (await n.config()).historico.at(-1);
+  assert.equal(h.tipo, "perfil");assert.equal(h.title, "Perfil pronto: @ana");assert.equal(h.body, "Foto, bio e nome aplicados.");assert.match(h.url, /^\/painel\?integracao=.*#clonador$/);            // o toque abre o Clonador na mesma conta
+  await n.preferencias({ perfil: false });
+  assert.deepEqual(await n.perfilPronto({ titulo: "Outro" }), { ok: true, entregue: false, motivo: "desligado" });
+  await n.preferencias({ perfil: true });
+  for (let i = 0; i < 40; i++) await n.perfilPronto({ titulo: "Perfil " + i });
+  assert.equal((await n.config()).historico.filter(x => x.tipo === "perfil").length, 30);          // no máximo 30 a cada 10 minutos
+});

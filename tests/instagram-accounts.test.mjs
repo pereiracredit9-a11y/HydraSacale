@@ -218,3 +218,20 @@ test('webhooks preservam campos existentes e não refazem assinatura já complet
   assert.equal(complete.calls.some(c => c.url.pathname.endsWith('/subscribed_apps') && c.init.method === 'POST'), false);
   assert.equal(complete.store.rows[0].webhook_status, 'subscribed');
 });
+
+test('sincronizar perfil: relê @ e foto da conexão depois de alterar no Instagram, sem expor token e sem tocar em outro usuário', async () => {
+  const f = fixture(); await connect(f);
+  const row = f.store.rows[0];
+  row.username = 'antigo'; row.profile_picture_url = 'https://cdn.exemplo/velha.jpg';
+  const r = await f.service.sync('user-a', row.id);
+  assert.equal(r.ok, true);assert.equal(r.username, 'tester');assert.equal(r.changed, true);
+  assert.equal(row.username, 'tester');assert.equal(row.name, 'Test Name');
+  assert.doesNotMatch(JSON.stringify(r), /PRIVATE|token/i);                                       // a resposta nunca carrega segredo
+  assert.equal((await f.service.sync('user-a', row.id)).changed, false);                         // sem mudança, sem alarme
+  await assert.rejects(f.service.sync('user-b', row.id), /not_found/);                           // outro usuário não sincroniza esta conexão
+  row.username = 'antigo2';
+  const todas = await f.service.syncAll('user-a');
+  assert.deepEqual({ ok: todas.ok, total: todas.total, atualizadas: todas.atualizadas, falhas: todas.falhas }, { ok: true, total: 1, atualizadas: 1, falhas: 0 });
+  assert.equal(row.username, 'tester');
+  assert.deepEqual(await f.service.syncAll('user-sem-conta'), { ok: true, total: 0, atualizadas: 0, falhas: 0 });
+});

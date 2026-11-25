@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.90.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.92.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -137,8 +137,8 @@
       if(step.id==='seguir'&&!alvoSeguir){step.status=(j.seguimentos||[]).some(i=>i.estado==='indefinido')?'erro':'concluido';step.resultado='Perfis processados: '+(j.seguimentos||[]).map(i=>'@'+i.username+' ('+i.estado+')').join(', ');j.nota=step.resultado;j.nivel=step.status==='erro'?'warn':'success';await gravar(k,j);agendar(k);return;}
       const rotaEtapa=alvoSeguir?'seguir:'+alvoSeguir:step.id;
       if(j.rota!==rotaEtapa){
-        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/'+alvoSeguir+'/'};
-        j.rota=rotaEtapa;j.acaoEtapa=step.id;j.nota='Abrindo o Instagram para '+step.nome.toLowerCase()+'…';j.nivel='info';j=await gravar(k,j);if(j.status!=='ativo')return;await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+routes[step.id]});agendar(k);return;
+        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',nome:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/'+alvoSeguir+'/'};
+        j.rota=rotaEtapa;j.acaoEtapa=step.id;j.nota='Abrindo o Instagram para '+step.nome.toLowerCase()+'…';j.nivel='info';j=await gravar(k,j);if(j.status!=='ativo')return;await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+(routes[step.id]||'/')});agendar(k);return;   // nunca monta endereço com 'undefined'
       }
       let identity=null;
       if(step.id!=='cadastro')identity=await identificar(j);

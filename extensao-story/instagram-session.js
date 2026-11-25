@@ -93,9 +93,11 @@
           const scopes=[...document.querySelectorAll('[role="dialog"]')].filter(visible);
           if(i>=4&&!scopes.length)scopes.push(document.body); // o seletor nem sempre é role=dialog: procura o @ na página (a conta de destino só aparece ali)
           for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){if(scope===document.body&&label.closest('main,article,header,nav a[href^="/"]'))continue;const row=label.closest('button,[role="button"],[role="menuitem"],[role="link"],div[tabindex],a:not([href^="/"])')||label;clicar(row);return {clicked:true};}}
+          // a lista de contas rola: se o @ não apareceu, desce a lista (a conta pode estar mais abaixo) e procura de novo
+          if(i>=2)for(const sc of scopes)for(const el of [sc,...sc.querySelectorAll('div,ul')])if(el.scrollHeight>el.clientHeight+20)el.scrollTop=Math.min(el.scrollTop+Math.max(200,el.clientHeight*0.7),el.scrollHeight);
           await espera(250);
         }
-        const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span,[role="menu"] span,[role="listbox"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,10).join(' | ');
+        const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span,[role="menu"] span,[role="listbox"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,40).join(' | ');
         return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'; diálogos abertos: '+dialogos().length+'; clique em: '+descreve(alvoClique)+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
       if(!r?.clicked)throw Error(r?.erro||'Troca não confirmada.');
       for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));try{if(await who()===username)return {username,tabId};}catch{}} // até 20 s: a troca recarrega a página

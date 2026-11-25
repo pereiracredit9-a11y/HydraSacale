@@ -88,7 +88,11 @@ test('Só aplicar @, foto e bio troca o @ gerado, relata por conta e não envia 
   assert.equal(x.preparos.length,1);assert.equal(x.preparos[0][1].novoUsuario,'origem01');assert.equal(x.preparos[0][2],true);
   assert.match(x.html,/Identidade aplicada em 1 de 1 conta\(s\)\. Nenhum post foi enviado\./);assert.match(x.html,/OK · @destino: foto e bio aplicadas; novo @origem01/);
   assert.match(x.html,/data-perfil-usuario="i\/c" value=""/);                 // @ já trocado: o início da sequência não repete
-  assert.equal(x.calls.filter(c=>c.o?.metodo||/agendar|itens/.test(c.p)).length,0);
+  const avisos=/^(notificacoes|instagram)\//;                                                        // push e sincronização da faixa não são postagem
+  assert.equal(x.calls.filter(c=>!avisos.test(c.p)&&(c.o?.metodo||/agendar|itens/.test(c.p))).length,0);
+  assert.equal(x.calls.filter(c=>c.p==='notificacoes/perfil').length,1);                           // push do perfil pronto, uma vez
+  assert.match(x.calls.find(c=>c.p==='notificacoes/perfil').o.corpo.titulo,/^Perfil pronto: @origem01/);   // com o @ novo
+  assert.equal(x.calls.filter(c=>c.p==='instagram/sync').length,1);                                  // a faixa "Suas contas" relê @ e foto
 });
 
 test('Só aplicar identidade: falha em uma conta aparece como ERRO sem derrubar o relatório',async t=>{

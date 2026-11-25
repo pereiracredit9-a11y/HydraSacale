@@ -108,3 +108,13 @@ test('etapa "Nome do perfil": só entra quando há nome, só em conta existente,
   assert.deepEqual(Array.from(validar({ ...base, nomePerfil: '' }).etapas, e => e.id), ['bio', 'usuario']);   // sem nome, sem etapa
   assert.equal(validar({ ...base, nomePerfil: 'x'.repeat(200) }).config.nomePerfil.length, 80);
 });
+
+test('toda etapa do preparo tem rota no Instagram (a etapa "nome" abria "instagram.comundefined" e derrubava a aba)', async () => {
+  const core = await readFile(new URL('../extensao-story/maturador-core.js', import.meta.url), 'utf8');
+  const bg = await readFile(new URL('../extensao-story/maturador-background.js', import.meta.url), 'utf8');
+  const etapas = [...core.match(/const etapas = \{([^}]*)\}/)[1].matchAll(/(\w+):'/g)].map(m => m[1]);
+  const rotas = [...bg.match(/const routes=\{(.*?)\};/)[1].matchAll(/(\w+):/g)].map(m => m[1]);
+  const semRota = etapas.filter(e => !rotas.includes(e) && e !== 'zernio');       // zernio tem fluxo próprio, antes do mapa
+  assert.deepEqual(semRota, []);
+  assert.match(bg, /\(routes\[step\.id\]\|\|'\/'\)/);                                // e, mesmo assim, nunca concatena undefined
+});

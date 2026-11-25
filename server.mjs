@@ -320,7 +320,7 @@ function rotas(ref, dependencies = {}) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=HydraScale-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[0123456789]|4[0-9]|5[0123456789]|6[0123456789]|7[0123456789]|8[0123456789]|90).0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[0123456789]|4[0-9]|5[0123456789]|6[0123456789]|7[0123456789]|8[0123456789]|9[012]).0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -749,6 +749,10 @@ function rotas(ref, dependencies = {}) {
           if (m === "POST" && seg[1] === "lotes") return responder(res, 200, await avisos.registrarLote(await lerJSONCorpo(req)));
           if (m === "POST" && seg[1] === "conferir") {
             const r = await avisos.conferir(); contextoHTTP.getStore().entregarAlertas = estudio;
+            return responder(res, 200, r);
+          }
+          if (m === "POST" && seg[1] === "perfil") {
+            const r = await avisos.perfilPronto(await lerJSONCorpo(req)); contextoHTTP.getStore().entregarAlertas = estudio;
             return responder(res, 200, r);
           }
           if (m === "POST" && seg[1] === "teste") {
