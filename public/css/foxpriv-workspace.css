@@ -90,3 +90,9 @@
 @media (max-width:1180px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 370px}.bio-studio-workspace .bio-device{width:350px}}
 @media (max-width:900px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:1fr}.bio-studio-workspace .bio-device{width:min(440px,100%)}}
 @media (max-width:560px){.bio-workspace-v2 .bio-studio-workspace .bio-device iframe{height:740px;min-height:600px}}
+
+/* Ajuste 6: o celular acompanha a rolagem e cabe na altura da tela */
+@media (min-width:901px){
+ .bio-workspace-v2 .bio-studio-workspace .bio-design-canvas{position:sticky;top:10px;align-self:start}
+ .bio-workspace-v2 .bio-studio-workspace .bio-device iframe{height:min(820px,calc(100dvh - 130px));min-height:520px}
+}

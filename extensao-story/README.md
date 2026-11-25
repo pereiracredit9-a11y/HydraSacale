@@ -1,3 +1,9 @@
+## 4.115.0 — Selo de verificado fixo, planos fechados e celular que acompanha a rolagem
+
+- **Selo de verificado:** a edição direta do nome na prévia reescrevia o título inteiro e apagava o selo azul. Agora só o texto é editado e o selo continua lá.
+- **Planos:** o primeiro plano não abre mais sozinho.
+- **Celular da prévia:** acompanha a rolagem do editor e a altura se ajusta à tela.
+
 ## 4.114.0 — Celular da prévia mais largo e um pouco mais baixo
 
 - **Prévia do editor:** o celular passou de 450 para 520 px de largura em telas grandes e a altura caiu de 960 para 820 px (740 px no celular), ajustando-se sozinho em telas menores.
