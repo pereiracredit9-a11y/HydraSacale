@@ -35,6 +35,17 @@ test("área: sem pagamento confirmado não há entrega nem login; excesso de ten
   for(let i=0;i<10;i++)await e.login(row,{usuario:"zzzz",senha:"x"},"4.4.4.4").catch(()=>{});
   await assert.rejects(()=>e.login(row,{usuario:"a1b2c3d4",senha:"x"},"4.4.4.4"),/Muitas tentativas/);
 });
+
+test("grupo Telegram da área só é entregue no agradecimento após pagamento confirmado",async()=>{
+ const a=montar(),item={id:'grupo',tipo:'telegram',titulo:'Meu grupo',valor:'https://t.me/+grupo_privado'};
+ a.row.config.entregavel.itens.push(item);
+ const entrega=await a.e.entregar(a.row,{pedido:PEDIDO,acesso:'x'});
+ assert.deepEqual(entrega.telegram,[{titulo:'Meu grupo',url:item.valor}]);
+ const login=await a.e.login(a.row,{usuario:entrega.usuario,senha:entrega.senha},'5.5.5.5');
+ assert.ok((await a.e.area(a.row,{token:login.token})).itens.some(i=>i.tipo==='telegram'));
+ const b=montar({pago:false});b.row.config.entregavel.itens.push(item);
+ await assert.rejects(()=>b.e.entregar(b.row,{pedido:PEDIDO,acesso:'x'}),/ainda não foi confirmado/);
+});
 test("Telegram: bot recebe o código do pedido e o grupo VIP gera um convite único e estável por compra",async()=>{
   const a=montar({tipo:"telegram_bot"});const r=await a.e.entregar(a.row,{pedido:PEDIDO,acesso:"x"});
   assert.equal(r.tipo,"telegram");assert.match(r.url,/^https:\/\/t\.me\/meubot\?start=pva1b2c3d40000400080000000$/);

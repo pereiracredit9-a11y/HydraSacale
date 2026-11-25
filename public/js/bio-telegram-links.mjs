@@ -1,0 +1,2 @@
+export function urlTelegram(valor){try{const u=new URL(valor);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&['t.me','telegram.me'].includes(u.hostname)&&u.pathname.length>1?u.href:'';}catch{return '';}}
+export function gruposTelegram(itens=[]){return itens.filter(i=>['telegram','link'].includes(i?.tipo)).map(i=>({titulo:i.titulo||'Grupo do Telegram',url:urlTelegram(i.valor)})).filter(i=>i.url);}

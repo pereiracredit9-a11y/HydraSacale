@@ -1,3 +1,4 @@
+import {urlTelegram} from "./bio-telegram-links.mjs";
 // Área de membros: login com o usuário e a senha gerados na compra e lista do conteúdo liberado pelo criador.
 const slug=decodeURIComponent((location.pathname.split("/").filter(Boolean)[1]||"")),base="/api/bio-publica/"+encodeURIComponent(slug)+"/",chave="area-token/"+slug;
 const byId=id=>document.getElementById(id);
@@ -10,6 +11,7 @@ function item(i){
   if(i.tipo==="texto"){const p=el("p","area-texto",i.valor);c.append(p);}
   else if(i.tipo==="imagem"){const img=document.createElement("img");img.src=i.valor;img.alt=i.titulo;img.loading="lazy";img.referrerPolicy="no-referrer";c.append(img);}
   else if(i.tipo==="video"){const v=document.createElement("video");v.src=i.valor;v.controls=true;v.playsInline=true;v.preload="metadata";c.append(v);const a=el("a","area-link","Abrir em outra aba");a.href=i.valor;a.target="_blank";a.rel="noopener noreferrer";c.append(a);}
+  else if(urlTelegram(i.valor)){const a=el("a","area-botao area-telegram","Entrar no grupo do Telegram");a.href=urlTelegram(i.valor);a.target="_blank";a.rel="noopener noreferrer";c.append(a);}
   else{const a=el("a","area-botao","Abrir");a.href=i.valor;a.target="_blank";a.rel="noopener noreferrer";c.append(a);}
   return c;
 }

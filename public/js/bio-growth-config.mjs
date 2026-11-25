@@ -1,3 +1,4 @@
+import {urlTelegram} from "./bio-telegram-links.mjs";
 const t=(s,n)=>String(s||"").trim().slice(0,n);
 const link=s=>{if(!s)return"";try{const u=new URL(s);if(u.protocol==="https:"&&!u.username&&!u.password)return u.href;}catch{}throw Error("Use um link HTTPS válido para a entrega do material.");};
 const inteiro=(n,min,max)=>{const x=Math.round(Number(n));return Number.isFinite(x)?Math.max(min,Math.min(max,x)):0;};
@@ -13,7 +14,7 @@ export const OFERTAS_PADRAO={
   downsell:{ativa:false,titulo:"Espera! Que tal começar mais leve?",texto:"Se o valor pesou, leve o plano mensal agora com um desconto só para você.",desconto:30,botaoId:"plano-mensal"},
 };
 function ofertaExtra(v,tipo){const p=OFERTAS_PADRAO[tipo],o=v?.[tipo]||{};return{ativa:o.ativa===true,titulo:t(o.titulo,90)||p.titulo,texto:t(o.texto,250)||p.texto,desconto:Math.max(0,Math.min(90,Math.round(Number(o.desconto??p.desconto))||0)),botaoId:t(o.botaoId,64)};}
-const TIPOS_ENTREGA=["nenhum","telegram_bot","telegram_grupo","area"],TIPOS_ITEM=["link","texto","video","imagem"];
+const TIPOS_ENTREGA=["nenhum","telegram_bot","telegram_grupo","area"],TIPOS_ITEM=["link","texto","video","imagem","telegram"];
 const urlHttps=s=>{try{const u=new URL(String(s||""));return u.protocol==="https:"&&!u.username&&!u.password?u.href:"";}catch{return "";}};
 export const TITULO_ENTREGA="Obrigado pela compra!";
 export const MENSAGENS_ENTREGA={
@@ -25,7 +26,7 @@ export const MENSAGENS_ENTREGA={
 export function normalizarEntregavel(e){
   e=e&&typeof e==="object"?e:{};const itens=[];
   for(const [i,x] of (Array.isArray(e.itens)?e.itens:[]).slice(0,50).entries()){
-    const tp=TIPOS_ITEM.includes(x?.tipo)?x.tipo:"link",titulo=t(x?.titulo,80),valor=tp==="texto"?t(x?.valor,4000):urlHttps(x?.valor);
+    const tp=TIPOS_ITEM.includes(x?.tipo)?x.tipo:"link",titulo=t(x?.titulo,80),valor=tp==="texto"?t(x?.valor,4000):tp==="telegram"?urlTelegram(x?.valor):urlHttps(x?.valor);
     if(!titulo||!valor)continue;itens.push({id:/^[a-z0-9-]{1,64}$/i.test(x.id||"")?String(x.id):"item-"+(i+1),tipo:tp,titulo,valor});
   }
   return{tipo:TIPOS_ENTREGA.includes(e.tipo)?e.tipo:"nenhum",titulo:t(e.titulo,90)||TITULO_ENTREGA,texto:t(e.texto,250)||MENSAGENS_ENTREGA[TIPOS_ENTREGA.includes(e.tipo)?e.tipo:"nenhum"],botId:t(e.botId,64),grupoId:t(e.grupoId,40)||"vip",validadeHoras:Math.max(1,Math.min(168,Math.round(Number(e.validadeHoras))||24)),areaTitulo:t(e.areaTitulo,80)||"Área de membros",itens};

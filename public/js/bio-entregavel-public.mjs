@@ -1,3 +1,4 @@
+import {gruposTelegram} from "./bio-telegram-links.mjs";
 // Tela de obrigado: depois do pagamento confirmado, mostra o que a pessoa recebe (bot, grupo VIP ou área de membros).
 const byId=id=>document.getElementById(id);
 export function iniciarEntregavel(d){
@@ -14,12 +15,14 @@ export function iniciarEntregavel(d){
   async function mostrar(detalhe){
     if(ativo||!detalhe?.pedido)return;ativo=true;limpar();status.textContent="Preparando a sua entrega…";if(!dlg.open)dlg.showModal();
     try{
-      const r=teste?(cfg.tipo==="area"?{tipo:"area",usuario:"teste0001",senha:"TESTE-0000",url:"#"}:{tipo:"telegram",rotulo:cfg.tipo==="telegram_grupo"?"Entrar no grupo VIP":"Abrir o bot no Telegram",url:"#",unico:cfg.tipo==="telegram_grupo"}):await post("entrega",{pedido:detalhe.pedido,acesso:detalhe.acesso});limpar();
+      const r=teste?(cfg.tipo==="area"?{tipo:"area",usuario:"teste0001",senha:"TESTE-0000",url:"#",telegram:gruposTelegram(et.itens)}:{tipo:"telegram",rotulo:cfg.tipo==="telegram_grupo"?"Entrar no grupo VIP":"Abrir o bot no Telegram",url:"#",unico:cfg.tipo==="telegram_grupo"}):await post("entrega",{pedido:detalhe.pedido,acesso:detalhe.acesso});limpar();
       if(teste){const n=document.createElement("p");n.className="bio-cred-aviso";n.textContent="Modo de teste: na página publicada "+(cfg.tipo==="area"?"cada compra recebe um usuário e uma senha próprios.":cfg.tipo==="telegram_grupo"?"cada compra gera um convite de uso único.":"a pessoa é levada ao seu bot.");corpo.append(n);}
       if(r.tipo==="area"){
         const aviso=document.createElement("p");aviso.className="bio-cred-aviso";aviso.textContent="Guarde estes dados. Eles liberam a sua área de membros.";
         corpo.append(aviso,linhaCopia("Usuário",r.usuario),linhaCopia("Senha",r.senha));
-        if(teste){const ver=document.createElement("button");ver.type="button";ver.className="bio-form-enviar";ver.textContent="Ver a área de membros";const lista=document.createElement("ul");lista.className="bio-teste-area";lista.hidden=true;for(const i of (et.itens||[])){const li=document.createElement("li");li.textContent=i.titulo+" · "+({link:"link",video:"vídeo",imagem:"imagem",texto:"texto"})[i.tipo];lista.append(li);}if(!(et.itens||[]).length){const li=document.createElement("li");li.textContent="Nenhum conteúdo cadastrado ainda.";lista.append(li);}ver.onclick=()=>{lista.hidden=!lista.hidden;};corpo.append(ver,lista);}else corpo.append(botao("Entrar na área de membros",r.url));
+        if(teste){const ver=document.createElement("button");ver.type="button";ver.className="bio-form-enviar";ver.textContent="Ver a área de membros";const lista=document.createElement("ul");lista.className="bio-teste-area";lista.hidden=true;for(const i of (et.itens||[])){const li=document.createElement("li");li.textContent=i.titulo+" · "+({link:"link",video:"vídeo",imagem:"imagem",texto:"texto",telegram:"Telegram"})[i.tipo];lista.append(li);}if(!(et.itens||[]).length){const li=document.createElement("li");li.textContent="Nenhum conteúdo cadastrado ainda.";lista.append(li);}ver.onclick=()=>{lista.hidden=!lista.hidden;};corpo.append(ver,lista);}else corpo.append(botao("Entrar na área de membros",r.url));
+      const grupos=(r.telegram||[]).filter(g=>gruposTelegram([{tipo:"telegram",titulo:g.titulo,valor:g.url}]).length);
+        if(grupos.length){const sec=document.createElement("section");sec.className="bio-ent-telegram";const titulo=document.createElement("b");titulo.textContent="Seu conteúdo no Telegram";sec.append(titulo);for(const g of grupos){const a=botao("Entrar no grupo do Telegram",g.url);a.classList.add("bio-telegram-botao");a.target="_blank";sec.append(a);}corpo.append(sec);status.textContent="Seu acesso foi liberado. Entre no grupo do Telegram pelo botão acima.";}
       }else if(r.tipo==="telegram"){
         corpo.append(botao(r.rotulo||"Abrir o Telegram",r.url));
         const nota=document.createElement("p");nota.className="bio-cred-aviso";let n=6;nota.textContent="Abrindo o Telegram em "+n+"s…";corpo.append(nota);

@@ -22,3 +22,7 @@
 .bio-studio-workspace .bio-inspector-panel{max-height:calc(100dvh - 140px)}
 @media (max-width:1180px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 340px}.bio-studio-workspace .bio-device{width:320px}}
 @media (max-width:900px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:1fr}.bio-studio-workspace .bio-design-canvas{position:static}.bio-studio-workspace .bio-device{width:min(380px,100%)}}
+
+/* Prévia inteira: a altura vem do conteúdo, sem uma segunda área de rolagem. */
+.bio-studio-workspace .bio-design-canvas{position:static;align-self:start}
+.bio-studio-workspace .bio-device iframe{height:660px;min-height:0;max-height:none}

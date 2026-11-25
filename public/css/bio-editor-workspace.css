@@ -1,0 +1,67 @@
+.bio-workspace-v2{max-width:1320px;margin:auto;padding-bottom:32px}
+.bio-workspace-v2 .bio-editor-cab{position:sticky;top:0;z-index:25;display:flex;flex-direction:row;align-items:center;gap:20px;padding:16px 0;margin:0 0 14px;background:color-mix(in srgb,var(--fundo,#101117) 93%,transparent);backdrop-filter:blur(18px);border-bottom:1px solid var(--linha,#ffffff16)}
+.bio-workspace-v2 .bio-editor-cab .rotulo{font-size:10px;letter-spacing:1.5px;color:var(--texto-3)}
+.bio-workspace-v2 .bio-editor-cab h1{font-size:25px;line-height:1.2;letter-spacing:-.8px;margin:5px 0 4px;gap:10px}
+.bio-workspace-v2 .bio-editor-cab p{font-size:12px;line-height:1.4;margin:0;color:var(--texto-3)}
+.bio-workspace-v2 .bio-editor-cab .rotulo{display:none}
+.bio-editor-current{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:11px!important}
+.bio-current-online{display:inline-flex;align-items:center;gap:5px;color:#48c991}.bio-current-online::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.bio-editor-current>a{color:var(--texto-3);text-decoration:none}.bio-editor-current>a:hover{text-decoration:underline}
+.bio-editor-current>button{border:0;border-left:1px solid var(--linha);background:none;padding:0 0 0 9px;font:inherit;font-size:10px;color:var(--texto-3);cursor:pointer}
+.bio-workspace-v2 .bio-editor-cab .acoes{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;margin-left:auto;width:auto;flex:none}
+.bio-workspace-v2 .bio-editor-cab .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:10px 15px;border-radius:11px;font-size:12px;font-weight:650;white-space:nowrap;box-shadow:none}
+.bio-workspace-v2 .bio-editor-cab .btn svg{width:17px;height:17px;flex:none}
+.bio-workspace-v2 .bio-editor-cab .btn.prim{min-width:112px;background:var(--marca,#536ee7);border-color:transparent;color:#fff;box-shadow:0 4px 16px color-mix(in srgb,var(--marca,#536ee7) 20%,transparent)}
+.bio-workspace-v2 .bio-paginas{display:flex;align-items:center;flex-wrap:nowrap;gap:12px;margin:0 0 10px;padding:9px 10px;border-radius:13px;background:color-mix(in srgb,var(--superficie,#181922) 95%,transparent)}
+.bio-workspace-v2 .bio-paginas-lista{flex:1;min-width:0;gap:7px}
+.bio-workspace-v2 .bio-pagina-chip{padding:8px 10px;border-radius:9px;max-width:190px;column-gap:8px}
+.bio-workspace-v2 .bio-pagina-chip b{font-size:11px}.bio-workspace-v2 .bio-pagina-chip small{font-size:10px}
+.bio-workspace-v2 .bio-paginas-acoes{gap:5px;flex:none;align-items:center}
+.bio-workspace-v2 .bio-paginas-acoes .btn{font-size:11px;border-radius:9px;padding:8px 11px;min-height:34px}
+.bio-workspace-v2 .bio-publicada{margin:0 0 16px;padding:9px 12px;min-height:40px;border-radius:10px;font-size:11px;background:#34c98206;border-color:#34c98220}
+.bio-workspace-v2 .bio-publicada .btn{padding:5px 10px;min-height:28px;border-radius:8px;font-size:10px;background:none;box-shadow:none}
+.bio-workspace-v2 .bio-studio-workspace{grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+.bio-workspace-v2 .bio-inspector{position:static;overflow:visible;background:none;border:0;border-radius:0}
+.bio-workspace-v2 .bio-studio-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;border:1px solid var(--linha,#ffffff16);border-radius:12px;margin:0 0 14px;background:var(--superficie,#181922)}
+.bio-workspace-v2 .bio-studio-tabs button{padding:11px 3px;font-size:12px;min-height:40px;border-radius:8px;font-family:inherit}
+.bio-workspace-v2 .bio-studio-tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--marca,#536ee7) 13%,var(--superficie,#181922));color:var(--marca-clara,#a8b6ff);box-shadow:none}
+.bio-workspace-v2 .bio-inspector-panel{padding:0;max-height:none;overflow:visible}
+.bio-workspace-v2 .bio-inspector-title{margin:0 0 15px;padding:16px 18px;border:1px solid var(--linha);border-radius:12px;background:var(--superficie)}
+.bio-workspace-v2 .bio-inspector-title>span{font-size:9px}.bio-workspace-v2 .bio-inspector-title h2{font-size:18px;margin:5px 0}.bio-workspace-v2 .bio-inspector-title p{margin:0;font-size:12px}
+.bio-identity-card,.bio-settings-section{background:color-mix(in srgb,var(--superficie,#17191f) 94%,transparent);border:1px solid var(--linha,#ffffff20);border-radius:13px;margin:0 0 12px;padding:17px 19px}
+.bio-identity-card>header{display:flex;align-items:center;gap:12px;padding-bottom:13px;margin-bottom:14px;border-bottom:1px solid var(--linha,#ffffff12)}
+.bio-identity-card>header>svg,.bio-settings-section>summary>svg{width:23px;height:23px;flex:none;color:var(--texto-2,#ddd)}
+.bio-identity-card>header b,.bio-settings-section summary b{font-size:14px;font-weight:700;color:var(--texto,#eee)}
+.bio-identity-card>header small,.bio-settings-section summary small{display:block;font-size:11px;line-height:1.5;margin-top:3px;color:var(--texto-3,#999)}
+.bio-identity-import{margin-left:auto;background:none;border:1px solid var(--linha);border-radius:8px;color:var(--texto-2);padding:7px 10px;font:inherit;font-size:10px;cursor:pointer}
+.bio-identidade-fotos{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(110px,1fr);gap:24px;margin-bottom:16px}
+.bio-identidade-foto>span{display:block;font-size:11px;color:var(--texto-2);margin-bottom:8px}
+.bio-identidade-thumb{height:112px;position:relative;background:var(--superficie-2,#22252d);border:1px solid var(--linha-forte,#ffffff30);border-radius:10px;overflow:hidden}
+.bio-identidade-thumb>img{width:100%;height:100%;object-fit:cover;display:block}.bio-identidade-thumb>svg{position:absolute;left:calc(50% - 16px);top:calc(50% - 16px);width:32px;height:32px;opacity:.4}
+.bio-identidade-thumb>button{position:absolute;right:7px;bottom:7px;border:1px solid #ffffff35;background:#15161ac9;color:white;border-radius:7px;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer;backdrop-filter:blur(8px)}
+.bio-identidade-avatar .bio-identidade-thumb{width:112px;height:112px;border-radius:50%}
+.bio-identidade-avatar .bio-identidade-thumb>button{left:0;right:0;bottom:0;padding:5px 0 9px;border-radius:0;border:0}
+.bio-workspace-v2 .bio-identity-card .bio-campo{margin:11px 0 0!important;font-size:11px;gap:6px}
+.bio-workspace-v2 .bio-campo>input,.bio-workspace-v2 .bio-campo>textarea,.bio-workspace-v2 .bio-campo>select{width:100%;border:1px solid var(--linha-forte,#ffffff22);border-radius:9px;padding:9px 11px;min-height:36px;background:color-mix(in srgb,var(--fundo,#0e1016) 70%,var(--superficie,#15161b));color:var(--texto,#eee);font:inherit;font-size:12px;line-height:1.5}
+.bio-workspace-v2 .bio-campo textarea{resize:vertical;min-height:74px}
+.bio-character-count{text-align:right;color:var(--texto-3);font-size:10px;line-height:1}
+.bio-settings-section{padding:0;overflow:hidden}.bio-settings-section>summary{display:flex;align-items:center;gap:13px;position:relative;padding:14px 18px;cursor:pointer;list-style:none}
+.bio-settings-section>summary::-webkit-details-marker{display:none}.bio-settings-section>summary::after{content:'⌄';margin-left:auto;color:var(--texto-3);font-size:18px}.bio-settings-section[open]>summary::after{transform:rotate(180deg)}
+.bio-settings-section>div{padding:0 18px 17px;border-top:1px solid var(--linha,#ffffff12)}
+.bio-settings-section fieldset{border:1px solid var(--linha);border-radius:10px;margin:14px 0;padding:12px}.bio-settings-section legend{font-size:12px;color:var(--texto-2);padding:0 6px}
+.bio-foto-editor{margin:10px 0;border:1px solid var(--linha);border-radius:10px;padding:12px}.bio-foto-editor:not([open]){display:none}.bio-foto-editor>summary{font-size:12px;cursor:pointer;margin-bottom:10px}
+.bio-workspace-v2 .bio-design-canvas{position:static}.bio-workspace-v2 .bio-device{width:380px;max-width:100%}
+.bio-workspace-v2 .bio-device iframe{max-height:none;min-height:0}
+.bio-workspace-v2 .bio-inspector-panel>.cartao.secao{padding:17px 18px;border:1px solid var(--linha);border-radius:13px;background:var(--superficie);margin:0 0 13px}
+.bio-workspace-v2 .bio-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.bio-workspace-v2 .bio-tools>.bio-chave,.bio-workspace-v2 .bio-tools>.bio-vendas-dica,.bio-workspace-v2 .bio-tools>.bio-tool[open]{grid-column:1/-1}
+.bio-workspace-v2 .bio-tools>.bio-tool{margin:0;min-width:0}.bio-workspace-v2 .bio-tools .bio-tool-txt b{font-size:12px}.bio-workspace-v2 .bio-tools .bio-tool-txt small{font-size:10px;line-height:1.4}
+.bio-workspace-v2 .bio-ent-ops{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bio-workspace-v2 .bio-ent-op{padding:11px;border-radius:11px;gap:9px}.bio-workspace-v2 .bio-ent-op b{font-size:12px}.bio-workspace-v2 .bio-ent-op small{font-size:10px;line-height:1.4}
+.bio-workspace-v2 .bio-ent-add{align-items:flex-start;gap:10px}.bio-workspace-v2 .bio-ent-add>div{display:flex;gap:6px;flex-wrap:wrap}.bio-workspace-v2 .bio-ent-add .btn{border-radius:8px;padding:8px 10px;font-size:11px}
+.bio-workspace-v2 .bio-ent-item{border-radius:12px;padding:14px;background:color-mix(in srgb,var(--fundo) 55%,var(--superficie));border:1px solid var(--linha);margin-top:12px}
+@media(max-width:1180px){.bio-workspace-v2 .bio-studio-workspace{grid-template-columns:minmax(0,1fr) 340px;gap:18px}.bio-workspace-v2 .bio-device{width:320px}.bio-workspace-v2 .bio-editor-cab .btn{padding:10px 12px}}
+@media(max-width:900px){.bio-workspace-v2 .bio-studio-workspace{grid-template-columns:minmax(0,1fr)}.bio-workspace-v2 .bio-design-canvas{grid-row:auto}.bio-workspace-v2 .bio-editor-cab{flex-wrap:wrap;gap:12px}.bio-workspace-v2 .bio-editor-cab .acoes{margin-left:0}.bio-workspace-v2 .bio-device{width:min(390px,100%)}.bio-workspace-v2 .bio-paginas{flex-wrap:wrap}.bio-workspace-v2 .bio-paginas-lista{flex-basis:100%}}
+@media(max-width:560px){.bio-workspace-v2 .bio-editor-cab{position:static}.bio-workspace-v2 .bio-editor-cab .acoes{width:100%;display:grid;grid-template-columns:.8fr 1.2fr 1fr}.bio-workspace-v2 .bio-editor-cab .btn{font-size:11px;padding:10px 6px;min-width:0}.bio-workspace-v2 .bio-studio-tabs{grid-template-columns:repeat(3,1fr)}.bio-identidade-fotos{gap:14px;grid-template-columns:minmax(0,1fr) 96px}.bio-identidade-avatar .bio-identidade-thumb{width:96px;height:96px}.bio-identidade-thumb{height:96px}.bio-identity-card{padding:14px}.bio-identity-import{font-size:9px;padding:6px}.bio-workspace-v2 .bio-publicada{flex-direction:row}.bio-workspace-v2 .bio-campo input,.bio-workspace-v2 .bio-campo textarea,.bio-workspace-v2 .bio-campo select{font-size:16px}}
+@media(max-width:560px){.bio-workspace-v2 .bio-tools{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.bio-workspace-v2 .bio-ent-ops{grid-template-columns:minmax(0,1fr)}}

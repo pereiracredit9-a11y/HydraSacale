@@ -1,0 +1,34 @@
+BioPriv 4.101.0 — editor, Pix e entrega por Telegram
+
+Editor reorganizado:
+- Barra de ações compacta com Testar, Salvar rascunho e Publicar.
+- Estado online e link da página no cabeçalho, sem uma caixa separada.
+- Identidade com capa e avatar lado a lado, botões de edição, nome, @ e bio com contador.
+- Redes, traduções, endereço e boas-vindas em seções recolhíveis.
+- Abas Página, Planos, Visual, Ajustes, Vendas e Entregável; ajustes em cartões compactos.
+- Prévia continua expandida pela altura do conteúdo, sem rolagem interna.
+
+Pix:
+- QR em uma área limpa, preço em destaque e código copia e cola em fundo claro, com texto escuro definido explicitamente para Safari.
+- Acompanhamento de 60 segundos iniciado quando o código está disponível.
+- O contador não cancela nem altera a validade da cobrança. Ao zerar, informa que o Pix segue disponível.
+- O mesmo código não recebe outro prazo ao reabrir; pagamento confirmado encerra o contador. A cobrança não é regenerada pelo contador.
+
+Boas-vindas:
+- Cartão com mensagem personalizável, WhatsApp e link de presente gratuito.
+- Configuração na aba Página. Só aparece publicamente quando número e link estão preenchidos.
+- Ainda faltam o número e o link reais. Nenhum sorteio ou seleção aleatória é anunciado.
+
+Telegram:
+- Botão + Telegram no conteúdo da área de membros; basta preencher o link do grupo.
+- Botão Entrar no grupo do Telegram na área e no agradecimento após a compra.
+- Links t.me já cadastrados como Link também são reconhecidos na entrega.
+- O convite não entra no HTML público: é devolvido após confirmação do pagamento ou no modo de teste identificado.
+
+Verificação:
+- 91 testes de BioPriv, pagamentos e compatibilidade aprovados durante a implementação.
+- Suíte final: 1007 aprovados, 4 ignorados, sem falhas, excluindo o teste carrossel formato story que depende do Chrome/GPU indisponível neste ambiente.
+- Conferência visual em desktop e mobile; recorte de imagens, abas, QR e código, contador, aprovação simulada e botão Telegram no agradecimento.
+- Companion 4.101.0 empacotado, com pacotes históricos preservados.
+
+Entrega local; não houve publicação na Vercel. O acesso Git ao GitHub segue indisponível neste ambiente. Para refletir no site publicado, estas alterações precisam de deploy. Para uso local das mudanças de backend, reinicie o servidor.

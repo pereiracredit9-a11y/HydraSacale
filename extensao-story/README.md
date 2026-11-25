@@ -1,3 +1,15 @@
+## 4.101.0 — Editor BioPriv, checkout Pix e Telegram
+
+- Editor reorganizado: barra de ações, identidade, redes e traduções.
+- Pix com código legível, QR compacto e acompanhamento de 60 segundos sem alterar a validade da cobrança.
+- Presente de boas-vindas configurável com WhatsApp e link.
+- Item Telegram na área de membros e botão no agradecimento após pagamento.
+
+## 4.100.0 — Prévia inteira no editor BioPriv
+
+- A moldura acompanha a altura do conteúdo, sem rolagem interna.
+- Atualiza a altura ao editar textos, carregar mídias, abrir Ler mais e trocar a largura.
+
 ## 4.99.0 — BioPriv: marca central, redes sociais e prévias com cadeado
 
 - Logo centralizada, Instagram/X/TikTok configuráveis e descrição com Ler mais.
