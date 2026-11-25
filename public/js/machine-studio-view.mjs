@@ -9,9 +9,9 @@ const st = (S) => {
 };
 const WF_ORDEM = ["motion-clone", "motion-transfer", "upscale"];
 const ICONE = {
-  "motion-clone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="m18 3 2 2-2 2"/></svg>',
-  "motion-transfer": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12M12 4l8 8-8 8"/><circle cx="4" cy="12" r="1.6"/></svg>',
-  "upscale": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15V5a2 2 0 0 1 2-2h10"/><path d="m8 8 4-4 4 4M12 4v12"/><rect x="9" y="15" width="12" height="6" rx="2"/></svg>',
+  "motion-clone": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="m18 3 2 2-2 2"/></svg>',
+  "motion-transfer": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12M12 4l8 8-8 8"/><circle cx="4" cy="12" r="1.6"/></svg>',
+  "upscale": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15V5a2 2 0 0 1 2-2h10"/><path d="m8 8 4-4 4 4M12 4v12"/><rect x="9" y="15" width="12" height="6" rx="2"/></svg>',
 };
 
 export async function carregarMachine(S, api, render) {
@@ -55,8 +55,8 @@ function estiloMachine() {
 
 export function vMachine(S, esc) {
   const u = st(S);
-  if (u.carregando && !u.cfg) return estiloMachine() + `<header class="topo"><h1>Machine Studio</h1></header><p class="ms-status"><span class="ms-dot"></span>Carregando…</p>`;
-  if (u.erro && !u.cfg) return estiloMachine() + `<header class="topo"><h1>Machine Studio</h1></header><p class="aviso ruim">${esc(u.erro)}</p><button class="botao" data-ms="recarregar">Tentar de novo</button>`;
+  if (u.carregando && !u.cfg) return `<header class="topo"><h1>Machine Studio</h1></header><p class="ms-status"><span class="ms-dot"></span>Carregando…</p>`;
+  if (u.erro && !u.cfg) return `<header class="topo"><h1>Machine Studio</h1></header><p class="aviso ruim">${esc(u.erro)}</p><button class="botao" data-ms="recarregar">Tentar de novo</button>`;
 
   const cfg = u.cfg || { configurado: false, workflows: {}, modelos: {} };
   const configurado = cfg.configurado;
@@ -73,7 +73,7 @@ export function vMachine(S, esc) {
       </label>` : "";
     const dropVid = w.precisa.includes("video") ? `
       <label class="ms-drop ${arq.video ? "tem" : ""}" data-ms-drop="${id}:video">
-        <span class="ms-ico" style="width:38px;height:38px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></span>
+        <span class="ms-ico" style="width:38px;height:38px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></span>
         <span>${arq.video ? esc(arq.nomeVideo || "Vídeo pronto") : (id === "upscale" ? "Vídeo para aumentar" : "Vídeo de referência (movimento)")}</span>
         <input type="file" accept="video/mp4,video/quicktime,video/webm" data-ms-file="${id}:video">
       </label>` : "";
@@ -96,7 +96,7 @@ export function vMachine(S, esc) {
 
   const aviso = configurado ? "" : `<p class="aviso ${S.admin ? "" : "ruim"}">${S.admin ? "Configure a chave do fal abaixo para liberar os workflows." : "Os workflows ainda não foram liberados pelo administrador."}</p>`;
 
-  return estiloMachine() + `
+  return `
     <header class="topo"><div><h1>Machine Studio</h1><p class="sub">Workflows de vídeo com IA — imagem + vídeo viram um vídeo novo.</p></div>
       <button class="botao" data-ms="recarregar">Atualizar</button></header>
     ${aviso}

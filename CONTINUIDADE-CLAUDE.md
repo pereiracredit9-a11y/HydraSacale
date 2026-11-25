@@ -1,3 +1,5 @@
+## 4.75.0 — importador: o que copiar, validar contas, só identidade (não publicado)
+
 ## 4.74.0 — importador: chaves, @ gerado, etiqueta da mãe, barra corrigida (não publicado)
 
 ## 4.73.0 — importador de perfil com limite de tempo por fase (não publicado)

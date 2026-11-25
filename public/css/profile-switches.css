@@ -34,9 +34,10 @@
 
 /* "O que copiar": só o perfil esconde tudo que é de postagem (ritmo, comentário, legendas, vídeo) */
 .perfil-escopo{margin:0 0 16px}
-.perfil-escopo .perfil-modo-opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.perfil-escopo-chaves{display:grid;gap:12px;margin:10px 0 8px}
+.perfil-escopo-dica{display:block;color:#9fb3df;font-size:12px}
 .perfil-lote.escopo-perfil .perfil-publicacao-opcoes,
 .perfil-lote.escopo-perfil .perfil-comentario,
 .perfil-lote.escopo-perfil .perfil-variacoes,
 .perfil-lote.escopo-perfil .np-metadados,
-.perfil-lote.escopo-perfil label:has([data-perfil-lote="repetir"]){display:none}
+.perfil-lote.escopo-perfil label:has([data-perfil-lote="repetir"]){display:none!important}

@@ -1,3 +1,11 @@
+## 4.75.0 — Importador: o que copiar (perfil, fotos, Reels), validar contas e aplicar só a identidade
+
+- **O que copiar:** três chaves independentes, em qualquer combinação: **Perfil** (foto, bio e @), **Fotos** e **Reels**. Cada uma mostra quantos posts tem e quantos estão marcados ("Fotos · 3 de 3"). Depois dá para marcar ou desmarcar post a post na lista "Revise seus posts". Reel = qualquer post com vídeo (inclusive carrossel); destaques e posts incompletos ficam fora das chaves de Fotos e Reels.
+- **Só perfil:** com Fotos e Reels desligados (nenhum post marcado) a tela esconde ritmo, comentário, legendas, preparo de vídeo e "postar mesmo os já importados", e o botão principal vira "Aplicar @, foto e bio nas contas (sem postar)".
+- **1. Validar contas:** confere se cada conta marcada está conectada, relata OK ou ERRO por conta e desmarca as desconectadas.
+- **2. Só aplicar @, foto e bio (sem postar):** troca @, foto e bio de cada conta marcada, com relatório por conta. O @ já trocado não é tentado de novo ao iniciar a sequência. Nenhum post é enviado.
+- Testes: `tests/profile-batch-usuarios.test.mjs` (19 ok) e `tests/profile-import-experience.test.mjs` (12 ok).
+
 ## 4.74.0 — Importador de perfil: chaves, @ gerado, etiqueta da mãe e barra que não trava
 
 - **Barra "Lendo e organizando o acervo…" presa no rodapé:** ao terminar de ler o ZIP, o código desligava o estado de "ocupado" mas não avisava a barra, que ficava parada para sempre. Agora ela mostra o resultado e some em seguida. (Os limites de tempo da 4.73.0 continuam.)

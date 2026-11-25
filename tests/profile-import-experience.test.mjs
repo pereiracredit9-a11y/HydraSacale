@@ -53,3 +53,60 @@ test('Aplicar foto e bio chama o preparo direto do destino e mantém o importado
  await fire('click',{closest:()=>({dataset:{perfilAcao:'prepararPerfil'}})});
  assert.equal(preparos.length,1);assert.equal(preparos[0][1].usuario,'destino');assert.equal(preparos[0][2],true);assert.equal(preparos[0][0].perfil.bio,'Bio importada');assert.match(html,/foto e bio aplicadas/);assert.match(html,/Clonar perfil do ZIP/);assert.equal(calls.filter(c=>c.o?.metodo).length,0);
 });
+
+// ---- Validar contas e aplicar só a identidade (sem postar) ----
+function montarImportador(t,{contasApi,preparar,usuario}){
+  const saved={document:globalThis.document,IntersectionObserver:globalThis.IntersectionObserver,MutationObserver:globalThis.MutationObserver,confirm:globalThis.confirm};t.after(()=>Object.assign(globalThis,saved));
+  const events={},calls=[],ctx={html:'',calls,preparos:[]};
+  globalThis.document={body:{},addEventListener:(tipo,fn)=>(events[tipo]||=[]).push(fn),querySelector:()=>null,querySelectorAll:()=>[]};globalThis.IntersectionObserver=class{observe(){}};globalThis.MutationObserver=class{observe(){}};
+  globalThis.confirm=()=>true;
+  instalarImportadorPerfil(()=>({usuario,integracao:'i',conta:'c',rede:'instagram',hot:true}),()=>ctx.html=vImportarPerfil(),async(p,o)=>{calls.push({p,o});if(p==='clonador')return{contas:contasApi().map(c=>({...c}))};return{};},async()=>{},async(...args)=>{ctx.preparos.push(args);return preparar?preparar(...args):{};},()=>{});
+  const fire=async(tipo,target)=>{for(const fn of events[tipo]||[])await fn({target,type:tipo});};
+  ctx.fire=fire;ctx.click=acao=>fire('click',{closest:()=>({dataset:{perfilAcao:acao}})});
+  ctx.carregar=async()=>fire('change',{files:[await arquivoZip()],matches:s=>s.includes('data-perfil-zip')});
+  return ctx;
+}
+
+test('Validar contas confere cada conta marcada, relata OK e ERRO e desmarca as desconectadas',async t=>{
+  let contas=[conta];
+  const x=montarImportador(t,{contasApi:()=>contas,usuario:'test-validar'});
+  await x.carregar();assert.ok(x.html.includes('data-perfil-destino="0" value="i/c" checked'));
+  await x.click('validarContas');assert.match(x.html,/Validação: 1 de 1 conta\(s\) conectada\(s\)/);assert.match(x.html,/OK · @destino: conectada/);
+  contas=[{...conta,ativa:false}];
+  await x.click('validarContas');assert.match(x.html,/Validação: 0 de 1 conta\(s\) conectada\(s\)/);assert.match(x.html,/ERRO · @destino: desconectada/);
+  assert.equal(x.calls.filter(c=>c.o?.metodo).length,0);
+});
+
+test('Só aplicar @, foto e bio troca o @ gerado, relata por conta e não envia nenhum post',async t=>{
+  const x=montarImportador(t,{contasApi:()=>[conta],usuario:'test-identidade',preparar:()=>({usuarioFinal:'origem01'})});
+  await x.carregar();
+  await x.fire('change',{dataset:{perfilLote:'autorizado'},checked:true,type:'checkbox',matches:s=>s.startsWith('[data-perfil-lote]')});
+  assert.match(x.html,/data-perfil-usuario="i\/c" value="origem01"/);
+  await x.click('aplicarIdentidadeLote');
+  assert.equal(x.preparos.length,1);assert.equal(x.preparos[0][1].novoUsuario,'origem01');assert.equal(x.preparos[0][2],true);
+  assert.match(x.html,/Identidade aplicada em 1 de 1 conta\(s\)\. Nenhum post foi enviado\./);assert.match(x.html,/OK · @destino: foto e bio aplicadas; novo @origem01/);
+  assert.match(x.html,/data-perfil-usuario="i\/c" value=""/);                 // @ já trocado: o início da sequência não repete
+  assert.equal(x.calls.filter(c=>c.o?.metodo||/agendar|itens/.test(c.p)).length,0);
+});
+
+test('Só aplicar identidade: falha em uma conta aparece como ERRO sem derrubar o relatório',async t=>{
+  const x=montarImportador(t,{contasApi:()=>[conta],usuario:'test-identidade-erro',preparar:()=>{throw Error('O Instagram não abriu a conta');}});
+  await x.carregar();await x.click('aplicarIdentidadeLote');
+  assert.match(x.html,/Identidade aplicada em 0 de 1 conta\(s\)/);assert.match(x.html,/ERRO · @destino: O Instagram não abriu a conta/);
+});
+
+test('Só aplicar identidade recusa @ inválido antes de tocar em qualquer conta',async t=>{
+  const x=montarImportador(t,{contasApi:()=>[conta],usuario:'test-identidade-invalido'});
+  await x.carregar();
+  await x.fire('input',{dataset:{perfilUsuario:'i/c'},value:'a!',matches:()=>false});
+  await x.click('aplicarIdentidadeLote');
+  assert.equal(x.preparos.length,0);
+});
+
+test('Desligar Fotos e Reels na tela deixa a lista sem posts e troca o botão principal',async t=>{
+  const x=montarImportador(t,{contasApi:()=>[conta],usuario:'test-escopo'});
+  await x.carregar();assert.match(x.html,/data-perfil-acao="iniciarLote"/);
+  await x.fire('change',{dataset:{perfilLote:'copiarFotos'},checked:false,type:'checkbox',matches:s=>s.startsWith('[data-perfil-lote]')});
+  await x.fire('change',{dataset:{perfilLote:'copiarReels'},checked:false,type:'checkbox',matches:s=>s.startsWith('[data-perfil-lote]')});
+  assert.match(x.html,/Aplicar @, foto e bio nas contas \(sem postar\)/);assert.ok(!x.html.includes('data-perfil-acao="iniciarLote"'));
+});

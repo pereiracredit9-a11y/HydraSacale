@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {proximoFinal,usuarioComFinal,aplicarGeradorUsuarios,maeDaConta,vLotePerfil,novoLotePerfil} from '../public/js/profile-batch.mjs';
+import {proximoFinal,usuarioComFinal,aplicarGeradorUsuarios,maeDaConta,vLotePerfil,novoLotePerfil,classificarPost,aplicarEscopoPosts,contarEscopo} from '../public/js/profile-batch.mjs';
 
 test('final numérico cresce de conta em conta mantendo os zeros: 01, 02, 03…',()=>{
   assert.deepEqual([0,1,2,3].map(n=>proximoFinal('01',n)),['01','02','03','04']);
@@ -82,4 +82,60 @@ test('a tela usa chaves de ligar e carrega as mães para as etiquetas',async()=>
   const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');assert.match(html,/profile-switches\.css/);
   const view=await readFile(new URL('../public/js/profile-import-view.mjs',import.meta.url),'utf8');
   assert.match(view,/carregarMaesDoLote/);assert.match(view,/\[data-perfil-base\],\[data-perfil-final\]/);
+});
+
+// ---- O que copiar: perfil, fotos e Reels como chaves independentes ----
+const post=(id,midias,extra={})=>({id,tipo:'post',midias,selecionado:true,...extra});
+const acervo=()=>[{perfil:{usuario:'o'},posts:[
+  post('1',['a.jpg']),post('2',['a.jpg','b.jpg']),post('3',['r.mp4']),post('4',['a.jpg','c.mp4']),
+  post('5',['s.jpg'],{tipo:'destaque'}),post('6',['x.jpg'],{incompleto:true,selecionado:false}),
+]}];
+const marcados=a=>a[0].posts.filter(p=>p.selecionado).map(p=>p.id);
+
+test('classifica cada post: foto, Reel (qualquer vídeo, mesmo em carrossel) ou destaque',()=>{
+  const [d]=acervo();assert.deepEqual(d.posts.map(classificarPost),['foto','foto','reel','reel','destaque','foto']);
+});
+
+test('desligar Reels tira só os vídeos; religar só os vídeos volta; fotos e destaques ficam como estão',()=>{
+  const a=acervo();aplicarEscopoPosts(a,'reel',false);assert.deepEqual(marcados(a),['1','2','5']);
+  aplicarEscopoPosts(a,'reel',true);assert.deepEqual(marcados(a),['1','2','3','4','5']);
+});
+
+test('desligar Fotos e Reels deixa nenhum post (só perfil); posts incompletos nunca são marcados',()=>{
+  const a=acervo();aplicarEscopoPosts(a,'foto',false);aplicarEscopoPosts(a,'reel',false);
+  assert.deepEqual(marcados(a),['5']);
+  aplicarEscopoPosts(a,'foto',true);assert.ok(!marcados(a).includes('6'));
+});
+
+test('a escolha manual de cada post é respeitada: só mexe no tipo da chave tocada',()=>{
+  const a=acervo();a[0].posts[2].selecionado=false;            // desmarquei o Reel 3 à mão
+  aplicarEscopoPosts(a,'foto',false);assert.deepEqual(marcados(a),['4','5']);  // Reel 4 e destaque continuam
+});
+
+test('a contagem mostra quantos de cada tipo existem e quantos estão marcados',()=>{
+  const a=acervo();aplicarEscopoPosts(a,'reel',false);
+  assert.deepEqual(contarEscopo(a),{fotos:2,reels:2,destaques:1,tudo:5,selFotos:2,selReels:0,selTotal:3});
+});
+
+const contasEscopo=[{integracao:'i',conta:'c',usuario:'destino',integracaoNome:'Int',rede:'instagram'}];
+const telaEscopo=a=>vLotePerfil({busy:false,perfis:a,dados:a[0],lote:{...novoLotePerfil(),contas:contasEscopo,mapa:{0:['i/c']},maes:[]}});
+
+test('a tela mostra as três chaves com a contagem e o botão de postar quando há posts marcados',()=>{
+  const html=telaEscopo(acervo());
+  assert.match(html,/data-perfil-lote="identidades"/);assert.match(html,/data-perfil-lote="copiarFotos"[^>]*checked/);assert.match(html,/data-perfil-lote="copiarReels"[^>]*checked/);
+  assert.match(html,/Fotos · 2 de 2/);assert.match(html,/Reels · 2 de 2/);assert.match(html,/data-perfil-acao="iniciarLote"/);
+  assert.ok(!html.includes('escopo-perfil'));
+});
+
+test('sem nenhum post marcado, o botão principal só aplica @, foto e bio e a tela esconde o que é de postagem',()=>{
+  const a=acervo();aplicarEscopoPosts(a,'foto',false);aplicarEscopoPosts(a,'reel',false);a[0].posts[4].selecionado=false;
+  const html=telaEscopo(a);
+  assert.match(html,/escopo-perfil/);assert.match(html,/Aplicar @, foto e bio nas contas \(sem postar\)/);assert.ok(!html.includes('data-perfil-acao="iniciarLote"'));
+  assert.doesNotMatch(html,/data-perfil-lote="copiarFotos"[^>]*checked/);
+});
+
+test('sem posts e com a chave Perfil desligada, não há o que fazer: o botão pede para escolher',()=>{
+  const a=acervo();for(const p of a[0].posts)p.selecionado=false;
+  const html=vLotePerfil({busy:false,perfis:a,dados:a[0],lote:{...novoLotePerfil(),identidades:false,contas:contasEscopo,mapa:{0:['i/c']},maes:[]}});
+  assert.match(html,/Escolha o que copiar/);assert.match(html,/data-perfil-acao="aplicarIdentidadeLote"[^>]*disabled/);
 });
