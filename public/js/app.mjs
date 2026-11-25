@@ -2450,7 +2450,7 @@ function render() {
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => (S.ehAdmin ? vHydraSms() : vSemana()), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2513,7 +2513,7 @@ function render() {
   if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
   if (S.aba === "telegram" && S.estado) montarTelegram(S, api, aviso);
   if (S.aba === "cofre") montarCofre(S, aviso);
-  if (S.aba === "hydrasms" && S.ehAdmin) montarHydraSms(S, aviso, api);
+  if (S.aba === "hydrasms") montarHydraSms(S, aviso, api);
   if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();

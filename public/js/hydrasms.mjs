@@ -36,7 +36,7 @@ function tabelaPrecos() {
 function corpo() {
   if (H.estado && H.estado.configurado === false) return `<section class="cartao secao hs-vazio"><h2>Falta conectar o token</h2><p>Crie o token em <b>smsbear.net → Configurações → API</b> (precisa do 2FA) e salve-o na Vercel como variável <code>SMSBEAR_API_TOKEN</code>. Depois publique de novo. O token nunca fica no navegador nem no código.</p></section>`;
   const ativos = H.pedidos.filter((p) => !final(p)), concluidos = H.pedidos.filter(final), sms = H.aba === "sms";
-  return `<div class="hs-topo"><div class="hs-saldo"><span>Saldo no SMSBear</span><strong>${H.saldo == null ? "—" : brl(H.saldo)}</strong></div><button type="button" class="btn sm" data-hs="atualizar">${H.carregando === "saldo" ? "Atualizando…" : "Atualizar"}</button></div>
+  return `<div class="hs-topo">${H.saldo == null ? "<div class=\"hs-saldo\"><span>Compre números e e-mails para verificação</span></div>" : `<div class="hs-saldo"><span>Saldo no SMSBear</span><strong>${brl(H.saldo)}</strong></div>`}<button type="button" class="btn sm" data-hs="atualizar">${H.carregando === "saldo" ? "Atualizando…" : "Atualizar"}</button></div>
   ${H.erro ? `<p class="hs-erro" role="alert">${esc(H.erro)}</p>` : ""}${H.aviso ? `<p class="hs-ok" role="status">${esc(H.aviso)}</p>` : ""}
   <div class="hs-abas" role="tablist"><button type="button" role="tab" class="${sms ? "on" : ""}" data-hs="aba" data-aba="sms" aria-selected="${sms}">Números SMS</button><button type="button" role="tab" class="${!sms ? "on" : ""}" data-hs="aba" data-aba="email" aria-selected="${!sms}">E-mails temporários</button></div>
   <section class="cartao secao hs-busca">${sms ? `
