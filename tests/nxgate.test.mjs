@@ -53,6 +53,14 @@ test('valor ou moeda incompatíveis, token errado e outra conta não confirmam c
  await assert.rejects(f.p.webhook(f.con.id,'errado',body),{status:401});f.transactions.set(ref,{status:'paid',transaction_id:ref,currency:'BRL',amount:1});await assert.rejects(f.p.webhook(f.con.id,token,body),{status:409});assert.notEqual((await f.p.store.pedido(r.pedido)).status,'paid');
  f.transactions.get(ref).currency='USD';await assert.rejects(f.p.statusNaPagina(f.page,{pedido:r.pedido,acesso:r.acesso}),{status:409});assert.equal((await f.p.painel('dono-b')).resumo.eventos,0);
 });
+
+test('cobrança externa confirmada também aciona o aviso, uma vez, mesmo com webhooks concorrentes',async t=>{
+ const f=await fixture(t),vendas=[],token=f.con.webhook.split('/').at(-1),ref='externa-confirmada';f.p.aoPagar=async v=>vendas.push(v);
+ f.transactions.set(ref,{transaction_id:ref,status:'waiting',currency:'BRL',amount:29.9});
+ const body={type:'QR_CODE_COPY_AND_PASTE_PAID',data:{tx_id:ref}};await f.p.webhook(f.con.id,token,body);assert.equal(vendas.length,0);
+ f.transactions.get(ref).status='paid';await Promise.all([f.p.webhook(f.con.id,token,body),f.p.webhook(f.con.id,token,body)]);
+ assert.equal(vendas.length,1);assert.equal(vendas[0].centavos,2990);assert.equal(vendas[0].usuario_id,'dono-a');assert.equal(vendas[0].transaction_id,ref);
+});
 test('eventos de saque e eventos desconhecidos são informativos; filtros e paginação usam o total',async t=>{
  const f=await fixture(t),token=f.con.webhook.split('/').at(-1);
  for(const type of ['PIX_CASHOUT_PAID','PIX_CASHOUT_ERROR','PIX_CASHOUT_REFUND','NOVO_EVENTO'])await f.p.webhook(f.con.id,token,{type,idTransaction:'saque-fixture'});

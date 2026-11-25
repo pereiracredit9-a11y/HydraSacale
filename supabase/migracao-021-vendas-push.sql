@@ -6,6 +6,7 @@ create table if not exists public.estudio_venda_push_config (
  modelos_resumo jsonb not null default '[]', sequencia bigint not null default 0,
  atualizado_em timestamptz not null default now(), ultima_recuperacao timestamptz
 );
+alter table public.estudio_venda_push_config add column if not exists ultima_recuperacao timestamptz;
 create table if not exists public.estudio_venda_push_dispositivos (
  id text primary key, usuario_id uuid not null references auth.users(id) on delete cascade,
  subscription_ciphertext text not null, atualizado_em timestamptz not null default now()
@@ -18,11 +19,12 @@ create table if not exists public.estudio_venda_push_eventos (
 create table if not exists public.estudio_venda_push_entregas (
  id text primary key, usuario_id uuid not null references auth.users(id) on delete cascade,
  dispositivo_id text not null, tipo text not null check(tipo in ('venda','resumo','teste')),
- payload_ciphertext text not null, estado text not null default 'pendente',
+ payload_ciphertext text not null, estado text not null default 'pendente', prioridade integer not null default 10,
  tentativas integer not null default 0, proxima_em timestamptz not null default now(),
  reserva uuid, reservado_ate timestamptz, resultado text,
  criado_em timestamptz not null default now()
 );
+alter table public.estudio_venda_push_entregas add column if not exists prioridade integer not null default 10;
 create index if not exists venda_push_fila on public.estudio_venda_push_entregas(estado,proxima_em,usuario_id);
 alter table public.estudio_venda_push_config enable row level security;
 alter table public.estudio_venda_push_dispositivos enable row level security;
@@ -54,7 +56,7 @@ returns setof public.estudio_venda_push_entregas language sql security invoker s
    and (d.tipo='teste' or (c.ativo and (d.tipo<>'resumo' or c.resumo)))
    and d.proxima_em<=now()
    and (d.estado='pendente' or (d.estado='enviando' and d.reservado_ate<now()))
-  order by d.criado_em,d.id limit 10 for update of d skip locked
+  order by d.prioridade,d.criado_em,d.id limit 10 for update of d skip locked
  ) update estudio_venda_push_entregas d
  set estado='enviando',reserva=gen_random_uuid(),reservado_ate=now()+interval '2 minutes'
  from elegiveis e where d.id=e.id returning d.*;
