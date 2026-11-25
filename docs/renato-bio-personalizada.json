@@ -1,0 +1,9 @@
+{
+  "slug": "minha-bio-3",
+  "nome": "Renato Medeiros",
+  "descricao": "Talvez você já me conheça de algum lugar… Por aqui, tem mais de 800 conteúdos e um espaço pra gente conversar de perto. Estou te esperando na plataforma ou no WhatsApp. Me chama aqui! 😉",
+  "traducoes": {
+    "es": {"descricao": "Tal vez ya me conozcas de algún lugar… Aquí tienes más de 800 contenidos y un espacio para hablar conmigo de cerca. Te espero en la plataforma o en WhatsApp. ¡Escríbeme aquí! 😉"},
+    "en": {"descricao": "Maybe you already know me from somewhere… Here you’ll find over 800 pieces of content and a space for us to chat. I’m waiting for you on the platform or WhatsApp. Message me here! 😉"}
+  }
+}

@@ -5,9 +5,10 @@ import { renderBio } from "../public/js/bio-template.mjs";
 
 const base = { nome: "Ana", slug: "ana", botoes: [{ id: "m", titulo: "1 mês", tipo: "pix", centavos: 1990, ativo: true }] };
 
-test("o cartão do selo traz credibilidade, pagamento, entrega e suporte", () => {
+test("o cartão identifica a revisão da equipe e informa pagamento, entrega e suporte", () => {
   const html = vSeloConfianca();
-  for (const t of ["Credibilidade", "Pagamento seguro", "Entrega garantida", "Acesso imediato", "Suporte"]) assert.match(html, new RegExp(t));
+  for (const t of ["Perfil aprovado pela equipe", "Planos e preços", "Pagamento e entrega", "Entrega do conteúdo", "Suporte"]) assert.match(html, new RegExp(t));
+  assert.doesNotMatch(html,/aprovado pel[ao] Privacy|fiscalizado|Seu Estúdio|Entrega garantida|Acesso imediato/);
   assert.match(html, /<dialog[^>]*id="bioConfModal"/);
 });
 

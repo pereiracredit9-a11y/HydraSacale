@@ -186,3 +186,120 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-conf-ok:focus-visible,.bio-conf-fechar:focus-visible{outline:2px solid #5b9bff;outline-offset:2px}
 @keyframes bio-conf-entra{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.bio-conf-card{animation:none}}
+
+/* Compacto: mais conteúdo e os planos acima da dobra (celular mais enxuto, desktop em coluna larga) */
+.bio-pagina{padding:0 12px 20px}
+.bio-topbar{height:60px}
+.bio-capa{height:150px}
+.bio-avatar{width:88px;height:88px;margin-top:-44px;border-width:3px}
+.bio-perfil{padding:0 16px 16px}
+.bio-perfil h1{font-size:22px;margin:10px 0 2px}
+.bio-descricao{font-size:13px;line-height:1.5;margin:8px 0 12px}
+.bio-plano-link{min-height:46px;padding:10px 18px}
+.bio-plano-nome{font-size:13px}
+.bio-plano-preco strong{font-size:15px}
+.bio-plano-cab{margin-bottom:6px}
+@media (min-width:900px){
+  .bio-pagina{max-width:860px;padding:0 16px 28px}
+  .bio-capa{height:176px}
+  .bio-avatar{width:104px;height:104px;margin-top:-52px}
+  .bio-perfil{padding:0 24px 22px}
+  .bio-perfil h1{font-size:26px}
+  .bio-plano-nome{font-size:14px}
+}
+
+/* Prévias bloqueadas compactas: mais baixas no celular e bem mais largas que altas no computador (antes o 4/5 ficava gigante) */
+.bio-post-midia{aspect-ratio:5/4;max-height:380px}
+@media (min-width:900px){.bio-post-midia{aspect-ratio:16/7;max-height:330px}}
+.bio-modelo-priv .bio-plano-link{min-height:46px;padding:8px 18px}
+
+/* Identidade centralizada: regras explícitas evitam que o rótulo pequeno do topo reduza a logo. */
+.bio-topbar{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;justify-items:center;height:76px;padding:0 8px}
+.bio-topbar>.bio-marca{grid-column:2;display:flex;align-items:center;justify-content:center;min-width:0;font-size:36px;line-height:1;letter-spacing:-1.8px;color:var(--bio-texto)}
+.bio-topbar .bio-marca-palavra{font-size:36px;font-weight:800!important;letter-spacing:-1.8px;line-height:1}
+.bio-topbar .bio-marca-palavra>i{font-size:36px;color:var(--bio-acento)}
+.bio-topbar .bio-marca-btn{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center}
+.bio-topbar .bio-marca-simbolo{width:24px!important;height:28px!important}
+.bio-topbar>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bio-descricao-bloco{margin:12px 0 20px}
+.bio-descricao-bloco .bio-descricao{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.5;white-space:pre-line;margin:0}
+.bio-descricao-bloco .bio-descricao-aberta{display:block;-webkit-line-clamp:unset}
+.bio-descricao-bloco .bio-descricao[contenteditable=true]:focus{display:block;-webkit-line-clamp:unset}
+.bio-ler-mais{display:block;border:0;padding:8px 0 0;background:transparent;color:var(--bio-acento);font-size:15px;font-weight:700;cursor:pointer}
+.bio-sociais{display:flex;gap:16px;align-items:center;margin:0 0 26px}
+.bio-sociais .bio-social{width:44px;height:44px;margin:0;border:0;background:color-mix(in srgb,var(--bio-texto) 5%,var(--bio-cartao));color:var(--bio-texto)}
+.bio-sociais .bio-social svg{width:25px;height:25px}
+.bio-social-indisponivel{opacity:.45}
+.bio-social:hover{background:color-mix(in srgb,var(--bio-acento) 15%,var(--bio-cartao))}
+.bio-topo-linha{flex-wrap:wrap;row-gap:10px}
+.bio-topo-linha .bio-midias{flex-wrap:wrap;gap:8px 12px;max-width:100%}
+.bio-post-midia:focus-visible{outline:3px solid var(--bio-acento);outline-offset:4px}
+/* Só ícones e contadores sobre a mídia: a ofuscação é a da cópia preparada no editor. */
+.bio-post-bloqueio{background:transparent;color:#fff;text-shadow:0 1px 5px #000;overflow:hidden;gap:0}
+.bio-post-bloqueio-centro{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px 12px}
+.bio-post-bloqueio-centro>svg{width:56px;height:56px;stroke-width:1.25;filter:drop-shadow(0 1px 4px #000b)}
+.bio-post-bloqueio .bio-post-bloqueio-texto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bio-bloqueio-numeros{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 18px;list-style:none;padding:0;margin:0;max-width:100%}
+.bio-bloqueio-numeros li{display:flex;align-items:center;gap:5px}
+.bio-bloqueio-numeros svg{width:21px;height:21px;filter:drop-shadow(0 1px 3px #000b)}
+.bio-bloqueio-numeros li>span{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+@media(min-width:900px){.bio-topbar{height:84px}.bio-topbar .bio-marca-palavra,.bio-topbar .bio-marca-palavra>i{font-size:40px}.bio-post-bloqueio-centro{gap:20px}.bio-post-bloqueio-centro>svg{width:64px;height:64px}}
+@media(max-width:380px){.bio-topo-linha .bio-midias{flex-basis:100%;justify-content:flex-end}.bio-bloqueio-numeros{gap:10px}.bio-bloqueio-numeros li>span{font-size:14px}}
+@media(max-width:500px){.bio-online-bolha{bottom:calc(100% - 10px)}}
+
+/* Contadores sempre no canto superior do cartão, com destaque e sem cobrir o avatar. */
+.bio-topo-linha{flex-wrap:nowrap;align-items:flex-start;gap:8px}
+.bio-topo-linha .bio-midias{flex:0 1 auto;align-self:flex-start;flex-wrap:nowrap;max-width:none;gap:9px;margin:10px 0 0;padding:7px 10px;border:1px solid color-mix(in srgb,var(--bio-acento) 28%,transparent);border-radius:999px;background:color-mix(in srgb,var(--bio-acento) 9%,var(--bio-cartao));box-shadow:0 3px 12px #00000008;white-space:nowrap}
+.bio-topo-linha .bio-midias li{font-size:12px;gap:4px;font-weight:700;color:var(--bio-texto)}
+.bio-topo-linha .bio-midias svg{width:14px;height:14px;color:var(--bio-acento);flex:none}
+/* Logo menor e seletor de idioma no canto direito, no mesmo lugar em todos os idiomas. */
+.bio-topbar .bio-marca-palavra,.bio-topbar .bio-marca-palavra>i{font-size:29px}
+.bio-idiomas{grid-column:3;position:relative;z-index:20;justify-self:end}
+.bio-idioma-abrir{display:grid;place-items:center;width:36px;height:36px;padding:6px;border:0;border-radius:50%;background:color-mix(in srgb,var(--bio-texto) 5%,transparent);color:var(--bio-texto);cursor:pointer}
+.bio-idioma-abrir svg{width:25px;height:25px}
+.bio-idiomas-menu{position:absolute;top:calc(100% + 10px);right:0;width:198px;padding:6px;border:1px solid color-mix(in srgb,var(--bio-texto) 10%,transparent);border-radius:13px;background:var(--bio-cartao);box-shadow:0 10px 35px #0003}
+.bio-idiomas-menu button{display:flex;align-items:center;gap:14px;width:100%;border:0;background:transparent;color:var(--bio-texto);padding:12px 10px;border-radius:8px;font-size:14px;text-align:left;cursor:pointer}
+.bio-idiomas-menu small{width:22px;font-size:11px;font-weight:800;opacity:.65}
+.bio-idiomas-menu i{margin-left:auto;font-style:normal;visibility:hidden}
+.bio-idiomas-menu button[aria-checked=true]{background:color-mix(in srgb,var(--bio-acento) 10%,var(--bio-cartao));color:var(--bio-acento);font-weight:800}
+.bio-idiomas-menu button[aria-checked=true] i{visibility:visible}
+.bio-promocao{padding:22px 20px 18px;margin:0 0 24px;border-radius:26px;background:color-mix(in srgb,var(--bio-acento) 7%,var(--bio-cartao))}
+.bio-destaque-marca{display:grid;gap:0;margin-bottom:26px;line-height:1}
+.bio-destaque-marca>small{font-size:15px;font-weight:800;color:var(--bio-texto);margin-bottom:4px}
+.bio-destaque-marca>b{font-size:38px;font-weight:800;letter-spacing:-2px;color:var(--bio-acento)}
+.bio-destaque-marca i{font-style:normal}
+.bio-promocao .bio-destaque-mensagem{margin-bottom:24px;align-items:flex-end}
+.bio-promocao .bio-destaque-mensagem p{font-size:15px;font-weight:500;line-height:1.4;padding:13px 16px;background:color-mix(in srgb,var(--bio-acento) 48%,#fff);border-radius:18px 18px 18px 0}
+.bio-promocao .bio-destaque-foto{width:38px;height:38px}
+.bio-modelo-priv .bio-promocao .bio-plano-link{min-height:48px;justify-content:center;font-size:16px;font-weight:800}
+.bio-destaque-detalhe{margin:8px 4px 0;text-align:right;font-size:12px;opacity:.7}
+.bio-avaliacoes{margin:0 0 22px;padding:14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--bio-acento) 18%,transparent);background:linear-gradient(125deg,color-mix(in srgb,var(--bio-acento) 7%,var(--bio-cartao)),var(--bio-cartao))}
+.bio-avaliacoes-resumo{display:flex;align-items:center;justify-content:center;gap:14px}
+.bio-avaliacoes-rostos{display:flex;padding-left:8px;flex:none}
+.bio-avaliacoes-rostos>span{display:grid;place-items:center;width:37px;height:37px;border:2px solid var(--bio-cartao);border-radius:50%;overflow:hidden;margin-left:-8px;background:color-mix(in srgb,var(--bio-acento) 18%,var(--bio-cartao));font-size:14px}
+.bio-avaliacoes-rostos img,.bio-avaliacoes-rostos svg{width:100%;height:100%;object-fit:cover}
+.bio-avaliacoes-estrelas{font-size:16px;letter-spacing:2px;color:#f0a234;line-height:1}
+.bio-avaliacoes-resumo p{margin:2px 0 0;line-height:1.4}
+.bio-avaliacoes-resumo strong{font-size:18px}.bio-avaliacoes-resumo strong small{font-size:12px;font-weight:500;opacity:.65}
+.bio-avaliacoes-resumo p>span{display:block;font-size:12px;opacity:.7}
+.bio-avaliacoes-exemplo{display:block;margin-bottom:9px;text-align:center;font-size:10px;font-weight:700;color:var(--bio-acento);letter-spacing:.5px}
+.bio-avaliacoes-relatos{display:grid;gap:10px;margin-top:14px}.bio-avaliacoes blockquote{margin:0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--bio-texto) 8%,transparent);font-size:13px;line-height:1.5}.bio-avaliacoes blockquote p{margin:0 0 5px}.bio-avaliacoes cite{font-size:12px;font-style:normal;opacity:.65}
+.bio-conf-marca{font-size:27px;font-weight:800;letter-spacing:-1.5px;margin-bottom:18px;line-height:1}.bio-conf-marca i{color:var(--bio-acento);font-style:normal}
+.bio-conf-responsavel{font-size:11px;color:#9aa0b4;margin:0 0 15px}
+.bio-conf-avaliacao{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:15px 0 22px}.bio-conf-avaliacao>span{color:#f0a234;letter-spacing:2px}.bio-conf-avaliacao small{margin:0;font-size:12px}
+@media(min-width:900px){.bio-promocao{padding:24px 28px}.bio-promocao .bio-destaque-mensagem p{max-width:100%}.bio-avaliacoes-resumo p>span{display:inline;margin-left:6px}}
+@media(max-width:500px){.bio-topo-linha .bio-midias{gap:6px;padding:6px 7px;flex-basis:auto}.bio-topo-linha .bio-midias li{font-size:11px;gap:3px}.bio-topo-linha .bio-midias svg{width:12px;height:12px}.bio-topbar .bio-marca-palavra,.bio-topbar .bio-marca-palavra>i{font-size:27px}}
+@media(max-width:350px){.bio-topo-linha .bio-midias{gap:5px;padding:6px 5px}.bio-topo-linha .bio-midias li{font-size:10px}.bio-avaliacoes-resumo{gap:10px}.bio-avaliacoes-rostos>span{width:32px;height:32px}}
+
+/* O selo acompanha integralmente o tema claro/escuro e a cor escolhida na bio. */
+.bio-conf-modal{color:var(--bio-texto)}
+.bio-conf-card{background:var(--bio-cartao);color:var(--bio-texto);border-color:color-mix(in srgb,var(--bio-texto) 12%,transparent)}
+.bio-conf-sub,.bio-conf-lista span,.bio-conf-fechar,.bio-conf-responsavel{color:color-mix(in srgb,var(--bio-texto) 65%,transparent)}
+.bio-conf-lista i,.bio-conf-ok{background:var(--bio-acento);color:var(--bio-botao-texto)}
+.bio-conf-confianca-icone{filter:drop-shadow(0 6px 18px color-mix(in srgb,var(--bio-acento) 35%,transparent))}
+.bio-conf-confianca-icone stop:first-child{stop-color:color-mix(in srgb,var(--bio-acento) 80%,#fff)}
+.bio-conf-confianca-icone stop:last-child{stop-color:var(--bio-acento)}
+.bio-conf-confianca-icone polygon:last-child{fill:var(--bio-botao-texto)}
+.bio-conf-ok:focus-visible,.bio-conf-fechar:focus-visible,.bio-marca-btn:focus-visible{outline-color:var(--bio-acento)}
+.bio-conf-avaliacao>span,.bio-avaliacoes-estrelas{color:var(--bio-acento)}
+.bio-conf-avaliacao small{color:color-mix(in srgb,var(--bio-texto) 65%,transparent)}

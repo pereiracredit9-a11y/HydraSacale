@@ -7,9 +7,13 @@ import {iniciarPreCheckout} from "./bio-precheckout-public.mjs";
 import {iniciarEntregavel} from "./bio-entregavel-public.mjs";
 import {faixaTeste,botaoAprovar} from "./bio-teste-public.mjs";
 import {iniciarSeloConfianca} from "./bio-selo-confianca.mjs";
+import {iniciarIdiomasBio} from "./bio-language-public.mjs";
+import {iniciarDescricaoBio} from "./bio-profile-public.mjs";
 iniciarSeloConfianca();
+iniciarDescricaoBio();
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
+iniciarIdiomasBio(dados);
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el||dados.pagamento?.provedor==='nxgate')return;const botaoBase=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botaoBase)return;const extras=(globalThis.__bioBumps||[]).map(id=>(dados.bumps||[]).find(b=>b.id===id)).filter(Boolean),botao={...botaoBase,titulo:[botaoBase.titulo,...extras.map(b=>b.titulo)].join(" + "),centavos:botaoBase.centavos+extras.reduce((n,b)=>n+b.centavos,0)};
   document.getElementById("bioPixTitulo").textContent=botao.titulo;document.getElementById("bioPixStatus").textContent="";document.getElementById("bioPixQR").replaceChildren();document.getElementById("bioPixCodigo").value="";
   planoAtivo=botao.id;try{const codigo=gerarPix({...dados.pix,centavos:botao.centavos});document.getElementById("bioPixCodigo").value=codigo;document.getElementById("bioPixValor").textContent=(botao.centavos/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});const qr=globalThis.qrcode(0,"M");qr.addData(codigo);qr.make();document.getElementById("bioPixQR").innerHTML=qr.createSvgTag({cellSize:4,margin:16,scalable:true});document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'gerado',plano:botao.id}}));if(dados.teste)botaoAprovar(dialog,()=>{document.getElementById('bioPixStatus').textContent='Pagamento de teste aprovado.';document.dispatchEvent(new CustomEvent('bio-pago',{detail:{pedido:'teste-estatico',acesso:'teste'}}));});}
@@ -48,3 +52,4 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-bio-aba]")
 
 // Prévias recebem a maioria dos toques: tocar numa prévia abre o plano principal (o rastreamento do toque continua).
 document.addEventListener("click",e=>{if(!e.target.closest("[data-bio-previa]")||e.target.closest("a,button,video[controls]"))return;const plano=document.querySelector(".bio-planos .bio-plano-link:not([disabled])");if(plano)setTimeout(()=>plano.click(),0);});
+document.addEventListener("keydown",e=>{const alvo=e.target.closest('.bio-post-midia[role="button"]');if(alvo&&(e.key==="Enter"||e.key===" ")){e.preventDefault();alvo.click();}});

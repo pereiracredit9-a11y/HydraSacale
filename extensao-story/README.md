@@ -1,3 +1,17 @@
+## 4.99.0 — BioPriv: marca central, redes sociais e prévias com cadeado
+
+- Logo centralizada, Instagram/X/TikTok configuráveis e descrição com Ler mais.
+- Vídeos continuam atrás da camada com cadeado e contadores salvos do perfil.
+- Template compartilhado também atende às páginas já criadas.
+- Cartão de destaque opcional com mensagem própria, menu Português/Español/English e selo nas cores do tema.
+- Avaliações e rostos configuráveis; exemplos identificados só na prévia, dados confirmados na página pública.
+
+## 4.98.0 — Página pública compacta, editor com o celular ao lado e selo corrigido
+
+- **Página pública compacta:** topo, capa, avatar, textos e botões de plano menores (plano de 46 px), para os planos aparecerem já na primeira tela do celular. No computador a coluna passa de 460 para 860 px, e as prévias bloqueadas ficam largas e baixas em vez de gigantes.
+- **Logo e selo:** corrigido o logo "privacy" que aparecia minúsculo depois que o ícone virou botão. Tocar no ícone abre o selo de confiança.
+- **Editor da página:** o celular fica ao lado, sem a caixa atrás, e a área de configuração ganha o espaço.
+
 ## 4.97.0 — Selo de confiança ao tocar no ícone da página
 
 - **Selo de confiança:** na página pública, ao tocar no ícone do topo (cadeado ou marca) abre um cartão com credibilidade, pagamento seguro por Pix, entrega após a confirmação, acesso imediato e suporte. Fecha em "Entendi", no ×, tocando fora ou com Esc. A palavra da marca continua levando ao perfil.

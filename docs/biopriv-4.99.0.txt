@@ -1,0 +1,26 @@
+BioPriv 4.99.0 — entrega local
+
+Implementado no template compartilhado, inclusive para páginas já existentes:
+- Logo menor no centro, globo com Português, Español e English.
+- Logo e cadeado abrem o cartão de aprovação da equipe responsável pela página.
+- Cartão, selo, botões e ícones acompanham o tema e a cor principal da bio.
+- Contadores destacados no canto superior direito, ao lado do avatar.
+- Instagram, X e TikTok configuráveis. Redes sem link ficam inativas.
+- Bio em duas linhas com Ler mais / Ler menos; conteúdo completo preservado.
+- Vídeos mantêm a reprodução e a ofuscação da cópia preparada no editor. Só o cadeado e os contadores ficam por cima, sem fundo ou filtro adicional.
+- Cartão de destaque com foto e mensagem “Gravo um vídeo exclusivo chamando seu nome”. Personalizável e desligável na aba Planos. O botão usa o preço e o pagamento do primeiro plano ativo.
+- Avaliações, média, quantidade, fotos autorizadas e relatos configuráveis na aba Visual. O exemplo de 4,8 só aparece na prévia; publicação exige dados confirmados.
+- Textos da interface traduzidos. Há campos na aba Página para traduzir a bio, a mensagem e os títulos dos planos.
+
+Bio personalizada do Renato preparada em docs/renato-bio-personalizada.json. Ela não foi gravada na conta publicada: o portal do painel está sem login.
+
+Validação:
+- 84 testes de BioPriv e compatibilidade passaram.
+- Suíte ampliada: 1001 passaram, 4 ignorados, nenhuma falha, com exclusão do teste “carrossel formato story”. Na execução inicial esse teste de outra área falhou porque o Chrome headless não conseguiu inicializar a GPU neste ambiente.
+- Verificação visual em desktop e celular; temas claro e escuro, Português/Español/English, modal da logo, menu de idiomas, Ler mais e vídeo em movimento.
+- Companion atualizado para 4.99.0 e ZIPs gerados; pacotes históricos preservados.
+
+Publicação:
+- Não houve deploy. GitHub via Git está inacessível neste ambiente.
+- A interface online depende da publicação deste código na Vercel. O template é compartilhado, portanto as bios existentes recebem o layout após o deploy, sem regravar os perfis.
+- Textos e dados individuais precisam ser salvos e publicados na conta correspondente. O painel publicado abriu sem sessão autenticada.

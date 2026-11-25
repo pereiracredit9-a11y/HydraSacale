@@ -13,3 +13,12 @@
 .bio-studio .bio-ofertas-editor>.ajuda{margin:10px 0 16px}
 .bio-studio .bio-ofertas-editor .bio-secao-cab{gap:14px;margin-bottom:2px}
 .bio-studio .bio-ofertas-editor .bio-oferta-card{margin-bottom:12px}
+
+/* Editor da página: o celular fica ao lado (sem a caixa atrás) e a configuração ganha o espaço, sem rolar tanto */
+.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 400px;gap:20px}
+.bio-studio-workspace .bio-design-canvas{background:none;border:0;padding:0;position:sticky;top:18px;align-self:start}
+.bio-studio-workspace .bio-canvas-header{margin-bottom:10px}
+.bio-studio-workspace .bio-device{width:380px}
+.bio-studio-workspace .bio-inspector-panel{max-height:calc(100dvh - 140px)}
+@media (max-width:1180px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 340px}.bio-studio-workspace .bio-device{width:320px}}
+@media (max-width:900px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:1fr}.bio-studio-workspace .bio-design-canvas{position:static}.bio-studio-workspace .bio-device{width:min(380px,100%)}}
