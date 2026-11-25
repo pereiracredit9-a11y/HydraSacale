@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // Dois Cofres reais (ECDH + AES-GCM do Node) com localStorage simulado.
 const mem=new Map();
 globalThis.localStorage={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
-const {chavePublicaDoCofre,gerarEnvio,receberEnvio,adicionarAoCofre}=await import('../public/js/cofre.mjs');
+const {chavePublicaDoCofre,gerarEnvio,receberEnvio,adicionarAoCofre,atualizarNoCofre}=await import('../public/js/cofre.mjs');
 const CURVA={name:'ECDH',namedCurve:'P-256'};
 const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const chaves={};
@@ -78,4 +78,24 @@ test('contas guardadas só com @ e e-mail também são enviadas como pendentes',
   await novoCofre('dono');await novoCofre('boris');
   await adicionarAoCofre('dono',[{id:'ig:x',dados:{usuario:'x',email:'x@outlook.com',senha:''}}]);
   assert.equal(entradas('dono')[0].sp,true);
+});
+
+test('lápis: editar completa a senha pendente, troca @ e e-mail e não duplica',async()=>{
+  await novoCofre('dono');
+  await adicionarAoCofre('dono',[{id:'ig:jason',dados:{usuario:'jason',email:'j@outlook.com',senha:'',rede:'Instagram',status:'Criada · senha pendente'}}]);
+  assert.equal(entradas('dono')[0].sp,true);
+  const antes=entradas('dono')[0].ct;
+  assert.equal(await atualizarNoCofre('dono','ig:jason',{usuario:'jason2',email:'novo@outlook.com',senha:'senha-completa',rede:'Instagram',status:'Criada'}),true);
+  const e=entradas('dono');assert.equal(e.length,1);assert.equal(e[0].id,'ig:jason');assert.equal(e[0].sp,undefined);assert.notEqual(e[0].ct,antes);
+  const dados=await abrir('dono',e[0]);
+  assert.deepEqual({u:dados.usuario,e:dados.email,s:dados.senha,st:dados.status},{u:'jason2',e:'novo@outlook.com',s:'senha-completa',st:'Criada'});
+});
+
+test('lápis: limpar a senha volta a marcar como pendente; conta inexistente e Cofre inexistente são recusados',async()=>{
+  await novoCofre('dono');
+  await adicionarAoCofre('dono',[{id:'ig:x',dados:{usuario:'x',email:'',senha:'abc'}}]);
+  await atualizarNoCofre('dono','ig:x',{usuario:'x',email:'',senha:''});
+  assert.equal(entradas('dono')[0].sp,true);
+  assert.equal(await atualizarNoCofre('dono','ig:nao-existe',{usuario:'y',senha:'z'}),false);
+  assert.equal(await atualizarNoCofre('ninguem','ig:x',{usuario:'x',senha:'z'}),false);
 });

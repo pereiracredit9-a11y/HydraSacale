@@ -1,3 +1,5 @@
+## 4.70.0 — lápis para editar contas do Cofre (não publicado)
+
 ## 4.69.0 — enviar/receber contas entre Cofres (não publicado)
 
 ## 4.68.0 — Cofre com senha pendente (não publicado)

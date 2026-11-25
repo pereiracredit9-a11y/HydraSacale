@@ -1,3 +1,9 @@
+## 4.70.0 — Lápis para editar contas do Cofre
+
+- Cada conta do Cofre ganhou um **lápis**: edita @usuário, e-mail, senha e status no próprio cartão. A conta é recifrada com a chave do Cofre e troca a entrada (mesmo id, sem duplicar).
+- Completar a senha de uma conta "senha pendente" tira a marca de pendente. Apagar a senha volta a marcá-la.
+- Testes: `tests/cofre-transferencia.test.mjs` (8 ok).
+
 ## 4.69.0 — Enviar e receber contas entre Cofres
 
 - Novos botões no Cofre: **Minha chave**, **Enviar contas** e **Receber contas**. Sem servidor e sem migração.
