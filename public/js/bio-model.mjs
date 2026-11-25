@@ -4,7 +4,7 @@ export const EXTRAS_PADRAO=()=>[
   {id:"ligacao-video",grupo:"extra",titulo:"Ligação de vídeo · 15 min",subtitulo:"Um papo só nosso, ao vivo, só com você",rotulo:"Quero a ligação",tipo:"link",url:"",centavos:9990,ativo:true},
 ];
 export function modeloBioPriv(perfil={}) {
-  return {...perfil,modelo:"priv",cor:COR_PRIV,fundo:"#000000",texto:"#f5f5f5",arredondado:true,
+  return {...perfil,modelo:"priv",cor:COR_PRIV,fundo:"#000000",texto:"#f5f5f5",tema:"escuro",arredondado:true,
     chamada:"Assinaturas",destaqueTitulo:"Seu acesso",destaqueEnfase:"exclusivo.",destaqueTexto:"Vem acompanhar meus conteúdos de perto. Te espero por aqui!",descricao:perfil.descricao || "Um espaço exclusivo para acompanhar meus conteúdos. Escolha seu plano e venha fazer parte.",
     saida:{ativa:true,titulo:"Antes de ir, tenho uma oferta para você",texto:"Aproveite 50% de desconto no plano mensal e venha conhecer meus conteúdos de perto.",desconto:50,botaoId:"plano-mensal",minutos:15},
     transicao:{ativa:true,segundos:5,titulo:"Falta pouco para o seu acesso",texto:"Confira o destino do seu plano. Você pode continuar agora ou cancelar."},

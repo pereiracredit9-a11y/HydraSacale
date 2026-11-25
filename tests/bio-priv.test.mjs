@@ -120,3 +120,16 @@ test("bio: a chave de marca troca o topo entre hydra e privacy",()=>{
   assert.ok(hydra.includes('bio-marca-palavra">hydra')&&hydra.includes("Hydra Priv · Hydra Scale")&&!hydra.includes('bio-marca-palavra">privacy'));
   assert.ok(priv.includes('bio-marca-palavra">privacy')&&priv.includes("Conteúdo privado")&&!priv.includes('bio-marca-palavra">hydra')&&priv.includes("<title>Ana · Privacy</title>"));
 });
+
+test("tema da página: escuro é o padrão, claro é escolha da pessoa e o valor é sempre normalizado", async () => {
+  const {renderBio} = await import("../public/js/bio-template.mjs");
+  const base = {nome:"Ana",usuario:"ana",slug:"ana",cor:"#f68d3d",botoes:[{id:"m",titulo:"1",tipo:"pix",centavos:1990,ativo:true}],pagamento:{provedor:"nxgate"}};
+  const escuro = renderBio(base), claro = renderBio({...base,tema:"claro"}), lixo = renderBio({...base,tema:"<script>"});
+  assert.match(escuro, /--bio-fundo:#000000;--bio-texto:#f5f5f5/);assert.match(escuro, /--bio-cartao:#121212;color-scheme:dark/);
+  assert.match(claro, /--bio-fundo:#f6f5f3;--bio-texto:#17171c/);assert.match(claro, /--bio-cartao:#ffffff;color-scheme:light/);
+  assert.doesNotMatch(lixo, /<script>/);assert.match(lixo, /color-scheme:dark/);                      // valor estranho cai no escuro
+  assert.match(renderBio({...base,tema:"claro",fundo:"#000000",texto:"#f5f5f5"}), /--bio-fundo:#f6f5f3/); // fundo antigo salvo não manda mais
+  assert.equal(validarBio({...base,tema:"claro",avatar:"",botoes:[]}).tema, "claro");
+  assert.equal(validarBio({...base,tema:"neon",botoes:[]}).tema, "escuro");
+  assert.equal(validarBio({...base,botoes:[]}).tema, "escuro");
+});

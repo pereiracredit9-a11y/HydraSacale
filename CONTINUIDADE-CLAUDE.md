@@ -1,3 +1,7 @@
+## 4.79.0 — Hydra Priv: tema escuro ou claro
+
+- Novo seletor **Aparência da página: Escuro | Claro** (Hydra Priv → Aparência). Escuro continua o padrão. O fundo, o texto e o cartão vêm do tema escolhido; o valor é normalizado no servidor (`tema`).
+
 ## 4.78.0 — Troca de conta pelo seletor do Instagram
 
 - Corrigido: a extensão podia olhar o diálogo errado (Novo, Nota…) e dizer "seletor vazio" mesmo com a conta no Trocar de conta. Agora só aceita o diálogo do seletor, fecha os outros, rola até a conta e o erro informa quantos diálogos havia abertos.

@@ -114,3 +114,11 @@
 .bio-ent-passos{margin:0;padding:0 0 0 22px;display:grid;gap:12px}.bio-ent-passos li{padding-left:4px}.bio-ent-passos li b{display:block;color:var(--texto);margin-bottom:2px}
 .bio-ent-doc code{padding:1px 6px;border-radius:6px;background:var(--superficie);border:1px solid var(--linha);font-size:12.5px}
 .bio-ent-doc h4{margin:16px 0 6px;color:var(--texto)}.bio-ent-faq{margin:0;padding:0 0 0 18px;display:grid;gap:8px}.bio-ent-faq b{color:var(--texto)}
+
+/* escolha entre tema escuro e claro da página */
+.bio-modo{display:grid;gap:8px;margin:12px 0}.bio-modo-rotulo{font-size:12.5px;color:var(--texto-3)}
+.bio-modo-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bio-modo-op{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid var(--linha-forte);background:var(--superficie-2);color:var(--texto);font:inherit;font-weight:600;cursor:pointer}
+.bio-modo-op.on{border-color:var(--marca);background:var(--marca-suave)}
+.bio-modo-amostra{flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:1px solid var(--linha-forte);background:linear-gradient(135deg,#000 55%,#f68d3d 55%)}
+.bio-modo-amostra.claro{background:linear-gradient(135deg,#f6f5f3 55%,#f68d3d 55%)}
