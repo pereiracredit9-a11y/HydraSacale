@@ -27,9 +27,24 @@
     },args:[path,method,form,actor||'']});
     if(!r?.data)throw Object.assign(Error(r?.erro||'A aba não confirmou a leitura.'),{codigo:r?.codigo||'IG_WEB_RESPONSE'});return r.data;
   }
-  async function ensure(tabId,username) {
+  // As trocas entram numa fila (uma por vez) e cada uma tem limite de tempo: antes, uma troca lenta fazia todas as outras falharem na hora
+  // com um aviso de troca em andamento.
+  let fila=Promise.resolve();const LIMITE_TROCA=50000;
+  function ensure(tabId,username){
+    const u=clean(username),selo=globalThis.EstudioAbaSelo;
+    const exec=fila.catch(()=>{}).then(async()=>{
+      selo?.marcar(tabId,{conta:u,texto:'identificando e trocando de conta…'});
+      let timer;try{
+        const r=await Promise.race([garantir(tabId,username),new Promise((_,rej)=>{timer=setTimeout(()=>rej(Error('A troca para @'+u+' passou de '+LIMITE_TROCA/1000+' segundos. Confira o Instagram nesta aba e tente de novo.')),LIMITE_TROCA);})]);
+        selo?.marcar(tabId,{conta:u,texto:'conta confirmada',estado:'ok',limparEm:12000});return r;
+      }catch(e){selo?.marcar(tabId,{conta:u,texto:String(e.message||e).slice(0,100),estado:'erro',limparEm:25000});throw e;}
+      finally{clearTimeout(timer);}
+    });
+    fila=exec;return exec;
+  }
+  async function garantir(tabId,username) {
     username=clean(username);if(!/^[a-z0-9._]{1,30}$/.test(username))throw Error('Escolha o usuário de destino.');
-    if(switching)throw Error('Aguarde a troca de conta em andamento.');switching=true;
+    switching=true;
     try{
       const who=async()=>{
         try{const r=await read('/api/v1/accounts/current_user/?edit=true',{tabId}),u=clean(r.user?.username);if(u)return u;}catch{}

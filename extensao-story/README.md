@@ -1,3 +1,11 @@
+## 4.81.0 — Achar a aba do Instagram (selo, lista e fila de trocas)
+
+- **Selo na aba:** a aba do Instagram que o Estúdio está usando ganha o prefixo "● Estúdio ·" no título e um quadrinho no canto (não clicável) com a conta e o que está acontecendo (aba encontrada, trocando, conta confirmada, erro).
+- **Seletor "Aba do Instagram" vazio:** o diagnóstico apagava as abas quando a troca de conta falhava. Agora sempre devolve as abas, com o motivo da falha à parte.
+- **Testar conexão em duas etapas:** primeiro responde na hora com a versão da extensão e as abas (#id, @conta, ativa); só depois troca de conta, se precisar. Se a extensão não responde em 10 s, diz como recarregar.
+- **Trocas em fila com limite de 50 s:** antes, uma troca lenta fazia as outras falharem com "Aguarde a troca de conta em andamento".
+- **Foto, bio e @ em lote:** checa a extensão antes e para na primeira conta se ela não responde (em vez de 60 s por conta).
+
 ## 4.80.0 — Machine Studio aberto a todos
 
 - Todos os usuários logados veem e abrem os 3 workflows (Motion Clone, Motion Transfer, Upscale). Sem configuração, só o **Gerar** fica travado ("Gerar (em breve)"). Aviso do SQL e campos da chave do fal aparecem só para o administrador.

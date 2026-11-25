@@ -1,8 +1,25 @@
 import {pedirCompanion} from './story-editor.mjs';
-export async function aplicarIdentidadePerfil({username,bio,foto,novoUsuario='',ownerKey},{pedir=pedirCompanion,esperar=ms=>new Promise(r=>setTimeout(r,ms)),progresso=()=>{},limite=180}={}){
+// Checagem rápida antes de mexer em qualquer conta: a extensão responde? Há aba do Instagram? Falha igual para as contas seguintes por 25 s
+// (em vez de cada uma esperar 60 s) e a aba encontrada ganha o selo "● Estúdio".
+let conferencia=null;
+async function conferirExtensao(pedir,progresso){
+  const agora=Date.now();
+  if(conferencia&&agora-conferencia.em<25000){if(conferencia.erro)throw Error(conferencia.erro);return;}
+  progresso('Procurando a extensão e a aba do Instagram…');
+  try{
+    let d;try{d=await pedir('ESTUDIO_STORY_DIAGNOSTICAR','ESTUDIO_STORY_DIAGNOSTICO_RESULT',{marcar:true},10000);}
+    catch{throw Error('A extensão não respondeu em 10 segundos. Abra chrome://extensions, recarregue a extensão do Estúdio e depois recarregue esta página e as abas do Instagram. Nenhuma conta foi alterada.');}
+    const abas=d?.abas||[];
+    if(!abas.length)throw Error('Não encontrei nenhuma aba do Instagram neste Chrome. Abra instagram.com, entre em uma das contas e tente de novo.');
+    progresso('Extensão '+(d.versao?'v'+d.versao+' ':'')+'respondeu · aba(s) do Instagram: '+abas.map(t=>'#'+t.id+(t.username?' @'+t.username:' (conta não lida)')+(t.ativa?' (ativa)':'')).join(' · '));
+    conferencia={em:agora,erro:''};
+  }catch(e){conferencia={em:agora,erro:e.message};throw e;}
+}
+export async function aplicarIdentidadePerfil({username,bio,foto,novoUsuario='',ownerKey},{pedir=pedirCompanion,esperar=ms=>new Promise(r=>setTimeout(r,ms)),progresso=()=>{},limite=180,conferir=pedir===pedirCompanion}={}){
   if(!bio&&!foto&&!novoUsuario)return;
+  if(conferir)await conferirExtensao(pedir,progresso);
   progresso('Selecionando @'+username+' no Instagram…');
-  const diag=await pedir('ESTUDIO_STORY_DIAGNOSTICAR','ESTUDIO_STORY_DIAGNOSTICO_RESULT',{expectedUsername:username},60000);
+  const diag=await pedir('ESTUDIO_STORY_DIAGNOSTICAR','ESTUDIO_STORY_DIAGNOSTICO_RESULT',{expectedUsername:username,marcar:true},60000);
   if(!diag?.ok||!diag.selecionada)throw Error(diag?.note||'Não foi possível selecionar @'+username+'.');
   const call=(tipo,payload={})=>pedir(tipo,'ESTUDIO_MAT_RESULT',{ownerKey,...payload},60000);
   const start=await call('ESTUDIO_MAT_START',{tabId:diag.selecionada,config:{modo:'existente',username,bio,foto,novoUsuario,profissional:false,navegar:false,seguir:false,dm:false,publicarStory:false}});

@@ -1,6 +1,10 @@
 // Machine Studio — tela de workflows de vídeo IA (fal.ai).
 // Recria os fluxos da NEIA: Motion Clone, Motion Transfer, Upscale.
 // Padrão do projeto: vMachine(S,esc) devolve HTML; instalarMachine(...) liga os eventos (delegados).
+// Classes reais do design system usadas aqui: .btn / .btn.prim / .btn.sm, .cartao, .rotulo.
+// Tudo que é específico da tela vive em classes .ms-* próprias, definidas em /css/machine-studio.css,
+// escopadas no wrapper <div class="ms-pagina"> que esta tela sempre devolve (sem depender de nenhum
+// id="machine" — o contêiner real da SPA é #tela[data-aba="machine"], sem id próprio por tela).
 
 const chave = (S) => [S.loginUsuario?.id || "local", S.integracaoId || "local", S.contaId || "local"].join("/");
 const st = (S) => {
@@ -13,6 +17,7 @@ const ICONE = {
   "motion-transfer": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12M12 4l8 8-8 8"/><circle cx="4" cy="12" r="1.6"/></svg>',
   "upscale": '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15V5a2 2 0 0 1 2-2h10"/><path d="m8 8 4-4 4 4M12 4v12"/><rect x="9" y="15" width="12" height="6" rx="2"/></svg>',
 };
+const ICONE_VIDEO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg>';
 
 export async function carregarMachine(S, api, render) {
   const u = st(S);
@@ -23,11 +28,17 @@ export async function carregarMachine(S, api, render) {
   finally { u.carregando = false; if (S.aba === "machine") render(); }
 }
 
+function cabecalho(botaoExtra) {
+  return `<header class="ms-cab">
+    <div><span class="rotulo">IA DE VÍDEO</span><h1>Machine Studio</h1><p class="ms-sub">Workflows de vídeo com IA — imagem + vídeo viram um vídeo novo.</p></div>
+    ${botaoExtra}
+  </header>`;
+}
 
 export function vMachine(S, esc) {
   const u = st(S);
-  if (u.carregando && !u.cfg) return pagina(`${cabecalho()}<p class="ms-status"><span class="ms-dot"></span>Carregando…</p>`);
-  if (u.erro && !u.cfg) return pagina(`${cabecalho()}<p class="ms-aviso ruim">${esc(u.erro)}</p><button class="btn" data-ms="recarregar">Tentar de novo</button>`);
+  if (u.carregando && !u.cfg) return `<div class="ms-pagina">${cabecalho("")}<p class="ms-status"><span class="ms-dot"></span>Carregando…</p></div>`;
+  if (u.erro && !u.cfg) return `<div class="ms-pagina">${cabecalho("")}<p class="ms-aviso ruim">${esc(u.erro)}</p><button class="btn sm" data-ms="recarregar">Tentar de novo</button></div>`;
 
   const cfg = u.cfg || { configurado: false, workflows: {}, modelos: {} };
   const configurado = cfg.configurado;
@@ -38,24 +49,24 @@ export function vMachine(S, esc) {
     const rodando = job.status && job.status !== "COMPLETED" && job.status !== "ERRO";
     const dropImg = w.precisa.includes("imagem") ? `
       <label class="ms-drop ${arq.imagem ? "tem" : ""}" data-ms-drop="${id}:imagem">
-        ${arq.imagemPreview ? `<img class="ms-mini" src="${arq.imagemPreview}" alt="">` : `<span class="ms-ico">${ICONE["motion-clone"]}</span>`}
+        ${arq.imagemPreview ? `<img class="ms-mini" src="${arq.imagemPreview}" alt="">` : `<span class="ms-ico ms-ico-sm">${ICONE["motion-clone"]}</span>`}
         <span>${arq.imagem ? esc(arq.nomeImagem || "Imagem pronta") : "Imagem do personagem (foto)"}</span>
         <input type="file" accept="image/png,image/jpeg,image/webp" data-ms-file="${id}:imagem">
       </label>` : "";
     const dropVid = w.precisa.includes("video") ? `
       <label class="ms-drop ${arq.video ? "tem" : ""}" data-ms-drop="${id}:video">
-        <span class="ms-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="m17 9 4-2v10l-4-2"/></svg></span>
+        <span class="ms-ico ms-ico-sm">${ICONE_VIDEO}</span>
         <span>${arq.video ? esc(arq.nomeVideo || "Vídeo pronto") : (id === "upscale" ? "Vídeo para aumentar" : "Vídeo de referência (movimento)")}</span>
         <input type="file" accept="video/mp4,video/quicktime,video/webm" data-ms-file="${id}:video">
       </label>` : "";
-    const res = w.resolucoes?.length ? `<label>Resolução
+    const res = w.resolucoes?.length ? `<label class="ms-row ms-campo-res">Resolução
       <select class="ms-res" data-ms-res="${id}">${w.resolucoes.map((r) => `<option ${((u.res?.[id] || w.resolucaoPadrao) === r) ? "selected" : ""}>${r}</option>`).join("")}</select></label>` : "";
     const saida = job.video ? `<div class="ms-saida"><video src="${job.video}" controls playsinline></video></div>
-      <a class="btn" href="${job.video}" download="${id}.mp4" target="_blank" rel="noopener">Baixar vídeo</a>` : "";
+      <a class="btn sm" href="${job.video}" download="${id}.mp4" target="_blank" rel="noopener">Baixar vídeo</a>` : "";
     const statusTxt = job.erro ? `<span class="ms-no">${esc(job.erro)}</span>`
       : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}`
         : job.video ? `<span class="ms-ok">Pronto</span>` : "";
-    return `<article class="ms-card" data-ms-card="${id}">
+    return `<article class="cartao ms-card" data-ms-card="${id}">
       <div class="ms-row"><span class="ms-ico">${ICONE[id] || ""}</span><h3>${esc(w.nome)}</h3></div>
       <p class="ms-desc">${esc(w.descricao)}</p>
       ${dropImg}${dropVid}${res}
@@ -66,15 +77,17 @@ export function vMachine(S, esc) {
   }).join("");
 
   // Todo mundo vê e abre os workflows. Instruções técnicas (SQL, chave do fal) são só do administrador; para os demais a geração fica "em breve".
-  const avisoMigracao = cfg.erro && S.ehAdmin ? `<p class="ms-aviso ruim">${esc(cfg.erro)}</p>` : "";
-  const aviso = configurado ? "" : `<p class="ms-aviso">${S.ehAdmin ? "Configure a chave do fal abaixo para liberar a geração." : "Você já pode ver todos os workflows. O botão Gerar será liberado assim que o Machine Studio for configurado."}</p>`;
+  const aviso = cfg.erro && S.ehAdmin
+    ? `<p class="ms-aviso ruim">${esc(cfg.erro)}</p>`
+    : configurado ? "" : `<p class="ms-aviso">${S.ehAdmin ? "Configure a chave do fal abaixo para liberar a geração." : "Você já pode ver todos os workflows. O botão Gerar será liberado assim que o Machine Studio for configurado."}</p>`;
 
-  return pagina(`${cabecalho(true)}${avisoMigracao}${aviso}<div class="ms-grid">${cards}</div>${S.ehAdmin ? vConfigAdmin(cfg, esc) : ""}`);
+  return `<div class="ms-pagina">
+    ${cabecalho('<button class="btn sm" data-ms="recarregar">Atualizar</button>')}
+    ${aviso}
+    <div class="ms-grid">${cards}</div>
+    ${S.ehAdmin ? vConfigAdmin(cfg, esc) : ""}
+  </div>`;
 }
-
-// Contêiner único da tela: é nele que o CSS (public/css/machine-studio.css) se apoia.
-const pagina = (corpo) => `<div class="ms-pagina" id="machine">${corpo}</div>`;
-const cabecalho = (acoes) => `<header class="ms-cab"><div><span class="rotulo">VÍDEO COM IA</span><h1>Machine Studio</h1><p class="ms-sub">Workflows de vídeo com IA: imagem + vídeo viram um vídeo novo.</p></div>${acoes ? '<button class="btn" data-ms="recarregar">Atualizar</button>' : ""}</header>`;
 
 function rotuloStatus(s, fila) {
   if (s === "IN_QUEUE") return fila != null ? `Na fila (posição ${fila})…` : "Na fila…";
@@ -90,14 +103,14 @@ function vConfigAdmin(cfg, esc) {
   const linhas = Object.entries(cfg.workflows || {}).map(([id, w]) => `
     <label>${esc(w.nome)} — endpoint do fal</label>
     <input data-ms-modelo="${id}" value="${esc(cfg.modelos?.[id] || w.modeloPadrao)}" placeholder="${esc(w.modeloPadrao)}">`).join("");
-  return `<section class="ms-config ms-cfg">
+  return `<section class="cartao ms-config">
     <div class="ms-row" style="justify-content:space-between"><h3>Configuração (admin)</h3>${badge}</div>
     <p class="ms-desc">Só você (admin) vê isto. A chave é guardada cifrada no servidor e nunca aparece pra turma.</p>
     <label>Chave da API do fal</label>
     <input type="password" data-ms-cfg="falkey" placeholder="${cfg.configurado ? "•••••••• (já configurada — digite para trocar)" : "cole a chave do fal aqui"}" autocomplete="off">
     ${linhas}
     <div class="ms-row" style="margin-top:14px"><button class="btn prim" data-ms="salvar-cfg">Salvar configuração</button>
-      <a class="btn" href="/docs/machine-studio-setup.md" target="_blank" rel="noopener">Passo a passo</a></div>
+      <a class="btn sm" href="/docs/machine-studio-setup.md" target="_blank" rel="noopener">Passo a passo</a></div>
     <div class="ms-passo">
       <b>Como deixar pronto pra turma:</b><br>
       1. Crie conta em <code>fal.ai</code>, adicione crédito e gere a chave em <b>Settings › API Keys</b>.<br>

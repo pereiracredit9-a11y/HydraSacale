@@ -34,7 +34,7 @@ test('troca usa o seletor e só conclui após confirmar o destino pela sessão',
   let user='primeira',clicked=0,reads=0;
   const label={textContent:'segunda',getClientRects:()=>[{}],closest:()=>({matches:()=>false,click:()=>{clicked++;user='segunda';}})};
   const dialog={getClientRects:()=>[{}],querySelectorAll:()=>[label]};
-  const ctx={setTimeout:fn=>{fn();},chrome:{tabs:{query:async()=>[{id:1,active:true}]},scripting:{executeScript:async({func,args,world})=>{
+  const ctx={setTimeout:(fn,ms)=>{if(ms>=30000)return 0;fn();return 0;},clearTimeout:()=>{},chrome:{tabs:{query:async()=>[{id:1,active:true}]},scripting:{executeScript:async({func,args,world})=>{
     if(world==='MAIN'){reads++;return [{result:{data:{user:{username:user}}}}];}
     const code='('+func.toString()+')(...args)';return [{result:await vm.runInNewContext(code,{args,document:{querySelectorAll:s=>s==='[role="dialog"]'?[dialog]:[]},setTimeout:fn=>fn()})}];
   }}}};vm.runInNewContext(sessionCode,ctx);
@@ -65,4 +65,25 @@ test('troca de conta: só aceita o diálogo que é o seletor, fecha outros diál
   assert.match(f, /scrollIntoView\?\.\(\{block:'center'\}\);row\.click\(\)/);
   assert.match(f, /diálogos abertos: /);                                // erro diz o que a tela tinha
   assert.doesNotMatch(f, /let dialog=\[\.\.\.document\.querySelectorAll\('\[role="dialog"\]'\)\]\.find\(visible\)/);
+});
+
+test('achar a aba: diagnóstico mantém as abas mesmo se a troca falhar, o selo marca a aba e a ponte repassa o pedido', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const rd = n => readFile(new URL('../extensao-story/' + n, import.meta.url), 'utf8');
+  const [bg, ponte, selo, sess] = await Promise.all([rd('background.js'), rd('content-bridge.js'), rd('aba-selo.js'), rd('instagram-session.js')]);
+  assert.doesNotMatch(bg, /return \{ok:false,versao:VERSAO,abas:\[\],note:e\.message\}/);   // antes: a falha da troca apagava as abas
+  assert.match(bg, /erroTroca=e\.message/);assert.match(bg, /msg\.marcar===true/);
+  assert.match(bg, /importScripts\("aba-selo\.js"/);
+  assert.match(ponte, /marcar:event\.data\.marcar===true/);
+  assert.match(selo, /estudio-selo-aba/);assert.match(selo, /pointer-events:none/);assert.doesNotMatch(selo, /innerHTML/);  // texto puro, não clicável
+  assert.match(sess, /let fila=Promise\.resolve\(\)/);assert.match(sess, /Promise\.race\(\[garantir\(tabId,username\)/);
+  assert.doesNotMatch(sess, /Aguarde a troca de conta em andamento/);                     // trocas em fila, não recusadas
+});
+test('identidade: checa a extensão antes e não espera 60 s por conta quando ela não responde', async () => {
+  const { aplicarIdentidadePerfil } = await import('../public/js/profile-identity.mjs');
+  const fonte = await (await import('node:fs/promises')).readFile(new URL('../public/js/profile-identity.mjs', import.meta.url), 'utf8');
+  assert.match(fonte, /conferir=pedir===pedirCompanion/);assert.match(fonte, /A extensão não respondeu em 10 segundos/);assert.match(fonte, /Não encontrei nenhuma aba do Instagram/);
+  const chamadas = [];const pedir = async tipo => { chamadas.push(tipo); return tipo === 'ESTUDIO_STORY_DIAGNOSTICAR' ? { ok: true, selecionada: 3, abas: [{ id: 3 }] } : { ok: true, job: { id: 'j', status: 'concluido' } }; };
+  await aplicarIdentidadePerfil({ username: 'x', bio: 'b', ownerKey: 'k' }, { pedir, esperar: async () => {} });
+  assert.equal(chamadas.filter(t => t === 'ESTUDIO_STORY_DIAGNOSTICAR').length, 1);       // com pedir injetado (teste) não há checagem extra
 });

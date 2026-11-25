@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.80.0";
+  const VERSAO = "4.81.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -83,7 +83,7 @@
       return;
     }
     if (event.data.tipo === "ESTUDIO_STORY_DIAGNOSTICAR" && typeof event.data.requestId === "string") {
-      chrome.runtime.sendMessage({tipo:"ESTUDIO_DIAGNOSTICAR_INSTAGRAM",expectedUsername:event.data.expectedUsername,tabId:event.data.tabId}).then(
+      chrome.runtime.sendMessage({tipo:"ESTUDIO_DIAGNOSTICAR_INSTAGRAM",expectedUsername:event.data.expectedUsername,tabId:event.data.tabId,marcar:event.data.marcar===true}).then(
         resultado=>postar("ESTUDIO_STORY_DIAGNOSTICO_RESULT",{requestId:event.data.requestId,resultado}),
         e=>postar("ESTUDIO_STORY_DIAGNOSTICO_RESULT",{requestId:event.data.requestId,resultado:{ok:false,note:e.message}})
       ); return;

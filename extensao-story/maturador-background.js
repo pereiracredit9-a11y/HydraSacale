@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.80.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.81.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -224,6 +224,7 @@
           tab=tabs.find(t=>t.id===Number(m.tabId));if(!tab)throw Error('Teste a conexão e selecione a aba do Instagram.');
           await globalThis.EstudioInstagramSession?.ensure(tab.id,config.username);
           await identificar({tabId:tab.id,config});
+          globalThis.EstudioAbaSelo?.marcar(tab.id,{conta:config.username,texto:'aplicando foto, bio e @…',limparEm:120000});
         } else {
           tab=await EstudioCadastro.abrirCadastro();
         }

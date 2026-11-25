@@ -1,7 +1,7 @@
 importScripts("licenca-gate.js", "licenca.js");
 importScripts("companion-reconnect.js");
-importScripts("story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
-const VERSAO = "4.80.0";
+importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
+const VERSAO = "4.81.0";
 importScripts('profile-capture-background.js');
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
@@ -28,9 +28,9 @@ async function diagnosticar(msg) {
   await globalThis.EstudioCompanionReconnect?.reconectarPainel();
   const tabs=(await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]})).slice(0,10);
   const expected=limpo(msg.expectedUsername);
-  let confirmada=null;
+  let confirmada=null,erroTroca='';
   if(expected && tabs.length && globalThis.EstudioInstagramSession){
-    try{confirmada=await EstudioInstagramSession.ensure(tabs.find(t=>t.id===msg.tabId)?.id || tabs.find(t=>t.active)?.id || tabs[0].id,expected);}catch(e){return {ok:false,versao:VERSAO,abas:[],note:e.message};}
+    try{confirmada=await EstudioInstagramSession.ensure(tabs.find(t=>t.id===msg.tabId)?.id || tabs.find(t=>t.active)?.id || tabs[0].id,expected);}catch(e){erroTroca=e.message;} // a troca falhou, mas as abas achadas continuam na resposta (a tela precisa listá-las)
   }
   const abas=await Promise.all(tabs.map(verificarAba));
   if(confirmada){const a=abas.find(a=>a.id===confirmada.tabId);if(a)Object.assign(a,{username:confirmada.username,ok:true,sessionLooksActive:true});}
@@ -39,7 +39,8 @@ async function diagnosticar(msg) {
   try{if(abas.some(a=>a.username)&&globalThis.EstudioStoryTransport?.identity){const who=await EstudioStoryTransport.identity();for(const a of abas)if(a.username&&limpo(a.username)===who.username){a.fotoUrl=who.fotoUrl||'';a.nome=who.nome||'';}}}catch{}
   const candidatas=abas.filter(a=>a.sessionLooksActive && (!expected || limpo(a.username)===expected));
   const selecionada=candidatas.find(a=>a.id===msg.tabId) || (candidatas.length===1?candidatas[0]:null);
-  return {ok:true,versao:VERSAO,abas,selecionada:selecionada?.id || null,instagramTab:abas.length>0,sessionLooksActive:!!selecionada?.sessionLooksActive,username:selecionada?.username || null,note:!abas.length?"Abra o Instagram no mesmo perfil do Chrome usado pelo Estúdio.":selecionada?.username?`Perfil identificado: @${selecionada.username}.`:"Selecione a aba e confira o perfil aberto no Instagram."};
+  if(msg.marcar===true){const alvo=selecionada||abas.find(a=>a.ativa)||abas[0];if(alvo)globalThis.EstudioAbaSelo?.marcar(alvo.id,{conta:alvo.username||'',texto:'aba encontrada',estado:'ok',limparEm:10000});}
+  return {ok:true,versao:VERSAO,abas,selecionada:selecionada?.id || null,instagramTab:abas.length>0,sessionLooksActive:!!selecionada?.sessionLooksActive,username:selecionada?.username || null,erroTroca:erroTroca||undefined,note:!abas.length?"Abra o Instagram no mesmo perfil do Chrome usado pelo Estúdio.":(erroTroca&&!selecionada)?erroTroca:selecionada?.username?`Perfil identificado: @${selecionada.username}.`:"Selecione a aba e confira o perfil aberto no Instagram."};
 }
 async function exigirConta(tab,msg) {
   const status=await verificarAba(tab);
