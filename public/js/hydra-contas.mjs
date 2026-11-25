@@ -17,7 +17,9 @@ const foto = (c, esc, cls = "") => (c.foto && /^https:\/\//.test(c.foto) ? `<img
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("error", (ev) => { const i = ev.target; if (i?.tagName !== "IMG" || i.dataset?.hyLetra === undefined) return; const s = document.createElement("span"); s.className = "hy-inicial " + i.className; s.textContent = i.dataset.hyLetra; i.replaceWith(s); }, true);
 const ROTULO = { ok: "Saudável", ruim: "Com problema", off: "Pausada" };
 export function vPainelContas(S, esc, { agendados = 0, atencao = 0 } = {}) {
-  const contas = contasDaOperacao(S);
+  // Contas com foto e conectadas primeiro; sem foto/pausadas vão para o fim.
+  const peso = (c) => (c.foto && /^https:\/\//.test(c.foto) ? 0 : 2) + (estadoConta(S, c) === "off" ? 1 : 0);
+  const contas = contasDaOperacao(S).map((c, i) => ({ c, i })).sort((a, b) => peso(a.c) - peso(b.c) || a.i - b.i).map((x) => x.c);
   if (!contas.length) return "";
   const estados = contas.map((c) => estadoConta(S, c)), ruins = estados.filter((e) => e === "ruim").length, pausadas = estados.filter((e) => e === "off").length, ativas = estados.filter((e) => e === "ok").length;
   const geral = ruins ? "critico" : pausadas || atencao ? "atencao" : "saudavel", textoGeral = { critico: "Operação com problema", atencao: "Operação pede atenção", saudavel: "Operação saudável" }[geral];
@@ -38,6 +40,6 @@ function vDetalhe(S, c, estado, esc) {
     <div class="hy-det-id">${foto(c, esc, "hy-det-foto")}<div><b>@${esc(c.usuario)}</b><small>${esc(REDES[c.rede] || c.rede)} · ${esc(c.provider === "instagram" ? "API oficial" : c.integNome || "Zernio")}</small><span class="hy-estado ${estado}"><i></i>${ROTULO[estado]}</span></div><button type="button" class="hy-fechar" data-acao="contaFechar" aria-label="Fechar detalhe">×</button></div>
     <p class="hy-det-texto">${texto}</p>
     ${t ? `<div class="hy-det-numeros">${tile("visualizações", t.views)}${tile("alcance", t.alcance)}${tile("curtidas", t.curtidas)}${tile("comentários", t.comentarios)}</div>` : '<p class="hy-dica">Abra as métricas para carregar os números desta conta.</p>'}
-    <div class="hy-det-acoes"><button type="button" class="btn prim" data-acao="contaMetricas" data-integracao="${esc(c.integ)}" data-conta="${esc(c.id)}">Ver métricas completas</button>${ativa ? "" : `<button type="button" class="btn" data-acao="trocarIntegracao" data-integracao="${esc(c.integ)}" data-conta="${esc(c.id)}">Gerenciar esta conta</button>`}${estado !== "ok" ? '<a class="btn" href="#ajustes">Reconectar</a>' : ""}</div>
+    <div class="hy-det-acoes"><button type="button" class="btn prim" data-acao="contaMetricas" data-integracao="${esc(c.integ)}" data-conta="${esc(c.id)}">Ver métricas completas</button>${ativa ? "" : `<button type="button" class="btn" data-acao="trocarIntegracao" data-integracao="${esc(c.integ)}" data-conta="${esc(c.id)}">Gerenciar esta conta</button>`}${c.provider === "instagram" ? `<button type="button" class="btn" data-acao="conectarInstagram">Reconectar</button>` : '<a class="btn" href="#ajustes">Reconectar</a>'}<button type="button" class="btn perigo" data-acao="removerIntegracao" data-integracao="${esc(c.integ)}">Desconectar</button></div>
   </div>`;
 }
