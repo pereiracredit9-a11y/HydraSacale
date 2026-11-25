@@ -114,7 +114,7 @@ if(t.dataset.perfilBase!==undefined||t.dataset.perfilFinal!==undefined){if(ev.ty
       if(['destinos','revisarLote','confirmarLote','iniciarLote'].includes(a)){
         const b=s.lote||(s.lote=novoLotePerfil());b.erro='';s.busy=true;
         const andamento=e=>{if(!b.progresso)return;atualizarProgressoClonagem(b.progresso,e);barraProgresso((b.progresso.etapa||'Clonando')+' · '+b.progresso.concluidos+'/'+b.progresso.total+(b.progresso.percentual?' · '+b.progresso.percentual+'%':''),b.progresso.status==='ativo');const box=document.querySelector('[data-clone-progress]');if(box)box.outerHTML=vProgressoClonagem(b.progresso);};
-        if(a==='destinos'){b.plano=null;b.contas=(await send('clonador')).contas.filter(c=>c.rede==='instagram');b.maes=await comLimite(carregarMaesDoLote(),15000,'tempo esgotado').catch(()=>[]);return;}
+        if(a==='destinos'){b.plano=null;b.contas=(await send('clonador')).contas.filter(c=>c.rede==='instagram'&&c.ativa!==false&&!c.precisaReconectar);b.maes=await comLimite(carregarMaesDoLote(),15000,'tempo esgotado').catch(()=>[]);return;}
         if(a==='iniciarLote'){b.progresso=novoProgressoClonagem();render();document.querySelector('[data-clone-progress]')?.scrollIntoView?.({behavior:'smooth',block:'center'});}
         if(a==='revisarLote'||a==='iniciarLote'){
           b.intervalo ||= INTERVALO_PADRAO;const plano=montarPlano(s.perfis||[d],b.contas,b.mapa,b),configs=new Map();

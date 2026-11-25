@@ -19,7 +19,7 @@ const ROTULO = { ok: "Saudável", ruim: "Com problema", off: "Pausada" };
 export function vPainelContas(S, esc, { agendados = 0, atencao = 0 } = {}) {
   // Contas com foto e conectadas primeiro; sem foto/pausadas vão para o fim.
   const peso = (c) => (c.foto && /^https:\/\//.test(c.foto) ? 0 : 2) + (estadoConta(S, c) === "off" ? 1 : 0);
-  const contas = contasDaOperacao(S).map((c, i) => ({ c, i })).sort((a, b) => peso(a.c) - peso(b.c) || a.i - b.i).map((x) => x.c);
+  const contas = contasDaOperacao(S).map((c, i) => ({ c, i })).sort((a, b) => peso(a.c) - peso(b.c) || a.i - b.i).map((x) => x.c).filter((c) => estadoConta(S, c) !== "off"); // suspensas/pausadas saem da rota e da contagem
   if (!contas.length) return "";
   const estados = contas.map((c) => estadoConta(S, c)), ruins = estados.filter((e) => e === "ruim").length, pausadas = estados.filter((e) => e === "off").length, ativas = estados.filter((e) => e === "ok").length;
   const geral = ruins ? "critico" : pausadas || atencao ? "atencao" : "saudavel", textoGeral = { critico: "Operação com problema", atencao: "Operação pede atenção", saudavel: "Operação saudável" }[geral];
