@@ -57,6 +57,8 @@
       const [{result:r}]=await chrome.scripting.executeScript({target:{tabId},func:async username=>{
         const norm=s=>String(s||'').trim().toLowerCase(),visible=e=>!!e.getClientRects().length,espera=ms=>new Promise(r=>setTimeout(r,ms));
         const CLICAVEL='button,[role="button"],[role="menuitem"],[role="link"],a,div[tabindex],span[tabindex]';
+        // Clique "real": o Instagram novo ignora o .click() simples em várias telas; manda a sequência completa de ponteiro e mouse.
+        const clicar=e=>{try{e.scrollIntoView?.({block:'center'});if(typeof e.dispatchEvent==='function'&&typeof MouseEvent==='function'){const r=e.getBoundingClientRect?.()||{left:0,top:0,width:0,height:0},o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};for(const t of ['pointerdown','mousedown','pointerup','mouseup']){const E=t.startsWith('pointer')&&typeof PointerEvent==='function'?PointerEvent:MouseEvent;e.dispatchEvent(new E(t,o));}}}catch{}e.click();};
         const rotulos=e=>[e.textContent,e.getAttribute?.('aria-label'),e.getAttribute?.('title'),e.querySelector?.('svg[aria-label]')?.getAttribute('aria-label')].filter(Boolean).map(s=>s.trim());
         // Procura por texto em qualquer elemento visível (menus novos do Instagram nem sempre usam <button>/<a>) e clica no pai clicável.
         const acha=re=>{const lista=[...document.querySelectorAll(CLICAVEL+',div,span,svg')].filter(visible).filter(e=>rotulos(e).some(s=>s.length<40&&re.test(s)));lista.sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length);const e=lista[0];return e?(e.closest(CLICAVEL)||e):null;};
@@ -77,21 +79,27 @@
         }
         if(!dialog){
           let open=acha(TROCAR);
-          if(!open){const more=acha(MAIS);if(more){more.click();for(let i=0;i<14&&!open;i++){await espera(250);open=acha(TROCAR);}}}
+          if(!open){const more=acha(MAIS);if(more){clicar(more);for(let i=0;i<14&&!open;i++){await espera(250);open=acha(TROCAR);}}}
           if(!open){const vistos=[...new Set([...document.querySelectorAll('a,button,[role="button"],[role="menuitem"]')].filter(visible).flatMap(rotulos).filter(s=>s&&s.length<30))].slice(0,14).join(' | ');return {erro:'Abra o seletor Trocar de conta no Instagram; o botão não foi localizado. Na tela: '+vistos};}
-          open.click();
+          // abre o seletor e confere que o diálogo apareceu; se não, tenta de novo clicando no link, no ancestral clicável e no pai
+          for(let t=0;t<3&&!dialogos().some(ehSeletor);t++){
+            clicar(t===0?open:t===1?(open.closest?.('a,button,[role="button"],[role="link"]')||open):(open.parentElement||open));
+            for(let i=0;i<10&&!dialogos().some(ehSeletor);i++)await espera(250);
+          }
         }
         for(let i=0;i<24;i++){
           const scopes=[...document.querySelectorAll('[role="dialog"]')].filter(visible);
           if(i>=4&&!scopes.length)scopes.push(document.body); // o seletor nem sempre é role=dialog: procura o @ na página (a conta de destino só aparece ali)
-          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){if(scope===document.body&&label.closest('main,article,header,nav a[href^="/"]'))continue;const row=label.closest('button,[role="button"],[role="menuitem"],[role="link"],div[tabindex],a:not([href^="/"])')||label;row.scrollIntoView?.({block:'center'});row.click();return {clicked:true};}}
+          for(const scope of scopes){const labels=[...scope.querySelectorAll('span,div,a,button')].filter(e=>visible(e)&&norm(e.textContent)===username);for(const label of labels){if(scope===document.body&&label.closest('main,article,header,nav a[href^="/"]'))continue;const row=label.closest('button,[role="button"],[role="menuitem"],[role="link"],div[tabindex],a:not([href^="/"])')||label;clicar(row);return {clicked:true};}}
           await espera(250);
         }
         const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span,[role="menu"] span,[role="listbox"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,10).join(' | ');
         return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'; diálogos abertos: '+dialogos().length+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
       if(!r?.clicked)throw Error(r?.erro||'Troca não confirmada.');
-      for(let i=0;i<18;i++){await new Promise(r=>setTimeout(r,450));try{if(await who()===username)return {username,tabId};}catch{}}
-      throw Error('O Instagram não confirmou a troca para @'+username+'. Confira o seletor antes de continuar.');
+      for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));try{if(await who()===username)return {username,tabId};}catch{}} // até 20 s: a troca recarrega a página
+      let atual='',tela='';try{atual=await who();}catch{}
+      try{const [{result}]=await chrome.scripting.executeScript({target:{tabId},func:()=>{const v=e=>!!e.getClientRects().length,d=[...document.querySelectorAll('[role="dialog"]')].filter(v).map(x=>(x.textContent||'').trim().slice(0,90));return ([...document.querySelectorAll('input[type="password"]')].some(v)?'o Instagram pede a senha; ':'')+(d.length?'diálogo aberto: '+d.join(' | '):'nenhum diálogo aberto');}});tela=result||'';}catch{}
+      throw Error('O Instagram não confirmou a troca para @'+username+' (a conta ativa continua @'+(atual||'?')+'; '+(tela||'tela não lida')+').');
     }finally{switching=false;}
   }
   async function criarAbaReservada(url){if(chrome.windows?.create){const w=await chrome.windows.create({url,focused:false,type:'popup',width:1100,height:800});return w.tabs?.[0]||(await chrome.tabs.query({windowId:w.id}))[0];}return chrome.tabs.create({url,active:false});}

@@ -1,3 +1,13 @@
+## 4.86.0 — Maturador: escolher a aba mesmo em outra conta
+
+- Antes, com o @ digitado diferente da conta aberta na aba, a tela marcava "Conta diferente", **recusava selecionar** a aba e o botão Iniciar ficava desabilitado. Como a extensão troca de conta sozinha, agora qualquer aba logada pode ser escolhida; a tela avisa "A aba está em @X. Ao iniciar, a extensão troca sozinha para @Y." A escolha automática continua estrita (só conta igual).
+
+## 4.85.0 — Troca de conta: clique real e diagnóstico
+
+- Causa vista no log do usuário: "seletor vazio; diálogos abertos: 0" em todas as contas, ou seja, o **Trocar de conta nem abria**. O Instagram ignora o `.click()` simples.
+- Agora o clique é "real" (pointerdown, mousedown, pointerup, mouseup e click), com até 3 tentativas de abrir o seletor (link, ancestral clicável, pai), espera de até 20 s pela troca e, se ainda falhar, o erro informa a conta ativa e o que a tela mostrava (pede senha? há diálogo?).
+- O histórico da dock mostra o erro de cada conta na hora (antes só no fim).
+
 ## 4.84.0 — Machine Studio em tela de nós
 
 - A tela do Machine Studio foi refeita: **galeria** de workflows (cada cartão com o desenho dos nós e "N nós") e, ao abrir, a **tela em nós**: entradas (imagem e vídeo) → nó de processamento (resolução e Gerar) → nó de resultado, ligados por linhas que animam durante a geração. Zoom e "Ajustar". Em tela estreita os nós empilham.

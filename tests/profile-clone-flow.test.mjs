@@ -62,7 +62,8 @@ test('troca de conta: só aceita o diálogo que é o seletor, fecha outros diál
   assert.match(f, /const ehSeletor=d=>SELETOR\.test/);                 // não usa mais "o primeiro diálogo visível"
   assert.match(f, /let dialog=dialogos\(\)\.find\(ehSeletor\)/);
   assert.match(f, /aria-label="Fechar"\],\[aria-label="Close"\]/);      // fecha Novo/Nota/notificações antes
-  assert.match(f, /scrollIntoView\?\.\(\{block:'center'\}\);row\.click\(\)/);
+  assert.match(f, /clicar\(row\);return \{clicked:true\}/);assert.match(f, /'pointerdown','mousedown','pointerup','mouseup'/);   // clique real, não só .click()
+  assert.match(f, /clicar\(t===0\?open:/);assert.match(f, /a conta ativa continua @/);
   assert.match(f, /diálogos abertos: /);                                // erro diz o que a tela tinha
   assert.doesNotMatch(f, /let dialog=\[\.\.\.document\.querySelectorAll\('\[role="dialog"\]'\)\]\.find\(visible\)/);
 });

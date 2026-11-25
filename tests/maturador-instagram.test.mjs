@@ -123,3 +123,13 @@ test('após navegar segue os perfis escolhidos, salva cada resultado e só entã
   assert.equal(s.job.status,'concluido');assert.equal(s.job.seguidos,4);assert.deepEqual(x.enviados.filter(m=>m.etapa==='seguir').map(m=>m.perfilSeguir),['virginia','metropoles','neymarjr','onlyfans']);
   await x.drain(5);assert.equal(x.enviados.filter(m=>m.etapa==='seguir').length,4);
 });
+
+test('escolha explícita de aba em outra conta é aceita (a extensão troca ao iniciar); a automática continua estrita',async()=>{
+  const {perfilDaAba}=await import('../public/js/maturador-instagram.mjs');
+  const abas=[{id:7,username:'donna354f',sessionLooksActive:true},{id:8,username:'x',sessionLooksActive:false}];
+  assert.equal(selecionarAbaInstagram(abas,'donna354f3',7),null);                                   // automático: não usa conta diferente
+  assert.equal(selecionarAbaInstagram(abas,'donna354f3',7,{aceitarOutraConta:true}).id,7);        // explícito: aceita
+  assert.equal(selecionarAbaInstagram(abas,'donna354f3',8,{aceitarOutraConta:true}),null);        // sem sessão ativa nunca
+  const p=perfilDaAba(abas[0],'@Donna354F3');assert.equal(p.username,'donna354f3');assert.equal(p.trocar,true);assert.equal(p.abaConta,'donna354f');
+  assert.equal(perfilDaAba(abas[0],'donna354f').trocar,undefined);                                  // mesma conta: sem troca
+});
