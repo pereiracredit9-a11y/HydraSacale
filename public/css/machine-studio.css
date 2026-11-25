@@ -1,65 +1,98 @@
-/* Machine Studio: tela de workflows de vídeo com IA.
-   Escopado em .ms-pagina (criado por machine-studio-view.mjs). Não depende de nenhum
-   id="machine" — o contêiner real da SPA é #tela[data-aba="machine"], sem id próprio.
-   Usa os tokens de tema do app (claro e escuro): --texto, --texto-2, --texto-3, --linha,
-   --linha-forte, --superficie, --superficie-2, --marca, --marca-suave, --marca-clara, --erro, --ok. */
+/* Machine Studio: galeria de workflows e tela em nós (entrada → processamento → resultado).
+   Tudo escopado em .ms-pagina (criado por machine-studio-view.mjs). Autossuficiente: não depende de .cartao.
+   Usa os tokens de tema do app (claro e escuro). Arquivo externo porque a política do site não aceita <style> inline. */
 
 .ms-pagina { max-width: 1120px; margin: 0 auto; padding: 22px 20px 60px; display: grid; gap: 18px; align-content: start; }
 .ms-pagina * { box-sizing: border-box; }
+.ms-pagina-canvas { max-width: 1240px; }
 
 /* cabeçalho */
 .ms-cab { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .ms-cab h1 { margin: 2px 0 4px; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.6px; line-height: 1.1; }
 .ms-sub { margin: 0; color: var(--texto-2); font-size: 14px; max-width: 60ch; }
-
-/* avisos */
 .ms-aviso { margin: 0; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--linha-forte); background: var(--superficie-2); color: var(--texto-2); font-size: 14px; line-height: 1.5; }
 .ms-aviso.ruim { border-color: color-mix(in srgb, var(--erro) 55%, transparent); color: var(--texto); }
 
-/* cartões dos workflows */
-.ms-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
-.ms-card { display: flex; flex-direction: column; gap: 12px; }
-.ms-card h3 { margin: 0; font-size: 1.05rem; letter-spacing: -.2px; }
-.ms-desc { margin: 0; color: var(--texto-2); font-size: 13.5px; line-height: 1.45; }
+/* ícones, linhas e estados */
 .ms-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ms-campo-res { font-size: .8rem; color: var(--texto-3); gap: 8px; }
-
-/* ícones */
 .ms-ico { display: grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; background: var(--marca-suave); color: var(--marca-clara); }
-.ms-ico svg { width: 22px; height: 22px; }
-.ms-ico-sm { width: 38px; height: 38px; }
+.ms-ico svg { width: 20px; height: 20px; }
+.ms-ico-sm { width: 34px; height: 34px; border-radius: 10px; }
+.ms-status { display: flex; align-items: center; gap: 8px; min-height: 18px; color: var(--texto-3); font-size: 12.5px; }
+.ms-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--marca); animation: msPulso 1s infinite; }
+@keyframes msPulso { 0%, 100% { opacity: .35 } 50% { opacity: 1 } }
+.ms-ok { color: var(--ok); font-weight: 700 }
+.ms-no-erro { color: var(--erro); }
 
-/* envio de arquivos: o input nativo fica escondido, a área toda vira o botão */
-.ms-drop { position: relative; display: flex; align-items: center; gap: 10px; border: 1px dashed var(--linha-forte); border-radius: 12px; padding: 10px 12px; cursor: pointer; font-size: .85rem; color: var(--texto-2); transition: border-color .15s, background .15s; }
+/* galeria */
+.ms-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); align-items: start; }
+.ms-card { display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; border: 1px solid var(--linha); background: var(--vidro, var(--superficie)); box-shadow: var(--sombra, none); }
+.ms-card-capa { position: relative; display: block; width: 100%; padding: 18px; border: 0; border-bottom: 1px solid var(--linha); background: var(--superficie-2); cursor: pointer; transition: background .15s; }
+.ms-card-capa:hover { background: color-mix(in srgb, var(--marca) 10%, var(--superficie-2)); }
+.ms-mini-grafo { display: block; width: 100%; height: auto; }
+.ms-mini-grafo rect { fill: var(--superficie); stroke: var(--linha-forte); stroke-width: 3; }
+.ms-mini-grafo path { fill: none; stroke: var(--marca); stroke-width: 5; opacity: .7; }
+.ms-nos { position: absolute; left: 14px; top: 12px; padding: 3px 10px; border-radius: 99px; background: #000a; color: #fff; font-size: 11px; font-weight: 700; }
+.ms-card-rodando { position: absolute; right: 14px; top: 12px; display: flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: #000a; color: #fff; font-size: 11px; font-weight: 700; }
+.ms-card-info { display: grid; gap: 10px; padding: 18px 20px 20px; }
+.ms-card h3 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+.ms-desc { margin: 0; color: var(--texto-2); font-size: 13.5px; line-height: 1.45; }
+
+/* barra do workflow aberto */
+.ms-barra { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border-radius: 18px; border: 1px solid var(--linha); background: var(--vidro, var(--superficie)); }
+.ms-barra-tit { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 200px; }
+.ms-barra-tit h1 { margin: 0; font-size: 18px; letter-spacing: -.4px; }
+.ms-barra-tit small { display: block; color: var(--texto-3); font-size: 12.5px; }
+.ms-zoom { display: flex; align-items: center; gap: 6px; color: var(--texto-2); font-size: 13px; }
+.ms-zoom span { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* tela em nós */
+.ms-viewport { position: relative; overflow-x: auto; overflow-y: hidden; border-radius: 22px; border: 1px solid var(--linha); background: var(--superficie-2); background-image: radial-gradient(color-mix(in srgb, var(--texto) 12%, transparent) 1px, transparent 1px); background-size: 22px 22px; }
+.ms-palco { position: relative; transform-origin: top left; }
+.ms-linhas { position: absolute; inset: 0; pointer-events: none; }
+.ms-linhas path { fill: none; stroke: var(--marca); stroke-width: 2.5; opacity: .75; }
+.ms-linhas path.ativa { stroke-dasharray: 8 8; animation: msFluxo 1s linear infinite; }
+@keyframes msFluxo { to { stroke-dashoffset: -16 } }
+.ms-no { position: absolute; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; border: 1px solid var(--linha-forte); background: var(--superficie); box-shadow: 0 12px 30px #0003; }
+.ms-no-topo { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--linha); font-size: 13px; }
+.ms-no-tipo { padding: 2px 8px; border-radius: 99px; background: var(--marca-suave); color: var(--marca-clara); font-size: 10px; font-weight: 800; letter-spacing: .08em; }
+.ms-no-corpo { flex: 1; min-height: 0; display: grid; place-items: center; padding: 10px; overflow: hidden; }
+.ms-no-midia { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; border-radius: 12px; object-fit: contain; background: #000; }
+.ms-no-vazio { color: var(--texto-3); font-size: 13px; text-align: center; padding: 12px; }
+.ms-no-config { align-content: start; justify-items: stretch; gap: 12px; padding: 14px; }
+.ms-no-dica { margin: 0; color: var(--texto-3); font-size: 12.5px; line-height: 1.45; }
+.ms-no-rodape { display: grid; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--linha); }
+.ms-gerar { width: 100%; justify-content: center; }
+.ms-gerar[disabled] { opacity: .55; cursor: not-allowed; }
+.ms-baixar { margin: 0 12px 12px; justify-content: center; }
+
+/* envio de arquivo: o seletor nativo fica escondido e a área toda é o botão */
+.ms-drop { display: flex; align-items: center; gap: 10px; margin: 0 12px 12px; padding: 8px 10px; border-radius: 12px; border: 1px dashed var(--linha-forte); background: var(--superficie-2); cursor: pointer; font-size: 13px; color: var(--texto-2); transition: border-color .15s, background .15s; }
 .ms-drop:hover { border-color: var(--marca-borda); }
 .ms-drop.tem { border-style: solid; border-color: var(--marca); color: var(--texto); background: var(--marca-suave); }
 .ms-drop span:not(.ms-ico) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ms-drop input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.ms-mini { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; background: var(--superficie-2); flex: 0 0 auto; }
-
-/* resolução e campos de configuração */
-.ms-res, .ms-config input { background: var(--superficie-2); border: 1px solid var(--linha-forte); border-radius: 10px; color: var(--texto); padding: 8px 10px; font: inherit; font-size: 14px; }
-.ms-config input { width: 100%; }
+.ms-drop input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ms-campo-res { display: grid; gap: 6px; color: var(--texto-3); font-size: 12.5px; }
+.ms-res, .ms-config input { width: 100%; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--linha-forte); background: var(--superficie-2); color: var(--texto); font: inherit; font-size: 14px; }
 .ms-res:focus, .ms-config input:focus { outline: 2px solid var(--marca-borda); outline-offset: 1px; }
 
-/* andamento e resultado */
-.ms-status { font-size: .82rem; color: var(--texto-3); display: flex; align-items: center; gap: 8px; min-height: 18px; }
-.ms-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--marca); animation: msPulse 1s infinite; }
-@keyframes msPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
-.ms-ok { color: var(--ok); }
-.ms-no { color: var(--erro); }
-.ms-saida { border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--linha); }
-.ms-saida video { width: 100%; display: block; max-height: 420px; }
-
 /* configuração do administrador */
-.ms-config { display: flex; flex-direction: column; gap: 4px; }
+.ms-config { padding: 20px; border-radius: 20px; border: 1px solid var(--linha); background: var(--vidro, var(--superficie)); }
 .ms-config h3 { margin: 0; }
-.ms-config label { display: block; font-size: .8rem; color: var(--texto-3); margin: 12px 0 4px; }
-.ms-badge { font-size: .72rem; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; }
-.ms-badge.ms-ok { color: var(--ok); }
-.ms-badge.ms-no { color: var(--erro); }
-.ms-passo { background: var(--superficie-2); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; margin-top: 14px; font-size: .86rem; line-height: 1.6; color: var(--texto-2); }
+.ms-config label { display: block; margin: 14px 0 5px; color: var(--texto-3); font-size: 12.5px; }
+.ms-badge { padding: 3px 10px; border-radius: 99px; border: 1px solid currentColor; font-size: 11.5px; }
+.ms-no.ms-no-erro-x { color: var(--erro); }
+.ms-passo { margin-top: 16px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--linha); background: var(--superficie-2); color: var(--texto-2); font-size: 13.5px; line-height: 1.7; }
 .ms-passo b { color: var(--texto); }
-.ms-passo code { background: var(--superficie); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--linha); font-size: .82em; }
+.ms-passo code { padding: 1px 6px; border-radius: 6px; background: var(--superficie); border: 1px solid var(--linha); font-size: 12.5px; }
 
-@media (max-width: 560px) { .ms-pagina { padding: 16px 12px 48px; } }
+/* telas estreitas: os nós empilham, as linhas somem e o zoom não se aplica */
+@media (max-width: 899px) {
+  .ms-pagina { padding: 16px 12px 48px; }
+  .ms-zoom { display: none; }
+  .ms-viewport { height: auto !important; overflow: visible; background: none; border: 0; }
+  .ms-palco { width: auto !important; height: auto !important; transform: none !important; display: grid; gap: 14px; }
+  .ms-linhas { display: none; }
+  .ms-no { position: relative; left: auto !important; top: auto !important; width: auto !important; height: auto !important; min-height: 240px; }
+  .ms-no-out .ms-no-corpo { min-height: 260px; }
+}

@@ -8,7 +8,7 @@
 
 const chave = (S) => [S.loginUsuario?.id || "local", S.integracaoId || "local", S.contaId || "local"].join("/");
 const st = (S) => {
-  if (S.machine?.chave !== chave(S)) S.machine = { chave: chave(S), cfg: null, carregando: false, erro: "", jobs: {}, arquivos: {}, admin: false };
+  if (S.machine?.chave !== chave(S)) S.machine = { chave: chave(S), cfg: null, carregando: false, erro: "", jobs: {}, arquivos: {}, admin: false, aberto: null, zoom: 1 };
   return S.machine;
 };
 const WF_ORDEM = ["motion-clone", "motion-transfer", "upscale"];
@@ -35,6 +35,86 @@ function cabecalho(botaoExtra) {
   </header>`;
 }
 
+// ---- Tela em nós (nosso desenho): entradas → processamento → resultado, ligados por linhas ----
+// Posições fixas no "palco" de 920 × 520. Abaixo de 900 px de largura os nós empilham e as linhas somem (ver CSS).
+const PALCO = { w: 920, h: 520 };
+function layoutNos(entradas) {
+  const col = 250, altIn = entradas.length === 1 ? 300 : 232;
+  const ins = entradas.map((campo, k) => ({ campo, x: 10, y: entradas.length === 1 ? 110 : 18 + k * (altIn + 18), w: col, h: altIn }));
+  const proc = { x: 340, y: 130, w: 250, h: 260 }, res = { x: 660, y: 60, w: 250, h: 400 };
+  const ligacoes = [
+    ...ins.map((n) => ({ de: [n.x + n.w, n.y + n.h / 2], para: [proc.x, proc.y + proc.h / 2] })),
+    { de: [proc.x + proc.w, proc.y + proc.h / 2], para: [res.x, res.y + res.h / 2] },
+  ];
+  return { ins, proc, res, ligacoes };
+}
+const curva = ({ de, para }) => { const dx = Math.max(40, (para[0] - de[0]) / 2); return `M${de[0]} ${de[1]} C${de[0] + dx} ${de[1]} ${para[0] - dx} ${para[1]} ${para[0]} ${para[1]}`; };
+
+// miniatura da galeria: o mesmo desenho, bem pequeno
+function miniGrafo(w) {
+  const entradas = w.precisa.map((x) => x === "imagem" ? "imagem" : "video"), L = layoutNos(entradas), esc1 = (n) => `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="14"/>`;
+  return `<svg class="ms-mini-grafo" viewBox="0 0 ${PALCO.w} ${PALCO.h}" aria-hidden="true" focusable="false">${L.ligacoes.map((l) => `<path d="${curva(l)}"/>`).join("")}${L.ins.map(esc1).join("")}${esc1(L.proc)}${esc1(L.res)}</svg>`;
+}
+
+function noEntrada(id, campo, n, arq, esc) {
+  const ehImg = campo === "imagem", tem = !!arq[campo];
+  const titulo = ehImg ? "Imagem do personagem" : (id === "upscale" ? "Vídeo para aumentar" : "Vídeo de referência (movimento)");
+  const previa = ehImg ? (arq.imagemPreview ? `<img class="ms-no-midia" src="${arq.imagemPreview}" alt="">` : "")
+    : (arq.videoUrl ? `<video class="ms-no-midia" src="${arq.videoUrl}" controls muted playsinline></video>` : "");
+  return `<div class="ms-no ms-no-in" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px">
+    <div class="ms-no-topo"><span class="ms-no-tipo">${ehImg ? "IMAGEM" : "VÍDEO"}</span><b>${esc(titulo)}</b></div>
+    <div class="ms-no-corpo">${previa || `<span class="ms-no-vazio">${ehImg ? "Sem imagem ainda" : "Sem vídeo ainda"}</span>`}</div>
+    <label class="ms-drop ${tem ? "tem" : ""}" data-ms-drop="${id}:${campo}">
+      <span class="ms-ico ms-ico-sm">${ehImg ? ICONE["motion-clone"] : ICONE_VIDEO}</span>
+      <span>${tem ? esc((ehImg ? arq.nomeImagem : arq.nomeVideo) || "Arquivo pronto") : "Escolher arquivo"}</span>
+      <input type="file" accept="${ehImg ? "image/png,image/jpeg,image/webp" : "video/mp4,video/quicktime,video/webm"}" data-ms-file="${id}:${campo}">
+    </label>
+  </div>`;
+}
+
+function vCanvas(S, u, cfg, id, esc) {
+  const w = cfg.workflows[id], job = u.jobs[id] || {}, arq = u.arquivos[id] || {}, configurado = cfg.configurado;
+  const rodando = job.status && job.status !== "COMPLETED" && job.status !== "ERRO";
+  const entradas = w.precisa.map((x) => x === "imagem" ? "imagem" : "video"), L = layoutNos(entradas), z = u.zoom || 1;
+  const faltando = (w.precisa.includes("imagem") && !arq.imagem) ? "Envie a imagem do personagem" : (w.precisa.includes("video") && !arq.video) ? "Envie o vídeo" : "";
+  const res = w.resolucoes?.length ? `<label class="ms-campo-res">Resolução
+      <select class="ms-res" data-ms-res="${id}">${w.resolucoes.map((r) => `<option ${((u.res?.[id] || w.resolucaoPadrao) === r) ? "selected" : ""}>${r}</option>`).join("")}</select></label>` : "";
+  const statusTxt = job.erro ? `<span class="ms-no-erro">${esc(job.erro)}</span>`
+    : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}`
+      : job.video ? `<span class="ms-ok">Pronto</span>` : (faltando ? esc(faltando) : "Tudo pronto para gerar");
+  const botao = `<button class="btn prim ms-gerar" data-ms="rodar" data-wf="${id}" ${rodando || !configurado ? "disabled" : ""}>${rodando ? "Processando…" : configurado ? "Gerar" : "Gerar (em breve)"}</button>`;
+  const saida = job.video
+    ? `<video class="ms-no-midia" src="${job.video}" controls playsinline></video>`
+    : `<span class="ms-no-vazio">${rodando ? "Gerando…" : "O resultado aparece aqui"}</span>`;
+  return `<div class="ms-pagina ms-pagina-canvas">
+    <header class="ms-barra">
+      <button class="btn sm" data-ms="voltar">← Workflows</button>
+      <div class="ms-barra-tit"><span class="ms-ico ms-ico-sm">${ICONE[id] || ""}</span><div><h1>${esc(w.nome)}</h1><small>${esc(w.descricao)}</small></div></div>
+      <div class="ms-zoom" role="group" aria-label="Zoom da tela">
+        <button class="btn sm" data-ms="zoom" data-d="-1" aria-label="Diminuir">−</button><span>${Math.round(z * 100)}%</span><button class="btn sm" data-ms="zoom" data-d="1" aria-label="Aumentar">+</button><button class="btn sm" data-ms="zoom" data-d="0" aria-label="Ajustar">Ajustar</button>
+      </div>
+    </header>
+    ${configurado ? "" : `<p class="ms-aviso">${S.ehAdmin ? "Configure a chave do fal abaixo para liberar a geração." : "Você já pode montar tudo e conferir. O botão Gerar será liberado assim que o Machine Studio for configurado."}</p>`}
+    <section class="ms-viewport" style="height:${Math.round(PALCO.h * z)}px">
+      <div class="ms-palco" style="width:${PALCO.w}px;height:${PALCO.h}px;transform:scale(${z})">
+        <svg class="ms-linhas" viewBox="0 0 ${PALCO.w} ${PALCO.h}" width="${PALCO.w}" height="${PALCO.h}" aria-hidden="true" focusable="false">${L.ligacoes.map((l) => `<path class="${rodando ? "ativa" : ""}" d="${curva(l)}"/>`).join("")}</svg>
+        ${L.ins.map((n) => noEntrada(id, n.campo, n, arq, esc)).join("")}
+        <div class="ms-no ms-no-proc" style="left:${L.proc.x}px;top:${L.proc.y}px;width:${L.proc.w}px;height:${L.proc.h}px">
+          <div class="ms-no-topo"><span class="ms-no-tipo">PROCESSAR</span><b>${esc(w.nome)}</b></div>
+          <div class="ms-no-corpo ms-no-config">${res}<p class="ms-no-dica">${w.precisa.length > 1 ? "Liga a imagem ao movimento do vídeo." : "Aumenta a resolução e a nitidez."}</p></div>
+          <div class="ms-no-rodape">${botao}<div class="ms-status">${statusTxt}</div></div>
+        </div>
+        <div class="ms-no ms-no-out" style="left:${L.res.x}px;top:${L.res.y}px;width:${L.res.w}px;height:${L.res.h}px">
+          <div class="ms-no-topo"><span class="ms-no-tipo">RESULTADO</span><b>Vídeo gerado</b></div>
+          <div class="ms-no-corpo">${saida}</div>
+          ${job.video ? `<a class="btn sm ms-baixar" href="${job.video}" download="${id}.mp4" target="_blank" rel="noopener">Baixar vídeo</a>` : ""}
+        </div>
+      </div>
+    </section>
+    ${S.ehAdmin ? vConfigAdmin(cfg, esc) : ""}
+  </div>`;
+}
+
 export function vMachine(S, esc) {
   const u = st(S);
   if (u.carregando && !u.cfg) return `<div class="ms-pagina">${cabecalho("")}<p class="ms-status"><span class="ms-dot"></span>Carregando…</p></div>`;
@@ -42,37 +122,18 @@ export function vMachine(S, esc) {
 
   const cfg = u.cfg || { configurado: false, workflows: {}, modelos: {} };
   const configurado = cfg.configurado;
+  if (u.aberto && cfg.workflows?.[u.aberto]) return vCanvas(S, u, cfg, u.aberto, esc);
+
+  // Galeria: cada workflow é um cartão com o desenho dos nós e um botão para abrir
   const cards = WF_ORDEM.map((id) => {
     const w = cfg.workflows?.[id]; if (!w) return "";
-    const job = u.jobs[id] || {};
-    const arq = u.arquivos[id] || {};
+    const nos = w.precisa.length + 2, job = u.jobs[id] || {};
     const rodando = job.status && job.status !== "COMPLETED" && job.status !== "ERRO";
-    const dropImg = w.precisa.includes("imagem") ? `
-      <label class="ms-drop ${arq.imagem ? "tem" : ""}" data-ms-drop="${id}:imagem">
-        ${arq.imagemPreview ? `<img class="ms-mini" src="${arq.imagemPreview}" alt="">` : `<span class="ms-ico ms-ico-sm">${ICONE["motion-clone"]}</span>`}
-        <span>${arq.imagem ? esc(arq.nomeImagem || "Imagem pronta") : "Imagem do personagem (foto)"}</span>
-        <input type="file" accept="image/png,image/jpeg,image/webp" data-ms-file="${id}:imagem">
-      </label>` : "";
-    const dropVid = w.precisa.includes("video") ? `
-      <label class="ms-drop ${arq.video ? "tem" : ""}" data-ms-drop="${id}:video">
-        <span class="ms-ico ms-ico-sm">${ICONE_VIDEO}</span>
-        <span>${arq.video ? esc(arq.nomeVideo || "Vídeo pronto") : (id === "upscale" ? "Vídeo para aumentar" : "Vídeo de referência (movimento)")}</span>
-        <input type="file" accept="video/mp4,video/quicktime,video/webm" data-ms-file="${id}:video">
-      </label>` : "";
-    const res = w.resolucoes?.length ? `<label class="ms-row ms-campo-res">Resolução
-      <select class="ms-res" data-ms-res="${id}">${w.resolucoes.map((r) => `<option ${((u.res?.[id] || w.resolucaoPadrao) === r) ? "selected" : ""}>${r}</option>`).join("")}</select></label>` : "";
-    const saida = job.video ? `<div class="ms-saida"><video src="${job.video}" controls playsinline></video></div>
-      <a class="btn sm" href="${job.video}" download="${id}.mp4" target="_blank" rel="noopener">Baixar vídeo</a>` : "";
-    const statusTxt = job.erro ? `<span class="ms-no">${esc(job.erro)}</span>`
-      : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}`
-        : job.video ? `<span class="ms-ok">Pronto</span>` : "";
-    return `<article class="cartao ms-card" data-ms-card="${id}">
-      <div class="ms-row"><span class="ms-ico">${ICONE[id] || ""}</span><h3>${esc(w.nome)}</h3></div>
-      <p class="ms-desc">${esc(w.descricao)}</p>
-      ${dropImg}${dropVid}${res}
-      <div class="ms-row"><button class="btn prim" data-ms="rodar" data-wf="${id}" ${rodando || !configurado ? "disabled" : ""}>${rodando ? "Processando…" : configurado ? "Gerar" : "Gerar (em breve)"}</button></div>
-      <div class="ms-status">${statusTxt}</div>
-      ${saida}
+    return `<article class="ms-card" data-ms-card="${id}">
+      <button class="ms-card-capa" data-ms="abrir" data-wf="${id}" aria-label="Abrir ${esc(w.nome)}">${miniGrafo(w)}<span class="ms-nos">${nos} nós</span>${rodando ? '<span class="ms-card-rodando"><span class="ms-dot"></span>Gerando</span>' : ""}</button>
+      <div class="ms-card-info"><div class="ms-row"><span class="ms-ico">${ICONE[id] || ""}</span><h3>${esc(w.nome)}</h3></div>
+        <p class="ms-desc">${esc(w.descricao)}</p>
+        <div class="ms-row"><button class="btn prim" data-ms="abrir" data-wf="${id}">Abrir workflow</button></div></div>
     </article>`;
   }).join("");
 
@@ -137,6 +198,7 @@ export function instalarMachine(S, api, render, aviso) {
       u.arquivos[id][campo] = data;
       u.arquivos[id][campo === "imagem" ? "nomeImagem" : "nomeVideo"] = file.name;
       if (campo === "imagem") u.arquivos[id].imagemPreview = data;
+      else { if (u.arquivos[id].videoUrl) URL.revokeObjectURL(u.arquivos[id].videoUrl); u.arquivos[id].videoUrl = URL.createObjectURL(file); } // prévia leve (blob), sem repetir o vídeo inteiro no HTML
       render();
     } catch (err) { aviso(err.message, true); }
   });
@@ -146,6 +208,9 @@ export function instalarMachine(S, api, render, aviso) {
     const b = e.target.closest?.("[data-ms]"); if (!b) return;
     const u = get(), acao = b.dataset.ms;
     if (acao === "recarregar") return carregarMachine(S, api, render);
+    if (acao === "abrir") { u.aberto = b.dataset.wf; u.zoom = 1; render(); window.scrollTo?.({ top: 0 }); return; }
+    if (acao === "voltar") { u.aberto = null; render(); return; }
+    if (acao === "zoom") { const d = Number(b.dataset.d); u.zoom = d === 0 ? 1 : Math.min(1.4, Math.max(0.5, Math.round(((u.zoom || 1) + d * 0.1) * 10) / 10)); render(); return; }
     if (acao === "rodar") { e.preventDefault(); return rodar(S, api, render, aviso, b.dataset.wf); }
     if (acao === "salvar-cfg") { e.preventDefault(); return salvarCfg(S, api, render, aviso, b); }
   });

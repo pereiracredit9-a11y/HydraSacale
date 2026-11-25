@@ -1,3 +1,14 @@
+## 4.84.0 — Machine Studio em tela de nós
+
+- A tela do Machine Studio foi refeita: **galeria** de workflows (cada cartão com o desenho dos nós e "N nós") e, ao abrir, a **tela em nós**: entradas (imagem e vídeo) → nó de processamento (resolução e Gerar) → nó de resultado, ligados por linhas que animam durante a geração. Zoom e "Ajustar". Em tela estreita os nós empilham.
+- Corrige os cartões sem espaçamento (o CSS dependia de uma classe que não dava padding).
+- Referência de fluxo: o app NEIA, só como observação do funcionamento. Nenhum código, imagem ou vídeo deles foi copiado.
+
+## 4.83.0 — CORREÇÃO URGENTE: extensão não subia (4.81 e 4.82)
+
+- O pacote das versões 4.81 e 4.82 **não incluía `aba-selo.js`**, que o `background.js` importa. O service worker falhava ao iniciar: o popup ficava em "Verificando…", não pedia a licença e não identificava nada. Arquivo incluído e novo teste (`tests/extensao-pacote-completo.test.mjs`) garante que tudo que o background importa e o manifest declara vai no pacote.
+- **Quem instalou 4.81 ou 4.82: remova a extensão e instale a 4.83.0.**
+
 ## 4.82.0 — Proteção do conteúdo, oferta de desconto, editor e desktop do Hydra Priv
 
 - **Proteção do conteúdo** (página publicada, ligada por padrão; chave "Proteger o conteúdo da página" em Ajustes): bloqueia clique direito, arrastar, selecionar, atalhos de inspeção/código-fonte/salvar/imprimir, cobre a página quando as ferramentas de desenvolvedor estão abertas (computador), tira o botão de baixar e o picture-in-picture dos vídeos. Não vale na prévia nem no teste. Limite: nada no navegador impede gravar ou fotografar a tela.
