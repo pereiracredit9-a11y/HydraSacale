@@ -1,3 +1,5 @@
+## 4.61.0 — diagnóstico da identificação e lista removível (não publicado)
+
 ## 4.60.0 — correção do "já conectado" e ajustes visuais do Maturador (não publicado)
 
 ## 4.59.0 — contas conectadas no Chrome (não publicado)

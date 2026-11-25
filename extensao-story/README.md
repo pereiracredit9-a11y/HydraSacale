@@ -1,3 +1,11 @@
+## 4.61.0 — Identificação de contas com diagnóstico e lista removível
+
+- "Identificar contas abertas" agora diz o motivo quando não encontra nada: sem permissão, nenhuma aba aberta, ou aba aberta sem conta lida. Também lê o e-mail no avatar da Microsoft.
+- Todas as linhas da lista de contas podem ser removidas (sobra uma linha em branco).
+- Cartões das contas conectadas: seletor "Quantas contas" (1 a 5) e botão "Criar contas".
+- Corrigido o cache: o Maturador é carregado com versão na URL e o service worker passou para `estudio-shell-v126`.
+- Pendente: validar com Gmail e Outlook reais.
+
 ## 4.60.0 — ajustes do Maturador: contas conectadas e visual
 
 - Corrigido: contas marcadas como "já estou conectado" (vindas de "Usar esta conta") eram recusadas com "informe a senha". A sincronização da lista com o formulário perdia a marcação.

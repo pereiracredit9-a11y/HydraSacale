@@ -10,7 +10,7 @@ import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefa
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {atualizarChecklist} from './maturador-checklist.mjs';
 import {analisarLista,validarLote,sugerirUsuario,usuarioAutomatico,contasPublicas,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.60.0';
+const VERSION='4.61.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -206,7 +206,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
       else state.mensagem='Nada a gerar: preencha o e-mail e a senha (ou marque "já conectado") na primeira linha, ou o limite de contas já foi atingido.';
       salvarAutomatico();return render();
     }
-    if(acao==='remover-conta'){const c=state.config,i=Number(b.dataset.i);if((c.contas?.length||0)<2||!Number.isInteger(i)||i<0||i>=c.contas.length)return;c.contas.splice(i,1);segredos().senhas.splice(i,1);salvarAutomatico();return render();}
+    if(acao==='remover-conta'){const c=state.config,i=Number(b.dataset.i);if(!Number.isInteger(i)||i<0||i>=(c.contas?.length||0))return;c.contas.splice(i,1);segredos().senhas.splice(i,1);if(!c.contas.length){c.contas=[{email:'',username:''}];segredos().senhas.length=0;}salvarAutomatico();return render();}
     if(acao==='importar-lista')return importarTexto();
     if(acao==='gmail-abrir')return trabalhar(async(s,k)=>{const r=await request('ESTUDIO_MAT_GMAIL_OPEN',{jobId:s.job.id});if(owner(S)===k)s.job=r.job;});
     if(acao==='stories')return trabalhar(async(s,k)=>{await carregarStories(s,k);s.mensagem='Rascunhos desta conta atualizados.';});
