@@ -14,7 +14,7 @@ function grafico(serie, esc) {
   const rotulos = serie.map((s, i) => (n > 12 && i % 3 ? "" : `<text x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="currentColor" opacity=".55">${esc(diaCurto(s.dia))}</text>`)).join("");
   return `<svg viewBox="0 0 ${W} ${H}" class="pv-grafico" role="img" aria-label="Visitantes, Pix gerados e pagamentos aprovados por dia"><defs><linearGradient id="pvBarra" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a52" stop-opacity=".95"/><stop offset="1" stop-color="#ff5a52" stop-opacity=".25"/></linearGradient></defs>${grade}${barras}${linha("pix", "#f5a524")}${linha("pagos", "#34d399")}${rotulos}</svg>`;
 }
-const kpi = (rotulo, valor, nota, tom = "") => `<article class="pv-kpi ${tom}"><span>${rotulo}</span><b>${valor}</b><small>${nota}</small></article>`;
+const kpi = (rotulo, valor, nota, tom = "", dica = "") => `<article class="pv-kpi ${tom}"${dica ? ` title="${dica.replace(/"/g, "&quot;")}" tabindex="0"` : ""}><span>${rotulo}${dica ? ` <i class="pv-info" aria-hidden="true">?</i>` : ""}</span><b>${valor}</b><small>${nota}</small></article>`;
 export function vPainelPriv(S, esc) {
   const d = S.privPainel;
   if (!d || d.carregando) return `<div class="pv-wrap"><section class="cartao secao"><h1>Painel</h1><p>Carregando as métricas da sua Hydra Priv…</p></section></div>`;
@@ -28,14 +28,16 @@ export function vPainelPriv(S, esc) {
   <header class="pv-cab"><div><span class="rotulo">HYDRA PRIV / PAINEL</span><h1>Sua operação, em tempo real.</h1><p>Telas no ar, clientes ativos, Pix e aprovação. Atualizado às ${esc(new Date(d.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}.</p></div>
   <div class="pv-acoes"><div class="pv-seg" role="group" aria-label="Período">${PERIODOS.map(([v, n]) => `<button type="button" class="${dias === v ? "sel" : ""}" data-acao="privPeriodo" data-dias="${v}" aria-pressed="${dias === v}">${n}</button>`).join("")}</div><button class="btn" data-acao="privAtualizar">↻ Atualizar</button></div></header>
   <section class="pv-kpis" aria-label="Indicadores">
-    ${kpi("Telas ativas", `${num(t.ativas)}<em> / ${num(t.total)}</em>`, t.total ? "páginas publicadas no ar" : "publique sua primeira página", t.ativas ? "ok" : "")}
-    ${kpi("Clientes ativos agora", num(c.ativosAgora), `${num(c.ativos24h)} nas últimas 24h`, c.ativosAgora ? "ok" : "")}
-    ${kpi("Visitantes únicos", num(c.visitantes), `${dias === 1 ? "nas últimas 24h" : "nos últimos " + dias + " dias"}`)}
-    ${kpi("Pix gerados", num(p.gerados), `${num(p.unicos)} pessoas · ${num(p.copiados)} copiados`, "alerta")}
-    ${kpi("Pagamentos aprovados", num(g.pagos), `${num(g.pendentes)} aguardando`, "ok")}
-    ${kpi("Taxa de aprovação", taxa, g.pedidos ? `${num(g.pagos)} de ${num(g.pedidos)} Pix do gateway` : "sem pedidos no período", g.taxaAprovacao >= 50 ? "ok" : "")}
-    ${kpi("Receita aprovada", brl(g.receitaCentavos), g.pagos ? `ticket médio ${brl(g.ticketMedioCentavos)}` : "nenhum pagamento ainda")}
-    ${kpi("Visitante → Pix", pct(f.pixGerados, f.visitas).toLocaleString("pt-BR") + "%", "quem chegou e gerou o código")}
+    ${kpi("Telas ativas", `${num(t.ativas)}<em> / ${num(t.total)}</em>`, t.total ? "páginas publicadas no ar" : "publique sua primeira página", t.ativas ? "ok" : "", "Quantas das suas páginas de venda estão publicadas e abertas ao público.")}
+    ${kpi("Clientes ativos agora", num(c.ativosAgora), `${num(c.ativos24h)} nas últimas 24h`, c.ativosAgora ? "ok" : "", "Pessoas que mexeram em alguma das suas páginas nos últimos 5 minutos.")}
+    ${kpi("Visitantes únicos", num(c.visitantes), `${dias === 1 ? "nas últimas 24h" : "nos últimos " + dias + " dias"}`, "", "Pessoas diferentes que abriram sua página no período. Cada pessoa conta uma vez, mesmo que volte.")}
+    ${kpi("Cliques nos planos", num(p.cliquesPlanos), `${num(p.cliquesPlanosUnicos)} pessoas`, "", "Toques no botão de um plano na página (ex.: 1 mês, 6 meses). É o interesse: a pessoa abriu o checkout, mas ainda não gerou nenhum Pix. Vem do navegador do visitante, então bloqueador de anúncios e navegador interno do Instagram podem esconder alguns.")}
+    ${kpi("Pix gerados no checkout", num(p.checkout), `${num(p.checkoutUnicos)} pessoas · ${num(p.copiados)} copiados`, "alerta", "Códigos Pix criados direto no checkout, contados no servidor no momento em que o gateway recebe o pedido. É o número mais fiel ao gateway: não depende do navegador do visitante. A mesma pessoa pode gerar vários Pix. Gerar não é pagar.")}
+    ${kpi("Pix vistos no site", num(p.gerados), `${num(p.unicos)} pessoas`, "", "Quantas vezes a página avisou que um Pix foi gerado (só o primeiro por plano e por visita). Vem do navegador. Se for bem menor que Pix gerados no checkout, parte dos Pix está nascendo sem passar pelo rastreio da página.")}
+    ${kpi("Pagamentos aprovados", num(g.pagos), `${num(g.pendentes)} aguardando`, "ok", "Pix confirmados como pagos pelo gateway. Os que ainda esperam o cliente pagar aparecem como aguardando.")}
+    ${kpi("Taxa de aprovação", taxa, g.pedidos ? `${num(g.pagos)} de ${num(g.pedidos)} Pix do gateway` : "sem pedidos no período", g.taxaAprovacao >= 50 ? "ok" : "", "Pagos ÷ Pix criados. Fica baixa porque o mesmo cliente costuma gerar vários Pix e pagar só um. Para a conversão real da página, olhe Visitante → Pix e a jornada.")}
+    ${kpi("Receita aprovada", brl(g.receitaCentavos), g.pagos ? `ticket médio ${brl(g.ticketMedioCentavos)}` : "nenhum pagamento ainda", "", "Soma dos Pix pagos no período, em valor bruto, antes da taxa do gateway.")}
+    ${kpi("Visitante → Pix", pct(f.pixGerados, f.visitas).toLocaleString("pt-BR") + "%", "quem chegou e gerou o código", "", "De cada 100 pessoas que abriram a página, quantas geraram um Pix (pelo rastreio do navegador). Mede o interesse real, não pagamento.")}
   </section>
   <div class="pv-grade">
     <section class="cartao secao pv-cartao"><div class="pv-titulo"><div><span class="rotulo">VISITAS E VENDAS</span><h2>Dia a dia</h2></div><div class="pv-legenda"><i class="v"></i>Visitantes<i class="p"></i>Pix<i class="a"></i>Aprovados</div></div>${grafico(d.serie, esc)}</section>

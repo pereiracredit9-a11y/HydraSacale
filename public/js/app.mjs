@@ -106,8 +106,9 @@ setInterval(()=>{if(S.aba==="storylink" && document.visibilityState==="visible")
 async function iniciarReplicasStory() {
   try {
     const d = S.storyLink, mae = lerLocal(chaveMae()), atual = S.integracaoId + "/" + S.contaId;
-    if (!d.arquivo || !mae || mae !== atual) return; // só quando o Story saiu da conta mãe
-    const r = await api("clonador", { cabecalhos: cabecalhosDe(mae) }), c = r.clonador;
+    const ehMae = mae === atual || (S.maes || []).some((m) => m.integracao + "/" + m.conta === atual);
+    if (!d.arquivo || !ehMae) return; // só quando o Story saiu de uma conta mãe
+    const r = await api("clonador", { cabecalhos: cabecalhosDe(atual) }), c = r.clonador;
     if (!c?.ligado) return;
     const filhas = r.contas.filter((x) => !x.atual && x.ativa !== false && c.destinos.some((dd) => dd.integracao === x.integracao && dd.conta === x.conta));
     if (!filhas.length) return;
@@ -300,9 +301,66 @@ async function carregarClonador() {
     const atual = dados.contas.find((x) => x.atual);
     if (atual) gravarLocal(chaveMae(), atual.integracao + "/" + atual.conta);
     if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = dados;
+    await carregarMaes(atual ? { integracao: atual.integracao, conta: atual.conta, cfg: dados } : null);
   } catch (e) { if (contexto === S.integracaoId + "/" + S.contaId) S.clonador = { erro: e.message }; }
   if (S.aba === "clonador") render();
 }
+async function carregarMaes(atual) {
+  S.maes = null;
+  try {
+    const r = await api("clonador/maes"), lista = r.maes || [];
+    await Promise.all(lista.map(async (m) => { try { const x = await api("clonador", { cabecalhos: cabecalhosDe(m.integracao + "/" + m.conta) }); m.ligado = !!x.clonador.ligado; m.destinos = x.clonador.destinos || []; } catch { m.ligado = false; m.destinos = []; } }));
+    S.maes = lista;
+    // Mãe que já está ligada e ainda não estava na lista (contas de antes desta versão): entra sozinha.
+    if (atual?.cfg?.ligado && !lista.some((m) => m.integracao === atual.integracao && m.conta === atual.conta)) {
+      await salvarMaes([...lista, { integracao: atual.integracao, conta: atual.conta }]);
+      const nova = S.maes.find((m) => m.integracao === atual.integracao && m.conta === atual.conta); if (nova) { nova.ligado = true; nova.destinos = atual.cfg.destinos || []; }
+    }
+  } catch { S.maes = []; }
+  if (S.aba === "clonador" || S.novaPubAberta) render();
+}
+async function salvarMaes(lista) {
+  const anteriores = new Map((S.maes || []).map((m) => [m.integracao + "/" + m.conta, m]));
+  const r = await api("clonador/maes", { metodo: "PUT", corpo: { maes: lista.map(({ integracao, conta }) => ({ integracao, conta })) } });
+  S.maes = (r.maes || []).map((m) => { const a = anteriores.get(m.integracao + "/" + m.conta); return { ...m, ligado: a?.ligado || false, destinos: a?.destinos || [] }; });
+}
+// Mantém o resumo da mãe aberta (ligado, filhas) e a registra na lista quando ela passa a ter filhas ou ser ligada.
+async function sincronizarMaeAtual() {
+  const c = S.clonador, id = lerLocal(chaveMae()); if (!c || c.carregando || c.erro || !id || !Array.isArray(S.maes)) return;
+  let m = S.maes.find((x) => x.integracao + "/" + x.conta === id);
+  if (!m && (c.ligado || (c.destinos || []).length)) { const [integracao, conta] = id.split("/"); try { await salvarMaes([...S.maes, { integracao, conta }]); } catch { return; } m = S.maes.find((x) => x.integracao + "/" + x.conta === id); }
+  if (m) { m.ligado = !!c.ligado; m.destinos = c.destinos || []; }
+}
+function escolherMae(integracao, conta) {
+  const nova = integracao + "/" + conta; if (lerLocal(chaveMae()) === nova) return;
+  gravarLocal(chaveMae(), nova); S.clonador = null; render();
+}
+async function novaMae(integracao, conta) {
+  const id = integracao + "/" + conta, c = S.clonador; if (!c || c.carregando || !Array.isArray(S.maes)) return;
+  if (S.maes.some((m) => m.integracao + "/" + m.conta === id)) return escolherMae(integracao, conta);
+  const dona = S.maes.find((m) => m.integracao + "/" + m.conta !== id && (m.destinos || []).some((d) => d.integracao === integracao && d.conta === conta));
+  if (dona) return aviso("Essa conta já é filha da " + dona.rotulo + ". Tire-a de lá antes de torná-la mãe.", true);
+  try {
+    // Se ela era filha da mãe que está aberta, sai da lista de filhas antes de virar mãe.
+    if ((c.destinos || []).some((d) => d.integracao === integracao && d.conta === conta)) await salvarClonador({ destinos: c.destinos.filter((d) => !(d.integracao === integracao && d.conta === conta)) });
+    await salvarMaes([...S.maes, { integracao, conta }]);
+  } catch (e) { return aviso(e.message, true); }
+  gravarLocal(chaveMae(), id); S.clonador = null; render();
+  aviso("Conta mãe adicionada. Marque as filhas dela e ligue o clonador.");
+}
+async function removerMae(integracao, conta) {
+  if (!Array.isArray(S.maes)) return; const id = integracao + "/" + conta;
+  if (!confirm("Remover esta conta mãe? O clonador dela será desligado (as filhas marcadas ficam guardadas).")) return;
+  try {
+    const x = await api("clonador", { cabecalhos: cabecalhosDe(id) });
+    if (x.clonador.ligado) await api("clonador", { metodo: "PUT", corpo: { ...x.clonador, ligado: false }, cabecalhos: cabecalhosDe(id) });
+    await salvarMaes(S.maes.filter((m) => m.integracao + "/" + m.conta !== id));
+  } catch (e) { return aviso(e.message, true); }
+  if (lerLocal(chaveMae()) === id) { const prox = S.maes[0]; gravarLocal(chaveMae(), prox ? prox.integracao + "/" + prox.conta : ""); S.clonador = null; }
+  render(); aviso("Conta mãe removida do clonador.");
+}
+// Mães para o seletor "Postar na conta mãe" da Nova publicação.
+const maesParaPublicar = () => (S.maes || []).map((m) => ({ rotulo: m.rotulo, usuario: m.usuario, integracao: m.integracao, conta: m.conta, filhas: (m.destinos || []).length, ligado: !!m.ligado, ativa: m.integracao === S.integracaoId && m.conta === S.contaId }));
 async function salvarClonador(patch) {
   const c = S.clonador; if (!c || c.carregando || c.erro) return;
   const antes = { ligado: c.ligado, modo: c.modo, atrasoMin: c.atrasoMin, atrasoMaxMin: c.atrasoMaxMin, comentarioAtivo: c.comentarioAtivo, comentario: c.comentario, destinos: c.destinos };
@@ -310,18 +368,12 @@ async function salvarClonador(patch) {
   Object.assign(c, novo); render();
   try {
     const r = await api("clonador", { metodo: "PUT", corpo: novo, cabecalhos: cabecalhosDe(lerLocal(chaveMae())) });
-    Object.assign(c, r.clonador);
+    Object.assign(c, r.clonador); await sincronizarMaeAtual();
     aviso("ligado" in patch ? (c.ligado ? `Clonador ligado para ${c.destinos.length} conta(s).` : "Clonador desligado.") : "Clonador salvo.");
   } catch (e) { Object.assign(c, antes); aviso(e.message, true); }
   render();
 }
-async function tornarMae(integracao, conta) {
-  const velha = lerLocal(chaveMae()), nova = integracao + "/" + conta, c = S.clonador;
-  if (velha === nova || !c || c.carregando) return;
-  try { if (c.ligado) await api("clonador", { metodo: "PUT", corpo: { ligado: false, modo: c.modo, atrasoMin: c.atrasoMin, atrasoMaxMin: c.atrasoMaxMin, destinos: c.destinos }, cabecalhos: cabecalhosDe(velha) }); } catch (e) { return aviso(e.message, true); }
-  gravarLocal(chaveMae(), nova); S.clonador = null; render();
-  aviso("Nova conta mãe definida. O clonador da conta mãe anterior foi desligado; ligue o da nova quando quiser.");
-}function avisoClones(clones) {
+async function tornarMae(integracao, conta) { return novaMae(integracao, conta); }function avisoClones(clones) {
   if (!clones?.length) return;
   const ok = clones.filter((c) => c.ok).length, falhas = clones.filter((c) => !c.ok);
   if (!falhas.length) return aviso(`Cópia agendada em ${ok} conta${ok > 1 ? "s" : ""}.`);
@@ -348,6 +400,14 @@ function vClonador() {
   const ativas = filhas.filter((x) => x.ativa !== false), inativas = filhas.filter((x) => x.ativa === false);
   const marcada = (x) => c.destinos.some((d) => d.integracao === x.integracao && d.conta === x.conta);
   const recebem = ativas.filter(marcada);
+  const maes = S.maes || [], idDe = (x) => x.integracao + "/" + x.conta, maeAtualId = lerLocal(chaveMae());
+  // Uma conta não pode ser filha de duas mães, nem filha e mãe ao mesmo tempo.
+  const bloqueioFilha = (x) => {
+    const outra = maes.find((m) => idDe(m) !== maeAtualId && (m.destinos || []).some((d) => d.integracao === x.integracao && d.conta === x.conta));
+    if (outra) return "Já é filha da " + outra.rotulo;
+    const mae = maes.find((m) => idDe(m) === idDe(x) && idDe(m) !== maeAtualId);
+    return mae ? "É a " + mae.rotulo : "";
+  };
   const hist = (c.itens || []).filter((i) => i.clones?.length).sort((a, b) => (b.atualizadoEm || "").localeCompare(a.atualizadoEm || "")).slice(0, 15);
   const nomeConta = (d) => { const x = c.contas.find((y) => y.integracao === d.integracao && y.conta === d.conta); return x ? nomeX(x) : "conta removida"; };
   // Status por conta filha: último resultado e totais dos posts recentes.
@@ -363,9 +423,11 @@ function vClonador() {
     return `<li class="cln-st ${estado[0]}"><span class="cln-av">${ini(x)}</span><div><b>${esc(nomeX(x))}</b><small>${estado[3]}</small></div><span class="cln-chip ${estado[0]}">${estado[1]}${estado[2]}</span>${certos + erros ? `<span class="cln-cont" title="Cópias certas / com erro nos últimos posts"><i class="ok">${certos}</i><i class="ruim">${erros}</i></span>` : ""}</li>`;
   };
   const painel = `<section class="cln-painel"><div class="cln-painel-topo"><div><span class="rotulo">AO VIVO</span><h2>Status das contas filhas</h2></div><span class="cln-pulso ${c.ligado ? "on" : ""}">${c.ligado ? "Clonador ligado" : "Clonador desligado"}</span></div>${filhas.length ? `<ul class="cln-sts">${[...recebem, ...inativas].map(linha).join("") || '<li class="cln-vazio">Marque ao lado as contas filhas que vão receber as cópias.</li>'}</ul>` : '<p class="desc">Conecte outras contas em Integrações para ter contas filhas.</p>'}</section>`;
-  const mae = `<section class="cln-mae"><span class="cln-coroa">${IC.coroa}</span><span class="cln-av dourado">${ini(atual)}</span><div><span class="cln-tag">CONTA MÃE</span><b>${atual ? esc(nomeX(atual)) : "Conta atual"}</b><small>${atual ? esc((NOME_REDE[atual.rede] || atual.rede) + " · " + (atual.integracaoNome || "Integração")) : ""}</small></div><p>Tudo o que você agendar ou publicar por aqui é replicado nas contas filhas. Ela continua mãe mesmo se você trocar a conta ativa. Para mudar, use <b>Tornar mãe</b> em uma das filhas.</p></section>`;
+  const mae = `<section class="cln-mae"><span class="cln-coroa">${IC.coroa}</span><span class="cln-av dourado">${ini(atual)}</span><div><span class="cln-tag">CONTA MÃE</span><b>${atual ? esc(nomeX(atual)) : "Conta atual"}</b><small>${atual ? esc((NOME_REDE[atual.rede] || atual.rede) + " · " + (atual.integracaoNome || "Integração")) : ""}</small></div><p>Tudo o que você agendar ou publicar por aqui é replicado nas contas filhas. Cada conta mãe tem as suas filhas. Para criar outra mãe, use <b>Tornar mãe</b> em uma conta ou <b>Nova conta mãe</b> logo acima.</p></section>`;
   const resumo = `<div class="clonador-resumo"><div><span>Estado</span><b class="${c.ligado ? "ok" : ""}">${c.ligado ? "Ligado" : "Desligado"}</b></div><div><span>Contas filhas no fluxo</span><b>${recebem.length}${inativas.length ? `<small> · ${inativas.length} fora</small>` : ""}</b></div><div><span>Intervalo</span><b>${c.modo === "aleatorio" ? `${Number(c.atrasoMin) || 0}–${Number(c.atrasoMaxMin) || 0} min` : `${Number(c.atrasoMin) || 0} min`}</b></div></div>`;
-  const cartaoFilha = (x) => x.ativa === false
+  const cartaoFilha = (x) => bloqueioFilha(x)
+    ? `<div class="cln-conta off" aria-disabled="true"><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>${esc(bloqueioFilha(x))}</small></span><span class="cln-chip off">${IC.off}Bloqueada</span></div>`
+    : x.ativa === false
     ? `<div class="cln-conta off" aria-disabled="true"><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>Desconectada · reconecte em Integrações</small></span><span class="cln-chip off">${IC.off}Cinza</span></div>`
     : `<div class="cln-linha"><label class="cln-conta ${marcada(x) ? "sel" : ""}"><input type="checkbox" class="cln-dest" data-i="${esc(x.integracao)}" data-c="${esc(x.conta)}" ${marcada(x) ? "checked" : ""}><span class="cln-av">${ini(x)}</span><span><b>${esc(nomeX(x))}</b><small>${esc(NOME_REDE[x.rede] || x.rede)} · ${esc(x.integracaoNome || "Integração")}</small></span><span class="cln-marca">${IC.ok}</span></label><button type="button" class="cln-tornar" data-acao="tornarMae" data-integracao="${esc(x.integracao)}" data-conta="${esc(x.conta)}" title="Trocar a conta mãe para ${esc(nomeX(x))}">${IC.coroa}Tornar mãe</button></div>`;
   const config = !filhas.length
@@ -384,7 +446,9 @@ function vClonador() {
   const historico = `<section class="cartao secao cln-hist"><h2>Últimas cópias</h2>${storyHist}${hist.length
     ? hist.map((i) => `<article class="clonador-hist"><div><b>${esc(i.titulo)}</b>${i.quando ? `<small>${esc(quandoLegivel(i.quando))}</small>` : ""}</div><ul>${i.clones.map((k) => `<li class="${k.ok ? "ok" : "ruim"}"><span>${esc(nomeConta(k))}</span><small>${k.ok ? (k.quando ? `agendado ${esc(quandoLegivel(k.quando))}` : "enviado") : esc(k.erro || "falhou")}</small></li>`).join("")}</ul></article>`).join("")
     : (storyHist ? "" : '<p class="desc">Quando você agendar ou publicar com o clonador ligado, as cópias aparecem aqui.</p>')}</section>`;
-  return `<div class="ajustes clonador-pagina cln2"><header class="ajustes-cab"><span class="rotulo">MULTIPLICAR</span><h1>Clonador</h1><p>Poste na conta mãe${atual ? ` <b>${esc(nomeX(atual))}</b>` : ""} e o mesmo conteúdo sai nas contas filhas, uma de cada vez.</p></header><div class="cln-grade"><div class="cln-col">${mae}${resumo}${painel}</div><section class="cartao secao cln-config" id="config-clonador"><h2>Configuração</h2>${config}</section></div>${historico}</div>`;
+  const naoMaes = c.contas.filter((x) => x.ativa !== false && !maes.some((m) => idDe(m) === idDe(x)));
+  const maesBarra = `<section class="cln-maes"><div class="cln-maes-topo"><span class="rotulo">SUAS CONTAS MÃE</span><small>Cada mãe tem as suas filhas. Ao publicar, você escolhe de qual mãe sai o post.</small></div><div class="cln-maes-lista">${maes.length ? maes.map((m) => `<span class="cln-mae-item ${idDe(m) === maeAtualId ? "sel" : ""}"><button type="button" class="cln-mae-chip" data-acao="escolherMae" data-integracao="${esc(m.integracao)}" data-conta="${esc(m.conta)}"><b>${esc(m.rotulo)}</b><span>@${esc(m.usuario)}</span><small>${(m.destinos || []).length} filha(s) · ${m.ligado ? "ligado" : "desligado"}</small></button><button type="button" class="cln-mae-x" data-acao="removerMae" data-integracao="${esc(m.integracao)}" data-conta="${esc(m.conta)}" title="Remover ${esc(m.rotulo)} (desliga o clonador dela)" aria-label="Remover ${esc(m.rotulo)}">×</button></span>`).join("") : `<small class="ajuda">${S.maes === null ? "Carregando…" : "Nenhuma conta mãe ainda. Escolha uma abaixo."}</small>`}</div>${naoMaes.length ? `<div class="cln-maes-add"><select id="clnNovaMae" aria-label="Escolher a conta que vai virar mãe">${naoMaes.map((x) => `<option value="${esc(idDe(x))}">${esc(nomeX(x))}</option>`).join("")}</select><button type="button" class="cln-mae-novo" data-acao="novaMaeSel">+ Nova conta mãe</button></div>` : ""}</section>`;
+  return `<div class="ajustes clonador-pagina cln2"><header class="ajustes-cab"><span class="rotulo">MULTIPLICAR</span><h1>Clonador</h1><p>Poste na conta mãe${atual ? ` <b>${esc(nomeX(atual))}</b>` : ""} e o mesmo conteúdo sai nas contas filhas, uma de cada vez.</p></header>${maesBarra}<div class="cln-grade"><div class="cln-col">${mae}${resumo}${painel}</div><section class="cartao secao cln-config" id="config-clonador"><h2>Configuração</h2>${config}</section></div>${historico}</div>`;
 }async function carregarAlertas() {
   const contexto = S.integracaoId + "/" + S.contaId;
   S.alertas = { carregando: true };
@@ -910,7 +974,8 @@ async function abrirNovaPub() {
   if(S.novaPub.redes.tiktok) carregarCriadorTikTok();
 }
 function vNovaPub() {
-  return S.novaPubAberta && S.novaPub ? vPublicacao(S.novaPub, S.estado?.contas || [], esc, S.autos || []) : "";
+  if (S.novaPubAberta && S.maes === undefined) carregarMaes(null);
+  return S.novaPubAberta && S.novaPub ? vPublicacao(S.novaPub, S.estado?.contas || [], esc, S.autos || [], maesParaPublicar()) : "";
 }
 function lerNpCampos() {
   const np = S.novaPub;
@@ -2568,6 +2633,10 @@ document.addEventListener("click", async (ev) => {
   if (a === "criarIntegracao") { return comBotao(el,async()=>{ const nome=document.querySelector("#integracaoNome").value,token=document.querySelector("#integracaoToken").value.trim(); const r=await api("integracoes",{metodo:"POST",corpo:{nome,token}}); document.querySelector("#integracaoToken").value=""; await carregarIntegracoes(); const c=r.integracao.contas.find(c=>c.ativa); if(c) await trocarContexto(r.integracao.id,c.id); else { render(); aviso("Token conectado. Conecte uma conta no Zernio para começar."); } }); }
   if (a.startsWith("chaveExt")) { await acaoChaveExt(a, el, S, api, render, aviso); return; }
   if (a === "tornarMae") { await tornarMae(el.dataset.integracao, el.dataset.conta); return; }
+  if (a === "escolherMae") { escolherMae(el.dataset.integracao, el.dataset.conta); return; }
+  if (a === "removerMae") { await removerMae(el.dataset.integracao, el.dataset.conta); return; }
+  if (a === "novaMaeSel") { const v = String($("#clnNovaMae")?.value || ""), [i, c] = v.split("/"); if (i && c) await novaMae(i, c); return; }
+  if (a === "npMae") { await trocarContexto(el.dataset.integracao, el.dataset.conta); if (S.integracaoId === el.dataset.integracao && S.contaId === el.dataset.conta) { gravarLocal(chaveMae(), el.dataset.integracao + "/" + el.dataset.conta); await abrirNovaPub(); } return; }
   if (a === "trocarIntegracao") { await trocarContexto(el.dataset.integracao,el.dataset.conta); return; }
   if (a === "panoramaAtualizar") { await carregarPanorama(true); return; }
   if (a === "postSlide") { S.postSlide=Math.max(0,Math.min((S.postAberto?.midias?.length || 1)-1,(S.postSlide || 0)+Number(el.dataset.d))); render(); return; }
@@ -3244,6 +3313,7 @@ document.addEventListener("change", async (ev) => {
   if (t.id === "clnAtraso") { const min = Math.min(120, Math.max(0, Math.round(Number(t.value) || 0))); return salvarClonador({ atrasoMin: min, atrasoMaxMin: Math.max(min, Number(S.clonador?.atrasoMaxMin) || min) }); }
   if (t.id === "clnAtrasoMax") return salvarClonador({ atrasoMaxMin: Math.min(240, Math.max(Number(S.clonador?.atrasoMin) || 0, Math.round(Number(t.value) || 0))) });
   if (t.classList.contains("cln-dest")) {
+    if (t.checked) { const idAtual = lerLocal(chaveMae()), outra = (S.maes || []).find((m) => m.integracao + "/" + m.conta !== idAtual && (m.destinos || []).some((d) => d.integracao === t.dataset.i && d.conta === t.dataset.c)); if (outra) { t.checked = false; return aviso("Essa conta já é filha da " + outra.rotulo + ". Tire-a de lá antes.", true); } }
     const resto = (S.clonador?.destinos || []).filter((d) => !(d.integracao === t.dataset.i && d.conta === t.dataset.c));
     return salvarClonador({ destinos: t.checked ? [...resto, { integracao: t.dataset.i, conta: t.dataset.c }] : resto });
   }

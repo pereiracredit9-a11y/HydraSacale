@@ -7,8 +7,10 @@ import {vMetadadosVideo} from './video-metadata-options.mjs';
 import {planoPublicacao,vResumoAgenda} from "./publication-schedule.mjs";
 ﻿import { vCalendario } from "./publication-options.mjs";
 import { vProgresso } from "./publication-progress.mjs";
-export function vPublicacao(np, contas, esc, automacoes = []) {
+export function vPublicacao(np, contas, esc, automacoes = [], maes = []) {
   const bloqueado = !!np.publicando;
+  // Quando há contas mãe do Clonador, escolhe de qual mãe sai o post (as filhas dela recebem a cópia se o clonador estiver ligado).
+  const maesHtml = Array.isArray(maes) && maes.length ? `<div class="campo np-maes"><label>Postar na conta mãe</label><div class="np-maes-lista">${maes.map((m) => `<button type="button" class="np-mae ${m.ativa ? "sel" : ""}" data-acao="npMae" data-integracao="${esc(m.integracao)}" data-conta="${esc(m.conta)}" aria-pressed="${m.ativa ? "true" : "false"}" ${bloqueado ? "disabled" : ""}><b>${esc(m.rotulo)}</b><span>@${esc(m.usuario)}</span><small>${m.filhas} filha(s) · ${m.ligado ? "clonador ligado" : "clonador desligado"}</small></button>`).join("")}</div><small class="ajuda">Escolha a mãe antes de montar o post: cada mãe tem o seu rascunho e as suas filhas.</small></div>` : "";
   let revisado=false;try{revisado=!!np.revisao && np.revisao===planoPublicacao(np).assinatura;}catch{}
   const redes = ["instagram", "tiktok", "youtube"].filter((r) => np.redes[r]);
   const selecionadas = redes.map((r) => contas.find((c) => c.rede === r && c.ativa));
@@ -44,7 +46,7 @@ export function vPublicacao(np, contas, esc, automacoes = []) {
     <div class="np-corpo"><section class="np-midias"><div class="np-secao-cab"><h2>1. Mídias e legendas</h2><span>${np.itens.length} arquivo${np.itens.length === 1 ? "" : "s"}</span></div>
       <button class="np-drop" data-acao="npEscolher" ${bloqueado ? "disabled" : ""}><b>+ Adicionar fotos ou vídeos</b><span>JPG, PNG, MP4 ou MOV · até 400 MB por arquivo</span></button><input type="file" id="npArquivos" accept="video/mp4,video/quicktime,image/jpeg,image/png" multiple hidden>
       <div class="np-lista">${itens || `<div class="np-vazio"><span>↑</span><h3>Comece escolhendo seus arquivos</h3><p>Você poderá conferir cada mídia, editar sua legenda e mudar a ordem.</p></div>`}</div>
-    </section><aside class="np-config"><h2>2. Conta e publicação</h2><div class="campo"><label>Publicar em</label><div class="np-contas">${["instagram", "tiktok", "youtube"].map((r) => {
+    </section><aside class="np-config"><h2>2. Conta e publicação</h2>${maesHtml}<div class="campo"><label>Publicar em</label><div class="np-contas">${["instagram", "tiktok", "youtube"].map((r) => {
       const c = contas.find((a) => a.rede === r && a.ativa);
       return `<button class="np-conta" data-acao="npRede" data-r="${r}" aria-pressed="${!!np.redes[r]}" ${!c || bloqueado ? "disabled" : ""}><b>${r === "instagram" ? "Instagram" : r === "youtube" ? "YouTube" : "TikTok"}</b><span>${c ? "@" + esc(c.usuario) : "Não conectado"}</span></button>`;
     }).join("")}</div></div>

@@ -5,13 +5,15 @@
 .pv-seg{display:flex;padding:4px;border:1px solid var(--linha);border-radius:999px;background:var(--superficie-2)}
 .pv-seg button{border:0;background:transparent;color:var(--texto-3);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}
 .pv-seg button.sel{background:var(--marca);color:#fff;box-shadow:0 6px 16px #0004}
-.pv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pv-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .pv-kpi{display:grid;gap:4px;padding:18px 20px;border:1px solid var(--linha);border-radius:20px;background:linear-gradient(160deg,#ffffff0d,#ffffff04);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);position:relative;overflow:hidden}
 .pv-kpi::after{content:"";position:absolute;inset:auto -20% -60% auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ff5a5222,transparent 70%);pointer-events:none}
 .pv-kpi.ok::after{background:radial-gradient(circle,#34d39926,transparent 70%)}.pv-kpi.alerta::after{background:radial-gradient(circle,#f5a52426,transparent 70%)}
 .pv-kpi span{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--texto-3);font-weight:600}
 .pv-kpi b{font-size:30px;letter-spacing:-1px;line-height:1.1;font-variant-numeric:tabular-nums}.pv-kpi b em{font-style:normal;font-size:16px;color:var(--texto-3);letter-spacing:0}
 .pv-kpi small{font-size:11px;color:var(--texto-3)}
+.pv-kpi[title]{cursor:help}.pv-kpi:focus-visible{outline:2px solid #ff5a52;outline-offset:2px}
+.pv-info{display:inline-grid;place-items:center;width:14px;height:14px;margin-left:4px;border:1px solid var(--linha);border-radius:50%;font-style:normal;font-size:9px;letter-spacing:0;color:var(--texto-3);vertical-align:1px}
 .pv-grade{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}.pv-grade.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pv-cartao{border-radius:22px;gap:12px;min-width:0}.pv-cartao h2{margin:2px 0 0;font-size:18px}
 .pv-titulo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}

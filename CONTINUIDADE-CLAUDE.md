@@ -1,3 +1,5 @@
+## 4.72.0 — várias contas mãe no Clonador (não publicado)
+
 ## 4.71.0 — exportar/importar contas do Cofre em .txt (não publicado)
 
 ## 4.70.0 — lápis para editar contas do Cofre (não publicado)

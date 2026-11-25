@@ -12,7 +12,7 @@ import { gerarKit } from "./lib/video-kit.mjs";
 import http from "node:http";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
-import { clonarPost, normalizarClonador, contasDoDono } from "./lib/clonador.mjs";
+import { clonarPost, normalizarClonador, contasDoDono, maesValidas } from "./lib/clonador.mjs";
 import { TelegramBots } from "./lib/telegram-bots.mjs";
 import { LicencaExtensao } from "./lib/extensao-licenca.mjs";
 import { Admin } from "./lib/admin.mjs";
@@ -318,7 +318,7 @@ function rotas(ref, dependencies = {}) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=HydraScale-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[0123456789]|4[0-9]|5[0123456789]|6[0123456789]|7[01]).0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[0123456789]|4[0-9]|5[0123456789]|6[0123456789]|7[012]).0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
@@ -628,6 +628,19 @@ function rotas(ref, dependencies = {}) {
               if (m !== "GET" && m !== "HEAD" && seg[0] !== "bio-priv") return responder(res, 409, { erro: "Conecte uma integração Zernio com conta ativa em Ajustes." });
             }
           }
+        }
+        // Contas mãe do clonador (Mãe 01, Mãe 02…): lista por usuário; a configuração de filhas continua em cada conta mãe.
+        if (seg[0] === "clonador" && seg[1] === "maes" && seg.length === 2) {
+          const sc = estudio.scopeContext, dono = contextoHTTP.getStore().owner;
+          if (!sc || !dono) return responder(res, 409, { erro: "O clonador precisa de uma conta conectada em Ajustes." });
+          const contas = await contasDoDono(integracoes, dono, principal, sc, { inativas: true });
+          if (m === "GET") { const salvo = await userWorkspace.ler("clonador-maes", dono, { maes: [] }); return responder(res, 200, { maes: maesValidas(salvo?.maes, contas) }); }
+          if (m === "PUT") {
+            const maes = maesValidas((await lerJSONCorpo(req)).maes, contas);
+            await userWorkspace.salvar("clonador-maes", dono, { maes: maes.map(({ integracao, conta }) => ({ integracao, conta })) });
+            return responder(res, 200, { maes });
+          }
+          return responder(res, 405, { erro: "Método não permitido." });
         }
         // Clonador: liga/desliga e escolhe as contas que recebem cópia de tudo que esta conta agenda ou publica.
         if (seg[0] === "clonador" && seg.length === 1) {

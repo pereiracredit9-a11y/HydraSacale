@@ -1,3 +1,13 @@
+## 4.72.0 — Várias contas mãe no Clonador (Mãe 01, Mãe 02…)
+
+- Clonador: barra **Suas contas mãe** no topo. Cada mãe (Mãe 01, Mãe 02…) tem as suas filhas, o seu intervalo e o seu liga/desliga. Clique em uma mãe para ver e editar as filhas dela. **Nova conta mãe** adiciona outra; **Tornar mãe** em uma conta também; o × remove a mãe (e desliga o clonador dela).
+- Trocar ou adicionar uma mãe **não desliga mais** o clonador das outras.
+- Regras: uma conta não pode ser filha de duas mães, nem filha e mãe ao mesmo tempo (aparece bloqueada com o motivo).
+- Nova publicação: seletor **Postar na conta mãe** (Mãe 01 / Mãe 02). Cada mãe tem o seu rascunho; as filhas da mãe escolhida recebem a cópia se o clonador dela estiver ligado.
+- A lista de mães fica guardada na conta do usuário (servidor); a configuração de filhas continua em cada conta mãe. Rota nova: `GET/PUT /api/clonador/maes`.
+- Story com link replicado: vale para qualquer conta mãe da lista.
+- Testes: `tests/clonador-maes.test.mjs` (7 ok).
+
 ## 4.71.0 — Exportar e importar contas do Cofre em .txt
 
 - **Exportar .txt** (antes "Baixar .txt") e **Copiar tudo**: todas as contas com usuário, e-mail e senha em texto.
