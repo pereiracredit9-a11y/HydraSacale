@@ -1,3 +1,9 @@
+## 4.73.0 — Importador de perfil não trava mais em "Lendo e organizando o acervo…"
+
+- Depois de ler o ZIP, o importador busca as suas contas no servidor. Essa busca não tinha limite de tempo e a tela continuava com o texto "Lendo e organizando o acervo…", parecendo que o ZIP travou.
+- Agora cada fase tem texto próprio ("Acervo lido. Carregando as suas contas…") e limite de tempo: 3 minutos para ler o arquivo, 25 segundos para listar as contas. Se estourar, aparece uma mensagem clara e o acervo lido é mantido.
+- Testes: `tests/profile-import-limite.test.mjs` (3 ok).
+
 ## 4.72.0 — Várias contas mãe no Clonador (Mãe 01, Mãe 02…)
 
 - Clonador: barra **Suas contas mãe** no topo. Cada mãe (Mãe 01, Mãe 02…) tem as suas filhas, o seu intervalo e o seu liga/desliga. Clique em uma mãe para ver e editar as filhas dela. **Nova conta mãe** adiciona outra; **Tornar mãe** em uma conta também; o × remove a mãe (e desliga o clonador dela).

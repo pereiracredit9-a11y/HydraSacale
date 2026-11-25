@@ -1,3 +1,5 @@
+## 4.73.0 — importador de perfil com limite de tempo por fase (não publicado)
+
 ## 4.72.0 — várias contas mãe no Clonador (não publicado)
 
 ## 4.71.0 — exportar/importar contas do Cofre em .txt (não publicado)
