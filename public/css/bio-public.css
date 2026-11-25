@@ -341,3 +341,27 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-ent-telegram{display:grid;gap:10px;text-align:left;margin-top:5px;padding:15px;border:1px solid color-mix(in srgb,var(--bio-acento) 24%,transparent);border-radius:16px;background:color-mix(in srgb,var(--bio-acento) 6%,var(--bio-cartao))}
 .bio-ent-telegram>b{font-size:14px}#bioObrigado .bio-ent-telegram .bio-telegram-botao{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--bio-acento);color:var(--bio-botao-texto)}
 .bio-telegram-botao::before{content:'➤';font-size:17px;transform:rotate(-25deg)}
+
+/* Presente de WhatsApp no modal do Pix */
+.bio-pix-presente{display:flex;align-items:center;gap:12px;margin:12px 0 6px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(37,211,102,.16),rgba(37,211,102,.06));border:1px solid rgba(37,211,102,.4)}
+.bio-pix-presente-icone{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(37,211,102,.2);color:#37d67a}
+.bio-pix-presente-icone svg{width:20px;height:20px}
+.bio-pix-presente>div{flex:1;min-width:0;display:grid;gap:2px}
+.bio-pix-presente b{font-size:14px;line-height:1.25}
+.bio-pix-presente small{font-size:12px;line-height:1.35;opacity:.8}
+.bio-pix-presente-wa{flex:0 0 40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#25d366;color:#06361b}
+.bio-pix-presente-wa svg{width:22px;height:22px}
+
+/* Balão de compra: menor, no canto direito e mais elegante */
+.bio-prova{left:auto;right:16px;bottom:16px;gap:9px;max-width:min(250px,calc(100vw - 32px));padding:8px 10px 8px 8px;border-radius:14px;background:#17171cf2;color:#f3f3f6;border:1px solid #ffffff1a;box-shadow:0 10px 28px #0006}
+.bio-prova-ico{width:26px;height:26px;font-size:13px;background:linear-gradient(135deg,#34d27b,#16a34a)}
+.bio-prova-txt b{font-size:12px;line-height:1.25}.bio-prova-txt span{font-size:11.5px;opacity:.85}.bio-prova-txt small{font-size:10.5px;opacity:.6}
+.bio-prova-x{color:#ffffff80;font-size:15px;padding:0 2px;align-self:flex-start}
+@media(max-width:500px){.bio-prova{right:10px;bottom:10px;max-width:min(230px,calc(100vw - 20px))}}
+/* Redes sociais mais discretas */
+.bio-sociais{gap:10px}.bio-sociais .bio-social{width:38px;height:38px}.bio-sociais .bio-social svg{width:20px;height:20px}
+@media(max-width:500px){.bio-sociais{gap:8px}.bio-sociais .bio-social{width:32px;height:32px}.bio-sociais .bio-social svg{width:17px;height:17px}}
+
+/* Curtidas editáveis em cada prévia */
+.bio-post-curtidas{display:flex;align-items:center;gap:6px;padding:8px 14px 10px;font-size:13px;font-weight:600;color:var(--bio-texto)}
+.bio-post-curtidas svg{width:18px;height:18px;flex:none}

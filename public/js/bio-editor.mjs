@@ -39,7 +39,9 @@ export function vBioPriv(S,esc){
 export function instalarEditorBio(get,onAlterado=()=>{},api,render=()=>{}){
   instalarBioInline(get,onAlterado);
   instalarModelosBio(get,onAlterado,render);
-  instalarPreviasBio(get,api,()=>{},render);
+  const chaveCartao=d=>d.id||d.querySelector("summary")?.textContent?.trim();
+  const renderMantendoAberto=()=>{const painel=document.querySelector(".bio-inspector-panel:not([hidden])"),topo=painel?.scrollTop||0,y=window.scrollY,abertos=[...document.querySelectorAll("details.bio-tool[open],details.bio-oferta-card[open]")].map(chaveCartao);render();requestAnimationFrame(()=>{const p=document.querySelector(".bio-inspector-panel:not([hidden])");if(p)p.scrollTop=topo;window.scrollTo(0,y);for(const d of document.querySelectorAll("details.bio-tool,details.bio-oferta-card"))if(abertos.includes(chaveCartao(d)))d.open=true;});};
+  instalarPreviasBio(get,api,()=>{},renderMantendoAberto);
   document.addEventListener('click',ev=>{if(!ev.target.closest('[data-bio-prova-testar]'))return;const c=get()?.rascunho,iframe=document.getElementById('bioPreview');if(!c||!iframe)return;iframe.srcdoc=renderBio({...c,provaSocial:{...c.provaSocial,ativa:true}},{preview:true});});
   document.addEventListener("click",ev=>{
     if(ev.target.closest('[data-bio-entrada-testar]')){clearTimeout(temporizador);recarregarPrevia();const f=document.getElementById('bioPreview');f?.addEventListener('load',()=>{try{f.contentWindow.bioEntradaTestar?.();}catch{}},{once:true});return;}

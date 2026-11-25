@@ -36,11 +36,11 @@ export function normalizarCrescimento(v={}){const m0=v.midias||{},nunca=!Number(
   // Contador de conteúdo ligado por padrão, com números iniciais editáveis no Ajustes.
   midias:{ativo:m.ativo!==false,fotos:sem("fotos")?21:inteiro(m.fotos,0,9999999),videos:sem("videos")?17:inteiro(m.videos,0,9999999),bloqueados:sem("bloqueados")?24:inteiro(m.bloqueados,0,9999999),curtidas:sem("curtidas")?"17.5K":t(m.curtidas,8)},
   online:{ativo:v.online?.ativo!==false,mensagem:t(v.online?.mensagem,80)},
-  abas:{ativo:v.abas?.ativo!==false,postagens:v.abas?.postagens==null||v.abas.postagens===""?57:inteiro(v.abas.postagens,0,999999),midias:v.abas?.midias==null||v.abas.midias===""?38:inteiro(v.abas.midias,0,999999)},
+  abas:{ativo:v.abas?.ativo!==false,vinculado:v.abas?.vinculado===true,postagens:v.abas?.postagens==null||v.abas.postagens===""?57:inteiro(v.abas.postagens,0,999999),midias:v.abas?.midias==null||v.abas.midias===""?38:inteiro(v.abas.midias,0,999999)},
   bumps:normalizarBumps(v.bumps),
   entregavel:normalizarEntregavel(v.entregavel),
   verificado:{ativo:v.verificado?.ativo===true,confirmo:v.verificado?.confirmo===true},
-  provaSocial:{ativa:v.provaSocial?.ativa===true,anonimos:v.provaSocial?.anonimos!==false,intervalo:Math.max(5,Math.min(120,Math.round(Number(v.provaSocial?.intervalo))||10)),duracao:Math.max(3,Math.min(10,Math.round(Number(v.provaSocial?.duracao))||5))},
+  provaSocial:{ativa:v.provaSocial?.ativa!==false,anonimos:v.provaSocial?.anonimos!==false,intervalo:Math.max(5,Math.min(120,Math.round(Number(v.provaSocial?.intervalo))||10)),duracao:Math.max(3,Math.min(10,Math.round(Number(v.provaSocial?.duracao))||5))},
   upsell:ofertaExtra(v,"upsell"),
   downsell:ofertaExtra(v,"downsell"),
   contato:{obrigatorio:v.contato?.obrigatorio===true,whatsapp:v.contato?.whatsapp!==false,telegram:v.contato?.telegram!==false,titulo:t(v.contato?.titulo,80)||"Antes de continuar",texto:t(v.contato?.texto,200)||"Deixe seu contato para receber a entrega e as novidades."},

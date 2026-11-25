@@ -1,5 +1,5 @@
-const CACHE = 'estudio-shell-v135';
-const SHELL = ['/offline.html','/css/sidebar.css?v=5','/js/sidebar.mjs?v=5','/js/pwa.mjs','/js/publication-audience.mjs','/css/foxpriv-ui.css?v=2','/js/sons.mjs?v=1','/js/fx-ui.mjs?v=2','/sounds/press.mp3','/sounds/release.mp3','/sounds/toggle-on.mp3','/sounds/toggle-off.mp3','/sounds/success.mp3','/sounds/error.mp3','/sounds/notification.mp3','/css/app.css','/css/brand.css','/css/logo-motion.css','/js/brand-logo.mjs','/css/mobile-fixes.css','/img/estudio-180.png?v=hydra-1','/img/estudio-192.png?v=hydra-1','/img/estudio-512.png?v=hydra-1','/img/hydra-badge.png?v=hydra-1','/img/hydra-maskable-512.png?v=hydra-1','/img/hydra-simbolo.svg?v=hydra-1','/css/hydra-ui.css?v=4','/css/hydra-glass.css?v=10','/js/hydra-contas.mjs'];
+const CACHE = 'estudio-shell-v142';
+const SHELL = ['/offline.html','/css/sidebar.css?v=5','/js/sidebar.mjs?v=5','/js/pwa.mjs','/js/publication-audience.mjs','/css/foxpriv-ui.css?v=2','/js/sons.mjs?v=2','/js/fx-ui.mjs?v=2','/sounds/press.mp3','/sounds/notificacao-venda.mp3','/sounds/release.mp3','/sounds/toggle-on.mp3','/sounds/toggle-off.mp3','/sounds/success.mp3','/sounds/error.mp3','/sounds/notification.mp3','/css/app.css','/css/brand.css','/css/logo-motion.css','/js/brand-logo.mjs','/css/mobile-fixes.css','/img/estudio-180.png?v=hydra-1','/img/estudio-192.png?v=hydra-1','/img/estudio-512.png?v=hydra-1','/img/hydra-badge.png?v=hydra-1','/img/hydra-maskable-512.png?v=hydra-1','/img/hydra-simbolo.svg?v=hydra-1','/css/hydra-ui.css?v=4','/css/hydra-glass.css?v=10','/js/hydra-contas.mjs'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
@@ -11,7 +11,9 @@ self.addEventListener('fetch',event=>{
 self.addEventListener('push',event=>{
   let p={title:'Hydra Scale',body:'Há novidades na sua conta.',url:'/painel#semana'};
   try { p={...p,...event.data.json()}; } catch {}
-  event.waitUntil(self.registration.showNotification(p.title,{body:p.body,tag:p.tag,icon:'/img/estudio-192.png?v=hydra-1',badge:'/img/hydra-badge.png?v=hydra-1',data:{url:p.url},renotify:false}));
+  const aviso=self.registration.showNotification(p.title,{body:p.body,tag:p.tag,icon:'/img/estudio-192.png?v=hydra-1',badge:'/img/hydra-badge.png?v=hydra-1',data:{url:p.url},renotify:false});
+  const venda=/^(venda:|sale-push-teste)/.test(String(p.tag||''));
+  event.waitUntil(Promise.all([aviso,venda?self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>l.forEach(c=>c.postMessage({tipo:'som-venda'}))):null]));
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();let u;try{u=new URL(event.notification.data?.url||'/painel#semana',self.location.origin);}catch{u=new URL('/painel#semana',self.location.origin);}if(u.origin!==self.location.origin)return;if(u.pathname==='/')u.pathname='/painel';

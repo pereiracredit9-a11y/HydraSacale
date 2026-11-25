@@ -1,3 +1,34 @@
+## 4.109.0 — Editor mais compacto
+
+- **Campos e planos:** campos mais baixos, nome/preço e botão/descrição lado a lado, formas de pagamento em grade de 2 colunas e menos espaço entre os blocos do editor, para rolar menos.
+
+## 4.108.0 — Números das abas editáveis ou ligados aos contadores
+
+- **Abas Postagens/Mídias:** agora têm campos próprios no editor (antes ficavam fixos em 57 e 38). Uma opção liga os dois aos contadores: Mídias = fotos + vídeos e Postagens = fotos + vídeos + bloqueados.
+
+## 4.107.0 — Som de venda e botão para notificar todas as vendas
+
+- **Som de venda:** o arquivo "notificação venda" virou o som tocado no painel aberto quando chega um aviso de venda (o som do aviso do sistema com o app fechado é do aparelho e não pode ser trocado por página web).
+- **Ajustes > Notificações:** novo botão "Notificar todas as vendas da minha conta": liga o aviso, conecta o aparelho se preciso e enfileira todas as vendas confirmadas.
+
+## 4.106.0 — Testar push não desliga mais as vendas
+
+- **Chave de vendas:** ao tocar em "Testar push" ou "Ativar neste aparelho", a tela recarregava a configuração salva e apagava o que a pessoa tinha acabado de ligar. Agora só aparelhos e fila são atualizados; a escolha continua na tela e um aviso lembra de tocar em Salvar.
+
+## 4.105.0 — Editor não fecha mais ao escolher a mídia da prévia
+
+- **Cartão de prévias:** ao escolher a foto/vídeo de uma nova prévia, o cartão "Fotos e vídeos de prévia" fechava sozinho. Agora o editor lembra quais cartões estavam abertos e a posição da rolagem, e os mantém assim.
+
+## 4.104.0 — Curtidas editáveis em cada prévia
+
+- **Curtidas da prévia:** o campo Curtidas de cada foto/vídeo de prévia agora aparece na página, com o coração, exatamente como a pessoa digitar (até 8 caracteres). Vazio, não mostra nada.
+
+## 4.103.0 — Presente de WhatsApp no Pix, balão de compra menor e Telegram nas redes
+
+- **Presente no Pix:** ao gerar o Pix aparece um cartão com o ícone de presente e o botão do WhatsApp (usa o número do Presente de boas-vindas; ligado por padrão, editável ou desligável no editor).
+- **Balão de compra:** menor, no canto direito e com visual escuro; as notificações de compras reais vêm ligadas por padrão e podem ser desligadas em Visual.
+- **Redes sociais:** novo campo Telegram com ícone próprio (só aparece com link) e ícones mais compactos, principalmente no celular.
+
 ## 4.102.0 ? Ajustes de notifica??es e apar?ncia
 
 - Ajustes acess?veis nas contas restritas, com tema e notifica??es de vendas.

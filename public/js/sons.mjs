@@ -1,7 +1,7 @@
 // Sons de toque do Hydra Scale (efeitos CC0 do pack "glass" do uisfx). Web Audio: baixa latência no celular.
 // Tudo é opcional: se o navegador bloquear áudio ou o arquivo faltar, o app segue normal em silêncio.
 const CHAVE = "foxpriv-sons";
-const CUES = ["press", "release", "hover", "toggle-on", "toggle-off", "select", "check", "success", "error", "notification", "swipe", "open", "close", "back", "delete", "long-press", "drop", "reaction", "achievement"];
+const CUES = ["press", "release", "hover", "toggle-on", "toggle-off", "select", "check", "success", "error", "notification", "swipe", "open", "close", "back", "delete", "long-press", "drop", "reaction", "achievement", "notificacao-venda"];
 const padrao = { ligado: true, volume: 0.45, toque: true };
 let cfg = { ...padrao };
 try { const s = JSON.parse(localStorage.getItem(CHAVE) || "null"); if (s && typeof s === "object") cfg = { ...padrao, ligado: s.ligado !== false, toque: s.toque !== false, volume: Math.min(1, Math.max(0, Number(s.volume ?? padrao.volume))) }; } catch {}
@@ -81,3 +81,8 @@ document.addEventListener("change", (ev) => {
   if (t.matches?.('input[type="checkbox"], input[type="radio"]')) tocar(t.checked ? "toggle-on" : "toggle-off");
   else if (t.matches?.("select")) tocar("select");
 }, true);
+
+// Som de venda: o service worker avisa as abas abertas quando chega um push de venda (o som do aviso do sistema é do próprio aparelho).
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (ev) => {
+  if (ev.data?.tipo === "som-venda") tocar("notificacao-venda", { volume: 1, intervalo: 0 });
+});
