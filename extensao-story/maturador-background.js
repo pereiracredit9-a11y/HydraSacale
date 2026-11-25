@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.94.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.95.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -15,7 +15,8 @@
     return chrome.tabs.sendMessage(tabId,m);
   }
   const stop = j => chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_MAT_STOP',jobId:j.id}).catch(()=>{});
-  function agendar(k) {setTimeout(()=>tick(k).catch(()=>{}),1600);}
+  // Ritmo humano: pausa variável entre as etapas (1,4–3,4 s) e, de vez em quando, uma pausa maior, como quem para para olhar a tela.
+  function agendar(k) {const base=1400+Math.random()*2000,olhar=Math.random()<0.15?1500+Math.random()*2500:0;setTimeout(()=>tick(k).catch(()=>{}),Math.round(base+olhar));}
   async function identificar(j){
     try{return await EstudioStoryTransport.identity(j.config.username);}catch(e){
       if(/conta.*mudou|sessão.*não confirmada|entre no instagram|login_required|challenge|checkpoint/i.test(e.message))throw e;
@@ -135,8 +136,10 @@
       if(tab.status==='loading'||tab.frozen){j.nota=tab.frozen?'O Chrome congelou a aba. Aguardando a aba voltar a responder.':'Aguardando o Instagram terminar de carregar…';j.nivel='info';await gravar(k,j);agendar(k);return;}
       const alvoSeguir=step.id==='seguir'?C.perfis(j.config.perfisSeguir).find(p=>!(j.seguimentos||[]).some(i=>i.username===p)):null;
       if(step.id==='seguir'&&!alvoSeguir){step.status=(j.seguimentos||[]).some(i=>i.estado==='indefinido')?'erro':'concluido';step.resultado='Perfis processados: '+(j.seguimentos||[]).map(i=>'@'+i.username+' ('+i.estado+')').join(', ');j.nota=step.resultado;j.nivel=step.status==='erro'?'warn':'success';await gravar(k,j);agendar(k);return;}
-      const rotaEtapa=alvoSeguir?'seguir:'+alvoSeguir:step.id;
-      if(j.rota!==rotaEtapa){
+      // Foto, bio, usuário e nome vivem em /accounts/edit/: uma rota só, sem reabrir a página a cada etapa.
+      const rotaEtapa=alvoSeguir?'seguir:'+alvoSeguir:(['foto','bio','usuario','nome'].includes(step.id)?'editar-perfil':step.id);
+      // Se a aba saiu da edição (ex.: Central de Contas no usuário/nome), volta; senão segue na mesma página.
+      if(j.rota!==rotaEtapa||(rotaEtapa==='editar-perfil'&&!new URL(tab.url).pathname.startsWith('/accounts/edit'))){
         const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',nome:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/'+alvoSeguir+'/'};
         j.rota=rotaEtapa;j.acaoEtapa=step.id;j.nota='Abrindo o Instagram para '+step.nome.toLowerCase()+'…';j.nivel='info';j=await gravar(k,j);if(j.status!=='ativo')return;await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+(routes[step.id]||'/')});agendar(k);return;   // nunca monta endereço com 'undefined'
       }

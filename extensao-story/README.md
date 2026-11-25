@@ -1,3 +1,9 @@
+## 4.95.0 — Perfil sem recarregar a página e ritmo mais humano
+
+- **Sem recarregar:** foto, bio, nome de usuário e nome do perfil vivem na mesma página (`/accounts/edit/`). Antes, cada etapa reabria essa página; agora a extensão segue na aba já aberta e só volta para a edição se a aba tiver saído dela (ex.: Central de Contas).
+- **Ritmo humano:** a pausa entre as etapas deixou de ser fixa (1,6 s) e passou a variar de 1,4 a 3,4 s, com uma pausa maior de vez em quando.
+- **Painel:** a faixa "Suas contas" mostra o anel verde na conta ativa e vermelho na suspensa, coloca primeiro as contas com foto, e tira as suspensas da rota e da contagem. No detalhe da conta há Reconectar e Desconectar.
+
 ## 4.94.0 — Chega de "Conclua ou cancele a preparação atual" e conta logada primeiro
 
 - **Bloqueio em cascata:** a extensão só aceita uma preparação por vez no Chrome; uma preparação de identidade que ficou presa bloqueava **todas** as contas seguintes. Agora (1) a extensão cancela sozinha, ao iniciar outra, uma preparação **só de identidade** que esteja pausada, aguardando ou parada há mais de 5 minutos (rotina de verdade nunca é cancelada) e (2) o Estúdio cancela o próprio job quando o preparo não termina (erro, tempo esgotado ou só nome/@ pendentes).
