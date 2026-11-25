@@ -14,7 +14,7 @@ const dados = (extra = {}) => ({ agora: hora("12T09:00:00"), fuso: "America/Sao_
 const iniciar = extra => avaliarAlertas(dados(extra)).estado;
 test("fuso brasileiro e preferências rejeitam Sharkbot antes da integração", () => {
   assert.equal(relogio(Date.parse("2026-11-13T01:00:00Z")).dia, "2026-11-12");
-  assert.throws(() => validarPreferencias({ venda: true }), e => e.status === 409);
+  assert.deepEqual(validarPreferencias({ venda: true }), { venda: true });
   assert.throws(() => validarPreferencias({ viral: "sim" }));
   assert.throws(() => validarPreferencias({ desconhecido: true }));
   assert.deepEqual(validarPreferencias({ viral: false }), { viral: false });
@@ -161,10 +161,10 @@ test("cliente Zernio atualiza webhook no endpoint documentado com webhookId", as
   await z.atualizarWebhook("w", { events: ["analytics.synced"] });
   assert.deepEqual(chamadas[0], ["PUT", "/v1/webhooks/settings", { events: ["analytics.synced"], webhookId: "w" }]);
 });
-test("tela escapa dados, oferece controles acessíveis e mantém Sharkbot desativado", () => {
+test("tela escapa dados e mantém os alertas da rede separados da configuração de vendas", () => {
   const esc = v => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  const html = vAlertas({ alertas: { tipos: [{ id: "venda", nome: "Venda", descricao: "Sharkbot", pendente: true }], preferencias: {}, historico: [{ title: "<script>", body: "texto", em: new Date().toISOString(), entrega: "pendente" }] } }, esc);
-  assert.match(html, /role="switch"/); assert.match(html, /data-alerta="venda"[^>]*disabled/); assert.doesNotMatch(html, /<script>/); assert.match(html, /&lt;script>/);
+  const html = vAlertas({ alertas: { tipos: [{ id: "conta", nome: "Conta", descricao: "Estado da rede" }], preferencias: {}, historico: [{ title: "<script>", body: "texto", em: new Date().toISOString(), entrega: "pendente" }] } }, esc);
+  assert.match(html, /role="switch"/); assert.doesNotMatch(html, /data-alerta="venda"|Sharkbot/); assert.doesNotMatch(html, /<script>/); assert.match(html, /&lt;script>/);
 });
 
 test("perfil pronto: enfileira push só com aparelho assinado e preferência ligada, normaliza o texto e limita a rajada", async (t) => {
@@ -186,7 +186,7 @@ test("perfil pronto: enfileira push só com aparelho assinado e preferência lig
 
 test("venda paga: um push por aparelho, nunca repete a mesma venda e respeita a preferência", async (t) => {
   const { n } = await servico(t, async () => {});
-  const tag = "venda:11111111-2222-4333-8444-555555555555";
+  const tag = "venda:11111111-2222-4333-8444-555555555555"; await n.preferencias({venda:true});
   assert.deepEqual(await n.vendaPaga({ tag, titulo: "Venda aprovada · R$ 19,90", corpo: "1 mês" }), { ok: true, entregue: false, motivo: "sem-assinatura" });
   await assert.rejects(() => n.vendaPaga({ tag: "qualquer", titulo: "x" }), /inválida/i);          // a tag precisa ser de venda
   const ec = createECDH("prime256v1"); ec.generateKeys();
@@ -205,7 +205,7 @@ test("venda paga: o mesmo aparelho assinado em duas contas recebe um aviso só",
   const ec = createECDH("prime256v1"); ec.generateKeys();
   const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/mesmo", keys: { p256dh: ec.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url") } };
   await a.assinar(sub); await b.assinar(sub);
-  const ja = new Set(), tag = "venda:aaaaaaaa-2222-4333-8444-555555555555";
+  await a.preferencias({venda:true}); await b.preferencias({venda:true}); const ja = new Set(), tag = "venda:aaaaaaaa-2222-4333-8444-555555555555";
   await a.vendaPaga({ tag, titulo: "Venda aprovada · R$ 10,00", jaAvisados: ja });
   await b.vendaPaga({ tag, titulo: "Venda aprovada · R$ 10,00", jaAvisados: ja });
   assert.equal((await a.config()).entregas.length, 1);

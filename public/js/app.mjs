@@ -24,6 +24,7 @@ import {errosPlataformas,youtubePadrao} from "./platform-settings.mjs";
 import {secaoEdicaoLocal, vBibliotecaVideos} from "./local-editing.mjs";
 import { uploadDireto, medirArquivoBrowser, tipoArquivo, adequarFotoFeed } from "./media-upload.mjs";
 import { instalarLixeiraToque } from "./trash-touch.mjs";
+import {iniciarPainelVendasPush,vAjustesLimitados} from "./sale-push-view.mjs";
 import { iniciarPwa, instalarPwa, ativarNotificacoes, desativarNotificacoes, vPwa } from "./pwa.mjs";
 import { vIntegracoes, vSeletorIntegracoes, vConfirmarRemocaoIntegracao } from "./integrations-view.mjs";
 import { vAlertas } from "./alertas-view.mjs";
@@ -2349,6 +2350,7 @@ async function carregarInstagramStatus() {
 }
 
 function vAjustes() {
+  if(S.restrito)return vAjustesLimitados(S);
   const e = S.estado;
   const conta = (rede, ic) => {
     const c = contaDe(rede);
@@ -2502,10 +2504,10 @@ function render() {
   if (S.aba === "resultados") pintarGrafico();
   if (S.aba === "semana" && !S.panorama) carregarPanorama();
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
-  if (S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
+  if (!S.restrito && S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
   if (S.aba === "semana" && S.saude == null && !S.saudeTentou) { S.saudeTentou = true; carregarSaude().then(() => { if (S.aba === "semana") render(); }); }
-  if (S.aba === "ajustes" && S.testerInstagram == null) { S.testerInstagram = { carregando: true }; api("minha-conta/instagram").then((r) => { S.testerInstagram = r; if (S.aba === "ajustes") render(); }).catch(() => {}); }
-  if (S.aba === "ajustes" && S.alertas === null) carregarAlertas();
+  if (!S.restrito && S.aba === "ajustes" && S.testerInstagram == null) { S.testerInstagram = { carregando: true }; api("minha-conta/instagram").then((r) => { S.testerInstagram = r; if (S.aba === "ajustes") render(); }).catch(() => {}); }
+  if (!S.restrito && S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if (S.aba === "clonador" && S.clonador === null) carregarClonador();
   if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
   if (S.aba === "telegram" && S.estado) montarTelegram(S, api, aviso);
@@ -2534,7 +2536,7 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if(["bio-priv","priv-painel","remarketing","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","integracoes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
+  if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
   S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "machine", "bio-priv", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
@@ -3606,7 +3608,7 @@ function definirTema(t) {
 // ---------- começo ----------
 // Conta restrita: só Hydra Priv e integrações de pagamento. O servidor também recusa todo o resto.
 function aplicarRestrito() {
-  document.querySelectorAll(".aba").forEach((b) => { const ok = ["priv-painel", "bio-priv", "remarketing", "clientes", "integracoes"].includes(b.dataset.aba); b.hidden = !ok; b.style.display = ok ? "" : "none"; });
+  document.querySelectorAll(".aba").forEach((b) => { const ok = ["priv-painel", "bio-priv", "remarketing", "clientes", "integracoes", "ajustes"].includes(b.dataset.aba); b.hidden = !ok; b.style.display = ok ? "" : "none"; });
   document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = "none"; });
   document.querySelectorAll(".nav-grupo").forEach((g) => { const grupo = g.dataset.grupoToggle, tem = [...document.querySelectorAll('.aba[data-grupo="' + grupo + '"]')].some((b) => !b.hidden); g.style.display = tem ? "" : "none"; });
   document.body.classList.add("conta-restrita");
@@ -3639,6 +3641,7 @@ async function iniciar() {
     montarLogin(iniciar);
     return;
   }
+  iniciarPainelVendasPush(api,S.loginUsuario?.id||"local");
   mostrarBoasVindas(S.loginUsuario);
   if(q.get("integracaoRetorno")){try{const atualizado=await api("integracoes/atualizar",{metodo:"POST",corpo:{id:q.get("integracaoRetorno")}});const conta=atualizado.integracao?.contas.find(c=>c.rede===q.get("redeRetorno")&&c.ativa);if(conta){S.integracaoId=atualizado.integracao.id;S.contaId=conta.id;}q.delete("redeRetorno");q.delete("integracaoRetorno");q.delete("voltou");history.replaceState(null,"",location.pathname+"#ajustes");}catch(e){aviso(e.message,true);}}
   try {

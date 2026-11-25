@@ -30,16 +30,17 @@ export async function instalarPwa() {
 export async function ativarNotificacoes(api) {
   if (!window.isSecureContext || !("PushManager" in window) || !("Notification" in window)) throw Error("Abra o Estúdio em HTTPS e use um navegador com notificações. No iPhone, instale na tela de início antes de ativar.");
   if (await Notification.requestPermission() !== "granted") throw Error("Permita as notificações nas configurações do navegador para ativar.");
-  const status = await api("notificacoes");
+  const status = await api("notificacoes/vendas");
   if(typeof status.publicKey!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(status.publicKey))throw Error('O servidor não disponibilizou uma chave válida para notificações.');
   const r = await registroAtivo();
   const texto = status.publicKey.replace(/-/g, "+").replace(/_/g, "/"), chave = Uint8Array.from(atob(texto + "=".repeat((4 - texto.length % 4) % 4)), c => c.charCodeAt(0));
   let subscription = await r.pushManager.getSubscription();
   if(subscription?.options?.applicationServerKey){const antiga=new Uint8Array(subscription.options.applicationServerKey);if(antiga.length!==chave.length||antiga.some((v,i)=>v!==chave[i])){await subscription.unsubscribe();subscription=null;}}
   subscription ||= await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
-  await api("notificacoes", { metodo: "POST", corpo: { subscription: subscription.toJSON() } });
+  await api("notificacoes/vendas/dispositivo", { metodo: "POST", corpo: { subscription: subscription.toJSON() } });
+  try{await api("notificacoes", { metodo: "POST", corpo: { subscription: subscription.toJSON() } });}catch{}
   await mostrarNotificacaoSistema("Hydra Scale", {body:"Notificações ativadas. Os alertas desta conta chegam aqui, mesmo com o aplicativo fechado.",tag:"foxpriv-ativacao",url:"/painel#ajustes"});
-  try{await api('notificacoes/eventos',{metodo:'POST'});}catch(e){return 'Avisos ativados neste dispositivo. Não foi possível conectar os eventos automáticos: '+e.message+' Abra Alertas desta conta para tentar novamente.';}
+  try{await api('notificacoes/eventos',{metodo:'POST'});}catch{}
   return "Notificações do sistema ativadas para esta conta. Escolha os tipos de alerta em Ajustes.";
 }
 export async function mostrarNotificacaoSistema(titulo,{body,tag,url="/painel#semana"}={},pedirPermissao=false){
@@ -51,9 +52,10 @@ export async function mostrarNotificacaoSistema(titulo,{body,tag,url="/painel#se
 }
 export async function desativarNotificacoes(api) {
   const r = await registroAtivo(), sub = await r.pushManager.getSubscription();
-  if (sub) await api("notificacoes", { metodo: "DELETE", corpo: { subscription: sub.toJSON() } });
+  if (sub){await api("notificacoes/vendas/dispositivo", { metodo: "DELETE", corpo: { subscription: sub.toJSON() } });try{await api("notificacoes", { metodo: "DELETE", corpo: { subscription: sub.toJSON() } });}catch{}}
   return "Notificações desativadas para esta conta neste dispositivo.";
 }
+export async function registrarPushExistente(api){if(!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator))return;const r=await registroAtivo(),sub=await r.pushManager.getSubscription();if(sub)await api("notificacoes/vendas/dispositivo",{metodo:"POST",corpo:{subscription:sub.toJSON()}});}
 export function vPwa() {
-  return `<section class="cartao secao"><span class="rotulo">HYDRA SCALE COM VOCÊ</span><h2>Aplicativo e notificações</h2><p class="desc">Receba os alertas da conta na central de notificações do aparelho, inclusive com o Hydra Scale fechado.</p><div class="acoes"><button class="btn" data-acao="instalarPwa">Instalar aplicativo</button><button class="btn prim" data-acao="ativarNotificacoes">Ativar notificações no aparelho</button><button class="btn" data-acao="desativarNotificacoes">Desativar neste dispositivo</button><button class="btn" data-acao="testarAlertas">Testar push no aparelho</button></div><p class="ajuda">Requer permissão do navegador, conexão com a internet e servidor ou agendador ativo. No iPhone, instale pelo Safari antes de ativar.</p></section>`;
+  return `<section class="cartao secao"><span class="rotulo">HYDRA SCALE COM VOCÊ</span><h2>Aplicativo e notificações</h2><p class="desc">Receba os alertas da conta na central de notificações do aparelho, inclusive com o Hydra Scale fechado.</p><div class="acoes"><button class="btn" data-acao="instalarPwa">Instalar aplicativo</button><button class="btn prim" data-acao="ativarNotificacoes">Ativar notificações no aparelho</button><button class="btn" data-acao="desativarNotificacoes">Desativar neste dispositivo</button><button class="btn" data-acao="testarAlertas">Testar push no aparelho</button></div><p class="ajuda">Requer permissão do navegador, conexão com a internet e servidor ou agendador ativo. No iPhone, instale pelo Safari antes de ativar.</p></section><div data-vendas-push-config></div>`;
 }

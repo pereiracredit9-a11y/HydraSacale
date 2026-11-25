@@ -65,3 +65,11 @@
 @media(max-width:560px){.bio-workspace-v2 .bio-editor-cab{position:static}.bio-workspace-v2 .bio-editor-cab .acoes{width:100%;display:grid;grid-template-columns:.8fr 1.2fr 1fr}.bio-workspace-v2 .bio-editor-cab .btn{font-size:11px;padding:10px 6px;min-width:0}.bio-workspace-v2 .bio-studio-tabs{grid-template-columns:repeat(3,1fr)}.bio-identidade-fotos{gap:14px;grid-template-columns:minmax(0,1fr) 96px}.bio-identidade-avatar .bio-identidade-thumb{width:96px;height:96px}.bio-identidade-thumb{height:96px}.bio-identity-card{padding:14px}.bio-identity-import{font-size:9px;padding:6px}.bio-workspace-v2 .bio-publicada{flex-direction:row}.bio-workspace-v2 .bio-campo input,.bio-workspace-v2 .bio-campo textarea,.bio-workspace-v2 .bio-campo select{font-size:16px}}
 @media(max-width:560px){.bio-workspace-v2 .bio-tools{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.bio-workspace-v2 .bio-ent-ops{grid-template-columns:minmax(0,1fr)}}
+
+/* Barra integrada ao fundo e prévia de celular com altura confortável. */
+.bio-workspace-v2 .bio-editor-cab{position:static;background:transparent;backdrop-filter:none;border-bottom:0;padding:8px 0 14px}
+.bio-workspace-v2 .bio-device iframe{height:740px;max-height:none;min-height:560px}
+.bio-workspace-v2 .bio-settings-section>summary::after{content:'';width:8px;height:8px;border:0;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;border-radius:1px;transform:rotate(45deg);margin-left:auto;margin-right:4px;color:var(--texto-3);transition:transform .18s ease}
+.bio-workspace-v2 .bio-settings-section[open]>summary::after{transform:rotate(225deg)}
+.bio-language-defaults{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.bio-language-defaults>span{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--linha);border-radius:9px;font-size:12px;color:var(--texto-2)}.bio-language-defaults b{font-size:11px;color:var(--marca-clara)}
+@media(max-width:560px){.bio-workspace-v2 .bio-device iframe{height:680px;min-height:540px}}

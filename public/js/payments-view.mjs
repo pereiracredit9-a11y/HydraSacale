@@ -18,7 +18,7 @@ export async function carregarPagamentos(S,api,render){
  }catch(e){if(S.pagamentos===p&&p.seq===seq)p.erro=e.message;}
  finally{if(S.pagamentos===p&&p.seq===seq){p.carregando=false;if(S.aba==='integracoes')render();}}
 }
-export function vPainelPagamentos(S,esc){if(S.pagamentos&&S.pagamentos.owner!==owner(S))S.pagamentos=null;return vHub(S,init(S),esc);}
+export function vPainelPagamentos(S,esc){if(S.pagamentos&&S.pagamentos.owner!==owner(S))S.pagamentos=null;return vHub(S,init(S),esc)+'<div data-vendas-push-config></div>';}
 export function instalarPainelPagamentos(S,api,render,aviso){
  const refresh=()=>carregarPagamentos(S,api,render),get=id=>document.getElementById(id);
  const escolher=(p,id)=>{p.seq++;p.conexao=id||null;const r=selecionada(p);if(r)p.filtros.ambiente=r.ambiente;p.filtros.pagina=1;p.filtros.busca='';p.painel=null;p.pedidos=[];p.checkoutRequest=null;};

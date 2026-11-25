@@ -25,6 +25,7 @@ import { agoraNoFuso } from "./public/js/agenda.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
+import {SalePush} from "./lib/sale-push.mjs";
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
 import {BioEntrega} from "./lib/bio-entrega.mjs";
@@ -75,26 +76,17 @@ const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map(),bioCache=criarCacheBio({buscar:(slug)=>BioPriv.publicada(integracoes,slug)});
 const pagamentos=new Payments(integracoes);
+const vendasPush=new SalePush(integracoes);
 const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
 const telegram=new TelegramBots(integracoes,pagamentos);
 // Venda por Pix pago (NxGate): o push é guardado por conta do Estúdio, então percorre as contas do dono e avisa cada aparelho uma vez.
 // Só vendas reais (produção). Nunca derruba a confirmação do pagamento: qualquer falha aqui é engolida.
 async function avisarVendaPaga(v) {
-  if (!v?.usuario_id || !v?.id || v.ambiente !== "producao") return;
-  const valor = (Number(v.centavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const jaAvisados = new Set();
-  let lista = []; try { lista = await integracoes.listar(v.usuario_id); } catch { return; }
-  for (const [iid, cid] of lista.flatMap(i => (i.contas || []).map(c => [i.id, c.id])).slice(0, 12)) {
-    let ctx;
-    try {
-      ctx = await integracoes.contexto(v.usuario_id, iid, cid);
-      const n = notificacoes(ctx.estudio);
-      const r = await n.vendaPaga({ tag: "venda:" + v.id, titulo: "Venda aprovada · " + valor, corpo: String(v.titulo || "Pix pago") + " · pago agora pela NxGate.", jaAvisados });
-      if (r.entregue) { await integracoes.commit(ctx); await n.entregar(); await integracoes.commit(ctx); }
-    } catch {}
-    finally { if (ctx?.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }).catch(() => {}); }
-  }
+ if(v?.ambiente!=="producao")return;
+ try{await vendasPush.registrar(v);await vendasPush.entregar(v.usuario_id);}
+ catch(e){console.error('[vendas-push] Falha ao enfileirar/enviar; a reconciliação recupera a venda:',e.message);}
 }
+
 pagamentos.aoPagar = avisarVendaPaga; telegram.aoPagar = avisarVendaPaga;
 const bioEntrega=new BioEntrega({pagamentos,telegram});
 const licencas=new LicencaExtensao(integracoes);
@@ -345,6 +337,12 @@ function rotas(ref, dependencies = {}) {
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
         return res.end(req.method === "HEAD" ? undefined : pacote.bytes);
       }
+      if(caminho==="/api/notificacoes/vendas/cron"){
+        if(req.method!=="GET"&&req.method!=="POST")return responder(res,405,{erro:"Método inválido."});
+        const esperado=process.env.CRON_SECRET?"Bearer "+process.env.CRON_SECRET:"",recebido=String(req.headers.authorization||"");
+        if(!esperado||Buffer.byteLength(esperado)!==Buffer.byteLength(recebido)||!timingSafeEqual(Buffer.from(esperado),Buffer.from(recebido)))return responder(res,401,{erro:"Não autorizado."});
+        return responder(res,200,await vendasPush.cron());
+      }
       if (caminho === "/api/cron") {
         const chave = process.env.CRON_SECRET, recebido = String(req.headers.authorization || "");
         const esperado = chave ? `Bearer ${chave}` : "";
@@ -476,6 +474,14 @@ function rotas(ref, dependencies = {}) {
           if (protegido && ehRestrito(user)) {
             try { await admin.rastrearAcesso(user, ipDe(req), req.headers["user-agent"]); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); }
             if (!rotaPermitida(seg, m)) { admin.registrar("acesso.negado", ipDe(req), user.id, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" }); }
+          }
+          if(seg[0]==="notificacoes"&&seg[1]==="vendas"){
+            if(m==="GET"&&!seg[2])return responder(res,200,await vendasPush.status(user.id));
+            if(m==="PATCH"&&!seg[2])return responder(res,200,await vendasPush.salvar(user.id,await lerJSONCorpo(req)));
+            if(["POST","DELETE"].includes(m)&&seg[2]==="dispositivo")return responder(res,200,await vendasPush.assinar(user.id,(await lerJSONCorpo(req)).subscription,m==="DELETE"));
+            if(m==="POST"&&seg[2]==="processar")return responder(res,200,{...await vendasPush.entregar(user.id),fila:await vendasPush.store.contagem(user.id)});
+            if(m==="POST"&&seg[2]==="teste")return responder(res,200,await vendasPush.testar(user.id));
+            return responder(res,404,{erro:"Ação de aviso de venda inválida."});
           }
           if(seg[0]==='machine-studio'){
             res.setHeader('Cache-Control','no-store, private');
@@ -1124,6 +1130,7 @@ async function atualizarContextos() {
   if (atualizandoContextos) return atualizandoContextos;
   atualizandoContextos = (async () => {
     let atualizados = 0, falhas = 0;
+    try{await vendasPush.cron();}catch(e){console.error("[vendas-push]",e.message);falhas++;}
     for await (const ctx of integracoes.todosContextos()) {
       try {
         await ctx.estudio.sincronizar(); await notificacoes(ctx.estudio).conferir();

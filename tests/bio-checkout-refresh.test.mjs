@@ -36,6 +36,6 @@ test('Telegram é um item da área e links privados não vazam no HTML público 
 });
 test('identidade vem antes de redes e traduções e o campo Pix força fundo e texto legíveis',async()=>{
  const esc=s=>String(s??'').replaceAll('<','&lt;'),html=vIdentidadeBio({nome:'Ana',usuario:'ana',descricao:'Olá',botoes:[]},esc,()=> '');
- assert.ok(html.indexOf('data-bio-field="nome"')<html.indexOf('Redes sociais'));assert.ok(html.indexOf('Redes sociais')<html.indexOf('Traduções'));
+ assert.ok(html.indexOf('data-bio-field="nome"')<html.indexOf('Redes sociais'));assert.ok(html.indexOf('Redes sociais')<html.indexOf('Idiomas'));
  const css=await readFile(new URL('../public/css/bio-public.css',import.meta.url),'utf8');assert.match(css,/#bioPixDialog #bioPixCodigo\{background:#f3f5f8!important;color:#435065!important/);
 });

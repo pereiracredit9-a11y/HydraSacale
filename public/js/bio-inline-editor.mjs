@@ -1,4 +1,3 @@
-import {expandirPreviaBio} from './bio-preview-height.mjs';
 export function abrirPainelBio(get,tab){
   const state=get();if(!state)return;state.editorAba=tab;
   for(const panel of document.querySelectorAll('[data-bio-panel]'))panel.hidden=panel.dataset.bioPanel!==tab;
@@ -32,7 +31,6 @@ export function instalarBioInline(get,onAlterado=()=>{}){
       const image=ev.target.closest('.bio-avatar,.bio-capa');if(image){abrirPainelBio(get,'pagina');document.querySelector(`[data-bio-image="${image.classList.contains('bio-avatar')?'avatar':'capa'}"]`)?.click();}
     },true);
     doc.addEventListener('submit',e=>e.preventDefault(),true);
-    expandirPreviaBio(frame);
   }
   const attach=()=>{const frame=document.getElementById('bioPreview');if(!frame||frame.dataset.inlineAttached)return;frame.dataset.inlineAttached='true';frame.addEventListener('load',()=>montar(frame));if(frame.contentDocument?.readyState==='complete')montar(frame);};
   new MutationObserver(attach).observe(document.body,{childList:true,subtree:true});attach();

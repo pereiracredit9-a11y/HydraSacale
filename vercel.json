@@ -73,6 +73,10 @@
     {
       "path": "/api/cron",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/notificacoes/vendas/cron",
+      "schedule": "0 23 * * *"
     }
   ]
 }
