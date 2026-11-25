@@ -62,3 +62,25 @@
 .rk-selo.validado{color:#f5c542;border-color:#f5c54266;background:#f5c54214}
 .rk-lancar{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;align-items:center}.rk-lancar select,.rk-lancar input{min-height:40px}@media(max-width:700px){.rk-lancar{grid-template-columns:1fr 1fr}.rk-lancar .btn{grid-column:1/-1}}
 .rk-lancar{grid-template-columns:1.1fr .8fr 1fr 1fr auto!important}@media(max-width:700px){.rk-lancar{grid-template-columns:1fr 1fr!important}}
+
+/* Ranking mais bonito: pódio com brilho metálico, degraus em degradê e lista com destaque para o top 3 */
+.rk-podio{background:radial-gradient(60% 80% at 50% 0%,#f5c54226,transparent 70%),radial-gradient(40% 60% at 15% 100%,#c9ced814,transparent 70%),radial-gradient(40% 60% at 85% 100%,#c98a5514,transparent 70%),rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.07)}
+.rk-lugar .rk-foto{object-fit:cover;box-shadow:0 8px 24px #0006}
+.rk-l1 .rk-foto{width:104px;height:104px;border-color:#f5c542;box-shadow:0 0 0 6px #f5c54222,0 0 44px #f5c54244,0 14px 34px #0008}
+.rk-l2 .rk-foto{border-color:#d7dbe3;box-shadow:0 0 0 4px #d7dbe31c,0 0 28px #d7dbe322,0 10px 26px #0007}
+.rk-l3 .rk-foto{border-color:#d08f58;box-shadow:0 0 0 4px #d08f581c,0 0 28px #d08f5822,0 10px 26px #0007}
+.rk-lugar b{font-size:15px;letter-spacing:-.2px}
+.rk-l1 b{font-size:17px;background:linear-gradient(90deg,#ffe08a,#f5c542);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rk-lugar small{font-size:13px;font-weight:700;color:#f3f3f6}
+.rk-l1 .rk-degrau{background:linear-gradient(180deg,#f5c54233,#f5c5420d);border-color:#f5c54255}
+.rk-l2 .rk-degrau{background:linear-gradient(180deg,#d7dbe326,#d7dbe308)}
+.rk-l3 .rk-degrau{background:linear-gradient(180deg,#d08f5826,#d08f5808)}
+.rk-linha{border-radius:16px;transition:transform .15s,background .15s,border-color .15s}
+.rk-linha:hover{transform:translateX(3px);background:rgba(255,255,255,.05)}
+.rk-linha:nth-child(1){border-color:#f5c54255;background:linear-gradient(90deg,#f5c5421f,transparent 65%)}
+.rk-linha:nth-child(2){border-color:#d7dbe340;background:linear-gradient(90deg,#d7dbe31a,transparent 65%)}
+.rk-linha:nth-child(3){border-color:#d08f5840;background:linear-gradient(90deg,#d08f581a,transparent 65%)}
+.rk-linha .rk-foto{object-fit:cover}
+.rk-linha .rk-valor{font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
+.rk-linha.meu{box-shadow:0 0 0 1px var(--marca,#ff2a3d) inset}
+@media(max-width:700px){.rk-l1 .rk-foto{width:84px;height:84px}}

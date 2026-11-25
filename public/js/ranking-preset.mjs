@@ -5,7 +5,7 @@ export function presetRanking(dia) {
   const sem = inicioSemana(dia);
   const lanc = (hoje, semana) => [{ data: dia, centavos: hoje, periodo: "dia", nota: "Faturamento de hoje" }, { data: sem, centavos: semana, periodo: "semana", nota: "Faturamento da semana" }];
   return [
-    { id: "cortez-gdh", nick: "Cortez", arroba: "cortez.gdh", foto: "/img/ranking/cortez.png", lancamentos: lanc(56190, 1648000) },
+    { id: "cortez-gdh", nick: "Cortes", arroba: "cortez.gdh", foto: "/img/ranking/cortez.png", lancamentos: lanc(56190, 1648000) },
     { id: "boris-gdh", nick: "Boris", arroba: "boris.gdh", foto: "/img/ranking/boris.png", lancamentos: lanc(240500, 721500) },
     { id: "mateus-gdh", nick: "Mateus", arroba: "theus.gdh", foto: "/img/ranking/mateus.png", lancamentos: lanc(145333, 436000) },
   ];

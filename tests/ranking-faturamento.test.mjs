@@ -65,15 +65,15 @@ test("prévia de exemplo: sete participantes fictícios marcados, abaixo dos lan
 });
 
 import {RANKING_INICIAL,inicioSemana} from "../lib/user-workspace.mjs";
-test("ranking: Cortez, Boris e Mateus já vêm lançados por padrão, valem só nas datas e o admin pode salvar outra lista",async t=>{
+test("ranking: Cortes, Boris e Mateus já vêm lançados por padrão, valem só nas datas e o admin pode salvar outra lista",async t=>{
   const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-rank-padrao-"));t.after(()=>rm(raiz,{recursive:true,force:true}));
   const base=pastas(raiz);await mkdir(path.join(base.dados,"workspace","perfis"),{recursive:true});await writeFile(path.join(base.dados,"pagamentos-nxgate.json"),JSON.stringify({integracoes:[],pedidos:[],eventos:[]}));
   const w=new UserWorkspace({base,cloud:false});
   assert.equal(RANKING_INICIAL.length,3);assert.equal((await w.rankingManual()).padrao,true);
   const semana=await w.rankingFaturamento("semana","2026-11-23",null);
   assert.ok(semana.rows.every(r=>r.origem==="validado"));
-  assert.deepEqual(semana.rows.map(r=>[r.posicao,r.nick,r.arroba,r.centavos,r.foto]),[[1,"Cortez","cortez.gdh",1648000,"/img/ranking/cortez.png"],[2,"Boris","boris.gdh",721500,"/img/ranking/boris.png"],[3,"Mateus","theus.gdh",436000,"/img/ranking/mateus.png"]]);
-  const dia=await w.rankingFaturamento("dia","2026-11-23",null);assert.deepEqual(dia.rows.map(r=>[r.nick,r.centavos]),[["Boris",240500],["Mateus",145333],["Cortez",56190]],"hoje: 1/3 da semana para Boris e Mateus e 561,90 para o Cortez");
+  assert.deepEqual(semana.rows.map(r=>[r.posicao,r.nick,r.arroba,r.centavos,r.foto]),[[1,"Cortes","cortez.gdh",1648000,"/img/ranking/cortez.png"],[2,"Boris","boris.gdh",721500,"/img/ranking/boris.png"],[3,"Mateus","theus.gdh",436000,"/img/ranking/mateus.png"]]);
+  const dia=await w.rankingFaturamento("dia","2026-11-23",null);assert.deepEqual(dia.rows.map(r=>[r.nick,r.centavos]),[["Boris",240500],["Mateus",145333],["Cortes",56190]],"hoje: 1/3 da semana para Boris e Mateus e 561,90 para o Cortez");
   assert.deepEqual((await w.rankingFaturamento("semana","2026-11-26",null)).rows.map(r=>r.centavos),[1648000,721500,436000],"vale a semana toda, de segunda a domingo");
   assert.equal((await w.rankingFaturamento("semana","2026-11-30",null)).rows.length,0,"a semana seguinte começa zerada");
   assert.deepEqual((await w.rankingFaturamento("mes","2026-11-23",null)).rows.map(r=>r.centavos),[1648000,721500,436000],"o mês nunca fica abaixo da semana");
