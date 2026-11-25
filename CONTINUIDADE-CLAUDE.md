@@ -1,3 +1,5 @@
+## 4.62.0 — Outlook abre o menu, contas em grade, já conectado sem pool (não publicado)
+
 ## 4.61.0 — diagnóstico da identificação e lista removível (não publicado)
 
 ## 4.60.0 — correção do "já conectado" e ajustes visuais do Maturador (não publicado)

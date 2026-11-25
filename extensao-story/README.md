@@ -1,3 +1,10 @@
+## 4.62.0 — Outlook lê as contas abrindo o menu, contas em grade, sem checagem do pool para "já conectado"
+
+- "Identificar contas abertas" abre o menu do avatar da Microsoft, lê as contas (a atual e as outras) e fecha o menu. Antes dependia do e-mail aparecer no título da aba, o que não acontece no Outlook novo.
+- Contas em cartões lado a lado, numerados (Conta 1, 2, 3…), numa grade que se adapta à largura.
+- E-mails marcados "já conectado" não passam mais pela verificação do pool privado: a conta já está logada neste Chrome, então não importa se veio do pool.
+- Pendente: validar com Gmail e Outlook reais.
+
 ## 4.61.0 — Identificação de contas com diagnóstico e lista removível
 
 - "Identificar contas abertas" agora diz o motivo quando não encontra nada: sem permissão, nenhuma aba aberta, ou aba aberta sem conta lida. Também lê o e-mail no avatar da Microsoft.

@@ -285,13 +285,35 @@
     return aindaAtivo();
   }
   // Lê, nas abas já logadas, quais Gmail/Outlook estão conectados. Não digita e-mail nem senha.
-  function identificarOutlook(){
+  // Lê as contas Microsoft do Chrome: abre o menu do avatar (se estiver fechado), lê o painel e fecha.
+  async function identificarOutlook(){
     const emails=s=>(String(s||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
     const visivel=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
-    const achados=emails(document.title).map(email=>({email,nome:''}));
-    for(const e of [...document.querySelectorAll('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"]')]) for(const email of emails(e.getAttribute('aria-label')||''))achados.push({email,nome:''});
-    for(const e of [...document.querySelectorAll('#mectrl_currentAccount_secondary,#mectrl_currentAccount_primary,[data-testid="account-email"]')].filter(visivel))
-      for(const email of emails(e.textContent))achados.push({email,nome:''});
+    const espera=ms=>new Promise(r=>setTimeout(r,ms));
+    const achados=[],add=email=>{if(email&&!achados.some(x=>x.email===email))achados.push({email,nome:''});};
+    for(const email of emails(document.title))add(email);
+    for(const e of [...document.querySelectorAll('#mectrl_currentAccount_secondary,#mectrl_currentAccount_primary,[data-testid="account-email"]')].filter(visivel))for(const email of emails(e.textContent))add(email);
+    const gatilho=()=>[...document.querySelectorAll('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"]')].find(visivel);
+    const marcador=()=>[...document.querySelectorAll('button,a,div,span')].find(e=>visivel(e)&&!e.children.length&&/^(terminar sess[ãa]o|sign out)$/i.test(String(e.textContent||'').trim()));
+    let aberto=marcador(),abrimos=false;
+    if(!aberto){
+      const t=gatilho();
+      if(t){t.click();abrimos=true;for(let i=0;i<20&&!aberto;i++){await espera(200);aberto=marcador();}}
+    }
+    if(aberto){
+      // Sobe só até o painel da conta (curto, com poucos e-mails), nunca até a caixa de entrada.
+      let painel=aberto;
+      for(let n=aberto.parentElement,i=0;n&&n!==document.body&&i<8;n=n.parentElement,i++){
+        const t=String(n.innerText||'');if(t.length>1500||emails(t).length>8)break;
+        if(t.length>String(painel.innerText||'').length)painel=n;
+      }
+      for(const email of emails(painel.innerText))add(email);
+      if(abrimos){
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',bubbles:true}));
+        await espera(200);
+        const t=gatilho();if(marcador()&&t)t.click();
+      }
+    }
     return achados;
   }
   async function contasConectadas(){
