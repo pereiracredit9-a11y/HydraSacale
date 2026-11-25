@@ -141,3 +141,26 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-planos+.bio-planos{margin-top:18px}
 .bio-post-previa .bio-post-midia{cursor:pointer}.bio-post-bloqueio span{font-size:13px;font-weight:600}
 .bio-feed-previas+.bio-mimo-card{margin-top:18px}
+
+/* proteção do conteúdo (ligada por bio-protecao.mjs): sem seleção nem arrastar, exceto em campos */
+.bio-protegida{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.bio-protegida input,.bio-protegida textarea,.bio-protegida select,.bio-protegida [data-bio-copiavel]{-webkit-user-select:text;user-select:text}
+.bio-protegida img,.bio-protegida video{-webkit-user-drag:none;-webkit-touch-callout:none}
+
+/* oferta de desconto: o conteúdo rola dentro do cartão (antes vazava para fora) e, com o Pix gerado, a tela fica compacta */
+#bioOferta{overflow-x:hidden;overflow-y:auto;max-height:92dvh;overscroll-behavior:contain}
+#bioOfertaQR{max-width:190px;margin:10px auto}
+#bioOferta:has(#bioOfertaPagamento:not([hidden])) #bioGerarOferta{display:none}
+#bioOferta:has(#bioOfertaPagamento:not([hidden])) .bio-oferta-desconto{padding:8px 18px;margin:2px 0 8px}
+#bioOferta:has(#bioOfertaPagamento:not([hidden])) .bio-oferta-desconto b{font-size:28px}
+#bioOferta:has(#bioOfertaPagamento:not([hidden])) h2{font-size:19px;margin:4px 0}
+
+/* computador: a coluna da página era a mesma do celular (460 px) e ficava pequena no meio da tela; agora acompanha a referência */
+@media(min-width:900px){
+  .bio-pagina{max-width:680px;padding:0 24px 48px}
+  .bio-capa{height:250px}
+  .bio-perfil h1{font-size:30px}
+  .bio-descricao{font-size:15.5px}
+  .bio-topbar{height:84px}
+}
+@media(min-width:1500px){.bio-pagina{max-width:720px}.bio-capa{height:270px}}

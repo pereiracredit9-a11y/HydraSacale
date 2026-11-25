@@ -122,3 +122,11 @@
 .bio-modo-op.on{border-color:var(--marca);background:var(--marca-suave)}
 .bio-modo-amostra{flex:0 0 auto;width:30px;height:30px;border-radius:9px;border:1px solid var(--linha-forte);background:linear-gradient(135deg,#000 55%,#f68d3d 55%)}
 .bio-modo-amostra.claro{background:linear-gradient(135deg,#f6f5f3 55%,#f68d3d 55%)}
+
+/* editor no computador: mais espaço para as configurações (esquerda) e celular menor e mais baixo (direita) */
+@media(min-width:1101px){
+  .bio-studio-workspace{grid-template-columns:minmax(460px,1.4fr) minmax(330px,.6fr);gap:26px}
+  .bio-inspector-panel{padding:26px 28px;max-height:calc(100dvh - 150px)}
+  .bio-device{width:330px;margin:0 auto}
+  .bio-device iframe{height:540px;min-height:420px;max-height:calc(100dvh - 310px)}
+}

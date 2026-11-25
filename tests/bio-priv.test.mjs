@@ -133,3 +133,29 @@ test("tema da página: escuro é o padrão, claro é escolha da pessoa e o valor
   assert.equal(validarBio({...base,tema:"neon",botoes:[]}).tema, "escuro");
   assert.equal(validarBio({...base,botoes:[]}).tema, "escuro");
 });
+
+test("proteção do conteúdo: ligada por padrão na página publicada, nunca na prévia/teste, e desligável pelo dono", async () => {
+  const {renderBio} = await import("../public/js/bio-template.mjs");
+  const {bloqueiaTecla,devtoolsPeloTamanho} = await import("../public/js/bio-protecao.mjs");
+  const base = {nome:"Ana",usuario:"ana",slug:"ana",botoes:[{id:"m",titulo:"1",tipo:"pix",centavos:1990,ativo:true}],pagamento:{provedor:"nxgate"}};
+  assert.match(renderBio(base), /bio-protecao\.mjs/);
+  assert.doesNotMatch(renderBio({...base,protecao:false}), /bio-protecao\.mjs/);
+  assert.doesNotMatch(renderBio(base,{preview:true}), /bio-protecao\.mjs/);
+  assert.doesNotMatch(renderBio(base,{teste:true}), /bio-protecao\.mjs/);
+  assert.equal(validarBio({...base,botoes:[]}).protecao, true);assert.equal(validarBio({...base,protecao:false,botoes:[]}).protecao, false);
+  const t = (key,o={}) => bloqueiaTecla({key,...o});
+  assert.ok(t("F12"));assert.ok(t("I",{ctrlKey:true,shiftKey:true}));assert.ok(t("j",{ctrlKey:true,shiftKey:true}));assert.ok(t("u",{ctrlKey:true}));assert.ok(t("s",{ctrlKey:true}));assert.ok(t("i",{metaKey:true,altKey:true}));
+  assert.ok(!t("c",{ctrlKey:true}) && !t("v",{ctrlKey:true}) && !t("a"));                 // copiar/colar o Pix e digitar continuam livres
+  assert.ok(devtoolsPeloTamanho({outerW:1600,innerW:1100,outerH:900,innerH:880,ponteiroFino:true}));
+  assert.ok(!devtoolsPeloTamanho({outerW:1600,innerW:1100,outerH:900,innerH:880,ponteiroFino:false}));   // celular: nunca acusa
+  assert.ok(!devtoolsPeloTamanho({outerW:1600,innerW:1590,outerH:900,innerH:820,ponteiroFino:true}));    // barras do navegador não contam
+});
+
+test("css público: oferta rola dentro do cartão, esconde o Gerar após o Pix e a página usa coluna larga no computador", async () => {
+  const css = await readFile(new URL("../public/css/bio-public.css", import.meta.url), "utf8");
+  assert.match(css, /#bioOferta\{overflow-x:hidden;overflow-y:auto;max-height:92dvh/);                       // antes: overflow:visible vazava
+  assert.match(css, /#bioOferta:has\(#bioOfertaPagamento:not\(\[hidden\]\)\) #bioGerarOferta\{display:none\}/);
+  assert.match(css, /@media\(min-width:900px\)\{\s*\.bio-pagina\{max-width:680px/);
+  const ed = await readFile(new URL("../public/css/bio-editor.css", import.meta.url), "utf8");
+  assert.match(ed, /@media\(min-width:1101px\)\{\s*\.bio-studio-workspace\{grid-template-columns:minmax\(460px,1\.4fr\) minmax\(330px,\.6fr\)/);
+});

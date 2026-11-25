@@ -1,4 +1,4 @@
-import {vPreparacaoInstagram} from './maturador-instagram.mjs?v=4.81.0-r2';
+import {vPreparacaoInstagram} from './maturador-instagram.mjs?v=4.82.0-r2';
 import {vCardsModelos} from './maturador-model-cards.mjs';
 import {modeloMaturador,tarefasDoDia} from './maturador-model.mjs';
 import {somaDias} from './agenda.mjs';

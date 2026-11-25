@@ -1,3 +1,10 @@
+## 4.82.0 — Proteção do conteúdo, oferta de desconto, editor e desktop do Hydra Priv
+
+- **Proteção do conteúdo** (página publicada, ligada por padrão; chave "Proteger o conteúdo da página" em Ajustes): bloqueia clique direito, arrastar, selecionar, atalhos de inspeção/código-fonte/salvar/imprimir, cobre a página quando as ferramentas de desenvolvedor estão abertas (computador), tira o botão de baixar e o picture-in-picture dos vídeos. Não vale na prévia nem no teste. Limite: nada no navegador impede gravar ou fotografar a tela.
+- **Oferta de desconto:** o conteúdo vazava para fora do cartão (`overflow:visible`). Agora rola dentro dele, esconde o "Gerar Pix com desconto" depois do Pix e compacta QR e selo.
+- **Editor:** mais espaço para as configurações à esquerda e celular menor e mais baixo.
+- **Computador:** coluna da página de 680 px (era 460), capa mais alta.
+
 ## 4.81.0 — Achar a aba do Instagram (selo, lista e fila de trocas)
 
 - **Selo na aba:** a aba do Instagram que o Estúdio está usando ganha o prefixo "● Estúdio ·" no título e um quadrinho no canto (não clicável) com a conta e o que está acontecendo (aba encontrada, trocando, conta confirmada, erro).
