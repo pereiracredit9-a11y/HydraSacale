@@ -50,3 +50,14 @@ test('consulta de histórico na nuvem percorre mais de 1000 vendas e isola o pro
  const total=1505,ownerId='owner-a',consultas=[];const m={cloud:true,base:{dados:'unused'},db:{from:table=>{let de=0,ate=999;const q={select(){return q;},eq(k,v){consultas.push([table,k,v]);return q;},order(){return q;},range(a,b){de=a;ate=b;return q;},then(resolve){const data=table==='estudio_pagamento_integracoes'?[{id:'nx-a',usuario_id:ownerId}]:table==='estudio_telegram_pedidos'?[]:Array.from({length:total},(_,i)=>({id:String(i),usuario_id:ownerId,integracao_id:'nx-a',status:'paid',ambiente:'producao',centavos:100,pago_em:'2026-01-01'})).slice(de,ate+1);return Promise.resolve({data,error:null}).then(resolve);}};return q;}}};
  const rows=await new SalePushStore(m).historico(ownerId);assert.equal(rows.length,total);assert.ok(consultas.filter(x=>x[0]==='estudio_pagamento_pedidos'&&x[1]==='usuario_id').every(x=>x[2]===ownerId));
 });
+test('reenviar avisa de novo as vendas já notificadas, uma vez por venda, e diz quantas achou',async t=>{
+ const f=await fixture(t);await f.s.assinar(owner,sub());
+ await f.escrever([f.venda('a',1000,{pago_em:'2020-01-01T10:00:00Z'}),f.venda('b',2000)],[]);
+ await f.s.salvar(owner,{ativo:true});assert.equal(f.enviados.length,2);
+ await f.s.recuperar(owner);await f.s.entregar(owner);assert.equal(f.enviados.length,2);
+ const r=await f.s.reenviar(owner);assert.equal(r.vendas,2);assert.equal(f.enviados.length,4);
+ const r2=await f.s.reenviar(owner);assert.equal(r2.vendas,2);assert.equal(f.enviados.length,6);
+});
+test('reenviar sem aparelho conectado explica o que fazer',async t=>{
+ const f=await fixture(t);await assert.rejects(f.s.reenviar(owner),/Ative as notificações/);
+});

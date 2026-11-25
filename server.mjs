@@ -482,7 +482,7 @@ function rotas(ref, dependencies = {}) {
             if(m==="PATCH"&&!seg[2])return responder(res,200,await vendasPush.salvar(user.id,await lerJSONCorpo(req)));
             if(["POST","DELETE"].includes(m)&&seg[2]==="dispositivo")return responder(res,200,await vendasPush.assinar(user.id,(await lerJSONCorpo(req)).subscription,m==="DELETE"));
             if(m==="POST"&&seg[2]==="processar")return responder(res,200,{...await vendasPush.entregar(user.id),fila:await vendasPush.store.contagem(user.id)});
-            if(m==="POST"&&seg[2]==="teste"){const t=await lerJSONCorpo(req).catch(()=>({})),atraso=Math.max(0,Math.min(20,Number(t?.atraso)||0));if(atraso)await new Promise(r=>setTimeout(r,atraso*1000));return responder(res,200,await vendasPush.testar(user.id));}
+            if(m==="POST"&&seg[2]==="reenviar")return responder(res,200,await vendasPush.reenviar(user.id));if(m==="POST"&&seg[2]==="teste"){const t=await lerJSONCorpo(req).catch(()=>({})),atraso=Math.max(0,Math.min(20,Number(t?.atraso)||0));if(atraso)await new Promise(r=>setTimeout(r,atraso*1000));return responder(res,200,await vendasPush.testar(user.id));}
             return responder(res,404,{erro:"Ação de aviso de venda inválida."});
           }
           if(seg[0]==='machine-studio'){

@@ -1,3 +1,8 @@
+## 4.120.0 — Notificar todas as vendas de verdade e Hydra SMS com catálogo completo
+
+- **Notificar todas as vendas:** o botão agora reenvia as vendas já avisadas (até as 100 mais recentes), um aviso por venda, e a tela diz quantas vendas achou. Antes ele só enfileirava vendas ainda não avisadas, por isso na segunda vez não saía nada.
+- **Hydra SMS:** catálogo montado a partir da API: escolha o país e veja todos os serviços (Instagram, WhatsApp, Telegram, Gmail e outros) com preço e estoque, busca, favoritos, selo MAIS USADO e botão Comprar. E-mails: toque num site (instagram.com, facebook.com...) e veja os domínios com preço.
+
 ## 4.119.0 — Teste de push com o app fechado
 
 - **Novo botão "Testar com o app fechado (12 s)":** o servidor espera 12 segundos e envia o aviso, para dar tempo de bloquear o celular (no iPhone, aviso com o app aberto na tela pode não aparecer).
