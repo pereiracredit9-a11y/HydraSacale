@@ -1,3 +1,11 @@
+## 4.97.0 — Selo de confiança ao tocar no ícone da página
+
+- **Selo de confiança:** na página pública, ao tocar no ícone do topo (cadeado ou marca) abre um cartão com credibilidade, pagamento seguro por Pix, entrega após a confirmação, acesso imediato e suporte. Fecha em "Entendi", no ×, tocando fora ou com Esc. A palavra da marca continua levando ao perfil.
+
+## 4.96.0 — Nome do perfil sempre diferente em cada conta
+
+- **Nome diferente por conta:** ao clonar um perfil para várias contas, cada destino recebe um primeiro nome diferente (ex.: "Kauan Indio" vira "Fernando Indio", "Maykon Indio"…), mantendo o sobrenome. O sexo do nome de origem é respeitado: nome masculino troca por masculino e feminino por feminino. Dois destinos do mesmo lote nunca ficam com o mesmo nome.
+
 ## 4.95.0 — Perfil sem recarregar a página e ritmo mais humano
 
 - **Sem recarregar:** foto, bio, nome de usuário e nome do perfil vivem na mesma página (`/accounts/edit/`). Antes, cada etapa reabria essa página; agora a extensão segue na aba já aberta e só volta para a edição se a aba tiver saído dela (ex.: Central de Contas).

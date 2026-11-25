@@ -6,6 +6,8 @@ import {iniciarEntrada} from "./bio-entrada-public.mjs";
 import {iniciarPreCheckout} from "./bio-precheckout-public.mjs";
 import {iniciarEntregavel} from "./bio-entregavel-public.mjs";
 import {faixaTeste,botaoAprovar} from "./bio-teste-public.mjs";
+import {iniciarSeloConfianca} from "./bio-selo-confianca.mjs";
+iniciarSeloConfianca();
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-bio-pix]");if(!el||dados.pagamento?.provedor==='nxgate')return;const botaoBase=dados.botoes.find(b=>b.id===el.dataset.bioPix);if(!botaoBase)return;const extras=(globalThis.__bioBumps||[]).map(id=>(dados.bumps||[]).find(b=>b.id===id)).filter(Boolean),botao={...botaoBase,titulo:[botaoBase.titulo,...extras.map(b=>b.titulo)].join(" + "),centavos:botaoBase.centavos+extras.reduce((n,b)=>n+b.centavos,0)};
