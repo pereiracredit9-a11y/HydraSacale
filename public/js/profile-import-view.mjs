@@ -46,6 +46,37 @@ if(t.dataset.perfilBase!==undefined||t.dataset.perfilFinal!==undefined){if(ev.ty
         for(const c of destinos){try{await preparar(d,c,true,t=>{s.identidadeStatus=t;status(s,t);const box=document.querySelector('.perfil-identidade-status');if(box)box.textContent=t;});if(k!==chave())throw Error('A conta mudou.');(b.identidadesAplicadas||={})[chaveDestino(c)]=d.perfil.usuario;resumo.push('@'+c.usuario+': foto e bio aplicadas.');}catch(e){if(k!==chave())throw e;resumo.push('@'+c.usuario+': '+e.message);}}
         s.identidadeStatus=resumo.join(' ');status(s,s.identidadeStatus);return;
       }
+      if(a==='validarContas'){
+        const b=s.lote;if(!b)throw Error('Escolha as contas de destino.');
+        status(s,'Validando as contas…');
+        const r=await comLimite(send('clonador'),25000,'O servidor demorou para listar as contas (tempo esgotado).');
+        const todas=(r.contas||[]).filter(c=>c.rede==='instagram'),ativas=todas.filter(c=>c.ativa!==false);
+        const marcadas=[...new Set(Object.values(b.mapa||{}).flat())],rel=[];let ok=0;
+        for(const key of marcadas){const c=todas.find(x=>chaveDestino(x)===key);if(c&&c.ativa!==false){ok++;rel.push('OK · @'+c.usuario+': conectada.');}else rel.push('ERRO · @'+(c?.usuario||key)+': desconectada. Reconecte em Integrações antes de usar.');}
+        b.contas=ativas;for(const i of Object.keys(b.mapa||{}))b.mapa[i]=(b.mapa[i]||[]).filter(key=>ativas.some(c=>chaveDestino(c)===key));
+        b.plano=null;b.resultados=['Validação: '+ok+' de '+marcadas.length+' conta(s) conectada(s). Contas desconectadas foram desmarcadas.',...rel];status(s,b.resultados[0]);return;
+      }
+      if(a==='aplicarIdentidadeLote'){
+        const b=s.lote,perfis=s.perfis||[d],alvos=[],vistos=new Set();
+        for(const [i,p] of perfis.entries())for(const key of (b?.mapa?.[i]||[])){if(vistos.has(key))continue;const conta=(b.contas||[]).find(c=>chaveDestino(c)===key);if(conta){vistos.add(key);alvos.push({p,conta,key});}}
+        if(!alvos.length)throw Error('Marque as contas de destino para aplicar @, foto e bio.');
+        for(const {p,key} of alvos){if(!p.perfil.foto&&!p.perfil.bio)throw Error('O acervo @'+p.perfil.usuario+' não contém foto nem biografia.');const novo=(b.usernames||{})[key]||'';if(!validarNovoUsuario(novo))throw Error('O novo @ "'+novo+'" é inválido (3 a 30 letras, números, ponto ou _).');}
+        const trocas=alvos.filter(x=>(b.usernames||{})[x.key]).length;
+        if(!confirm('Aplicar foto e bio em '+alvos.length+' conta(s)'+(trocas?' e trocar o @ de '+trocas:'')+'? Nenhum post será enviado agora. Mantenha o Chrome e o Estúdio abertos.'))return;
+        s.busy=true;b.plano=null;render();const relatorio=[];let ok=0;
+        for(const {p,conta,key} of alvos){
+          const antes=conta.usuario,novo=(b.usernames||{})[key]||'';
+          try{
+            const r=await preparar(p,{...conta,novoUsuario:novo},true,t=>{s.identidadeStatus=t;status(s,'@'+antes+': '+t);});
+            if(k!==chave())throw Error('A conta mudou.');
+            (b.identidadesAplicadas||={})[key]=p.perfil.usuario;const final=r?.usuarioFinal||'';if(final)conta.usuario=final;
+            if(novo){(b.usernames||={})[key]='';(b.manuais||={})[key]=true;} // @ já trocado: o início da sequência não tenta de novo
+            ok++;relatorio.push('OK · @'+antes+': foto e bio aplicadas'+(novo?'; novo @'+(final||novo)+(final&&final!==novo?' (o @'+novo+' não estava disponível)':''):'')+'.');
+          }catch(e){if(k!==chave())throw e;relatorio.push('ERRO · @'+antes+': '+e.message);}
+        }
+        b.resultados=['Identidade aplicada em '+ok+' de '+alvos.length+' conta(s). Nenhum post foi enviado.',...relatorio];
+        s.identidadeStatus=b.resultados[0];status(s,s.identidadeStatus);return;
+      }
       if(a==='abrirBio'){if(d.bioPrivResultado)abrirBio(d.bioPrivResultado.cfg);return;}
       if(['destinos','revisarLote','confirmarLote','iniciarLote'].includes(a)){
         const b=s.lote||(s.lote=novoLotePerfil());b.erro='';s.busy=true;
