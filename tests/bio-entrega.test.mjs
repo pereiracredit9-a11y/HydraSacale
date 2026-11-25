@@ -57,3 +57,24 @@ test("modo de teste: pedido simulado soma plano e extras, e a página marca o te
   assert.match(renderBio(cfg,{teste:true}),/"teste":true/);assert.doesNotMatch(renderBio(cfg),/"teste":true/);assert.doesNotMatch(renderBio(cfg),/x\.com\/a/);
   assert.match(renderBio(cfg,{teste:true}),/noindex/);
 });
+test("convite de teste: sem pagar, devolve checklist e link real; cada falha diz o que corrigir",async()=>{
+  const BOT="00000000-0000-4000-8000-0000000000b1";
+  const a=montar({tipo:"telegram_grupo"});const ok=await a.e.testarConvite("u1",{botId:BOT});
+  assert.equal(ok.ok,true);assert.equal(ok.link,"https://t.me/+convite1");assert.ok(ok.passos.every(p=>p.ok));assert.equal(a.convites[0][1].horas,1);
+  const semGrupo=await montar({tipo:"telegram_grupo",botVip:null}).e.testarConvite("u1",{botId:BOT});
+  assert.equal(semGrupo.ok,false);assert.match(semGrupo.passos.at(-1).txt,/\/vincular/);
+  assert.equal((await a.e.testarConvite("u1",{})).ok,false);
+  await assert.rejects(()=>a.e.testarConvite("outro-usuario",{botId:BOT}),/não encontrado/i);
+  const sem={e:new BioEntrega({pagamentos:a.e.pg,telegram:{store:a.e.tg.store,api:async()=>({criarConvite:async()=>{throw Object.assign(new Error("x"),{descricao:"Bad Request: not enough rights to manage chat invite link"});}})}})};
+  const r=await sem.e.testarConvite("u1",{botId:BOT});assert.equal(r.ok,false);assert.match(r.passos.at(-1).txt,/administrador/);
+});
+test("aba Entregável mostra o botão de teste e a documentação do Telegram, com o link só se for t.me",async()=>{
+  const {vEntregaPainel}=await import("../public/js/bio-growth-view.mjs");
+  const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const c={slug:"x",pagamento:{provedor:"nxgate"},entregavel:normalizarEntregavel({tipo:"telegram_grupo"})};
+  const h=vEntregaPainel(c,esc,[],null);
+  assert.match(h,/data-acao="bioEntTestar"/);assert.match(h,/Documentação: entregável do Telegram/);assert.match(h,/<code>\/vincular<\/code>/);assert.match(h,/Convidar usuários por link/);
+  const ok=vEntregaPainel(c,esc,[],{ok:true,link:"https://t.me/+abc",passos:[{ok:true,txt:"Bot conectado."}]});assert.match(ok,/href="https:\/\/t\.me\/\+abc"/);assert.match(ok,/Bot conectado/);
+  assert.doesNotMatch(vEntregaPainel(c,esc,[],{ok:true,link:"https://evil.com/x",passos:[]}),/evil\.com/);
+  assert.doesNotMatch(vEntregaPainel({...c,entregavel:normalizarEntregavel({tipo:"area"})},esc,[],null),/Documentação: entregável do Telegram/);
+});

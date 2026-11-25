@@ -1,3 +1,16 @@
+## 4.77.0 — Dock de andamento e aviso no aparelho
+
+- A barra de progresso virou uma **dock** com setinha: expandida mostra a etapa atual, o rumo (Validar contas, @ foto e bio, Postar) e o histórico com hora, conta por conta e erros. Aberta, ela não some sozinha.
+- **Aviso no aparelho (PWA)** quando a clonagem ou a aplicação de identidade termina, com resumo (contas, posts enviados, falhas, pendentes). Botão na dock para permitir os avisos.
+
+## 4.76.0 — Entregável do Telegram, Machine Studio e confirmação do importador
+
+- **Entregável do Telegram:** botão **Gerar convite de teste** (convite real de 1 hora e 1 pessoa, sem pagar, com checklist: bot, grupo, permissão) e botão **Documentação** com o passo a passo e dúvidas comuns, na própria aba.
+- **Grupo cheio de gente:** no grupo o dono envia só `/vincular` (reconhecido pelo id do Telegram, sem digitar código). Código digitado à vista é apagado pelo bot.
+- **Machine Studio:** a tela ficou sem estilo porque o CSS dependia de `#machine`, que não existia. Contêiner `ms-pagina`, botões do projeto e CSS reescrito com o tema.
+- **Importador:** a confirmação de "aplicar @, foto e bio" é um cartão do próprio painel (sem caixa do navegador).
+- Documentação: `docs/telegram-entregavel.md`.
+
 ## 4.75.0 — Importador: o que copiar (perfil, fotos, Reels), validar contas e aplicar só a identidade
 
 - **O que copiar:** três chaves independentes, em qualquer combinação: **Perfil** (foto, bio e @), **Fotos** e **Reels**. Cada uma mostra quantos posts tem e quantos estão marcados ("Fotos · 3 de 3"). Depois dá para marcar ou desmarcar post a post na lista "Revise seus posts". Reel = qualquer post com vídeo (inclusive carrossel); destaques e posts incompletos ficam fora das chaves de Fotos e Reels.

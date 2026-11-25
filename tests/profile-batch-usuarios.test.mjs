@@ -139,3 +139,15 @@ test('sem posts e com a chave Perfil desligada, não há o que fazer: o botão p
   const html=vLotePerfil({busy:false,perfis:a,dados:a[0],lote:{...novoLotePerfil(),identidades:false,contas:contasEscopo,mapa:{0:['i/c']},maes:[]}});
   assert.match(html,/Escolha o que copiar/);assert.match(html,/data-perfil-acao="aplicarIdentidadeLote"[^>]*disabled/);
 });
+
+test('dock de andamento: setinha expande etapa, rumo e histórico; termina avisando no aparelho com resumo',async()=>{
+  const fonte=await readFile(new URL('../public/js/profile-import-view.mjs',import.meta.url),'utf8');
+  assert.match(fonte,/class="pbp-seta"[^>]*aria-expanded="false"/);                       // botão de expandir, acessível
+  assert.match(fonte,/class="pbp-detalhes" hidden/);assert.match(fonte,/class="pbp-roteiro"/);assert.match(fonte,/class="pbp-log"/);
+  assert.match(fonte,/if\(!ocupado&&!barraAberta\)barraTimer/);                           // aberta, a dock não some sozinha
+  assert.match(fonte,/textContent=l\.t/);assert.doesNotMatch(fonte,/pbp-log[^;]*innerHTML/);  // histórico entra como texto, nunca como HTML
+  assert.match(fonte,/avisarFim\(b\.progresso\.falhas\?'Clonagem finalizada com falhas':'Clonagem finalizada'/);
+  assert.match(fonte,/avisarFim\(falhou\?'Identidade aplicada com falhas':'Identidade aplicada'/);
+  assert.match(fonte,/mostrarNotificacaoSistema\(titulo,\{body:corpo,tag:'foxpriv-clonagem',url:'\/painel#clonador'\}\)/);
+  for(const id of ['upload','validarContas','identidadeSim','iniciarLote'])assert.match(fonte,new RegExp(id+":'"));
+});

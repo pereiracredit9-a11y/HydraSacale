@@ -41,3 +41,8 @@
 .perfil-lote.escopo-perfil .perfil-variacoes,
 .perfil-lote.escopo-perfil .np-metadados,
 .perfil-lote.escopo-perfil label:has([data-perfil-lote="repetir"]){display:none!important}
+
+/* confirmação dentro do painel (no lugar da caixa do navegador) */
+.perfil-confirmar{margin:14px 0 4px;padding:16px 18px;border-radius:16px;border:1px solid var(--marca-borda);background:var(--marca-suave);display:grid;gap:12px}
+.perfil-confirmar p{margin:0;line-height:1.5}
+.perfil-confirmar-acoes{display:flex;gap:10px;flex-wrap:wrap}

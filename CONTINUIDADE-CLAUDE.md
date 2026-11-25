@@ -1,3 +1,10 @@
+## 4.77.0 — dock de andamento + aviso PWA (não publicado)
+
+- A barra de progresso virou uma **dock** com setinha: expandida mostra a etapa atual, o rumo (Validar contas, @ foto e bio, Postar) e o histórico com hora, conta por conta e erros. Aberta, ela não some sozinha.
+- **Aviso no aparelho (PWA)** quando a clonagem ou a aplicação de identidade termina, com resumo (contas, posts enviados, falhas, pendentes). Botão na dock para permitir os avisos.
+
+## 4.76.0 — entregável Telegram, Machine Studio, confirmação no painel (não publicado)
+
 ## 4.75.0 — importador: o que copiar, validar contas, só identidade (não publicado)
 
 ## 4.74.0 — importador: chaves, @ gerado, etiqueta da mãe, barra corrigida (não publicado)

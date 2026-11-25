@@ -146,3 +146,21 @@ test("público do follow-up: compradores e quem ainda está conversando ficam de
   assert.equal(r.total, 3); assert.equal(r.d7, 2); assert.equal(r.d30, 3); assert.equal(r.origens.find((o) => o.origem === "x").conversao, 100);
   assert.equal(r.porHora.reduce((s, n) => s + n, 0), r.hoje);
 });
+test("/vincular em grupo cheio: o dono vincula sem digitar o código, estranho é ignorado e código à vista é apagado", async () => {
+  const { svc, chamadas } = montar(), O = "https://seuestudio.vercel.app";
+  const { bot } = await svc.criar(OWNER, { token: TOKEN, nome: "Teste" }, O);
+  const [, id, segredo] = /telegram\/([^/]+)\/([^/]+)$/.exec(chamadas.find((c) => c[0] === "setWebhook")[1]);
+  const grupo = (texto, de, mid = 5) => ({ message: { message_id: mid, text: texto, chat: { id: -1009, type: "supergroup" }, from: { id: de, first_name: "X" } } });
+  const vinculado = async () => (await svc.listar(OWNER)).bots[0].vipVinculado;
+  await svc.webhook(id, segredo, segredo, { message: { text: `/admin ${bot.codigoAdmin}`, chat: { id: 900, type: "private" }, from: { id: 900, first_name: "Dono" } } }, O);
+  await svc.webhook(id, segredo, segredo, grupo("/vincular", 777), O);
+  assert.equal(await vinculado(), false, "um estranho sem código não vincula nada");
+  await svc.webhook(id, segredo, segredo, grupo("/vincular", 900), O);
+  assert.equal(await vinculado(), true, "o dono (mesmo id do /admin) vincula sem código");
+  assert.equal(chamadas.filter((c) => c[0] === "apagarMensagem").length, 0, "sem código à vista não há o que apagar");
+  const t = montar(), r = await t.svc.criar(OWNER, { token: TOKEN, nome: "Outro" }, O);
+  const [, id2, seg2] = /telegram\/([^/]+)\/([^/]+)$/.exec(t.chamadas.find((c) => c[0] === "setWebhook")[1]);
+  await t.svc.webhook(id2, seg2, seg2, grupo(`/vincular ${r.bot.codigoAdmin}`, 555, 9), O);
+  assert.equal((await t.svc.listar(OWNER)).bots[0].vipVinculado, true, "o código continua valendo");
+  assert.deepEqual(t.chamadas.find((c) => c[0] === "apagarMensagem").slice(1), [-1009, 9], "o código digitado no grupo é apagado");
+});

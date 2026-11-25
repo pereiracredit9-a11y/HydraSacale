@@ -34,3 +34,19 @@
 @keyframes pbpAnda{0%{margin-left:-35%}100%{margin-left:100%}}
 .perfil-ritmo-custom{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}.perfil-ritmo-custom label{display:grid;gap:6px;font-size:12px;color:var(--texto-3)}.perfil-ritmo-custom input{width:110px}.perfil-ritmo-custom select{min-width:130px}
 .perfil-comentario{display:grid;gap:10px;padding:16px 18px;border:1px solid var(--linha);border-radius:16px;background:var(--superficie-2)}.perfil-comentario-campo{display:grid;gap:6px;font-size:12px;color:var(--texto-3)}.perfil-comentario-campo input{width:100%;box-sizing:border-box}
+
+/* Dock de andamento: setinha abre etapa, rumo e histórico */
+.pbp-linha{display:flex;align-items:center;gap:8px}.pbp-texto{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.pbp-seta,.pbp-fechar{flex:0 0 auto;width:28px;height:28px;border-radius:9px;border:1px solid #ffffff26;background:#ffffff10;color:inherit;cursor:pointer;display:grid;place-items:center;padding:0;font-size:16px;line-height:1}
+.pbp-seta::before{content:"";width:8px;height:8px;border-left:2px solid currentColor;border-top:2px solid currentColor;transform:translateY(2px) rotate(45deg);transition:transform .2s}
+.perfil-barra-progresso.aberta .pbp-seta::before{transform:translateY(-2px) rotate(225deg)}
+.pbp-seta:hover,.pbp-fechar:hover{border-color:var(--marca-borda,#5b7cff)}
+.pbp-detalhes{display:grid;gap:10px;padding-top:4px;border-top:1px solid #ffffff1a}.pbp-detalhes[hidden]{display:none}
+.pbp-etapa{margin:0;font-weight:700;color:var(--marca-clara,#9db4ff)}
+.pbp-roteiro{display:flex;gap:6px;margin:0;padding:0;list-style:none;flex-wrap:wrap}.pbp-roteiro[hidden]{display:none}
+.pbp-roteiro li{padding:4px 10px;border-radius:99px;border:1px solid #ffffff26;color:#ffffff99;font-size:11.5px}
+.pbp-roteiro li.feito{border-color:#4ade8088;color:#4ade80}.pbp-roteiro li.agora{border-color:#ffa14a;color:#ffa14a;background:#ffa14a1a}
+.pbp-log{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:min(40vh,260px);overflow:auto}
+.pbp-log li{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:12px;line-height:1.4;color:#ffffffcc}.pbp-log time{color:#ffffff66;font-variant-numeric:tabular-nums}
+.pbp-log li.pbp-erro span{color:#ff8a80}.pbp-log li.pbp-ok span{color:#4ade80}
+.pbp-avisos[hidden]{display:none}

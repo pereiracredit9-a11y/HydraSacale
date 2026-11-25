@@ -1,30 +1,63 @@
-/* Machine Studio — estilos da tela de workflows de vídeo IA.
-   Em arquivo externo (a Vercel bloqueia <style> inline por CSP). */
-#machine .sub{color:var(--suave,#94a3b8);font-size:.9rem;margin:.2rem 0 0}
-#machine .ms-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:14px}
-#machine .ms-card{background:var(--cartao,#161a24);border:1px solid var(--borda,#263042);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-#machine .ms-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--marca,#e11d48) 18%,transparent);color:var(--marca,#e11d48);flex:0 0 auto}
-#machine .ms-ico svg{width:22px;height:22px}
-#machine .ms-card h3{margin:0;font-size:1.05rem}
-#machine .ms-card .ms-desc{color:var(--suave,#94a3b8);font-size:.85rem;line-height:1.35;margin:0}
-#machine .ms-drop{display:flex;align-items:center;gap:10px;border:1px dashed var(--borda,#334155);border-radius:12px;padding:10px 12px;cursor:pointer;font-size:.85rem}
-#machine .ms-drop input{display:none}
-#machine .ms-drop.tem{border-style:solid;border-color:var(--marca,#e11d48)}
-#machine .ms-drop .ms-mini{width:38px;height:38px;border-radius:8px;object-fit:cover;background:#0b0e14;flex:0 0 auto}
-#machine .ms-drop svg{width:18px;height:18px;flex:0 0 auto}
-#machine .ms-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#machine select.ms-res,#machine .ms-cfg input{background:#0b0e14;border:1px solid var(--borda,#334155);border-radius:10px;color:inherit;padding:8px 10px;font:inherit}
-#machine .ms-cfg input{width:100%}
-#machine .ms-saida{border-radius:12px;overflow:hidden;background:#0b0e14;border:1px solid var(--borda,#263042)}
-#machine .ms-saida video{width:100%;display:block}
-#machine .ms-status{font-size:.82rem;color:var(--suave,#94a3b8);display:flex;align-items:center;gap:8px;min-height:18px}
-#machine .ms-dot{width:8px;height:8px;border-radius:50%;background:var(--marca,#e11d48);animation:msPulse 1s infinite;flex:0 0 auto}
+/* Machine Studio: tela de workflows de vídeo com IA.
+   Fica em arquivo externo (a Vercel bloqueia <style> inline por CSP).
+   Tudo se apoia no contêiner .ms-pagina (id="machine") criado por machine-studio-view.mjs
+   e usa as variáveis de tema do app (claro e escuro). */
+.ms-pagina{max-width:1120px;margin:0 auto;padding:22px 20px 60px;display:grid;gap:18px;align-content:start}
+.ms-pagina *{box-sizing:border-box}
+
+/* cabeçalho */
+.ms-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.ms-cab h1{margin:2px 0 4px;font-size:clamp(24px,3vw,32px);letter-spacing:-.6px;line-height:1.1}
+.ms-cab .rotulo{font-size:11px;letter-spacing:.14em;color:var(--texto-3)}
+.ms-sub{margin:0;color:var(--texto-2);font-size:14px;max-width:60ch}
+
+/* avisos */
+.ms-aviso{margin:0;padding:12px 16px;border-radius:14px;border:1px solid var(--linha-forte);background:var(--superficie-2);color:var(--texto-2);font-size:14px;line-height:1.5}
+.ms-aviso.ruim{border-color:color-mix(in srgb,var(--erro,#f87171) 55%,transparent);color:var(--texto)}
+
+/* cartões dos workflows */
+.ms-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.ms-card{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:20px;border:1px solid var(--linha);background:var(--vidro,var(--superficie));box-shadow:var(--sombra,none)}
+.ms-card h3{margin:0;font-size:17px;letter-spacing:-.3px}
+.ms-desc{margin:0;color:var(--texto-2);font-size:13.5px;line-height:1.45}
+.ms-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ms-ico{display:grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--marca-suave);color:var(--marca-clara)}
+.ms-ico svg{width:22px;height:22px}
+
+/* envio de arquivos: o seletor nativo fica escondido, a área toda é o botão */
+.ms-drop{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px dashed var(--linha-forte);background:var(--superficie-2);cursor:pointer;font-size:13.5px;color:var(--texto-2);transition:border-color .15s,background .15s}
+.ms-drop:hover{border-color:var(--marca-borda)}
+.ms-drop.tem{border-style:solid;border-color:var(--marca);color:var(--texto);background:var(--marca-suave)}
+.ms-drop span:not(.ms-ico){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-drop input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.ms-drop .ms-ico{width:38px;height:38px}
+.ms-mini{width:38px;height:38px;border-radius:10px;object-fit:cover;background:var(--superficie);flex:0 0 auto}
+
+/* resolução e campos */
+.ms-row>label{display:flex;align-items:center;gap:10px;color:var(--texto-3);font-size:13px}
+.ms-res,.ms-cfg input{background:var(--superficie-2);border:1px solid var(--linha-forte);border-radius:12px;color:var(--texto);padding:9px 12px;font:inherit;font-size:14px}
+.ms-res{min-width:110px}
+.ms-res:focus,.ms-cfg input:focus{outline:2px solid var(--marca-borda);outline-offset:1px}
+.ms-card .btn.prim{min-width:130px;justify-content:center}
+.ms-card .btn[disabled]{opacity:.55;cursor:not-allowed}
+
+/* andamento e resultado */
+.ms-status{display:flex;align-items:center;gap:8px;min-height:18px;color:var(--texto-3);font-size:13px}
+.ms-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--marca);animation:msPulse 1s infinite}
 @keyframes msPulse{0%,100%{opacity:.35}50%{opacity:1}}
-#machine .ms-config{background:var(--cartao,#161a24);border:1px solid var(--borda,#263042);border-radius:16px;padding:18px;margin-top:18px}
-#machine .ms-config h3{margin:0 0 4px}
-#machine .ms-config label{display:block;font-size:.8rem;color:var(--suave,#94a3b8);margin:12px 0 4px}
-#machine .ms-badge{font-size:.72rem;padding:3px 9px;border-radius:999px;border:1px solid currentColor}
-#machine .ms-ok{color:#22c55e}
-#machine .ms-no{color:#f59e0b}
-#machine .ms-passo{background:#0b0e14;border:1px solid var(--borda,#263042);border-radius:12px;padding:14px 16px;margin-top:14px;font-size:.86rem;line-height:1.5}
-#machine .ms-passo code{background:#161a24;padding:1px 6px;border-radius:6px}
+.ms-ok{color:var(--ok,#4ade80)}
+.ms-no{color:var(--aviso,#f59e0b)}
+.ms-saida{border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--linha)}
+.ms-saida video{display:block;width:100%;max-height:420px}
+
+/* configuração do administrador */
+.ms-config{padding:20px;border-radius:20px;border:1px solid var(--linha);background:var(--vidro,var(--superficie))}
+.ms-config h3{margin:0}
+.ms-config label{display:block;margin:14px 0 5px;color:var(--texto-3);font-size:12.5px}
+.ms-cfg input{width:100%}
+.ms-badge{padding:3px 10px;border-radius:999px;border:1px solid currentColor;font-size:11.5px}
+.ms-passo{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px solid var(--linha);background:var(--superficie-2);color:var(--texto-2);font-size:13.5px;line-height:1.7}
+.ms-passo b{color:var(--texto)}
+.ms-passo code{padding:1px 6px;border-radius:6px;background:var(--superficie);border:1px solid var(--linha);font-size:12.5px}
+
+@media(max-width:560px){.ms-pagina{padding:16px 12px 48px}.ms-card{padding:14px;border-radius:18px}}

@@ -83,6 +83,8 @@ test('Só aplicar @, foto e bio troca o @ gerado, relata por conta e não envia 
   await x.fire('change',{dataset:{perfilLote:'autorizado'},checked:true,type:'checkbox',matches:s=>s.startsWith('[data-perfil-lote]')});
   assert.match(x.html,/data-perfil-usuario="i\/c" value="origem01"/);
   await x.click('aplicarIdentidadeLote');
+  assert.equal(x.preparos.length,0);assert.match(x.html,/perfil-confirmar/);assert.match(x.html,/Confirmar e aplicar/);   // 1º clique só pergunta, dentro do painel
+  await x.click('identidadeSim');
   assert.equal(x.preparos.length,1);assert.equal(x.preparos[0][1].novoUsuario,'origem01');assert.equal(x.preparos[0][2],true);
   assert.match(x.html,/Identidade aplicada em 1 de 1 conta\(s\)\. Nenhum post foi enviado\./);assert.match(x.html,/OK · @destino: foto e bio aplicadas; novo @origem01/);
   assert.match(x.html,/data-perfil-usuario="i\/c" value=""/);                 // @ já trocado: o início da sequência não repete
@@ -91,7 +93,7 @@ test('Só aplicar @, foto e bio troca o @ gerado, relata por conta e não envia 
 
 test('Só aplicar identidade: falha em uma conta aparece como ERRO sem derrubar o relatório',async t=>{
   const x=montarImportador(t,{contasApi:()=>[conta],usuario:'test-identidade-erro',preparar:()=>{throw Error('O Instagram não abriu a conta');}});
-  await x.carregar();await x.click('aplicarIdentidadeLote');
+  await x.carregar();await x.click('aplicarIdentidadeLote');await x.click('identidadeSim');
   assert.match(x.html,/Identidade aplicada em 0 de 1 conta\(s\)/);assert.match(x.html,/ERRO · @destino: O Instagram não abriu a conta/);
 });
 
@@ -109,4 +111,13 @@ test('Desligar Fotos e Reels na tela deixa a lista sem posts e troca o botão pr
   await x.fire('change',{dataset:{perfilLote:'copiarFotos'},checked:false,type:'checkbox',matches:s=>s.startsWith('[data-perfil-lote]')});
   await x.fire('change',{dataset:{perfilLote:'copiarReels'},checked:false,type:'checkbox',matches:s=>s.startsWith('[data-perfil-lote]')});
   assert.match(x.html,/Aplicar @, foto e bio nas contas \(sem postar\)/);assert.ok(!x.html.includes('data-perfil-acao="iniciarLote"'));
+});
+
+test('Confirmação é do próprio site: cancelar não aplica nada e o navegador nunca abre caixa de confirmação',async t=>{
+  let caixas=0;const antes=globalThis.confirm;globalThis.confirm=()=>{caixas++;return true;};t.after(()=>{globalThis.confirm=antes;});
+  const x=montarImportador(t,{contasApi:()=>[conta],usuario:'test-identidade-cancela'});
+  await x.carregar();await x.click('aplicarIdentidadeLote');
+  assert.match(x.html,/Aplicar foto e bio em 1 conta\(s\)/);
+  await x.click('identidadeNao');
+  assert.equal(x.preparos.length,0);assert.doesNotMatch(x.html,/perfil-confirmar/);assert.equal(caixas,0);
 });

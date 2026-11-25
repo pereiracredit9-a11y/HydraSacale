@@ -102,3 +102,15 @@
 .bio-ent-marca{width:18px;height:18px;border-radius:50%;border:2px solid var(--linha)}.bio-ent-op.on .bio-ent-marca{border-color:var(--marca);background:radial-gradient(circle,var(--marca) 45%,transparent 50%)}
 .bio-ent-add{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.bio-ent-add>div{display:flex;gap:8px;flex-wrap:wrap}.bio-ent-add .btn{font-size:12px;padding:8px 14px;min-height:0}
 .bio-ent-item{display:grid;gap:10px;padding:14px;border:1px solid var(--linha);border-radius:16px;background:var(--fundo)}.bio-ent-item header{display:flex;justify-content:space-between;align-items:center}
+
+/* entregável do Telegram: teste de convite e documentação */
+.bio-ent-teste{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}.bio-ent-teste small{color:var(--texto-3)}
+.bio-ent-checklist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.bio-ent-checklist li{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-radius:12px;border:1px solid var(--linha);background:var(--superficie-2);font-size:13.5px;line-height:1.4}
+.bio-ent-checklist li i{font-style:normal;font-weight:700;flex:0 0 auto}
+.bio-ent-checklist li.ok i{color:var(--ok)}.bio-ent-checklist li.no{border-color:color-mix(in srgb,var(--erro,#f87171) 50%,transparent)}.bio-ent-checklist li.no i{color:var(--erro,#f87171)}
+.bio-ent-doc{margin-top:12px}.bio-ent-doc>summary{cursor:pointer;list-style:none;display:flex;justify-content:center}.bio-ent-doc>summary::-webkit-details-marker{display:none}
+.bio-ent-doc-corpo{padding:14px 4px 4px;font-size:13.5px;line-height:1.5;color:var(--texto-2)}
+.bio-ent-passos{margin:0;padding:0 0 0 22px;display:grid;gap:12px}.bio-ent-passos li{padding-left:4px}.bio-ent-passos li b{display:block;color:var(--texto);margin-bottom:2px}
+.bio-ent-doc code{padding:1px 6px;border-radius:6px;background:var(--superficie);border:1px solid var(--linha);font-size:12.5px}
+.bio-ent-doc h4{margin:16px 0 6px;color:var(--texto)}.bio-ent-faq{margin:0;padding:0 0 0 18px;display:grid;gap:8px}.bio-ent-faq b{color:var(--texto)}
