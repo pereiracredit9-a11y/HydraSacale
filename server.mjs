@@ -16,6 +16,7 @@ import { clonarPost, normalizarClonador, contasDoDono, maesValidas } from "./lib
 import { TelegramBots } from "./lib/telegram-bots.mjs";
 import { LicencaExtensao } from "./lib/extensao-licenca.mjs";
 import { Admin } from "./lib/admin.mjs";
+import { FalStudio } from "./lib/fal-studio.mjs";
 import { uploadMidiaFluxo } from "./lib/telegram-midia-upload.mjs";
 import { verificarTurnstile, turnstileSiteKey } from "./lib/turnstile.mjs";
 import { modeloConfig } from "./lib/telegram-motor.mjs";
@@ -79,6 +80,7 @@ const telegram=new TelegramBots(integracoes,pagamentos);
 const bioEntrega=new BioEntrega({pagamentos,telegram});
 const licencas=new LicencaExtensao(integracoes);
 const admin=new Admin(integracoes,licencas);
+const falStudio=new FalStudio({env:process.env,integrations:integracoes});
 const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'seuestudio.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
@@ -110,8 +112,8 @@ async function lerCorpo(req, limite = 2 * 1024 * 1024) {
   return Buffer.concat(partes);
 }
 
-async function lerJSONCorpo(req) {
-  const b = await lerCorpo(req);
+async function lerJSONCorpo(req, limite) {
+  const b = await lerCorpo(req, limite);
   if (!b.length) return {};
   try { return JSON.parse(b.toString("utf8")); }
   catch { throw Object.assign(new Error("Pedido com JSON inválido."), { status: 400 }); }
@@ -455,6 +457,15 @@ function rotas(ref, dependencies = {}) {
           if (protegido && ehRestrito(user)) {
             try { await admin.rastrearAcesso(user, ipDe(req), req.headers["user-agent"]); } catch (e) { return responder(res, e.status || 403, { erro: e.message, codigo: e.codigo }); }
             if (!rotaPermitida(seg, m)) { admin.registrar("acesso.negado", ipDe(req), user.id, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" }); }
+          }
+          if(seg[0]==='machine-studio'){
+            res.setHeader('Cache-Control','no-store, private');
+            if(m==='GET'&&seg[1]==='config')return responder(res,200,await falStudio.configPublica());
+            if(m==='PUT'&&seg[1]==='config'){if(!admin.ehAdmin(user.email)){admin.registrar('admin.tentativa',ipDe(req),user.id,{caminho:'machine-studio/config'});return responder(res,403,{erro:'Só o administrador configura o Machine Studio.'});}return responder(res,200,await falStudio.salvarConfig(user.email,await lerJSONCorpo(req)));}
+            if(m==='POST'&&seg[1]==='run'){const b=await lerJSONCorpo(req,48*1024*1024);return responder(res,200,await falStudio.rodar(b.workflow,b));}
+            if(m==='POST'&&seg[1]==='status')return responder(res,200,await falStudio.status((await lerJSONCorpo(req)).statusUrl));
+            if(m==='POST'&&seg[1]==='resultado')return responder(res,200,await falStudio.resultado((await lerJSONCorpo(req)).responseUrl));
+            return responder(res,404,{erro:'Rota do Machine Studio não encontrada.'});
           }
           if(m==='POST'&&seg[0]==='maturador-zernio'&&seg[1]==='preparar'){
             res.setHeader('Cache-Control','no-store, private');

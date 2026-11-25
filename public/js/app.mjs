@@ -1,6 +1,7 @@
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
+import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
@@ -173,6 +174,7 @@ instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);bioAutoSalvar();},api,ren
 instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarMaturador(S,api,render,aviso,trocarContexto);
+instalarMachine(S,api,render,aviso);
 const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
 async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
 function rmLer(){const dono="foxpriv-rm-"+(S.loginUsuario?.id||"local");if(!S.rmModelos){try{S.rmModelos=JSON.parse(lerLocal(dono+"-msg")||"{}");}catch{S.rmModelos={};}}if(!S.rmFeitos){try{S.rmFeitos=JSON.parse(lerLocal(dono+"-feitos")||"{}");}catch{S.rmFeitos={};}}return dono;}
@@ -2443,7 +2445,7 @@ function render() {
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), cofre: () => vCofre(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   const html=v() + vPostAberto() + vNovaPub();
@@ -2515,6 +2517,7 @@ function render() {
   if(S.aba==="bio-priv" && S.bioPriv && !S.bioPriv.carregando && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||(!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro)))carregarPagamentos(S,api,render);
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
   if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
+  if(S.aba==='machine'&&(!S.machine||S.machine.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.machine.cfg&&!S.machine.carregando&&!S.machine.erro))carregarMachine(S,api,render);
   if(S.aba==="clientes" && S.clientes===null)carregarClientes();
   if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes,S.clientesFoco);
 }
@@ -2530,7 +2533,7 @@ function irPara(hash) {
   if (aba === "feed") aba = "posts";
   if(["bio-priv","priv-painel","remarketing","clientes"].includes(aba) && !S.modoHot)aba="semana";
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","integracoes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "bio-priv", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "machine", "bio-priv", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
