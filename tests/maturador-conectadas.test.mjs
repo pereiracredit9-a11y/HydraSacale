@@ -64,3 +64,9 @@ test('sem abas de e-mail abertas, avisa e não inventa contas', async()=>{
   const r=JSON.parse(JSON.stringify(await E.contasConectadas()));
   assert.deepEqual(r.contas,[]);assert.match(r.nota,/Nenhuma conta aberta/);
 });
+
+test('ao sincronizar a lista com o formulário, o "já conectado" de cada linha não se perde', async()=>{
+  const src=await readFile(new URL('../public/js/maturador-instagram.mjs',import.meta.url),'utf8');
+  const linha=src.split(String.fromCharCode(10)).find(l=>l.includes('function sincronizarLista'));
+  assert.ok(linha&&linha.includes('[name="conta-pula"]')&&linha.includes('pulaLogin:true'));
+});

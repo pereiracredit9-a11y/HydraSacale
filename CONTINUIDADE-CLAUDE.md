@@ -1,3 +1,5 @@
+## 4.60.0 — correção do "já conectado" e ajustes visuais do Maturador (não publicado)
+
 ## 4.59.0 — contas conectadas no Chrome (não publicado)
 
 - Identificar Gmail/Outlook abertos (identificarOutlook + contasVisiveis) e usar 1–5 contas com "já conectado". Visual novo do Maturador (maturador-hydra.css) aplicado; conferido só na prévia.

@@ -85,3 +85,17 @@
   outline:2px solid color-mix(in srgb,var(--marca) 70%,transparent);outline-offset:1px;border-color:transparent;
 }
 .mat-instagram .mat-ig-hint,.mat-instagram small{color:var(--mp-mut)}
+
+/* Linhas de conta: cabem no cartão em qualquer largura (o e-mail e o "já estou conectado" quebram linha, sem cortar). */
+.mat-instagram .mat-lote,.mat-instagram .mat-lote-row{min-width:0;max-width:100%}
+.mat-instagram .mat-lote-row{grid-template-columns:minmax(0,1fr);gap:8px;box-sizing:border-box;padding:12px;border-radius:14px}
+.mat-instagram .mat-lote-row>*{min-width:0;max-width:100%}
+.mat-instagram .mat-lote-row input{box-sizing:border-box;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+.mat-instagram .mat-lote-pulalogin{display:flex;align-items:flex-start;gap:8px;white-space:normal;word-break:break-word;font-size:12px;line-height:1.35;min-width:0;max-width:100%;color:var(--mp-mut)}
+.mat-instagram .mat-lote-pulalogin input[type="checkbox"]{flex:0 0 auto;margin-top:2px}
+
+/* Confirmações com interruptor: o botão tem tamanho fixo e cada linha ocupa o próprio espaço (não invade a de baixo). */
+.mat-instagram .mat-instagram-check{position:relative;display:flex;align-items:flex-start;gap:12px;line-height:1.5;padding:6px 0;margin:0;min-width:0}
+.mat-instagram .mat-instagram-check+.mat-instagram-check{margin-top:6px}
+.mat-instagram .mat-instagram-check input[type="checkbox"]{position:relative;z-index:1;flex:0 0 40px;width:40px;height:24px;min-width:40px;margin:2px 0 0;align-self:flex-start}
+.mat-instagram .mat-instagram-check>span,.mat-instagram .mat-instagram-check>b,.mat-instagram .mat-instagram-check>div{min-width:0;flex:1 1 auto;word-break:break-word}

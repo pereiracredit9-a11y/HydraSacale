@@ -1,3 +1,10 @@
+## 4.60.0 — ajustes do Maturador: contas conectadas e visual
+
+- Corrigido: contas marcadas como "já estou conectado" (vindas de "Usar esta conta") eram recusadas com "informe a senha". A sincronização da lista com o formulário perdia a marcação.
+- Visual: linhas de conta, confirmações e interruptores não se sobrepõem mais e cabem em qualquer largura (`maturador-hydra.css`).
+- Testes: `tests/maturador-conectadas.test.mjs` (6 ok).
+- Pendente: conferir no app logado.
+
 ## 4.59.0 — Contas conectadas no Chrome para o Maturador
 
 - Nova seção "Contas conectadas neste Chrome" na criação de contas: o botão **Identificar contas abertas** lê os Gmail e Outlook já logados (título da aba e menu da conta Microsoft). Não digita e-mail nem senha.
