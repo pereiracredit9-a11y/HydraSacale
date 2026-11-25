@@ -55,7 +55,15 @@ export async function desativarNotificacoes(api) {
   if (sub){await api("notificacoes/vendas/dispositivo", { metodo: "DELETE", corpo: { subscription: sub.toJSON() } });try{await api("notificacoes", { metodo: "DELETE", corpo: { subscription: sub.toJSON() } });}catch{}}
   return "Notificações desativadas para esta conta neste dispositivo.";
 }
-export async function registrarPushExistente(api){if(!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator))return;const r=await registroAtivo(),sub=await r.pushManager.getSubscription();if(sub)await api("notificacoes/vendas/dispositivo",{metodo:"POST",corpo:{subscription:sub.toJSON()}});}
+export async function registrarPushExistente(api){
+ if(!("Notification" in window)||Notification.permission!=="granted"||!("serviceWorker" in navigator))return;
+ const r=await registroAtivo();let sub=await r.pushManager.getSubscription();if(!sub)return;
+ const status=await api("notificacoes/vendas");
+ if(typeof status.publicKey!=='string'||!/^[A-Za-z0-9_-]{87}$/.test(status.publicKey))return;
+ const texto=status.publicKey.replace(/-/g,'+').replace(/_/g,'/'),chave=Uint8Array.from(atob(texto+'='.repeat((4-texto.length%4)%4)),c=>c.charCodeAt(0));
+ if(sub.options?.applicationServerKey){const antiga=new Uint8Array(sub.options.applicationServerKey);if(antiga.length!==chave.length||antiga.some((v,i)=>v!==chave[i])){await sub.unsubscribe();sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:chave});}}
+ await api("notificacoes/vendas/dispositivo",{metodo:"POST",corpo:{subscription:sub.toJSON()}});
+}
 export function vPwa() {
   return `<section class="cartao secao"><span class="rotulo">HYDRA SCALE COM VOCÊ</span><h2>Aplicativo e notificações</h2><p class="desc">Receba os alertas da conta na central de notificações do aparelho, inclusive com o Hydra Scale fechado.</p><div class="acoes"><button class="btn" data-acao="instalarPwa">Instalar aplicativo</button><button class="btn prim" data-acao="ativarNotificacoes">Ativar notificações no aparelho</button><button class="btn" data-acao="desativarNotificacoes">Desativar neste dispositivo</button><button class="btn" data-acao="testarAlertas">Testar push no aparelho</button></div><p class="ajuda">Requer permissão do navegador, conexão com a internet e servidor ou agendador ativo. No iPhone, instale pelo Safari antes de ativar.</p></section><div data-vendas-push-config></div>`;
 }

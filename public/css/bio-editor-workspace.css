@@ -20,7 +20,7 @@
 .bio-workspace-v2 .bio-paginas-acoes .btn{font-size:11px;border-radius:9px;padding:8px 11px;min-height:34px}
 .bio-workspace-v2 .bio-publicada{margin:0 0 16px;padding:9px 12px;min-height:40px;border-radius:10px;font-size:11px;background:#34c98206;border-color:#34c98220}
 .bio-workspace-v2 .bio-publicada .btn{padding:5px 10px;min-height:28px;border-radius:8px;font-size:10px;background:none;box-shadow:none}
-.bio-workspace-v2 .bio-studio-workspace{grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start}
+.bio-workspace-v2 .bio-studio-workspace{grid-template-columns:minmax(0,1fr) 420px;gap:24px;align-items:start}
 .bio-workspace-v2 .bio-inspector{position:static;overflow:visible;background:none;border:0;border-radius:0}
 .bio-workspace-v2 .bio-studio-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;border:1px solid var(--linha,#ffffff16);border-radius:12px;margin:0 0 14px;background:var(--superficie,#181922)}
 .bio-workspace-v2 .bio-studio-tabs button{padding:11px 3px;font-size:12px;min-height:40px;border-radius:8px;font-family:inherit}
@@ -50,7 +50,7 @@
 .bio-settings-section>div{padding:0 18px 17px;border-top:1px solid var(--linha,#ffffff12)}
 .bio-settings-section fieldset{border:1px solid var(--linha);border-radius:10px;margin:14px 0;padding:12px}.bio-settings-section legend{font-size:12px;color:var(--texto-2);padding:0 6px}
 .bio-foto-editor{margin:10px 0;border:1px solid var(--linha);border-radius:10px;padding:12px}.bio-foto-editor:not([open]){display:none}.bio-foto-editor>summary{font-size:12px;cursor:pointer;margin-bottom:10px}
-.bio-workspace-v2 .bio-design-canvas{position:static}.bio-workspace-v2 .bio-device{width:380px;max-width:100%}
+.bio-workspace-v2 .bio-design-canvas{position:static}.bio-workspace-v2 .bio-device{width:400px;max-width:100%}
 .bio-workspace-v2 .bio-device iframe{max-height:none;min-height:0}
 .bio-workspace-v2 .bio-inspector-panel>.cartao.secao{padding:17px 18px;border:1px solid var(--linha);border-radius:13px;background:var(--superficie);margin:0 0 13px}
 .bio-workspace-v2 .bio-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
@@ -68,8 +68,8 @@
 
 /* Barra integrada ao fundo e prévia de celular com altura confortável. */
 .bio-workspace-v2 .bio-editor-cab{position:static;background:transparent;backdrop-filter:none;border-bottom:0;padding:8px 0 14px}
-.bio-workspace-v2 .bio-device iframe{height:740px;max-height:none;min-height:560px}
+.bio-workspace-v2 .bio-device iframe{height:960px;max-height:none;min-height:740px}
 .bio-workspace-v2 .bio-settings-section>summary::after{content:'';width:8px;height:8px;border:0;border-right:1.7px solid currentColor;border-bottom:1.7px solid currentColor;border-radius:1px;transform:rotate(45deg);margin-left:auto;margin-right:4px;color:var(--texto-3);transition:transform .18s ease}
 .bio-workspace-v2 .bio-settings-section[open]>summary::after{transform:rotate(225deg)}
 .bio-language-defaults{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.bio-language-defaults>span{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--linha);border-radius:9px;font-size:12px;color:var(--texto-2)}.bio-language-defaults b{font-size:11px;color:var(--marca-clara)}
-@media(max-width:560px){.bio-workspace-v2 .bio-device iframe{height:680px;min-height:540px}}
+@media(max-width:560px){.bio-workspace-v2 .bio-device iframe{height:840px;min-height:680px}}

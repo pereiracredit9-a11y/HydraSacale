@@ -21,7 +21,7 @@ test('ativação solicita permissão no clique, reutiliza assinatura e conecta e
   const sandbox={window:{isSecureContext:true,PushManager:{},Notification:{}},Notification:{permission:'granted',requestPermission:async()=>{calls.push('permissao');return 'granted';}},navigator:{serviceWorker:{ready:Promise.resolve(reg)}},Uint8Array,atob,setTimeout,clearTimeout};
   const source=(await readFile(new URL('../public/js/pwa.mjs',import.meta.url),'utf8')).replace(/^import.*\r?\n/gm,'').replaceAll('export ','');vm.createContext(sandbox);vm.runInContext(source,sandbox);
   const key=Buffer.alloc(65,1).toString('base64url');await sandbox.ativarNotificacoes(async(p,o)=>{calls.push(p+':'+(o?.metodo||'GET'));return {publicKey:key};});
-  assert.deepEqual(calls,['permissao','notificacoes:GET','notificacoes:POST','notificacao-sistema','notificacoes/eventos:POST']);
+  assert.deepEqual(calls,['permissao','notificacoes/vendas:GET','notificacoes/vendas/dispositivo:POST','notificacoes:POST','notificacao-sistema','notificacoes/eventos:POST']);
 });
 
 test('push usa notificação do sistema mesmo com o painel aberto',async()=>{

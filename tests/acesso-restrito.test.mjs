@@ -14,3 +14,8 @@ test("conta restrita só alcança bio-priv, pagamentos e a lista (leitura) de in
   assert.equal(rotaPermitida(["integracoes","conectar"],"GET"),false);
   for(const r of ["estado","itens","maturador","telegram","clonador","workspace","admin","minha-conta","extensao-licenca","email-pool","notificacoes","cofre"])assert.equal(rotaPermitida([r],"GET"),false,r);
 });
+test('conta restrita permite ajustes de vendas sem liberar outras notificações',()=>{
+ for(const suffix of [[],['dispositivo'],['processar'],['teste']])for(const method of ['GET','PATCH','POST','DELETE'])assert.equal(rotaPermitida(['notificacoes','vendas',...suffix],method),true);
+ assert.equal(rotaPermitida(['notificacoes','eventos'],'POST'),false);
+ assert.equal(rotaPermitida(['notificacoes','preferencias'],'PATCH'),false);
+});

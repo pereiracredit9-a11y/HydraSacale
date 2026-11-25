@@ -1,3 +1,8 @@
+## 4.102.0 ? Ajustes de notifica??es e apar?ncia
+
+- Ajustes acess?veis nas contas restritas, com tema e notifica??es de vendas.
+- Avisos desligados por padr?o, recupera??o do hist?rico e resumo ?s 20h.
+
 ## 4.101.0 — Editor BioPriv, checkout Pix e Telegram
 
 - Editor reorganizado: barra de ações, identidade, redes e traduções.
