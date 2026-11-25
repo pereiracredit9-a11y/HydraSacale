@@ -1,3 +1,7 @@
+## 4.80.0 — Machine Studio aberto a todos
+
+- Todos os usuários logados veem e abrem os 3 workflows (Motion Clone, Motion Transfer, Upscale). Sem configuração, só o **Gerar** fica travado ("Gerar (em breve)"). Aviso do SQL e campos da chave do fal aparecem só para o administrador.
+
 ## 4.79.0 — Hydra Priv: tema escuro ou claro
 
 - Novo seletor **Aparência da página: Escuro | Claro** (Hydra Priv → Aparência). Escuro continua o padrão. O fundo, o texto e o cartão vêm do tema escolhido; o valor é normalizado no servidor (`tema`).

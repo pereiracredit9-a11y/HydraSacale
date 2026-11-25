@@ -59,14 +59,15 @@ export function vMachine(S, esc) {
       <div class="ms-row"><span class="ms-ico">${ICONE[id] || ""}</span><h3>${esc(w.nome)}</h3></div>
       <p class="ms-desc">${esc(w.descricao)}</p>
       ${dropImg}${dropVid}${res}
-      <div class="ms-row"><button class="btn prim" data-ms="rodar" data-wf="${id}" ${rodando || !configurado ? "disabled" : ""}>${rodando ? "Processando…" : "Gerar"}</button></div>
+      <div class="ms-row"><button class="btn prim" data-ms="rodar" data-wf="${id}" ${rodando || !configurado ? "disabled" : ""}>${rodando ? "Processando…" : configurado ? "Gerar" : "Gerar (em breve)"}</button></div>
       <div class="ms-status">${statusTxt}</div>
       ${saida}
     </article>`;
   }).join("");
 
-  const avisoMigracao = cfg.erro ? `<p class="ms-aviso ruim">${esc(cfg.erro)}</p>` : "";
-  const aviso = configurado ? "" : `<p class="ms-aviso ${S.ehAdmin ? "" : "ruim"}">${S.ehAdmin ? "Configure a chave do fal abaixo para liberar os workflows." : "Os workflows ainda não foram liberados pelo administrador."}</p>`;
+  // Todo mundo vê e abre os workflows. Instruções técnicas (SQL, chave do fal) são só do administrador; para os demais a geração fica "em breve".
+  const avisoMigracao = cfg.erro && S.ehAdmin ? `<p class="ms-aviso ruim">${esc(cfg.erro)}</p>` : "";
+  const aviso = configurado ? "" : `<p class="ms-aviso">${S.ehAdmin ? "Configure a chave do fal abaixo para liberar a geração." : "Você já pode ver todos os workflows. O botão Gerar será liberado assim que o Machine Studio for configurado."}</p>`;
 
   return pagina(`${cabecalho(true)}${avisoMigracao}${aviso}<div class="ms-grid">${cards}</div>${S.ehAdmin ? vConfigAdmin(cfg, esc) : ""}`);
 }
