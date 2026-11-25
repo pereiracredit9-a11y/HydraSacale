@@ -1,3 +1,10 @@
+## 4.71.0 — Exportar e importar contas do Cofre em .txt
+
+- **Exportar .txt** (antes "Baixar .txt") e **Copiar tudo**: todas as contas com usuário, e-mail e senha em texto.
+- **Importar .txt**: escolha o arquivo exportado de outro Cofre ou cole o texto. Aceita também uma conta por linha: `usuário | e-mail | senha` (ou com `;` ou tab). Contas repetidas são ignoradas; conta sem senha entra como "senha pendente".
+- O texto exportado tem as senhas em claro: guarde em local seguro e apague depois de importar.
+- Testes: `tests/cofre-transferencia.test.mjs` (12 ok), com dois Cofres reais.
+
 ## 4.70.0 — Lápis para editar contas do Cofre
 
 - Cada conta do Cofre ganhou um **lápis**: edita @usuário, e-mail, senha e status no próprio cartão. A conta é recifrada com a chave do Cofre e troca a entrada (mesmo id, sem duplicar).

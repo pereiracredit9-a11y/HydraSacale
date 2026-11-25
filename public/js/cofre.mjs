@@ -47,6 +47,30 @@ export async function atualizarNoCofre(uid, id, dados) {
   const v = ler(uid), i = v.entries.findIndex(e => e.id === id); if (i < 0) return false;
   v.entries[i] = nova; gravar(uid, v); return true;
 }
+// ---------- exportar / importar em texto ----------
+// O texto exportado tem as senhas em claro: guarde em local seguro e apague depois de importar no outro Cofre.
+export const textoExportacao = itens => "Cofre de contas · " + new Date().toLocaleString("pt-BR") + "\n(guarde em local seguro e apague depois)\n\n" + itens.map(c => `Usuário: @${c.usuario}\nSenha: ${c.senha || ""}\nE-mail: ${c.email || ""}`).join("\n\n") + "\n";
+// Lê o texto do "Exportar .txt" (blocos Usuário/Senha/E-mail) ou uma conta por linha: usuário | e-mail | senha (também com ; ou tab).
+export function lerContasDeTexto(texto) {
+  const lim = s => String(s ?? "").trim(), usuario = s => lim(s).replace(/^@/, "").toLowerCase(), saida = new Map();
+  const add = (u, e, s) => { u = usuario(u); if (!/^[a-z0-9._]{1,30}$/.test(u)) return; saida.set(u, { usuario: u, email: lim(e).toLowerCase(), senha: lim(s).slice(0, 200) }); };
+  let atual = null;
+  for (const linha of String(texto || "").split(/\r?\n/)) {
+    const m = linha.match(/^\s*(usu[aá]rio|senha|e-?mail)\s*:\s*(.*)$/i);
+    if (m) {
+      const k = m[1].toLowerCase();
+      if (/^usu/.test(k)) { if (atual) add(atual.u, atual.e, atual.s); atual = { u: m[2], e: "", s: "" }; }
+      else if (atual) { if (/^senha/.test(k)) atual.s = m[2]; else atual.e = m[2]; }
+      continue;
+    }
+    if (!linha.trim()) { if (atual) { add(atual.u, atual.e, atual.s); atual = null; } continue; }
+    if (atual) continue;
+    const campos = linha.split(/\s*[|;\t]\s*/);
+    if (campos.length >= 3) add(campos[0], campos[1], campos.slice(2).join("|"));
+  }
+  if (atual) add(atual.u, atual.e, atual.s);
+  return [...saida.values()];
+}
 export const cofreExiste = uid => !!ler(uid);
 
 // ---------- enviar contas para o Cofre de outra pessoa (sem servidor) ----------
@@ -133,6 +157,7 @@ function painelTransferencia() {
     const codigo = E.codigo ? `<div class="cofre-cartao cofre-form"><h3>Código para enviar</h3><p class="cofre-ajuda">Só o Cofre dono da chave consegue abrir este código. Mande por qualquer canal.</p><textarea readonly rows="4">${esc(E.codigo)}</textarea><button class="cofre-btn" data-cofre="copiarcodigo" type="button">Copiar código</button></div>` : "";
     return `<form class="cofre-cartao cofre-form" data-cofre-enviar><h3>Enviar contas para outro Cofre</h3><p class="cofre-ajuda">Peça ao destinatário para abrir o Cofre dele, clicar em "Minha chave" e colar a chave aqui.</p><textarea name="chave" placeholder="COFRE-CHAVE:…" required rows="3"></textarea><label class="cofre-check"><input type="checkbox" name="mover"> Mover: remover do meu Cofre depois de gerar o código (fica uma cópia de segurança neste navegador)</label><button class="cofre-btn prim" type="submit">Gerar código com ${E.itens.length} conta(s)</button></form>${codigo}`;
   }
+  if (E.painel === "importar") return `<form class="cofre-cartao cofre-form" data-cofre-importar><h3>Importar contas de um .txt</h3><p class="cofre-ajuda">Escolha o arquivo exportado de outro Cofre (Exportar .txt) ou cole o texto. Também vale uma conta por linha: usuário | e-mail | senha. Contas repetidas são ignoradas.</p><input type="file" accept=".txt,text/plain" data-cofre-arquivo><textarea name="texto" placeholder="Usuário: @conta&#10;Senha: …&#10;E-mail: …" required rows="6"></textarea><button class="cofre-btn prim" type="submit">Importar para este Cofre</button></form>`;
   if (E.painel === "receber") return `<form class="cofre-cartao cofre-form" data-cofre-receber><h3>Receber contas</h3><p class="cofre-ajuda">Cole o código que você recebeu. Ele só abre neste Cofre.</p><textarea name="codigo" placeholder="COFRE-ENVIO:…" required rows="4"></textarea><button class="cofre-btn prim" type="submit">Guardar no meu Cofre</button></form>`;
   return "";
 }
@@ -146,7 +171,7 @@ function corpo() {
     return `<article class="cofre-conta"><span class="cofre-avatar">${esc((c.usuario || "?")[0].toUpperCase())}</span><div class="cofre-dados"><b>@${esc(c.usuario)}</b><small>${esc(c.email || "sem e-mail")}</small><div class="cofre-senha"><span>SENHA</span><code>${c.senha ? (mostra ? esc(c.senha) : "••••••••••") : "senha pendente"}</code></div><small class="cofre-meta">${esc(c.rede || "Instagram")}${c.status ? " · " + esc(c.status) : ""}${c.criadaEm ? " · " + quando(c.criadaEm) : ""}</small></div><div class="cofre-acoes"><button class="cofre-ic" data-cofre="editar" data-id="${esc(c.id)}" title="Editar (usuário, e-mail, senha)" aria-label="Editar conta">${ICO.edit}</button><button class="cofre-ic" data-cofre="ver" data-id="${esc(c.id)}" title="${mostra ? "Ocultar" : "Ver"} senha" aria-label="${mostra ? "Ocultar" : "Ver"} senha">${ICO.eye}</button><button class="cofre-ic" data-cofre="copiar" data-id="${esc(c.id)}" title="Copiar senha" aria-label="Copiar senha">${ICO.copy}</button><button class="cofre-ic" data-cofre="usuario" data-id="${esc(c.id)}" title="Copiar @usuário" aria-label="Copiar usuário">@</button><button class="cofre-ic ${E.confirma === c.id ? "risco" : ""}" data-cofre="excluir" data-id="${esc(c.id)}" title="${E.confirma === c.id ? "Clique de novo para excluir" : "Excluir"}" aria-label="Excluir conta">${ICO.trash}</button></div></article>`;
   }).join("");
   const form = E.form ? `<form class="cofre-cartao cofre-form" data-cofre-form><h3>Adicionar conta manualmente</h3><div><input name="usuario" placeholder="@usuário" required maxlength="40"><input name="email" placeholder="E-mail" maxlength="254"><input name="senha" placeholder="Senha" required maxlength="200"></div><button class="cofre-btn prim" type="submit">Guardar no cofre</button></form>` : "";
-  return `<div class="cofre-topo"><div><span class="cofre-kicker">COFRE · DESTRANCADO</span><h2>${E.itens.length} ${E.itens.length === 1 ? "conta" : "contas"} guardadas</h2></div><div class="cofre-barra"><button class="cofre-btn" data-cofre="form">Adicionar conta</button><button class="cofre-btn" data-cofre="baixar" ${E.itens.length ? "" : "disabled"}>Baixar .txt</button><button class="cofre-btn" data-cofre="enviar" ${E.itens.length ? "" : "disabled"}>Enviar contas</button><button class="cofre-btn" data-cofre="receber">Receber contas</button><button class="cofre-btn" data-cofre="minhachave" title="Copia a chave pública do seu Cofre para quem vai te enviar contas">Minha chave</button><button class="cofre-btn prim" data-cofre="trancar">Trancar</button></div></div>${aviso}${form}${painelTransferencia()}<div class="cofre-lista">${cards || '<p class="cofre-vazio">Nenhuma conta ainda. As contas criadas pelo Maturador aparecem aqui sozinhas.</p>'}</div><p class="cofre-aviso">Tranca sozinho depois de 5 minutos parado. As senhas ficam cifradas neste navegador.</p>`;
+  return `<div class="cofre-topo"><div><span class="cofre-kicker">COFRE · DESTRANCADO</span><h2>${E.itens.length} ${E.itens.length === 1 ? "conta" : "contas"} guardadas</h2></div><div class="cofre-barra"><button class="cofre-btn" data-cofre="form">Adicionar conta</button><button class="cofre-btn" data-cofre="baixar" ${E.itens.length ? "" : "disabled"}>Exportar .txt</button><button class="cofre-btn" data-cofre="copiartudo" ${E.itens.length ? "" : "disabled"}>Copiar tudo</button><button class="cofre-btn" data-cofre="importar">Importar .txt</button><button class="cofre-btn" data-cofre="enviar" ${E.itens.length ? "" : "disabled"}>Enviar contas</button><button class="cofre-btn" data-cofre="receber">Receber contas</button><button class="cofre-btn" data-cofre="minhachave" title="Copia a chave pública do seu Cofre para quem vai te enviar contas">Minha chave</button><button class="cofre-btn prim" data-cofre="trancar">Trancar</button></div></div>${aviso}${form}${painelTransferencia()}<div class="cofre-lista">${cards || '<p class="cofre-vazio">Nenhuma conta ainda. As contas criadas pelo Maturador aparecem aqui sozinhas.</p>'}</div><p class="cofre-aviso">Tranca sozinho depois de 5 minutos parado. As senhas ficam cifradas neste navegador.</p>`;
 }
 function pintar() {
   const r = raiz(); if (!r) return; r.innerHTML = corpo();
@@ -175,11 +200,24 @@ export function montarCofre(S, aviso) {
       const g = e.target.closest(".cofre-pin"); if (!g) return; const d = (e.clipboardData?.getData("text") || "").replace(/\D/g, "").slice(0, 4); if (!d) return;
       e.preventDefault(); [...g.querySelectorAll("input")].forEach((x, k) => x.value = d[k] || "");
     });
+    r.addEventListener("change", async e => {
+      const i = e.target.closest("[data-cofre-arquivo]"); const arq = i?.files?.[0]; if (!arq) return;
+      const ta = r.querySelector("[data-cofre-importar] textarea"); if (ta) ta.value = (await arq.text()).slice(0, 2000000);
+    });
     r.addEventListener("submit", async e => {
-      const f = e.target; if (!f.matches("[data-cofre-enviar],[data-cofre-receber],[data-cofre-editar]")) return; e.preventDefault(); vigiar(); E.erro = ""; E.msg = "";
+      const f = e.target; if (!f.matches("[data-cofre-enviar],[data-cofre-receber],[data-cofre-editar],[data-cofre-importar]")) return; e.preventDefault(); vigiar(); E.erro = ""; E.msg = "";
       try {
         const d = new FormData(f);
-        if (f.matches("[data-cofre-editar]")) {
+        if (f.matches("[data-cofre-importar]")) {
+          const contas = lerContasDeTexto(String(d.get("texto") || ""));
+          if (!contas.length) throw Error("Não encontrei contas no texto. Use o arquivo do Exportar .txt ou uma conta por linha: usuário | e-mail | senha.");
+          const antes = (ler(E.uid)?.entries || []).length;
+          const itens = contas.map(c => ({ id: "ig:" + c.usuario, dados: { usuario: c.usuario, email: c.email, senha: c.senha, rede: "Instagram", status: c.senha ? "Importada" : "Importada · senha pendente", criadaEm: Date.now() } }));
+          if (!await adicionarAoCofre(E.uid, itens)) throw Error("Crie o PIN do Cofre antes de importar.");
+          E.itens = await lerEntradas(E.uid, E.priv); E.painel = "";
+          const novas = (ler(E.uid)?.entries || []).length - antes;
+          E.msg = novas + " conta(s) importada(s)" + (contas.length - novas > 0 ? "; " + (contas.length - novas) + " já estavam no Cofre." : ".");
+        } else if (f.matches("[data-cofre-editar]")) {
           const id = f.dataset.id, atual = E.itens.find(x => x.id === id); if (!atual) throw Error("Conta não encontrada.");
           const usuario = String(d.get("usuario") || "").trim().replace(/^@/, "").toLowerCase(); if (!usuario) throw Error("Informe o @ da conta.");
           const { id: _id, ...resto } = atual, senha = String(d.get("senha") || ""), status0 = String(d.get("status") || "").trim() || resto.status || "";
@@ -224,7 +262,8 @@ export function montarCofre(S, aviso) {
         if (a === "apagar") { if (r.querySelector("#cofreApagar")?.value.trim() !== "APAGAR") { E.erro = "Digite APAGAR para confirmar."; return pintar(); } localStorage.removeItem(chave(E.uid)); E.esqueci = false; E.msg = "Cofre apagado. Crie um novo PIN."; return pintar(); }
         if (a === "editar") { E.editando = E.editando === id ? "" : id; return pintar(); }
         if (a === "minhachave") return copiar(await chavePublicaDoCofre(E.uid), "Chave copiada. Envie para quem vai te mandar as contas.");
-        if (a === "enviar" || a === "receber") { E.painel = E.painel === a ? "" : a; E.codigo = ""; return pintar(); }
+        if (a === "copiartudo") return copiar(textoExportacao(E.itens), "Todas as contas copiadas (com senhas). Cole no outro Cofre e limpe a área de transferência.");
+        if (a === "enviar" || a === "receber" || a === "importar") { E.painel = E.painel === a ? "" : a; E.codigo = ""; return pintar(); }
         if (a === "copiarcodigo") return copiar(E.codigo, "Código copiado. Só o Cofre do destinatário consegue abri-lo.");
         if (a === "trancar") return trancar("Cofre trancado.");
         if (a === "form") { E.form = !E.form; return pintar(); }
@@ -236,7 +275,7 @@ export function montarCofre(S, aviso) {
           const v = ler(E.uid); v.entries = v.entries.filter(x => x.id !== id); gravar(E.uid, v); E.itens = E.itens.filter(x => x.id !== id); E.confirma = ""; E.msg = "Conta excluída do cofre."; return pintar();
         }
         if (a === "baixar") {
-          const txt = "Cofre de contas · " + new Date().toLocaleString("pt-BR") + "\n(guarde em local seguro e apague depois)\n\n" + E.itens.map(c => `Usuário: @${c.usuario}\nSenha: ${c.senha || ""}\nE-mail: ${c.email || ""}`).join("\n\n") + "\n";
+          const txt = textoExportacao(E.itens);
           const u = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })), l = document.createElement("a"); l.href = u; l.download = "cofre-contas.txt"; l.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); E.msg = "Arquivo baixado. Apague-o depois de usar."; return pintar();
         }
       } catch (err) { E.busy = false; E.erro = err.message || "Não foi possível concluir."; pintar(); }

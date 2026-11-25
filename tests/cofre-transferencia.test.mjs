@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 // Dois Cofres reais (ECDH + AES-GCM do Node) com localStorage simulado.
 const mem=new Map();
 globalThis.localStorage={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
-const {chavePublicaDoCofre,gerarEnvio,receberEnvio,adicionarAoCofre,atualizarNoCofre}=await import('../public/js/cofre.mjs');
+const {chavePublicaDoCofre,gerarEnvio,receberEnvio,adicionarAoCofre,atualizarNoCofre,textoExportacao,lerContasDeTexto}=await import('../public/js/cofre.mjs');
 const CURVA={name:'ECDH',namedCurve:'P-256'};
 const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const chaves={};
@@ -98,4 +98,39 @@ test('lápis: limpar a senha volta a marcar como pendente; conta inexistente e C
   assert.equal(entradas('dono')[0].sp,true);
   assert.equal(await atualizarNoCofre('dono','ig:nao-existe',{usuario:'y',senha:'z'}),false);
   assert.equal(await atualizarNoCofre('ninguem','ig:x',{usuario:'x',senha:'z'}),false);
+});
+
+const contasEx=[
+  {id:'ig:ana',usuario:'ana.lima',email:'ana@outlook.com',senha:'S3nh@|forte;1'},
+  {id:'ig:bia',usuario:'bia_01',email:'bia@gmail.com',senha:'outra senha com espaço'},
+  {id:'ig:cris',usuario:'cris',email:'',senha:''},
+];
+test('exportar e importar de volta devolve exatamente as mesmas contas (usuário, e-mail e senha)',()=>{
+  const lidas=lerContasDeTexto(textoExportacao(contasEx));
+  assert.deepEqual(lidas.map(c=>[c.usuario,c.email,c.senha]),contasEx.map(c=>[c.usuario,c.email,c.senha]));
+});
+
+test('importa uma conta por linha (| ; tab), com quebra de linha do Windows, e ignora lixo',()=>{
+  const txt=['Minhas contas','@ana | ana@outlook.com | 123456','bia;bia@gmail.com;abc|def','cris\tcris@outlook.com\tz9','linha qualquer sem formato','!!! | x@y.com | senha'].join('\r\n');
+  const r=lerContasDeTexto(txt);
+  assert.deepEqual(r.map(c=>c.usuario),['ana','bia','cris']);
+  assert.equal(r[1].senha,'abc|def');assert.equal(r[2].email,'cris@outlook.com');
+});
+
+test('mesmo @ repetido no arquivo fica com a última linha; senha vazia é aceita; texto vazio não gera contas',()=>{
+  const r=lerContasDeTexto('Usuário: @ana\nSenha: velha\nE-mail: a@o.com\n\nUsuário: @ana\nSenha: nova\nE-mail: a@o.com\n\nUsuário: @sem\nE-mail: s@o.com');
+  assert.equal(r.length,2);assert.equal(r[0].senha,'nova');assert.equal(r[1].senha,'');
+  assert.deepEqual(lerContasDeTexto(''),[]);assert.deepEqual(lerContasDeTexto(null),[]);
+});
+
+test('importar o .txt de um Cofre em outro Cofre real: chegam todas, sem duplicar na segunda vez',async()=>{
+  await novoCofre('origem');await novoCofre('destino');
+  const contas=lerContasDeTexto(textoExportacao(contasEx));
+  const itensImp=contas.map(c=>({id:'ig:'+c.usuario,dados:{usuario:c.usuario,email:c.email,senha:c.senha,rede:'Instagram',status:c.senha?'Importada':'Importada · senha pendente'}}));
+  assert.equal(await adicionarAoCofre('destino',itensImp),true);
+  assert.equal(entradas('destino').length,3);
+  const ana=await abrir('destino',entradas('destino').find(e=>e.id==='ig:ana.lima'));
+  assert.deepEqual({u:ana.usuario,e:ana.email,s:ana.senha},{u:'ana.lima',e:'ana@outlook.com',s:'S3nh@|forte;1'});
+  assert.equal(entradas('destino').find(e=>e.id==='ig:cris').sp,true);
+  await adicionarAoCofre('destino',itensImp);assert.equal(entradas('destino').length,3);
 });

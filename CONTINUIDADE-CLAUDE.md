@@ -1,3 +1,5 @@
+## 4.71.0 — exportar/importar contas do Cofre em .txt (não publicado)
+
 ## 4.70.0 — lápis para editar contas do Cofre (não publicado)
 
 ## 4.69.0 — enviar/receber contas entre Cofres (não publicado)
