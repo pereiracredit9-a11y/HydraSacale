@@ -1,3 +1,7 @@
+## 4.114.0 — Celular da prévia mais largo e um pouco mais baixo
+
+- **Prévia do editor:** o celular passou de 450 para 520 px de largura em telas grandes e a altura caiu de 960 para 820 px (740 px no celular), ajustando-se sozinho em telas menores.
+
 ## 4.113.0 — Avisos de venda saem na hora, sem esperar o próximo ciclo
 
 - **Fila esvaziada de uma vez:** o envio mandava só 10 avisos por vez e o resto esperava 15 s a 1 min. Agora ele repete os lotes até acabar a fila (limite de cerca de 7 s por chamada). Vale ao salvar, ao tocar em "Notificar todas as vendas", no teste e no ciclo automático.

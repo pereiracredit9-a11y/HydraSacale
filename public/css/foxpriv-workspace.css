@@ -80,3 +80,13 @@
 .bio-ofertas-lista>.bio-oferta-card .bio-oferta-nome{min-width:0}
 .bio-ofertas-lista>.bio-oferta-card .bio-oferta-nome b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:560px){.bio-ofertas-lista{grid-template-columns:1fr}}
+
+/* Ajuste 5: celular da prévia mais largo e um pouco mais baixo */
+.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 540px}
+.bio-studio-workspace .bio-device{width:520px}
+.bio-workspace-v2 .bio-studio-workspace .bio-device iframe{height:820px;min-height:640px}
+@media (max-width:1400px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 470px}.bio-studio-workspace .bio-device{width:450px}}
+@media (max-width:1280px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 420px}.bio-studio-workspace .bio-device{width:400px}}
+@media (max-width:1180px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:minmax(0,1fr) 370px}.bio-studio-workspace .bio-device{width:350px}}
+@media (max-width:900px){.bio-studio-workspace.bio-studio-workspace{grid-template-columns:1fr}.bio-studio-workspace .bio-device{width:min(440px,100%)}}
+@media (max-width:560px){.bio-workspace-v2 .bio-studio-workspace .bio-device iframe{height:740px;min-height:600px}}
