@@ -31,3 +31,12 @@
 /* Etapas prévias do lote: validar contas e aplicar só a identidade (sem postar) */
 .perfil-etapas-previas{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .perfil-etapas-previas .btn{flex:1 1 240px}
+
+/* "O que copiar": só o perfil esconde tudo que é de postagem (ritmo, comentário, legendas, vídeo) */
+.perfil-escopo{margin:0 0 16px}
+.perfil-escopo .perfil-modo-opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.perfil-lote.escopo-perfil .perfil-publicacao-opcoes,
+.perfil-lote.escopo-perfil .perfil-comentario,
+.perfil-lote.escopo-perfil .perfil-variacoes,
+.perfil-lote.escopo-perfil .np-metadados,
+.perfil-lote.escopo-perfil label:has([data-perfil-lote="repetir"]){display:none}
