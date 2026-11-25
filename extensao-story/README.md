@@ -1,3 +1,20 @@
+## 4.65.0 — Cartão de progresso fora do caminho
+
+- O cartão "Hydra Scale · Instagram" (etapas e "Pausar preparação") saiu do canto inferior direito, onde cobria o "Publicar" do comentário e a área do salvar, e foi para o canto inferior esquerdo, ao lado do menu do Instagram. Só o botão "Pausar" recebe clique; o resto do cartão deixa o clique passar para a página.
+
+## 4.64.0 — Curtir e salvar só na página inicial
+
+- Curtir, salvar e comentar acontecem só no feed da página inicial: a extensão rola e age no que aparece. Removida a busca por conteúdo no Explorar e a abertura de posts (acrescentada na 4.57). Sem post na tela, ela só avisa e continua rolando.
+- Ritmo de rolagem e intervalos: sem mudança em relação à versão anterior.
+
+## 4.63.0 — Reenvio do código, conta profissional e Story
+
+- Código de confirmação: reconhece o link "Não recebeu o código?" e a opção "Reenviar código de confirmação" (antes só achava botões com texto exato). Escolhe reenviar, lê o e-mail mais novo e continua. Limite de 4 reenvios para não entrar em laço.
+- Conta profissional: cliques "de verdade" (ponteiro e mouse) no tipo de conta, na categoria e no Avançar, porque a Meta ignora o `.click()` simples. Se a mesma tela se repetir 5 vezes sem avançar, a etapa é pulada e a rotina segue.
+- Story: publicado com o link verificado conta como feito. Se a menção a @cleidson._costa não for confirmada na leitura, vira aviso, não erro.
+- Console: marcos concluídos (tipo de conta, categoria, cadastro, código) em verde, com visual de vidro.
+- Pendente: validar no Instagram real.
+
 ## 4.62.0 — Outlook lê as contas abrindo o menu, contas em grade, sem checagem do pool para "já conectado"
 
 - "Identificar contas abertas" abre o menu do avatar da Microsoft, lê as contas (a atual e as outras) e fecha o menu. Antes dependia do e-mail aparecer no título da aba, o que não acontece no Outlook novo.

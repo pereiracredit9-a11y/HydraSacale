@@ -5,7 +5,7 @@ async function fixture({hidden=true,bio='Minha bio'}={}){
   const chrome={runtime:{id:'teste',onMessage:{addListener(){}},sendMessage:async m=>{messages.push(m);return m.tipo==='ESTUDIO_MAT_ACCOUNT'?{ok:true,identity:{username:'ana',userId:'1',biography:bio,checkedAt:agora}}:m.tipo==='ESTUDIO_MAT_POST_INTENT'?{ok:true,permitido:true,texto:'Texto autorizado'}:{ok:true};}}};
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
-  const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
+  const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
   vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
@@ -116,17 +116,13 @@ test('tela de perfil lembrado segue Criar nova conta, sem clicar em Continuar o 
 
 // Conta nova: o feed vem vazio. A rotina vai ao Explorar, abre um post ainda não visitado e age nele.
 const rodarComTimers=async(x,p)=>{for(let i=0;i<40;i++){await x.flush();while(x.timers.length)x.timers.shift()();}return p;};
-test('feed vazio de conta nova: vai ao Explorar em vez de só avisar',async()=>{
-  const x=await fixture();let destino='';x.loc.assign=u=>{destino=u;};x.api.state.navegacao={jobId:'job'};
-  await rodarComTimers(x,x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}}));
-  assert.equal(destino,'/explore/');assert.match(x.messages.find(m=>m.tipo==='ESTUDIO_MAT_EVENT').nota,/Explorar/);
-});
-test('no Explorar abre um post ainda não visitado pelo próprio link',async()=>{
-  const x=await fixture();x.loc.pathname='/explore/';x.api.state.navegacao={jobId:'job'};let aberto=0;
-  const link={href:'https://www.instagram.com/p/NOVO123/',getBoundingClientRect:()=>({width:200,height:200,top:100,bottom:300}),closest:()=>null,click(){aberto++;}};
+test('feed vazio: fica na página inicial e só avisa (não vai ao Explorar nem abre posts)',async()=>{
+  const x=await fixture();let destino='',cliques=0;x.loc.assign=u=>{destino=u;};x.api.state.navegacao={jobId:'job'};
+  const link={href:'https://www.instagram.com/p/OUTRO123/',getBoundingClientRect:()=>({width:200,height:200,top:100,bottom:300}),closest:()=>null,click(){cliques++;}};
   x.doc.querySelectorAll=q=>q==='a[href]'?[link]:[];
   await rodarComTimers(x,x.api.interagir({jobId:'job',etapa:'navegacao',config:{username:'ana',curtir:true,destino:'feed'}}));
-  assert.equal(aberto,1);assert.equal(x.api.state.navegacao.abriuPost,true);assert.match(x.messages.find(m=>m.tipo==='ESTUDIO_MAT_EVENT').nota,/p:NOVO123/);
+  assert.equal(destino,'');assert.equal(cliques,0);
+  assert.match(x.messages.find(m=>m.tipo==='ESTUDIO_MAT_EVENT').nota,/não encontrei um post na tela/);
 });
 test('post aberto pelo endereço /p/: curte e depois volta para a grade',async()=>{
   const x=await fixture();x.loc.pathname='/p/NOVO123/';x.api.state.navegacao={jobId:'job',abriuPost:true};let liked=false,fechou=0;
@@ -148,4 +144,55 @@ test('tela "Qual opção melhor descreve você?" é reconhecida e o cartão Cria
   x.doc.querySelectorAll=q=>q.startsWith('button,[role="button"],input')?[avancar]:[card,comercial,avancar];
   const r=await rodarComTimers(x,x.api.profissional({jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}}));
   assert.equal(marcado,1);assert.doesNotMatch(r.nota,/Não reconheci/);assert.match(r.nota,/tipo de conta/i);
+});
+
+// ---- Código de confirmação: reenviar de verdade ----
+test('janela "Não recebeu o código?": escolhe "Reenviar código de confirmação" e pede o e-mail novo',async()=>{
+  const x=await fixture();let cliques=0;const rect=()=>({width:300,height:50,top:100,bottom:150,left:0});
+  const campo={name:'email_confirmation_code',type:'text',placeholder:'',parentElement:null,getAttribute:()=>null,getBoundingClientRect:rect};
+  const opcao={innerText:'Reenviar código de confirmação',getBoundingClientRect:rect,getAttribute:()=>null,click(){cliques++;}};
+  x.doc.querySelector=q=>q.includes('email_confirmation_code')?campo:null;
+  x.doc.querySelectorAll=q=>q.includes('role="dialog"')?[opcao]:[];
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',config:{username:'ana'},codigo:'968578'}));
+  assert.equal(cliques,1);assert.equal(r.pedirNovoCodigo,true);assert.equal(r.codigoEmail,true);
+});
+test('código repetido sem avançar: abre o link "Não recebeu o código?" para depois reenviar',async()=>{
+  const x=await fixture();let abriu=0;const rect=()=>({width:300,height:50,top:100,bottom:150,left:0});
+  const campo={name:'email_confirmation_code',type:'text',placeholder:'',parentElement:null,dispatchEvent(){},focus(){},getAttribute:()=>null,getBoundingClientRect:rect};
+  const link={innerText:'Não recebeu o código?',getBoundingClientRect:rect,getAttribute:()=>null,click(){abriu++;}};
+  const entrar={innerText:'Continuar',disabled:false,getBoundingClientRect:rect,getAttribute:()=>null,click(){}};
+  x.doc.querySelector=q=>q.includes('email_confirmation_code')?campo:null;
+  x.doc.querySelectorAll=q=>q.startsWith('button,[role="button"],input[type="submit"]')?[entrar]:q.includes('role="dialog"')?[link]:[];
+  const m={jobId:'job',config:{username:'ana'},codigo:'968578'};
+  let r;for(let i=0;i<4;i++)r=await rodarComTimers(x,x.api.cadastro(m));
+  assert.ok(abriu>=1);assert.match(r.nota,/reenviar/i);
+});
+
+// ---- Conta profissional: tenta 5 vezes e pula ----
+test('conta profissional: se o Instagram não avança, tenta 5 vezes e pula a etapa',async()=>{
+  const x=await fixture();let cta=0;const rect=()=>({width:300,height:50,top:100,bottom:150});
+  const mk=(t,extra={})=>({innerText:t,disabled:false,getBoundingClientRect:rect,getAttribute:()=>null,querySelectorAll:()=>[],querySelector:()=>null,matches:()=>false,closest:()=>null,dispatchEvent(){},click(){},...extra});
+  const opcao=mk('Blog pessoal'),avancar=mk('Avançar',{click(){cta++;}});
+  x.doc.body={innerText:'Qual categoria melhor descreve você?\nBlog pessoal\nAvançar'};
+  x.doc.querySelectorAll=q=>q.startsWith('button,[role="button"],input')?[avancar]:[opcao,avancar];
+  const m={jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}};
+  const rs=[];for(let i=0;i<7;i++)rs.push(await rodarComTimers(x,x.api.profissional(m)));
+  assert.equal(rs.slice(0,5).every(r=>r.andamento===true),true);
+  assert.equal(rs[5].erro,true);assert.match(rs[5].nota,/após 5 tentativas/);assert.ok(cta>=5);
+});
+
+// ---- Story: publicado com link conta como feito, mesmo se a menção não foi lida ----
+test('Story publicado com link verificado é concluído; menção não lida vira aviso (não erro)',async()=>{
+  const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');
+  assert.match(bg,/published\.published&&published\.linkVerified===true\?\{concluido:true/);
+  assert.match(bg,/não foi confirmada na leitura: confira no visualizador/);
+  assert.ok(!bg.includes('published.mentionVerified===true)?{concluido:true'));
+});
+
+test('cartão flutuante do Maturador fica no canto esquerdo e não bloqueia cliques no Instagram',()=>{
+  const linha=source.split(String.fromCharCode(10)).find(l=>l.includes("host.id='estudio-maturador-status'"));
+  assert.ok(linha);
+  assert.match(linha,/position:fixed;left:\d+px;bottom:\d+px/);
+  assert.ok(!/right:\d+px/.test(linha.slice(linha.indexOf('host.style.cssText'),linha.indexOf('const sh='))));
+  assert.match(linha,/pointer-events:none/);assert.match(linha,/button\{pointer-events:auto/);
 });

@@ -1,3 +1,9 @@
+## 4.65.0 — cartão de progresso no canto esquerdo (não publicado)
+
+## 4.64.0 — curtir e salvar só na página inicial (não publicado)
+
+## 4.63.0 — reenvio do código, conta profissional (5 tentativas), Story, console (não publicado)
+
 ## 4.62.0 — Outlook abre o menu, contas em grade, já conectado sem pool (não publicado)
 
 ## 4.61.0 — diagnóstico da identificação e lista removível (não publicado)

@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.62.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.65.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -163,7 +163,7 @@
             await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...j.config.story,...composition.composed}});
             j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
             j.storyPhase='sending';j.nota='Imagem preparada. Publicando o Story autorizado na revisão…';j=await gravar(k,j);if(j.status!=='ativo')return;
-            const published=await EstudioStoryTransport.publish('routine',{draftId,expectedUsername:j.config.username});r=published.published&&published.linkVerified===true&&(!j.config.story.mention||published.mentionVerified===true)?{concluido:true,nota:published.note}:{erro:true,nota:published.note};
+            const published=await EstudioStoryTransport.publish('routine',{draftId,expectedUsername:j.config.username});r=published.published&&published.linkVerified===true?{concluido:true,nota:(j.config.story.mention&&published.mentionVerified!==true)?'Story publicado com o link. A menção a @'+String(j.config.story.mention.username||'').replace(/^@/,'')+' não foi confirmada na leitura: confira no visualizador.':published.note}:{erro:true,nota:published.note};
           }
         }
       }else{

@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.62.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.62.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.65.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.65.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -30,8 +30,21 @@
   function definir(el,value){const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}
   const botao=re=>[...document.querySelectorAll('button,[role="button"],input[type="submit"]')].find(e=>visible(e) && !e.disabled && re.test(text(e) || normal(e.value)));
   function clicar(e,id){ativo(id);if(!e)return false;e.click();return true;}
+  // Clique "de verdade" (ponteiro + mouse + click), para telas da Meta que ignoram só .click().
+  function cliqueReal(e,id){
+    ativo(id);if(!e)return false;
+    try{e.scrollIntoView?.({block:'center'});}catch{}
+    try{
+      if(typeof e.dispatchEvent==='function'&&typeof MouseEvent==='function'){
+        const r=e.getBoundingClientRect?.()||{left:0,top:0,width:0,height:0};
+        const o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};
+        for(const t of ['pointerdown','mousedown','pointerup','mouseup']){const E=t.startsWith('pointer')&&typeof PointerEvent==='function'?PointerEvent:MouseEvent;e.dispatchEvent(new E(t,o));}
+      }
+    }catch{}
+    e.click();return true;
+  }
   function aviso(nota,id,pausar=true){
-    let host=document.getElementById('estudio-maturador-status');if(!host){host=document.createElement('div');host.id='estudio-maturador-status';host.style.cssText='position:fixed;right:18px;bottom:18px;z-index:2147483647;width:300px;max-width:calc(100vw - 36px)';const sh=host.attachShadow({mode:'open'});sh.innerHTML='<style>*{box-sizing:border-box}section{font:13px/1.55 Onest,system-ui,sans-serif;background:linear-gradient(160deg,#111b36,#080d1b);color:#eef3ff;border:1px solid #7da2ff33;border-radius:22px;padding:16px 18px;box-shadow:0 14px 44px #000a,0 0 30px #3b6dff22}b{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.4px}b::before{content:"";width:8px;height:8px;border-radius:50%;background:#3b6dff;box-shadow:0 0 0 3px #3b6dff44}p{margin:9px 0 13px;color:#c7d4f2;font-size:12px}button{border:1px solid #7da2ff66;background:linear-gradient(135deg,#3b6dff,#2a52e6);color:#fff;border-radius:999px;padding:8px 15px;font:600 11px inherit;cursor:pointer}button:hover{filter:brightness(1.12)}ul{list-style:none;margin:0 0 13px;padding:11px 0 0;border-top:1px solid #7da2ff22;display:grid;gap:7px}li{display:flex;align-items:center;gap:9px;font-size:11px;color:#8b9bbd}li i{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid #7da2ff55;display:grid;place-items:center;font:700 9px/1 system-ui;font-style:normal;color:transparent}li.ok{color:#c7d4f2}li.ok i{background:#22c55e;border-color:#22c55e;color:#06210f}li.on{color:#fff;font-weight:600}li.on i{border-color:#6d8cff;background:#3b6dff33;animation:pl 1.2s ease-in-out infinite}li.er{color:#ff9b9b}li.er i{border-color:#ef4444;background:#ef444433;color:#ffb4b4}@keyframes pl{50%{box-shadow:0 0 0 4px #3b6dff33}}</style><section><b>Hydra Scale · Instagram</b><p role="status"></p><ul></ul><button type="button">Pausar preparação</button></section>';sh.querySelector('button').onclick=()=>{state.parado=true;clearTimeout(state.navegacao?.timer);chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:state.jobId}).catch(()=>{});sh.querySelector('p').textContent='Pausado. Continue no Maturador quando quiser.';};document.documentElement.append(host);}host.shadowRoot.querySelector('p').textContent=nota;host.shadowRoot.querySelector('button').hidden=!pausar;{const ul=host.shadowRoot.querySelector('ul'),L=state.etapas||[];ul.hidden=!L.length;ul.replaceChildren(...L.map(e=>{const li=document.createElement('li'),i=document.createElement('i'),t=document.createElement('span');li.className=e.status==='concluido'?'ok':e.status==='erro'?'er':(e.id===state.etapaAtual?'on':'');i.textContent=e.status==='concluido'?'✓':e.status==='erro'?'!':'';t.textContent=e.nome;li.append(i,t);return li;}));}
+    let host=document.getElementById('estudio-maturador-status');if(!host){host=document.createElement('div');host.id='estudio-maturador-status';host.style.cssText='position:fixed;left:88px;bottom:18px;z-index:2147483647;width:280px;max-width:calc(100vw - 108px);pointer-events:none';const sh=host.attachShadow({mode:'open'});sh.innerHTML='<style>*{box-sizing:border-box}section{font:13px/1.55 Onest,system-ui,sans-serif;background:linear-gradient(160deg,#111b36,#080d1b);color:#eef3ff;border:1px solid #7da2ff33;border-radius:22px;padding:16px 18px;box-shadow:0 14px 44px #000a,0 0 30px #3b6dff22}b{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.4px}b::before{content:"";width:8px;height:8px;border-radius:50%;background:#3b6dff;box-shadow:0 0 0 3px #3b6dff44}p{margin:9px 0 13px;color:#c7d4f2;font-size:12px}button{pointer-events:auto;border:1px solid #7da2ff66;background:linear-gradient(135deg,#3b6dff,#2a52e6);color:#fff;border-radius:999px;padding:8px 15px;font:600 11px inherit;cursor:pointer}button:hover{filter:brightness(1.12)}ul{list-style:none;margin:0 0 13px;padding:11px 0 0;border-top:1px solid #7da2ff22;display:grid;gap:7px}li{display:flex;align-items:center;gap:9px;font-size:11px;color:#8b9bbd}li i{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid #7da2ff55;display:grid;place-items:center;font:700 9px/1 system-ui;font-style:normal;color:transparent}li.ok{color:#c7d4f2}li.ok i{background:#22c55e;border-color:#22c55e;color:#06210f}li.on{color:#fff;font-weight:600}li.on i{border-color:#6d8cff;background:#3b6dff33;animation:pl 1.2s ease-in-out infinite}li.er{color:#ff9b9b}li.er i{border-color:#ef4444;background:#ef444433;color:#ffb4b4}@keyframes pl{50%{box-shadow:0 0 0 4px #3b6dff33}}</style><section><b>Hydra Scale · Instagram</b><p role="status"></p><ul></ul><button type="button">Pausar preparação</button></section>';sh.querySelector('button').onclick=()=>{state.parado=true;clearTimeout(state.navegacao?.timer);chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_TAB_PAUSE',jobId:state.jobId}).catch(()=>{});sh.querySelector('p').textContent='Pausado. Continue no Maturador quando quiser.';};document.documentElement.append(host);}host.shadowRoot.querySelector('p').textContent=nota;host.shadowRoot.querySelector('button').hidden=!pausar;{const ul=host.shadowRoot.querySelector('ul'),L=state.etapas||[];ul.hidden=!L.length;ul.replaceChildren(...L.map(e=>{const li=document.createElement('li'),i=document.createElement('i'),t=document.createElement('span');li.className=e.status==='concluido'?'ok':e.status==='erro'?'er':(e.id===state.etapaAtual?'on':'');i.textContent=e.status==='concluido'?'✓':e.status==='erro'?'!':'';t.textContent=e.nome;li.append(i,t);return li;}));}
   }
   const pendente=(nota,extra={})=>({nota,...extra});
   const relatar=(m,nota)=>chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_EVENT',jobId:m.jobId,etapa:m.etapa,nota}).catch(()=>{});
@@ -42,17 +55,30 @@
     const rotuloCodigo=e=>/codigo de confirmacao|confirmation code|security code|codigo de seguranca/.test(normal([e.name,e.placeholder,e.getAttribute('aria-label'),e.parentElement?.innerText].filter(Boolean).join(' ')));
     const code=document.querySelector('input[name="email_confirmation_code"],input[name="security_code"],input[name="confirmationCode"],input[autocomplete="one-time-code"]')||[...document.querySelectorAll('input')].find(e=>visible(e)&&!['hidden','checkbox','radio','submit','button','password'].includes(e.type)&&rotuloCodigo(e));
     if(code && visible(code)){
+      // "Não recebeu o código?" abre uma janela com "Reenviar código de confirmação". Escolhe essa opção e pede o e-mail novo.
+      const opcaoTexto=re=>[...document.querySelectorAll('[role="dialog"] *,button,[role="button"],a,[tabindex]')].filter(e=>visible(e)&&re.test(text(e))).sort((a,b)=>text(a).length-text(b).length)[0];
+      const opReenviar=opcaoTexto(/^(reenviar codigo( de confirmacao)?|resend (the )?(confirmation )?code)$/);
+      if(opReenviar){
+        state.reenvios=(state.reenvios||0)+1;
+        if(state.reenvios>4)return pendente('O Instagram não aceitou o código após 4 reenvios. Confira o e-mail e continue.');
+        await relatar(m,'Reenviando o código de confirmação ('+state.reenvios+'/4)…');cliqueReal(opReenviar,id);state.ultimoCodigo=null;state.codigoRepetido=0;await espera(1200);
+        return {andamento:true,codigoEmail:true,pedirNovoCodigo:true,nota:'Novo código solicitado ao Instagram. Consultando o e-mail…'};
+      }
       if(!m.codigo)return pendente('Aguardando o código enviado ao e-mail. Abra a mensagem no Gmail ou cole o código no Maturador.',{codigoEmail:true});
       // Mesmo código do ciclo anterior ainda na tela: o Instagram não aceitou. Em vez de repetir o
       // mesmo valor para sempre, pede um código novo e avisa o background para buscar um e-mail mais recente.
       if(state.ultimoCodigo===m.codigo){
         state.codigoRepetido=(state.codigoRepetido||0)+1;
         if(state.codigoRepetido>=2){
-          const reenviar=botao(/^(nao recebi o codigo|didn.t receive (the )?code|resend code|reenviar codigo|enviar novo codigo)$/);
-          if(reenviar){await relatar(m,'O código anterior não confirmou. Pedindo um novo código ao Instagram…');clicar(reenviar,id);state.ultimoCodigo=null;state.codigoRepetido=0;await espera(1000);return {andamento:true,codigoEmail:true,pedirNovoCodigo:true,nota:'Novo código solicitado ao Instagram. Consultando o e-mail…'};}
+          const reenviar=opcaoTexto(/^(nao recebeu o codigo\??|nao recebi o codigo\??|didn.?t (get|receive) (the |a )?code\??|resend code|reenviar codigo|enviar novo codigo)$/);
+          if(reenviar){
+            // Link "Não recebeu o código?": abre a janela; no próximo ciclo a opção "Reenviar" é escolhida acima.
+            await relatar(m,'O código anterior não confirmou. Abrindo "Não recebeu o código?"…');cliqueReal(reenviar,id);await espera(900);
+            return {andamento:true,codigoEmail:true,nota:'Escolhendo reenviar o código de confirmação…'};
+          }
         }
       }else{state.ultimoCodigo=m.codigo;state.codigoRepetido=0;}
-      await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!clicar(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
+      await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!cliqueReal(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
       await espera(1200);return {andamento:true,nota:'Código enviado. Conferindo o resultado do cadastro…'};
     }
     // Fields are located by name first and then by label/placeholder, because the Meta-account signup page changes names.
@@ -205,6 +231,10 @@
     const CTA=/^(avancar|continuar|next|continue|concluir|done|comecar|get started|mudar para conta profissional|switch to professional account|ok|salvar|save|enviar|submit)$/;
     state.profTent=(state.profTent||0);
     const tela=()=>String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,50);
+    // Mesma tela repetida: depois de 5 tentativas sem o Instagram avançar, pula a etapa e segue para a próxima.
+    const assinatura=tela()+'|'+body.slice(0,160);
+    if(assinatura!==state.profAssin){state.profAssin=assinatura;state.profRep=0;}
+    const desistiu=()=>{state.profRep=(state.profRep||0)+1;if(state.profRep>5){state.profRep=0;return {erro:true,nota:'O Instagram não avançou na conta profissional após 5 tentativas. Etapa pulada; confira esta conta depois.'};}return null;};
     // 1) Creator / business choice (cards, radios or buttons).
     const tipoRe=c.tipo==='creator'?/criador de conteudo|^criador|creator/:/empresa|comercial|business/;
     if(/voce e (um )?criador|qual (opcao )?(melhor )?descreve|melhor descreve voce|que tipo de conta|which (option )?(best )?describes|describes you best|creator or business|criador de conteudo ou|empresa|(criador de conteudo[\s\S]{0,400}comercial)/.test(body)&&!/selecione uma categoria|select a category|choose a category|qual categoria/.test(body)){
@@ -216,14 +246,15 @@
         const marcado=e=>e.getAttribute('aria-checked')==='true'||!!e.querySelector('input:checked,[aria-checked="true"]')||e.matches('input:checked');
         const habilitado=e=>!!e&&!e.disabled&&e.getAttribute('aria-disabled')!=='true';
         const real=e=>{for(const t of ['pointerdown','mousedown','pointerup','mouseup','click'])e.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true,view:window}));};
+        {const d=desistiu();if(d)return d;}
         await relatar(m,'Selecionando o tipo de conta profissional.');
         const avancar=botao(CTA);
-        if(marcado(raiz)||marcado(cartao)||(habilitado(avancar)&&state.tipoTent>0)){if(habilitado(avancar)){state.tipoTent=0;clicar(avancar,id);return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};}}
+        if(marcado(raiz)||marcado(cartao)||(habilitado(avancar)&&state.tipoTent>0)){if(habilitado(avancar)){state.tipoTent=0;cliqueReal(avancar,id);return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};}}
         state.tipoTent=(state.tipoTent||0)+1;
         const circulo=[...raiz.querySelectorAll('input[type="radio"],[role="radio"],div,span')].filter(x=>{const r=x.getBoundingClientRect();return r.width>=14&&r.width<=44&&Math.abs(r.width-r.height)<3;}).pop();
         const alvos=[()=>raiz.click(),()=>real(raiz),()=>circulo&&(circulo.click(),real(circulo)),()=>{const i=raiz.querySelector('input[type="radio"]');if(i){i.click();}},()=>{raiz.scrollIntoView?.({block:'center'});raiz.focus?.();raiz.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));}];
         alvos[(state.tipoTent-1)%alvos.length]();ativo(id);await espera(500);
-        const depois=botao(CTA);if(habilitado(depois)&&(marcado(raiz)||marcado(cartao)||state.tipoTent>=2)){state.tipoTent=0;clicar(depois,id);return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};}
+        const depois=botao(CTA);if(habilitado(depois)&&(marcado(raiz)||marcado(cartao)||state.tipoTent>=2)){state.tipoTent=0;cliqueReal(depois,id);return {andamento:true,nota:'Tipo de conta selecionado. Avançando…'};}
         if(state.tipoTent>=10)return pendente('Não consegui marcar "'+(c.tipo==='creator'?'Criador de conteúdo':'Comercial')+'". Clique no cartão e em Avançar; a preparação segue depois.');
         return {andamento:true,nota:'Selecionando o tipo de conta…'};
       }
@@ -238,15 +269,22 @@
       // Nenhuma categoria exata encontrada: qualquer uma serve, desde que não seja o campo de busca
       // nem um botão de navegação (Avançar/Voltar/Cancelar). O importante é sair desta tela.
       if(!op)op=itens().find(e=>e!==busca&&text(e)&&!CTA.test(text(e))&&!/^(voltar|back|cancelar|cancel|pesquisar|search)/.test(text(e)));
-      if(op){await relatar(m,'Selecionando uma categoria da conta profissional.');clicar(op,id);await espera(350);if(clicar(botao(CTA),id))return {andamento:true,nota:'Categoria escolhida. Avançando…'};return {andamento:true,nota:'Categoria escolhida.'};}
+      if(op){
+        {const d=desistiu();if(d)return d;}
+        await relatar(m,'Selecionando uma categoria da conta profissional.');cliqueReal(op,id);
+        const radio=op.querySelector?.('input[type="radio"]')||op.closest?.('label')?.querySelector?.('input[type="radio"]');if(radio&&!radio.checked)cliqueReal(radio,id);
+        await espera(450);const cta=botao(CTA);
+        if(cta){cliqueReal(cta,id);return {andamento:true,nota:'Categoria escolhida. Avançando…'};}
+        return {andamento:true,nota:'Categoria escolhida.'};
+      }
     }
     // 3) Contact details: skip sharing them.
     if(/informacoes de contato|contact (info|details)|revise suas informacoes|review your contact/.test(body)){
       const pular=botao(/^(nao usar|don.?t use|pular|skip|nao compartilhar|agora nao|not now)/)||botao(CTA);
-      if(clicar(pular,id))return {andamento:true,nota:'Informações de contato dispensadas. Avançando…'};
+      if(cliqueReal(pular,id))return {andamento:true,nota:'Informações de contato dispensadas. Avançando…'};
     }
     // 4) Any other intro / confirmation screen of the wizard.
-    if(/conta profissional|professional account|ferramentas profissionais|professional tools/.test(body)&&clicar(botao(CTA),id)){state.profTent=0;return {andamento:true,nota:'Avançando na configuração profissional…'};}
+    if(/conta profissional|professional account|ferramentas profissionais|professional tools/.test(body)&&cliqueReal(botao(CTA),id)){state.profTent=0;return {andamento:true,nota:'Avançando na configuração profissional…'};}
     state.profTent++;
     const botoes=[...new Set(itens().map(e=>text(e).slice(0,22)).filter(Boolean))].slice(0,6).join(', ');
     if(state.profTent<=4)return {tentarNovamente:true,nota:'Aguardando a tela da conta profissional carregar…'};
@@ -332,9 +370,7 @@
     // The Reels viewer: the reel in view is identified by the address bar.
     if(!postKey){const reel=location.pathname.match(/^\/(?:reel|reels)\/([a-z0-9_-]{5,})\/?/i);if(reel){post=document.querySelector('main')||document.body;postKey='reel:'+reel[1];}}
     if(!post||!postKey){
-      // Conta nova: o feed vem vazio. Abre um post ainda não visitado (Explorar ou sugestões) pelo próprio link,
-      // sem recarregar a página; se não houver nenhum na tela, vai para o Explorar.
-      if(await abrirOutroPost(m))return;
+      // Só a página inicial: não vai atrás de conteúdo (sem Explorar nem abrir posts). Sem post na tela, só avisa e segue rolando.
       const rotulos=[...new Set([...document.querySelectorAll('svg[aria-label],[role="button"][aria-label]')].filter(visible).map(e=>String(e.getAttribute('aria-label')).slice(0,22)))].slice(0,7).join(', ');
       await aviso('sempost',('Curtir/salvar: não encontrei um post na tela (artigos '+document.querySelectorAll('article').length+', links de post '+document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"]').length+', página '+location.pathname.slice(0,24)+'). Rótulos visíveis: '+(rotulos||'nenhum')+'.').slice(0,235));return;
     }
@@ -360,13 +396,7 @@
   function visitados(){if(!state.visitados){let l=[];try{l=JSON.parse(sessionStorage.getItem('estudio-mat-visitados')||'[]');}catch{}state.visitados=new Set(Array.isArray(l)?l.slice(-300):[]);}return state.visitados;}
   function salvarVisitados(){try{sessionStorage.setItem('estudio-mat-visitados',JSON.stringify([...visitados()].slice(-300)));}catch{}}
   function fecharPost(){const fechar=[...document.querySelectorAll('[aria-label]')].filter(visible).find(e=>/^(fechar|close)$/.test(normal(e.getAttribute('aria-label'))));const b=fechar&&(fechar.closest('button,[role="button"]')||fechar.parentElement);if(b){b.click();return;}if(history.length>1)history.back();else location.assign('/explore/');}
-  async function abrirOutroPost(m){
-    const n=state.navegacao;if(!n)return false;
-    const ja=visitados(),links=[...document.querySelectorAll('a[href]')].filter(a=>visible(a)&&!a.closest('nav')).map(a=>{let mm=null;try{mm=new URL(a.href,location.origin).pathname.match(/^\/(?:[a-z0-9._]+\/)?(p|reels?)\/([a-z0-9_-]{5,})\/?$/i);}catch{}return mm&&{a,key:(mm[1].toLowerCase().startsWith('reel')?'reel':'p')+':'+mm[2]};}).filter(x=>x&&!ja.has(x.key));
-    if(links.length){const alvo=links[Math.floor(Math.random()*Math.min(links.length,9))];alvo.a.scrollIntoView?.({block:'center'});ativo(m.jobId);n.abriuPost=true;alvo.a.click();await relatar(m,'Feed sem posts: abrindo o post '+alvo.key+' para interagir.');await espera(1800);return true;}
-    if(!/^\/explore\/?$/.test(location.pathname)&&Date.now()-(n.irExplorar||0)>15000){n.irExplorar=Date.now();await relatar(m,'Feed vazio nesta conta nova: indo ao Explorar para achar posts.');const ex=[...document.querySelectorAll('a[href]')].find(a=>visible(a)&&/^\/explore\/?$/.test(new URL(a.href,location.origin).pathname));ativo(m.jobId);if(ex)ex.click();else location.assign('/explore/');await espera(1800);return true;}
-    return false;
-  }  async function navegar(m){
+  async function navegar(m){
     const {jobId:id,config:c}=m;await conta(c);
     if(state.navegacao?.jobId===id&&!state.navegacao.parada){state.navegacao.pump();return {andamento:true,nota:c.segundoPlano===false?'Navegação em execução.':'Navegação em execução, inclusive em outras abas.'};}
     const n=state.navegacao={jobId:id,segundos:m.tempoSegundos||0,roladas:m.roladas||0,ultimo:Date.now(),proximo:m.tempoSegundos||0,parada:false,busy:false,heartbeat:0};
@@ -418,7 +448,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.62.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.65.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;

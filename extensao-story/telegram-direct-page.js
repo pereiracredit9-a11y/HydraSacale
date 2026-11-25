@@ -1,6 +1,6 @@
 /* Executado no MAIN world apenas por chrome.scripting. Usa os gerenciadores do Web K. */
 (() => {
-  if(globalThis.EstudioTelegramDireto?.versao==='4.62.0')return;
+  if(globalThis.EstudioTelegramDireto?.versao==='4.65.0')return;
   let contextoAtual='',peers=new Map();
   const falhar=t=>{throw Error(t);};
   // Marca o erro como ocorrido ANTES de publicar (nada foi enviado): o serviço de fundo pode pular a mídia ou esperar, sem tratar como envio incerto.
@@ -181,5 +181,5 @@
       return{ok:false,erro:espera?`O Telegram pediu uma pausa de ${espera}s (limite de envios).`:peer?'O Telegram limitou os envios desta conta por um tempo (PEER_FLOOD). Aguarde algumas horas e continue.':msg,espera,rejeitado,carregando:/terminar de carregar/.test(msg),pre:!!e?.pre};
     }
   }
-  globalThis.EstudioTelegramDireto={versao:'4.62.0',executar};
+  globalThis.EstudioTelegramDireto={versao:'4.65.0',executar};
 })();
