@@ -1,3 +1,8 @@
+## 4.118.0 — Hydra SMS liberado para todos
+
+- **Aba para todos:** a tela Hydra SMS aparece para qualquer pessoa logada no painel (antes só o administrador).
+- **Proteção do saldo:** cada compra gasta o saldo da conta da plataforma no SMSBear. Por isso só o administrador vê o saldo e quem não é admin tem limite diário de compras (variável SMSBEAR_LIMITE_DIA na Vercel, padrão 30).
+
 ## 4.117.0 — Hydra SMS na barra lateral (SMSBear)
 
 - **Nova tela "Hydra SMS"** (só administrador): saldo, compra de números SMS e de e-mails temporários, código que chega sozinho (atualiza a cada 6 s), cancelar com devolução de saldo e pedir outra mensagem no mesmo e-mail. Toda compra pede uma segunda confirmação com o valor e aceita preço máximo.
