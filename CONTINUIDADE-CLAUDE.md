@@ -1,3 +1,5 @@
+## 4.74.0 — importador: chaves, @ gerado, etiqueta da mãe, barra corrigida (não publicado)
+
 ## 4.73.0 — importador de perfil com limite de tempo por fase (não publicado)
 
 ## 4.72.0 — várias contas mãe no Clonador (não publicado)

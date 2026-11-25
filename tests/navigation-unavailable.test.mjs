@@ -34,7 +34,7 @@ async function appIndisponivel(usuario = null) {
     setTimeout() {}, setInterval() {},
     ResizeObserver: class { observe() {} },
     instalarLixeiraToque() {}, iniciarPwa() {}, instalarMaturador() {},
-    instalarImportadorPerfil(){},instalarEditorBio(){},instalarPainelPagamentos(){},instalarEditorStory() {}, capturarPublicacao(){return null;}, restaurarPublicacao(){},
+    instalarImportadorPerfil(){},vMachine(){return "";},instalarMachine(){},carregarMachine(){},instalarEditorBio(){},instalarPainelPagamentos(){},instalarEditorStory() {}, capturarPublicacao(){return null;}, restaurarPublicacao(){},
     vBibliotecaVideos: () => "<h1>Biblioteca de vídeos</h1>",
     mostrarBoasVindas(u) { boasVindas.push(u); }, secaoEdicaoLocal: () => "<section>Editor local</section>",
     lerEstadoLogin: async () => ({ supabase: !!usuario, logado: !!usuario, usuario }),

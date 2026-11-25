@@ -1,4 +1,4 @@
-import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.73.0-r2';
+import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.74.0-r2';
 import {vDashboard} from './maturador-dashboard.mjs';
 import {arquivosDoRoteiro} from './maturador-media.mjs';
 import {uploadDireto,tipoArquivo} from './media-upload.mjs';

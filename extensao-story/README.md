@@ -1,3 +1,12 @@
+## 4.74.0 — Importador de perfil: chaves, @ gerado, etiqueta da mãe e barra que não trava
+
+- **Barra "Lendo e organizando o acervo…" presa no rodapé:** ao terminar de ler o ZIP, o código desligava o estado de "ocupado" mas não avisava a barra, que ficava parada para sempre. Agora ela mostra o resultado e some em seguida. (Os limites de tempo da 4.73.0 continuam.)
+- **Chaves de ligar:** as caixinhas das opções do importador (comentário, legendas, limpar metadados, repetir posts, aplicar foto e bio…) viraram chaves. Seleção de contas e de posts continua com caixa.
+- **Novo @ de cada conta:** vem do @ do perfil importado, com um final que cresce conforme a quantidade de contas marcadas (`01`, `02`, `03`… ou `pj`, `pk`, `pl`…). Base e primeiro final são editáveis; linha editada à mão nunca é sobrescrita. Exige a chave "Este perfil é meu, ou tenho autorização de quem aparece".
+- **Etiqueta da mãe:** cada conta filha mostra "Mãe 01 · @mae" no cartão de destino; conta sem mãe fica sem etiqueta.
+- **Sem repetição:** aviso na tela de que os posts enviados por aqui vão direto às contas marcadas e não são repetidos pelo Clonador (o agendamento do importador já enviava `clonar:false`).
+- Testes: `tests/profile-batch-usuarios.test.mjs` (11 ok).
+
 ## 4.73.0 — Importador de perfil não trava mais em "Lendo e organizando o acervo…"
 
 - Depois de ler o ZIP, o importador busca as suas contas no servidor. Essa busca não tinha limite de tempo e a tela continuava com o texto "Lendo e organizando o acervo…", parecendo que o ZIP travou.
