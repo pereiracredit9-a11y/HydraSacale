@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.118.0";
+  const VERSAO = "4.119.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://seuestudio.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 

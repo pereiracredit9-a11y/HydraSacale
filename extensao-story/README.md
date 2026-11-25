@@ -1,3 +1,8 @@
+## 4.119.0 — Teste de push com o app fechado
+
+- **Novo botão "Testar com o app fechado (12 s)":** o servidor espera 12 segundos e envia o aviso, para dar tempo de bloquear o celular (no iPhone, aviso com o app aberto na tela pode não aparecer).
+- **Etiqueta única no teste:** cada teste usa uma etiqueta nova, para o sistema não trocar um aviso pelo outro em silêncio.
+
 ## 4.118.0 — Hydra SMS liberado para todos
 
 - **Aba para todos:** a tela Hydra SMS aparece para qualquer pessoa logada no painel (antes só o administrador).
