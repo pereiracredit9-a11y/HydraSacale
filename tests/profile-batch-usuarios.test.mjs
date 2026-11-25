@@ -151,3 +151,12 @@ test('dock de andamento: setinha expande etapa, rumo e histórico; termina avisa
   assert.match(fonte,/mostrarNotificacaoSistema\(titulo,\{body:corpo,tag:'foxpriv-clonagem',url:'\/painel#clonador'\}\)/);
   for(const id of ['upload','validarContas','identidadeSim','iniciarLote'])assert.match(fonte,new RegExp(id+":'"));
 });
+
+test('ativaPrimeiro: põe a conta logada na frente, mantém a ordem dos outros e ignora @ e maiúsculas', async () => {
+  const { ativaPrimeiro } = await import('../public/js/profile-batch.mjs');
+  const l = ['a', 'b', 'c', 'd'].map(u => ({ conta: { usuario: u } }));
+  assert.deepEqual(ativaPrimeiro(l, '@C').map(x => x.conta.usuario), ['c', 'a', 'b', 'd']);
+  assert.equal(ativaPrimeiro(l, ''), l);                                                  // sem conta logada: a mesma lista
+  assert.deepEqual(ativaPrimeiro(l, 'inexistente').map(x => x.conta.usuario), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(l.map(x => x.conta.usuario), ['a', 'b', 'c', 'd']);                    // não altera a lista original
+});

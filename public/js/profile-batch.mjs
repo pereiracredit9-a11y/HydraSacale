@@ -21,6 +21,11 @@ export function aplicarEscopoPosts(perfis,tipo,ligado){
   }
 }
 export function contarEscopo(perfis){const c={fotos:0,reels:0,destaques:0,tudo:0,selFotos:0,selReels:0,selTotal:0};for(const d of perfis||[])for(const p of d.posts||[]){if(!elegivel(p))continue;const t=classificarPost(p);c.tudo++;if(t==='foto')c.fotos++;else if(t==='reel')c.reels++;else c.destaques++;if(p.selecionado){c.selTotal++;if(t==='foto')c.selFotos++;else if(t==='reel')c.selReels++;}}return c;}
+// Põe primeiro, sem mudar a ordem dos outros, o destino cujo @ é o da conta já logada no Chrome (nenhuma troca de conta é preciso para ele).
+export function ativaPrimeiro(itens,ativa,usuarioDe=x=>x.conta?.usuario){
+  const u=String(ativa||'').replace(/^@/,'').toLowerCase();if(!u)return itens;
+  return [...itens].sort((a,b)=>(String(usuarioDe(a)||'').toLowerCase()===u?0:1)-(String(usuarioDe(b)||'').toLowerCase()===u?0:1));
+}
 export function identidadesPlano(plano){
   const destinos=new Map();for(const x of plano){const key=chaveDestino(x.conta),old=destinos.get(key);if(old&&old.d.perfil.usuario.toLowerCase()!==x.d.perfil.usuario.toLowerCase())throw Error('Mais de uma origem para a foto e bio de @'+x.conta.usuario+'. Escolha uma origem ou desmarque o preparo da identidade.');destinos.set(key,x);}return [...destinos.values()];
 }

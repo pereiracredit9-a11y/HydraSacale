@@ -42,7 +42,9 @@ test('desconto é calculado no servidor e respeita o mínimo do gateway',async t
 test('webhook não confirma venda sem consulta paid e repetição não multiplica receita',async t=>{
  const f=await fixture(t),r=await f.p.criarNaPagina(f.page,f.body,'https://estudio.example'),ref='tx-'+r.pedido,token=f.con.webhook.split('/').at(-1),body={type:'QR_CODE_COPY_AND_PASTE_PAID',data:{tx_id:ref}};
  await f.p.webhook(f.con.id,token,body);assert.equal((await f.p.statusNaPagina(f.page,{pedido:r.pedido,acesso:r.acesso})).status,'waiting');
+ const vendas=[];f.p.aoPagar=async v=>{vendas.push(v);};assert.equal(vendas.length,0);   // enquanto está esperando, ninguém é avisado
  f.transactions.get(ref).status='paid';f.transactions.get(ref).paid_at=new Date().toISOString();await f.p.webhook(f.con.id,token,body);await f.p.webhook(f.con.id,token,body);
+ assert.equal(vendas.length,1);assert.equal(vendas[0].usuario_id,'dono-a');assert.equal(vendas[0].centavos,1990);assert.equal(vendas[0].id,r.pedido);   // aviso de venda uma vez só, mesmo com o webhook repetido
  const painel=await f.p.painel('dono-a',{dias:1});assert.equal(painel.resumo.pagas,1);assert.equal(painel.resumo.receitaCentavos,1990);assert.equal(painel.eventos.filter(e=>e.tipo==='pix-pago').length,3);
  await f.p.store.atualizarPedido(r.pedido,{status:'error'});assert.equal((await f.p.store.pedido(r.pedido)).status,'paid');
 });

@@ -133,3 +133,21 @@ test('escolha explícita de aba em outra conta é aceita (a extensão troca ao i
   const p=perfilDaAba(abas[0],'@Donna354F3');assert.equal(p.username,'donna354f3');assert.equal(p.trocar,true);assert.equal(p.abaConta,'donna354f');
   assert.equal(perfilDaAba(abas[0],'donna354f').trocar,undefined);                                  // mesma conta: sem troca
 });
+
+test('preparação de identidade parada não bloqueia as próximas contas; rotina de verdade e preparação recente continuam bloqueando', async () => {
+  const x = await fixture();
+  const iniciar = (dono, config = base) => x.call({ tipo: 'ESTUDIO_MAT_START', ownerKey: dono, config, tabId: 11 });
+  const chaveDe = dono => Object.keys(x.dados).find(k => k.includes(dono));
+  assert.equal((await iniciar('u/i/a')).ok, true);
+  assert.equal((await iniciar('u/i/b')).ok, false);                                   // recente: continua exigindo concluir ou cancelar
+  x.dados[chaveDe('u/i/a')].atualizadoEm = Date.now() - 10 * 60000;                   // abandonada há 10 minutos
+  const r = await iniciar('u/i/b');
+  assert.equal(r.ok, true);                                                           // a antiga é cancelada sozinha e a nova começa
+  assert.equal(x.dados[chaveDe('u/i/a')].status, 'cancelado');assert.match(x.dados[chaveDe('u/i/a')].nota, /antiga cancelada/);
+  const rotina = await fixture();
+  const ini = (dono, config) => rotina.call({ tipo: 'ESTUDIO_MAT_START', ownerKey: dono, config, tabId: 11 });
+  assert.equal((await ini('u/i/a', { ...base, navegar: true, minutos: 5 })).ok, true);                // rotina de navegação
+  rotina.dados[Object.keys(rotina.dados).find(k => k.includes('u/i/a'))].atualizadoEm = Date.now() - 60 * 60000;
+  const bloqueada = await ini('u/i/b');
+  assert.equal(bloqueada.ok, false);assert.match(bloqueada.nota || bloqueada.erro || '', /Conclua ou cancele/);   // rotina nunca é cancelada por baixo dos panos
+});

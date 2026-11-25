@@ -188,3 +188,27 @@ test('Central de Contas em INGLÊS: "Name" abre o nome (não o Username) e em PO
   }, { cand: 'ana01', atual: 'donna77', linha: 'usuario' });
   assert.equal(pt.r.estado, 'enviado');assert.equal(pt.digitado, 'ana01');assert.deepEqual(pt.cliques, ['donna@outlook.com', 'Nome de usuário', 'Continuar']);   // "Nome" não é clicado para o @
 });
+
+test('identidade: o job que não terminou é cancelado para liberar o Chrome; o que concluiu não é', async () => {
+  const montar = (statuses, etapas) => { const chamadas = []; let n = 0;
+    const pedir = async tipo => { chamadas.push(tipo);
+      if (tipo === 'ESTUDIO_STORY_DIAGNOSTICAR') return { ok: true, selecionada: 3, abas: [{ id: 3 }] };
+      if (tipo === 'ESTUDIO_MAT_START') return { ok: true, job: { id: 'j' } };
+      if (tipo === 'ESTUDIO_MAT_CANCEL') return { ok: true };
+      return { ok: true, job: { id: 'j', status: statuses[Math.min(n++, statuses.length - 1)], usuarioFinal: '', etapas: etapas || [] } }; };
+    return { pedir, chamadas }; };
+  const opcoes = pedir => ({ pedir, esperar: async () => {}, limite: 3 });
+  const dados = { username: 'x', bio: 'b', ownerKey: 'k' };
+  const ok = montar(['ativo', 'concluido']);
+  await aplicarIdentidadePerfil(dados, opcoes(ok.pedir));
+  assert.equal(ok.chamadas.includes('ESTUDIO_MAT_CANCEL'), false);                                      // concluído: nada a cancelar
+  const preso = montar(['ativo']);
+  await assert.rejects(aplicarIdentidadePerfil(dados, opcoes(preso.pedir)), /continua no Maturador/);
+  assert.equal(preso.chamadas.at(-1), 'ESTUDIO_MAT_CANCEL');                                            // tempo esgotado: cancela
+  const soNome = montar(['aguardando'], [{ id: 'bio', status: 'concluido' }, { id: 'nome', nome: 'Nome do perfil', status: 'erro', resultado: 'x' }]);
+  const r = await aplicarIdentidadePerfil(dados, opcoes(soNome.pedir));
+  assert.match(r.avisoUsuario, /Nome do perfil/);assert.equal(soNome.chamadas.at(-1), 'ESTUDIO_MAT_CANCEL');   // devolve o resultado e libera o Chrome
+  const erro = montar(['pausado']);
+  await assert.rejects(aplicarIdentidadePerfil(dados, opcoes(erro.pedir)), /Confira o preparo/);
+  assert.equal(erro.chamadas.at(-1), 'ESTUDIO_MAT_CANCEL');
+});

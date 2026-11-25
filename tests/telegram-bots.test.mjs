@@ -69,11 +69,14 @@ test("ciclo completo pelo serviço: cadastro, vínculo, /start, clique, Pix, web
   const corpo = { type: "QR_CODE_COPY_AND_PASTE_PAID", data: { tx_id: "TX1" } };
   await svc.webhookPix(id, segredo, corpo, O);
   assert.ok(!envios.some((e) => /t\.me\/\+unico/.test(e.texto)));
+  const vendas = []; svc.aoPagar = async (v) => { vendas.push(v); };
   pagar();
   await svc.webhookPix(id, segredo, corpo, O);
   assert.match(envios.at(-1).texto, /https:\/\/t\.me\/\+unico/);
   const n = envios.length; await svc.webhookPix(id, segredo, corpo, O); // duplicado
   assert.equal(envios.length, n);
+  assert.equal(vendas.length, 1);                                                                      // venda avisada uma vez, mesmo com o aviso duplicado
+  assert.equal(vendas[0].usuario_id, OWNER);assert.equal(vendas[0].centavos, 1990);assert.match(vendas[0].titulo, /meubot_bot/);
 
   const r = await svc.leads(OWNER, id);
   assert.equal(r.resumo.pagos, 1); assert.equal(r.resumo.receitaCentavos, 1990);

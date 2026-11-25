@@ -77,6 +77,25 @@ const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map(),bioCache=criarCa
 const pagamentos=new Payments(integracoes);
 const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
 const telegram=new TelegramBots(integracoes,pagamentos);
+// Venda por Pix pago (NxGate): o push é guardado por conta do Estúdio, então percorre as contas do dono e avisa cada aparelho uma vez.
+// Só vendas reais (produção). Nunca derruba a confirmação do pagamento: qualquer falha aqui é engolida.
+async function avisarVendaPaga(v) {
+  if (!v?.usuario_id || !v?.id || v.ambiente !== "producao") return;
+  const valor = (Number(v.centavos || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const jaAvisados = new Set();
+  let lista = []; try { lista = await integracoes.listar(v.usuario_id); } catch { return; }
+  for (const [iid, cid] of lista.flatMap(i => (i.contas || []).map(c => [i.id, c.id])).slice(0, 12)) {
+    let ctx;
+    try {
+      ctx = await integracoes.contexto(v.usuario_id, iid, cid);
+      const n = notificacoes(ctx.estudio);
+      const r = await n.vendaPaga({ tag: "venda:" + v.id, titulo: "Venda aprovada · " + valor, corpo: String(v.titulo || "Pix pago") + " · pago agora pela NxGate.", jaAvisados });
+      if (r.entregue) { await integracoes.commit(ctx); await n.entregar(); await integracoes.commit(ctx); }
+    } catch {}
+    finally { if (ctx?.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }).catch(() => {}); }
+  }
+}
+pagamentos.aoPagar = avisarVendaPaga; telegram.aoPagar = avisarVendaPaga;
 const bioEntrega=new BioEntrega({pagamentos,telegram});
 const licencas=new LicencaExtensao(integracoes);
 const admin=new Admin(integracoes,licencas);
@@ -320,7 +339,7 @@ function rotas(ref, dependencies = {}) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=HydraScale-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
-      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[0123456789]|4[0-9]|5[0123456789]|6[0123456789]|7[0123456789]|8[0123456789]|9[012]).0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
+      if (caminho === "/api/extensao-story/download" || /^\/extensao-story(?:-teste-(?:1\.2\.[01]|1\.3\.[01]|(?:4\.(?:0\.[01]|(?:[456789]|1[0123456789]|2[0123456789]|3[0123456789]|4[0-9]|5[0123456789]|6[0123456789]|7[0123456789]|8[0123456789]|9[01234]).0)|2\.(?:[01345]\.0|[25]\.[012])|3\.(?:0\.0|1\.[01234]|2\.0|3\.0|4\.[01]|5\.0|6\.0|7\.0|8\.0))))?\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
         res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pacote.nome}"`, "Content-Length": pacote.bytes.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });

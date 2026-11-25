@@ -183,3 +183,31 @@ test("perfil pronto: enfileira push só com aparelho assinado e preferência lig
   for (let i = 0; i < 40; i++) await n.perfilPronto({ titulo: "Perfil " + i });
   assert.equal((await n.config()).historico.filter(x => x.tipo === "perfil").length, 30);          // no máximo 30 a cada 10 minutos
 });
+
+test("venda paga: um push por aparelho, nunca repete a mesma venda e respeita a preferência", async (t) => {
+  const { n } = await servico(t, async () => {});
+  const tag = "venda:11111111-2222-4333-8444-555555555555";
+  assert.deepEqual(await n.vendaPaga({ tag, titulo: "Venda aprovada · R$ 19,90", corpo: "1 mês" }), { ok: true, entregue: false, motivo: "sem-assinatura" });
+  await assert.rejects(() => n.vendaPaga({ tag: "qualquer", titulo: "x" }), /inválida/i);          // a tag precisa ser de venda
+  const ec = createECDH("prime256v1"); ec.generateKeys();
+  await n.assinar({ endpoint: "https://fcm.googleapis.com/fcm/send/venda", keys: { p256dh: ec.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url") } });
+  const ja = new Set();
+  assert.equal((await n.vendaPaga({ tag, titulo: "  Venda aprovada ·  R$ 19,90 ", corpo: "1 mês · pago agora pela NxGate.", jaAvisados: ja })).entregue, true);
+  const h = (await n.config()).historico.at(-1);
+  assert.equal(h.tipo, "venda");assert.equal(h.title, "Venda aprovada · R$ 19,90");assert.equal(h.tag, tag);
+  assert.ok(ja.has("https://fcm.googleapis.com/fcm/send/venda"));                                    // aparelho marcado para não receber de outra conta
+  assert.deepEqual(await n.vendaPaga({ tag, titulo: "Venda aprovada · R$ 19,90" }), { ok: true, entregue: false, motivo: "repetida" });
+  await n.preferencias({ venda: false });
+  assert.deepEqual(await n.vendaPaga({ tag: "venda:99999999-2222-4333-8444-555555555555", titulo: "Outra" }), { ok: true, entregue: false, motivo: "desligado" });
+});
+test("venda paga: o mesmo aparelho assinado em duas contas recebe um aviso só", async (t) => {
+  const a = (await servico(t, async () => {})).n, b = (await servico(t, async () => {})).n;
+  const ec = createECDH("prime256v1"); ec.generateKeys();
+  const sub = { endpoint: "https://fcm.googleapis.com/fcm/send/mesmo", keys: { p256dh: ec.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url") } };
+  await a.assinar(sub); await b.assinar(sub);
+  const ja = new Set(), tag = "venda:aaaaaaaa-2222-4333-8444-555555555555";
+  await a.vendaPaga({ tag, titulo: "Venda aprovada · R$ 10,00", jaAvisados: ja });
+  await b.vendaPaga({ tag, titulo: "Venda aprovada · R$ 10,00", jaAvisados: ja });
+  assert.equal((await a.config()).entregas.length, 1);
+  assert.equal((await b.config()).entregas.length, 0);                                               // a 2ª conta pulou o aparelho já avisado
+});

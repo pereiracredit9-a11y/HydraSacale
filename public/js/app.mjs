@@ -7,7 +7,7 @@ import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
 import {BUMPS_PRONTOS,OFERTAS_PADRAO} from "./bio-growth-config.mjs";
 import {vRemarketing,csvRemarketing,contatosDoSegmento,MODELOS as MODELOS_RM} from "./bio-remarketing-view.mjs";
-import {aplicarIdentidadePerfil} from './profile-identity.mjs';
+import {aplicarIdentidadePerfil,contaAtivaNoChrome} from './profile-identity.mjs';
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import { vCofre, montarCofre } from "./cofre.mjs";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs";
@@ -149,7 +149,7 @@ instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId
   if(contexto!==chaveStory())throw Error('A conta mudou. Escolha o destino novamente.');
   const alvo=destino||{...c,integracao:S.integracaoId,conta:S.contaId};
   return await aplicarIdentidadePerfil({username:alvo.usuario,novoUsuario:alvo.novoUsuario||'',bio:d.perfil.bio,foto,nome:d.perfil.nome||'',ownerKey:[S.loginUsuario?.id||'local',alvo.integracao,alvo.conta].join('/')},{progresso});
-},cfg=>{S.bioPriv=cfg;S.bioPaginaId=cfg.atual||cfg.rascunho.id;irPara('#bio-priv');});
+},cfg=>{S.bioPriv=cfg;S.bioPaginaId=cfg.atual||cfg.rascunho.id;irPara('#bio-priv');},()=>contaAtivaNoChrome());
 instalarEditorStory(()=>S.storyLink,()=>{S.storyLink.rascunhoAlterado=true;},{rascunhos:{getOwner:chaveStory,render,aviso,aplicar:dados=>{
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
   S.storyLink={...dados,extensaoInstalada,extensaoVersao,aguardandoPublicacao:false,publicacaoIndefinida:false,publicado:false,agendado:false,draftId:null,jobId:null,instagramTabId:null,diagnostico:null,confirmarConta:false,quando:'',rascunhoAlterado:false};

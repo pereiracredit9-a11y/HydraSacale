@@ -1,3 +1,14 @@
+## 4.94.0 — Chega de "Conclua ou cancele a preparação atual" e conta logada primeiro
+
+- **Bloqueio em cascata:** a extensão só aceita uma preparação por vez no Chrome; uma preparação de identidade que ficou presa bloqueava **todas** as contas seguintes. Agora (1) a extensão cancela sozinha, ao iniciar outra, uma preparação **só de identidade** que esteja pausada, aguardando ou parada há mais de 5 minutos (rotina de verdade nunca é cancelada) e (2) o Estúdio cancela o próprio job quando o preparo não termina (erro, tempo esgotado ou só nome/@ pendentes).
+- **Conta logada primeiro:** o lote começa pela conta que **já está logada** no Instagram do Chrome (sem trocar) e só depois troca para as outras, na ordem da lista. Vale no "Só aplicar @, foto e bio" e na clonagem completa.
+
+## 4.93.0 — Venda por Pix pago (NxGate) no celular, @ novo na faixa e contas puladas
+
+- **Push de venda:** quando um Pix é pago pela NxGate (venda da página Hydra Priv **ou** do funil do Telegram) o celular recebe "Venda aprovada · R$ X" mesmo com o app fechado. Só vendas de produção; uma vez por aparelho (o mesmo celular assinado em várias contas não duplica) e uma vez por venda (webhook repetido não repete). Tipo de alerta **"Venda aprovada"** agora ativo por padrão (era "integração prevista").
+- **Faixa "Suas contas":** o **@ novo** também aparece (antes só a foto atualizava): o `usuario` da lista passa a vir da conexão, relida ao vivo.
+- **Contas puladas:** conta que não está no "Trocar de conta" deste Chrome vira **PULADA** (não ERRO), com a orientação, listada no resumo; o lote já seguia para as próximas.
+
 ## 4.92.0 — Central de Contas em inglês, perfil pronto no celular e faixa "Suas contas" atualizada
 
 - **Correção real:** o cartão "1 perfil" nunca era reconhecido (a expressão `perfis?` não casa "perfil"). Agora `perfil|perfis|profiles?`.

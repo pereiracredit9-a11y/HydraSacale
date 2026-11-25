@@ -55,12 +55,12 @@ test('Aplicar foto e bio chama o preparo direto do destino e mantém o importado
 });
 
 // ---- Validar contas e aplicar só a identidade (sem postar) ----
-function montarImportador(t,{contasApi,preparar,usuario}){
+function montarImportador(t,{contasApi,preparar,usuario,contaAtiva}){
   const saved={document:globalThis.document,IntersectionObserver:globalThis.IntersectionObserver,MutationObserver:globalThis.MutationObserver,confirm:globalThis.confirm};t.after(()=>Object.assign(globalThis,saved));
   const events={},calls=[],ctx={html:'',calls,preparos:[]};
   globalThis.document={body:{},addEventListener:(tipo,fn)=>(events[tipo]||=[]).push(fn),querySelector:()=>null,querySelectorAll:()=>[]};globalThis.IntersectionObserver=class{observe(){}};globalThis.MutationObserver=class{observe(){}};
   globalThis.confirm=()=>true;
-  instalarImportadorPerfil(()=>({usuario,integracao:'i',conta:'c',rede:'instagram',hot:true}),()=>ctx.html=vImportarPerfil(),async(p,o)=>{calls.push({p,o});if(p==='clonador')return{contas:contasApi().map(c=>({...c}))};return{};},async()=>{},async(...args)=>{ctx.preparos.push(args);return preparar?preparar(...args):{};},()=>{});
+  instalarImportadorPerfil(()=>({usuario,integracao:'i',conta:'c',rede:'instagram',hot:true}),()=>ctx.html=vImportarPerfil(),async(p,o)=>{calls.push({p,o});if(p==='clonador')return{contas:contasApi().map(c=>({...c}))};return{};},async()=>{},async(...args)=>{ctx.preparos.push(args);return preparar?preparar(...args):{};},()=>{},async()=>contaAtiva||'');
   const fire=async(tipo,target)=>{for(const fn of events[tipo]||[])await fn({target,type:tipo});};
   ctx.fire=fire;ctx.click=acao=>fire('click',{closest:()=>({dataset:{perfilAcao:acao}})});
   ctx.carregar=async()=>fire('change',{files:[await arquivoZip()],matches:s=>s.includes('data-perfil-zip')});
@@ -124,4 +124,27 @@ test('Confirmação é do próprio site: cancelar não aplica nada e o navegador
   assert.match(x.html,/Aplicar foto e bio em 1 conta\(s\)/);
   await x.click('identidadeNao');
   assert.equal(x.preparos.length,0);assert.doesNotMatch(x.html,/perfil-confirmar/);assert.equal(caixas,0);
+});
+
+test('conta que não está logada no Chrome é PULADA (não "ERRO"), listada no resumo, e o push só vai para quem concluiu', async t => {
+  const x=montarImportador(t,{contasApi:()=>[conta],usuario:'test-identidade-pulada',preparar:()=>{throw Error('A conta @destino não aparece no seletor (a | b | c; diálogos abertos: 1; clique em: div[role=button]:Trocar). Adicione-a ao Instagram neste Chrome.');}});
+  await x.carregar();await x.click('aplicarIdentidadeLote');await x.click('identidadeSim');
+  assert.match(x.html,/Identidade aplicada em 0 de 1 conta\(s\)\. Nenhum post foi enviado\./);
+  assert.match(x.html,/Puladas por não estarem logadas neste Chrome \(1\): @destino\. O lote seguiu para as próximas\./);
+  assert.match(x.html,/PULADA · @destino: não está logada neste Chrome/);assert.doesNotMatch(x.html,/ERRO · @destino/);
+  assert.equal(x.calls.filter(c=>c.p==='notificacoes/perfil').length,0);                      // perfil pulado não gera "Perfil pronto"
+});
+
+test('a conta que já está logada no Chrome é feita primeiro, sem trocar; as outras seguem na ordem da lista', async t => {
+  const duas = [{ ...conta, conta: 'c1', usuario: 'primeira' }, { ...conta, conta: 'c2', usuario: 'ja_logada' }, { ...conta, conta: 'c3', usuario: 'terceira' }];
+  const rodar = async (ativa, usuario) => {
+    const x = montarImportador(t, { contasApi: () => duas, usuario, contaAtiva: ativa });
+    await x.carregar();
+    globalThis.document.querySelectorAll = () => duas.map(c => ({ value: c.integracao + '/' + c.conta }));          // marca as 3 contas de destino
+    await x.fire('change', { dataset: { perfilDestino: '0' }, matches: s => s.startsWith('[data-perfil-lote],[data-perfil-destino],[data-perfil-legendas]') });
+    await x.click('aplicarIdentidadeLote');await x.click('identidadeSim');
+    return x.preparos.map(p => p[1].usuario);
+  };
+  assert.deepEqual(await rodar('@Ja_Logada', 'test-ativa-primeiro'), ['ja_logada', 'primeira', 'terceira']);      // a logada vai na frente; o resto mantém a ordem
+  assert.deepEqual(await rodar('', 'test-ativa-desconhecida'), ['primeira', 'ja_logada', 'terceira']);           // sem saber a conta logada, ordem original
 });

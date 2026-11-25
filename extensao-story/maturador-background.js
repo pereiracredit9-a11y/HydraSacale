@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.92.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.94.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -207,7 +207,16 @@
     if(m.tipo==='ESTUDIO_MAT_START') {
       if(criando)throw Error('Uma preparação já está sendo iniciada.');criando=true;
       try {
-        if((await todos()).some(([,v])=>!C.finalizados.includes(v.status)))throw Error('Conclua ou cancele a preparação atual neste Chrome antes de iniciar outra.');
+        // Uma preparação por vez no Chrome. Preparação SÓ de identidade (foto/bio/@/nome) que ficou pausada, aguardando ou parada há mais de 5 minutos
+        // é abandono (aba trocada, página recarregada): é cancelada aqui para não bloquear todas as próximas contas. Rotina de verdade nunca é cancelada.
+        const bloqueantes=[];
+        for(const [chave,v] of (await todos()).filter(([,v])=>!C.finalizados.includes(v.status))){
+          const so=v.config?.modo==='existente'&&!v.lote&&!v.config.navegar&&!v.config.seguir&&!v.config.dm&&!v.config.publicarStory&&!v.config.profissional&&!v.config.conectarZernio;
+          const parada=['pausado','aguardando'].includes(v.status)||Date.now()-(v.atualizadoEm||v.criadoEm||0)>5*60000;
+          if(so&&parada){v.status='cancelado';v.revisao=(v.revisao||0)+1;v.nivel='warn';v.nota='Preparação de identidade antiga cancelada para liberar o Chrome.';v.atualizadoEm=Date.now();await chrome.storage.local.set({[chave]:v});}
+          else bloqueantes.push(chave);
+        }
+        if(bloqueantes.length)throw Error('Conclua ou cancele a preparação atual neste Chrome antes de iniciar outra.');
         let contas;
         if(m.contas){
           if(m.config?.modo!=='nova'||m.confirmarLista!==true)throw Error('Revise a lista de cadastros e confirme o uso dos seus e-mails.');

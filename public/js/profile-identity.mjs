@@ -15,6 +15,11 @@ async function conferirExtensao(pedir,progresso){
     conferencia={em:agora,erro:''};
   }catch(e){conferencia={em:agora,erro:e.message};throw e;}
 }
+// Conta do Instagram logada agora na aba do Chrome ('' se não der para saber). O lote começa por ela: nenhuma troca de conta é preciso.
+export async function contaAtivaNoChrome({pedir=pedirCompanion}={}){
+  try{const d=await pedir('ESTUDIO_STORY_DIAGNOSTICAR','ESTUDIO_STORY_DIAGNOSTICO_RESULT',{},10000),abas=(d?.abas||[]).filter(a=>a.username);const a=abas.find(x=>x.ativa&&x.sessionLooksActive)||abas.find(x=>x.sessionLooksActive)||abas[0];return String(a?.username||'').replace(/^@/,'').toLowerCase();}
+  catch{return '';}
+}
 export async function aplicarIdentidadePerfil({username,bio,foto,novoUsuario='',nome='',ownerKey},{pedir=pedirCompanion,esperar=ms=>new Promise(r=>setTimeout(r,ms)),progresso=()=>{},limite=180,conferir=pedir===pedirCompanion}={}){
   if(!bio&&!foto&&!novoUsuario&&!nome)return;
   if(conferir)await conferirExtensao(pedir,progresso);
@@ -24,8 +29,10 @@ export async function aplicarIdentidadePerfil({username,bio,foto,novoUsuario='',
   const call=(tipo,payload={})=>pedir(tipo,'ESTUDIO_MAT_RESULT',{ownerKey,...payload},60000);
   const start=await call('ESTUDIO_MAT_START',{tabId:diag.selecionada,config:{modo:'existente',username,bio,foto,novoUsuario,nomePerfil:nome,profissional:false,navegar:false,seguir:false,dm:false,publicarStory:false}});
   if(!start?.ok||!start.job?.id)throw Error(start?.nota||'Não foi possível iniciar foto e bio de @'+username+'.');
+  let statusFinal='';
+  try{
   for(let i=0;i<limite;i++){
-    await esperar(1000);const r=await call('ESTUDIO_MAT_STATUS'),j=r?.job;
+    await esperar(1000);const r=await call('ESTUDIO_MAT_STATUS'),j=r?.job;if(j?.status)statusFinal=j.status;
     if(!r?.ok||j?.id!==start.job.id)throw Error('O preparo de @'+username+' mudou. Confira no Maturador.');
     progresso('@'+username+': '+(j.nota||'Aplicando foto e bio…'));
     if(j.status==='concluido')return {...j,usuarioFinal:j.usuarioFinal||''};
@@ -33,4 +40,8 @@ export async function aplicarIdentidadePerfil({username,bio,foto,novoUsuario='',
     if(['concluido-com-erros','aguardando','pausado','cancelado'].includes(j.status))throw Error('@'+username+': '+(j.nota||'Confira o preparo no Maturador.'));
   }
   throw Error('O preparo de @'+username+' continua no Maturador. Confira antes de repetir.');
+  }finally{
+    // Só um preparo por vez no Chrome: se este não terminou (erro, tempo esgotado ou só nome/@ pendentes), cancela para as próximas contas não ficarem bloqueadas.
+    if(statusFinal&&!['concluido','concluido-com-erros','cancelado'].includes(statusFinal))await call('ESTUDIO_MAT_CANCEL').catch(()=>{});
+  }
 }
