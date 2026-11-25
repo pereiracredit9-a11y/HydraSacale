@@ -1,3 +1,9 @@
+## 4.117.0 — Hydra SMS na barra lateral (SMSBear)
+
+- **Nova tela "Hydra SMS"** (só administrador): saldo, compra de números SMS e de e-mails temporários, código que chega sozinho (atualiza a cada 6 s), cancelar com devolução de saldo e pedir outra mensagem no mesmo e-mail. Toda compra pede uma segunda confirmação com o valor e aceita preço máximo.
+- **Token seguro:** a API do SMSBear só é chamada pelo servidor, com o token na variável SMSBEAR_API_TOKEN (Vercel). Ele nunca vai para o navegador nem para o código. Cada compra usa uma Idempotency-Key nova.
+- **Rotas:** /api/hydrasms/* (saldo, sms|email: precos, comprar, pedido, cancelar, reutilizar), exigindo administrador e registrando as compras no histórico do admin.
+
 ## 4.116.0 — Ranking com quem vende de verdade, nome do Gmail e visual novo
 
 - **Quem entra:** além de quem ligou "Aparecer no ranking", aparece quem já tem venda confirmada pela plataforma (NxGate / Hydra Priv) e ainda não escolheu. Quem desligou a opção continua de fora.

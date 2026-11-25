@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SmsBear } from "../lib/smsbear.mjs";
+const resp = (corpo, status = 200) => ({ ok: status < 400, status, json: async () => corpo });
+function cliente(handler, env = { SMSBEAR_API_TOKEN: "token-de-teste" }) {
+  const chamadas = [];
+  return { c: new SmsBear({ env, fetchImpl: async (url, init) => { chamadas.push({ url: String(url), init }); return handler(String(url), init); } }), chamadas };
+}
+test("sem token configurado, nada é chamado e o erro orienta a configurar", async () => {
+  const { c, chamadas } = cliente(() => resp({}), {});
+  assert.equal(c.configurado(), false);
+  await assert.rejects(c.saldo(), (e) => e.status === 503 && /SMSBEAR_API_TOKEN/.test(e.message));
+  assert.equal(chamadas.length, 0);
+});
+test("compra envia token e Idempotency-Key novos e devolve os dados do número", async () => {
+  const { c, chamadas } = cliente(() => resp({ success: true, id: "69890e63f1ffd44e3472665d", number: "5521979051582", status: "awaiting_sms", cost: 132 }));
+  const r = await c.comprarSms({ service: "WhatsApp", country: "brazil", maxPrice: "2.5" });
+  assert.deepEqual([r.numero, r.centavos, r.tipo], ["5521979051582", 132, "sms"]);
+  const h = chamadas[0].init.headers; assert.equal(h["x-api-token"], "token-de-teste"); assert.match(h["Idempotency-Key"], /^[0-9a-f-]{36}$/);
+  assert.deepEqual(JSON.parse(chamadas[0].init.body), { service: "whatsapp", country: "brazil", maxPrice: 2.5 });
+  await c.comprarSms({ service: "whatsapp", country: "brazil" });
+  assert.notEqual(chamadas[1].init.headers["Idempotency-Key"], h["Idempotency-Key"]);
+});
+test("sem estoque vira erro 409 em português e erro da API usa o id, sem vazar o token", async () => {
+  const { c } = cliente(() => resp({ success: false, code: "NO_STOCK", message: "x" }));
+  await assert.rejects(c.comprarSms({ service: "whatsapp", country: "brazil" }), (e) => e.status === 409 && /estoque/i.test(e.message));
+  const { c: c2 } = cliente(() => resp({ id: "INSUFFICIENT_BALANCE", message: "no balance" }, 400));
+  await assert.rejects(c2.comprarEmail({ site: "instagram.com", domain: "gmail.com" }), (e) => /saldo/i.test(e.message) && !/token-de-teste/.test(e.message));
+});
+test("ids e campos inválidos são recusados antes de chamar a API", async () => {
+  const { c, chamadas } = cliente(() => resp({}));
+  await assert.rejects(c.pedidoSms("../x"), /inválido/);
+  await assert.rejects(c.cancelarEmail("a b"), /inválido/);
+  await assert.rejects(c.comprarSms({ service: "", country: "brazil" }), /serviço/i);
+  await assert.rejects(c.precosEmail({ site: "" }), /site/i);
+  assert.equal(chamadas.length, 0);
+});
+test("consulta de pedido de e-mail traz código e mensagem", async () => {
+  const { c } = cliente(() => resp({ success: true, order: { id: "6a1f0e63f1ffd44e3472665d", status: "received", site: "instagram.com", domain: "gmail.com", email: "a@gmail.com", code: "482913", message: "Seu código é 482913", cost: 250 } }));
+  const r = await c.pedidoEmail("6a1f0e63f1ffd44e3472665d");
+  assert.deepEqual([r.status, r.codigo, r.centavos], ["received", "482913", 250]);
+});

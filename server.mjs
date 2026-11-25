@@ -26,6 +26,7 @@ import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
 import {SalePush} from "./lib/sale-push.mjs";
+import {SmsBear} from "./lib/smsbear.mjs";
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
 import {BioEntrega} from "./lib/bio-entrega.mjs";
@@ -92,6 +93,7 @@ const bioEntrega=new BioEntrega({pagamentos,telegram});
 const licencas=new LicencaExtensao(integracoes);
 const admin=new Admin(integracoes,licencas);
 const falStudio=new FalStudio({env:process.env,integrations:integracoes});
+const smsbear=new SmsBear({env:process.env});
 const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'seuestudio.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
@@ -548,6 +550,27 @@ function rotas(ref, dependencies = {}) {
             } catch { return responder(res, 404, { erro: "Foto indisponível." }); }
           }
           if (seg[0] === "avisos" && m === "GET") return responder(res, 200, { avisos: await admin.avisosAtivos() });
+          // Hydra SMS (SMSBear): só administrador, porque cada compra gasta o saldo da conta da plataforma. O token fica só no servidor.
+          if (seg[0] === "hydrasms") {
+            if (!admin.ehAdmin(user.email)) { admin.registrar("admin.tentativa", ipDe(req), user.id, { caminho: "hydrasms" }); return responder(res, 403, { erro: "Só o administrador usa o Hydra SMS." }); }
+            if (m === "GET" && seg[1] === "estado") return responder(res, 200, { configurado: smsbear.configurado() });
+            const b = m === "POST" ? await lerJSONCorpo(req) : {}, q = (k) => url.searchParams.get(k) || "";
+            if (m === "GET" && seg[1] === "saldo") return responder(res, 200, await smsbear.saldo());
+            if (seg[1] === "sms") {
+              if (m === "GET" && seg[2] === "precos") return responder(res, 200, await smsbear.precosSms({ service: q("service"), country: q("country") }));
+              if (m === "POST" && seg[2] === "comprar") { const r = await smsbear.comprarSms(b); admin.registrar("hydrasms.compra", ipDe(req), user.id, { tipo: "sms", service: r.service, country: r.country, centavos: r.centavos }); return responder(res, 200, r); }
+              if (m === "GET" && seg[2] === "pedido") return responder(res, 200, await smsbear.pedidoSms(seg[3]));
+              if (m === "POST" && seg[2] === "cancelar") return responder(res, 200, await smsbear.cancelarSms(seg[3]));
+            }
+            if (seg[1] === "email") {
+              if (m === "GET" && seg[2] === "precos") return responder(res, 200, await smsbear.precosEmail({ site: q("site"), domain: q("domain") }));
+              if (m === "POST" && seg[2] === "comprar") { const r = await smsbear.comprarEmail(b); admin.registrar("hydrasms.compra", ipDe(req), user.id, { tipo: "email", site: r.site, domain: r.domain, centavos: r.centavos }); return responder(res, 200, r); }
+              if (m === "GET" && seg[2] === "pedido") return responder(res, 200, await smsbear.pedidoEmail(seg[3]));
+              if (m === "POST" && seg[2] === "cancelar") return responder(res, 200, await smsbear.cancelarEmail(seg[3]));
+              if (m === "POST" && seg[2] === "reutilizar") { const r = await smsbear.reutilizarEmail(seg[3]); admin.registrar("hydrasms.compra", ipDe(req), user.id, { tipo: "email-reuso", centavos: r.centavos }); return responder(res, 200, r); }
+            }
+            return responder(res, 404, { erro: "Rota do Hydra SMS não encontrada." });
+          }
           if (seg[0] === "admin") {
             const e = user.email; if (!admin.ehAdmin(e)) { admin.registrar("admin.tentativa", ipDe(req), user.id, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Só o administrador da plataforma pode fazer isso." }); }
             const b = m === "POST" ? await lerJSONCorpo(req) : {};
