@@ -1,3 +1,11 @@
+## 4.116.0 — Ranking com quem vende de verdade, nome do Gmail e visual novo
+
+- **Quem entra:** além de quem ligou "Aparecer no ranking", aparece quem já tem venda confirmada pela plataforma (NxGate / Hydra Priv) e ainda não escolheu. Quem desligou a opção continua de fora.
+- **Nome pelo Gmail:** primeiro nome do endereço (boris.silva92 vira Boris). Definidos: Boris, Mateus, Medeiros (youri) e Cortes (cleidson). Fotos padrão de Boris, Mateus e Cortes; Medeiros sem foto até enviar a dele.
+- **Sem repetição:** os lançamentos manuais (Cortes, Boris, Mateus) se juntam ao valor confirmado em vez de aparecer duas vezes, valendo o maior.
+- **Leitura tolerante:** perfil que ainda não existe no armazenamento deixa de gerar "Não foi possível ler os dados da plataforma".
+- **Visual:** pódio com brilho dourado, prata e bronze, degraus em degradê e destaque no top 3 da lista.
+
 ## 4.115.0 — Selo de verificado fixo, planos fechados e celular que acompanha a rolagem
 
 - **Selo de verificado:** a edição direta do nome na prévia reescrevia o título inteiro e apagava o selo azul. Agora só o texto é editado e o selo continua lá.
