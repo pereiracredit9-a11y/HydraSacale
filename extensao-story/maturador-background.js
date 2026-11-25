@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.86.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.90.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -153,6 +153,9 @@
       }else if(step.id==='usuario'){
         j.nota='Abrindo a Central de Contas para trocar o nome de usuário…';j=await gravar(k,j);if(j.status!=='ativo')return;
         r=await EstudioAccountCenter.trocarUsuario({tabId:j.tabId,atual:j.config.username,alvo:j.config.novoUsuario,relatar:()=>{}});
+      }else if(step.id==='nome'){
+        j.nota='Abrindo a Central de Contas para trocar o nome do perfil…';j=await gravar(k,j);if(j.status!=='ativo')return;
+        r=await EstudioAccountCenter.trocarNome({tabId:j.tabId,atual:j.config.username,nome:j.config.nomePerfil,relatar:()=>{}});
       }else if(step.id==='story'){
         if(j.storyPhase==='sending')r={erro:true,nota:'Story com envio sem confirmação. Confira o Instagram; não será publicado novamente.'};
         else{

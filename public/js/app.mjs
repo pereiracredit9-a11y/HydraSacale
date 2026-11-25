@@ -148,7 +148,7 @@ instalarImportadorPerfil(()=>{const c=S.estado?.contas?.find(c=>c.id===S.contaId
   if(d.perfil.foto){const f=await d.abrir(d.perfil.foto),b=await createImageBitmap(f),canvas=document.createElement('canvas'),r=Math.min(1,400/Math.max(b.width,b.height));canvas.width=Math.max(1,Math.round(b.width*r));canvas.height=Math.max(1,Math.round(b.height*r));canvas.getContext('2d').drawImage(b,0,0,canvas.width,canvas.height);b.close();foto=canvas.toDataURL('image/jpeg',.85);}
   if(contexto!==chaveStory())throw Error('A conta mudou. Escolha o destino novamente.');
   const alvo=destino||{...c,integracao:S.integracaoId,conta:S.contaId};
-  return await aplicarIdentidadePerfil({username:alvo.usuario,novoUsuario:alvo.novoUsuario||'',bio:d.perfil.bio,foto,ownerKey:[S.loginUsuario?.id||'local',alvo.integracao,alvo.conta].join('/')},{progresso});
+  return await aplicarIdentidadePerfil({username:alvo.usuario,novoUsuario:alvo.novoUsuario||'',bio:d.perfil.bio,foto,nome:d.perfil.nome||'',ownerKey:[S.loginUsuario?.id||'local',alvo.integracao,alvo.conta].join('/')},{progresso});
 },cfg=>{S.bioPriv=cfg;S.bioPaginaId=cfg.atual||cfg.rascunho.id;irPara('#bio-priv');});
 instalarEditorStory(()=>S.storyLink,()=>{S.storyLink.rascunhoAlterado=true;},{rascunhos:{getOwner:chaveStory,render,aviso,aplicar:dados=>{
   const {extensaoInstalada,extensaoVersao}=S.storyLink;

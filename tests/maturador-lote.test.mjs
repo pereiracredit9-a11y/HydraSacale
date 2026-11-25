@@ -97,3 +97,14 @@ test('"Continuar automaticamente": a ponte e o worker aceitam o comando e o esta
   const ctx=vm.createContext({URL});vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js',import.meta.url),'utf8'),ctx);
   assert.equal(ctx.EstudioMaturadorCore.resumo({id:'j',config:{username:'a',minutos:1},etapas:[],autoRetomar:true}).autoRetomar,true);
 });
+
+test('etapa "Nome do perfil": só entra quando há nome, só em conta existente, na ordem depois do @', async () => {
+  const ctx = vm.createContext({ URL }); vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js', import.meta.url), 'utf8'), ctx);
+  const { validar } = ctx.EstudioMaturadorCore;
+  const base = { modo: 'existente', username: 'ana', bio: 'Oi', novoUsuario: 'ana01', nomePerfil: '  Ana   Souza ', navegar: false };
+  const r = validar(base);
+  assert.deepEqual(Array.from(r.etapas, e => e.id), ['bio', 'usuario', 'nome']);          // o nome vem depois do @ e não repete o @ atual
+  assert.equal(r.config.nomePerfil, 'Ana Souza');                                  // espaços normalizados
+  assert.deepEqual(Array.from(validar({ ...base, nomePerfil: '' }).etapas, e => e.id), ['bio', 'usuario']);   // sem nome, sem etapa
+  assert.equal(validar({ ...base, nomePerfil: 'x'.repeat(200) }).config.nomePerfil.length, 80);
+});

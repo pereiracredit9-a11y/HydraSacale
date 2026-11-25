@@ -1,3 +1,30 @@
+## 4.90.0 — Central de Contas: páginas diretas de nome e @
+
+- Em vez de procurar cartões e linhas, a extensão abre direto `accountscenter.instagram.com/profiles/<id>/name/` (nome) e `/username/` (@), com `entrypoint=account_overview&theme=dark`.
+- O `<id>` é o `fbid` do perfil, lido da API web do Instagram (`web_profile_info`) na aba do Instagram **antes** de sair dela. Se a API não trouxer o id, usa o único perfil da lista da Central de Contas (link `/profiles/<id>/`); só em último caso cai no roteiro por cliques.
+- Teste funcional com Chrome simulado confere as URLs abertas, a volta ao Instagram no fim e as mensagens de erro com "Na tela: …".
+
+## 4.89.0 — Central de Contas: abrir o perfil, trocar @ e **nome**
+
+- Roteiro real da tela (vindo dos prints): Página inicial → cartão da conta ("N perfil") → janela do perfil com **Nome / Nome de usuário / Foto do perfil / Avatar**. O script só procurava o cartão pelo @ atual, mas a tela mostra o e-mail e "1 perfil"; agora abre pelo cartão "N perfil" e também pelo @.
+- Mesmos defeitos já corrigidos na troca de conta: escolhia o elemento mais externo e usava `.click()` simples. Agora usa o mais interno, clique real e tenta interno, clicável e pai até o campo abrir.
+- **Nova etapa "Nome do perfil"** (a linha "Nome" do mesmo modal): o nome do perfil importado segue do Estúdio até a extensão (`nomePerfil`), roda depois do @ e só existe em conta existente. Falhas do @ ou do nome não derrubam o lote: aparecem como aviso.
+- Texto do importador: "Perfil · foto, bio, nome e @".
+- Troca de conta: o caminho **Mais → Trocar de conta** já era usado quando o link "Trocar" não existe (fora da página inicial).
+
+## 4.88.0 — Troca de conta: clicar no elemento certo
+
+- Causa provável do "seletor vazio; diálogos abertos: 0": ao procurar o botão "Trocar", a extensão escolhia, em caso de empate, o elemento **mais externo** (um contêiner com só a palavra dentro) e subia para um "clicável" que podia não ser o botão. Agora escolhe o **mais interno**, clica nele, depois no botão e depois no pai, conferindo se o diálogo abriu.
+- O erro passa a dizer **em qual elemento** o clique foi dado (`clique em: tag[role]:texto`), para o próximo ajuste não depender de adivinhação.
+- Conhecido, ainda não feito: o **nome de exibição** não é alterado por nenhuma etapa (só foto, bio e @); o @ é trocado pela Central de Contas da Meta, em outra aba.
+
+## 4.87.0 — Machine Studio: tela de edição cheia (mídia em destaque, pan e zoom)
+
+- O workflow aberto agora é uma **tela cheia** de edição: fundo pontilhado, **grupo colorido** com etiqueta, nós em que a **própria mídia** (imagem e vídeo) ocupa o cartão com legenda (nome, tipo, dimensões ou tamanho) e botão de trocar, nó de processamento compacto (resolução + Gerar) e nó de resultado grande com download.
+- Barras flutuantes de vidro (voltar e nome, Gerar e ajustar, status e engrenagem do admin), dock lateral, **minimapa** e zoom no canto.
+- **Arrastar** o fundo move a cena; a **roda do mouse** dá zoom no ponto do cursor; **soltar** um arquivo sobre o nó carrega a mídia; Esc volta à galeria. Configuração do admin numa gaveta.
+- Referência de fluxo: o app NEIA, só observação do funcionamento. Nenhum código, imagem ou vídeo foi copiado.
+
 ## 4.86.0 — Maturador: escolher a aba mesmo em outra conta
 
 - Antes, com o @ digitado diferente da conta aberta na aba, a tela marcava "Conta diferente", **recusava selecionar** a aba e o botão Iniciar ficava desabilitado. Como a extensão troca de conta sozinha, agora qualquer aba logada pode ser escolhida; a tela avisa "A aba está em @X. Ao iniciar, a extensão troca sozinha para @Y." A escolha automática continua estrita (só conta igual).

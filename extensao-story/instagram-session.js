@@ -61,7 +61,9 @@
         const clicar=e=>{try{e.scrollIntoView?.({block:'center'});if(typeof e.dispatchEvent==='function'&&typeof MouseEvent==='function'){const r=e.getBoundingClientRect?.()||{left:0,top:0,width:0,height:0},o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};for(const t of ['pointerdown','mousedown','pointerup','mouseup']){const E=t.startsWith('pointer')&&typeof PointerEvent==='function'?PointerEvent:MouseEvent;e.dispatchEvent(new E(t,o));}}}catch{}e.click();};
         const rotulos=e=>[e.textContent,e.getAttribute?.('aria-label'),e.getAttribute?.('title'),e.querySelector?.('svg[aria-label]')?.getAttribute('aria-label')].filter(Boolean).map(s=>s.trim());
         // Procura por texto em qualquer elemento visível (menus novos do Instagram nem sempre usam <button>/<a>) e clica no pai clicável.
-        const acha=re=>{const lista=[...document.querySelectorAll(CLICAVEL+',div,span,svg')].filter(visible).filter(e=>rotulos(e).some(s=>s.length<40&&re.test(s)));lista.sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length);const e=lista[0];return e?(e.closest(CLICAVEL)||e):null;};
+        const procura=re=>{const lista=[...document.querySelectorAll(CLICAVEL+',div,span,svg')].filter(visible).filter(e=>rotulos(e).some(s=>s.length<40&&re.test(s)));if(!lista.length)return null;const menor=Math.min(...lista.map(e=>(e.textContent||'').length)),empate=lista.filter(e=>(e.textContent||'').length===menor),fundo=empate[empate.length-1];return {fundo,clicavel:fundo.closest(CLICAVEL)||fundo};}; // empate: o mais interno (o mais externo é só um contêiner e o clique caía no lugar errado)
+        const acha=re=>procura(re)?.clicavel||null;
+        const descreve=e=>e?(e.tagName||'?').toLowerCase()+(e.getAttribute?.('role')?'[role='+e.getAttribute('role')+']':'')+':'+String(e.textContent||'').trim().slice(0,20):'nenhum';
         const TROCAR=/^(trocar|trocar de conta|trocar de contas|trocar conta|alternar contas?|mudar de conta|trocar perfil|switch accounts?|switch)$/i;
         const MAIS=/^(mais|more|opções|options|configurações|settings|menu)$/i;
         // Só vale o diálogo que é de fato o seletor (título "Trocar de conta" ou com o @ procurado). Outro diálogo aberto
@@ -69,7 +71,7 @@
         const SELETOR=/(trocar de contas?|switch accounts?)/i;
         const ehSeletor=d=>SELETOR.test((d.textContent||'').slice(0,240))||[...d.querySelectorAll('span,div')].some(e=>visible(e)&&norm(e.textContent)===username);
         const dialogos=()=>[...document.querySelectorAll('[role="dialog"]')].filter(visible);
-        let dialog=dialogos().find(ehSeletor);
+        let alvoClique=null,dialog=dialogos().find(ehSeletor);
         if(!dialog){
           for(let k=0;k<3&&dialogos().length;k++){
             const fechar=dialogos().map(d=>d.querySelector('[aria-label="Fechar"],[aria-label="Close"]')).find(Boolean);
@@ -78,12 +80,12 @@
           }
         }
         if(!dialog){
-          let open=acha(TROCAR);
-          if(!open){const more=acha(MAIS);if(more){clicar(more);for(let i=0;i<14&&!open;i++){await espera(250);open=acha(TROCAR);}}}
+          let open=procura(TROCAR);
+          if(!open){const more=acha(MAIS);if(more){clicar(more);for(let i=0;i<14&&!open;i++){await espera(250);open=procura(TROCAR);}}}
           if(!open){const vistos=[...new Set([...document.querySelectorAll('a,button,[role="button"],[role="menuitem"]')].filter(visible).flatMap(rotulos).filter(s=>s&&s.length<30))].slice(0,14).join(' | ');return {erro:'Abra o seletor Trocar de conta no Instagram; o botão não foi localizado. Na tela: '+vistos};}
           // abre o seletor e confere que o diálogo apareceu; se não, tenta de novo clicando no link, no ancestral clicável e no pai
           for(let t=0;t<3&&!dialogos().some(ehSeletor);t++){
-            clicar(t===0?open:t===1?(open.closest?.('a,button,[role="button"],[role="link"]')||open):(open.parentElement||open));
+            alvoClique=t===0?open.fundo:t===1?open.clicavel:(open.clicavel.parentElement||open.clicavel);clicar(alvoClique);
             for(let i=0;i<10&&!dialogos().some(ehSeletor);i++)await espera(250);
           }
         }
@@ -94,7 +96,7 @@
           await espera(250);
         }
         const nomes=[...new Set([...document.querySelectorAll('[role="dialog"] span,[role="menu"] span,[role="listbox"] span')].filter(visible).map(e=>e.textContent.trim()).filter(s=>s&&s.length<40))].slice(0,10).join(' | ');
-        return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'; diálogos abertos: '+dialogos().length+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
+        return {erro:'A conta @'+username+' não aparece no seletor ('+(nomes||'seletor vazio')+'; diálogos abertos: '+dialogos().length+'; clique em: '+descreve(alvoClique)+'). Adicione-a ao Instagram neste Chrome.'};      },args:[username]});
       if(!r?.clicked)throw Error(r?.erro||'Troca não confirmada.');
       for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,500));try{if(await who()===username)return {username,tabId};}catch{}} // até 20 s: a troca recarrega a página
       let atual='',tela='';try{atual=await who();}catch{}

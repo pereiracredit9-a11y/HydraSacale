@@ -1,5 +1,5 @@
 (() => {
-  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário',zernio:'Conectar dupla à Zernio'};
+  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário',nome:'Nome do perfil',zernio:'Conectar dupla à Zernio'};
   const perfis=texto=>[...new Set(String(texto||'').split(/[\s,;]+/).map(p=>p.replace(/^@/,'').toLowerCase()).filter(Boolean))];
   const comentarios=texto=>String(texto||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
   const finalizados = ['concluido','concluido-com-erros','cancelado'];
@@ -13,6 +13,7 @@
     if(!Number.isInteger(c.limiteComentarios)||c.limiteComentarios<1||c.limiteComentarios>5)throw Error('Escolha de 1 a 5 comentários por rotina.');
     if(c.comentar){const textos=comentarios(c.comentariosTexto);if(!c.navegar)throw Error('Ative a navegação para comentar posts.');if(!textos.length||textos.length>20||textos.some(t=>[...t].length>220||/[\u0000-\u001f\u007f]/.test(t)))throw Error('Informe de 1 a 20 comentários, um por linha, com até 220 caracteres cada.');}
     if(c.seguir){const alvos=perfis(c.perfisSeguir);if(!alvos.length||alvos.length>10||alvos.some(p=>! /^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(p)||p.includes('..')||p===c.username))throw Error('Informe até 10 perfis válidos para seguir, diferentes da própria conta.');}
+    c.nomePerfil = c.modo === 'nova' ? '' : String(input.nomePerfil || '').replace(/\s+/g, ' ').trim().slice(0, 80); // nome de exibição do perfil existente (etapa "Nome do perfil")
     if (c.novoUsuario && (!/^[a-z0-9._]{3,30}$/.test(c.novoUsuario) || /^\.|\.$|\.\./.test(c.novoUsuario))) throw Error('O novo @ deve ter de 3 a 30 letras, números, ponto ou _ (sem ponto no começo/fim).');
     if ([...c.bio].length > 150) throw Error('A bio deve ter até 150 caracteres.');
     if (c.foto && (!/^data:image\/(jpeg|png);base64,[a-z0-9+/]+=*$/i.test(c.foto) || c.foto.length > 7 * 1024 * 1024)) throw Error('Escolha uma foto JPG ou PNG de até 5 MB.');
@@ -32,8 +33,8 @@
     c.conectarZernio=c.modo==='nova'&&input.conectarZernio===true;
     if(c.conectarZernio&&c.novoUsuario)throw Error('Para conectar a dupla Zernio, informe o @ final na lista e deixe a troca de usuário desativada.');
     if(c.conectarZernio)c.profissional=true;
-    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:k==='seguir'?c.seguir:k==='usuario'?!!c.novoUsuario:k==='zernio'?c.conectarZernio:c.navegar);
-    if (!plano.length) throw Error('Escolha foto, bio, novo @, conta profissional ou navegação.');
+    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:k==='seguir'?c.seguir:k==='usuario'?!!c.novoUsuario:k==='nome'?!!c.nomePerfil:k==='zernio'?c.conectarZernio:c.navegar);
+    if (!plano.length) throw Error('Escolha foto, bio, novo @, nome, conta profissional ou navegação.');
     return {config:c, etapas:plano.map(id => ({id, nome:etapas[id], status:'pendente'}))};
   }
   // Posts the routine liked or saved, for the console and the report (no secrets involved).

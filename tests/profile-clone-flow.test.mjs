@@ -60,10 +60,10 @@ test('troca de conta: só aceita o diálogo que é o seletor, fecha outros diál
   const { readFile } = await import('node:fs/promises');
   const f = await readFile(new URL('../extensao-story/instagram-session.js', import.meta.url), 'utf8');
   assert.match(f, /const ehSeletor=d=>SELETOR\.test/);                 // não usa mais "o primeiro diálogo visível"
-  assert.match(f, /let dialog=dialogos\(\)\.find\(ehSeletor\)/);
+  assert.match(f, /dialog=dialogos\(\)\.find\(ehSeletor\)/);
   assert.match(f, /aria-label="Fechar"\],\[aria-label="Close"\]/);      // fecha Novo/Nota/notificações antes
   assert.match(f, /clicar\(row\);return \{clicked:true\}/);assert.match(f, /'pointerdown','mousedown','pointerup','mouseup'/);   // clique real, não só .click()
-  assert.match(f, /clicar\(t===0\?open:/);assert.match(f, /a conta ativa continua @/);
+  assert.match(f, /alvoClique=t===0\?open\.fundo:t===1\?open\.clicavel:/);assert.match(f, /empate\[empate\.length-1\]/);assert.match(f, /clique em: /);   // o mais interno, não o contêiner de foraassert.match(f, /a conta ativa continua @/);
   assert.match(f, /diálogos abertos: /);                                // erro diz o que a tela tinha
   assert.doesNotMatch(f, /let dialog=\[\.\.\.document\.querySelectorAll\('\[role="dialog"\]'\)\]\.find\(visible\)/);
 });
@@ -87,4 +87,62 @@ test('identidade: checa a extensão antes e não espera 60 s por conta quando el
   const chamadas = [];const pedir = async tipo => { chamadas.push(tipo); return tipo === 'ESTUDIO_STORY_DIAGNOSTICAR' ? { ok: true, selecionada: 3, abas: [{ id: 3 }] } : { ok: true, job: { id: 'j', status: 'concluido' } }; };
   await aplicarIdentidadePerfil({ username: 'x', bio: 'b', ownerKey: 'k' }, { pedir, esperar: async () => {} });
   assert.equal(chamadas.filter(t => t === 'ESTUDIO_STORY_DIAGNOSTICAR').length, 1);       // com pedir injetado (teste) não há checagem extra
+});
+
+test('Central de Contas: roteiro real (cartão "N perfil" → linha Nome/Nome de usuário), clique real e etapa de nome', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const f = await readFile(new URL('../extensao-story/accountcenter-background.js', import.meta.url), 'utf8');
+  assert.match(f, /procura\(\/\^\\d\+ perfis\?\$\/\)/);                              // abre o perfil pelo cartão "1 perfil" (a tela mostra o e-mail, não o @)
+  assert.match(f, /empate\[empate\.length-1\]/);assert.match(f, /'pointerdown','mousedown','pointerup','mouseup'/);   // mais interno + clique real
+  assert.match(f, /LINHA=ehNome\?\/\^nome\$\/:\/\^nome de usuario\$\//);            // "Nome" e "Nome de usuário" são linhas diferentes
+  assert.match(f, /linha\.fundo:t===1\?linha\.clicavel/);                            // tenta interno, clicável e pai até o campo aparecer
+  assert.match(f, /trocarNome/);assert.match(f, /rodarPagina\(tabId,nome,clean\(atual\),'nome',ctx\)/);assert.match(f, /EstudioAccountCenter=\{variantes,trocarUsuario,trocarNome/);
+  const bg = await readFile(new URL('../extensao-story/maturador-background.js', import.meta.url), 'utf8');
+  assert.match(bg, /step\.id==='nome'/);assert.match(bg, /trocarNome\(\{tabId:j\.tabId,atual:j\.config\.username,nome:j\.config\.nomePerfil/);
+});
+test('identidade: o nome do perfil importado segue até a extensão e "só nome/@ pendentes" não derruba o lote', async () => {
+  const { aplicarIdentidadePerfil } = await import('../public/js/profile-identity.mjs');
+  const enviados = [];let n = 0;
+  const pedir = async (tipo, _r, p) => { enviados.push({ tipo, p });
+    if (tipo === 'ESTUDIO_STORY_DIAGNOSTICAR') return { ok: true, selecionada: 3, abas: [{ id: 3 }] };
+    if (tipo === 'ESTUDIO_MAT_START') return { ok: true, job: { id: 'j' } };
+    return { ok: true, job: { id: 'j', status: ++n === 1 ? 'ativo' : 'aguardando', usuarioFinal: 'ana01', etapas: [{ id: 'bio', status: 'concluido' }, { id: 'usuario', status: 'concluido' }, { id: 'nome', nome: 'Nome do perfil', status: 'erro', resultado: 'não achei "Nome"' }] } }; };
+  const r = await aplicarIdentidadePerfil({ username: 'ana', bio: 'Oi', nome: 'Ana Souza', ownerKey: 'k' }, { pedir, esperar: async () => {} });
+  assert.equal(enviados.find(e => e.tipo === 'ESTUDIO_MAT_START').p.config.nomePerfil, 'Ana Souza');
+  assert.equal(r.usuarioFinal, 'ana01');assert.match(r.avisoUsuario, /Nome do perfil: não achei "Nome"/);   // o @ saiu, só o nome ficou pendente
+});
+
+async function centralDeContas({ lerFbid, resultados }) {
+  const { readFile } = await import('node:fs/promises');
+  const urls = [], chamadas = [];
+  const ctx = vm.createContext({ URL, Date, setTimeout: fn => { fn(); return 0; }, clearTimeout() {},
+    chrome: { tabs: { update: async (_id, o) => { urls.push(o.url); }, get: async () => ({ status: 'complete' }) },
+      scripting: { executeScript: async ({ args }) => { chamadas.push(args); return [{ result: resultados.shift() }]; } } } });
+  ctx.EstudioInstagramSession = { read: async () => lerFbid() };
+  vm.runInContext(await readFile(new URL('../extensao-story/accountcenter-background.js', import.meta.url), 'utf8'), ctx);
+  return { AC: ctx.EstudioAccountCenter, urls, chamadas };
+}
+test('Central de Contas: abre direto /profiles/<fbid>/username e /name com o id lido da API do Instagram', async () => {
+  const ID = '17841459924227244';
+  const u = await centralDeContas({ lerFbid: async () => ({ data: { user: { fbid: ID } } }), resultados: [{ estado: 'enviado' }] });
+  const r = await u.AC.trocarUsuario({ tabId: 5, atual: 'ana', alvo: 'ana01', identidade: async () => ({ username: 'ana01' }), pausa: async () => {} });
+  assert.equal(r.concluido, true);assert.equal(r.usuarioFinal, 'ana01');
+  assert.equal(u.urls[0], `https://accountscenter.instagram.com/profiles/${ID}/username/?entrypoint=account_overview&theme=dark`);   // sem passar por cartões e linhas
+  assert.deepEqual(Array.from(u.chamadas[0]).slice(0, 4), ['ana01', 'ana', 'usuario', true]);                                          // página direta: o campo é esperado
+  const n = await centralDeContas({ lerFbid: async () => ({ data: { user: { fbid: ID } } }), resultados: [{ estado: 'enviado' }] });
+  const rn = await n.AC.trocarNome({ tabId: 5, atual: 'ana', nome: '  Ana   Souza ', pausa: async () => {} });
+  assert.equal(rn.concluido, true);assert.match(rn.nota, /Ana Souza/);
+  assert.equal(n.urls[0], `https://accountscenter.instagram.com/profiles/${ID}/name/?entrypoint=account_overview&theme=dark`);
+  assert.match(n.urls.at(-1), /instagram\.com\/accounts\/edit/);                                                                       // volta para o Instagram no fim
+});
+test('Central de Contas: sem fbid na API, usa o id do único perfil da lista e abre a página direta; erros trazem o que a tela mostrava', async () => {
+  const ID = '17841400000000009';
+  const a = await centralDeContas({ lerFbid: async () => { throw Error('sem acesso'); }, resultados: [{ estado: 'navegar', id: ID }, { estado: 'enviado' }] });
+  const r = await a.AC.trocarUsuario({ tabId: 5, atual: 'ana', alvo: 'ana01', identidade: async () => ({ username: 'ana01' }), pausa: async () => {} });
+  assert.equal(r.concluido, true);
+  assert.equal(a.urls[0], 'https://accountscenter.instagram.com/profiles/');                                                            // primeiro a lista
+  assert.equal(a.urls[1], `https://accountscenter.instagram.com/profiles/${ID}/username/?entrypoint=account_overview&theme=dark`);      // depois a página direta
+  const falha = await centralDeContas({ lerFbid: async () => ({ data: { user: { fbid: ID } } }), resultados: [{ estado: 'sem-campo', visto: 'Nome | Foto do perfil' }] });
+  const e = await falha.AC.trocarNome({ tabId: 5, atual: 'ana', nome: 'Ana', pausa: async () => {} });
+  assert.equal(e.erro, true);assert.match(e.nota, /não achei o campo/);assert.match(e.nota, /Na tela: Nome \| Foto do perfil/);
 });

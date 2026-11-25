@@ -4,7 +4,7 @@ import {vMachine} from "../public/js/machine-studio-view.mjs";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const workflows={"motion-clone":{nome:"Motion Clone",descricao:"a",precisa:["imagem","video"],resolucoes:["720p"],resolucaoPadrao:"720p",modeloPadrao:"x"},"motion-transfer":{nome:"Motion Transfer",descricao:"b",precisa:["imagem","video"],resolucoes:["720p"],resolucaoPadrao:"720p",modeloPadrao:"y"},"upscale":{nome:"Upscale V.2",descricao:"c",precisa:["video"],resolucoes:[],modeloPadrao:"z"}};
 const linhas=h=>((h.match(/<svg class="ms-linhas"[\s\S]*?<\/svg>/)||[""])[0].match(/<path/g)||[]).length;
-const tela=(ehAdmin,cfg,extra={})=>vMachine({loginUsuario:{id:"u"},integracaoId:"i",contaId:"c",ehAdmin,machine:{chave:"u/i/c",carregando:false,erro:"",jobs:{},arquivos:{},aberto:null,zoom:1,cfg:{configurado:false,modelos:{},workflows,...cfg},...extra}},esc);
+const tela=(ehAdmin,cfg,extra={})=>vMachine({loginUsuario:{id:"u"},integracaoId:"i",contaId:"c",ehAdmin,machine:{chave:"u/i/c",carregando:false,erro:"",jobs:{},arquivos:{},aberto:null,vista:{x:0,y:0,z:1},cfg:{configurado:false,modelos:{},workflows,...cfg},...extra}},esc);
 
 test("Machine Studio: galeria mostra os 3 workflows para todos, com o desenho dos nós, e nada técnico para quem não é admin",()=>{
   const h=tela(false,{erro:"Aplique supabase/migracao-020-machine-studio.sql no Supabase para guardar a configuração do Machine Studio."});
@@ -16,12 +16,13 @@ test("Machine Studio: galeria mostra os 3 workflows para todos, com o desenho do
 });
 test("Machine Studio: workflow aberto é uma tela em nós (entradas → processar → resultado) com Gerar travado até configurar",()=>{
   const h=tela(false,{},{aberto:"motion-clone"});
-  assert.match(h,/ms-pagina-canvas/);assert.equal((h.match(/class="ms-no ms-no-in"/g)||[]).length,2);assert.match(h,/ms-no-proc/);assert.match(h,/ms-no-out/);
+  assert.match(h,/ms-pagina-canvas/);assert.equal((h.match(/class="ms-no ms-no-in /g)||[]).length,2);assert.match(h,/ms-no-proc/);assert.match(h,/ms-no-out/);
   assert.equal(linhas(h),3);                        // 2 entradas + 1 saída ligadas por linhas
   assert.equal((h.match(/data-ms-file=/g)||[]).length,2);assert.match(h,/data-ms-res="motion-clone"/);
   assert.match(h,/data-ms="rodar"[^>]*disabled/);assert.match(h,/Gerar \(em breve\)/);assert.match(h,/data-ms="voltar"/);assert.match(h,/data-ms="zoom"/);
+  assert.match(h,/data-ms-vista/);assert.match(h,/translate\(0px,0px\) scale\(1\)/);assert.match(h,/ms-grupo plum/);assert.match(h,/ms-minimapa/);assert.match(h,/Solte a imagem aqui/);   // tela cheia, grupo colorido, minimapa e área de soltar
   const up=tela(false,{},{aberto:"upscale"});
-  assert.equal((up.match(/class="ms-no ms-no-in"/g)||[]).length,1);assert.equal(linhas(up),2);assert.doesNotMatch(up,/data-ms-res=/);
+  assert.equal((up.match(/class="ms-no ms-no-in /g)||[]).length,1);assert.equal(linhas(up),2);assert.doesNotMatch(up,/data-ms-res=/);
 });
 test("Machine Studio: administrador vê o aviso do SQL e a configuração; configurado libera o Gerar; resultado aparece com download",()=>{
   const a=tela(true,{erro:"Aplique supabase/migracao-020-machine-studio.sql no Supabase."});
@@ -29,4 +30,11 @@ test("Machine Studio: administrador vê o aviso do SQL e a configuração; confi
   const ok=tela(false,{configurado:true},{aberto:"motion-clone",jobs:{"motion-clone":{status:"COMPLETED",video:"https://exemplo.com/v.mp4"}}});
   assert.doesNotMatch(ok,/data-ms="rodar"[^>]*disabled/);assert.doesNotMatch(ok,/em breve/);assert.match(ok,/Baixar vídeo/);assert.match(ok,/src="https:\/\/exemplo\.com\/v\.mp4"/);
   assert.match(tela(false,{configurado:true},{aberto:"motion-clone",jobs:{"motion-clone":{status:"IN_PROGRESS"}}}),/Processando…/);
+});
+
+test("Machine Studio: mídia enviada vira o nó (imagem grande com legenda e dimensões) e o admin abre a configuração numa gaveta",()=>{
+  const h=tela(true,{configurado:true},{aberto:"motion-transfer",arquivos:{"motion-transfer":{imagem:"data:x",nomeImagem:"foto.png",imagemPreview:"data:image/png;base64,AAAA",dim:"2304 × 4096",video:"x",nomeVideo:"mov.mp4",videoUrl:"blob:abc",tam:"12,3 MB"}},cfgAberto:true});
+  assert.match(h,/class="ms-no-midia" src="data:image\/png;base64,AAAA"/);assert.match(h,/IMAGEM · 2304 × 4096/);assert.match(h,/src="blob:abc"/);assert.match(h,/VÍDEO · 12,3 MB/);
+  assert.match(h,/ms-gaveta/);assert.match(h,/data-ms="cfg"/);assert.doesNotMatch(h,/Solte a imagem aqui/);
+  assert.doesNotMatch(tela(false,{configurado:true},{aberto:"motion-transfer"}),/ms-gaveta|data-ms="cfg"/);      // quem não é admin não vê a engrenagem
 });
