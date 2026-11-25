@@ -42,3 +42,10 @@
 .cofre-form{padding:20px;margin-bottom:14px;border-radius:22px}.cofre-form h3{margin:0 0 12px;font-size:14px}.cofre-form>div{display:grid;gap:8px;margin-bottom:12px}
 @keyframes cofreEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:560px){.cofre-conta{flex-wrap:wrap}.cofre-acoes{width:100%;justify-content:flex-start}.cofre-pin input{width:46px;height:54px}}
+
+/* Enviar / receber contas entre Cofres */
+.cofre-form textarea{width:100%;box-sizing:border-box;background:#0b1326;border:1px solid #ffffff22;border-radius:12px;color:#fff;padding:10px 12px;font:12px/1.5 ui-monospace,Consolas,monospace;resize:vertical;margin:0 0 12px}
+.cofre-form textarea:focus{outline:2px solid #3b6dff88;outline-offset:1px}
+.cofre-ajuda{margin:0 0 10px;font-size:12px;color:#9fb3df}
+.cofre-check{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;font-size:12px;color:#c7d4f2;line-height:1.45}
+.cofre-check input{margin-top:3px;flex:none}

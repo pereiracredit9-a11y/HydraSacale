@@ -6,11 +6,11 @@ import {criarRepositorioRascunhos,contextoRascunhosStory} from './story-drafts.m
 import {estiloSticker,estiloMencao} from './story-editor.mjs';
 import {relatorioInstagram} from './maturador-rotina.mjs';
 import {STORY_PADRAO_ID,STORY_PADRAO,imagemPretaDataUrl,PRESETS,MENCAO_OBRIGATORIA} from './maturador-padroes.mjs';
-import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefazer,aplicarPlano,finalizado} from './maturador-historico.mjs';
+import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefazer,aplicarPlano,finalizado,contasCriadasDoJob,registroCriado} from './maturador-historico.mjs';
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {atualizarChecklist} from './maturador-checklist.mjs';
 import {analisarLista,validarLote,sugerirUsuario,usuarioAutomatico,contasPublicas,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.65.0';
+const VERSION='4.69.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -33,15 +33,19 @@ export async function guardarIdentidadeAcervo(owner,username,{bio='',foto=''}={}
 }
 export function estadoInstagram(S){const u=S.maturador;if(!u)return null;if(!u.instagram)u.instagram={aberto:false,config:{...defaults(),username:usuarioSelecionado(S)},passo:0,job:null,abas:[],mensagem:'',conectado:false,busy:false};if(u.instagram.config.modo==='existente'&&!u.instagram.config.username&&!u.instagram.editouUsuario)u.instagram.config.username=usuarioSelecionado(S);return u.instagram;}
 const botao=(a,label,attrs='',cls='')=>`<button type="button" class="btn ${cls}" data-mat-auto="${a}" ${attrs}>${label}</button>`;
-// Contas criadas vão sozinhas para o Cofre (sem PIN: só a chave pública é usada). Uma vez por rotina.
+// Cada conta criada vai sozinha para o Cofre assim que o cadastro dela é confirmado (sem esperar a rotina
+// terminar, e mesmo que só 1, 3 ou 4 das 5 saiam). Sem PIN: só a chave pública é usada. Id = usuário (nunca duplica).
 const noCofre=new Set();
+const idCofre=usuario=>'ig:'+usuario;
 function guardarNoCofre(S,j,a){
-  if(!entrega||!j?.id||!j.lote||!['concluido','concluido-com-erros'].includes(j.status)||noCofre.has(j.id)||!(entrega.owner===owner(S)||entrega.jobId===j.id))return;
-  const ok=j.lote.contas.filter(c=>c.status==='concluido'||(c.etapas||[]).some(e=>e.id==='cadastro'&&e.status==='concluido'));
-  noCofre.add(j.id);if(!ok.length)return;
-  const itens=ok.map(c=>{const x=entrega.contas.find(y=>y.username===c.username)||{};return {id:'j'+j.id+':'+c.username,dados:{usuario:c.username,email:x.email||c.email||'',senha:x.senha||entrega.senha,rede:'Instagram',status:c.status==='concluido'?'Criada e maturada':'Criada · maturação incompleta',criadaEm:Date.now()}};});
-  adicionarAoCofre(S.loginUsuario?.id||'local',itens).then(feito=>{if(!feito){noCofre.delete(j.id);if(a&&!a.avisouCofre){a.avisouCofre=true;a.mensagem='Para guardar estas contas e senhas, crie o PIN do Cofre no menu lateral. Depois delas aparecem lá.';}}}).catch(()=>noCofre.delete(j.id));
-}export function vPreparacaoInstagram(S,u,esc){
+  if(!entrega||!j?.id||!j.lote||!(entrega.owner===owner(S)||entrega.jobId===j.id))return;
+  const novas=contasCriadasDoJob(j).filter(c=>c.username&&!noCofre.has(idCofre(c.username)));
+  if(!novas.length)return;
+  const chaves=novas.map(c=>idCofre(c.username));chaves.forEach(k=>noCofre.add(k));
+  const itens=novas.map(c=>{const x=entrega.contas.find(y=>y.username===c.username)||{};return {id:idCofre(c.username),dados:{usuario:c.username,email:x.email||c.email||'',senha:x.senha||entrega.senha,rede:'Instagram',status:'Criada',criadaEm:Date.now()}};});
+  adicionarAoCofre(S.loginUsuario?.id||'local',itens).then(feito=>{if(!feito){chaves.forEach(k=>noCofre.delete(k));if(a&&!a.avisouCofre){a.avisouCofre=true;a.mensagem='Para guardar estas contas e senhas, crie o PIN do Cofre no menu lateral. Depois elas aparecem lá.';}}}).catch(()=>chaves.forEach(k=>noCofre.delete(k)));
+}
+export function vPreparacaoInstagram(S,u,esc){
   const a=estadoInstagram(S),j=a.job,c=a.config,_cofre=guardarNoCofre(S,j,a),ocupado=!terminal(j),download=`<a class="btn sm" href="/api/extensao-story/download?v=${VERSION}" download>Baixar extensão · v${VERSION}</a>`;
   if(!a.aberto)return `<section class="mat-instagram-intro mat-panel"><span class="mat-instagram-icon" aria-hidden="true">↗</span><div><span class="mat-kicker">CONTA E ROTINA</span><h2>Seu perfil, pronto para começar.</h2><p>Foto, bio, conta profissional e navegação no Instagram. Tudo acompanhado pela extensão.</p></div>${botao('abrir',ocupado?'Acompanhar preparação →':'Preparar Instagram →','','prim')}</section>`;
   return `<section class="mat-instagram mat-panel" aria-label="Preparar Instagram"><div class="mat-title"><div><span class="mat-kicker">PREPARAR INSTAGRAM / EXTENSÃO</span><h2>${ocupado?'Acompanhe cada etapa.':'Do cadastro à primeira rotina.'}</h2><p>Use o mesmo perfil do Chrome para o Hydra Scale e o Instagram.</p></div>${botao('fechar','Recolher','','sm')}</div><div class="mat-instagram-connection"><span class="mat-connection-dot ${a.conectado?'on':''}"></span><span>${a.conectado?'Companion '+VERSION+' conectado':'Conecte a extensão para executar as etapas'}</span><span class="mat-ig-verified ${a.perfilVerificado?'verified':''}">${a.perfilVerificado?'@'+esc(a.perfilVerificado.username)+' / aba '+a.perfilVerificado.tabId:c.modo==='nova'&&a.conectado?'Pronto para criar nova conta':'Perfil não verificado'}</span>${botao('conectar','Testar conexão',a.busy?'disabled':'','sm')}${download}</div>${a.mensagem?`<p class="mat-instagram-message" role="status">${esc(a.mensagem)}</p>`:''}
@@ -161,6 +165,14 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     if(acao==='copiar-senha'){const st=a();if(!(entrega&&(entrega.owner===owner(S)||(st.job?.id&&entrega.jobId===st.job.id))))return;navigator.clipboard.writeText(entrega.senha).then(()=>{st.mensagem='Senha copiada. Cole onde precisar e limpe a área de transferência depois.';render();},()=>{st.mensagem='Não consegui copiar automaticamente. Use "Revelar senha" e copie na mão.';render();});return;}
     if(acao==='contas-criadas'){const txt=contasCriadasTxt(a().job);if(!txt){state.mensagem='A senha só fica nesta aba enquanto ela não for recarregada. Veja as contas no Instagram ou refaça a lista.';return render();}return baixarTxt(txt,'Contas-criadas-'+new Date().toISOString().slice(0,10)+'.txt');}
     if(acao==='hist-relatorio'){const reg=state.historico?.find(r=>r.chave===b.dataset.chave);if(!reg)return;return baixarTxt(relatorioInstagram(reg),'Relatorio-'+reg.username+'-'+new Date(reg.atualizadoEm).toISOString().slice(0,10)+'.txt');}
+    if(acao==='hist-cofre'){
+      const porUsuario=new Map();for(const r of [...(state.historico||[]).filter(registroCriado),...contasCriadasDoJob(state.job)])if(r.username&&!porUsuario.has(r.username))porUsuario.set(r.username,r);
+      if(!porUsuario.size)return aviso('Não encontrei contas criadas neste navegador e nesta conta. Confira a conta selecionada no topo (o histórico é separado por conta).',true);
+      let senha=entrega?.senha||'';
+      if(!senha){const resp=prompt('Senha do Instagram usada nessas contas (ela vai só para o Cofre, nunca fica no histórico).'+String.fromCharCode(10)+'Deixe em branco para guardar só o @ e o e-mail agora; depois clique no botão de novo para completar a senha.');if(resp===null)return;senha=String(resp);}
+      const itens=[...porUsuario.values()].map(r=>({id:idCofre(r.username),dados:{usuario:r.username,email:r.email||'',senha,rede:'Instagram',status:senha?'Criada':'Criada · senha pendente',criadaEm:r.atualizadoEm||Date.now()}}));
+      return adicionarAoCofre(S.loginUsuario?.id||'local',itens).then(feito=>{state.mensagem=feito?itens.length+' conta(s) enviada(s) ao Cofre'+(senha?'. As que já estavam lá não foram repetidas.':' só com @ e e-mail. Clique no botão de novo e digite a senha para completar.'):'Crie o PIN do Cofre no menu lateral e tente de novo.';render();}).catch(()=>aviso('Não foi possível guardar no Cofre.',true));
+    }
     if(acao==='hist-limpar'){if(!confirm('Apagar o histórico de execuções deste navegador?'))return;return limparHistorico(owner(S)).then(()=>{state.historico=[];render();}).catch(()=>aviso('Não foi possível limpar o histórico.',true));}
     if(acao==='hist-refazer'||acao==='refazer-falhas'){
       if(state.job&&!finalizado(state.job.status))return aviso('Conclua ou cancele a rotina atual antes de refazer.',true);

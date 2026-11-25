@@ -1,3 +1,32 @@
+## 4.69.0 — Enviar e receber contas entre Cofres
+
+- Novos botões no Cofre: **Minha chave**, **Enviar contas** e **Receber contas**. Sem servidor e sem migração.
+- Fluxo: o destinatário (ex.: Boris) cria o PIN do Cofre dele, clica em "Minha chave" e manda a chave. Quem envia cola a chave em "Enviar contas" e gera um código cifrado só para aquele Cofre. O destinatário cola o código em "Receber contas".
+- "Mover": opção de remover do Cofre de quem envia depois de gerar o código; antes disso, fica uma cópia de segurança no navegador (`estudio-cofre-backup:…`).
+- Segurança: o código só abre no Cofre dono da chave (impressão digital conferida); a senha nunca aparece no código; receber duas vezes não duplica; contas sem senha chegam como "senha pendente" e são completadas quando a senha vier.
+- Testes: `tests/cofre-transferencia.test.mjs` (6 ok), com dois Cofres reais.
+
+## 4.68.0 — Cofre aceita conta sem senha ("senha pendente")
+
+- O Cofre agora guarda conta só com @ e e-mail, marcada como "senha pendente" (cartão mostra "senha pendente").
+- Quando a senha chegar, o botão **Mover contas criadas para o Cofre** completa a entrada (ele substitui só as pendentes; entradas que já têm senha nunca são sobrescritas).
+- O botão aceita senha em branco: guarda só o @ e o e-mail agora.
+- Testes: `tests/cofre-senha-pendente.test.mjs` (4 ok), com a cifragem real do Node.
+
+## 4.67.0 — Botão do Cofre sempre visível e com os @ da rotina atual
+
+- "Mover contas criadas para o Cofre" aparece sempre em "Contas e histórico", mesmo com o histórico vazio.
+- Ele junta as contas do histórico com as da rotina atual da extensão (os @ vêm de lá); você só digita a senha do Instagram.
+- O histórico é separado por navegador, endereço e conta selecionada no topo: trocar a conta mostra outro histórico, por isso podia parecer vazio.
+
+## 4.66.0 — Contas vão para o Cofre assim que são criadas
+
+- Cada conta com cadastro confirmado vai para o Cofre na hora, sem esperar a rotina terminar. Se de 5 só 1, 3 ou 4 saírem, essas já ficam guardadas. Antes só ia quando a rotina inteira concluía (e se a página fosse recarregada, nada era guardado).
+- O Cofre identifica a conta pelo @usuário (`ig:usuario`), então recarregar a página ou repetir o envio nunca duplica.
+- Novo botão **Mover contas criadas para o Cofre** em "Contas e histórico": guarda todas as contas já criadas que aparecem no histórico. Pede a senha do Instagram uma vez (o histórico nunca guarda senha).
+- Requisito: o PIN do Cofre precisa existir. Se não existir, o painel avisa.
+- Testes: `tests/maturador-cofre.test.mjs` (5 ok).
+
 ## 4.65.0 — Cartão de progresso fora do caminho
 
 - O cartão "Hydra Scale · Instagram" (etapas e "Pausar preparação") saiu do canto inferior direito, onde cobria o "Publicar" do comentário e a área do salvar, e foi para o canto inferior esquerdo, ao lado do menu do Instagram. Só o botão "Pausar" recebe clique; o resto do cartão deixa o clique passar para a página.

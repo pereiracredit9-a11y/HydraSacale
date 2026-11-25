@@ -1,3 +1,11 @@
+## 4.69.0 — enviar/receber contas entre Cofres (não publicado)
+
+## 4.68.0 — Cofre com senha pendente (não publicado)
+
+## 4.67.0 — botão do Cofre sempre visível, com @ da rotina atual (não publicado)
+
+## 4.66.0 — contas vão para o Cofre ao serem criadas + botão mover histórico (não publicado)
+
 ## 4.65.0 — cartão de progresso no canto esquerdo (não publicado)
 
 ## 4.64.0 — curtir e salvar só na página inicial (não publicado)

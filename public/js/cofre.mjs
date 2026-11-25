@@ -30,12 +30,55 @@ export async function adicionarAoCofre(uid, itens) {
     const eph = await crypto.subtle.generateKey(CURVA, true, ["deriveKey"]);
     const k = await crypto.subtle.deriveKey({ name: "ECDH", public: pub }, eph.privateKey, AES, false, ["encrypt"]);
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    novos.push({ id: it.id, ep: await crypto.subtle.exportKey("jwk", eph.publicKey), iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, enc.encode(JSON.stringify(it.dados)))) });
+    novos.push({ id: it.id, ...(it.dados.senha ? {} : { sp: true }), ep: await crypto.subtle.exportKey("jwk", eph.publicKey), iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, enc.encode(JSON.stringify(it.dados)))) });
   }
-  const v = ler(uid); for (const n of novos) if (!v.entries.some(e => e.id === n.id)) v.entries.push(n);
+  // Mesmo @ de novo: ignora, exceto se a entrada guardada estava sem senha (sp) e agora veio com a senha.
+  const v = ler(uid); for (const n of novos) { const i = v.entries.findIndex(e => e.id === n.id); if (i < 0) v.entries.push(n); else if (v.entries[i].sp && !n.sp) v.entries[i] = n; }
   gravar(uid, v); return true;
 }
 export const cofreExiste = uid => !!ler(uid);
+
+// ---------- enviar contas para o Cofre de outra pessoa (sem servidor) ----------
+// O destinatário copia a "chave" (pública) do Cofre dele; quem envia cola a chave, e as contas são cifradas só para ela.
+// O código gerado pode viajar por qualquer canal: só o Cofre dono daquela chave consegue abri-lo (com o PIN).
+async function pubDeTexto(txt) {
+  const m = String(txt || "").trim().match(/^COFRE-CHAVE:([A-Za-z0-9+/=]+)$/);
+  let j; try { j = JSON.parse(atob(m?.[1] || "")); } catch { j = null; }
+  if (!j || j.kty !== "EC" || j.crv !== "P-256" || typeof j.x !== "string" || typeof j.y !== "string") throw Error('Chave do Cofre inválida. Peça ao destinatário para copiar de novo em "Minha chave".');
+  return { kty: "EC", crv: "P-256", x: j.x, y: j.y, ext: true };
+}
+const kidDe = async p => b64(await crypto.subtle.digest("SHA-256", enc.encode(p.x + "." + p.y))).slice(0, 16);
+export async function chavePublicaDoCofre(uid) {
+  const v = ler(uid); if (!v?.pub) return "";
+  return "COFRE-CHAVE:" + btoa(JSON.stringify({ kty: v.pub.kty, crv: v.pub.crv, x: v.pub.x, y: v.pub.y }));
+}
+export async function gerarEnvio(chaveTxt, itens) {
+  if (!Array.isArray(itens) || !itens.length || itens.length > 500) throw Error("Escolha de 1 a 500 contas para enviar.");
+  const jwk = await pubDeTexto(chaveTxt), pub = await crypto.subtle.importKey("jwk", jwk, CURVA, false, []), entries = [];
+  for (const { id, ...dados } of itens) {
+    const eph = await crypto.subtle.generateKey(CURVA, true, ["deriveKey"]);
+    const k = await crypto.subtle.deriveKey({ name: "ECDH", public: pub }, eph.privateKey, AES, false, ["encrypt"]);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    entries.push({ id, ...(dados.senha ? {} : { sp: true }), ep: await crypto.subtle.exportKey("jwk", eph.publicKey), iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, enc.encode(JSON.stringify(dados)))) });
+  }
+  return "COFRE-ENVIO:" + btoa(JSON.stringify({ v: 1, kid: await kidDe(jwk), entries }));
+}
+export async function receberEnvio(uid, texto) {
+  const v = ler(uid); if (!v) throw Error("Crie o PIN do seu Cofre antes de receber contas.");
+  const m = String(texto || "").trim().match(/^COFRE-ENVIO:([A-Za-z0-9+/=]+)$/);
+  let j; try { j = JSON.parse(atob(m?.[1] || "")); } catch { j = null; }
+  if (!j || j.v !== 1 || !Array.isArray(j.entries) || !j.entries.length || j.entries.length > 500) throw Error("Código inválido. Cole o código completo, começando em COFRE-ENVIO:.");
+  if (j.kid !== await kidDe(v.pub)) throw Error('Este código foi gerado para outro Cofre. Copie sua chave em "Minha chave" e peça um código novo.');
+  let novas = 0, completadas = 0;
+  for (const n of j.entries) {
+    const ok = n && typeof n.id === "string" && n.id.length <= 120 && n.ep && n.ep.kty === "EC" && typeof n.ep.x === "string" && typeof n.ep.y === "string" && typeof n.iv === "string" && typeof n.ct === "string";
+    if (!ok) throw Error("O código está corrompido. Peça um novo.");
+    const nova = { id: n.id, ...(n.sp ? { sp: true } : {}), ep: { kty: "EC", crv: "P-256", x: n.ep.x, y: n.ep.y, ext: true }, iv: n.iv, ct: n.ct };
+    const i = v.entries.findIndex(e => e.id === n.id);
+    if (i < 0) { v.entries.push(nova); novas++; } else if (v.entries[i].sp && !nova.sp) { v.entries[i] = nova; completadas++; }
+  }
+  gravar(uid, v); return { recebidas: j.entries.length, novas, completadas };
+}
 async function destrancar(uid, pin) {
   const v = ler(uid), agora = Date.now();
   if (v.ate > agora) throw Error("Muitas tentativas. Aguarde " + Math.ceil((v.ate - agora) / 1000) + "s.");
@@ -61,7 +104,7 @@ async function lerEntradas(uid, priv) {
 }
 
 // ---------- tela ----------
-const E = { uid: "local", priv: null, itens: [], ver: new Set(), erro: "", msg: "", confirma: "", form: false, esqueci: false, timer: null, busy: false };
+const E = { uid: "local", priv: null, itens: [], ver: new Set(), erro: "", msg: "", confirma: "", form: false, esqueci: false, timer: null, busy: false, painel: "", codigo: "" };
 const raiz = () => document.getElementById("cofre");
 const ICO = {
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg>',
@@ -73,22 +116,30 @@ const pinHtml = (nome, rotulo) => `<div class="cofre-pin-grupo"><span>${rotulo}<
 const lerPin = nome => [...raiz().querySelectorAll(`[data-pin="${nome}"] input`)].map(i => i.value).join("");
 
 function quando(t) { return t ? new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
+function painelTransferencia() {
+  if (E.painel === "enviar") {
+    const codigo = E.codigo ? `<div class="cofre-cartao cofre-form"><h3>Código para enviar</h3><p class="cofre-ajuda">Só o Cofre dono da chave consegue abrir este código. Mande por qualquer canal.</p><textarea readonly rows="4">${esc(E.codigo)}</textarea><button class="cofre-btn" data-cofre="copiarcodigo" type="button">Copiar código</button></div>` : "";
+    return `<form class="cofre-cartao cofre-form" data-cofre-enviar><h3>Enviar contas para outro Cofre</h3><p class="cofre-ajuda">Peça ao destinatário para abrir o Cofre dele, clicar em "Minha chave" e colar a chave aqui.</p><textarea name="chave" placeholder="COFRE-CHAVE:…" required rows="3"></textarea><label class="cofre-check"><input type="checkbox" name="mover"> Mover: remover do meu Cofre depois de gerar o código (fica uma cópia de segurança neste navegador)</label><button class="cofre-btn prim" type="submit">Gerar código com ${E.itens.length} conta(s)</button></form>${codigo}`;
+  }
+  if (E.painel === "receber") return `<form class="cofre-cartao cofre-form" data-cofre-receber><h3>Receber contas</h3><p class="cofre-ajuda">Cole o código que você recebeu. Ele só abre neste Cofre.</p><textarea name="codigo" placeholder="COFRE-ENVIO:…" required rows="4"></textarea><button class="cofre-btn prim" type="submit">Guardar no meu Cofre</button></form>`;
+  return "";
+}
 function corpo() {
   const v = ler(E.uid), aviso = (E.erro ? `<p class="cofre-erro" role="alert">${esc(E.erro)}</p>` : "") + (E.msg ? `<p class="cofre-ok" role="status">${esc(E.msg)}</p>` : "");
   if (!v) return `<div class="cofre-cartao cofre-centro"><span class="cofre-selo">${ICO.lock}</span><h2>Crie o PIN do seu Cofre</h2><p>Toda conta criada pelo Maturador será guardada aqui, com a senha. Para abrir, só com um PIN de 4 números.</p>${pinHtml("novo", "Escolha o PIN")}${pinHtml("repetir", "Repita o PIN")}${aviso}<button class="cofre-btn prim" data-cofre="criar" ${E.busy ? "disabled" : ""}>${E.busy ? "Criando…" : "Criar cofre"}</button><p class="cofre-aviso"><b>Anote o PIN.</b> Ele não pode ser recuperado: sem ele, as senhas guardadas ficam ilegíveis. Os dados ficam só neste navegador, cifrados.</p></div>`;
   if (!E.priv) return `<div class="cofre-cartao cofre-centro"><span class="cofre-selo">${ICO.lock}</span><h2>Cofre trancado</h2><p>${v.entries.length ? v.entries.length + (v.entries.length === 1 ? " conta guardada" : " contas guardadas") : "Nenhuma conta guardada ainda"}. Digite o PIN para ver.</p>${pinHtml("abrir", "PIN")}${aviso}<button class="cofre-btn prim" data-cofre="abrir" ${E.busy ? "disabled" : ""}>${E.busy ? "Abrindo…" : "Abrir cofre"}</button>${E.esqueci ? `<div class="cofre-perigo"><p>Sem o PIN não dá para recuperar as senhas. Você pode apagar o cofre e começar de novo. Digite <b>APAGAR</b> para confirmar.</p><input id="cofreApagar" autocomplete="off" placeholder="APAGAR"><button class="cofre-btn risco" data-cofre="apagar">Apagar cofre</button></div>` : `<button class="cofre-link" data-cofre="esqueci">Esqueci meu PIN</button>`}</div>`;
   const cards = E.itens.map(c => {
     const mostra = E.ver.has(c.id);
-    return `<article class="cofre-conta"><span class="cofre-avatar">${esc((c.usuario || "?")[0].toUpperCase())}</span><div class="cofre-dados"><b>@${esc(c.usuario)}</b><small>${esc(c.email || "sem e-mail")}</small><div class="cofre-senha"><span>SENHA</span><code>${mostra ? esc(c.senha || "—") : "••••••••••"}</code></div><small class="cofre-meta">${esc(c.rede || "Instagram")}${c.status ? " · " + esc(c.status) : ""}${c.criadaEm ? " · " + quando(c.criadaEm) : ""}</small></div><div class="cofre-acoes"><button class="cofre-ic" data-cofre="ver" data-id="${esc(c.id)}" title="${mostra ? "Ocultar" : "Ver"} senha" aria-label="${mostra ? "Ocultar" : "Ver"} senha">${ICO.eye}</button><button class="cofre-ic" data-cofre="copiar" data-id="${esc(c.id)}" title="Copiar senha" aria-label="Copiar senha">${ICO.copy}</button><button class="cofre-ic" data-cofre="usuario" data-id="${esc(c.id)}" title="Copiar @usuário" aria-label="Copiar usuário">@</button><button class="cofre-ic ${E.confirma === c.id ? "risco" : ""}" data-cofre="excluir" data-id="${esc(c.id)}" title="${E.confirma === c.id ? "Clique de novo para excluir" : "Excluir"}" aria-label="Excluir conta">${ICO.trash}</button></div></article>`;
+    return `<article class="cofre-conta"><span class="cofre-avatar">${esc((c.usuario || "?")[0].toUpperCase())}</span><div class="cofre-dados"><b>@${esc(c.usuario)}</b><small>${esc(c.email || "sem e-mail")}</small><div class="cofre-senha"><span>SENHA</span><code>${c.senha ? (mostra ? esc(c.senha) : "••••••••••") : "senha pendente"}</code></div><small class="cofre-meta">${esc(c.rede || "Instagram")}${c.status ? " · " + esc(c.status) : ""}${c.criadaEm ? " · " + quando(c.criadaEm) : ""}</small></div><div class="cofre-acoes"><button class="cofre-ic" data-cofre="ver" data-id="${esc(c.id)}" title="${mostra ? "Ocultar" : "Ver"} senha" aria-label="${mostra ? "Ocultar" : "Ver"} senha">${ICO.eye}</button><button class="cofre-ic" data-cofre="copiar" data-id="${esc(c.id)}" title="Copiar senha" aria-label="Copiar senha">${ICO.copy}</button><button class="cofre-ic" data-cofre="usuario" data-id="${esc(c.id)}" title="Copiar @usuário" aria-label="Copiar usuário">@</button><button class="cofre-ic ${E.confirma === c.id ? "risco" : ""}" data-cofre="excluir" data-id="${esc(c.id)}" title="${E.confirma === c.id ? "Clique de novo para excluir" : "Excluir"}" aria-label="Excluir conta">${ICO.trash}</button></div></article>`;
   }).join("");
   const form = E.form ? `<form class="cofre-cartao cofre-form" data-cofre-form><h3>Adicionar conta manualmente</h3><div><input name="usuario" placeholder="@usuário" required maxlength="40"><input name="email" placeholder="E-mail" maxlength="254"><input name="senha" placeholder="Senha" required maxlength="200"></div><button class="cofre-btn prim" type="submit">Guardar no cofre</button></form>` : "";
-  return `<div class="cofre-topo"><div><span class="cofre-kicker">COFRE · DESTRANCADO</span><h2>${E.itens.length} ${E.itens.length === 1 ? "conta" : "contas"} guardadas</h2></div><div class="cofre-barra"><button class="cofre-btn" data-cofre="form">Adicionar conta</button><button class="cofre-btn" data-cofre="baixar" ${E.itens.length ? "" : "disabled"}>Baixar .txt</button><button class="cofre-btn prim" data-cofre="trancar">Trancar</button></div></div>${aviso}${form}<div class="cofre-lista">${cards || '<p class="cofre-vazio">Nenhuma conta ainda. As contas criadas pelo Maturador aparecem aqui sozinhas.</p>'}</div><p class="cofre-aviso">Tranca sozinho depois de 5 minutos parado. As senhas ficam cifradas neste navegador.</p>`;
+  return `<div class="cofre-topo"><div><span class="cofre-kicker">COFRE · DESTRANCADO</span><h2>${E.itens.length} ${E.itens.length === 1 ? "conta" : "contas"} guardadas</h2></div><div class="cofre-barra"><button class="cofre-btn" data-cofre="form">Adicionar conta</button><button class="cofre-btn" data-cofre="baixar" ${E.itens.length ? "" : "disabled"}>Baixar .txt</button><button class="cofre-btn" data-cofre="enviar" ${E.itens.length ? "" : "disabled"}>Enviar contas</button><button class="cofre-btn" data-cofre="receber">Receber contas</button><button class="cofre-btn" data-cofre="minhachave" title="Copia a chave pública do seu Cofre para quem vai te enviar contas">Minha chave</button><button class="cofre-btn prim" data-cofre="trancar">Trancar</button></div></div>${aviso}${form}${painelTransferencia()}<div class="cofre-lista">${cards || '<p class="cofre-vazio">Nenhuma conta ainda. As contas criadas pelo Maturador aparecem aqui sozinhas.</p>'}</div><p class="cofre-aviso">Tranca sozinho depois de 5 minutos parado. As senhas ficam cifradas neste navegador.</p>`;
 }
 function pintar() {
   const r = raiz(); if (!r) return; r.innerHTML = corpo();
   const foco = r.querySelector(".cofre-pin input"); if (foco && !E.busy) foco.focus();
 }
-function trancar(msg = "") { E.priv = null; E.itens = []; E.ver.clear(); E.confirma = ""; E.form = false; E.erro = ""; E.msg = msg; clearTimeout(E.timer); pintar(); }
+function trancar(msg = "") { E.priv = null; E.itens = []; E.ver.clear(); E.confirma = ""; E.form = false; E.painel = ""; E.codigo = ""; E.erro = ""; E.msg = msg; clearTimeout(E.timer); pintar(); }
 function vigiar() { clearTimeout(E.timer); if (E.priv) E.timer = setTimeout(() => trancar("Cofre trancado por inatividade."), 5 * 60 * 1000); }
 async function copiar(texto, ok) { try { await navigator.clipboard.writeText(texto); E.msg = ok; E.erro = ""; } catch { E.erro = "Não consegui copiar. Use o olho e copie na mão."; } pintar(); }
 
@@ -112,6 +163,26 @@ export function montarCofre(S, aviso) {
       e.preventDefault(); [...g.querySelectorAll("input")].forEach((x, k) => x.value = d[k] || "");
     });
     r.addEventListener("submit", async e => {
+      const f = e.target; if (!f.matches("[data-cofre-enviar],[data-cofre-receber]")) return; e.preventDefault(); vigiar(); E.erro = ""; E.msg = "";
+      try {
+        const d = new FormData(f);
+        if (f.matches("[data-cofre-enviar]")) {
+          if (!E.itens.length) throw Error("Não há contas no Cofre para enviar.");
+          E.codigo = await gerarEnvio(String(d.get("chave") || ""), E.itens);
+          if (d.get("mover")) {
+            // Cópia de segurança antes de remover: o código só existe nesta tela até ser copiado.
+            localStorage.setItem("estudio-cofre-backup:" + E.uid + ":" + Date.now(), localStorage.getItem(chave(E.uid)) || "");
+            const v = ler(E.uid), ids = new Set(E.itens.map(x => x.id)); v.entries = v.entries.filter(x => !ids.has(x.id)); gravar(E.uid, v);
+            E.msg = ids.size + " conta(s) movida(s). Copie o código abaixo e envie; guarde-o até o destinatário confirmar que recebeu."; E.itens = [];
+          } else E.msg = "Código gerado com " + E.itens.length + " conta(s).";
+        } else {
+          const res = await receberEnvio(E.uid, String(d.get("codigo") || ""));
+          E.itens = await lerEntradas(E.uid, E.priv); E.painel = ""; E.msg = res.novas + " conta(s) recebida(s)" + (res.completadas ? ", " + res.completadas + " completada(s) com a senha" : "") + ".";
+        }
+      } catch (err) { E.erro = err.message || "Não foi possível concluir."; }
+      pintar();
+    });
+    r.addEventListener("submit", async e => {
       if (!e.target.matches("[data-cofre-form]")) return; e.preventDefault(); const f = new FormData(e.target), usuario = String(f.get("usuario") || "").trim().replace(/^@/, "").toLowerCase();
       if (!usuario || !f.get("senha")) return;
       const id = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), dados = { usuario, email: String(f.get("email") || "").trim(), senha: String(f.get("senha")), rede: "Instagram", status: "Adicionada à mão", criadaEm: Date.now() };
@@ -131,6 +202,9 @@ export function montarCofre(S, aviso) {
         }
         if (a === "esqueci") { E.esqueci = true; return pintar(); }
         if (a === "apagar") { if (r.querySelector("#cofreApagar")?.value.trim() !== "APAGAR") { E.erro = "Digite APAGAR para confirmar."; return pintar(); } localStorage.removeItem(chave(E.uid)); E.esqueci = false; E.msg = "Cofre apagado. Crie um novo PIN."; return pintar(); }
+        if (a === "minhachave") return copiar(await chavePublicaDoCofre(E.uid), "Chave copiada. Envie para quem vai te mandar as contas.");
+        if (a === "enviar" || a === "receber") { E.painel = E.painel === a ? "" : a; E.codigo = ""; return pintar(); }
+        if (a === "copiarcodigo") return copiar(E.codigo, "Código copiado. Só o Cofre do destinatário consegue abri-lo.");
         if (a === "trancar") return trancar("Cofre trancado.");
         if (a === "form") { E.form = !E.form; return pintar(); }
         if (a === "ver") { E.ver.has(id) ? E.ver.delete(id) : E.ver.add(id); return pintar(); }

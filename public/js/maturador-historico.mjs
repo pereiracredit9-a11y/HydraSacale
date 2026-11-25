@@ -70,3 +70,13 @@ export function aplicarPlano(config,plano,foto=''){
   const f=plano.flags;
   return {config:{...config,modo:'existente',username:plano.username,profissional:f.profissional,navegar:f.navegar,dm:f.dm,publicarStory:f.publicarStory,seguir:!!f.seguir,comentar:f.navegar?!!config.comentar:false,curtir:f.navegar?config.curtir:false,salvarPosts:f.navegar?config.salvarPosts:false,bio:f.refazBio?config.bio:''},foto:f.refazFoto?foto:''};
 }
+
+// Contas cujo cadastro foi confirmado no Instagram: são as que vão para o Cofre (mesmo com a rotina ainda em andamento).
+export function contasCriadasDoJob(j){
+  if(!j?.lote)return [];
+  return j.lote.contas.filter((c,i)=>{
+    const vivo=i===j.lote.indice&&!c.etapas;
+    return vivo?(j.etapas||[]).some(e=>e.id==='cadastro'&&e.status==='concluido'):(c.status==='concluido'||(c.etapas||[]).some(e=>e.id==='cadastro'&&e.status==='concluido'));
+  });
+}
+export const registroCriado=r=>(r.etapas||[]).some(e=>e.id==='cadastro'&&e.status==='concluido')||r.status==='concluido'||(r.eventos||[]).some(e=>/cadastro confirmado|j[áa] confirmou esta conta/i.test(e.mensagem||''));

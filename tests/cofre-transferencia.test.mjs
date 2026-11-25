@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// Dois Cofres reais (ECDH + AES-GCM do Node) com localStorage simulado.
+const mem=new Map();
+globalThis.localStorage={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
+const {chavePublicaDoCofre,gerarEnvio,receberEnvio,adicionarAoCofre}=await import('../public/js/cofre.mjs');
+const CURVA={name:'ECDH',namedCurve:'P-256'};
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const chaves={};
+
+async function novoCofre(uid){
+  const par=await crypto.subtle.generateKey(CURVA,true,['deriveKey']);
+  chaves[uid]=par.privateKey;
+  const pub=await crypto.subtle.exportKey('jwk',par.publicKey);
+  localStorage.setItem('estudio-cofre-v1:'+uid,JSON.stringify({v:1,iter:1,salt:'',pub,priv:{iv:'',ct:''},entries:[],falhas:0,ate:0}));
+}
+const entradas=uid=>JSON.parse(localStorage.getItem('estudio-cofre-v1:'+uid)).entries;
+async function abrir(uid,e){ // o que o Cofre faz ao destrancar: usa a chave privada do dono
+  const ep=await crypto.subtle.importKey('jwk',e.ep,CURVA,false,[]);
+  const k=await crypto.subtle.deriveKey({name:'ECDH',public:ep},chaves[uid],{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(e.iv)},k,ub(e.ct))));
+}
+const itens=[
+  {id:'ig:ana',usuario:'ana',email:'ana@outlook.com',senha:'senha-da-ana',rede:'Instagram'},
+  {id:'ig:bia',usuario:'bia',email:'bia@outlook.com',senha:'',rede:'Instagram'},
+];
+
+test('a chave pública do Cofre tem formato próprio e não revela a chave privada',async()=>{
+  await novoCofre('boris');
+  const k=await chavePublicaDoCofre('boris');
+  assert.match(k,/^COFRE-CHAVE:[A-Za-z0-9+/=]+$/);
+  assert.ok(!atob(k.replace('COFRE-CHAVE:','')).includes('"d"'));
+  assert.equal(await chavePublicaDoCofre('nao-existe'),'');
+});
+
+test('o código gerado para o Boris só abre no Cofre do Boris e traz as contas certas',async()=>{
+  await novoCofre('dono');await novoCofre('boris');
+  const codigo=await gerarEnvio(await chavePublicaDoCofre('boris'),itens);
+  assert.match(codigo,/^COFRE-ENVIO:/);
+  assert.ok(!codigo.includes('senha-da-ana')&&!atob(codigo.replace('COFRE-ENVIO:','')).includes('senha-da-ana'),'a senha não pode aparecer no código');
+  const r=await receberEnvio('boris',codigo);
+  assert.deepEqual({recebidas:r.recebidas,novas:r.novas,completadas:r.completadas},{recebidas:2,novas:2,completadas:0});
+  const ana=await abrir('boris',entradas('boris').find(e=>e.id==='ig:ana'));
+  assert.equal(ana.usuario,'ana');assert.equal(ana.senha,'senha-da-ana');assert.equal(ana.email,'ana@outlook.com');
+  assert.equal(entradas('boris').find(e=>e.id==='ig:bia').sp,true);
+});
+
+test('o código do Boris é recusado em qualquer outro Cofre (inclusive o do dono)',async()=>{
+  await novoCofre('dono');await novoCofre('boris');
+  const codigo=await gerarEnvio(await chavePublicaDoCofre('boris'),itens);
+  await assert.rejects(receberEnvio('dono',codigo),/outro Cofre/);
+  assert.equal(entradas('dono').length,0);
+});
+
+test('receber duas vezes não duplica, e a senha que chega depois completa a conta pendente',async()=>{
+  await novoCofre('dono');await novoCofre('boris');
+  const chave=await chavePublicaDoCofre('boris');
+  await receberEnvio('boris',await gerarEnvio(chave,itens));
+  const dup=await receberEnvio('boris',await gerarEnvio(chave,itens));
+  assert.equal(dup.novas,0);assert.equal(entradas('boris').length,2);
+  const comSenha=await receberEnvio('boris',await gerarEnvio(chave,[{id:'ig:bia',usuario:'bia',email:'bia@outlook.com',senha:'nova-senha-da-bia'}]));
+  assert.equal(comSenha.completadas,1);
+  const bia=await abrir('boris',entradas('boris').find(e=>e.id==='ig:bia'));
+  assert.equal(bia.senha,'nova-senha-da-bia');assert.equal(entradas('boris').find(e=>e.id==='ig:bia').sp,undefined);
+});
+
+test('chave ou código inválidos e Cofre inexistente dão mensagens claras',async()=>{
+  await novoCofre('boris');
+  await assert.rejects(gerarEnvio('texto qualquer',itens),/Chave do Cofre inválida/);
+  await assert.rejects(gerarEnvio(await chavePublicaDoCofre('boris'),[]),/1 a 500/);
+  await assert.rejects(receberEnvio('boris','COFRE-ENVIO:@@@'),/Código inválido/);
+  await assert.rejects(receberEnvio('boris','lixo'),/Código inválido/);
+  await assert.rejects(receberEnvio('ninguem','COFRE-ENVIO:e30='),/Crie o PIN/);
+});
+
+test('contas guardadas só com @ e e-mail também são enviadas como pendentes',async()=>{
+  await novoCofre('dono');await novoCofre('boris');
+  await adicionarAoCofre('dono',[{id:'ig:x',dados:{usuario:'x',email:'x@outlook.com',senha:''}}]);
+  assert.equal(entradas('dono')[0].sp,true);
+});
