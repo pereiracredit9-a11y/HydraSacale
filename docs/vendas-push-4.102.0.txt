@@ -1,0 +1,38 @@
+Entrega 4.102.0 — Ajustes e notificações de vendas
+
+Ajustes continua visível nas contas restritas, com tema e controles de venda.
+As demais ferramentas continuam ocultas. Centro Operacional e o cartão de
+rede social desconectada também ficam ocultos nesse acesso.
+A prévia do editor tem 960 px de altura no desktop e 840 px no celular.
+
+Push de vendas: desligado por padrão; quando ligado, recupera todas as vendas
+confirmadas de produção ainda não notificadas para cada dispositivo. Cinco
+mensagens alternadas são personalizáveis, com valor real e @ do Instagram.
+Resumo às 20h de Brasília, com total confirmado até esse horário. A fila tem
+deduplicação e novas tentativas para falhas transitórias.
+
+Ativação em produção:
+1. Executar supabase/migracao-021-vendas-push.sql no SQL Editor do Supabase.
+2. Publicar esta versão do servidor e configurar CRON_SECRET na Vercel.
+3. No Vault do Supabase, criar estudio_site_url com a origem HTTPS do site
+   (https://seuestudio.vercel.app) e estudio_cron_secret com o mesmo valor de
+   CRON_SECRET. Não colocar valores secretos em arquivos compartilhados.
+4. Executar supabase/migracao-022-vendas-push-agendamento.sql. Ela agenda
+   processamento a cada minuto; o servidor controla a hora do resumo.
+5. Em Ajustes, ativar neste aparelho, permitir notificações, ligar vendas e
+   salvar. Usar Testar push. No iPhone, abrir o app instalado na tela inicial.
+
+O cron diário da Vercel serve como alternativa; a precisão das 20h depende do
+agendamento de minuto no Supabase. Execução efetiva depende da disponibilidade
+do servidor, serviço push e conexão do aparelho.
+
+Validação local: 1018 testes aprovados, 4 ignorados. O teste de renderização
+"carrossel formato story" foi excluído por indisponibilidade do Chrome/GPU.
+Layout conferido no desktop e em 390 px sem rolagem lateral nos Ajustes.
+Migrações não executadas por este agente; deploy e recebimento real no telefone
+não foram validados nesta entrega.
+
+Referências de operação:
+https://supabase.com/docs/guides/functions/schedule-functions
+https://supabase.com/docs/guides/database/vault
+https://vercel.com/docs/cron-jobs/usage-and-pricing
