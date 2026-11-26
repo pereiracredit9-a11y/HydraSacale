@@ -10,7 +10,8 @@ import {registrosDoJob,salvarRegistros,listarRegistros,limparHistorico,planoRefa
 import {vHistoricoInstagram} from './maturador-historico-view.mjs';
 import {atualizarChecklist} from './maturador-checklist.mjs';
 import {analisarLista,validarLote,sugerirUsuario,usuarioAutomatico,contasPublicas,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
-const VERSION='4.121.0';
+import {adicionarContaHydra,emailHydra,entregarCodigoHydra,escolherPedido} from './maturador-hydra.mjs';
+const VERSION='4.122.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -194,6 +195,14 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
       salvarAutomatico();render();return;
     }
     if(acao==='preset'){const p=PRESETS.find(x=>x.id===b.dataset.preset);if(!p)return;Object.assign(state.config,p.valores);salvarAutomatico();return render();}
+    if(acao==='hydra-comprar'){if((state.config.contas?.filter(c=>c.email).length||0)>=MAX_CONTAS)return aviso('A lista aceita até '+MAX_CONTAS+' contas por vez.',true);return trabalhar(async(st,key)=>{
+      let r;try{r=await api('hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro'}});}catch(e){throw /saldo insuficiente/i.test(e.message)?Error('Saldo insuficiente. Abra a aba Hydra SMS, recarregue por Pix e volte aqui.'):e;}
+      if(owner(S)!==key)return;if(!r.email){st.mensagem='A compra ainda está sendo confirmada. Confira em instantes na aba Hydra SMS.';return;}
+      const usados=new Set((st.config.contas||[]).map(c=>c.username).filter(Boolean)),antes=st.config.modo==='nova'?(st.config.contas||[]).map((c,i)=>({c,senha:segredos().senhas[i]||''})).filter(x=>x.c.email):[];
+      adicionarContaHydra(st.config,r.email,usuarioAutomatico(r.email,usados));const s=segredos();s.senhas.length=0;s.senhas.push(...antes.map(x=>x.senha),'');
+      if(!st.config.nascimento)st.config.nascimento='2005-03-30';if(!String(st.config.nome||'').trim())st.config.nome=usuarioAutomatico(r.email,new Set());
+      st.mensagem='E-mail '+r.email+' comprado e adicionado à lista.';salvarAutomatico();});}
+    if(acao==='hydra-novo-codigo')return trabalhar(async st=>{const email=st.job?.lote?.contas?.[st.job.lote.indice]?.email,p=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);if(!p)throw Error('Não achei a compra deste e-mail no Hydra SMS.');await api('hydrasms/email/reutilizar/'+encodeURIComponent(p.id),{metodo:'POST'});st.mensagem='Novo código pedido. No Instagram, toque em reenviar o código; ele entra aqui sozinho.';});
     if(acao==='adicionar-conta'){const c=state.config;if((c.contas?.length||0)>=MAX_CONTAS)return;c.contas=[...(c.contas||[]),{email:'',username:''}];segredos().senhas.length=c.contas.length-1;segredos().senhas.push('');salvarAutomatico();return render();}
     if(acao==='conectadas-identificar'){return trabalhar(async(st,key)=>{const r=await request('ESTUDIO_MAT_CONTAS_CONECTADAS');if(owner(S)!==key)return;st.conectadas=r.contas||[];st.conectadasNota=r.nota||'';st.mensagem=st.conectadas.length?st.conectadas.length+' conta(s) conectada(s) identificada(s).':'Nenhuma conta conectada encontrada.';});}
     if(acao==='conectada-usar'){
@@ -253,6 +262,12 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     const state=a();if(reconectando||S.aba!=='maturador'||!state?.aberto||state.busy)return;reconectando=true;const key=owner(S);
     try{await status(state,key);if(owner(S)!==key)return;const dot=document.querySelector('.mat-instagram-connection .mat-connection-dot');dot?.classList.add('on');if(dot?.nextElementSibling)dot.nextElementSibling.textContent='Companion '+VERSION+' conectado';}catch{}finally{reconectando=false;}
   }
+  // E-mail do Hydra SMS: busca o código e retoma o cadastro. Roda mesmo com a aba escondida (o Instagram fica na frente).
+  const codigosHydra=new Set();let entregando=false,avisoHydra='';
+  setInterval(async()=>{const state=a();if(entregando||!state?.conectado||state.busy||pending||!state.job||terminal(state.job)||!state.job.lote?.contas?.some(c=>emailHydra(c.email)))return;entregando=true;const key=owner(S);
+    try{if(document.hidden||!state.job.codigoHydra)await status(state,key);if(owner(S)!==key)return;const texto=await entregarCodigoHydra({job:state.job,api,enviados:codigosHydra,enviar:async codigo=>{if(owner(S)!==key)throw Error('A conta mudou.');const zernioPlan=state.job.conectarZernio?(await api('maturador-zernio/preparar',{metodo:'POST',corpo:{contas:state.job.lote.contas.map(({email,username})=>({email,username}))}})).grupos:undefined;const r=await request('ESTUDIO_MAT_RESUME',{jobId:state.job.id,codigo,zernioPlan});if(owner(S)===key)state.job=r.job;}});
+      if(texto&&texto!==avisoHydra&&owner(S)===key&&S.aba==='maturador'){avisoHydra=texto;state.mensagem=texto;if(!get('matIgCodigo')?.matches(':focus'))render();}
+    }catch(e){if(owner(S)===key)state.mensagem=e.message;}finally{entregando=false;}},6000);
   window.addEventListener('estudio-companion-ready',conectarAutomatico);
   setInterval(async()=>{const state=a();if(S.aba!=='maturador'||!state?.aberto||!state.conectado||state.busy||pending||document.hidden||terminal(state.job))return;const key=owner(S);pending++;try{const before=JSON.stringify(state.job);await status(state,key);if(owner(S)===key&&JSON.stringify(state.job)!==before&&!get('matIgCodigo')?.matches(':focus')&&!get('matIgSenhaRetomar')?.matches(':focus')&&![...document.querySelectorAll('[data-retomar-conta],#matIgSenhaRetomar')].some(el=>el.value))render();}catch{}finally{pending--; }},3000);
 }

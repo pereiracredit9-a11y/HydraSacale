@@ -323,3 +323,14 @@ test('assunto com código só é lido após filtrar remetente, destinatário e d
   x.world.loc.hash=new URL(x.tabs[0].url).hash;
   const result=await x.context.EstudioCadastro.passo(j,null,true);assert.equal(result.codigo,'123456');
 });
+
+test('conta com e-mail do Hydra SMS não abre caixa de entrada nem pede permissão e espera o código do painel',async()=>{
+  const x=await fixture({perm:false,script:()=>{throw Error('não deveria ler caixa de entrada');},
+    step:m=>m.etapa!=='cadastro'?{concluido:true}:!m.cadastroEnviado?{andamento:true,cadastroEnviado:true}:m.codigo==='654321'?{concluido:true,nota:'Confirmado'}:{codigoEmail:true}});
+  const r=await x.start({contas:[{email:'zeca@mail.com',username:'zeca1'}]});assert.equal(r.ok,true,r.erro);await x.drain(40);
+  assert.equal(x.job().status,'aguardando');assert.equal(x.job().emailPendente,true);
+  assert.equal(x.chamadas.scripts.length,0);assert.ok(!x.tabs.some(t=>/mail\.|outlook|accounts\.google/.test(t.url||'')));
+  const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:OWNER});assert.equal(status.job.codigoHydra,true);
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:x.job().id,codigo:'654321'})).ok,true);await x.drain(40);
+  assert.equal(x.job().status,'concluido');
+});

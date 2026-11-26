@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.121.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.122.0', locks = new Set(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://seuestudio.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -72,6 +72,7 @@
     const r=await EstudioCadastro.passo(j,credencial,buscar);
     const fresh=await ler(k);if(fresh.status!=='ativo'||(fresh.revisao||0)!==rev)return;
     fresh.gmail=j.gmail;fresh.nota=r.nota;fresh.nivel=r.bloqueado?'warn':(r.codigo||r.pronto)?'success':'info';
+    if(r.hydra){fresh.status='aguardando';await gravar(k,fresh);return;}
     if(r.pronto){fresh.gmail.pronto=true;fresh.tentativasGmail=0;}
     if(r.codigo){segredos.set(j.id,{codigo:r.codigo});fresh.gmail.codigosUsados=[...(fresh.gmail.codigosUsados||[]),r.codigo].slice(-20);delete fresh.emailPendente;fresh.tentativasGmail=0;}
     if(r.bloqueado){fresh.status='aguardando';fresh.precisaCredenciais=!!r.credenciais;}

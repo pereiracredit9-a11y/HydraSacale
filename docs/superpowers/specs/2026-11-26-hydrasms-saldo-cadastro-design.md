@@ -43,3 +43,6 @@ Quem está criando uma conta e não tem e-mail compra um ali mesmo, sem criar co
 - Quem não é administrador paga do próprio saldo: custo do fornecedor mais R$ 1,00, em SMS, e-mail e novo código no mesmo e-mail.
 - O servidor consulta o preço, envia esse custo como `maxPrice`, reserva custo mais R$ 1,00 e devolve a diferença se o custo cobrado for menor. A tela mostra o preço final, nunca o custo.
 - O limite diário de compras deixa de existir para quem paga. O administrador compra sem usar carteira.
+
+## Dominios do cadastro (decidido com os precos reais de 2026-11-26)
+A SMSBear nao vende Outlook/Hotmail para instagram.com. O cadastro compra so **mail.com** e **email.com** (R$ 0,50), a R$ 1,50, teto R$ 0,70. Substitui o que se disse antes sobre Outlook. O Companion aceita esses dominios apenas em contas compradas no Hydra SMS, sem abrir caixa de entrada.

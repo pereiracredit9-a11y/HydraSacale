@@ -1,3 +1,10 @@
+## 4.122.0 — Saldo no Hydra SMS e e-mail comprado na criação de conta
+
+- **Saldo pré-pago:** recarga por Pix (mínimo R$ 1,50) na NxGate escolhida pelo administrador. Compras descontam do saldo e o valor volta quando o pedido expira ou é cancelado. Cada pessoa vê só os próprios pedidos.
+- **Preços:** aba Hydra SMS pelo custo + R$ 1,00; e-mail no cadastro por R$ 1,50 (mail.com ou email.com). O administrador não usa carteira.
+- **Criar conta:** botão "Comprar e-mail via Hydra SMS". O Companion não abre caixa de entrada para esses e-mails e o código chega pelo painel, que precisa ficar aberto.
+- Antes de publicar, rode `supabase/migracao-023-hydrasms-saldo.sql`.
+
 ## 4.121.0 — Página de bio sem bloqueio falso e fotos de até 50 MB
 
 - **Proteção do conteúdo:** zoom e barra lateral do navegador não cobrem mais a página. A detecção pela medida da janela foi removida; continua valendo a pausa do depurador quando as ferramentas de desenvolvedor estão abertas.

@@ -16,9 +16,9 @@ async function montar({ configurar = true } = {}) {
   const pagamentos = { linha, segredo: async () => "segredo-de-teste", store: { integracao: async (id) => id === linha.id ? linha : null }, propria: async (o, id) => { if (o !== linha.usuario_id || id !== linha.id) throw Object.assign(Error("não é sua"), { status: 404 }); return linha; }, credenciais: async () => ({ chave: "k" }), makeClient: () => nx };
   let n = 0;
   const forn = { chamadas: [], falhas: [], custo: 50, pedido: { status: "waiting" },
-    async precosEmail({ domain }) { return { precos: [{ site: "instagram.com", domain: "gmail.com", centavos: 250, estoque: 9 }, { site: "instagram.com", domain: "outlook.com", centavos: this.custo, estoque: 9 }].filter((p) => !domain || p.domain === domain) }; },
+    async precosEmail({ domain }) { return { precos: [{ site: "instagram.com", domain: "gmail.com", centavos: 250, estoque: 9 }, { site: "instagram.com", domain: "mail.com", centavos: this.custo, estoque: 9 }].filter((p) => !domain || p.domain === domain) }; },
     async precosSms() { return { precos: [{ service: "whatsapp", country: "brazil", centavos: 200, estoque: 3 }] }; },
-    async comprar(tipo, d) { this.chamadas.push([tipo, d]); const f = this.falhas.shift(); if (f) throw f; const id = "forn" + String(++n).padStart(8, "0"); return { id, email: "x@outlook.com", numero: "5511", status: tipo === "sms" ? "awaiting_sms" : "waiting", centavos: this.cobrado ?? this.custo }; },
+    async comprar(tipo, d) { this.chamadas.push([tipo, d]); const f = this.falhas.shift(); if (f) throw f; const id = "forn" + String(++n).padStart(8, "0"); return { id, email: "x@mail.com", numero: "5511", status: tipo === "sms" ? "awaiting_sms" : "waiting", centavos: this.cobrado ?? this.custo }; },
     comprarEmail(d) { return this.comprar("email", d); }, comprarSms(d) { return this.comprar("sms", d); },
     reutilizarEmail(id, d) { return this.comprar("reuso", { id, ...d }); },
     async pedidoEmail() { this.chamadas.push(["consulta"]); return { codigo: "", mensagem: "", ...this.pedido }; }, async pedidoSms() { return { codigos: [], ...this.pedido }; },
@@ -54,13 +54,13 @@ test("recarga credita uma vez e só com pagamento confirmado e igual", async () 
   assert.equal(await s.store.saldo("u1"), 500);
   assert.equal((await s.c.conferirRecarga("u1", r.id)).status, "paga");
 });
-test("cadastro cobra 1,50, teto 0,70 e só Outlook/Hotmail", async () => {
+test("cadastro cobra 1,50, teto 0,70 e só mail.com e email.com", async () => {
   const s = await montar(); await s.store.creditar("u1", 500, "t");
   const p = await s.c.comprar(cadastro());
-  assert.deepEqual([p.preco, p.email, p.custo], [150, "x@outlook.com", undefined]);
-  const [, d] = s.forn.chamadas[0]; assert.deepEqual([d.site, d.domain, d.maxPrice, d.chave], ["instagram.com", "outlook.com", 0.7, p.id]); assert.match(d.webhook, /^https:\/\/x\.test\/api\/webhooks\/hydrasms\/pedido\//);
+  assert.deepEqual([p.preco, p.email, p.custo], [150, "x@mail.com", undefined]);
+  const [, d] = s.forn.chamadas[0]; assert.deepEqual([d.site, d.domain, d.maxPrice, d.chave], ["instagram.com", "mail.com", 0.7, p.id]); assert.match(d.webhook, /^https:\/\/x\.test\/api\/webhooks\/hydrasms\/pedido\//);
   assert.equal(await s.store.saldo("u1"), 350);
-  await assert.rejects(s.c.comprar(cadastro({ domain: "gmail.com" })), (e) => e.status === 400);
+  for (const domain of ["gmail.com", "icloud.com", "outlook.com"]) await assert.rejects(s.c.comprar(cadastro({ domain })), (e) => e.status === 400);
   s.forn.custo = 80; await assert.rejects(s.c.comprar(cadastro()), (e) => e.status === 409);
   assert.equal(await s.store.saldo("u1"), 350);
 });

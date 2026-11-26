@@ -2,7 +2,7 @@
 // exposed to content scripts, reports, autosave or the website status response.
 (() => {
   const PREFIX='estudio-cadastro-secret:', origins=['https://mail.google.com/*','https://accounts.google.com/*'];
-  const provedor=email=>/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':null;
+  const provedor=email=>/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':/^[a-z0-9.+_-]+@(?:mail|email)\.com$/.test(String(email).toLowerCase())?'hydra':null;
   const user=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
   function validar(contas,senha){
     if(!Array.isArray(contas)||!contas.length||contas.length>20)throw Error('Informe de 1 a 20 contas nesta lista.');
@@ -15,8 +15,9 @@
       emails.set(canonical,(emails.get(canonical)||0)+1);if(emails.get(canonical)>5)throw Error('A lista permite até 5 cadastros por e-mail.');
       if(!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username)||username.includes('..'))throw Error('Linha '+(i+1)+': confira o usuário do Instagram.');
       if(usuarios.has(username))throw Error('Cada conta precisa de um usuário diferente.');usuarios.add(username);
-      if(!item.pulaLogin&&(typeof item.senha!=='string'||!item.senha||item.senha.length>200))throw Error('Linha '+(i+1)+': informe a senha do e-mail, ou marque "já estou conectado".');
-      return {email,username,senha:item.senha||'',pulaLogin:!!item.pulaLogin};
+      const hydra=provedor(email)==='hydra'; // código vem do painel: não há caixa de entrada para abrir
+      if(!hydra&&!item.pulaLogin&&(typeof item.senha!=='string'||!item.senha||item.senha.length>200))throw Error('Linha '+(i+1)+': informe a senha do e-mail, ou marque "já estou conectado".');
+      return {email,username,senha:hydra?'':item.senha||'',pulaLogin:hydra||!!item.pulaLogin};
     });
   }
   async function guardar(id,contas,senha,seguranca=''){
@@ -26,7 +27,7 @@
   }
   const ler=async id=>(await chrome.storage.session.get(PREFIX+id))[PREFIX+id];
   const apagar=async id=>chrome.storage.session?.remove(PREFIX+id);
-  async function permitido(email){return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
+  async function permitido(email){if(provedor(email)==='hydra')return true;return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
   const destino=email=>'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(email);
   const canonicoGmail=email=>String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
   function identificarGmail(){
@@ -66,6 +67,7 @@
     j.gmail={...(j.gmail||{}),tabId:tab.id,pulaLogin:!!credencial?.pulaLogin};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
+    if(provedor(j.config.email)==='hydra'){j.gmail=j.gmail||{};return buscarCodigo?{esperar:true,hydra:true,nota:'Aguardando o código do Hydra SMS. Mantenha esta tela do Seu Estúdio aberta.'}:{pronto:true,nota:'E-mail do Hydra SMS pronto. Abrindo o cadastro…'};}
     const tab=await abrir(j,credencial),g=j.gmail;
     // Gmail keeps connections open and a background tab can stay "loading"; after 15 s read it anyway.
     g.carregandoDesde=g.carregandoDesde||Date.now();

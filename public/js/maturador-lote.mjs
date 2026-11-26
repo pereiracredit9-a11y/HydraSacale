@@ -1,9 +1,10 @@
 // Pure helpers for the "Criar conta" list. Passwords never pass through this module's
 // persisted shapes: only {email, username} items are returned for storage/autosave.
+import {emailHydra} from './maturador-hydra.mjs';
 export const MAX_CONTAS=20;
 const GMAIL=/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/;
 const OUTLOOK=/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/;
-export const provedorEmail=email=>GMAIL.test(String(email||'').trim().toLowerCase())?'gmail':OUTLOOK.test(String(email||'').trim().toLowerCase())?'outlook':null;
+export const provedorEmail=email=>GMAIL.test(String(email||'').trim().toLowerCase())?'gmail':OUTLOOK.test(String(email||'').trim().toLowerCase())?'outlook':emailHydra(email)?'hydra':null;
 const USUARIO=/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/;
 export const limparUsuario=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
 export const canonicoGmail=email=>String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
@@ -58,7 +59,7 @@ export function validarLote(contas,{senhaPadrao,senhas=[]}={}){
   contas.forEach((c,i)=>{const n=i+1,email=String(c.email||'').trim().toLowerCase(),u=limparUsuario(c.username);
     if(!provedorEmail(email))erros.push('Linha '+n+': informe um Gmail ou Outlook/Hotmail válido.');else{const k=canonicoEmail(email);mailboxes.set(k,(mailboxes.get(k)||0)+1);if(mailboxes.get(k)>5)erros.push('Linha '+n+': limite de 5 cadastros por e-mail.');}
     if(!USUARIO.test(u)||u.includes('..'))erros.push('Linha '+n+': confira o @usuário do Instagram.');else{if(usuarios.has(u))erros.push('Linha '+n+': este @usuário já está na lista.');usuarios.add(u);}
-    if(!c.pulaLogin&&(!senhas[i]||senhas[i].length>200))erros.push('Linha '+n+': informe a senha do e-mail, ou marque "já conectado".');
+    if(!c.pulaLogin&&!emailHydra(email)&&(!senhas[i]||senhas[i].length>200))erros.push('Linha '+n+': informe a senha do e-mail, ou marque "já conectado".');
     else if(senhas[i]&&senhas[i].length>200)erros.push('Linha '+n+': senha do e-mail muito longa.');});
   return erros;
 }
