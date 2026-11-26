@@ -65,3 +65,7 @@
 .hs-chip{border:1px solid var(--linha-forte,#ffffff2a);background:rgba(255,255,255,.04);color:inherit;padding:7px 13px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
 .hs-chip.on{background:var(--marca,#ff2a3d);border-color:transparent;color:#fff}
 @media(max-width:700px){.hs-servicos{grid-template-columns:1fr}}
+
+.hs-carteira h2{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hs-carteira .hs-qr{display:block;width:200px;max-width:100%;background:#fff;padding:8px;border-radius:12px;margin:10px 0;image-rendering:pixelated}
+.hs-carteira code{overflow-wrap:anywhere;min-width:0}

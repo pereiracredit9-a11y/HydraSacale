@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { rotaHydra } from "../lib/hydra-rotas.mjs";
+const montar = () => {
+  const chamadas = [], eco = (n) => async (...a) => { chamadas.push([n, ...a]); return { n }; };
+  const carteira = Object.fromEntries(["resumo", "recarregar", "conferirRecarga", "definirRecebedor", "listar", "comprar", "consultar", "cancelar", "reutilizar", "precos"].map((n) => [n, eco(n)]));
+  const smsbear = { configurado: () => true, saldo: async () => ({ centavos: 9999 }) };
+  const chamar = (m, rota, { admin = false, body = {}, q = {} } = {}) => rotaHydra({ m, seg: rota.split("/"), userId: "u1", admin, body, q: (k) => q[k] || "", origin: "https://x.test", carteira, smsbear, registrar: () => {} });
+  return { chamar, chamadas };
+};
+test("saldo do fornecedor só para o administrador", async () => {
+  const s = montar();
+  assert.deepEqual(await s.chamar("GET", "hydrasms/saldo"), [200, { centavos: null }]);
+  assert.deepEqual(await s.chamar("GET", "hydrasms/saldo", { admin: true }), [200, { centavos: 9999 }]);
+});
+test("recebedor é recusado para quem não é administrador", async () => {
+  const s = montar(); assert.equal((await s.chamar("POST", "hydrasms/carteira/recebedor", { body: { integracaoId: "i" } }))[0], 403); assert.equal(s.chamadas.length, 0);
+});
+test("o navegador não escolhe dono nem vira administrador", async () => {
+  const s = montar(); await s.chamar("POST", "hydrasms/email/comprar", { body: { owner: "outro", admin: true, tipo: "sms", site: "a.com" } });
+  const [, d] = s.chamadas[0]; assert.deepEqual([d.owner, d.admin, d.tipo, d.site], ["u1", false, "email", "a.com"]);
+});
+test("rotas da carteira e dos pedidos chegam ao serviço", async () => {
+  const s = montar(), id = "abc";
+  for (const [m, r] of [["GET", "hydrasms/carteira"], ["POST", "hydrasms/carteira/recarga"], ["GET", "hydrasms/carteira/recarga/abc"], ["GET", "hydrasms/pedidos"], ["GET", "hydrasms/sms/precos"], ["GET", "hydrasms/sms/pedido/" + id], ["POST", "hydrasms/email/cancelar/" + id], ["POST", "hydrasms/email/reutilizar/" + id]]) assert.equal((await s.chamar(m, r))[0], 200, r);
+  assert.deepEqual(s.chamadas.map((c) => c[0]), ["resumo", "recarregar", "conferirRecarga", "listar", "precos", "consultar", "cancelar", "reutilizar"]);
+  assert.equal((await s.chamar("GET", "hydrasms/nada"))[0], 404);
+});

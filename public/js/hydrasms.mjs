@@ -1,10 +1,10 @@
 // Hydra SMS: compra números SMS e e-mails temporários pela API do SMSBear. O token fica só no servidor.
 // O catálogo é montado a partir da própria API: país -> todos os serviços com preço e estoque; serviço -> todos os países.
+import { vCarteira } from "./hydra-carteira-view.mjs";
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const brl = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const CHAVE = "hydrasms-pedidos-v1";
-const FINAIS = { sms: ["sms_received", "refund", "canceled", "failed"], email: ["received", "refund", "canceled"] };
-const ROTULO = { awaiting_sms: "Aguardando SMS", sms_received: "SMS recebido", waiting: "Aguardando e-mail", received: "Mensagem recebida", refund: "Expirou · saldo devolvido", canceled: "Cancelado · saldo devolvido", failed: "Falhou · saldo devolvido" };
+const FINAIS = { sms: ["sms_received", "refund", "canceled", "failed", "recusado"], email: ["received", "refund", "canceled", "failed", "recusado"] };
+const ROTULO = { comprando: "Confirmando a compra…", recusado: "Não concluído · saldo devolvido", awaiting_sms: "Aguardando SMS", sms_received: "SMS recebido", waiting: "Aguardando e-mail", received: "Mensagem recebida", refund: "Expirou · saldo devolvido", canceled: "Cancelado · saldo devolvido", failed: "Falhou · saldo devolvido" };
 const NOMES = { whatsapp: "WhatsApp", instagram: "Instagram", telegram: "Telegram", facebook: "Facebook", tiktok: "TikTok", google: "Google / Gmail", gmail: "Gmail", twitter: "X (Twitter)", x: "X (Twitter)", discord: "Discord", kwai: "Kwai", uber: "Uber", ifood: "iFood", amazon: "Amazon", paypal: "PayPal", netflix: "Netflix", microsoft: "Microsoft", linkedin: "LinkedIn", snapchat: "Snapchat", tinder: "Tinder", openai: "OpenAI", viber: "Viber", line: "Line", wechat: "WeChat" };
 const FIXOS = ["instagram", "whatsapp", "telegram", "google", "gmail", "facebook", "tiktok", "twitter", "x", "discord", "kwai", "microsoft", "openai"];
 const PAISES_NOME = { brazil: "Brasil", usa: "Estados Unidos", portugal: "Portugal", argentina: "Argentina", chile: "Chile", colombia: "Colômbia", mexico: "México", peru: "Peru", spain: "Espanha", england: "Reino Unido", uk: "Reino Unido", germany: "Alemanha", france: "França", italy: "Itália", canada: "Canadá", india: "Índia", indonesia: "Indonésia", russia: "Rússia", ukraine: "Ucrânia", philippines: "Filipinas", vietnam: "Vietnã" };
@@ -21,9 +21,7 @@ const FAVS = "hydrasms-fav-v1";
 const lerFavs = () => { try { const a = JSON.parse(localStorage.getItem(FAVS) || "[]"); return Array.isArray(a) ? a.filter((x) => typeof x === "string").slice(0, 50) : []; } catch { return []; } };
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: lerPedidos(), timer: null, instalado: false, api: null };
-function lerPedidos() { try { const a = JSON.parse(localStorage.getItem(CHAVE) || "[]"); return Array.isArray(a) ? a.filter((p) => p && typeof p.id === "string").slice(0, 30) : []; } catch { return []; } }
-function salvarPedidos() { try { localStorage.setItem(CHAVE, JSON.stringify(H.pedidos.slice(0, 30))); } catch {} }
+const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: [], admin: false, carteira: null, recarga: null, recebedor: "", integracoes: [], timer: null, instalado: false, api: null };
 const final = (p) => (FINAIS[p.tipo] || []).includes(p.status);
 
 function cartaoPedido(p) {
@@ -31,10 +29,10 @@ function cartaoPedido(p) {
   const principal = p.tipo === "sms" ? p.numero : p.email, ultimo = p.codigos?.[p.codigos.length - 1];
   const codigo = p.tipo === "sms" ? ultimo?.codigo : p.codigo, texto = p.tipo === "sms" ? ultimo?.texto : p.mensagem;
   return `<article class="hs-pedido ${ok ? "ok" : fim ? "fim" : "espera"}" data-hs-id="${esc(p.id)}">
-    <header><span class="hs-tipo">${p.tipo === "sms" ? "SMS" : "E-MAIL"}</span><b>${esc(p.tipo === "sms" ? `${nomeServico(p.service)} · ${nomePais(p.country)}` : `${p.site || ""} · ${p.domain || ""}`)}</b><small>${esc(ROTULO[p.status] || p.status || "")} · ${brl(p.centavos)}</small></header>
+    <header><span class="hs-tipo">${p.tipo === "sms" ? "SMS" : "E-MAIL"}</span><b>${esc(p.tipo === "sms" ? `${nomeServico(p.service)} · ${nomePais(p.country)}` : `${p.site || ""} · ${p.domain || ""}`)}</b><small>${esc(ROTULO[p.status] || p.status || "")} · ${brl(H.admin ? p.custo : p.preco)}</small></header>
     <div class="hs-linha"><code>${esc(principal || "—")}</code><button type="button" class="btn sm" data-hs="copiar" data-valor="${esc(principal || "")}">Copiar</button></div>
     ${codigo ? `<div class="hs-codigo"><span>Código</span><strong>${esc(codigo)}</strong><button type="button" class="btn sm prim" data-hs="copiar" data-valor="${esc(codigo)}">Copiar código</button></div>${texto ? `<p class="hs-texto">${esc(texto)}</p>` : ""}` : !fim ? `<p class="hs-espera"><i></i>Aguardando o código… atualiza sozinho a cada 6 segundos.</p>` : ""}
-    <footer>${!fim ? `<button type="button" class="btn sm perigo" data-hs="cancelar" data-id="${esc(p.id)}">${H.confirmar === "c" + p.id ? "Confirmar cancelamento" : "Cancelar e recuperar saldo"}</button>` : ""}${p.tipo === "email" && p.status === "received" ? `<button type="button" class="btn sm" data-hs="reutilizar" data-id="${esc(p.id)}">${H.confirmar === "r" + p.id ? "Confirmar nova cobrança" : "Receber outra mensagem"}</button>` : ""}<button type="button" class="btn sm" data-hs="esquecer" data-id="${esc(p.id)}">Remover da lista</button></footer>
+    <footer>${!fim ? `<button type="button" class="btn sm perigo" data-hs="cancelar" data-id="${esc(p.id)}">${H.confirmar === "c" + p.id ? "Confirmar cancelamento" : "Cancelar e recuperar saldo"}</button>` : ""}${p.tipo === "email" && p.status === "received" ? `<button type="button" class="btn sm" data-hs="reutilizar" data-id="${esc(p.id)}">${H.confirmar === "r" + p.id ? "Confirmar nova cobrança" : "Receber outra mensagem"}</button>` : ""}</footer>
   </article>`;
 }
 
@@ -69,11 +67,12 @@ function seletorPais() {
 function corpo() {
   if (H.estado && H.estado.configurado === false) return `<section class="cartao secao hs-vazio"><h2>Falta conectar o token</h2><p>Crie o token em <b>smsbear.net → Configurações → API</b> (precisa do 2FA) e salve-o na Vercel como variável <code>SMSBEAR_API_TOKEN</code>. Depois publique de novo. O token nunca fica no navegador nem no código.</p></section>`;
   const ativos = H.pedidos.filter((p) => !final(p)), concluidos = H.pedidos.filter(final), sms = H.aba === "sms";
-  return `<div class="hs-topo">${H.saldo == null ? `<div class="hs-saldo"><span>Compre números e e-mails para verificação de contas</span></div>` : `<div class="hs-saldo"><span>Saldo no SMSBear</span><strong>${brl(H.saldo)}</strong></div>`}<button type="button" class="btn sm" data-hs="atualizar">${H.carregando === "saldo" ? "Atualizando…" : "Atualizar"}</button></div>
+  return `<div class="hs-topo">${H.admin && H.saldo != null ? `<div class="hs-saldo"><span>Saldo no SMSBear</span><strong>${brl(H.saldo)}</strong></div>` : `<div class="hs-saldo"><span>Compre números e e-mails para verificação de contas</span></div>`}<button type="button" class="btn sm" data-hs="atualizar">${H.carregando === "saldo" ? "Atualizando…" : "Atualizar"}</button></div>
   ${H.erro ? `<p class="hs-erro" role="alert">${esc(H.erro)}</p>` : ""}${H.aviso ? `<p class="hs-ok" role="status">${esc(H.aviso)}</p>` : ""}
+  ${vCarteira({ saldo: H.carteira?.saldo, recarga: H.recarga, admin: H.admin, integracoes: H.integracoes, recebedor: H.recebedor }, esc)}
   <div class="hs-abas" role="tablist"><button type="button" role="tab" class="${sms ? "on" : ""}" data-hs="aba" data-aba="sms" aria-selected="${sms}">Números SMS</button><button type="button" role="tab" class="${!sms ? "on" : ""}" data-hs="aba" data-aba="email" aria-selected="${!sms}">E-mails temporários</button></div>
   <section class="cartao secao hs-busca">${sms ? `
-    <h2>Comprar número SMS</h2><p class="ajuda">Escolha o país e o serviço (Instagram, WhatsApp, Telegram, Gmail e outros). O código chega aqui; se não chegar, o saldo volta.</p>
+    <h2>Comprar número SMS</h2><p class="ajuda">Escolha o país e o serviço (Instagram, WhatsApp, Telegram, Gmail e outros). O código chega aqui; se não chegar, o valor volta.</p>
     <div class="hs-campos"><label class="hs-campo">País${seletorPais()}</label><label class="hs-campo">Buscar serviço<input id="hsBusca" data-hs-input="busca" placeholder="instagram, whatsapp, gmail…" autocomplete="off" value="${esc(H.busca)}"></label><label class="hs-campo">Preço máximo (R$)<input id="hsMax" inputmode="decimal" placeholder="opcional, ex.: 2,50"></label></div>
     <div id="hsLista">${listaServicos()}</div>` : `
     <h2>Comprar e-mail temporário</h2><p class="ajuda">Para receber o código de verificação de um site. Toque num site ou digite outro.</p>
@@ -91,15 +90,35 @@ export function vHydraSms() {
 function desenhar() {
   const el = document.getElementById("hsRaiz"); if (!el) return;
   // Mantém o foco e o cursor do campo em que a pessoa está digitando, mesmo quando a tela se atualiza sozinha.
-  const a = document.activeElement, id = a && el.contains(a) ? a.id : "", ini = id ? a.selectionStart : null, fim = id ? a.selectionEnd : null, max = document.getElementById("hsMax")?.value;
+  const a = document.activeElement, id = a && el.contains(a) ? a.id : "", ini = id ? a.selectionStart : null, fim = id ? a.selectionEnd : null, max = document.getElementById("hsMax")?.value, valor = document.getElementById("hsValor")?.value;
   el.innerHTML = corpo();
   if (max) { const m = document.getElementById("hsMax"); if (m) m.value = max; }
+  if (valor) { const v = document.getElementById("hsValor"); if (v) v.value = valor; }
   if (id) { const n = document.getElementById(id); if (n) { n.focus(); try { if (ini != null) n.setSelectionRange(ini, fim); } catch {} } }
 }
 function msg(erro, aviso = "") { H.erro = erro || ""; H.aviso = aviso; desenhar(); }
 const maxReais = () => { const t = String(document.getElementById("hsMax")?.value || "").trim().replace(",", "."); if (!t) return undefined; const n = Number(t); return Number.isFinite(n) && n > 0 ? n : NaN; };
 
 async function carregarSaldo() { H.carregando = "saldo"; desenhar(); try { const r = await H.api("hydrasms/saldo"); H.saldo = r.centavos; H.erro = ""; } catch (e) { H.erro = e.message; } H.carregando = ""; desenhar(); }
+function qrDe(codigo) {
+  try { const q = window.qrcode(0, "M"); q.addData(codigo); q.make(); return q.createDataURL(4, 8); } catch { return ""; }
+}
+function carregarQr() {
+  if (window.qrcode || document.getElementById("hsQrLib")) return;
+  const s = document.createElement("script"); s.id = "hsQrLib"; s.src = "/vendor/qrcode-generator-1.4.4.js"; s.onload = () => { if (H.recarga) { H.recarga.qr = qrDe(H.recarga.codigo); desenhar(); } }; document.head.append(s);
+}
+function mostrarRecarga(r) { H.recarga = r ? { ...r, qr: qrDe(r.codigo) } : null; if (r) carregarQr(); }
+async function carregarCarteira() {
+  const r = await H.api("hydrasms/carteira"); H.carteira = r; H.recebedor = r.recebedor || "";
+  if (H.admin) { try { H.integracoes = (await H.api("pagamentos")).integracoes || []; } catch { H.integracoes = []; } }
+  else if (!H.recarga && r.recargas?.[0]) mostrarRecarga(r.recargas[0]);
+}
+async function carregarPedidos() { const r = await H.api("hydrasms/pedidos"); H.pedidos = r.pedidos || []; }
+async function conferirRecarga() {
+  if (!H.recarga) return;
+  const r = await H.api(`hydrasms/carteira/recarga/${encodeURIComponent(H.recarga.id)}`);
+  if (r.status === "paga") { H.recarga = null; if (H.carteira) H.carteira.saldo = r.saldo; window.foxSom?.("success"); msg("", "Pagamento confirmado. Saldo adicionado."); }
+}
 async function carregarPaises() {
   if (H.paises) return;
   try { const r = await H.api("hydrasms/sms/precos?service=whatsapp"); const set = [...new Set(r.precos.map((p) => p.country))].sort((a, b) => nomePais(a).localeCompare(nomePais(b))); H.paises = ["brazil", ...set.filter((p) => p !== "brazil")]; } catch { H.paises = ["brazil", "usa", "portugal"]; }
@@ -117,22 +136,34 @@ async function carregarDominios(site) {
   H.carregando = ""; desenhar();
 }
 async function atualizarPedidos() {
+  await conferirRecarga().catch(() => {});
   const abertos = H.pedidos.filter((p) => !final(p)); if (!abertos.length) return;
-  for (const p of abertos) {
-    try { const novo = await H.api(`hydrasms/${p.tipo}/pedido/${encodeURIComponent(p.id)}`); Object.assign(p, novo, { id: p.id }); } catch (e) { if (/não encontrado/i.test(e.message)) p.status = "failed"; }
+  // Compra sem resposta do fornecedor é retomada pelo servidor quando a carteira é consultada.
+  if (abertos.some((p) => p.status === "comprando")) { await carregarCarteira().catch(() => {}); await carregarPedidos().catch(() => {}); }
+  const novos = [];
+  for (const p of H.pedidos.filter((p) => !final(p) && p.status !== "comprando")) {
+    try { Object.assign(p, await H.api(`hydrasms/${p.tipo}/pedido/${encodeURIComponent(p.id)}`)); } catch { continue; }
+    if (p.status === "sms_received" || p.status === "received") novos.push(p); else if (final(p)) await carregarCarteira().catch(() => {});
   }
-  const novos = H.pedidos.filter((p) => (p.status === "sms_received" || p.status === "received") && !p.avisado);
-  for (const p of novos) { p.avisado = true; window.foxSom?.("success"); }
-  salvarPedidos(); desenhar(); if (novos.length && H.saldo != null) carregarSaldo();
+  if (novos.length) window.foxSom?.("success");
+  desenhar(); if (novos.length && H.admin) carregarSaldo();
 }
 function agendarPolling() { clearInterval(H.timer); H.timer = setInterval(() => { if (!document.getElementById("hsRaiz")) { clearInterval(H.timer); H.timer = null; return; } if (!document.hidden) atualizarPedidos(); }, 6000); }
 
 async function acao(el) {
   const a = el.dataset.hs;
   if (a === "aba") { H.aba = el.dataset.aba; H.confirmar = ""; H.erro = ""; H.aviso = ""; desenhar(); if (H.aba === "sms" && !H.catalogo) carregarCatalogo(); return; }
-  if (a === "atualizar") { if (H.saldo != null || H.carregando === "") await carregarSaldo(); return atualizarPedidos(); }
+  if (a === "atualizar") { await carregarSaldo(); await carregarCarteira().catch((e) => msg(e.message)); await carregarPedidos().catch(() => {}); desenhar(); return atualizarPedidos(); }
   if (a === "copiar") { try { await navigator.clipboard.writeText(el.dataset.valor || ""); msg("", "Copiado."); setTimeout(() => { if (H.aviso === "Copiado.") msg(""); }, 1500); } catch { msg("Não consegui copiar. Selecione e copie manualmente."); } return; }
-  if (a === "esquecer") { H.pedidos = H.pedidos.filter((p) => p.id !== el.dataset.id); salvarPedidos(); return desenhar(); }
+  if (a === "recarga-fechar") { H.recarga = null; return desenhar(); }
+  if (a === "recebedor") { const id = document.getElementById("hsRecebedor")?.value; if (!id) return msg("Escolha a NxGate que vai receber."); await H.api("hydrasms/carteira/recebedor", { metodo: "POST", corpo: { integracaoId: id } }); H.recebedor = id; return msg("", "Pronto. As recargas vão para essa conta."); }
+  if (a === "recarregar") {
+    const centavos = el.dataset.centavos ? Number(el.dataset.centavos) : Math.round(Number(String(document.getElementById("hsValor")?.value || "").replace(",", ".")) * 100);
+    if (!(centavos >= 150)) return msg("A recarga mínima é R$ 1,50.");
+    if (H.gerando) return; H.gerando = true;
+    try { mostrarRecarga(await H.api("hydrasms/carteira/recarga", { metodo: "POST", corpo: { centavos } })); msg(""); } finally { H.gerando = false; }
+    return;
+  }
   if (a === "fav") { const k = el.dataset.servico; H.favs = H.favs.includes(k) ? H.favs.filter((x) => x !== k) : [k, ...H.favs].slice(0, 50); try { localStorage.setItem(FAVS, JSON.stringify(H.favs)); } catch {} const l = document.getElementById("hsLista"); if (l) l.innerHTML = listaServicos(); return; }
   if (a === "site") return carregarDominios(el.dataset.site);
   if (a === "site-outro") return carregarDominios(document.getElementById("hsSite")?.value);
@@ -144,9 +175,9 @@ async function acao(el) {
     try {
       const corpoCompra = email ? { site: H.siteSel, domain: l.domain } : { service: l.service, country: l.country }; if (max) corpoCompra.maxPrice = max;
       const novo = await H.api(`hydrasms/${email ? "email" : "sms"}/comprar`, { metodo: "POST", corpo: corpoCompra });
-      H.pedidos.unshift({ ...novo, codigos: [], criadoEm: new Date().toISOString() }); salvarPedidos();
-      msg("", email ? "E-mail comprado. Use no site e aguarde o código aqui." : "Número comprado. Use no site e aguarde o código aqui."); if (H.saldo != null) carregarSaldo(); atualizarPedidos();
-    } catch (e) { msg(e.message); }
+      H.pedidos.unshift(novo);
+      msg("", email ? "E-mail comprado. Use no site e aguarde o código aqui." : "Número comprado. Use no site e aguarde o código aqui."); if (H.admin) carregarSaldo(); else await carregarCarteira().catch(() => {}); desenhar(); atualizarPedidos();
+    } catch (e) { msg(/saldo insuficiente/i.test(e.message) ? "Saldo insuficiente. Faça uma recarga por Pix acima." : e.message); }
     return;
   }
   if (a === "cancelar" || a === "reutilizar") {
@@ -154,9 +185,9 @@ async function acao(el) {
     if (H.confirmar !== chave) { H.confirmar = chave; setTimeout(() => { if (H.confirmar === chave) { H.confirmar = ""; desenhar(); } }, 6000); return desenhar(); }
     H.confirmar = ""; const p = H.pedidos.find((x) => x.id === el.dataset.id); if (!p) return;
     try {
-      if (a === "cancelar") { await H.api(`hydrasms/${p.tipo}/cancelar/${encodeURIComponent(p.id)}`, { metodo: "POST" }); p.status = "canceled"; msg("", "Cancelado. O saldo volta para a conta no SMSBear."); }
+      if (a === "cancelar") { await H.api(`hydrasms/${p.tipo}/cancelar/${encodeURIComponent(p.id)}`, { metodo: "POST" }); await carregarPedidos(); msg("", "Cancelado. O valor volta para o saldo."); }
       else { const novo = await H.api(`hydrasms/email/reutilizar/${encodeURIComponent(p.id)}`, { metodo: "POST" }); H.pedidos.unshift({ ...novo }); msg("", "Pedido de nova mensagem criado."); }
-      salvarPedidos(); if (H.saldo != null) carregarSaldo();
+      if (H.admin) carregarSaldo(); else await carregarCarteira(); desenhar();
     } catch (e) { msg(e.message); }
   }
 }
@@ -169,10 +200,10 @@ export function montarHydraSms(S, aviso, api) {
     document.addEventListener("change", (ev) => { const el = ev.target.closest("[data-hs-change]"); if (!el || !document.getElementById("hsRaiz")) return; if (el.dataset.hsChange === "pais") { H.pais = el.value; H.busca = ""; carregarCatalogo(); } });
     document.addEventListener("input", (ev) => { const el = ev.target.closest("[data-hs-input]"); if (!el || !document.getElementById("hsRaiz")) return; if (el.dataset.hsInput === "busca") { H.busca = el.value; H.confirmar = ""; const l = document.getElementById("hsLista"); if (l) l.innerHTML = listaServicos(); } });
   }
-  const iniciar = async () => { await carregarSaldo().catch(() => {}); carregarPaises(); if (H.aba === "sms" && !H.catalogo) carregarCatalogo(); atualizarPedidos(); };
+  const iniciar = async () => { if (H.admin) await carregarSaldo().catch(() => {}); await carregarCarteira().catch((e) => msg(e.message)); await carregarPedidos().catch((e) => msg(e.message)); desenhar(); carregarPaises(); if (H.aba === "sms" && !H.catalogo) carregarCatalogo(); atualizarPedidos(); };
   if (H.estado === null) {
     H.estado = {};
-    api("hydrasms/estado").then((r) => { H.estado = r; desenhar(); if (r.configurado) iniciar(); }).catch((e) => { H.estado = { configurado: true }; msg(e.message); });
-  } else if (H.estado.configurado) { if (H.aba === "sms" && !H.catalogo && H.carregando !== "catalogo") carregarCatalogo(); atualizarPedidos(); }
+    api("hydrasms/estado").then((r) => { H.estado = r; H.admin = !!r.admin; desenhar(); if (r.configurado) iniciar(); }).catch((e) => { H.estado = { configurado: true }; msg(e.message); });
+  } else if (H.estado.configurado) { if (H.aba === "sms" && !H.catalogo && H.carregando !== "catalogo") carregarCatalogo(); carregarCarteira().then(carregarPedidos).then(desenhar).then(atualizarPedidos).catch((e) => msg(e.message)); }
   agendarPolling();
 }

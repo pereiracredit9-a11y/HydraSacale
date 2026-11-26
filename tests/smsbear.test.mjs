@@ -40,3 +40,20 @@ test("consulta de pedido de e-mail traz código e mensagem", async () => {
   const r = await c.pedidoEmail("6a1f0e63f1ffd44e3472665d");
   assert.deepEqual([r.status, r.codigo, r.centavos], ["received", "482913", 250]);
 });
+
+test("chave e webhook seguem na compra", async () => {
+  const { c, chamadas } = cliente(() => resp({ success: true, id: "69890e63f1ffd44e3472665d", email: "a@outlook.com", status: "waiting", cost: 50 }));
+  const pedido = { site: "instagram.com", domain: "outlook.com", chave: "k1", webhook: "https://x.test/w" };
+  await c.comprarEmail(pedido); await c.comprarEmail(pedido); await c.comprarSms({ service: "whatsapp", country: "brazil", chave: "k1", webhook: "https://x.test/w" });
+  await c.reutilizarEmail("69890e63f1ffd44e3472665d", { chave: "k1", webhook: "https://x.test/w" });
+  for (const ch of chamadas) { assert.equal(ch.init.headers["Idempotency-Key"], "k1"); assert.equal(JSON.parse(ch.init.body).webhook, "https://x.test/w"); }
+});
+
+test("erro incerto só quando não dá para saber se cobrou", async () => {
+  const comprar = (h) => cliente(h).c.comprarEmail({ site: "instagram.com", domain: "outlook.com" });
+  await assert.rejects(comprar(() => resp({}, 503)), (e) => e.incerto === true);
+  await assert.rejects(comprar(() => resp({}, 429)), (e) => e.incerto === true);
+  await assert.rejects(comprar(() => { throw new Error("rede"); }), (e) => e.incerto === true);
+  await assert.rejects(comprar(() => resp({ id: "INSUFFICIENT_BALANCE" }, 400)), (e) => !e.incerto && e.codigo === "INSUFFICIENT_BALANCE");
+  await assert.rejects(comprar(() => resp({ success: false, code: "NO_STOCK" })), (e) => !e.incerto && e.codigo === "NO_STOCK");
+});
