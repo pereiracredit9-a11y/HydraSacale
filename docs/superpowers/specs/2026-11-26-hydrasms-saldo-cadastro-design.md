@@ -26,14 +26,15 @@ Quem está criando uma conta e não tem e-mail compra um ali mesmo, sem criar co
 ## Como funciona (escolhas de quem constrói, podem ser ajustadas)
 - **Banco** (`supabase/migracao-023-hydrasms-saldo.sql`): movimentos do saldo (recarga, compra, estorno), recargas, pedidos com dono e a integração NxGate que recebe. Débito e crédito por função no banco, atômicos, com chave única por origem. Acesso só pelo servidor.
 - **Recarga:** usa o cliente `lib/nxgate.mjs` com fluxo próprio, separado das vendas do administrador (não aparece como venda nem dispara aviso de venda). Só credita após `consultar` confirmar status pago, moeda BRL e valor igual. Webhook próprio e consulta pela tela.
-- **Compra:** confere saldo, debita, chama `comprarEmail` com `maxPrice` 0.70. Se o fornecedor recusar, estorna na hora. Resposta incerta (tempo esgotado) fica pendente para conferência, sem estorno automático.
-- **Estorno posterior:** conferido na consulta do pedido e ao abrir a carteira, para valer mesmo se a página tiver sido fechada.
+- **Compra:** confere saldo, debita, chama `comprarEmail` com `maxPrice` 0.70 e `Idempotency-Key` igual ao UUID do pedido local. Se o fornecedor recusar (erro de negócio ou `NO_STOCK`), estorna na hora. Em tempo esgotado, 429 ou 5xx, repete com a mesma chave (não cobra de novo); sem resposta, o pedido fica pendente para conferência.
+- **Código:** `webhook` próprio em cada compra, mais consulta com intervalo mínimo de 5 s e limite de cerca de 20 min. O webhook não é assinado na documentação: o endereço leva um segredo e o conteúdo só vale depois de confirmado em `GET /v1/email/orders/:id`. Eventos repetidos não mudam nada.
+- **Estorno posterior:** status `refund` ou `canceled` estorna uma única vez; `received` nunca estorna. Cancelamento cedo demais (`TEMP_EMAIL_EARLY_CANCEL`) é tentado de novo depois. Conferido também ao abrir a carteira, para valer mesmo se a página tiver sido fechada.
 - **Privacidade:** `pedido`, `cancelar` e `reutilizar` exigem que o pedido seja de quem pede (administrador vê todos). Vale também para a aba Hydra SMS.
 - **Cadastro:** opção "Comprar e-mail via Hydra SMS" no assistente. A conta é marcada como e-mail comprado; o Companion não pede Gmail nem abre caixa de entrada, e recebe o código pelo painel, que consulta o pedido. O painel precisa ficar aberto.
 - **Entrega:** sobe a versão do Companion e gera o ZIP, conforme `AGENTS.md`.
 
 ## Restrições e riscos
-- O cadastro hoje aceita só Gmail e Outlook/Hotmail. Falta conferir quais domínios o fornecedor vende para instagram.com e o custo de cada um. Se houver outros, o cadastro passa a aceitá-los quando vierem do Hydra SMS. Essa conferência é o primeiro passo do plano.
+- O cadastro hoje aceita só Gmail e Outlook/Hotmail. A documentação do fornecedor mostra, como exemplo para instagram.com, outlook.com a R$ 0,50 e gmail.com a R$ 2,50. Com o teto de R$ 0,70, só entra o domínio barato (Outlook/Hotmail). Os preços reais são conferidos no primeiro passo do plano.
 - O Instagram pode recusar e-mail temporário ou bloquear a conta criada.
 - O administrador mantém o saldo no fornecedor. Sem saldo lá, a compra falha com aviso e o usuário é estornado.
 - Recuperar o acesso à conta criada depois depende de o fornecedor manter o endereço.
