@@ -1,14 +1,14 @@
 -- Saldo pré-pago do Hydra SMS. Acesso somente pelo servidor (service_role). Pode rodar mais de uma vez.
 create table if not exists public.estudio_hydra_movimentos (
  origem text primary key,
- usuario_id uuid not null references auth.users(id),
+ usuario_id uuid not null references auth.users(id) on delete cascade,
  centavos integer not null check (centavos <> 0),
  criado_em timestamptz not null default now()
 );
 create index if not exists estudio_hydra_movimentos_usuario on public.estudio_hydra_movimentos(usuario_id);
 create table if not exists public.estudio_hydra_recargas (
  id uuid primary key,
- usuario_id uuid not null references auth.users(id),
+ usuario_id uuid not null references auth.users(id) on delete cascade,
  centavos integer not null check (centavos between 150 and 100000),
  status text not null,
  integracao_id uuid not null,
@@ -19,7 +19,7 @@ create table if not exists public.estudio_hydra_recargas (
 create index if not exists estudio_hydra_recargas_usuario on public.estudio_hydra_recargas(usuario_id,status);
 create table if not exists public.estudio_hydra_pedidos (
  id uuid primary key,
- usuario_id uuid not null references auth.users(id),
+ usuario_id uuid not null references auth.users(id) on delete cascade,
  tipo text not null check (tipo in ('sms','email')),
  uso text not null check (uso in ('cadastro','aba')),
  fornecedor_id text unique,
@@ -33,7 +33,7 @@ create table if not exists public.estudio_hydra_pedidos (
 create index if not exists estudio_hydra_pedidos_usuario on public.estudio_hydra_pedidos(usuario_id,criado_em desc);
 create table if not exists public.estudio_hydra_config (
  id smallint primary key check (id = 1),
- usuario_id uuid not null references auth.users(id),
+ usuario_id uuid not null references auth.users(id) on delete cascade,
  integracao_id uuid not null
 );
 

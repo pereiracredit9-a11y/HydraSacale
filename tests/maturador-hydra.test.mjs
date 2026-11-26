@@ -41,3 +41,23 @@ test('entrega: envia uma vez o código da conta atual e avisa quando expira',asy
   pedido={...pedido,id:'2',status:'refund',criadoEm:'2'};assert.match(await passo(),/expirou/);
   assert.equal(await entregarCodigoHydra({job:{...job,status:'ativo'},api,enviados,enviar:async()=>{throw Error('não');}}),null);
 });
+
+test('códigos já enviados sobrevivem a recarregar o painel',async()=>{
+  const {codigosEnviados}=await import('../public/js/maturador-hydra.mjs');
+  const dados={},storage={getItem:k=>dados[k]??null,setItem:(k,v)=>{dados[k]=v;}};
+  codigosEnviados(storage).add('1:123456');assert.equal(codigosEnviados(storage).has('1:123456'),true);assert.equal(codigosEnviados(storage).has('1:000000'),false);
+  assert.equal(codigosEnviados({getItem:()=>'lixo',setItem(){throw Error('cheio');}}).has('x'),false);
+});
+test('pedido de novo código recusado não esconde o pedido bom',()=>{
+  const p=[{id:'1',email:'a@mail.com',status:'received',criadoEm:'1'},{id:'2',email:'a@mail.com',status:'recusado',criadoEm:'2'}];
+  assert.equal(escolherPedido(p,'a@mail.com').id,'1');assert.equal(escolherPedido([p[1]],'a@mail.com').id,'2');
+});
+test('e-mail expirado antes do envio do cadastro pausa o lote',async()=>{
+  const {conferirEmailHydra,emailsExpirados}=await import('../public/js/maturador-hydra.mjs');
+  const pedidos=[{id:'1',email:'z@mail.com',status:'refund',criadoEm:'1'},{id:'2',email:'ok@mail.com',status:'waiting',criadoEm:'1'}],api=async()=>({pedidos});
+  const job=(email,extra={})=>({status:'ativo',lote:{indice:0,contas:[{email}]},...extra});let pausas=0;const pausar=async()=>{pausas++;};
+  assert.match(await conferirEmailHydra({job:job('z@mail.com'),api,pausar}),/expirou/);assert.equal(pausas,1);
+  for(const j of [job('ok@mail.com'),job('a@gmail.com'),job('z@mail.com',{status:'aguardando'}),job('z@mail.com',{emailPendente:true})])assert.equal(await conferirEmailHydra({job:j,api,pausar}),null);
+  assert.equal(pausas,1);
+  assert.deepEqual(await emailsExpirados([{email:'Z@mail.com'},{email:'ok@mail.com'},{email:'a@gmail.com'}],api),['z@mail.com']);
+});

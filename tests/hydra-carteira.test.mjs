@@ -128,3 +128,24 @@ test("novo código no mesmo e-mail cobra de novo só depois de recebido", async 
   const n = await s.c.reutilizar("u1", false, p.id, "https://x.test");
   assert.notEqual(n.id, p.id); assert.equal(n.preco, 150); assert.equal(await s.store.saldo("u1"), 200);
 });
+
+test("depois de uma tentativa sem resposta, erro desconhecido não estorna", async () => {
+  const s = await montar(); await s.store.creditar("u1", 500, "t");
+  s.forn.falhas = [erro("", { incerto: true }), erro("PROCESSANDO"), erro("PROCESSANDO")];
+  const p = await s.c.comprar(cadastro());
+  assert.equal(p.status, "comprando"); assert.equal(await s.store.saldo("u1"), 350);
+  s.forn.falhas = [erro("PROCESSANDO"), erro("PROCESSANDO"), erro("PROCESSANDO")]; s.relogio.t += 61000; await s.c.resumo("u1");
+  assert.equal(await s.store.saldo("u1"), 350);
+  s.forn.falhas = [erro("NO_STOCK")]; s.relogio.t += 61000; await s.c.resumo("u1");
+  assert.equal(await s.store.saldo("u1"), 500);
+});
+test("compra que já volta cancelada devolve o saldo", async () => {
+  const s = await montar(); await s.store.creditar("u1", 500, "t");
+  s.forn.comprarEmail = async () => ({ id: "forn00000099", email: "x@mail.com", status: "canceled", centavos: 50 });
+  const p = await s.c.comprar(cadastro()); assert.equal(p.estornado, true); assert.equal(await s.store.saldo("u1"), 500);
+});
+test("migração deixa excluir usuário com movimentos", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const sql = await readFile(new URL("../supabase/migracao-023-hydrasms-saldo.sql", import.meta.url), "utf8");
+  assert.equal(sql.match(/references auth\.users\(id\)/g).length, sql.match(/references auth\.users\(id\) on delete cascade/g)?.length);
+});

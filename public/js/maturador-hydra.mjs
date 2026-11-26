@@ -4,7 +4,8 @@ export const emailHydra=email=>/^[a-z0-9.+_-]+@(?:mail|email)\.com$/.test(String
 
 export function escolherPedido(pedidos,email){
   const alvo=String(email||'').toLowerCase();
-  return (pedidos||[]).filter(p=>String(p.email||'').toLowerCase()===alvo).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)))[0]||null;
+  const todos=(pedidos||[]).filter(p=>String(p.email||'').toLowerCase()===alvo).sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm)));
+  return todos.find(p=>p.status!=='recusado')||todos[0]||null;
 }
 export function acaoHydra({pedido,enviados}){
   if(!pedido)return {tipo:'sem-pedido'};
@@ -30,4 +31,23 @@ export async function entregarCodigoHydra({job,api,enviados,enviar}){
   const acao=acaoHydra({pedido,enviados});
   if(acao.tipo==='enviar'){await enviar(acao.codigo);enviados.add(pedido.id+':'+acao.codigo);return 'Código do Hydra SMS recebido e enviado ao Instagram.';}
   return {esperar:'Aguardando o código do e-mail '+email+'. Mantenha esta tela aberta.',expirado:'O e-mail '+email+' expirou sem código e o valor voltou para o saldo. Compre outro e refaça esta conta.','sem-pedido':'Não achei a compra de '+email+' no Hydra SMS. Digite o código manualmente ou compre outro e-mail.','novo-codigo':'O Instagram pediu outro código. Use o botão para pedir um novo.'}[acao.tipo];
+}
+
+// Códigos já entregues ficam guardados: recarregar o painel (ou repetir o e-mail em outra conta) não reenvia código antigo.
+export function codigosEnviados(storage=globalThis.localStorage){
+  const CHAVE='hydrasms-codigos-enviados',memoria=new Set();
+  const ler=()=>{try{const a=JSON.parse(storage?.getItem(CHAVE)||'[]');return Array.isArray(a)?a:[];}catch{return [];}};
+  return {has:v=>memoria.has(v)||ler().includes(v),add(v){memoria.add(v);try{storage?.setItem(CHAVE,JSON.stringify([...ler().filter(x=>x!==v),v].slice(-100)));}catch{}}};
+}
+const expirado=(pedidos,email)=>SEM_VOLTA.has(escolherPedido(pedidos,email)?.status);
+export async function emailsExpirados(contas,api){
+  const alvos=(contas||[]).map(c=>String(c.email||'').toLowerCase()).filter(emailHydra);if(!alvos.length)return [];
+  const {pedidos}=await api('hydrasms/pedidos');return alvos.filter(e=>expirado(pedidos,e));
+}
+// Antes do envio do cadastro: se o e-mail da vez já expirou, pausa o lote para não criar conta com endereço perdido.
+export async function conferirEmailHydra({job,api,pausar}){
+  const email=job?.lote?.contas?.[job.lote.indice]?.email;
+  if(job?.status!=='ativo'||job.emailPendente||job.cadastroEnviado||!emailHydra(email))return null;
+  if(!(await emailsExpirados([{email}],api)).length)return null;
+  await pausar();return 'O e-mail '+email+' expirou antes do cadastro e o valor voltou para o saldo. O lote foi pausado: compre outro e refaça esta conta.';
 }

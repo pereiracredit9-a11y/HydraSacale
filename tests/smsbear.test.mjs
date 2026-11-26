@@ -57,3 +57,11 @@ test("erro incerto só quando não dá para saber se cobrou", async () => {
   await assert.rejects(comprar(() => resp({ id: "INSUFFICIENT_BALANCE" }, 400)), (e) => !e.incerto && e.codigo === "INSUFFICIENT_BALANCE");
   await assert.rejects(comprar(() => resp({ success: false, code: "NO_STOCK" })), (e) => !e.incerto && e.codigo === "NO_STOCK");
 });
+
+test("resposta sem número de pedido é incerta, nunca vira pedido", async () => {
+  for (const corpo of [{}, { success: true }]) {
+    const { c } = cliente(() => resp(corpo));
+    for (const f of [() => c.comprarEmail({ site: "instagram.com", domain: "mail.com" }), () => c.comprarSms({ service: "whatsapp", country: "brazil" }), () => c.reutilizarEmail("69890e63f1ffd44e3472665d")])
+      await assert.rejects(f(), (e) => e.incerto === true);
+  }
+});
