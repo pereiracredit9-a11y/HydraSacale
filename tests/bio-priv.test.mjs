@@ -146,9 +146,25 @@ test("proteção do conteúdo: ligada por padrão na página publicada, nunca na
   const t = (key,o={}) => bloqueiaTecla({key,...o});
   assert.ok(t("F12"));assert.ok(t("I",{ctrlKey:true,shiftKey:true}));assert.ok(t("j",{ctrlKey:true,shiftKey:true}));assert.ok(t("u",{ctrlKey:true}));assert.ok(t("s",{ctrlKey:true}));assert.ok(t("i",{metaKey:true,altKey:true}));
   assert.ok(!t("c",{ctrlKey:true}) && !t("v",{ctrlKey:true}) && !t("a"));                 // copiar/colar o Pix e digitar continuam livres
-  assert.ok(devtoolsPeloTamanho({outerW:1600,innerW:1100,outerH:900,innerH:880,ponteiroFino:true}));
-  assert.ok(!devtoolsPeloTamanho({outerW:1600,innerW:1100,outerH:900,innerH:880,ponteiroFino:false}));   // celular: nunca acusa
-  assert.ok(!devtoolsPeloTamanho({outerW:1600,innerW:1590,outerH:900,innerH:820,ponteiroFino:true}));    // barras do navegador não contam
+  assert.equal(devtoolsPeloTamanho, undefined);   // medir a janela bloqueava visitante com zoom ou barra lateral
+});
+
+test("proteção: zoom/barra lateral não cobrem a página; ferramentas pausando no debugger cobrem", async () => {
+  const {iniciarProtecao} = await import("../public/js/bio-protecao.mjs");
+  const montar = relogio => {
+    const avisos = [];
+    const doc = {documentElement:{dataset:{},classList:{add(){},remove(){}}},body:{append:a=>avisos.push(a)},addEventListener(){},removeEventListener(){},querySelectorAll:()=>[],createElement:()=>({style:{},setAttribute(){},remove(){}})};
+    // zoom 150% em tela de 1600x900: o tamanho interno encolhe, o externo não
+    const win = {outerWidth:1600,innerWidth:1066,outerHeight:900,innerHeight:530,matchMedia:()=>({matches:true}),performance:{now:relogio},MutationObserver:class{observe(){}disconnect(){}},setInterval:()=>1,clearInterval(){}};
+    iniciarProtecao(doc, win)(); return avisos;
+  };
+  assert.equal(montar(() => 0).length, 0);
+  let agora = 0; assert.equal(montar(() => (agora += 500)).length, 1);
+});
+
+test("editor: foto, capa e fundo aceitam arquivos de até 50 MB", async () => {
+  const editor = await readFile(new URL("../public/js/bio-editor.mjs", import.meta.url), "utf8");
+  assert.match(editor, /file\.size>50\*1024\*1024\)throw Error\("Envie JPG, PNG ou WebP de até 50 MB\."\)/);
 });
 
 test("css público: oferta rola dentro do cartão, esconde o Gerar após o Pix e a página usa coluna larga no computador", async () => {

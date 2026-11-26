@@ -16,12 +16,6 @@ export function bloqueiaTecla(e) {
   return false;
 }
 
-// Ferramentas docadas deixam a janela interna bem menor que a externa. Só vale em tela de computador (ponteiro fino).
-export function devtoolsPeloTamanho({ outerW, innerW, outerH, innerH, ponteiroFino }, margem = 170) {
-  if (!ponteiroFino) return false;
-  return outerW - innerW > margem || outerH - innerH > margem;
-}
-
 export function iniciarProtecao(doc = document, win = window) {
   if (doc.documentElement.dataset.bioProtecao === "ligada") return () => {};
   doc.documentElement.dataset.bioProtecao = "ligada";
@@ -60,8 +54,9 @@ export function iniciarProtecao(doc = document, win = window) {
   };
   const verificar = () => {
     const fino = !!win.matchMedia?.("(pointer:fine)").matches;
-    let aberto = devtoolsPeloTamanho({ outerW: win.outerWidth, innerW: win.innerWidth, outerH: win.outerHeight, innerH: win.innerHeight, ponteiroFino: fino });
-    if (!aberto && fino) { const t = win.performance.now(); (function () { debugger; })(); aberto = win.performance.now() - t > 120; } // o debugger só para se as ferramentas estiverem abertas
+    // Não comparar tamanho externo x interno da janela: zoom e barra lateral do navegador bloqueavam visitantes comuns.
+    let aberto = false;
+    if (fino) { const t = win.performance.now(); (function () { debugger; })(); aberto = win.performance.now() - t > 120; } // o debugger só para se as ferramentas estiverem abertas
     cobrir(aberto);
   };
   const timer = win.setInterval(verificar, 1500); verificar();

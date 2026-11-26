@@ -1,3 +1,8 @@
+## 4.121.0 — Página de bio sem bloqueio falso e fotos de até 50 MB
+
+- **Proteção do conteúdo:** zoom e barra lateral do navegador não cobrem mais a página. A detecção pela medida da janela foi removida; continua valendo a pausa do depurador quando as ferramentas de desenvolvedor estão abertas.
+- **Editor da bio:** foto, capa e fundo aceitam JPG, PNG ou WebP de até 50 MB (antes 5 MB).
+
 ## 4.120.0 — Notificar todas as vendas de verdade e Hydra SMS com catálogo completo
 
 - **Notificar todas as vendas:** o botão agora reenvia as vendas já avisadas (até as 100 mais recentes), um aviso por venda, e a tela diz quantas vendas achou. Antes ele só enfileirava vendas ainda não avisadas, por isso na segunda vez não saía nada.
