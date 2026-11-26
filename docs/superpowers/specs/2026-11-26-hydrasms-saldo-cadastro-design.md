@@ -39,5 +39,7 @@ Quem está criando uma conta e não tem e-mail compra um ali mesmo, sem criar co
 - O administrador mantém o saldo no fornecedor. Sem saldo lá, a compra falha com aviso e o usuário é estornado.
 - Recuperar o acesso à conta criada depois depende de o fornecedor manter o endereço.
 
-## Em aberto
-- A aba Hydra SMS hoje deixa qualquer pessoa comprar com o saldo do administrador, com limite diário. Decidir se passa a cobrar do saldo ou fica restrita ao administrador.
+## Aba Hydra SMS (aprovado)
+- Quem não é administrador paga do próprio saldo: custo do fornecedor mais R$ 1,00, em SMS, e-mail e novo código no mesmo e-mail.
+- O servidor consulta o preço, envia esse custo como `maxPrice`, reserva custo mais R$ 1,00 e devolve a diferença se o custo cobrado for menor. A tela mostra o preço final, nunca o custo.
+- O limite diário de compras deixa de existir para quem paga. O administrador compra sem usar carteira.
