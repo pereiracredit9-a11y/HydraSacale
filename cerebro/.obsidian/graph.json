@@ -1,0 +1,10 @@
+{
+  "showOrphans": true,
+  "colorGroups": [
+    { "query": "file:Segurança", "color": { "a": 1, "rgb": 15022389 } },
+    { "query": "file:Design", "color": { "a": 1, "rgb": 10233776 } },
+    { "query": "file:Mobile", "color": { "a": 1, "rgb": 48340 } },
+    { "query": "file:Conversão", "color": { "a": 1, "rgb": 16485376 } },
+    { "query": "file:Início OR file:Cérebro", "color": { "a": 1, "rgb": 16766287 } }
+  ]
+}
