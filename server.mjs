@@ -1,3 +1,4 @@
+import {paginaDaCobranca} from './public/js/bio-plan-payment.mjs';
 import {UserWorkspace} from './lib/user-workspace.mjs';
 import {comExemplo} from './lib/ranking-exemplo.mjs';
 import {MaturadorZernio} from './lib/maturador-zernio.mjs';
@@ -344,9 +345,9 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="compras")return responder(res,200,await pagamentos.comprasRecentes(row));
         if(partes[3]==="eventos"){const resultado=await bioGrowth.eventos(row,b);if(row.config.rastreamento?.ativo!==false)await bioRegions.registrar(row,b.visitante,regiaoRequisicao(req.headers)).catch(()=>{});return responder(res,200,resultado);}
         if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));
-        if((partes[3]==="upsell"||partes[3]==="downsell")&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:partes[3]},origemPagamentos(req)));
-        if(partes[3]==="oferta"&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:true},origemPagamentos(req)));
-        if(partes[3]==="pagamento")return responder(res,200,await pagamentos.criarNaPagina(row,b,origemPagamentos(req)));
+        if(partes[3]==="upsell"||partes[3]==="downsell"){const corpo={...b,oferta:partes[3]},pagina=paginaDaCobranca(row,corpo);if(pagina.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(pagina,corpo,origemPagamentos(req)));}
+        if(partes[3]==="oferta"){const corpo={...b,oferta:true},pagina=paginaDaCobranca(row,corpo);if(pagina.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(pagina,corpo,origemPagamentos(req)));}
+        if(partes[3]==="pagamento")return responder(res,200,await pagamentos.criarNaPagina(paginaDaCobranca(row,b),b,origemPagamentos(req)));
         if(partes[3]==="pagamento-status")return responder(res,200,await pagamentos.statusNaPagina(row,b));
         if(partes[3]==="oferta")return responder(res,200,bioGrowth.cupom(row));
         return responder(res,404,{erro:"Ação não encontrada."});

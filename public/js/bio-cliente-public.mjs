@@ -1,6 +1,7 @@
+import {pagamentoDoPlano} from './bio-plan-payment.mjs';
 // SavagePay exige os dados reais de quem paga (nome, e-mail, celular e CPF). Pedimos só no momento de gerar o Pix.
 let memo=null;
-export const gatewayPix=d=>d.pagamento?.provedor==='nxgate'&&d.pagamento?.gateway==='savagepay';
+export const gatewayPix=(d,plano)=>{const b=typeof plano==='string'?d.botoes?.find(b=>b.id===plano):plano,p=pagamentoDoPlano(d,b);return p.provedor==='nxgate'&&p.gateway==='savagepay';};
 export function pedirCliente(){
   return new Promise(resolve=>{
     const dlg=document.getElementById('bioCliente');if(!dlg)return resolve(undefined);

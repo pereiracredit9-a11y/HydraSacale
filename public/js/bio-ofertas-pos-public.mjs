@@ -1,3 +1,4 @@
+import {pagamentoDoPlano,temGateway} from './bio-plan-payment.mjs';
 // Upsell (depois do pagamento confirmado) e downsell (quando a pessoa fecha o Pix sem pagar).
 // O valor é calculado no servidor pela configuração publicada; aqui só abrimos o popup e mostramos o Pix.
 import {gatewayPix,pedirCliente,colocarPixel} from './bio-cliente-public.mjs';
@@ -5,8 +6,8 @@ import {simularPedido,botaoAprovar} from './bio-teste-public.mjs';
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const PREFIXO={upsell:'bioUpsell',downsell:'bioDownsell'};
 export function iniciarOfertasPos(d){
-  if(d.pagamento?.provedor!=='nxgate')return;
-  const byId=id=>document.getElementById(id),tipos=['upsell','downsell'].filter(t=>d[t]?.ativa&&byId(PREFIXO[t])&&(d.botoes||[]).some(b=>b.id===d[t].botaoId));
+  if(!temGateway(d))return;
+  const byId=id=>document.getElementById(id),tipos=['upsell','downsell'].filter(t=>d[t]?.ativa&&byId(PREFIXO[t])&&(d.botoes||[]).some(b=>b.id===d[t].botaoId&&pagamentoDoPlano(d,b).provedor==='nxgate'));
   if(!tipos.length)return;
   const base='/api/bio-publica/'+encodeURIComponent(d.slug)+'/';
   const visitante=()=>{try{let v=sessionStorage.getItem('bio-visita/'+d.slug);if(!v){v=crypto.randomUUID();sessionStorage.setItem('bio-visita/'+d.slug,v);}return v;}catch{return crypto.randomUUID();}};
@@ -27,7 +28,7 @@ export function iniciarOfertasPos(d){
       const btn=e.currentTarget;btn.disabled=true;status.textContent='Preparando seu Pix…';
       if(d.teste){const {p,v}=preco(t),j={...simularPedido(d,{plano:p.id}),centavos:v,titulo:p.titulo};byId(pre+'Codigo').value=j.codigo;try{const q=globalThis.qrcode(0,'M');q.addData(j.codigo);q.make();byId(pre+'QR').innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});}catch{}pag.hidden=false;btn.hidden=true;status.textContent='Pix de teste: nada é cobrado. Toque em Aprovar para simular o pagamento.';botaoAprovar(pag,()=>{status.textContent='Pagamento de teste aprovado!';document.dispatchEvent(new CustomEvent('bio-pago',{detail:{origem:'pos'}}));});return;}
       try{
-        let cliente;if(gatewayPix(d)){cliente=await pedirCliente();if(!cliente){btn.disabled=false;status.textContent='';return;}}
+        let cliente;if(gatewayPix(d,preco(t).p)){cliente=await pedirCliente();if(!cliente){btn.disabled=false;status.textContent='';return;}}
         const chave='bio-pedido/'+d.slug+'/'+t;let request;try{request=sessionStorage.getItem(chave);if(!request||!/^[0-9a-f-]{36}$/i.test(request)){request=crypto.randomUUID();sessionStorage.setItem(chave,request);}}catch{request=crypto.randomUUID();}
         const j=await post(t,{requestId:request,visitante:visitante(),...(cliente?{cliente}:{})});
         ativo=j;byId(pre+'Codigo').value=j.codigo||'';

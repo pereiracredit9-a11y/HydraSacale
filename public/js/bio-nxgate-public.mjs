@@ -1,7 +1,8 @@
+import {pagamentoDoPlano,planoDaCobranca,temGateway} from './bio-plan-payment.mjs';
 import {gatewayPix,pedirCliente,colocarPixel} from './bio-cliente-public.mjs';
 import {simularPedido,botaoAprovar} from './bio-teste-public.mjs';
 export function iniciarNxGateBio(d){
- if(d.pagamento?.provedor!=='nxgate')return;
+ if(!temGateway(d))return;
  const byId=id=>document.getElementById(id),prefix='/api/bio-publica/'+encodeURIComponent(d.slug)+'/';
  let visitante;try{visitante=sessionStorage.getItem('bio-visita/'+d.slug);if(!visitante){visitante=crypto.randomUUID();sessionStorage.setItem('bio-visita/'+d.slug,visitante);}}catch{visitante=crypto.randomUUID();}
  let sequence=0,timer=null,active=null,resume=null;
@@ -31,7 +32,7 @@ export function iniciarNxGateBio(d){
   let request=sessions.get(key);
   if(!request){try{const saved=sessionStorage.getItem(storage);if(saved&&/^[0-9a-f-]{36}$/i.test(saved))request=saved;}catch{}request||=crypto.randomUUID();sessions.set(key,request);try{sessionStorage.setItem(storage,request);}catch{}}
   try{
-   let cliente;if(gatewayPix(d)){cliente=await pedirCliente();if(!cliente){if(dialog.open)dialog.close();return;}if(sequence!==id)return;status.textContent='Preparando seu Pix…';}
+   let cliente;if(gatewayPix(d,planoDaCobranca(d,oferta?{oferta:true}:{plano}))){cliente=await pedirCliente();if(!cliente){if(dialog.open)dialog.close();return;}if(sequence!==id)return;status.textContent='Preparando seu Pix…';}
    const j=await post(oferta?'oferta':'pagamento',{plano,oferta,requestId:request,visitante,...(extras.length?{bumps:extras}:{}),...(cliente?{cliente}:{})});
    if(sequence!==id||!dialog.open)return;active={...j,oferta,plano};mostrar(j,oferta,status);
    const started=Date.now();
@@ -45,7 +46,7 @@ export function iniciarNxGateBio(d){
   }catch(e){if(sequence===id)status.textContent=e.message;}
   finally{if(button&&sequence===id)button.disabled=false;}
  }
- document.addEventListener('click',e=>{const p=e.target.closest('[data-bio-pix]');if(p){e.preventDefault();abrir(p.dataset.bioPix);}if(e.target.closest('#bioGerarOferta'))abrir(null,true);});
+ document.addEventListener('click',e=>{const p=e.target.closest('[data-bio-pix]');if(p&&pagamentoDoPlano(d,d.botoes.find(b=>b.id===p.dataset.bioPix)).provedor==='nxgate'){e.preventDefault();abrir(p.dataset.bioPix);}if(e.target.closest('#bioGerarOferta')&&pagamentoDoPlano(d,planoDaCobranca(d,{oferta:true})).provedor==='nxgate')abrir(null,true);});
  for(const id of ['bioPixDialog','bioOferta']){const dialog=byId(id);dialog?.addEventListener('close',stop);dialog?.addEventListener('cancel',stop);}
  document.addEventListener('visibilitychange',()=>{if(timer)clearTimeout(timer);timer=null;if(!document.hidden&&active&&resume)resume();});
 }
