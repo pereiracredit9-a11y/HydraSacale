@@ -1,10 +1,10 @@
+import {vPeriodoPriv} from "./bio-period-picker.mjs";
 import {vFunil} from "./bio-funnel.mjs";
 import {vRegioes} from "./bio-regions-view.mjs";
 // Painel geral da Hydra Priv: telas, clientes ativos, Pix, aprovação e funil. Sem dados pessoais dos visitantes.
 const num = (n) => Number(n || 0).toLocaleString("pt-BR");
 const brl = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
-const PERIODOS = [[1, "24 horas"], ["ontem", "Ontem"], [7, "7 dias"], [30, "30 dias"]];
 const diaCurto = (iso) => { const [, m, d] = String(iso).split("-"); return `${d}/${m}`; };
 function grafico(serie, esc) {
   if (!serie?.length) return "";
@@ -28,7 +28,7 @@ export function vPainelPriv(S, esc) {
   const total = c.mobile + c.desktop;
   return `<div class="pv-wrap">
   <header class="pv-cab"><div><span class="rotulo">HYDRA PRIV / PAINEL</span><h1>Sua operação, em tempo real.</h1><p>Telas no ar, clientes ativos, Pix e aprovação. Atualizado às ${esc(new Date(d.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}.</p></div>
-  <div class="pv-acoes"><div class="pv-seg" role="group" aria-label="Período">${PERIODOS.map(([v, n]) => `<button type="button" class="${String(dias) === String(v) ? "sel" : ""}" data-acao="privPeriodo" data-dias="${v}" aria-pressed="${String(dias) === String(v)}">${n}</button>`).join("")}</div><label class="pv-data">Escolher dia<input type="date" id="privData" aria-label="Filtrar por dia, horário de Brasília" value="${/^\d{4}-\d{2}-\d{2}$/.test(String(dias))?esc(dias):""}" max="${new Date(Date.now()-3*3600000).toISOString().slice(0,10)}"></label><button class="btn" data-acao="privAtualizar">↻ Atualizar</button></div></header>
+  <div class="pv-acoes">${vPeriodoPriv(dias)}</div></header>
   <section class="pv-kpis" aria-label="Indicadores">
     ${kpi("Telas ativas", `${num(t.ativas)}<em> / ${num(t.total)}</em>`, t.total ? "páginas publicadas no ar" : "publique sua primeira página", t.ativas ? "ok" : "", "Quantas das suas páginas de venda estão publicadas e abertas ao público.")}
     ${kpi("Clientes ativos agora", num(c.ativosAgora), `${num(c.ativos24h)} nas últimas 24h`, c.ativosAgora ? "ok" : "", "Pessoas que mexeram em alguma das suas páginas nos últimos 5 minutos.")}

@@ -1,10 +1,10 @@
-## 4.124.0 — Conferência antes de iniciar e resumo mais curto
+## 4.125.0 — Conferência antes de iniciar e resumo mais curto
 
 - **Antes de iniciar:** a tela Ações confere extensão, permissões, nome, foto e saldo. Sem saldo suficiente para as contas escolhidas, a criação não começa.
 - **Resumo:** mostra só o que vai acontecer.
 - **Auto-comentário:** agora vem desligado, inclusive em configurações salvas antes.
 
-## 4.124.0 — Maturador em três telas e menos recarregamentos
+## 4.125.0 — Maturador em três telas e menos recarregamentos
 
 - **Três telas:** Começar (maturar ou criar), Perfil (foto, nome, @ e bio) e Ações (Story, curtir, salvar, DM, resumo e iniciar). O restante fica em "Mais opções".
 - **Criar contas:** escolha de 1 a 5. Cada e-mail (R$ 0,50, mail.com ou email.com) é comprado quando a conta começa, sem cobrar de novo se o painel recarregar. O painel precisa ficar aberto.

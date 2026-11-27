@@ -5,6 +5,9 @@ import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mj
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
+import {iniciarGlobo} from "./bio-globe.mjs";
+import {iniciarPeriodoPriv} from "./bio-period-picker.mjs";
+let limparPrivVisual=()=>{};
 import {BUMPS_PRONTOS,OFERTAS_PADRAO} from "./bio-growth-config.mjs";
 import {vRemarketing,csvRemarketing,contatosDoSegmento,MODELOS as MODELOS_RM} from "./bio-remarketing-view.mjs";
 import {aplicarIdentidadePerfil,contaAtivaNoChrome} from './profile-identity.mjs';
@@ -2453,8 +2456,13 @@ function render() {
   const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
+  limparPrivVisual();
   const html=v() + vPostAberto() + vNovaPub();
   tela.innerHTML = S.integracaoId ? html.replace(/(src|poster)="(\/midia\/[^"?]+)"/g,(_,attr,url)=>`${attr}="${url}?integracao=${encodeURIComponent(S.integracaoId)}&conta=${encodeURIComponent(S.contaId)}"`) : html;
+  if(S.aba==="priv-painel"){
+    const pararGlobo=iniciarGlobo(tela,S.privPainel?.regioes?.lista||[]),pararPeriodo=iniciarPeriodoPriv(tela,S.privDias,dia=>{S.privDias=dia;carregarPrivPainel();});
+    limparPrivVisual=()=>{pararGlobo();pararPeriodo();};
+  }else limparPrivVisual=()=>{};
   restaurarPublicacao(posicaoPublicacao);
   const seletor=document.querySelector("#contaAtiva"); if(seletor)seletor.innerHTML=vSeletorIntegracoes(S,esc);
   // o campo de mensagem não pode perder o foco nem o cursor quando a tela é redesenhada
@@ -3288,7 +3296,6 @@ async function salvarGrade(grade) {
 }
 
 document.addEventListener("change", async (ev) => {
-  if(ev.target.id==="privData"&&ev.target.value){S.privDias=ev.target.value;return carregarPrivPainel();}
   if(ev.target.id==="aQualquer"){const input=$("#aPal");if(input)input.disabled=ev.target.checked;return;}
   if(ev.target.id==="integracaoAtiva") { const [i,c]=ev.target.value.split("/"); await trocarContexto(i,c); return; }
   const t = ev.target;
