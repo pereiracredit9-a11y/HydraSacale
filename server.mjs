@@ -139,6 +139,9 @@ async function lerJSONCorpo(req, limite) {
 }
 
 // Arquivo com suporte a Range (o player de vídeo precisa pra pular pro meio).
+// Só para arquivos públicos com nome versionado (hash do conteúdo em /bio-img, UUID em /bio-midia):
+// a CDN da Vercel guarda por 1 ano e a função não roda de novo. Nada privado ou pago passa por aqui.
+const CACHE_VERSIONADO = "public, max-age=31536000, s-maxage=31536000, immutable";
 async function servirArquivo(req, res, arquivo, cache = "no-cache") {
   let st;
   try { st = await fs.stat(arquivo); } catch { return responder(res, 404, { erro: "Arquivo não encontrado." }); }
@@ -203,7 +206,10 @@ function rotas(ref, dependencies = {}) {
           // Orçamento total < 60s da Vercel: um job pendente (reserva CAS evita duplicar) e sincronização limitada pelo prazo.
           const prazo = Date.now() + 35_000;
           await ctx.estudio.officialClient.processarPendentes(); await ctx.estudio.sincronizar({ prazo });
-          if (Date.now() < prazo) await ctx.estudio.officialClient.observar().catch(() => {}); // observação real, no máx. 1x/hora await integracoes.commit(ctx);
+          if (Date.now() < prazo) await ctx.estudio.officialClient.observar().catch(() => {}); // observação real, no máx. 1x/hora
+          // O commit estava dentro do comentário acima: o que o tick sincronizava se perdia e era refeito no minuto seguinte.
+          // Grava só se mudou e sempre atualiza o índice que o pg_cron consulta (migração 024).
+          await integracoes.commit(ctx, { agenda: true });
           return responder(res, 200, { ok: true });
         } finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
       }
@@ -216,7 +222,7 @@ function rotas(ref, dependencies = {}) {
         try { return responder(res, 200, await receiveInstagramWebhook(integracoes, await lerCorpo(req, 256 * 1024), req.headers['x-hub-signature-256'])); }
         catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
       }
-      if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho)&&['GET','HEAD'].includes(req.method))return servirArquivo(req,res,path.join(P.dados,'bio-previas',path.basename(caminho)),'public, max-age=31536000, immutable');
+      if(/^\/bio-midia\/[0-9a-f-]{36}\.(jpg|png|webm|mp4)$/.test(caminho)&&['GET','HEAD'].includes(req.method))return servirArquivo(req,res,path.join(P.dados,'bio-previas',path.basename(caminho)),CACHE_VERSIONADO);
       if(/^\/area\/[a-z0-9-]{3,60}\/?$/.test(caminho)&&["GET","HEAD"].includes(req.method)){
         const html=await fs.readFile(path.join(P.publico,"area.html"));
         res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; media-src 'self' https: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"});
@@ -225,7 +231,7 @@ function rotas(ref, dependencies = {}) {
       if(caminho.startsWith("/bio-img/")&&["GET","HEAD"].includes(req.method)){
         const [,,slugImg,nomeImg]=caminho.split("/"),v=/^[a-z0-9-]{3,60}$/.test(slugImg||"")?await bioCache.obter(slugImg):null,img=v?.imagens.get(nomeImg||"");
         if(!img)return responder(res,404,{erro:"Imagem não encontrada."});
-        res.writeHead(200,{"Content-Type":img.tipo,"Content-Length":img.bytes.length,"Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff"});
+        res.writeHead(200,{"Content-Type":img.tipo,"Content-Length":img.bytes.length,"Cache-Control":CACHE_VERSIONADO,"X-Content-Type-Options":"nosniff"});
         return res.end(req.method==="HEAD"?undefined:img.bytes);
       }
       if(caminho.startsWith("/bio/")){
@@ -362,7 +368,8 @@ function rotas(ref, dependencies = {}) {
         const chave = process.env.CRON_SECRET, recebido = String(req.headers.authorization || "");
         const esperado = chave ? `Bearer ${chave}` : "";
         if (!esperado || Buffer.byteLength(recebido) !== Buffer.byteLength(esperado) || !timingSafeEqual(Buffer.from(recebido), Buffer.from(esperado))) return responder(res, 401, { erro: "Não autorizado." });
-        const resultado = await atualizarContextos(); resultado.admin = await admin.verificarAlertas().catch((e) => ({ erro: e.message })); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } return responder(res, 200, resultado);
+        // ?pendentes=1 (GitHub Actions, de hora em hora): só contas com pendência no índice; o cron diário da Vercel confere todas.
+        const resultado = await atualizarContextos({ soPendentes: url.searchParams.get("pendentes") === "1" }); resultado.admin = await admin.verificarAlertas().catch((e) => ({ erro: e.message })); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } return responder(res, 200, resultado);
       }
       if (await instagramRoutes(req, res, url)) return;
 
@@ -371,6 +378,8 @@ function rotas(ref, dependencies = {}) {
         const seg = caminho.split("/").filter(Boolean).slice(1); // sem "api"
 
         if (seg[0] === "meta") return responder(res, 410, { error: "instagram_login_replaced_facebook_login" });
+        // Na nuvem não existe a pasta "postar": responde já, sem login nem abrir o workspace (não expõe nada).
+        if (seg[0] === "postar" && seg.length === 1 && integracoes.cloud && (m === "GET" || m === "POST")) return responder(res, 200, m === "GET" ? { agora: Date.now(), novos: [], nuvem: true } : { novos: [], nuvem: true });
         if (m === "GET" && seg[0] === "supabase") {
           if (!supabase) return responder(res, 200, { conectado: false, motivo: "Faltam SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY no .env.local." });
           const { error } = await supabase.from("_estudio_ping").select("*").limit(1);
@@ -825,7 +834,8 @@ function rotas(ref, dependencies = {}) {
           return responder(res, 200, { url: await estudio.linkConectar(url.searchParams.get("rede"), voltar) });
         }
         if (m === "GET" && seg[0] === "proximo") return responder(res, 200, { quando: await estudio.proximoLivre(url.searchParams.get("item") || undefined) });
-        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); try { await notificacoes(estudio).conferir(); contextoHTTP.getStore().entregarAlertas = estudio; } catch (e) { resultado.avisoAlertas = e.message; } return responder(res, 200, resultado); }
+        // Entrega (e o 2º commit do responder) só quando a conferência gerou alerta novo; a fila antiga sai no cron.
+        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); try { const conferido = await notificacoes(estudio).conferir(); if (conferido?.eventos > 0) contextoHTTP.getStore().entregarAlertas = estudio; } catch (e) { resultado.avisoAlertas = e.message; } return responder(res, 200, resultado); }
         if (seg[0] === "lixeira") {
           if (m === "GET") return responder(res, 200, { itens: await estudio.itens.listarLixeira() });
           if (m === "POST" && seg[1] === "restaurar") return responder(res, 200, { item: await estudio.itens.restaurar((await lerJSONCorpo(req)).id) });
@@ -1150,18 +1160,19 @@ function sincronizarSempre() {
 }
 
 let atualizandoContextos;
-async function atualizarContextos() {
+async function atualizarContextos({ soPendentes = false } = {}) {
   if (atualizandoContextos) return atualizandoContextos;
   atualizandoContextos = (async () => {
     let atualizados = 0, falhas = 0;
     try{await vendasPush.cron();}catch(e){console.error("[vendas-push]",e.message);falhas++;}
-    for await (const ctx of integracoes.todosContextos()) {
+    for await (const ctx of integracoes.todosContextos({ soPendentes })) {
       try {
         await ctx.estudio.sincronizar(); await notificacoes(ctx.estudio).conferir();
         const mat=new Maturador(ctx.estudio,{checkpoint:()=>integracoes.commit(ctx)});
         for(const f of (await mat.dados()).fluxos)if(f.execucao?.modo==='automatico'&&['ativo','preparando-dia'].includes(f.status)){try{await mat.processarDia(f.id);}catch{falhas++;}}
         await integracoes.commit(ctx);
-        await notificacoes(ctx.estudio).entregar(); await integracoes.commit(ctx);
+        // O commit só grava se a entrega mudou algo; o índice da conta é sempre conferido no cron.
+        await notificacoes(ctx.estudio).entregar(); await integracoes.commit(ctx, { agenda: true });
         atualizados++;
       }
       catch { falhas++; }

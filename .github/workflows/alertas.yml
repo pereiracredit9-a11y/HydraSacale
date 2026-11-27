@@ -2,7 +2,8 @@ name: Acompanhar alertas do Estudio
 on:
   workflow_dispatch:
   schedule:
-    - cron: '*/5 * * * *'
+    # De hora em hora e so contas com pendencia (?pendentes=1); o cron diario da Vercel confere todas.
+    - cron: '23 * * * *'
 permissions:
   contents: read
 concurrency:
@@ -33,4 +34,4 @@ jobs:
           case "$ESTUDIO_URL" in https://*) ;; *) echo 'ESTUDIO_URL precisa usar HTTPS'; exit 1 ;; esac
           curl --fail-with-body --silent --show-error --max-time 115 \
             -H "Authorization: Bearer $ESTUDIO_CRON_SECRET" \
-            "${ESTUDIO_URL%/}/api/cron"
+            "${ESTUDIO_URL%/}/api/cron?pendentes=1"
