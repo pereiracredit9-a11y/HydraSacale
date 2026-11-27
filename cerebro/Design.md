@@ -15,4 +15,26 @@ Levantamento inicial de 27/11/2026.
 - 3 testes do Machine Studio falham: esperam `4 nós`, `ms-no-proc` e `Processando…`, que a tela nova não gera. Decidir se muda a tela ou o teste.
 - Consolidar CSS por área antes de criar folhas novas.
 
+## Maturador (27/11) — feito
+**Pedido:** testes antigos, cartão "Conectado via API", Importar perfil no passo 2 e retirada da Zernio do Maturador.
+
+**Feito**
+- Testes: `tests/maturador-conectadas.test.mjs` (extensão preservada + cartão via API), `maturador-lote.test.mjs` (1 conta por e-mail), novos `maturador-sem-zernio` e `maturador-importar-perfil`.
+- Importar perfil: `public/js/maturador-importar.mjs` (novo), `maturador-instagram-wizard.mjs:24`, `maturador-instagram.mjs:97-101,128,186`.
+- Zernio fora do Maturador: `maturador-autosave.mjs:4`, `maturador-instagram.mjs:105`, rotina e resumo. A publicação não mudou.
+- Texto de autorização (trocar/adicionar conta): `maturador-instagram-wizard.mjs:18,29`.
+- Corrigido: em "Criar conta", Continuar ia para um passo inexistente (`maturador-instagram.mjs:183`).
+- CSS: `maturador-hydra.css:91` (largura em tela pequena), `:122` (via API), `:130+` (Importar perfil); regras de contas conectadas/pool removidas.
+- Ações sem botão (pool, em massa, por e-mail, conectadas) removidas do controlador.
+
+**Testes:** `node --test tests/maturador*.test.mjs` 197/197. Suíte inteira: 1150, 1143 ok, 3 falhas antigas do Machine Studio, 4 pulados. Prévia nos dois temas.
+
+**Não testado:** arrastar e soltar de verdade, extensão real, compra, cadastro no Instagram.
+
+**Pendências**
+- Bolso: em 390 px os cartões de conta ainda passam uns 11 px da tela (um contêiner pai alarga).
+- Execução antiga parada na etapa Zernio não tem mais botão: cancelar.
+- Arquivos soltos só dão foto se o nome tiver `profile_pic` ou houver manifesto; pasta arrastada não é lida.
+- Sem uso: `email-pool-view.mjs` e CSS antigo em `maturador-polish`, `maturador-console` e `clients-workspace`.
+
 Voltar: [[Início]] · Junto com: [[Mobile]]
