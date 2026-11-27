@@ -312,7 +312,7 @@ export function instalarMachine(S, api, render, aviso) {
         render();
       } catch (err) { job.status = "ERRO"; job.erro = err.message; job.parado = true; render(); }
     }
-  }, 3000);
+  }, 6000);
 }
 
 async function rodar(S, api, render, aviso, id) {

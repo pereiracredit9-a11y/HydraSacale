@@ -1,3 +1,4 @@
+import * as ritmo from "../public/js/ritmo.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -9,7 +10,7 @@ async function interfaceComIntegracoes(ids, { falhar = false } = {}) {
   const elementos = Object.fromEntries(["#marcaNome", "#marcaSub", "#marcaLogo", "#chipDemo", "#contProntos"].map(id => [id, {}]));
   let removido = false;
   const integracoes = ids.map(id => ({ id, nome: id, contas: [{ id: "conta-" + id, ativa: true }] }));
-  const contexto = vm.createContext({
+  const contexto = vm.createContext({...ritmo,
     document: {
       querySelector: s => s === "#tela" ? {} : s === "#toasts" ? { append: t => avisos.push(t.textContent) } : elementos[s] || null,
       querySelectorAll: () => [], addEventListener: (nome, fn) => { eventos[nome] = fn; },

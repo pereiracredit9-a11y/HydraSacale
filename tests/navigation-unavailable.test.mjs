@@ -1,3 +1,4 @@
+import * as ritmo from "../public/js/ritmo.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -18,7 +19,7 @@ async function appIndisponivel(usuario = null) {
   const requisicoes = [];
   const pagamentosPendentes=[];
   let disponivel = false;
-  const contexto = vm.createContext({
+  const contexto = vm.createContext({...ritmo,
     document: {
       querySelector: seletor => seletor === "#tela" ? tela : elementos[seletor] || null,
       querySelectorAll: seletor => seletor === ".aba" ? abas : [],

@@ -148,7 +148,7 @@ async function atualizarPedidos() {
   if (novos.length) window.foxSom?.("success");
   desenhar(); if (novos.length && H.admin) carregarSaldo();
 }
-function agendarPolling() { clearInterval(H.timer); H.timer = setInterval(() => { if (!document.getElementById("hsRaiz")) { clearInterval(H.timer); H.timer = null; return; } if (!document.hidden) atualizarPedidos(); }, 6000); }
+function agendarPolling() { clearInterval(H.timer); let volta = 0; H.timer = setInterval(() => { if (!document.getElementById("hsRaiz")) { clearInterval(H.timer); H.timer = null; return; } if (!document.hidden && (H.recarga || ++volta % 2 === 0)) atualizarPedidos(); }, 6000); }
 
 async function acao(el) {
   const a = el.dataset.hs;

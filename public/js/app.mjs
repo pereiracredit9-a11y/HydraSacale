@@ -1,3 +1,4 @@
+import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
@@ -7,6 +8,7 @@ import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
 import {iniciarGlobo} from "./bio-globe.mjs";
 import {iniciarPeriodoPriv} from "./bio-period-picker.mjs";
+const atividade=criarAtividade(),recuoDm=criarRecuo();atividade.observar(window,document);
 let limparPrivVisual=()=>{};
 import {BUMPS_PRONTOS,OFERTAS_PADRAO} from "./bio-growth-config.mjs";
 import {vRemarketing,csvRemarketing,contatosDoSegmento,MODELOS as MODELOS_RM} from "./bio-remarketing-view.mjs";
@@ -69,7 +71,6 @@ const S = {
   feedPub: null, feedAba: "publicado",
   dms: null, dmSel: null, dmConv: null, dmTexto: "", dmEnviando: false, rapidas: null,
   dmMidia: null, dmPendentes: [], dmRapidasAbertas: false, dmBusca: "", dmSalvandoMidia: false,
-  dmRefreshEm: 0,
   storyLink: {
     arquivo: null,
     midiaPreview: "",
@@ -953,13 +954,14 @@ async function carregarFeedPublicado(forcar = false, silencioso = false) {
     if (S.postAberto && !feed.posts.some(p => p.id === S.postAberto.id)) S.postAberto = null;
   } catch (e) {
     if (S.feedPub !== requisicao) return;
-    S.feedPub = silencioso && anterior ? { ...anterior, carregando: false, erroAtualizacao: e.message } : { carregando: false, posts: [], conta: null, demo: false, erro: e.message };
+    S.feedPub = silencioso && anterior ? { ...anterior, carregando: false, erroAtualizacao: e.message, tentadoEm: Date.now() } : { carregando: false, posts: [], conta: null, demo: false, erro: e.message };
   }
   if (S.aba === "feed" || S.aba === "posts") render();
 }
 function atualizarFeedVisivel() {
   if (document.hidden || !S.estado || !["feed", "posts"].includes(S.aba) || (S.feedAba || "publicado") !== "publicado") return;
   if (S.feedPub?.carregando || S.postAberto || S.novaPubAberta || document.activeElement?.closest?.("#editor")) return;
+  if (!atividade.ativa() || !vencido(Math.max(S.feedPub?.atualizadoEm || 0, S.feedPub?.tentadoEm || 0), INTERVALO_FEED, Date.now())) return;
   return carregarFeedPublicado(false, true);
 }
 setInterval(atualizarFeedVisivel, 15_000);
@@ -1646,6 +1648,7 @@ async function executarEnvio(item) {
       } });
     }
     const id = r.mensagemId || "local-" + Date.now();
+    recuoDm.zerar(); // acabou de responder: a conversa volta ao ritmo curto
     S.dmPausaAte = 0;
     S.dmPendentes = S.dmPendentes.filter((x) => x.chave !== item.chave);
     if (S.dmSel?.conversaId === item.conversaId && S.dmSel?.accountId === item.accountId && S.dmConv && !S.dmConv.erroTela) {
@@ -3693,7 +3696,7 @@ window.addEventListener("hashchange", () => irPara(location.hash));
 // pasta "postar": avisa quando chegou post novo e atualiza a lista
 let postarDesde = Date.now();
 setInterval(async () => {
-  if (document.hidden || !S.estado || S.restrito) return;
+  if (!painelLocal(location.hostname) || document.hidden || !S.estado || S.restrito) return;
   try {
     const r = await api(`postar?desde=${postarDesde}`);
     postarDesde = r.agora;
@@ -3704,8 +3707,11 @@ setInterval(async () => {
   } catch {}
 }, 8_000);
 
-setInterval(async () => {
-  if (document.hidden || S.restrito) return;
+// Sincroniza a cada 5 min com a aba visível; ao voltar para ela, na hora se o prazo já passou.
+let ultimaSincronia = Date.now();
+async function sincronizarVisivel() {
+  if (document.hidden || S.restrito || !vencido(ultimaSincronia, INTERVALO_SINCRONIA, Date.now())) return;
+  ultimaSincronia = Date.now();
   try {
     const r = await api("sincronizar", { metodo: "POST" });
     if (r.mudou) {
@@ -3717,15 +3723,17 @@ setInterval(async () => {
       }
     }
   } catch {}
-}, 60_000);
+}
+setInterval(sincronizarVisivel, 30_000);
+document.addEventListener("visibilitychange", sincronizarVisivel);
 // Conversa aberta: busca só o que mudou (visualizado, entregue, mensagem nova) sem recarregar a tela toda.
 setInterval(async () => {
   if (document.hidden || S.aba !== "direct" || S.convParte !== "dms") return;
   const sel = S.dmSel;
   if (!sel || !S.dmConv || S.dmConv.erroTela) return;
-  if (Date.now() - S.dmRefreshEm < 15_000) return;
+  if (!atividade.ativa() || !recuoDm.pronto(sel.conversaId + "/" + sel.accountId)) return;
   if ([...document.querySelectorAll(".dm-fluxo video")].some((v) => !v.paused)) return;
-  S.dmRefreshEm = Date.now();
+  recuoDm.iniciar();
   try {
     const r = await api(`direct-mensagens?conversa=${encodeURIComponent(sel.conversaId)}&conta=${encodeURIComponent(sel.accountId)}&rede=${encodeURIComponent(sel.rede)}`);
     if (S.dmSel?.conversaId !== sel.conversaId || S.dmSel?.accountId !== sel.accountId || !S.dmConv || S.dmConv.erroTela) return;
@@ -3737,6 +3745,7 @@ setInterval(async () => {
     const novaRecebida = depois.some(m => !m.meu && !antesServidor.some(a => chaveDe(a) === chaveDe(m)));
     const mudou = assinatura(antesServidor) !== assinatura(depois);
     const selosMudaram = S.dmConv.seguindoVoce !== r.seguindoVoce || S.dmConv.voceSegue !== r.voceSegue;
+    recuoDm.registrar(mudou || selosMudaram);
     if (!mudou && !selosMudaram) return;
     // mantém as mensagens recém-enviadas que o provedor ainda não devolveu na lista
     const mapa = new Map(antes.map((m) => [chaveDe(m), m]));
@@ -3749,8 +3758,8 @@ setInterval(async () => {
     if (c && depois.length && assinatura(depois) !== assinatura(antesServidor)) { const u = depois.at(-1); c.ultima = u.texto || (u.anexos?.some((a) => a.tipo === "audio") ? "Mensagem de áudio" : "Anexo"); c.ultimaMinha = u.meu; c.statusEntrega = u.meu ? u.statusEntrega || null : null; c.naoLida = false; c.nNaoLidas = 0; }
     render();
     if (novaRecebida) registrarLeituraDm(sel);
-  } catch {}
-}, 20_000);
+  } catch { recuoDm.registrar(false); }
+}, 15_000);
 async function checarExtensaoCompanion() {
   const resultado=await detectarCompanion();
   Object.assign(S.storyLink,{extensaoInstalada:resultado.instalada,extensaoVersao:resultado.versao});
