@@ -25,7 +25,7 @@ test('envia código novo, espera, avisa expiração e não repete código antigo
 
 test('a tela do cadastro oferece comprar o e-mail e pedir novo código',async()=>{
   const {vComprarEmailHydra,vNovoCodigoHydra,adicionarContaHydra}=await import('../public/js/maturador-hydra.mjs');
-  assert.match(vComprarEmailHydra(),/data-mat-auto="hydra-comprar"[^>]*>Comprar e-mail via Hydra SMS \(R\$ 1,50\)</);
+  assert.match(vComprarEmailHydra(),/data-mat-auto="hydra-comprar"[^>]*>Comprar e-mail via Hydra SMS \(R\$ 0,50\)</);
   assert.equal(vNovoCodigoHydra({codigoHydra:false}),'');assert.match(vNovoCodigoHydra({codigoHydra:true}),/data-mat-auto="hydra-novo-codigo"/);
   const c={modo:'existente',contas:[{email:'',username:''}]};adicionarContaHydra(c,'z@mail.com','zeca1');
   assert.deepEqual([c.modo,c.contas],['nova',[{email:'z@mail.com',username:'zeca1',pulaLogin:true}]]);

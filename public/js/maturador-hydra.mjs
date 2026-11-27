@@ -15,8 +15,8 @@ export function acaoHydra({pedido,enviados}){
   return enviados.has(pedido.id+':'+codigo)?{tipo:'novo-codigo'}:{tipo:'enviar',codigo};
 }
 
-export const vComprarEmailHydra=()=>`<section class="mat-bulk" aria-label="E-mail do Hydra SMS"><div class="mat-bulk-head"><div><b>Não tem e-mail?</b><small>Compramos um mail.com ou email.com, usamos no cadastro e o código entra sozinho. Se o código não chegar, o valor volta para o seu saldo. Mantenha esta tela aberta durante o cadastro.</small></div><button type="button" class="btn sm prim" data-mat-auto="hydra-comprar">Comprar e-mail via Hydra SMS (R$ 1,50)</button></div></section>`;
-export const vNovoCodigoHydra=job=>job?.codigoHydra?`<p class="ajuda">O código deste e-mail chega sozinho. Se o Instagram pedir outro, <button type="button" class="btn sm" data-mat-auto="hydra-novo-codigo">pedir novo código (R$ 1,50)</button></p>`:'';
+export const vComprarEmailHydra=()=>`<section class="mat-bulk" aria-label="E-mail do Hydra SMS"><div class="mat-bulk-head"><div><b>Não tem e-mail?</b><small>Compramos um mail.com ou email.com, usamos no cadastro e o código entra sozinho. Se o código não chegar, o valor volta para o seu saldo. Mantenha esta tela aberta durante o cadastro.</small></div><button type="button" class="btn sm prim" data-mat-auto="hydra-comprar">Comprar e-mail via Hydra SMS (R$ 0,50)</button></div></section>`;
+export const vNovoCodigoHydra=job=>job?.codigoHydra?`<p class="ajuda">O código deste e-mail chega sozinho. Se o Instagram pedir outro, <button type="button" class="btn sm" data-mat-auto="hydra-novo-codigo">pedir novo código (R$ 0,50)</button></p>`:'';
 export function adicionarContaHydra(config,email,username){
   config.contas=[...(config.modo==='nova'?config.contas||[]:[]).filter(c=>c.email),{email,username,pulaLogin:true}];config.modo='nova';
 }

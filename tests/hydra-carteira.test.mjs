@@ -54,15 +54,15 @@ test("recarga credita uma vez e só com pagamento confirmado e igual", async () 
   assert.equal(await s.store.saldo("u1"), 500);
   assert.equal((await s.c.conferirRecarga("u1", r.id)).status, "paga");
 });
-test("cadastro cobra 1,50, teto 0,70 e só mail.com e email.com", async () => {
+test("cadastro cobra 0,50, teto 0,70 e só mail.com e email.com", async () => {
   const s = await montar(); await s.store.creditar("u1", 500, "t");
   const p = await s.c.comprar(cadastro());
-  assert.deepEqual([p.preco, p.email, p.custo], [150, "x@mail.com", undefined]);
+  assert.deepEqual([p.preco, p.email, p.custo], [50, "x@mail.com", undefined]);
   const [, d] = s.forn.chamadas[0]; assert.deepEqual([d.site, d.domain, d.maxPrice, d.chave], ["instagram.com", "mail.com", 0.7, p.id]); assert.match(d.webhook, /^https:\/\/x\.test\/api\/webhooks\/hydrasms\/pedido\//);
-  assert.equal(await s.store.saldo("u1"), 350);
+  assert.equal(await s.store.saldo("u1"), 450);
   for (const domain of ["gmail.com", "icloud.com", "outlook.com"]) await assert.rejects(s.c.comprar(cadastro({ domain })), (e) => e.status === 400);
   s.forn.custo = 80; await assert.rejects(s.c.comprar(cadastro()), (e) => e.status === 409);
-  assert.equal(await s.store.saldo("u1"), 350);
+  assert.equal(await s.store.saldo("u1"), 450);
 });
 test("aba cobra custo + 1,00, devolve a diferença e mostra o preço final", async () => {
   const s = await montar(); await s.store.creditar("u1", 1000, "t");
@@ -89,21 +89,21 @@ test("sem resposta repete com a mesma chave, fica pendente e é retomado depois"
   const s = await montar(); await s.store.creditar("u1", 500, "t");
   s.forn.falhas = [1, 2, 3].map(() => erro("", { incerto: true }));
   const p = await s.c.comprar(cadastro());
-  assert.equal(p.status, "comprando"); assert.equal(s.forn.chamadas.length, 3); assert.equal(new Set(s.forn.chamadas.map((x) => x[1].chave)).size, 1); assert.equal(await s.store.saldo("u1"), 350);
+  assert.equal(p.status, "comprando"); assert.equal(s.forn.chamadas.length, 3); assert.equal(new Set(s.forn.chamadas.map((x) => x[1].chave)).size, 1); assert.equal(await s.store.saldo("u1"), 450);
   s.relogio.t += 61000; await s.c.resumo("u1");
-  assert.equal(s.forn.chamadas[3][1].chave, p.id); assert.equal((await s.c.listar("u1"))[0].status, "waiting"); assert.equal(await s.store.saldo("u1"), 350);
+  assert.equal(s.forn.chamadas[3][1].chave, p.id); assert.equal((await s.c.listar("u1"))[0].status, "waiting"); assert.equal(await s.store.saldo("u1"), 450);
 });
 test("expirado estorna uma vez, mesmo com webhook repetido; recebido nunca estorna", async () => {
   const s = await montar(); await s.store.creditar("u1", 500, "t");
   const p = await s.c.comprar(cadastro()), sig = assinaturaDa(s.forn.chamadas[0][1].webhook);
   await assert.rejects(s.c.webhookPedido(p.id, "errada", {}), (e) => e.status === 401);
-  await s.c.webhookPedido(p.id, sig, { status: "refund" }); assert.equal(await s.store.saldo("u1"), 350); // o corpo não vale
+  await s.c.webhookPedido(p.id, sig, { status: "refund" }); assert.equal(await s.store.saldo("u1"), 450); // o corpo não vale
   s.forn.pedido = { status: "refund" }; s.relogio.t += 6000;
   await Promise.all([s.c.webhookPedido(p.id, sig, {}), s.c.webhookPedido(p.id, sig, {}), s.c.consultar("u1", false, p.id)]);
   assert.equal(await s.store.saldo("u1"), 500);
   const q = await s.c.comprar(cadastro()); s.forn.pedido = { status: "received", codigo: "123456" }; s.relogio.t += 6000;
   assert.equal((await s.c.consultar("u1", false, q.id)).codigo, "123456");
-  s.forn.pedido = { status: "refund" }; s.relogio.t += 6000; await s.c.consultar("u1", false, q.id); assert.equal(await s.store.saldo("u1"), 350);
+  s.forn.pedido = { status: "refund" }; s.relogio.t += 6000; await s.c.consultar("u1", false, q.id); assert.equal(await s.store.saldo("u1"), 450);
 });
 test("pedido expirado com a página fechada volta ao abrir a carteira", async () => {
   const s = await montar(); await s.store.creditar("u1", 150, "t"); await s.c.comprar(cadastro());
@@ -118,7 +118,7 @@ test("consultas ao fornecedor respeitam 5 s", async () => {
 test("outra pessoa não vê, cancela nem reutiliza; cancelar cedo mantém o pedido", async () => {
   const s = await montar(); await s.store.creditar("u1", 500, "t"); const p = await s.c.comprar(cadastro());
   for (const f of [() => s.c.consultar("u2", false, p.id), () => s.c.cancelar("u2", false, p.id), () => s.c.reutilizar("u2", false, p.id)]) await assert.rejects(f(), (e) => e.status === 404);
-  s.forn.falhas = [erro("TEMP_EMAIL_EARLY_CANCEL")]; await assert.rejects(s.c.cancelar("u1", false, p.id), (e) => e.codigo === "TEMP_EMAIL_EARLY_CANCEL"); assert.equal(await s.store.saldo("u1"), 350);
+  s.forn.falhas = [erro("TEMP_EMAIL_EARLY_CANCEL")]; await assert.rejects(s.c.cancelar("u1", false, p.id), (e) => e.codigo === "TEMP_EMAIL_EARLY_CANCEL"); assert.equal(await s.store.saldo("u1"), 450);
   await s.c.cancelar("u1", false, p.id); assert.equal(await s.store.saldo("u1"), 500);
 });
 test("novo código no mesmo e-mail cobra de novo só depois de recebido", async () => {
@@ -126,16 +126,16 @@ test("novo código no mesmo e-mail cobra de novo só depois de recebido", async 
   await assert.rejects(s.c.reutilizar("u1", false, p.id), (e) => e.status === 409);
   s.forn.pedido = { status: "received", codigo: "111111" }; s.relogio.t += 6000; await s.c.consultar("u1", false, p.id);
   const n = await s.c.reutilizar("u1", false, p.id, "https://x.test");
-  assert.notEqual(n.id, p.id); assert.equal(n.preco, 150); assert.equal(await s.store.saldo("u1"), 200);
+  assert.notEqual(n.id, p.id); assert.equal(n.preco, 50); assert.equal(await s.store.saldo("u1"), 400);
 });
 
 test("depois de uma tentativa sem resposta, erro desconhecido não estorna", async () => {
   const s = await montar(); await s.store.creditar("u1", 500, "t");
   s.forn.falhas = [erro("", { incerto: true }), erro("PROCESSANDO"), erro("PROCESSANDO")];
   const p = await s.c.comprar(cadastro());
-  assert.equal(p.status, "comprando"); assert.equal(await s.store.saldo("u1"), 350);
+  assert.equal(p.status, "comprando"); assert.equal(await s.store.saldo("u1"), 450);
   s.forn.falhas = [erro("PROCESSANDO"), erro("PROCESSANDO"), erro("PROCESSANDO")]; s.relogio.t += 61000; await s.c.resumo("u1");
-  assert.equal(await s.store.saldo("u1"), 350);
+  assert.equal(await s.store.saldo("u1"), 450);
   s.forn.falhas = [erro("NO_STOCK")]; s.relogio.t += 61000; await s.c.resumo("u1");
   assert.equal(await s.store.saldo("u1"), 500);
 });
