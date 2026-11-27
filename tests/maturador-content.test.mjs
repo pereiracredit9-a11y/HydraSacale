@@ -6,7 +6,7 @@ async function fixture({hidden=true,bio='Minha bio'}={}){
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
   const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
-  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional};\n  chrome.runtime.onMessage.addListener'),context);
+  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
 test('a bio é confirmada pela sessão mesmo com a barra lateral compacta e DOM ainda vazio',async()=>{
@@ -212,4 +212,48 @@ test('bio salva e confirmada pela sessão não recarrega a página',async()=>{
 });
 test('bio sem confirmação da sessão recarrega para conferir',async()=>{
   const r=await salvarBio('Antiga');assert.equal(r.recarregar,true);assert.equal(r.concluido,undefined);
+});
+
+// ---- troca de conta pelo menu do Instagram (sem sair da conta atual) ----
+function botao(texto,{href=null,label=null,hidden=false}={}){
+  const b={innerText:texto,href,clicks:0,getAttribute:n=>n==='aria-label'?label:n==='href'?href:null,getBoundingClientRect:()=>({width:hidden?0:40,height:hidden?0:20}),click(){b.clicks++;},closest(){return b;}};return b;
+}
+function tela(x,elementos){x.doc.querySelectorAll=q=>elementos.filter(e=>{
+  if(q.startsWith('a[href*="/accounts/emailsignup"]'))return /\/accounts\/emailsignup/.test(e.href||'');
+  if(q==='svg[aria-label]')return !!e.svg;
+  if(/^a\[href="/.test(q))return q==='a[href="'+e.href+'"]';
+  return !e.svg;
+});}
+test('nova conta: tela de cadastro já aberta é aceita sem clicar em nada',async()=>{
+  const x=await fixture();x.loc.pathname='/accounts/emailsignup/';tela(x,[]);
+  assert.equal(x.api.novaConta().pronto,true);
+});
+test('nova conta: prefere "Criar nova conta" e nunca clica em Sair',async()=>{
+  const x=await fixture();const sair=botao('Sair'),criar=botao('Criar nova conta'),existente=botao('Entrar em uma conta existente');tela(x,[sair,existente,criar]);
+  const r=x.api.novaConta();assert.equal(r.andamento,true);assert.equal(criar.clicks,1);assert.equal(existente.clicks,0);assert.equal(sair.clicks,0);
+});
+test('nova conta: segue Mais → Trocar de conta → Adicionar conta → Cadastre-se',async()=>{
+  const x=await fixture();
+  const mais=botao('Mais');tela(x,[mais,botao('Sair')]);assert.equal(x.api.novaConta().andamento,true);assert.equal(mais.clicks,1);
+  const trocar=botao('Trocar de conta');tela(x,[trocar,botao('Sair')]);x.api.novaConta();assert.equal(trocar.clicks,1);
+  const add=botao('Adicionar conta');tela(x,[add]);x.api.novaConta();assert.equal(add.clicks,1);
+  x.loc.pathname='/accounts/login/';const cad=botao('Cadastre-se',{href:'/accounts/emailsignup/'});tela(x,[cad]);x.api.novaConta();assert.equal(cad.clicks,1);
+});
+test('nova conta: menu Mais pelo ícone de configurações em barra compacta',async()=>{
+  const x=await fixture();const icone={...botao('',{label:'Configurações'}),svg:true};tela(x,[icone]);
+  assert.equal(x.api.novaConta().andamento,true);assert.equal(icone.clicks,1);
+});
+test('nova conta: só "Sair"/"Log out" na tela vira aviso, sem clique',async()=>{
+  const x=await fixture();const sair=botao('Sair'),logout=botao('Log out'),oculto=botao('Adicionar conta',{hidden:true});tela(x,[sair,logout,oculto]);
+  const r=x.api.novaConta();assert.equal(r.semBotao,true);assert.match(r.nota,/adicionar ou criar conta/i);assert.equal(sair.clicks+logout.clicks+oculto.clicks,0);
+});
+test('nova conta: verificação do Instagram pausa em vez de tentar contornar',async()=>{
+  const x=await fixture();x.loc.pathname='/challenge/123/';tela(x,[botao('Criar nova conta')]);
+  assert.equal(x.api.novaConta().bloqueado,true);
+});
+test('editar perfil pelo menu: sem o link direto, abre o próprio perfil pelo menu',async()=>{
+  const x=await fixture();const perfil=botao('Perfil',{href:'/ana/'});tela(x,[perfil]);
+  assert.deepEqual({...x.api.abrirPeloMenu('/accounts/edit/','ana')},{ok:true,passo:'perfil'});assert.equal(perfil.clicks,1);
+  const editar=botao('Editar perfil',{href:'/accounts/edit/'});tela(x,[editar]);
+  assert.deepEqual({...x.api.abrirPeloMenu('/accounts/edit/','ana')},{ok:true,passo:'final'});assert.equal(editar.clicks,1);
 });

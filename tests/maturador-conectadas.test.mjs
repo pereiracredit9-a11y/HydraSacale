@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
-import {vContasConectadas} from '../public/js/maturador-instagram-wizard.mjs';
+import {vWizardInstagram} from '../public/js/maturador-instagram-wizard.mjs';
+import {validarLote,usuarioAutomatico} from '../public/js/maturador-lote.mjs';
+import {adicionarContaHydra} from '../public/js/maturador-hydra.mjs';
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -12,21 +14,6 @@ test('bridge e worker aceitam a mensagem de contas conectadas (senão a ponte de
   assert.match(bridge,/CONTAS_CONECTADAS\|EMAIL\)\$\/\.test\(event\.data\.tipo/);
   assert.match(bg,/CONTAS_CONECTADAS\|EMAIL\)\$\/\.test\(m\?\.tipo/);
   assert.match(bg,/m\.tipo==='ESTUDIO_MAT_CONTAS_CONECTADAS'/);
-});
-
-test('tela lista cada conta conectada com seletor de 1 a 5 e escapa o e-mail', ()=>{
-  const html=vContasConectadas({conectadas:[{provedor:'outlook',email:'ana@outlook.com',nome:'Ana <b>'}],conectadasNota:'Pronto'},esc);
-  assert.match(html,/data-mat-auto="conectada-usar" data-email="ana@outlook\.com"/);
-  assert.match(html,/data-mat-auto="conectadas-identificar"/);
-  const opcoes=[...html.matchAll(/<option value="(\d)">/g)].map(m=>m[1]);
-  assert.deepEqual(opcoes,['1','2','3','4','5']);
-  assert.ok(!html.includes('<b>Ana'));assert.match(html,/Ana &lt;b&gt;/);
-  assert.match(html,/role="status">Pronto</);
-});
-
-test('sem contas, a tela orienta a identificar (sem botão de usar)', ()=>{
-  const html=vContasConectadas({conectadas:[]},esc);
-  assert.ok(!html.includes('conectada-usar'));assert.match(html,/Identificar contas abertas/);
 });
 
 // Extensão: identifica as contas nas abas simuladas, sem digitar nada.
@@ -82,4 +69,31 @@ test('e-mail "já conectado" não passa pela verificação do pool privado', asy
   const src=await readFile(new URL('../public/js/maturador-instagram.mjs',import.meta.url),'utf8');
   assert.match(src,/lista\.contas\.filter\(c=>!c\.pulaLogin\)\.map\(c=>c\.email\)/);
   assert.ok(!src.includes("emails:lista.contas.map(c=>c.email)"));
+});
+
+// E-mail comprado no Hydra SMS: cartão "Conectado via API", sem senha nem login.
+const tela=contas=>vWizardInstagram({},{config:{modo:'nova',contas,bio:'',username:'',quantas:1},passo:0,abas:[]},esc);
+
+test('cartão do e-mail comprado mostra "Conectado via API", sem campo de senha nem caixa de pular login', ()=>{
+  const c={modo:'nova',contas:[{email:'',username:''}]};adicionarContaHydra(c,'ana@mail.com',usuarioAutomatico('ana@mail.com'));
+  const html=tela(c.contas);
+  assert.match(html,/class="mat-lote-row mat-lote-api" data-conta-row="0" data-hydra/);
+  assert.match(html,/class="mat-lote-viaapi" role="status"><b>✓ Conectado via API/);
+  assert.ok(!html.includes('name="conta-senha"'));assert.ok(!html.includes('name="conta-pula"'));
+  assert.deepEqual(validarLote(c.contas,{senhaPadrao:'12345678',senhas:['']}),[]);
+});
+
+test('cartão via API escapa e-mail e @usuário', ()=>{
+  const html=tela([{email:'a"><img src=x>@mail.com',username:'"><b>x',pulaLogin:true}]);
+  assert.ok(!html.includes('<img src=x>'));assert.ok(!html.includes('"><b>x'));
+});
+
+test('sincronizarLista mantém pulaLogin do cartão via API (que não tem caixa de marcar)', async()=>{
+  const src=await readFile(new URL('../public/js/maturador-instagram.mjs',import.meta.url),'utf8');
+  const fonte=src.split('\n').find(l=>l.includes('function sincronizarLista'));
+  const config={modo:'nova',contas:[]},linha=(campos,hydra)=>({hasAttribute:n=>hydra&&n==='data-hydra',querySelector:sel=>campos[sel.match(/name="([^"]+)"/)[1]]||null});
+  const rows=[linha({'conta-email':{value:'Ana@mail.com'},'conta-user':{value:'@Ana'}},true),
+    linha({'conta-email':{value:'bia@gmail.com'},'conta-user':{value:'bia'},'conta-pula':{checked:false}},false)];
+  vm.runInNewContext(fonte+';sincronizarLista(form);',{a:()=>({config}),usuarioLimpo:s=>s.trim().replace(/^@/,'').toLowerCase(),form:{querySelectorAll:()=>rows}});
+  assert.deepEqual(JSON.parse(JSON.stringify(config.contas)),[{email:'ana@mail.com',username:'ana',pulaLogin:true},{email:'bia@gmail.com',username:'bia'}]);
 });

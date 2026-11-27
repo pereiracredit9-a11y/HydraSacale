@@ -1,6 +1,6 @@
 // "O que falta" do cadastro de novas contas: vira ✓ conforme a pessoa preenche. Não guarda senhas.
 export const ITENS_CHECK=[
-  ['contas','Contas na lista','Adicione e-mails Gmail/Outlook (pegue do pool ou cole a sua lista).'],
+  ['contas','Contas na lista','Compre um e-mail no Hydra SMS ou adicione o seu Gmail/Outlook.'],
   ['dados','Dados completos de cada conta','Cada linha precisa de e-mail, senha do e-mail e @usuário.'],
   ['nome','Nome do perfil','Como o perfil vai aparecer no Instagram.'],
   ['nascimento','Data de nascimento','Já vem preenchida. Mude se quiser.'],

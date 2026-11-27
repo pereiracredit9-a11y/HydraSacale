@@ -21,7 +21,7 @@ test('validação rejeita Gmail repetido por pontos/+, @usuário repetido, senha
   assert.equal(canonicoGmail('A.na+teste@gmail.com'),'ana');
   const dup=validarLote([...ok,{email:'ana+2@gmail.com',username:'ana'}],{senhaPadrao:'12345678',senhas:['x','y','z']});
   assert.ok(dup.some(e=>/@usuário já está/.test(e)));
-  assert.ok(validarLote(Array.from({length:6},(_,i)=>({email:i%2?'a.na@gmail.com':'ana+teste@gmail.com',username:'perfil'+i})),{senhaPadrao:'12345678',senhas:Array(6).fill('s')}).some(e=>/5 cadastros/.test(e)));
+  for(const repetido of ['ana+teste@gmail.com','a.na@googlemail.com'])assert.ok(validarLote([...ok,{email:repetido,username:'outra'}],{senhaPadrao:'12345678',senhas:['x','y','z']}).some(e=>/Cada e-mail cria só uma conta/.test(e)));
   assert.ok(validarLote(ok,{senhaPadrao:'curta',senhas:['x','y']}).some(e=>/8 a 200/.test(e)));
   assert.ok(validarLote(ok,{senhaPadrao:'12345678',senhas:['x','']}).some(e=>/senha do e-mail/.test(e)));
   assert.ok(validarLote([{email:'x@yahoo.com',username:'ok'}],{senhaPadrao:'12345678',senhas:['x']}).some(e=>/Gmail ou Outlook\/Hotmail válido/.test(e)));
@@ -76,14 +76,14 @@ test('presets são válidos para o worker e o ativo é reconhecido',async()=>{
   for(const p of PRESETS){const c={modo:'existente',username:'ana',bio:'x',profissional:false,...p.valores,...(p.valores.publicarStory?{confirmarStory:true,story:{imageDataUrl:'data:image/jpeg;base64,AAAA',link:STORY_PADRAO_LINK,buttonText:STORY_PADRAO.textoBotao,mention:{username:STORY_PADRAO.mencao}}}:{})};assert.doesNotThrow(()=>core.validar(c),p.id);}
   assert.equal(presetAtivo(PRESETS[0].valores),'padrao');assert.equal(presetAtivo({navegar:true,minutos:99}),'');
 });
-test('assistente mostra presets, chaves, Story padrão selecionável, painel em massa e avatar da conta',()=>{
+test('assistente mostra presets, chaves, Story padrão selecionável, sem blocos antigos, e avatar da conta',()=>{
   const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
   vMaturador(S,esc);const a=S.maturador.instagram;a.aberto=true;a.conectado=true;a.config.publicarStory=true;a.config.username='ana';
   a.abas=[{id:7,username:'ana',sessionLooksActive:true,nome:'Ana <b>',fotoUrl:'https://scontent.cdninstagram.com/x.jpg'}];a.tabId=7;a.perfilVerificado={username:'ana',tabId:7,nome:'Ana <b>',fotoUrl:'https://scontent.cdninstagram.com/x.jpg'};
   let html=vMaturador(S,esc);
   assert.match(html,/data-mat-auto="preset" data-preset="padrao"/);assert.match(html,/Padrão · fundo preto \+ YouTube/);assert.match(html,/mat-profile-card/);assert.match(html,/Conta conectada/);
   assert.match(html,/<img data-avatar[^>]*src="https:\/\/scontent\.cdninstagram\.com\/x\.jpg"/);assert.doesNotMatch(html,/Ana <b>/);assert.match(html,/data-progress-bar/);
-  a.config.modo='nova';html=vMaturador(S,esc);assert.match(html,/id="matIgColar"/);assert.match(html,/Organizar e adicionar/);assert.doesNotMatch(html,/<details class="mat-lote-colar"/);
+  a.config.modo='nova';html=vMaturador(S,esc);assert.match(html,/data-lote/);for(const antigo of [/matIgColar/,/Adicionar em massa/,/mat-conectadas/,/mat-pool/,/Contas por e-mail/])assert.doesNotMatch(html,antigo);
   assert.doesNotMatch(avatar({username:'x',fotoUrl:'javascript:alert(1)'},esc),/<img/);assert.match(avatar({username:'zed'},esc),/>Z</);
 });
 test('"Continuar automaticamente": a ponte e o worker aceitam o comando e o estado volta no resumo',async()=>{

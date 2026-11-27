@@ -13,6 +13,7 @@ Mapa central do Seu Estúdio / Hydra Scale. Tudo parte daqui.
 
 ## Conhecimento
 - [[Projeto]] — o que é e onde fica cada coisa
+- [[Telas]] — cada tela no grupo certo do menu, com dono
 - [[Como rodar]] — prévia, testes, equipe
 - [[Protocolo da equipe]] — como os agentes trabalham juntos
 - [[Decisões]] — o que foi escolhido e por quê

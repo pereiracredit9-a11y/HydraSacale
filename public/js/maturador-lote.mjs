@@ -55,9 +55,9 @@ export function analisarLista(texto){
 export function validarLote(contas,{senhaPadrao,senhas=[]}={}){
   const erros=[];if(!Array.isArray(contas)||!contas.length)return ['Adicione ao menos uma conta.'];if(contas.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');
   if(typeof senhaPadrao!=='string'||senhaPadrao.length<8||senhaPadrao.length>200)erros.push('A senha padrão do Instagram deve ter de 8 a 200 caracteres.');
-  const mailboxes=new Map(),usuarios=new Set();
+  const mailboxes=new Set(),usuarios=new Set();
   contas.forEach((c,i)=>{const n=i+1,email=String(c.email||'').trim().toLowerCase(),u=limparUsuario(c.username);
-    if(!provedorEmail(email))erros.push('Linha '+n+': informe um Gmail ou Outlook/Hotmail válido.');else{const k=canonicoEmail(email);mailboxes.set(k,(mailboxes.get(k)||0)+1);if(mailboxes.get(k)>5)erros.push('Linha '+n+': limite de 5 cadastros por e-mail.');}
+    if(!provedorEmail(email))erros.push('Linha '+n+': informe um Gmail ou Outlook/Hotmail válido.');else{const k=canonicoEmail(email);if(mailboxes.has(k))erros.push('Linha '+n+': este e-mail já está na lista. Cada e-mail cria só uma conta.');else mailboxes.add(k);}
     if(!USUARIO.test(u)||u.includes('..'))erros.push('Linha '+n+': confira o @usuário do Instagram.');else{if(usuarios.has(u))erros.push('Linha '+n+': este @usuário já está na lista.');usuarios.add(u);}
     if(!c.pulaLogin&&!emailHydra(email)&&(!senhas[i]||senhas[i].length>200))erros.push('Linha '+n+': informe a senha do e-mail, ou marque "já conectado".');
     else if(senhas[i]&&senhas[i].length>200)erros.push('Linha '+n+': senha do e-mail muito longa.');});

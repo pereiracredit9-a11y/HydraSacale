@@ -14,7 +14,8 @@ npm test
 ```
 
 ## Equipe no Maestri
-Presets `Sentinela`, `Pincel`, `Bolso`, `Funil` → `claude --model <modelo> --agent <nome>`.
+Presets `Sentinela`, `Pincel`, `Bolso`, `Funil` → `claude.cmd --model <modelo> --agent <nome>` (o `.cmd` é necessário porque o PowerShell bloqueia o `claude.ps1`).
+Notas compartilhadas ficam no fichário `Central`.
 Falar com um agente: `maestri ask "Sentinela" "tarefa"`.
 Portais: `Hydra Desktop` (1440x900) e `Hydra Mobile` (390x844).
 

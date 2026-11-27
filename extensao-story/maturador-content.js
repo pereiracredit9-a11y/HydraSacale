@@ -449,9 +449,32 @@
     return ok?{concluido:true,estado:/solicitado|requested/.test(text(ok))?'solicitado':'confirmado',nota:'@'+alvo+': '+text(ok)+'.'}:{erro:true,estado:'indefinido',nota:'Sem confirmação ao seguir @'+alvo+'. Confira no Instagram.'};
   }
   // Troca de tela pelo menu do próprio Instagram, sem carregar a página de novo.
-  function abrirPeloMenu(rota){
-    if(!['/','/reels/','/accounts/edit/'].includes(rota))return false;
-    const link=[...document.querySelectorAll('a[href="'+rota+'"]')].find(visible);if(!link)return false;link.click();return true;
+  // Editar perfil não fica na barra lateral: sem o link direto, abre o próprio perfil (passo intermediário).
+  function abrirPeloMenu(rota,username){
+    if(!['/','/reels/','/accounts/edit/'].includes(rota))return {ok:false};
+    const link=[...document.querySelectorAll('a[href="'+rota+'"]')].find(visible);if(link){link.click();return {ok:true,passo:'final'};}
+    const u=String(username||'').trim().replace(/^@/,'').toLowerCase();
+    if(rota==='/accounts/edit/'&&/^[a-z0-9._]{1,30}$/.test(u)){const perfil=[...document.querySelectorAll('a[href="/'+u+'/"]')].find(visible);if(perfil){perfil.click();return {ok:true,passo:'perfil'};}}
+    return {ok:false};
+  }
+  // Próxima conta da lista sem deslogar a atual: Mais → Trocar de conta → Adicionar/Criar conta → Cadastre-se.
+  // Um clique por chamada; o worker chama de novo até a tela de cadastro abrir. Nunca clica em Sair.
+  function novaConta(){
+    if(desafio())return {bloqueado:true,nota:'O Instagram pediu uma verificação. Resolva-a na página e depois continue no Maturador.'};
+    if(/^\/accounts\/emailsignup\/?/.test(location.pathname))return {pronto:true,nota:'Cadastro da nova conta aberto pelo Instagram.'};
+    const sair=/^(sair|sair de todas as contas|log ?out|log out of all accounts|desconectar|encerrar sessao)\b/;
+    const clicaveis=()=>[...document.querySelectorAll('a,button,[role="button"],[role="menuitem"],[role="link"]')].filter(e=>visible(e)&&!sair.test(text(e)));
+    const achar=re=>clicaveis().find(e=>re.test(text(e)));
+    const clicar=(e,nota)=>{e.click();return {andamento:true,nota};};
+    const cadastro=[...document.querySelectorAll('a[href*="/accounts/emailsignup"]')].find(visible)||achar(/^(criar nova conta|create new account|cadastre-se|inscreva-se|sign up)$/);
+    if(cadastro)return clicar(cadastro,'Abrindo o cadastro da nova conta pelo Instagram…');
+    const adicionar=achar(/^(adicionar conta|add account|adicionar conta do instagram|add instagram account|entrar em uma conta existente|log into an existing account|log in to an existing account)$/);
+    if(adicionar)return clicar(adicionar,'Adicionando outra conta pelo menu do Instagram (a atual continua conectada)…');
+    const trocar=achar(/^(trocar de conta|trocar contas|alternar contas|alternar conta|mudar de conta|switch accounts?)$/);
+    if(trocar)return clicar(trocar,'Abrindo "Trocar de conta" no Instagram…');
+    const mais=achar(/^(mais|more)$/)||[...document.querySelectorAll('svg[aria-label]')].filter(visible).find(s=>/^(configuracoes|settings|mais|more)$/.test(text(s)))?.closest('a,button,[role="button"],[role="link"]');
+    if(mais&&visible(mais))return clicar(mais,'Abrindo o menu Mais do Instagram…');
+    return {semBotao:true,nota:'Não encontrei o botão de adicionar ou criar conta no Instagram.'};
   }
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
@@ -459,7 +482,8 @@
     if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.127.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
-    if(m.tipo==='ESTUDIO_MAT_NAV'){r({ok:abrirPeloMenu(m.rota)});return false;}
+    if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}
+    if(m.tipo==='ESTUDIO_MAT_NOVA_CONTA'){if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}r(novaConta());return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
     if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}
     state.ocupado=true;state.jobId=m.jobId;state.parado=false;state.identity=m.identity||null;if(m.etapas){state.etapas=m.etapas;state.etapaAtual=m.etapa;}

@@ -1,6 +1,6 @@
 # Cérebro
 
-O orquestrador é o terminal Maestro (`Claude Code #2`, pode ter sido renomeado para Cérebro).
+O orquestrador é o terminal Maestro, chamado `Cérebro`.
 
 ## Responsabilidades
 - Transformar o pedido do usuário em tarefas no [[Quadro de tarefas]].

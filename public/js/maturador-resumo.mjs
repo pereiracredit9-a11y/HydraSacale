@@ -8,7 +8,6 @@ const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 export function linhasResumo(c,{foto='',story=''}={}){
   const nova=c.modo==='nova',l=[],add=(nome,valor)=>{if(valor)l.push([nome,valor]);};
   if(nova)add('Contas',temLista(c)?c.contas.map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):resumoCompra(c.quantas));
-  if(nova&&temLista(c)&&c.conectarZernio)add('Duplas Zernio',c.contas.filter((_,i)=>i%2===0).map((x,g)=>x.email+' → '+c.contas.slice(g*2,g*2+2).map(y=>'@'+y.username).join(' + ')+' · 1 chave').join(' / '));
   if(!nova){add('Novo nome',String(c.nomePerfil||'').trim());add('Novo @',c.novoUsuario&&'@'+String(c.novoUsuario).replace(/^@/,''));}
   add('Foto de perfil',foto&&'Nova foto selecionada');
   add('Biografia',c.bio&&(nova?'Adicionar apresentação':'Atualizar apresentação'));

@@ -1,25 +1,24 @@
 # 🔵 Mobile — Bolso (Sonnet)
 
-Medição de 27/11/2026 no portal `Hydra Mobile` (390 px), modo demonstração. Não é aparelho real.
+Medição de 27/11/2026 no portal `Hydra Mobile` (390 px), modo demonstração. Não é aparelho real. Tabela completa por tela em [[Telas]].
 
-| Rota | Alvos < 40 px | Rolagem lateral | Campo < 16 px |
-|---|---|---|---|
-| resultados | 18 de 27 | não | 0 |
-| semana | 16 de 23 | não | 0 |
-| ajustes | 9 de 14 | não | 0 |
-| posts | 5 de 10 | não | 0 |
-| canvas | 3 de 15 | não | 1 |
-| telegram | 2 de 7 | não | 0 |
-| maturador | 1 de 7 | não | 0 |
-| direct | 0 de 12 | não | 0 |
-| clonador | 0 de 2 | não | 0 |
+## Piores telas (elementos menores que 44 px)
+| Tela | Pequenos |
+|---|---|
+| Story com link | 24 de 32 |
+| Semana | 19 de 21 |
+| Resultados | 19 de 25 |
+| Ajustes | 9 de 12 |
+| Canvas | 7 de 13 |
 
-- `editor`, `bio-priv` e `priv-painel` devolveram números idênticos aos de `semana`: provavelmente mostraram a mesma tela no modo demonstração. Confirmar.
-- Botões sem rótulo acessível: nenhum encontrado nessas telas.
+- Rolagem lateral: nenhuma nas telas medidas.
+- Canvas tem 1 campo com fonte menor que 16 px (zoom no iOS).
+- Botões sem rótulo acessível: nenhum encontrado nas telas verificadas na primeira medição.
+- As telas de Negócio não abrem fora do modo "hot": ainda sem medição.
 - `viewport-fit=cover` e manifesto PWA presentes.
 - `public/machine-media/motion-clone/personagem.png` tem 18 MB: pesado para celular.
 
 ## Próximo passo
-Levar os alvos a 44 px (botões `.btn`, `.slot`, `.filtro`, `.ajt-tab`) e medir de novo.
+Levar os alvos a 44 px (começar por `.btn`, `.slot`, `.filtro`, `.ajt-tab`) e medir de novo.
 
 Voltar: [[Início]] · Junto com: [[Design]]
