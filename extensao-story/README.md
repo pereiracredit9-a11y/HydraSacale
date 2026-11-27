@@ -1,3 +1,9 @@
+## 4.124.0 — Conferência antes de iniciar e resumo mais curto
+
+- **Antes de iniciar:** a tela Ações confere extensão, permissões, nome, foto e saldo. Sem saldo suficiente para as contas escolhidas, a criação não começa.
+- **Resumo:** mostra só o que vai acontecer.
+- **Auto-comentário:** agora vem desligado, inclusive em configurações salvas antes.
+
 ## 4.124.0 — Maturador em três telas e menos recarregamentos
 
 - **Três telas:** Começar (maturar ou criar), Perfil (foto, nome, @ e bio) e Ações (Story, curtir, salvar, DM, resumo e iniciar). O restante fica em "Mais opções".
