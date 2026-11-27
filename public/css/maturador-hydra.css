@@ -154,3 +154,12 @@
 .mat-instagram .mat-import-avisos{grid-column:1/-1;margin:0;padding-left:18px;font-size:12px;color:var(--mp-warn)}
 .mat-instagram .mat-import-previa .mat-actions{grid-column:1/-1}
 
+
+/* Celular: a coluna implícita da lista crescia pelo conteúdo e empurrava os cartões para fora. */
+.mat-instagram .mat-lote{grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){
+.mat-instagram .mat-ig-wizard :is(input:not([type="checkbox"],[type="radio"],[type="file"]),select,textarea){min-height:44px;font-size:16px!important}
+.mat-instagram .mat-ig-wizard :is(button,a.btn,summary,label.mat-routine-toggle,label.mat-lote-pulalogin,label.mat-instagram-check){min-height:44px!important;min-width:44px}
+.mat-instagram .mat-ig-wizard a.btn{display:inline-flex;align-items:center;justify-content:center}
+.mat-instagram .mat-ig-wizard summary{box-sizing:border-box;align-content:center}
+}
