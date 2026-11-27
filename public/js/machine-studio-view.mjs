@@ -6,6 +6,7 @@
 // escopadas no wrapper <div class="ms-pagina"> que esta tela sempre devolve (sem depender de nenhum
 // id="machine" — o contêiner real da SPA é #tela[data-aba="machine"], sem id próprio por tela).
 
+import { MOTION_CLONE_EXEMPLO } from './machine-studio-example.mjs?v=4.127.0';
 const chave = (S) => [S.loginUsuario?.id || "local", S.integracaoId || "local", S.contaId || "local"].join("/");
 const st = (S) => {
   if (S.machine?.chave !== chave(S)) S.machine = { chave: chave(S), cfg: null, carregando: false, erro: "", jobs: {}, arquivos: {}, admin: false, aberto: null, vista: null, cfgAberto: false };
@@ -23,7 +24,7 @@ export async function carregarMachine(S, api, render) {
   const u = st(S);
   if (u.carregando) return;
   u.carregando = true; u.erro = "";
-  try { const d = await api("machine-studio/config"); if (st(S) === u) u.cfg = d; }
+  try { const d = await api("machine-studio/config"); if (st(S) === u) { u.cfg = d; const wf = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('machine-workflow') : null; if (wf && d.workflows?.[wf]) u.aberto = wf; } }
   catch (e) { if (st(S) === u) u.erro = e.message; }
   finally { u.carregando = false; if (S.aba === "machine") render(); }
 }
@@ -37,30 +38,29 @@ function cabecalho(botaoExtra) {
 
 // ---- Tela de edição em nós (nosso desenho): tela cheia, mídia em destaque, grupo colorido, pan e zoom ----
 // Palco fixo de 820 × 700 dentro de um "mundo" que se move (arrastar) e escala (roda do mouse / botões).
-const PALCO = { w: 820, h: 700 };
+const PALCO = { w: 1050, h: 1460 };
 const COR_GRUPO = { "motion-clone": "plum", "motion-transfer": "oliva", "upscale": "petroleo" };
 function layoutNos(entradas) {
   const um = entradas.length === 1;
-  const ins = entradas.map((campo, k) => ({ campo, x: 30, y: um ? 120 : 56 + k * 320, w: 240, h: um ? 430 : (k === 0 ? 300 : 290) }));
-  const proc = { x: 335, y: um ? 270 : 280, w: 180, h: 150 }, res = { x: 570, y: 130, w: 220, h: 440 };
+  const ins = entradas.map((campo, k) => ({ campo, x: 74, y: um ? 420 : 100 + k * 660, w: 348, h: 624 }));
+  const res = { x: 618, y: 462, w: 358, h: 640 };
   const ligacoes = [
-    ...ins.map((n) => ({ de: [n.x + n.w, n.y + n.h / 2], para: [proc.x, proc.y + proc.h / 2] })),
-    { de: [proc.x + proc.w, proc.y + proc.h / 2], para: [res.x, res.y + res.h / 2] },
+    ...ins.map((n, k) => ({ de: [n.x + n.w, n.y + n.h / 2], para: [res.x, res.y + res.h * (um ? .5 : k === 0 ? .34 : .68)] })),
   ];
-  return { ins, proc, res, ligacoes };
+  return { ins, res, ligacoes };
 }
 const curva = ({ de, para }) => { const dx = Math.max(40, (para[0] - de[0]) / 2); return `M${de[0]} ${de[1]} C${de[0] + dx} ${de[1]} ${para[0] - dx} ${para[1]} ${para[0]} ${para[1]}`; };
 // vista inicial: o palco inteiro centralizado na janela
 export function vistaInicial() {
-  if (typeof window === "undefined") return { x: 120, y: 60, z: 0.8 };
-  const z = Math.max(0.4, Math.min(1, (window.innerWidth - 300) / PALCO.w, (window.innerHeight - 170) / PALCO.h));
-  return { x: Math.round((window.innerWidth - PALCO.w * z) / 2), y: Math.round((window.innerHeight - PALCO.h * z) / 2 + 24), z: Math.round(z * 100) / 100 };
+  if (typeof window === "undefined") return { x: 440, y: 120, z: 0.5 };
+  const z = Math.max(.18, Math.min(.5, (window.innerWidth - (window.innerWidth < 700 ? 100 : 340)) / PALCO.w, (window.innerHeight - 150) / PALCO.h));
+  return { x: Math.round((window.innerWidth + 70 - PALCO.w * z) / 2 - Math.max(0, (window.innerWidth - 1000) * .2)), y: Math.round(100 + (window.innerHeight - 130 - PALCO.h * z) / 2), z };
 }
 
 // miniatura (galeria e minimapa): o mesmo desenho, bem pequeno
 function miniGrafo(w, classe = "ms-mini-grafo") {
   const entradas = w.precisa.map((x) => x === "imagem" ? "imagem" : "video"), L = layoutNos(entradas), r = (n) => `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="14"/>`;
-  return `<svg class="${classe}" viewBox="0 0 ${PALCO.w} ${PALCO.h}" aria-hidden="true" focusable="false">${L.ligacoes.map((l) => `<path d="${curva(l)}"/>`).join("")}${L.ins.map(r).join("")}${r(L.proc)}${r(L.res)}</svg>`;
+  return `<svg class="${classe}" viewBox="0 0 ${PALCO.w + 800} ${PALCO.h + 200}" aria-hidden="true" focusable="false">${L.ligacoes.map((l) => `<path d="${curva(l)}"/>`).join("")}${L.ins.map(r).join("")}${r(L.res)}</svg>`;
 }
 const ICO_TROCAR = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16M3 12a9 9 0 0 1 15.5-6.3L21 8M21 3v5h-5M3 21v-5h5"/></svg>';
 const ICO_BAIXAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>';
@@ -83,54 +83,61 @@ function noEntrada(id, campo, n, arq, esc) {
   </div>`;
 }
 
+const ico = (path) => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+const TOOLS = {
+  nodes: ico('<path d="m12 3 7 4v8l-7 4-7-4V7zM5 7l7 4 7-4M12 11v8M8.5 5l7 4v8"/>'),
+  templates: ico('<rect x="3" y="3" width="18" height="6" rx="1"/><rect x="3" y="13" width="7" height="8" rx="1"/><rect x="14" y="13" width="7" height="8" rx="1"/>'),
+  library: ico('<path d="M12 5C8 2 4 3 2 4v15c4-2 7-1 10 1 3-2 6-3 10-1V4c-3-1-7-2-10 1v15"/>'),
+  mood: ico('<rect x="3" y="8" width="18" height="13" rx="2"/><path d="m3 8 17-5-1-3L2 5zM7 4l3 3M13 2l3 3"/>'),
+  cursor: ico('<path d="m4 3 16 8-7 2-3 7z"/>'),
+  hand: ico('<path d="M8 13V6a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-6a2 2 0 0 1 4 0v9c0 5-3 7-7 7-3 0-5-2-7-5l-3-4a2 2 0 0 1 3-3l2 3"/>'),
+  link: ico('<circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="m8 11 8-5M8 13l8 5"/>'),
+  home: ico('<path d="m3 10 9-8 9 8v11H3z"/>'),
+  undo: ico('<path d="m8 4-5 5 5 5M3 9h11a7 7 0 0 1 0 14"/>'),
+  redo: ico('<path d="m16 4 5 5-5 5M21 9H10a7 7 0 0 0 0 14"/>'),
+  zoom: ico('<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6"/>'),
+  plus: ico('<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6M10 7v6"/>'),
+};
 function vCanvas(S, u, cfg, id, esc) {
-  const w = cfg.workflows[id], job = u.jobs[id] || {}, arq = u.arquivos[id] || {}, configurado = cfg.configurado;
-  const rodando = job.status && job.status !== "COMPLETED" && job.status !== "ERRO";
-  const entradas = w.precisa.map((x) => x === "imagem" ? "imagem" : "video"), L = layoutNos(entradas);
+  const w = cfg.workflows[id], job = u.jobs[id] || {}, exemplo = id === 'motion-clone' && !u.arquivos[id];
+  const arq = u.arquivos[id] || (exemplo ? MOTION_CLONE_EXEMPLO : {}), configurado = cfg.configurado;
+  const rodando = job.status && job.status !== 'COMPLETED' && job.status !== 'ERRO';
+  const L = layoutNos(w.precisa.map(x => x === 'imagem' ? 'imagem' : 'video'));
   const v = u.vista || vistaInicial(), z = v.z;
-  const faltando = (w.precisa.includes("imagem") && !arq.imagem) ? "Envie a imagem do personagem" : (w.precisa.includes("video") && !arq.video) ? "Envie o vídeo" : "";
-  const statusTxt = job.erro ? `<span class="ms-no-erro">${esc(job.erro)}</span>`
-    : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}`
-      : job.video ? `<span class="ms-ok">Pronto</span>` : (faltando ? esc(faltando) : (configurado ? "Tudo pronto" : "Em breve"));
-  const desabilita = rodando || !configurado ? "disabled" : "";
-  const grupo = { x: 0, y: 0, w: PALCO.w, h: PALCO.h };
-  const res = w.resolucoes?.length ? `<select class="ms-res" data-ms-res="${id}" aria-label="Resolução">${w.resolucoes.map((r) => `<option ${((u.res?.[id] || w.resolucaoPadrao) === r) ? "selected" : ""}>${r}</option>`).join("")}</select>` : `<span class="ms-chip">Automático</span>`;
-  const saida = job.video
-    ? `<video class="ms-no-midia" src="${job.video}" controls autoplay loop muted playsinline></video>`
-    : `<div class="ms-vazio ms-vazio-saida ${rodando ? "gerando" : ""}"><span class="ms-ico">${ICONE[id] || ""}</span><b>${rodando ? "Gerando…" : "Resultado"}</b><small>${rodando ? esc(rotuloStatus(job.status, job.fila)) : "o vídeo aparece aqui"}</small></div>`;
-  return `<div class="ms-imersivo ms-pagina-canvas" data-ms-vista>
+  const faltando = w.precisa.includes('imagem') && !arq.imagem ? 'Envie a imagem do personagem' : w.precisa.includes('video') && !arq.video ? 'Envie o vídeo' : '';
+  const statusTxt = job.erro ? `<span class="ms-no-erro">${esc(job.erro)}</span>` : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}` : job.video ? '<span class="ms-ok">Pronto</span>' : faltando ? esc(faltando) : exemplo ? 'Workflow de exemplo' : 'Tudo pronto';
+  const desabilita = rodando || !configurado ? 'disabled' : '';
+  const res = w.resolucoes?.length ? `<select class="ms-res" data-ms-res="${id}" aria-label="Resolução">${w.resolucoes.map(r => `<option ${((u.res?.[id] || w.resolucaoPadrao) === r) ? 'selected' : ''}>${r}</option>`).join('')}</select>` : '<span class="ms-chip">Automático</span>';
+  const resultado = job.video || (!job.status && exemplo ? MOTION_CLONE_EXEMPLO.resultado : '');
+  const saida = resultado ? `<video class="ms-no-midia" src="${esc(resultado)}" controls loop muted playsinline preload="metadata" aria-label="${job.video ? 'Vídeo gerado' : 'Resultado de exemplo fornecido'}"></video>` : `<div class="ms-vazio ms-vazio-saida ${rodando ? 'gerando' : ''}"><span class="ms-ico">${ICONE[id] || ''}</span><b>${rodando ? 'Gerando…' : 'Resultado'}</b><small>${rodando ? esc(rotuloStatus(job.status, job.fila)) : 'O vídeo aparece aqui'}</small></div>`;
+  const nome = `MOTION ${id === 'motion-clone' ? 'CLONE' : 'TRANSFER'}`;
+  const titulo = id === 'upscale' ? 'UPSCALE V.2' : nome;
+  const avatar = esc((S.loginUsuario?.email || 'V').charAt(0).toUpperCase());
+  const tool = (action, icon, label, extra = '') => `<button class="ms-p-btn" data-ms="${action}" aria-label="${label}" title="${label}" ${extra}>${icon}</button>`;
+  return `<div class="ms-imersivo ms-pagina-canvas ${u.mapaOculto ? 'ms-sem-mapa' : ''} ${u.ferramenta === 'mover' ? 'ms-modo-mover' : ''}" data-ms-vista>
     <div class="ms-mundo" data-ms-mundo style="transform:translate(${v.x}px,${v.y}px) scale(${z})">
       <div class="ms-palco" style="width:${PALCO.w}px;height:${PALCO.h}px">
-        <div class="ms-grupo ${COR_GRUPO[id] || "plum"}" style="left:${grupo.x}px;top:${grupo.y}px;width:${grupo.w}px;height:${grupo.h}px"><span class="ms-grupo-rotulo">${esc(w.nome)}</span></div>
-        <svg class="ms-linhas" viewBox="0 0 ${PALCO.w} ${PALCO.h}" width="${PALCO.w}" height="${PALCO.h}" aria-hidden="true" focusable="false">${L.ligacoes.map((l) => `<path class="${rodando ? "ativa" : ""}" d="${curva(l)}"/>`).join("")}</svg>
-        ${L.ins.map((n) => noEntrada(id, n.campo, n, arq, esc)).join("")}
-        <div class="ms-no ms-no-proc" style="left:${L.proc.x}px;top:${L.proc.y}px;width:${L.proc.w}px;height:${L.proc.h}px">
-          <div class="ms-no-topo"><span class="ms-ico ms-ico-sm">${ICONE[id] || ""}</span><b>${esc(w.nome)}</b></div>
-          <div class="ms-no-config">${res}<button class="ms-play" data-ms="rodar" data-wf="${id}" ${desabilita} aria-label="${configurado ? "Gerar" : "Gerar (em breve)"}" title="${configurado ? "Gerar" : "Gerar (em breve)"}">${ICO_PLAY}<span>${rodando ? "Processando…" : configurado ? "Gerar" : "Em breve"}</span></button></div>
-          <div class="ms-status">${statusTxt}</div>
-        </div>
+        <div class="ms-grupo ${COR_GRUPO[id] || 'plum'}" style="width:${PALCO.w}px;height:${PALCO.h}px"><span class="ms-grupo-rotulo">${esc(titulo)}</span></div>
+        <div class="ms-grupo-tools" role="toolbar" aria-label="Ferramentas do grupo"><span class="ms-cor-grupo" aria-hidden="true"></span>${tool('opcoes', ICO_ENGRENAGEM, 'Opções do workflow')}${tool('restaurar', ICO_TROCAR, 'Restaurar mídias de exemplo')}${tool('baixar', ICO_BAIXAR, 'Baixar resultado')}${tool('zoom', ICO_AJUSTAR, 'Enquadrar workflow', 'data-d="0"')}${tool('voltar', ICO_GRADE, 'Todos os workflows')}${tool('rodar', ICO_PLAY, configurado ? 'Gerar' : 'Gerar (em breve)', `data-wf="${id}" ${desabilita}`)}</div>
+        <svg class="ms-linhas" viewBox="0 0 ${PALCO.w} ${PALCO.h}" width="${PALCO.w}" height="${PALCO.h}" aria-hidden="true" focusable="false">${L.ligacoes.map(l => `<path class="${rodando ? 'ativa' : ''}" d="${curva(l)}"/>`).join('')}</svg>
+        ${L.ins.map(n => noEntrada(id, n.campo, n, arq, esc)).join('')}
         <div class="ms-no ms-no-out" style="left:${L.res.x}px;top:${L.res.y}px;width:${L.res.w}px;height:${L.res.h}px">
           <div class="ms-no-palco">${saida}</div>
-          <div class="ms-no-legenda"><span>Resultado<small>VÍDEO · ${job.video ? "pronto" : rodando ? "gerando" : "aguardando"}</small></span>${job.video ? `<a class="ms-trocar" href="${job.video}" download="${id}.mp4" target="_blank" rel="noopener" title="Baixar vídeo" aria-label="Baixar vídeo">${ICO_BAIXAR}</a>` : ""}</div>
+          ${resultado ? `<div class="ms-result-actions"><span>${job.video ? 'Vídeo gerado' : 'Exemplo'}</span><a class="ms-trocar" href="${esc(resultado)}" download="${id}.mp4" target="_blank" rel="noopener" aria-label="Baixar vídeo" title="Baixar vídeo">${ICO_BAIXAR}</a></div>` : ''}
         </div>
       </div>
     </div>
-
-    <div class="ms-pilula ms-p-esq"><button class="ms-p-btn" data-ms="voltar" aria-label="Voltar para os workflows" title="Voltar">${ICO_VOLTAR}</button><span class="ms-ico ms-ico-sm">${ICONE[id] || ""}</span><b>${esc(w.nome)}</b></div>
-    <div class="ms-pilula ms-p-meio" role="toolbar" aria-label="Ações do workflow">
-      <button class="ms-p-btn ms-p-play" data-ms="rodar" data-wf="${id}" ${desabilita} aria-label="Gerar" title="${configurado ? "Gerar" : "Gerar (em breve)"}">${ICO_PLAY}</button>
-      <button class="ms-p-btn" data-ms="zoom" data-d="0" aria-label="Ajustar à tela" title="Ajustar à tela">${ICO_AJUSTAR}</button>
-    </div>
-    <div class="ms-pilula ms-p-dir"><span class="ms-p-status">${statusTxt}</span>${S.ehAdmin ? `<button class="ms-p-btn" data-ms="cfg" aria-label="Configuração do administrador" title="Configuração (admin)">${ICO_ENGRENAGEM}</button>` : ""}</div>
-    <nav class="ms-dock" aria-label="Navegação"><button class="ms-p-btn" data-ms="voltar" aria-label="Todos os workflows" title="Todos os workflows">${ICO_GRADE}</button><i></i><button class="ms-p-btn" data-ms="zoom" data-d="0" aria-label="Ajustar" title="Ajustar à tela">${ICO_AJUSTAR}</button></nav>
-    <div class="ms-baixo">
-      <div class="ms-minimapa" aria-hidden="true">${miniGrafo(w, "ms-minimapa-svg")}</div>
-      <div class="ms-zoom" role="group" aria-label="Zoom da tela"><button class="ms-p-btn" data-ms="zoom" data-d="-1" aria-label="Diminuir">−</button><span class="ms-zoom-pct" data-ms-pct>${Math.round(z * 100)}%</span><button class="ms-p-btn" data-ms="zoom" data-d="1" aria-label="Aumentar">+</button></div>
-    </div>
-    ${S.ehAdmin && u.cfgAberto ? `<aside class="ms-gaveta" aria-label="Configuração do Machine Studio"><button class="ms-p-btn ms-gaveta-fechar" data-ms="cfg" aria-label="Fechar">×</button>${vConfigAdmin(cfg, esc)}</aside>` : ""}
-    ${configurado ? "" : `<p class="ms-dica-flutuante">${S.ehAdmin ? "Configure a chave do fal (engrenagem) para liberar a geração." : "Você já pode montar tudo e conferir. A geração será liberada assim que o Machine Studio for configurado."}</p>`}
+    <nav class="ms-rail" aria-label="Machine Studio"><button class="ms-rail-logo" data-ms="voltar" title="Voltar ao estúdio" aria-label="Voltar ao estúdio"><img src="/img/hydra-simbolo.svg?v=hydra-1" alt="Hydra Scale"></button>${tool('sair', TOOLS.home, 'Início do estúdio')}${tool('voltar', TOOLS.library, 'Workflows')}${tool('opcoes', ICO_ENGRENAGEM, 'Opções') }<i></i>${tool('voltar', ICO_GRADE, 'Machine Studio')}${tool('voltar', TOOLS.nodes, 'Meus workflows')}${tool('opcoes', TOOLS.mood, 'Mídias do workflow')}<span class="ms-rail-avatar">${avatar}</span></nav>
+    <div class="ms-pilula ms-p-esq"><button class="ms-orbe" data-ms="voltar" aria-label="Abrir menu do workflow"><span></span></button>${tool('voltar', '<span class="ms-chevron">⌄</span>', 'Escolher workflow')}<i></i><b>${esc(titulo)}</b></div>
+    <div class="ms-pilula ms-p-dir"><span class="ms-avatar">${avatar}</span><span class="ms-p-status" role="status">${statusTxt}</span>${S.ehAdmin ? tool('cfg', ICO_ENGRENAGEM, 'Configuração do administrador') : ''}<button class="ms-link" data-ms="compartilhar">${TOOLS.link}<span>Link</span></button></div>
+    <nav class="ms-dock" aria-label="Ferramentas do canvas">${tool('opcoes', TOOLS.nodes, 'Nós e geração')}${tool('voltar', TOOLS.templates, 'Templates')}${tool('opcoes', TOOLS.library, 'Biblioteca de mídias')}${tool('opcoes', TOOLS.mood, 'Mídias do workflow')}<i></i>${tool('selecionar', TOOLS.cursor, 'Selecionar', `aria-pressed="${u.ferramenta !== 'mover'}"`)}${tool('mover', TOOLS.hand, 'Mover canvas', `aria-pressed="${u.ferramenta === 'mover'}"`)}<span class="ms-avatar">${avatar}</span></nav>
+    <div class="ms-baixo"><button class="ms-minimapa" data-ms="zoom" data-d="0" aria-label="Enquadrar workflow pelo minimapa">${miniGrafo(w, 'ms-minimapa-svg')}</button><div class="ms-zoom" role="group" aria-label="Zoom da tela">${tool('mapa', ICO_AJUSTAR, 'Mostrar ou esconder minimapa')}${tool('zoom', ICO_AJUSTAR, 'Ajustar à tela', 'data-d="0"')}${tool('zoom', TOOLS.zoom, 'Diminuir', 'data-d="-1"')}<button class="ms-zoom-pct" data-ms="zoom" data-d="0" data-ms-pct title="Restaurar enquadramento">${Math.round(z * 100)}%</button>${tool('zoom', TOOLS.plus, 'Aumentar', 'data-d="1"')}${tool('vista-anterior', TOOLS.undo, 'Desfazer movimento')}${tool('vista-seguinte', TOOLS.redo, 'Refazer movimento')}</div></div>
+    ${u.opcoesAberto ? `<aside class="ms-gaveta ms-opcoes" aria-label="Opções do workflow">${tool('opcoes', '×', 'Fechar opções')}<span class="rotulo">WORKFLOW</span><h2>${esc(w.nome)}</h2><p>${esc(w.descricao)}</p><label class="ms-opcoes-label">Resolução</label>${res}<div class="ms-status">${statusTxt}</div><button class="ms-play" data-ms="rodar" data-wf="${id}" ${desabilita}>${ICO_PLAY}${rodando ? 'Processando…' : configurado ? 'Gerar vídeo' : 'Gerar (em breve)'}</button>${!configurado ? `<p class="ms-opcoes-ajuda">${S.ehAdmin ? 'Configure a chave do fal na engrenagem para liberar a geração.' : 'A geração será liberada quando o Machine Studio estiver configurado.'}</p>` : ''}<h3>Mídias de entrada</h3>${L.ins.map(n => `<label class="ms-opcoes-upload">${ICO_TROCAR} Trocar ${n.campo === 'imagem' ? 'imagem' : 'vídeo'}<input type="file" accept="${n.campo === 'imagem' ? 'image/png,image/jpeg,image/webp' : 'video/mp4,video/quicktime,video/webm'}" data-ms-file="${id}:${n.campo}"></label>`).join('')}${id === 'motion-clone' ? '<button class="ms-link" data-ms="restaurar">Restaurar mídias de exemplo</button>' : ''}</aside>` : ''}
+    ${S.ehAdmin && u.cfgAberto ? `<aside class="ms-gaveta" aria-label="Configuração do Machine Studio"><button class="ms-p-btn ms-gaveta-fechar" data-ms="cfg" aria-label="Fechar">×</button>${vConfigAdmin(cfg, esc)}</aside>` : ''}
+    <span class="ms-canvas-marca" aria-hidden="true">M</span>
   </div>`;
 }
+
 
 export function vMachine(S, esc) {
   const u = st(S);
@@ -144,7 +151,7 @@ export function vMachine(S, esc) {
   // Galeria: cada workflow é um cartão com o desenho dos nós e um botão para abrir
   const cards = WF_ORDEM.map((id) => {
     const w = cfg.workflows?.[id]; if (!w) return "";
-    const nos = w.precisa.length + 2, job = u.jobs[id] || {};
+    const nos = w.precisa.length + 1, job = u.jobs[id] || {};
     const rodando = job.status && job.status !== "COMPLETED" && job.status !== "ERRO";
     return `<article class="ms-card" data-ms-card="${id}">
       <button class="ms-card-capa" data-ms="abrir" data-wf="${id}" aria-label="Abrir ${esc(w.nome)}">${miniGrafo(w)}<span class="ms-nos">${nos} nós</span>${rodando ? '<span class="ms-card-rodando"><span class="ms-dot"></span>Gerando</span>' : ""}</button>
@@ -209,9 +216,9 @@ export function instalarMachine(S, api, render, aviso) {
     const u = get(); if (!file) return;
     const ehImg = campo === "imagem";
     if (ehImg ? !/^image\/(png|jpeg|webp)$/.test(file.type) : !/^video\/(mp4|quicktime|webm)$/.test(file.type)) { aviso(ehImg ? "Use uma imagem PNG, JPG ou WEBP." : "Use um vídeo MP4, MOV ou WEBM.", true); return; }
-    const limite = ehImg ? 12 : 90;
+    const limite = ehImg ? 25 : 90;
     if (file.size > limite * 1024 ** 2) { aviso(`${ehImg ? "A imagem" : "O vídeo"} precisa ter até ${limite} MB.`, true); return; }
-    u.arquivos[id] ||= {};
+    u.arquivos[id] ||= id === 'motion-clone' ? { ...MOTION_CLONE_EXEMPLO } : {};
     try {
       const data = await lerArquivo(file), a = u.arquivos[id];
       a[campo] = data; a[ehImg ? "nomeImagem" : "nomeVideo"] = file.name;
@@ -241,22 +248,24 @@ export function instalarMachine(S, api, render, aviso) {
     const m = document.querySelector("[data-ms-mundo]"); if (m) m.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`;
     const t = document.querySelector("[data-ms-pct]"); if (t) t.textContent = Math.round(v.z * 100) + "%";
   };
+  const guardarVista = () => { const u = get(); (u.historico ||= []).push({ ...(u.vista || vistaInicial()) }); if (u.historico.length > 40) u.historico.shift(); u.refazer = []; };
   let pan = null;
   document.addEventListener("pointerdown", (e) => {
     const tela = e.target.closest?.("[data-ms-vista]"); if (!tela || e.button > 0) return;
-    if (e.target.closest(".ms-no, .ms-pilula, .ms-dock, .ms-baixo, .ms-gaveta, button, a, select, input, label, video")) return;
-    const u = get(); u.vista ||= vistaInicial(); pan = { x: e.clientX, y: e.clientY, v: { ...u.vista } }; tela.classList.add("arrastando");
+    if (e.target.closest(".ms-no, .ms-pilula, .ms-dock, .ms-baixo, .ms-gaveta, .ms-rail, button, a, select, input, label, video")) return;
+    guardarVista(); const u = get(); u.vista ||= vistaInicial(); pan = { x: e.clientX, y: e.clientY, v: { ...u.vista } }; tela.classList.add("arrastando");
   });
   document.addEventListener("pointermove", (e) => { if (!pan) return; get().vista = { ...pan.v, x: pan.v.x + e.clientX - pan.x, y: pan.v.y + e.clientY - pan.y }; aplicarVista(); });
   const soltar = () => { pan = null; document.querySelector("[data-ms-vista]")?.classList.remove("arrastando"); };
   document.addEventListener("pointerup", soltar); document.addEventListener("pointercancel", soltar);
   document.addEventListener("wheel", (e) => {
-    if (!e.target.closest?.("[data-ms-vista]") || e.target.closest(".ms-gaveta")) return;
+    if (!e.target.closest?.("[data-ms-vista]") || e.target.closest(".ms-gaveta, video, select")) return;
     e.preventDefault();
-    const u = get(), v = u.vista ||= vistaInicial(), z2 = Math.min(1.6, Math.max(0.3, Math.round(v.z * (e.deltaY < 0 ? 1.1 : 0.9) * 100) / 100)), k = z2 / v.z;
+    const u = get(), v = u.vista ||= vistaInicial(), z2 = Math.min(1.6, Math.max(0.12, Math.round(v.z * (e.deltaY < 0 ? 1.1 : 0.9) * 100) / 100)), k = z2 / v.z;
     u.vista = { x: Math.round(e.clientX - (e.clientX - v.x) * k), y: Math.round(e.clientY - (e.clientY - v.y) * k), z: z2 }; aplicarVista();
   }, { passive: false });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.aba === "machine" && get().aberto) { get().aberto = null; render(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.aba === "machine" && get().aberto) { const u = get(); if (u.opcoesAberto || u.cfgAberto) { u.opcoesAberto = false; u.cfgAberto = false; } else u.aberto = null; render(); } });
+  window.addEventListener('resize', () => { if (S.aba === 'machine' && get().aberto) { get().vista = vistaInicial(); aplicarVista(); } });
 
   document.addEventListener("change", (e) => { const s = e.target.closest?.("[data-ms-res]"); if (!s) return; const u = get(); (u.res ||= {})[s.dataset.msRes] = s.value; });
 
@@ -264,13 +273,21 @@ export function instalarMachine(S, api, render, aviso) {
     const b = e.target.closest?.("[data-ms]"); if (!b) return;
     const u = get(), acao = b.dataset.ms;
     if (acao === "recarregar") return carregarMachine(S, api, render);
-    if (acao === "abrir") { u.aberto = b.dataset.wf; u.vista = vistaInicial(); u.cfgAberto = false; render(); return; }
+    if (acao === "abrir") { u.aberto = b.dataset.wf; u.vista = vistaInicial(); u.cfgAberto = false; u.opcoesAberto = false; u.historico = []; u.refazer = []; render(); return; }
     if (acao === "voltar") { u.aberto = null; render(); return; }
-    if (acao === "cfg") { u.cfgAberto = !u.cfgAberto; render(); return; }
+    if (acao === "cfg") { u.cfgAberto = !u.cfgAberto; u.opcoesAberto = false; render(); return; }
+    if (acao === 'opcoes') { u.opcoesAberto = !u.opcoesAberto; u.cfgAberto = false; render(); return; }
+    if (acao === 'mapa') { u.mapaOculto = !u.mapaOculto; document.querySelector('[data-ms-vista]')?.classList.toggle('ms-sem-mapa', u.mapaOculto); return; }
+    if (acao === 'selecionar' || acao === 'mover') { u.ferramenta = acao; render(); return; }
+    if (acao === 'restaurar') { if (u.aberto === 'motion-clone') { const a = u.arquivos[u.aberto]; if (a?.videoUrl?.startsWith('blob:')) URL.revokeObjectURL(a.videoUrl); delete u.arquivos[u.aberto]; delete u.jobs[u.aberto]; render(); } else aviso('As mídias de exemplo estão no Motion Clone.'); return; }
+    if (acao === 'sair') { u.aberto = null; location.hash = 'semana'; render(); return; }
+    if (acao === 'baixar') { const link = document.querySelector('.ms-result-actions a'); if (link) link.click(); else aviso('O resultado ainda não está disponível.'); return; }
+    if (acao === 'compartilhar') { const url = new URL(location.href); url.hash = 'machine'; url.searchParams.set('machine-workflow', u.aberto); try { await navigator.clipboard.writeText(url.href); aviso('Link do workflow copiado. As mídias pessoais permanecem nesta sessão.'); } catch { aviso(url.href); } return; }
+    if (acao === 'vista-anterior' || acao === 'vista-seguinte') { const de = acao === 'vista-anterior' ? (u.historico ||= []) : (u.refazer ||= []), para = acao === 'vista-anterior' ? (u.refazer ||= []) : (u.historico ||= []); if (de.length) { para.push({ ...(u.vista || vistaInicial()) }); u.vista = de.pop(); aplicarVista(); } return; }
     if (acao === "zoom") {
-      const d = Number(b.dataset.d), v = u.vista || vistaInicial();
+      guardarVista(); const d = Number(b.dataset.d), v = u.vista || vistaInicial();
       if (d === 0) u.vista = vistaInicial();
-      else { const z2 = Math.min(1.6, Math.max(0.3, Math.round((v.z + d * 0.1) * 100) / 100)), k = z2 / v.z, cx = window.innerWidth / 2, cy = window.innerHeight / 2; u.vista = { x: Math.round(cx - (cx - v.x) * k), y: Math.round(cy - (cy - v.y) * k), z: z2 }; }
+      else { const z2 = Math.min(1.6, Math.max(0.12, Math.round((v.z + d * 0.1) * 100) / 100)), k = z2 / v.z, cx = window.innerWidth / 2, cy = window.innerHeight / 2; u.vista = { x: Math.round(cx - (cx - v.x) * k), y: Math.round(cy - (cy - v.y) * k), z: z2 }; }
       aplicarVista(); return;
     }
     if (acao === "rodar") { e.preventDefault(); return rodar(S, api, render, aviso, b.dataset.wf); }
@@ -299,14 +316,17 @@ export function instalarMachine(S, api, render, aviso) {
 }
 
 async function rodar(S, api, render, aviso, id) {
-  const u = st(S), arq = u.arquivos[id] || {};
+  const u = st(S), arq = u.arquivos[id] || (id === 'motion-clone' ? MOTION_CLONE_EXEMPLO : {});
   const cfgWf = u.cfg?.workflows?.[id]; if (!cfgWf) return;
   if (cfgWf.precisa.includes("imagem") && !arq.imagem) return aviso("Envie a imagem do personagem.", true);
   if (cfgWf.precisa.includes("video") && !arq.video) return aviso("Envie o vídeo de referência.", true);
   u.jobs[id] = { status: "ENVIANDO", parado: false };
   render();
   try {
-    const r = await api("machine-studio/run", { metodo: "POST", corpo: { workflow: id, imagem: arq.imagem, video: arq.video, resolucao: (u.res || {})[id] } });
+    // As mídias locais de exemplo precisam virar data URIs antes do envio ao provedor.
+    const enviar = async (url) => { if (!url?.startsWith('/machine-media/')) return url; const r = await fetch(url); if (!r.ok) throw new Error('Não consegui abrir a mídia de exemplo.'); const blob = await r.blob(); return new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => no(new Error('Não consegui ler a mídia de exemplo.')); fr.readAsDataURL(blob); }); };
+    const [imagem, video] = await Promise.all([enviar(arq.imagem), enviar(arq.video)]);
+    const r = await api("machine-studio/run", { metodo: "POST", corpo: { workflow: id, imagem, video, resolucao: (u.res || {})[id] } });
     u.jobs[id] = { status: "IN_QUEUE", statusUrl: r.statusUrl, responseUrl: r.responseUrl, requestId: r.requestId, parado: false };
     render();
   } catch (err) { u.jobs[id] = { status: "ERRO", erro: err.message, parado: true }; aviso(err.message, true); render(); }

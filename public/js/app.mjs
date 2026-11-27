@@ -1,7 +1,7 @@
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
-import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs';
+import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.127.0';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
