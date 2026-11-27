@@ -18,6 +18,22 @@ Medição de 27/11/2026 no portal `Hydra Mobile` (390 px), modo demonstração. 
 - `viewport-fit=cover` e manifesto PWA presentes.
 - `public/machine-media/motion-clone/personagem.png` tem 18 MB: pesado para celular.
 
+## Maturador no celular (corrigido 27/11)
+Medido no portal `Hydra Mobile`, em iframe de 360/390/430 px (área útil 345/375/415 por causa da barra de rolagem). Dados fictícios, apagados depois.
+
+| Começar (360 / 390 / 430) | Antes | Depois |
+|---|---|---|
+| Cartão de conta além do conteúdo (px) | 113 / 83 / 43 | 0 (31 de folga) |
+| Cartão além da tela (px) | 87 / 57 / 17 | 0 |
+| Alvos < 44 px | 16 de 18 | 0 de 18 |
+| Campos < 16 px | 9 | 0 |
+
+- Alvos < 44 px: Perfil manual 4→0, Importar 2→0, prévia 4→0, rodapé 1→0, Ações 16→0 de 33 (14→0 em 360). Campos < 16 px em Ações 12→0.
+- Causa: `.mat-lote` sem `grid-template-columns`; a coluna crescia pelo conteúdo. Correção no fim de `public/css/maturador-hydra.css`.
+- `node --test tests/maturador*.test.mjs`: 197 de 197.
+- Não testado: iPhone/Android reais; Safari; extensão conectada e execução; importação por arquivo real (prévia desenhada pelo módulo); tamanho das caixas de marcar em si; cabeçalho do painel (Recolher, Testar conexão, Baixar extensão: 30 px de altura).
+- Link do CSS segue `?v=1` (sem subir versão); o service worker busca a rede primeiro.
+
 ## Próximo passo
 Levar os alvos a 44 px (começar por `.btn`, `.slot`, `.filtro`, `.ajt-tab`) e medir de novo.
 
