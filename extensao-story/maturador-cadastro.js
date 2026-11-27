@@ -42,14 +42,16 @@
     const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*']}),tab=tabs.find(t=>t.active)||tabs[0];
     const store=tab&&(await chrome.cookies.getAllCookieStores()).find(s=>s.tabIds.includes(tab.id));
     const consulta={domain:'instagram.com',...(store?{storeId:store.id}:{})};
-    const cookies=await chrome.cookies.getAll(consulta);
-    if(cookies.some(c=>c.name==='sessionid'&&c.value)){
-      for(const c of cookies){if(!/(^|\.)instagram\.com$/.test(c.domain))continue;await chrome.cookies.remove({url:'https://'+c.domain.replace(/^\./,'')+c.path,name:c.name,storeId:c.storeId,...(c.partitionKey?{partitionKey:c.partitionKey}:{})});}
-      if((await chrome.cookies.getAll(consulta)).some(c=>c.name==='sessionid'&&c.value))throw Error('O Instagram não encerrou a sessão atual. Confira a aba antes de tentar novamente.');
+    // Instagram já conectado: a sessão NÃO é encerrada. O worker abre a conta nova pelo menu
+    // "Trocar de conta" do próprio Instagram (sessaoAtiva), e a conta atual continua salva.
+    const sessaoAtiva=(await chrome.cookies.getAll(consulta)).some(c=>c.name==='sessionid'&&c.value);
+    if(sessaoAtiva){
+      if(tab){await chrome.tabs.update(tab.id,{active:true});return {tab:await chrome.tabs.get(tab.id),sessaoAtiva};}
+      return {tab:await chrome.tabs.create({url:'https://www.instagram.com/',active:true}),sessaoAtiva};
     }
     const url='https://www.instagram.com/accounts/emailsignup/';
-    if(tab){await chrome.tabs.update(tab.id,{url,active:true});return chrome.tabs.get(tab.id);}
-    return chrome.tabs.create({url,active:true});
+    if(tab){if(!String(tab.url||'').startsWith(url))await chrome.tabs.update(tab.id,{url,active:true});else await chrome.tabs.update(tab.id,{active:true});return {tab:await chrome.tabs.get(tab.id),sessaoAtiva};}
+    return {tab:await chrome.tabs.create({url,active:true}),sessaoAtiva};
   }
   async function abrir(j,credencial){
     const provider=provedor(j.config.email)||'gmail';
@@ -272,20 +274,8 @@
     if(row){row.click();return {esperar:true,nota:'Abrindo a mensagem de confirmação mais recente…'};}
     return {esperar:true,semMensagem:true,nota:'Aguardando a mensagem de confirmação chegar ao Gmail…'};
   }
-  // Returns false when the job stopped being active; no cookie is touched afterwards.
-  async function sairInstagram(username,tabId,aindaAtivo=async()=>true){
-    await EstudioStoryTransport.identity(username);
-    const store=(await chrome.cookies.getAllCookieStores()).find(s=>s.tabIds.includes(tabId));
-    if(!store)throw Error('Não consegui identificar a sessão do Instagram para a próxima conta.');
-    const cookies=await chrome.cookies.getAll({domain:'instagram.com',storeId:store.id});
-    // Only the batch-created Instagram session is reset; Google stays connected.
-    for(const c of cookies){
-      if(!/(^|\.)instagram\.com$/.test(c.domain))continue;
-      if(!await aindaAtivo())return false;
-      await chrome.cookies.remove({url:'https://'+c.domain.replace(/^\./,'')+c.path,name:c.name,storeId:c.storeId,...(c.partitionKey?{partitionKey:c.partitionKey}:{})});
-    }
-    return aindaAtivo();
-  }
+  // A extensão não apaga cookies do Instagram: a próxima conta é aberta pela troca de contas
+  // do próprio Instagram (worker → ESTUDIO_MAT_NOVA_CONTA), sem deslogar a anterior.
   // Lê, nas abas já logadas, quais Gmail/Outlook estão conectados. Não digita e-mail nem senha.
   // Lê as contas Microsoft do Chrome: abre o menu do avatar (se estiver fechado), lê o painel e fecha.
   async function identificarOutlook(){
@@ -347,5 +337,5 @@
     const nota=(achadas.length?'Escolha um cartão, a quantidade de 1 a 5 e clique em Criar contas.':'Nenhuma conta identificada.')+' '+diag.join(' ');
     return {contas:achadas,nota};
   }
-  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,passo,sairInstagram,provedor,contasConectadas};
+  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,passo,provedor,contasConectadas};
 })();

@@ -333,19 +333,20 @@ test('bloqueio do Instagram marca a rotina, aparece no status e some ao continua
 });
 
 
-test('cadastro encerra só o Instagram, preserva Google e reutiliza a aba aberta',async()=>{
+test('cadastro com Instagram conectado reutiliza a aba, não desloga nem navega por URL e preserva Google',async()=>{
   const x=await fixture({instagramLogado:true});
   x.tabs.push({id:7,url:'https://www.instagram.com/?flo=true',active:true,status:'complete'});
   x.tabs.push({id:8,url:'https://mail.google.com/mail/u/0/',status:'complete'});
   x.world.cookies.push({name:'google-session',value:'connected',domain:'.google.com',path:'/',storeId:'0'});
   const r=await x.start();assert.equal(r.ok,true);assert.equal(r.job.tabId,7);
-  assert.equal(x.tabs.length,2);assert.equal(x.tabs[0].url,'https://www.instagram.com/accounts/emailsignup/');assert.equal(x.tabs[1].url,'https://mail.google.com/mail/u/0/');
-  assert.ok(x.world.cookies.some(c=>c.domain==='.google.com'));
-  assert.ok(x.removidos.every(c=>c.url.startsWith('https://instagram.com/')));
+  assert.equal(x.tabs.length,2);assert.equal(x.tabs[0].url,'https://www.instagram.com/?flo=true','a aba fica onde está; o menu do Instagram abre o cadastro');assert.equal(x.tabs[1].url,'https://mail.google.com/mail/u/0/');
+  assert.ok(x.world.cookies.some(c=>c.domain==='.google.com'));assert.ok(x.world.cookies.some(c=>c.name==='sessionid'));
+  assert.equal(x.removidos.length,0);assert.equal(x.chamadas.navegacoes.length,0);
 });
-test('se o Instagram não encerrar a sessão, não inicia cadastro por cima da conta atual',async()=>{
-  const x=await fixture({instagramLogado:true});x.context.chrome.cookies.remove=async()=>null;
-  const r=await x.start();assert.equal(r.ok,false);assert.match(r.nota,/não encerrou a sessão/);assert.equal(x.tabs.length,0);assert.equal(Object.keys(x.session).length,0);
+test('Instagram deslogado: abre o cadastro direto, sem a etapa de troca de conta',async()=>{
+  const x=await fixture();x.tabs.push({id:7,url:'https://www.instagram.com/accounts/emailsignup/',active:true,status:'complete'});
+  const r=await x.start();assert.equal(r.ok,true);assert.equal(r.job.tabId,7);assert.equal(x.job().trocaConta,undefined);
+  assert.equal(x.chamadas.navegacoes.length,0,'já está no cadastro: não recarrega');
 });
 test('Gmail conectado é reaproveitado sem pedir login nem enviar senha',async()=>{
   const x=await fixture();x.tabs.push({id:8,url:'https://mail.google.com/mail/u/1/',status:'complete'});

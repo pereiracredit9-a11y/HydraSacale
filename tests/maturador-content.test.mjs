@@ -240,7 +240,7 @@ test('nova conta: segue Mais → Trocar de conta → Adicionar conta → Cadastr
   x.loc.pathname='/accounts/login/';const cad=botao('Cadastre-se',{href:'/accounts/emailsignup/'});tela(x,[cad]);x.api.novaConta();assert.equal(cad.clicks,1);
 });
 test('nova conta: menu Mais pelo ícone de configurações em barra compacta',async()=>{
-  const x=await fixture();const icone={...botao('',{label:'Configurações'}),svg:true};tela(x,[icone]);
+  const x=await fixture();const icone=botao('',{label:'Configurações'});icone.svg=true;tela(x,[icone]);
   assert.equal(x.api.novaConta().andamento,true);assert.equal(icone.clicks,1);
 });
 test('nova conta: só "Sair"/"Log out" na tela vira aviso, sem clique',async()=>{

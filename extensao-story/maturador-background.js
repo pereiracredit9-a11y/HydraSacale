@@ -50,9 +50,21 @@
     const current=await ler(k);if(current.status!=='ativo'||(current.revisao||0)!==revisao)return;
     // Checkpoint makes a worker interruption during cleanup recoverable.
     j.lote.limpando=true;j=await gravar(k,j);if(j.status!=='ativo')return;
-    const aindaAtivo=async()=>{const f=await ler(k);return f?.status==='ativo'&&(f.revisao||0)===revisao;};
-    if(!await EstudioCadastro.sairInstagram(j.config.username,j.tabId,aindaAtivo))return;
+    // Nunca desloga: a próxima conta é criada pela troca de contas do próprio Instagram.
+    if(!await abrirNovaConta(k,j,revisao))return;
     await ativarProxima(k,j,revisao);
+  }
+  // Pede ao Instagram (Mais → Trocar de conta → Adicionar/Criar conta) a tela de cadastro, um clique por volta.
+  // true = cadastro aberto. Sem o botão, pausa com aviso; deslogar nunca é plano B.
+  async function abrirNovaConta(k,j,revisao){
+    let r;try{r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_NOVA_CONTA',jobId:j.id});}catch(e){if(/recarregue|versão/i.test(e.message||''))throw e;r={andamento:true,nota:'Aguardando a aba do Instagram responder…'};}
+    j=await ler(k);if(j?.status!=='ativo'||(j.revisao||0)!==revisao)return false;
+    if(r?.pronto){if(j.trocaTentativas){delete j.trocaTentativas;await gravar(k,j);}return true;}
+    j.trocaTentativas=(j.trocaTentativas||0)+1;
+    if(r?.andamento&&j.trocaTentativas<=8){j.nota=r.nota||'Abrindo a troca de conta do Instagram…';j.nivel='info';await gravar(k,j);agendar(k);return false;}
+    delete j.trocaTentativas;j.status='aguardando';j.nivel='warn';
+    j.nota=(r?.bloqueado||r?.semBotao?r.nota:'A troca de conta do Instagram não abriu o cadastro.')+' A conta atual '+(j.trocaConta?'(a que já estava aberta)':'@'+j.config.username)+' continua conectada: nada foi deslogado. Na aba do Instagram, abra Mais → Trocar de conta → Adicionar conta (ou Criar nova conta) e clique em Continuar no Maturador.';
+    await gravar(k,j);return false;
   }
   async function ativarProxima(k,j,revisao){
     j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
@@ -61,11 +73,15 @@
     const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
     await globalThis.EstudioEmailUsage?.conferir(k,[item]);const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
-    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail'];
+    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta'];
     if(!mesmoEmail)chaves.push('gmail');
     for(const key of chaves)delete j[key];
     if(mesmoEmail&&j.gmail){delete j.gmail.buscaAberta;delete j.gmail.carregandoDesde;}
-    delete j.lote.trocar;delete j.lote.limpando;item.status='ativo';await gravar(k,j);await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});agendar(k);
+    delete j.lote.trocar;delete j.lote.limpando;item.status='ativo';await gravar(k,j);
+    // O Instagram já abriu o cadastro pela troca de contas; só carrega o endereço se a aba estiver em outra tela.
+    const aba=await chrome.tabs.get(j.tabId).catch(()=>null);
+    if(!/^https:\/\/www\.instagram\.com\/accounts\/emailsignup\//.test(aba?.url||''))await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});
+    agendar(k);
   }
   async function acompanharGmail(k,j,buscar=false){
     const cofre=await EstudioCadastro.ler(j.id),credencial=cofre?.contas[j.lote.indice]&&{...cofre.contas[j.lote.indice],seguranca:cofre.seguranca||''},rev=j.revisao||0;
@@ -111,9 +127,16 @@
         if(j.lote.limpando){
           // If cleanup already removed the old session, resume the next account;
           // an unexpected current account still blocks, rather than deleting it.
-          try{await EstudioStoryTransport.identity(j.config.username);}catch(e){if(/sessão.*não confirmada|entre no instagram|login_required/i.test(e.message)){await ativarProxima(k,j,j.revisao||0);return;}throw e;}
+          // Sessão anterior fora do ar no meio da troca (ex.: tela de login do Instagram): segue pelo menu, sem URL.
+          try{await EstudioStoryTransport.identity(j.config.username);}catch(e){if(/sessão.*não confirmada|entre no instagram|login_required/i.test(e.message)){const rev=j.revisao||0;if(await abrirNovaConta(k,j,rev))await ativarProxima(k,j,rev);return;}throw e;}
         }
         await proximaConta(k,j);return;
+      }
+      // 1ª conta com outro Instagram já conectado: abre o cadastro pela troca de contas, sem encerrar a sessão.
+      if(j.trocaConta){
+        const rev=j.revisao||0;if(!await abrirNovaConta(k,j,rev))return;
+        j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==rev)return;
+        delete j.trocaConta;j.nivel='info';j.nota='Cadastro aberto pelo Instagram. A conta que já estava aberta continua na troca de contas.';j=await gravar(k,j);if(j.status==='ativo')agendar(k);return;
       }
       // E-mail comprado na vez: o painel compra quando esta conta começa, para não expirar na fila.
       if(j.lote&&AGUARDA_EMAIL.test(j.config.email||'')){j.status='aguardando';j.precisaEmail={indice:j.lote.indice};j.nivel='info';j.nota='Comprando o e-mail desta conta. Mantenha o Seu Estúdio aberto.';await gravar(k,j);return;}
@@ -147,14 +170,17 @@
       const semRota=['usuario','nome','dm'].includes(step.id),caminho=new URL(tab.url).pathname;
       if(!semRota&&(j.rota!==rotaEtapa||(rotaEtapa==='editar-perfil'&&!caminho.startsWith('/accounts/edit')))){
         const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',nome:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/'+alvoSeguir+'/'};
-        const destino=(routes[step.id]||'/'),peloMenu=['/','/reels/','/accounts/edit/'].includes(destino),trocou=j.rota!==rotaEtapa,chegou=peloMenu&&trocou&&caminho===destino;
+        // Já na tela certa (ex.: cadastro aberto pela troca de contas), não carrega o endereço de novo.
+        const destino=(routes[step.id]||'/'),peloMenu=['/','/reels/','/accounts/edit/'].includes(destino),trocou=j.rota!==rotaEtapa,chegou=trocou&&caminho===destino;
         j.acaoEtapa=step.id;
         // Primeiro tenta o menu do próprio Instagram; só carrega a página se o link não existir ou a tela não mudar.
-        if(!chegou&&peloMenu&&trocou&&j.rotaMenu!==rotaEtapa){
-          let aberto=false;try{aberto=(await enviar(j.tabId,{tipo:'ESTUDIO_MAT_NAV',jobId:j.id,rota:destino}))?.ok===true;}catch{}
-          if(aberto){j.rotaMenu=rotaEtapa;j.nota='Abrindo '+step.nome.toLowerCase()+' pelo menu do Instagram…';j.nivel='info';j=await gravar(k,j);agendar(k);return;}
+        // Editar perfil pode levar dois cliques (perfil → Editar perfil).
+        if(!chegou&&peloMenu&&trocou&&(j.rotaMenu!==rotaEtapa||j.rotaMenuPasso==='perfil')){
+          let nav=null;try{nav=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_NAV',jobId:j.id,rota:destino,username:j.config.username});}catch{}
+          const aberto=nav===true||nav?.ok===true;
+          if(aberto){const passo=nav?.passo==='perfil'&&j.rotaMenuPasso!=='perfil'?'perfil':'final';j.rotaMenu=rotaEtapa;j.rotaMenuPasso=passo;j.nota='Abrindo '+step.nome.toLowerCase()+' pelo menu do Instagram…';j.nivel='info';j=await gravar(k,j);agendar(k);return;}
         }
-        delete j.rotaMenu;j.rota=rotaEtapa;
+        delete j.rotaMenu;delete j.rotaMenuPasso;j.rota=rotaEtapa;
         if(!chegou){j.nota='Abrindo o Instagram para '+step.nome.toLowerCase()+'…';j.nivel='info';j=await gravar(k,j);if(j.status!=='ativo')return;await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com'+destino});agendar(k);return;}   // nunca monta endereço com 'undefined'
         j=await gravar(k,j);if(j.status!=='ativo')return;
       }
@@ -255,7 +281,7 @@
           if(!Array.isArray(m.zernioPlan))throw Error('Revise as duplas Zernio pelo Hydra Scale.');
         }
         if(config.modo==='nova' && (typeof m.senha!=='string' || m.senha.length<8 || m.senha.length>200))throw Error('Informe uma senha de 8 a 200 caracteres para o cadastro.');
-        let tab;
+        let tab,sessaoAtiva=false;
         if(config.modo==='existente'){
           const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*']});
           tab=tabs.find(t=>t.id===Number(m.tabId));if(!tab)throw Error('Teste a conexão e selecione a aba do Instagram.');
@@ -263,9 +289,9 @@
           await identificar({tabId:tab.id,config});
           globalThis.EstudioAbaSelo?.marcar(tab.id,{conta:config.username,texto:'aplicando foto, bio e @…',limparEm:120000});
         } else {
-          tab=await EstudioCadastro.abrirCadastro();
+          ({tab,sessaoAtiva}=await EstudioCadastro.abrirCadastro());
         }
-        const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[]};
+        const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[],...(sessaoAtiva?{trocaConta:true}:{})};
         try{
           if(contas){
             job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente'}))};job.inicioConta=job.criadoEm;
