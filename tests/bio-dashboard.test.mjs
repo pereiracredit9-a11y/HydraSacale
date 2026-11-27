@@ -16,6 +16,7 @@ test("painel da Hydra Priv: telas, clientes ativos, Pix e taxa de aprovação",a
   assert.equal(d.clientes.visitantes,3);assert.equal(d.clientes.ativosAgora,2);assert.equal(d.clientes.ativos24h,3);
   assert.equal(d.pix.gerados,2);assert.equal(d.pix.unicos,2);
   assert.deepEqual([d.pagamentos.pedidos,d.pagamentos.pagos,d.pagamentos.pendentes,d.pagamentos.receitaCentavos,d.pagamentos.taxaAprovacao],[2,1,1,1999,50]);
-  assert.equal(d.serie.length,7);assert.equal(d.telas.lista[0].nome,"Minha bio");
+  // Sete dias corridos podem cruzar oito datas no fuso de Brasília.
+  assert.ok(d.serie.length>=7&&d.serie.length<=8);assert.equal(d.telas.lista[0].nome,"Minha bio");
   assert.equal(d.clientes.profundidadeMedia,27);
 });

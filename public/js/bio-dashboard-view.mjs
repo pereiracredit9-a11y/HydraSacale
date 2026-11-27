@@ -1,8 +1,10 @@
+import {vFunil} from "./bio-funnel.mjs";
+import {vRegioes} from "./bio-regions-view.mjs";
 // Painel geral da Hydra Priv: telas, clientes ativos, Pix, aprovação e funil. Sem dados pessoais dos visitantes.
 const num = (n) => Number(n || 0).toLocaleString("pt-BR");
 const brl = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
-const PERIODOS = [[1, "24 horas"], [7, "7 dias"], [30, "30 dias"]];
+const PERIODOS = [[1, "24 horas"], ["ontem", "Ontem"], [7, "7 dias"], [30, "30 dias"]];
 const diaCurto = (iso) => { const [, m, d] = String(iso).split("-"); return `${d}/${m}`; };
 function grafico(serie, esc) {
   if (!serie?.length) return "";
@@ -26,11 +28,11 @@ export function vPainelPriv(S, esc) {
   const total = c.mobile + c.desktop;
   return `<div class="pv-wrap">
   <header class="pv-cab"><div><span class="rotulo">HYDRA PRIV / PAINEL</span><h1>Sua operação, em tempo real.</h1><p>Telas no ar, clientes ativos, Pix e aprovação. Atualizado às ${esc(new Date(d.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }))}.</p></div>
-  <div class="pv-acoes"><div class="pv-seg" role="group" aria-label="Período">${PERIODOS.map(([v, n]) => `<button type="button" class="${dias === v ? "sel" : ""}" data-acao="privPeriodo" data-dias="${v}" aria-pressed="${dias === v}">${n}</button>`).join("")}</div><button class="btn" data-acao="privAtualizar">↻ Atualizar</button></div></header>
+  <div class="pv-acoes"><div class="pv-seg" role="group" aria-label="Período">${PERIODOS.map(([v, n]) => `<button type="button" class="${String(dias) === String(v) ? "sel" : ""}" data-acao="privPeriodo" data-dias="${v}" aria-pressed="${String(dias) === String(v)}">${n}</button>`).join("")}</div><label class="pv-data">Escolher dia<input type="date" id="privData" aria-label="Filtrar por dia, horário de Brasília" value="${/^\d{4}-\d{2}-\d{2}$/.test(String(dias))?esc(dias):""}" max="${new Date(Date.now()-3*3600000).toISOString().slice(0,10)}"></label><button class="btn" data-acao="privAtualizar">↻ Atualizar</button></div></header>
   <section class="pv-kpis" aria-label="Indicadores">
     ${kpi("Telas ativas", `${num(t.ativas)}<em> / ${num(t.total)}</em>`, t.total ? "páginas publicadas no ar" : "publique sua primeira página", t.ativas ? "ok" : "", "Quantas das suas páginas de venda estão publicadas e abertas ao público.")}
     ${kpi("Clientes ativos agora", num(c.ativosAgora), `${num(c.ativos24h)} nas últimas 24h`, c.ativosAgora ? "ok" : "", "Pessoas que mexeram em alguma das suas páginas nos últimos 5 minutos.")}
-    ${kpi("Visitantes únicos", num(c.visitantes), `${dias === 1 ? "nas últimas 24h" : "nos últimos " + dias + " dias"}`, "", "Pessoas diferentes que abriram sua página no período. Cada pessoa conta uma vez, mesmo que volte.")}
+    ${kpi("Visitantes únicos", num(c.visitantes), `${esc(d.periodoRotulo||"Período selecionado")}`, "", "Pessoas diferentes que abriram sua página no período. Cada pessoa conta uma vez, mesmo que volte.")}
     ${kpi("Cliques nos planos", num(p.cliquesPlanos), `${num(p.cliquesPlanosUnicos)} pessoas`, "", "Toques no botão de um plano na página (ex.: 1 mês, 6 meses). É o interesse: a pessoa abriu o checkout, mas ainda não gerou nenhum Pix. Vem do navegador do visitante, então bloqueador de anúncios e navegador interno do Instagram podem esconder alguns.")}
     ${kpi("Pix gerados no checkout", num(p.checkout), `${num(p.checkoutUnicos)} pessoas · ${num(p.copiados)} copiados`, "alerta", "Códigos Pix criados direto no checkout, contados no servidor no momento em que o gateway recebe o pedido. É o número mais fiel ao gateway: não depende do navegador do visitante. A mesma pessoa pode gerar vários Pix. Gerar não é pagar.")}
     ${kpi("Pix vistos no site", num(p.gerados), `${num(p.unicos)} pessoas`, "", "Quantas vezes a página avisou que um Pix foi gerado (só o primeiro por plano e por visita). Vem do navegador. Se for bem menor que Pix gerados no checkout, parte dos Pix está nascendo sem passar pelo rastreio da página.")}
@@ -40,9 +42,10 @@ export function vPainelPriv(S, esc) {
     ${kpi("Visitante → Pix", pct(f.pixGerados, f.visitas).toLocaleString("pt-BR") + "%", "quem chegou e gerou o código", "", "De cada 100 pessoas que abriram a página, quantas geraram um Pix (pelo rastreio do navegador). Mede o interesse real, não pagamento.")}
   </section>
   <div class="pv-grade">
-    <section class="cartao secao pv-cartao"><div class="pv-titulo"><div><span class="rotulo">VISITAS E VENDAS</span><h2>Dia a dia</h2></div><div class="pv-legenda"><i class="v"></i>Visitantes<i class="p"></i>Pix<i class="a"></i>Aprovados</div></div>${grafico(d.serie, esc)}</section>
-    <section class="cartao secao pv-cartao"><div class="pv-titulo"><div><span class="rotulo">JORNADA</span><h2>Do toque ao pagamento</h2></div></div><div class="pv-funil">${etapas.map(([k, nome], i) => `<div><span><b>${String(i + 1).padStart(2, "0")}</b>${nome}</span><strong>${num(f[k])}</strong><i style="--w:${Math.max(2, Math.min(100, pct(f[k], base)))}%"></i><small>${i ? pct(f[k], f[etapas[i - 1][0]]).toLocaleString("pt-BR") + "% da etapa anterior" : "100%"}</small></div>`).join("")}</div><p class="ajuda">Pessoas únicas por etapa. A aprovação vem do seu gateway; Pix gerado ou copiado não confirma pagamento.</p></section>
+    <section class="cartao secao pv-cartao"><div class="pv-titulo"><div><span class="rotulo">VISITAS E VENDAS</span><h2>Dia a dia</h2><small class="ajuda">Brasília · pedidos agrupados pelo dia de criação</small></div><div class="pv-legenda"><i class="v"></i>Visitantes<i class="p"></i>Pix<i class="a"></i>Aprovados</div></div>${grafico(d.serie, esc)}</section>
+    <section class="cartao secao pv-cartao"><div class="pv-titulo"><div><span class="rotulo">JORNADA</span><h2>Do toque ao pagamento</h2></div></div>${vFunil(f,{pagamento:true})}<p class="ajuda">Pedidos criados no período, nas suas páginas. Aprovações atualizadas pelo gateway; testes e cobranças avulsas do painel ficam fora.</p></section>
   </div>
+  ${vRegioes(d.regioes,esc)}
   <div class="pv-grade tres">
     <section class="cartao secao pv-cartao"><span class="rotulo">DISPOSITIVOS</span><h2>Quem acessa</h2><div class="pv-disp"><div class="pv-barra"><i style="width:${pct(c.mobile, total)}%"></i></div><p><b>${pct(c.mobile, total).toLocaleString("pt-BR")}%</b> celular · <b>${pct(c.desktop, total).toLocaleString("pt-BR")}%</b> computador</p></div><div class="pv-mini"><div><b>${num(d.interacoes.cliques)}</b><span>toques e cliques</span></div><div><b>${num(d.interacoes.arrastes)}</b><span>arrastes de dedo</span></div><div><b>${c.profundidadeMedia}%</b><span>rolagem média</span></div></div></section>
     <section class="cartao secao pv-cartao pv-calor"><span class="rotulo">SENSOR DE CALOR</span><h2>Onde o lead tocou e deslizou</h2><p class="ajuda">Mapa de calor por cima da sua página, com toques, arrastes do dedo, rolagem e o caminho de cada visitante.</p><div class="pv-calor-previa" aria-hidden="true"><i style="left:22%;top:30%"></i><i style="left:58%;top:52%;--s:1.5"></i><i style="left:40%;top:74%;--s:.8"></i><svg viewBox="0 0 100 60"><path d="M22 18 C 36 30, 52 28, 58 31" fill="none" stroke="#a78bfa" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="3 3"/></svg></div><a class="btn prim" href="#clientes">Abrir mapa de calor</a></section>

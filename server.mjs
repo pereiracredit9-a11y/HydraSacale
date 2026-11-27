@@ -39,7 +39,8 @@ import {gerarKitPerfil} from "./lib/profile-kit.mjs";
 import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
 import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
 import {ehRestrito,rotaPermitida,MENSAGEM_RESTRITO} from "./lib/acesso-restrito.mjs";
-import {BioGrowth,paginaPublica,limparPaginasPublicas} from "./lib/bio-growth.mjs";
+import {BioRegions,regiaoRequisicao} from "./lib/bio-regions.mjs";
+import {BioGrowth,janelaPainel,paginaPublica,limparPaginasPublicas} from "./lib/bio-growth.mjs";
 import {GatewayPayments as Payments} from "./lib/savagepay-payments.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
@@ -79,6 +80,7 @@ const PORTA_INICIAL = Number(process.env.PORTA || 4747);
 const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map(),bioCache=criarCacheBio({buscar:(slug)=>BioPriv.publicada(integracoes,slug)});
+const bioRegions=new BioRegions(integracoes);
 const pagamentos=new Payments(integracoes);
 const vendasPush=new SalePush(integracoes);
 const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
@@ -334,7 +336,7 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="area-login")return responder(res,200,await bioEntrega.login(row,b,ipDe(req)));
         if(partes[3]==="area")return responder(res,200,await bioEntrega.area(row,b));
         if(partes[3]==="compras")return responder(res,200,await pagamentos.comprasRecentes(row));
-        if(partes[3]==="eventos")return responder(res,200,await bioGrowth.eventos(row,b));
+        if(partes[3]==="eventos"){const resultado=await bioGrowth.eventos(row,b);if(row.config.rastreamento?.ativo!==false)await bioRegions.registrar(row,b.visitante,regiaoRequisicao(req.headers)).catch(()=>{});return responder(res,200,resultado);}
         if(partes[3]==="lead")return responder(res,200,await bioGrowth.lead(row,b));
         if((partes[3]==="upsell"||partes[3]==="downsell")&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:partes[3]},origemPagamentos(req)));
         if(partes[3]==="oferta"&&row.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(row,{...b,oferta:true},origemPagamentos(req)));
@@ -774,7 +776,11 @@ function rotas(ref, dependencies = {}) {
           if(m==="GET" && seg[1]==="mimos")return responder(res,200,{mimos:await mimos.listar(contextoHTTP.getStore().owner,(await bio.config()).rascunho.id)});
           if(m==="POST" && seg[1]==="mimos" && seg[2]==="lido")return responder(res,200,await mimos.lido(contextoHTTP.getStore().owner,(await lerJSONCorpo(req)).id));
           if(m==="GET" && seg[1]==="remarketing"){const peds=(await pagamentos.store.dados(contextoHTTP.getStore().owner,new Date(Date.now()-90*86400000).toISOString(),{ambiente:"producao"}).catch(()=>({pedidos:[]}))).pedidos;res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.remarketing(contextoHTTP.getStore().owner,peds));}
-          if(m==="GET" && seg[1]==="dashboard"){const dias=[1,7,30].includes(Number(url.searchParams.get("dias")))?Number(url.searchParams.get("dias")):7,peds=(await pagamentos.store.dados(contextoHTTP.getStore().owner,new Date(Date.now()-dias*86400000).toISOString(),{ambiente:"producao"}).catch(()=>({pedidos:[]}))).pedidos;return responder(res,200,await bioGrowth.dashboard(contextoHTTP.getStore().owner,dias,peds));}
+          if(m==="GET" && seg[1]==="dashboard"){
+            const filtro=url.searchParams.get("dias")||7,jan=janelaPainel(({1:"24h",7:"7d",30:"30d"})[filtro]||filtro),owner=contextoHTTP.getStore().owner;
+            const {pedidos}=await pagamentos.store.dados(owner,jan.desde,{ambiente:"producao",ate:jan.ate});
+            res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.dashboard(owner,filtro,pedidos));
+          }
           if(m==="GET" && !seg[1])return responder(res,200,await com(await bio.config()));
           if(m==="PUT" && !seg[1]){const r=await com(await bio.salvar(await lerJSONCorpo(req)));bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
           if(m==="POST" && seg[1]==="instagram")return responder(res,200,await com(await bio.importarInstagram()));

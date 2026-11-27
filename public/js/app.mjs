@@ -180,7 +180,7 @@ if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.log
 instalarMaturador(S,api,render,aviso,trocarContexto);
 instalarMachine(S,api,render,aviso);
 const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
-async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
+async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+encodeURIComponent(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
 function rmLer(){const dono="foxpriv-rm-"+(S.loginUsuario?.id||"local");if(!S.rmModelos){try{S.rmModelos=JSON.parse(lerLocal(dono+"-msg")||"{}");}catch{S.rmModelos={};}}if(!S.rmFeitos){try{S.rmFeitos=JSON.parse(lerLocal(dono+"-feitos")||"{}");}catch{S.rmFeitos={};}}return dono;}
 async function carregarBotsEntrega(){S.bioBots=null;try{const r=await api("telegram");S.bioBots=(r.bots||[]).map(b=>({id:b.id,nome:b.nome,username:b.username}));}catch{S.bioBots=[];}if(S.aba==="bio-priv")render();}
 async function carregarRemarketing(){rmLer();const pedido={carregando:true};S.remarketing=pedido;render();try{const r=await api("bio-priv/remarketing");if(S.remarketing===pedido)S.remarketing=r;}catch(e){if(S.remarketing===pedido)S.remarketing={erro:e.message};}if(S.aba==="remarketing")render();}
@@ -2704,7 +2704,7 @@ document.addEventListener("click", async (ev) => {
   if(a==="rmAbriu"){const dono=rmLer();if(el.dataset.copiar){try{await navigator.clipboard.writeText(el.dataset.copiar);aviso("Mensagem copiada. Cole no Telegram.");}catch{}}S.rmFeitos[el.dataset.visitante]=Date.now();gravarLocal(dono+"-feitos",JSON.stringify(S.rmFeitos));setTimeout(render,400);return;}
   if(a==="rmFeito"){const dono=rmLer(),id=el.dataset.visitante;if(S.rmFeitos[id])delete S.rmFeitos[id];else S.rmFeitos[id]=Date.now();gravarLocal(dono+"-feitos",JSON.stringify(S.rmFeitos));return render();}
   if(a==="rmExportar"){const lista=contatosDoSegmento(S.remarketing,S.rmSeg);if(!lista.length)return;const u=URL.createObjectURL(new Blob([csvRemarketing(lista)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Remarketing-Hydra-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
-  if(a==="privPeriodo"){S.privDias=Number(el.dataset.dias)||7;S.privPainel=null;return carregarPrivPainel();}
+  if(a==="privPeriodo"){S.privDias=el.dataset.dias||7;S.privPainel=null;return carregarPrivPainel();}
   if(a==="privAtualizar"){S.privPainel=null;return carregarPrivPainel();}
   if(a==="clientesPagina"){if(!el.dataset.id||el.dataset.id===S.bioPaginaId&&S.clientes?.atual===el.dataset.id)return;S.bioPaginaId=el.dataset.id;S.bioPriv=null;S.clientesFoco=null;S.clientes=null;return carregarClientes();}
   if(a==="clientesAtualizar")return carregarClientes();
@@ -3288,6 +3288,7 @@ async function salvarGrade(grade) {
 }
 
 document.addEventListener("change", async (ev) => {
+  if(ev.target.id==="privData"&&ev.target.value){S.privDias=ev.target.value;return carregarPrivPainel();}
   if(ev.target.id==="aQualquer"){const input=$("#aPal");if(input)input.disabled=ev.target.checked;return;}
   if(ev.target.id==="integracaoAtiva") { const [i,c]=ev.target.value.split("/"); await trocarContexto(i,c); return; }
   const t = ev.target;
