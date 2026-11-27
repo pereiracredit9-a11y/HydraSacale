@@ -23,3 +23,11 @@ O globo usa projeção ortográfica centrada no Atlântico. Regiões fora do hem
 Testes: filtros por datas, isolamento de pedidos, funil com pagamento sem cópia, regiões por proprietário, prefixo incompleto, rejeição de códigos Pix como recado, fluxo de checkout, HTTP de pagamentos e pacote da extensão. A suíte completa executou 1.096 testes: 1.091 passaram, 4 foram ignorados e 1 falhou ao renderizar carrossel por erro de GPU do Chrome no ambiente. A conferência visual por automação ficou bloqueada: host de abas indisponível e controle nativo expirado. Não foi feita publicação.
 
 Companion atualizado para 4.124.0 conforme `AGENTS.md`, com ZIP gerado e histórico preservado.
+
+## Revisão visual — 4.125.0
+
+O globo usa 4.346 pontos de terra derivados do Natural Earth 1:110m (domínio público), com projeção ortográfica animada em canvas, brilho e marcadores regionais. Rotação e arraste acontecem no navegador; a animação pausa fora da tela, em abas ocultas e com preferência por movimento reduzido. O botão permite pausar ou retomar. Nenhuma biblioteca ou serviço geográfico externo é solicitado pelo painel.
+
+O calendário agora é um popover no tema do painel, com navegação por mês/ano, seleção por teclado, bloqueio de dias futuros, atalho Hoje e aplicação explícita do filtro. O cartão de WhatsApp ficou mais compacto, com ícone de 32px e texto de 11px.
+
+Validação: 26 testes aprovados; conferência visual da prévia em 1440px e 390px, sem rolagem horizontal. A seleção e a aplicação de data foram verificadas no navegador, assim como a mudança dos quadros do globo durante a rotação. O cartão mediu aproximadamente 154px de altura em 310px de largura na prévia móvel. ZIP do Companion 4.125.0 gerado.
