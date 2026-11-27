@@ -34,7 +34,7 @@ test('salva intenção antes de alterar a página e continua apenas após result
   let persisted=false;const x=await fixture({retorno:m=>{if(m.tipo==='ESTUDIO_MAT_STEP'){persisted=Object.values(x.dados)[0].intent.etapa==='bio';return {concluido:true};}}});const r=await x.start();await x.drain(3);assert.equal(persisted,true);const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(status.job.status,'concluido');assert.equal(status.job.etapas[0].status,'concluido');assert.equal(r.job.username,'ana');
 });
 test('queda temporaria retoma automaticamente em modo de verificacao, sem repetir a alteracao',async()=>{
-  let chamadas=0;const x=await fixture({retorno:()=>{chamadas++;if(chamadas===1)throw Error('port closed');return {concluido:true};}});await x.start();await x.drain(4);const steps=x.enviados.filter(m=>m.tipo==='ESTUDIO_MAT_STEP');assert.equal(steps.length,2);assert.equal(steps[1].verificar,true);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido');
+  let chamadas=0;const x=await fixture({retorno:m=>{if(m.tipo!=='ESTUDIO_MAT_STEP')return {ok:false};chamadas++;if(chamadas===1)throw Error('port closed');return {concluido:true};}});await x.start();await x.drain(6);const steps=x.enviados.filter(m=>m.tipo==='ESTUDIO_MAT_STEP');assert.equal(steps.length,2);assert.equal(steps[1].verificar,true);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido');
 });
 test('cancelamento prevalece sobre resposta atrasada da página',async()=>{
   let responder;const x=await fixture({retorno:()=>new Promise(r=>responder=r)});const r=await x.start();await x.drain(2);await x.call({tipo:'ESTUDIO_MAT_CANCEL',ownerKey:'u/i/a',jobId:r.job.id});responder({concluido:true});await new Promise(r=>setTimeout(r,0));const s=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.equal(s.job.status,'cancelado');assert.notEqual(s.job.etapas[0].status,'concluido');
@@ -59,7 +59,7 @@ test('fechar aba pausa e reinício do Chrome preserva progresso sem repetir aç�
   const x=await fixture();await x.start();x.events.removed(11);await new Promise(r=>setTimeout(r,0));assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'pausado');
 });
 test('painel de preparação funciona sem conta de publicação conectada e escapa a bio',()=>{
-  const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');let html=vMaturador(S,escape);assert.match(html,/Preparar Instagram/);S.maturador.instagram.aberto=true;S.maturador.instagram.config.bio='<img src=x onerror=alert(1)>';html=vMaturador(S,escape);assert.match(html,/matInstagramForm/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/Cadastrar uma nova conta/);
+  const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');let html=vMaturador(S,escape);assert.match(html,/Preparar Instagram/);S.maturador.instagram.aberto=true;S.maturador.instagram.config.bio='<img src=x onerror=alert(1)>';html=vMaturador(S,escape);assert.match(html,/matInstagramForm/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/Criar conta/);assert.match(html,/Etapa 1 de 3/);assert.equal(html.match(/data-mat-pane=/g).length,3);assert.match(html,/name="nomePerfil"/);assert.match(html,/Mais opções/);
 });
 test('seleção usa a conta do Maturador, descarta aba incompatível e exige escolha quando ambígua',()=>{
   const abas=[{id:1,username:'outra',sessionLooksActive:true},{id:2,username:'ana',sessionLooksActive:true},{id:3,username:'ana',sessionLooksActive:false}];assert.equal(selecionarAbaInstagram(abas,'@Ana',1).id,2);assert.equal(selecionarAbaInstagram(abas,'inexistente',2),null);abas.push({id:4,username:'ana',sessionLooksActive:true});assert.equal(selecionarAbaInstagram(abas,'ana'),null);assert.equal(selecionarAbaInstagram(abas,'ana',4).id,4);
@@ -150,4 +150,39 @@ test('preparação de identidade parada não bloqueia as próximas contas; rotin
   rotina.dados[Object.keys(rotina.dados).find(k => k.includes('u/i/a'))].atualizadoEm = Date.now() - 60 * 60000;
   const bloqueada = await ini('u/i/b');
   assert.equal(bloqueada.ok, false);assert.match(bloqueada.nota || bloqueada.erro || '', /Conclua ou cancele/);   // rotina nunca é cancelada por baixo dos panos
+});
+
+const urlsDe=x=>{const urls=[],o=x.context.chrome.tabs.update;x.context.chrome.tabs.update=async(id,opt)=>{if(opt.url)urls.push(opt.url);return o(id,opt);};return urls;};
+test('menu do Instagram evita carregar a página; sem o link, carrega normalmente sem laço',async()=>{
+  const com=await fixture({retorno:m=>m.tipo==='ESTUDIO_MAT_NAV'?(Object.assign(com.tabs[0],{url:'https://www.instagram.com'+m.rota}),{ok:true}):{concluido:true}}),a=urlsDe(com);await com.start();await com.drain(4);
+  assert.deepEqual(a,[]);assert.ok(com.enviados.some(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='bio'));
+  const sem=await fixture({retorno:m=>m.tipo==='ESTUDIO_MAT_NAV'?{ok:false}:{concluido:true}}),b=urlsDe(sem);await sem.start();await sem.drain(4);
+  assert.deepEqual(b,['https://www.instagram.com/accounts/edit/']);
+  const parado=await fixture({retorno:m=>m.tipo==='ESTUDIO_MAT_NAV'?{ok:true}:{concluido:true}}),c=urlsDe(parado);await parado.start();await parado.drain(5);
+  assert.deepEqual(c,['https://www.instagram.com/accounts/edit/']);
+});
+test('@ e nome trocam no mesmo ciclo, com um único retorno e o @ novo no nome',async()=>{
+  const chamadas=[],x=await fixture();x.context.EstudioAccountCenter={trocarUsuario:async o=>{chamadas.push(['usuario',o.voltar,o.atual]);return {concluido:true,usuarioFinal:'ana_nova',nota:'ok'};},trocarNome:async o=>{chamadas.push(['nome',o.voltar,o.atual]);return {concluido:true,nota:'ok'};}};
+  const a=urlsDe(x),r=await x.start({...base,bio:'',novoUsuario:'ana_nova',nomePerfil:'Ana Nova'});assert.equal(r.ok,true);await x.drain(5);
+  assert.deepEqual(chamadas,[['usuario',false,'ana'],['nome',undefined,'ana_nova']]);assert.deepEqual(a,[]);
+  const s=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.deepEqual(s.job.etapas.map(e=>e.status),['concluido','concluido']);
+});
+test('se a troca do @ falha, o nome ainda é tentado',async()=>{
+  const x=await fixture();x.context.EstudioAccountCenter={trocarUsuario:async()=>({erro:true,nota:'indisponível'}),trocarNome:async o=>({concluido:true,nota:'nome de @'+o.atual})};
+  await x.start({...base,bio:'',novoUsuario:'ana_nova',nomePerfil:'Ana Nova'});await x.drain(5);
+  const s=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'});assert.deepEqual(s.job.etapas.map(e=>e.status),['erro','concluido']);
+});
+
+test('lote com e-mail na vez: pausa pedindo o e-mail, aceita só o da conta atual e retoma',async()=>{
+  const x=await fixture({retorno:{andamento:true}}),cofre={};x.context.chrome.storage.session={get:async k=>({[k]:structuredClone(cofre[k])}),set:async v=>Object.assign(cofre,structuredClone(v)),remove:async k=>{delete cofre[k];},setAccessLevel:async()=>{}};
+  const r=await x.call({tipo:'ESTUDIO_MAT_START',ownerKey:'u/i/a',confirmarLista:true,senha:'senha-forte-1',config:{...base,bio:'',modo:'nova',nome:'Ana',nascimento:'2000-01-01'},contas:[{email:'comprar-1@mail.com',username:'ana11a'},{email:'comprar-2@mail.com',username:'ana22b'}]});
+  assert.equal(r.ok,true,JSON.stringify(r));await x.drain(3);
+  const ver=async()=>(await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job;
+  let j=await ver();assert.equal(j.status,'aguardando');assert.deepEqual({...j.precisaEmail},{indice:0});assert.ok(!x.enviados.some(m=>m.tipo==='ESTUDIO_MAT_STEP'));
+  const dar=extra=>x.call({tipo:'ESTUDIO_MAT_EMAIL',ownerKey:'u/i/a',jobId:r.job.id,indice:0,email:'zeca@email.com',...extra});
+  for(const ruim of [{indice:1},{email:'a@gmail.com'},{email:'comprar-9@mail.com'}])assert.equal((await dar(ruim)).ok,false);
+  await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:'u/i/a',jobId:r.job.id});assert.equal((await dar()).ok,false);assert.equal((await ver()).status,'pausado');await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:'u/i/a',jobId:r.job.id});await x.drain(4);assert.equal((await ver()).status,'aguardando');
+  assert.equal((await dar()).ok,true);j=await ver();assert.equal(j.status,'ativo');assert.equal(j.precisaEmail,null);assert.equal(j.email,'zeca@email.com');assert.equal(j.lote.contas[0].email,'zeca@email.com');
+  assert.equal((await dar()).ok,true);assert.equal((await dar({email:'outro@mail.com'})).ok,false);
+  await x.drain(4);assert.equal(x.enviados.find(m=>m.tipo==='ESTUDIO_MAT_STEP').config.email,'zeca@email.com');
 });

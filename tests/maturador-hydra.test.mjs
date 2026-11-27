@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {acaoHydra,escolherPedido} from '../public/js/maturador-hydra.mjs';
+import {acaoHydra,escolherPedido,comprarEmailDaVez,contasParaComprar,resumoCompra,temLista,semProvisorios} from '../public/js/maturador-hydra.mjs';
 import {provedorEmail,validarLote,contasPublicas} from '../public/js/maturador-lote.mjs';
 
 test('mail.com e email.com entram na lista sem senha de e-mail',()=>{
@@ -60,4 +60,26 @@ test('e-mail expirado antes do envio do cadastro pausa o lote',async()=>{
   for(const j of [job('ok@mail.com'),job('a@gmail.com'),job('z@mail.com',{status:'aguardando'}),job('z@mail.com',{emailPendente:true})])assert.equal(await conferirEmailHydra({job:j,api,pausar}),null);
   assert.equal(pausas,1);
   assert.deepEqual(await emailsExpirados([{email:'Z@mail.com'},{email:'ok@mail.com'},{email:'a@gmail.com'}],api),['z@mail.com']);
+});
+
+test('compra o e-mail da vez com a mesma chave após recarregar e mantém o lote se faltar saldo',async()=>{
+  const guardado=new Map(),storage={getItem:k=>guardado.get(k)??null,setItem:(k,v)=>guardado.set(k,v),removeItem:k=>guardado.delete(k)};
+  const job={id:'j1',status:'aguardando',precisaEmail:{indice:2}},chaves=[],entregues=[];
+  const api=async(rota,o)=>{chaves.push(o.corpo.chave);assert.equal(o.corpo.uso,'cadastro');return {email:'x@mail.com',status:'waiting'};};
+  await assert.rejects(comprarEmailDaVez({job,api,storage,enviar:async()=>{throw Error('painel fechou');}}),/painel fechou/);
+  await comprarEmailDaVez({job,api,storage,enviar:async(indice,email)=>entregues.push([indice,email])});
+  assert.equal(chaves[0],chaves[1]);assert.match(chaves[0],/^[0-9a-f-]{36}$/);assert.deepEqual(entregues,[[2,'x@mail.com']]);
+  const semSaldo=await comprarEmailDaVez({job:{...job,id:'j2'},api:async()=>{throw Error('Saldo insuficiente.');},storage,enviar:async()=>assert.fail()});assert.match(semSaldo,/Saldo insuficiente.*recarregue/i);
+  await comprarEmailDaVez({job:{...job,id:'j3'},api:async()=>({status:'recusado',email:''}),storage,enviar:async()=>assert.fail()});assert.equal(storage.getItem('hydrasms-chave-j3:2'),null);
+  assert.equal(await comprarEmailDaVez({job:{id:'j4',status:'ativo'},api:async()=>assert.fail(),storage,enviar:async()=>{}}),null);
+});
+
+test('contas para comprar: de 1 a 5, @ distintos a partir do nome e total em reais',()=>{
+  const c=contasParaComprar(9,'Ána Lima!');assert.equal(c.length,5);assert.equal(new Set(c.map(x=>x.username)).size,5);assert.match(c[0].username,/^analima\d{3}$/);assert.deepEqual([c[0].email,c[4].email,c[0].pulaLogin],['comprar-1@mail.com','comprar-5@mail.com',true]);
+  assert.equal(contasParaComprar(0,'')[0].username.startsWith('conta'),true);assert.match(resumoCompra(3),/3 e-mail\(s\).*R\$ 1,50/);assert.equal(temLista({contas:[{email:''}]}),false);
+});
+
+test('refazer um lote não devolve endereço provisório para a lista',()=>{
+  const c=semProvisorios({contas:[{email:'comprar-2@mail.com',username:'a'},{email:'comprar-3@mail.com',username:'b'}]});assert.deepEqual([c.quantas,temLista(c)],[2,false]);
+  assert.deepEqual(semProvisorios({contas:[{email:'x@mail.com'},{email:'comprar-2@mail.com'}]}).contas,[{email:'x@mail.com'}]);
 });

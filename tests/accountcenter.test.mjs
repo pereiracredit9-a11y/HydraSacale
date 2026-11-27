@@ -5,7 +5,7 @@ function montar(respostas){
   const chamadas=[],urls=[];let i=0;
   const chrome={tabs:{update:async(id,o)=>{urls.push(o.url);return {};},get:async()=>({status:'complete'})},scripting:{executeScript:async({args})=>{chamadas.push(args[0]);return [{result:respostas(args[0],i++)}];}}};
   const ctx=vm.createContext({chrome,globalThis:{},setTimeout:f=>setTimeout(f,0),Promise,Error,Math,String,Array,Object,Number});ctx.globalThis=ctx;
-  vm.runInContext(source,ctx);return {api:ctx.EstudioAccountCenter,chamadas,urls};
+  vm.runInContext(source,ctx);return {api:ctx.EstudioAccountCenter,chamadas,urls,contexto:ctx};
 }
 const ident=nome=>()=>Promise.resolve({username:nome()});
 
@@ -29,4 +29,19 @@ test('Central de Contas: enviado mas não confirmado pela sessão não é dado c
 test('Central de Contas: pedido de senha para e avisa',async()=>{
   const x=montar(()=>({estado:'senha'}));const r=await x.api.trocarUsuario({tabId:1,atual:'ana',alvo:'novo_nome',pausa:async()=>{}});
   assert.equal(r.erro,true);assert.match(r.nota,/senha/);
+});
+test('Central de Contas: @ e nome numa visita só voltam ao Instagram uma vez',async()=>{
+  let salvo='ana';const x=montar(c=>{if(c==='novo_nome')salvo=c;return {estado:'enviado'};});
+  const a=await x.api.trocarUsuario({tabId:1,atual:'ana',alvo:'novo_nome',voltar:false,identidade:ident(()=>salvo),pausa:async()=>{}});
+  const b=await x.api.trocarNome({tabId:1,atual:'novo_nome',nome:'Ana Lima',pausa:async()=>{}});
+  assert.equal(a.concluido,true);assert.equal(b.concluido,true);
+  assert.equal(x.urls.filter(u=>u.includes('www.instagram.com/accounts/edit')).length,1);
+});
+
+test('Central de Contas: o id do perfil é lido uma vez e reaproveitado na troca do nome',async()=>{
+  let salvo='ana',leituras=0;const x=montar(c=>{if(c==='novo_nome')salvo=c;return {estado:'enviado'};});
+  x.api; const ctx=x.contexto;ctx.EstudioInstagramSession={read:async()=>{leituras++;return {user:{fbid:'17841400000000000'}};}};
+  const a=await x.api.trocarUsuario({tabId:1,atual:'ana',alvo:'novo_nome',voltar:false,identidade:ident(()=>salvo),pausa:async()=>{}});
+  await x.api.trocarNome({tabId:1,atual:'novo_nome',nome:'Ana',perfilId:a.perfilId,pausa:async()=>{}});
+  assert.equal(leituras,1);assert.equal(x.urls.length,3);assert.match(x.urls[1],/17841400000000000\/name/);
 });

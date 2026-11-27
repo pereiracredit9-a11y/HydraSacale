@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.122.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.122.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.123.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.123.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -178,7 +178,10 @@
     if(typeof identity.biography==='string'&&normalBio(area.value)!==normalBio(identity.biography)){const pronto=await aguardar(()=>normalBio(area.value)===normalBio(identity.biography),id,4000);if(!pronto)return {tentarNovamente:true,nota:'Aguardando os dados atuais do perfil terminarem de carregar…'};}
     await relatar(m,'Preenchendo e salvando a nova biografia.');definir(area,c.bio);await espera(350);await conta(c);
     if(!clicar(botao(/^(enviar|salvar|submit|save|concluir|done)$/),id))return pendente('Bio preenchida. Confira e salve no Instagram antes de continuar.');
-    await espera(1400);return {recarregar:true,nota:'Bio enviada. Recarregando para conferir o texto salvo…'};
+    await espera(1400);
+    // A sessão do Instagram confirma o texto salvo sem recarregar; só recarrega se ela não confirmar.
+    for(let k=0;k<5;k++){const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:state.jobId}).catch(()=>null);if(r?.ok&&typeof r.identity?.biography==='string'&&normalBio(r.identity.biography)===normalBio(c.bio))return {concluido:true,nota:'Biografia salva e conferida na conta conectada.'};await espera(2000);}
+    return {recarregar:true,nota:'Bio enviada. Recarregando para conferir o texto salvo…'};
   }
   // Nomes a tentar, em ordem: o escolhido; depois troca a última letra; depois acrescenta número; depois sufixos.
   function variantesUsuario(base,max=14){
@@ -445,12 +448,18 @@
     if(acaoBloqueada()){const e=Error('O Instagram limitou esta atividade. A rotina parou.');e.bloqueado=true;throw e;}
     return ok?{concluido:true,estado:/solicitado|requested/.test(text(ok))?'solicitado':'confirmado',nota:'@'+alvo+': '+text(ok)+'.'}:{erro:true,estado:'indefinido',nota:'Sem confirmação ao seguir @'+alvo+'. Confira no Instagram.'};
   }
+  // Troca de tela pelo menu do próprio Instagram, sem carregar a página de novo.
+  function abrirPeloMenu(rota){
+    if(!['/','/reels/','/accounts/edit/'].includes(rota))return false;
+    const link=[...document.querySelectorAll('a[href="'+rota+'"]')].find(visible);if(!link)return false;link.click();return true;
+  }
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.122.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.123.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
+    if(m.tipo==='ESTUDIO_MAT_NAV'){r({ok:abrirPeloMenu(m.rota)});return false;}
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
     if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}
     state.ocupado=true;state.jobId=m.jobId;state.parado=false;state.identity=m.identity||null;if(m.etapas){state.etapas=m.etapas;state.etapaAtual=m.etapa;}

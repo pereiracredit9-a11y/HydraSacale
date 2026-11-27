@@ -149,3 +149,23 @@ test("migração deixa excluir usuário com movimentos", async () => {
   const sql = await readFile(new URL("../supabase/migracao-023-hydrasms-saldo.sql", import.meta.url), "utf8");
   assert.equal(sql.match(/references auth\.users\(id\)/g).length, sql.match(/references auth\.users\(id\) on delete cascade/g)?.length);
 });
+
+test("a mesma chave não compra nem cobra duas vezes, e chave de outra pessoa não é entregue", async () => {
+  const s = await montar(); await s.store.creditar("u1", 500, "t");
+  const chave = "3f2b8c1a-9d4e-4a6b-8c2d-1e5f7a9b0c3d";
+  const [a, b] = [await s.c.comprar(cadastro({ chave })), await s.c.comprar(cadastro({ chave }))];
+  assert.equal(a.id, chave); assert.equal(b.id, chave);
+  assert.equal(s.forn.chamadas.filter((x) => x[0] !== "consulta" && x[1]?.chave === chave).length, 1);
+  assert.equal(await s.store.saldo("u1"), 450);
+  await assert.rejects(s.c.comprar(cadastro({ owner: "u2", chave })), (e) => e.status === 404);
+});
+
+test("repetir a chave de uma compra sem resposta retoma a mesma compra depois de 60 s", async () => {
+  const s = await montar(); await s.store.creditar("u1", 500, "t");
+  const chave = "7a1c9e2b-4d5f-4b8a-9c3e-2f6a8b1d4e70";
+  s.forn.falhas = [erro("", { incerto: true }), erro("", { incerto: true }), erro("", { incerto: true })];
+  assert.equal((await s.c.comprar(cadastro({ chave }))).email, "");
+  s.relogio.t += 61000;
+  assert.equal((await s.c.comprar(cadastro({ chave }))).email, "x@mail.com");
+  assert.equal(await s.store.saldo("u1"), 450);
+});

@@ -21,6 +21,34 @@ export function adicionarContaHydra(config,email,username){
   config.contas=[...(config.modo==='nova'?config.contas||[]:[]).filter(c=>c.email),{email,username,pulaLogin:true}];config.modo='nova';
 }
 
+export const temLista=c=>!!c.contas?.some(x=>x.email);
+const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
+export const resumoCompra=n=>quantidade(n)+' e-mail(s) × R$ 0,50 = R$ '+(quantidade(n)*.5).toFixed(2).replace('.',',')+', comprados um por vez, na hora de cada conta.';
+// Contas sem e-mail ainda: o endereço "comprar-N" é trocado pelo comprado quando a conta começa.
+export function contasParaComprar(n,nome,rnd=Math.random){
+  const base=String(nome||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20)||'conta',usados=new Set();
+  return Array.from({length:quantidade(n)},(_,i)=>{let username;do username=base+Math.floor(rnd()*900+100);while(usados.has(username));usados.add(username);return {email:'comprar-'+(i+1)+'@mail.com',username,senha:'',pulaLogin:true};});
+}
+
+// Ao refazer um lote, endereço provisório nunca volta como e-mail: vira quantidade a comprar.
+export function semProvisorios(c){
+  const reais=(c.contas||[]).filter(x=>!/^comprar-\d+@mail\.com$/.test(x.email)),provisorias=(c.contas||[]).length-reais.length;
+  if(!provisorias)return c;
+  if(!reais.length){c.quantas=quantidade(provisorias);c.contas=[{email:'',username:''}];c.email='';c.username='';}else c.contas=reais;
+  return c;
+}
+
+// Compra o e-mail da conta que está começando. A chave guardada impede cobrar de novo se a tela recarregar.
+export async function comprarEmailDaVez({job,api,enviar,storage=globalThis.localStorage}){
+  if(job?.status!=='aguardando'||!job.precisaEmail)return null;
+  const {indice}=job.precisaEmail,nome='hydrasms-chave-'+job.id+':'+indice;
+  let chave=storage.getItem(nome);if(!chave){chave=crypto.randomUUID();storage.setItem(nome,chave);}
+  let r;try{r=await api('hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',chave}});}catch(e){return /saldo insuficiente/i.test(e.message)?'Saldo insuficiente para a próxima conta: recarregue na aba Hydra SMS. O lote espera por aqui.':'Não consegui comprar o e-mail agora: '+e.message;}
+  if(SEM_VOLTA.has(r.status)){storage.removeItem(nome);return 'A compra do e-mail não foi concluída e nada foi descontado. Tentando de novo.';}
+  if(!r.email)return 'A compra do e-mail ainda está sendo confirmada.';
+  await enviar(indice,r.email);return 'E-mail '+r.email+' comprado. Abrindo o cadastro desta conta.';
+}
+
 // Um passo da entrega do código: consulta o pedido do e-mail da conta atual e age.
 export async function entregarCodigoHydra({job,api,enviados,enviar}){
   const email=job?.lote?.contas?.[job.lote.indice]?.email;

@@ -1,3 +1,9 @@
+## 4.123.0 — Maturador em três telas e menos recarregamentos
+
+- **Três telas:** Começar (maturar ou criar), Perfil (foto, nome, @ e bio) e Ações (Story, curtir, salvar, DM, resumo e iniciar). O restante fica em "Mais opções".
+- **Criar contas:** escolha de 1 a 5. Cada e-mail (R$ 0,50, mail.com ou email.com) é comprado quando a conta começa, sem cobrar de novo se o painel recarregar. O painel precisa ficar aberto.
+- **Menos recarregamentos:** bio conferida sem recarregar, nome e @ numa única visita à Central de Contas e troca de tela pelo menu do Instagram.
+
 ## 4.122.0 — Saldo no Hydra SMS e e-mail comprado na criação de conta
 
 - **Saldo pré-pago:** recarga por Pix (mínimo R$ 1,50) na NxGate escolhida pelo administrador. Compras descontam do saldo e o valor volta quando o pedido expira ou é cancelado. Cada pessoa vê só os próprios pedidos.

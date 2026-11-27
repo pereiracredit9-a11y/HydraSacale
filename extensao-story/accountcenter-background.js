@@ -74,8 +74,8 @@
     try{const w=await globalThis.EstudioInstagramSession?.read('/api/v1/users/web_profile_info/?username='+encodeURIComponent(clean(atual)),{tabId}),u=w?.data?.user||w?.user,id=String(u?.fbid||u?.fbid_v2||'');if(/^\d{10,}$/.test(id))return id;}catch{}
     return '';
   }
-  async function abrirCentral(tabId,atual,linhaId,relatar){
-    const id=await idDoPerfil(tabId,atual),ctx={id,direto:!!id};
+  async function abrirCentral(tabId,atual,linhaId,relatar,conhecido=''){
+    const id=conhecido||await idDoPerfil(tabId,atual),ctx={id,direto:!!id};
     relatar(id?'Abrindo direto a página de '+(linhaId==='nome'?'nome':'@')+' do perfil…':'Abrindo a Central de Contas…');
     await chrome.tabs.update(tabId,{url:id?urlCentral(id,linhaId):'https://accountscenter.instagram.com/'});
     await aguardarCarregar(tabId);await espera(2500);
@@ -94,7 +94,7 @@
     'sem-salvar':'digitei o nome, mas não achei o botão de salvar',
     'senha':'o Instagram pediu a senha para confirmar a troca de nome',
   };
-  async function trocarUsuario({tabId,atual,alvo,relatar=()=>{},identidade=()=>globalThis.EstudioStoryTransport.identity(),pausa=espera}){
+  async function trocarUsuario({tabId,atual,alvo,relatar=()=>{},identidade=()=>globalThis.EstudioStoryTransport.identity(),pausa=espera,voltar=true}){
     atual=clean(atual);alvo=clean(alvo);const lista=variantes(alvo);
     if(!lista.length)return {erro:true,nota:'O novo @ informado é inválido.'};
     try{
@@ -104,13 +104,13 @@
         const result=await rodarPagina(tabId,cand,atual,'usuario',ctx);
         if(result?.estado==='indisponivel')continue;
         if(result?.estado==='enviado'){
-          for(let k=0;k<5;k++){const id=await identidade().catch(()=>null);if(clean(id?.username)===cand)return {concluido:true,usuarioFinal:cand,nota:n?'Nome indisponível; ficou @'+cand+' (tentativa '+(n+1)+').':'Nome de usuário alterado para @'+cand+'.'};await pausa(2000);}
+          for(let k=0;k<5;k++){const id=await identidade().catch(()=>null);if(clean(id?.username)===cand)return {concluido:true,usuarioFinal:cand,perfilId:ctx.id,nota:n?'Nome indisponível; ficou @'+cand+' (tentativa '+(n+1)+').':'Nome de usuário alterado para @'+cand+'.'};await pausa(2000);}
           return {erro:true,nota:'Nome enviado (@'+cand+'), mas o Instagram não confirmou. Confira em Central de Contas > Nome de usuário antes de repetir.'};
         }
         return {erro:true,nota:'Não consegui trocar o @: '+(MOTIVO[result?.estado]||'a tela da Central de Contas não respondeu como esperado')+'. Na tela: '+String(result?.visto||'—').slice(0,220)};
       }
       return {erro:true,nota:'Nenhum dos '+lista.length+' nomes parecidos com @'+alvo+' foi aceito. Escolha outro nome base.'};
-    }finally{await chrome.tabs.update(tabId,{url:'https://www.instagram.com/accounts/edit/'}).catch(()=>{});}
+    }finally{if(voltar)await chrome.tabs.update(tabId,{url:'https://www.instagram.com/accounts/edit/'}).catch(()=>{});}
   }
   const MOTIVO_NOME={
     'sem-linha':'não achei "Nome" na Central de Contas',
@@ -119,16 +119,16 @@
     'senha':'o Instagram pediu a senha para confirmar a troca de nome',
   };
   // Troca o NOME do perfil (o nome de exibição, não o @) pela mesma janela da Central de Contas.
-  async function trocarNome({tabId,atual,nome,relatar=()=>{},pausa=espera}){
+  async function trocarNome({tabId,atual,nome,relatar=()=>{},pausa=espera,voltar=true,perfilId=''}){
     nome=String(nome||'').replace(/\s+/g,' ').trim().slice(0,80);
     if(!nome)return {erro:true,nota:'O nome informado é inválido.'};
     try{
-      const ctx=await abrirCentral(tabId,atual,'nome',relatar);
+      const ctx=await abrirCentral(tabId,atual,'nome',relatar,perfilId);
       relatar('Trocando o nome para “'+nome+'”…');
       const result=await rodarPagina(tabId,nome,clean(atual),'nome',ctx);
       if(result?.estado==='enviado')return {concluido:true,nota:'Nome alterado para “'+nome+'”.'};
       return {erro:true,nota:'Não consegui trocar o nome: '+(MOTIVO_NOME[result?.estado]||'a tela da Central de Contas não respondeu como esperado')+'. Na tela: '+String(result?.visto||'—').slice(0,220)};
-    }finally{await chrome.tabs.update(tabId,{url:'https://www.instagram.com/accounts/edit/'}).catch(()=>{});}
+    }finally{if(voltar)await chrome.tabs.update(tabId,{url:'https://www.instagram.com/accounts/edit/'}).catch(()=>{});}
   }
   globalThis.EstudioAccountCenter={variantes,trocarUsuario,trocarNome,passosNaPagina,urlCentral,idDoPerfil};
 })();

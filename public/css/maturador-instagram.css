@@ -29,3 +29,9 @@
 @keyframes mat-ig-pulse{50%{opacity:.4}}
 @media(max-width:700px){.mat-ig-tabs{grid-template-columns:1fr}.mat-instagram-tracking{display:block}.mat-instagram-steps{border-right:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px;gap:8px}.mat-instagram-steps li:after{display:none}.mat-ig-current-action{padding:18px;margin:15px 0}.mat-ig-current-action h3{font-size:21px}.mat-ig-current-action p{font-size:11px}.mat-ig-history{margin-top:22px}.mat-ig-history li{gap:12px}.mat-ig-history li p{font-size:9px}.mat-ig-history time{font-size:8px}.mat-ig-verified{flex-basis:auto!important}.mat-instagram-connection>span:nth-child(2){flex-basis:auto}}
 @media(prefers-reduced-motion:reduce){.mat-ig-current-action.active>.mat-kicker:before{animation:none}}
+
+.mat-mais{margin-top:14px;border:1px solid rgba(127,127,127,.25);border-radius:12px;padding:12px}
+.mat-mais>summary{cursor:pointer;font-weight:600}
+.mat-mais[open]>summary{margin-bottom:12px}
+.mat-ig-resumo{margin:22px 0 10px}
+.mat-ig-wizard .mat-instagram-grid>label{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}

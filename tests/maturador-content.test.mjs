@@ -196,3 +196,20 @@ test('cartão flutuante do Maturador fica no canto esquerdo e não bloqueia cliq
   assert.ok(!/right:\d+px/.test(linha.slice(linha.indexOf('host.style.cssText'),linha.indexOf('const sh='))));
   assert.match(linha,/pointer-events:none/);assert.match(linha,/button\{pointer-events:auto/);
 });
+
+async function salvarBio(sessao){
+  const x=await fixture({bio:sessao});x.api.state.identity={username:'ana',userId:'1',biography:'Antiga',checkedAt:100000};
+  const caixa=()=>({width:200,height:40,top:10,left:10});
+  const area={name:'biography',_value:'Antiga',get value(){return this._value;},set value(v){this._value=v;},getBoundingClientRect:caixa,getAttribute:()=>'',dispatchEvent(){},focus(){}};
+  const salvar={innerText:'Salvar',textContent:'Salvar',getBoundingClientRect:caixa,getAttribute:()=>null,closest:()=>null,click(){}};
+  x.doc.querySelectorAll=s=>s==='textarea'?[area]:/button/.test(s)?[salvar]:[];
+  let fim=false;const p=x.api.bio({jobId:'job',config:{username:'ana',bio:'Nova bio'}}).finally(()=>{fim=true;});
+  for(let i=0;i<300&&!fim;i++){await x.flush();x.advance(500);x.timers.splice(0).forEach(f=>f());}
+  return p;
+}
+test('bio salva e confirmada pela sessão não recarrega a página',async()=>{
+  const r=await salvarBio('Nova bio');assert.equal(r.concluido,true);assert.equal(r.recarregar,undefined);
+});
+test('bio sem confirmação da sessão recarrega para conferir',async()=>{
+  const r=await salvarBio('Antiga');assert.equal(r.recarregar,true);assert.equal(r.concluido,undefined);
+});
