@@ -40,3 +40,12 @@ test('WhatsApp ativo sem número completo mostra mensagem e preserva prefixo sem
  const pronto=vPresentePix({boasVindas:{numero:'5511999999999',pixTexto:'Meu texto'}});assert.match(pronto,/Meu texto/);assert.match(pronto,/data-bio-presente-contato hidden/);assert.equal(vPresentePix({boasVindas:{pixAtivo:false}}),'');
 });
 test('um código Pix não é aceito como recado',()=>{assert.throws(()=>validarMimo({mimo:{ativo:true}},{centavos:499,mensagem:'00020101021226990014br.gov.bcb.pix'}),/não aceita código Pix/);});
+test('período vai da meia-noite do primeiro dia até o fim do último, em Brasília',async t=>{
+ assert.deepEqual(janelaPainel('2026-11-06..2026-11-20'),{periodo:'2026-11-06..2026-11-20',rotulo:'De 06/11/2026 a 20/11/2026',desde:'2026-11-06T03:00:00.000Z',ate:'2026-11-21T03:00:00.000Z'});
+ for(const ruim of ['2026-11-20..2026-11-06','2026-02-31..2026-03-02','2024-01-01..2026-11-20','2026-11-06..'])assert.equal(janelaPainel(ruim).periodo,'30d',ruim);
+ const dados=await fs.mkdtemp(path.join(os.tmpdir(),'priv-periodo-'));t.after(()=>fs.rm(dados,{recursive:true,force:true}));
+ const ev=(visitante,criado_em)=>({usuario_id:'u',pagina_id:'p',visitante,tipo:'visita',alvo:'pagina',tela:'mobile',criado_em});
+ await fs.writeFile(path.join(dados,'bio-clientes.json'),JSON.stringify({leads:[],eventos:[ev('antes','2026-11-06T02:59:59.000Z'),ev('inicio','2026-11-06T03:00:00.000Z'),ev('fim','2026-11-21T02:59:59.000Z'),ev('depois','2026-11-21T03:00:00.000Z')]}));
+ const d=await new BioGrowth({cloud:false,base:{dados}}).dashboard('u','2026-11-06..2026-11-20');
+ assert.equal(d.periodo,'2026-11-06..2026-11-20');assert.equal(d.clientes.visitantes,2);assert.equal(d.serie.length,15);assert.equal(d.serie[0].dia,'2026-11-06');assert.equal(d.serie.at(-1).dia,'2026-11-20');
+});

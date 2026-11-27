@@ -1,3 +1,8 @@
+## 4.126.0 — Calendário menor, com período
+
+- **Painel Hydra Priv:** toque no primeiro e no último dia para ver os números do período inteiro (até 366 dias). Um dia só continua funcionando.
+- **Calendário:** mais compacto.
+
 ## 4.125.0 — Conferência antes de iniciar e resumo mais curto
 
 - **Antes de iniciar:** a tela Ações confere extensão, permissões, nome, foto e saldo. Sem saldo suficiente para as contas escolhidas, a criação não começa.
