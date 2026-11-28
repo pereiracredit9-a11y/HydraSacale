@@ -142,6 +142,7 @@ Regra de ouro: **o worker é quem decide e persiste**; o content script só exec
 | Pagamentos | NxGate (Pix), Revolut, SavagePay | `lib/nxgate.mjs`, `lib/revolut*.mjs`, `lib/savagepay*.mjs` |
 | OpenAI | Textos do Maturador | `lib/maturador-ia.mjs` (`OPENAI_API_KEY`) |
 | Web Push | Notificações PWA | `lib/web-push.mjs` (`VAPID_SUBJECT`) |
+| Temp.tf | E-mail temporário gratuito opcional no Maturador; geração e código no Companion, sem chave | `extensao-story/temp-email.js`, `public/js/maturador-hydra.mjs` |
 | E-mail pool | 60 e-mails cifrados, retirada por `FOR UPDATE SKIP LOCKED` | `lib/email-pool.mjs`, migração `016` |
 
 Variáveis de ambiente (**só nomes**; valores nunca entram no repositório nem neste mapa):

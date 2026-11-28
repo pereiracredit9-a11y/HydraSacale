@@ -1,3 +1,14 @@
+## 4.134.0 — Temp.tf gratuito (28/11/2026)
+
+- Projeto: `C:\Users\devzxx\Documents\SEUESTUDIO-novo`, branch main. Nova opção Temp.tf no passo Começar do Maturador, com provedor Gmail/Outlook/Hotmail. Gere antes de iniciar; não há compra automática de Temp.tf.
+- API no worker licenciado (`extensao-story/temp-email.js`): GET /account e POST /check, domínio fixo, sem cookies, sem redirects e timeout de 15 s. Sem backend, nova variável de ambiente ou migração.
+- Associação e cache em chrome.storage.session, TRUSTED_CONTEXTS, por origem/contexto; START recusa endereço não gerado ali. Caixa do provedor é temporária e pública, informado na interface. Limites existentes por e-mail e aliases preservados.
+- Código: remetente Instagram, data recente da conta atual, somente seis dígitos inequívocos; HTML nunca chega ao painel. Worker continua o fluxo de código já existente. Código usado não é reenviado.
+- Ritmo global local mínimo 1,5 s (até 40 chamadas/min); cache de caixa de 12 s; HTTP 429 respeita Retry-After, inclusive ao reiniciar o worker. Não tenta contornar limite por IP.
+- API real verificada pelo portal: geração 200 e POST /check 200 com caixa vazia válida. Nenhuma conta Instagram real criada. Hydra SMS e licença preservados. Sem commit, push, deploy ou alterações de credenciais.
+- Validação final: 1.268 testes, 1.260 aprovados, 4 falhas preexistentes (3 Machine Studio e renderização Chrome/GPU do carrossel), 4 ignorados. Novos testes cobrem UI, ponte, geração, inbox, isolamento, código usado/antigo/falso, rate limit e fluxo completo do worker com cadastro simulado.
+- Pacote `public/HydraScale-Story-Companion-4.134.0.zip`: 719.436 bytes; 55 arquivos comparados às fontes sem divergências. 279 ZIPs históricos conferidos por SHA-256, nenhum alterado. Cache PWA v167. Para produção, ainda é necessário publicar o painel e carregar a nova extensão; não foi feito deploy nesta tarefa.
+
 ## 4.133.0 — Domínios separados, compra antecipada e motivo do Gmail (28/11/2026)
 
 - lib/hydra-carteira.mjs: domínio explícito de mail.com/email.com é estrito; ofertasDe confere a lista do site quando o filtro por domínio vem vazio; resumo traz motivoGmail quando não há preço.

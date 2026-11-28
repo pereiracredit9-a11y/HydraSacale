@@ -17,8 +17,9 @@
       if(usuarios.has(username))throw Error('Cada conta precisa de um usuário diferente.');usuarios.add(username);
       // Comprado no Hydra SMS (mail.com/email.com, ou Gmail marcado hydra:true): o código vem do painel pela API, sem caixa de entrada nem login.
       const hydra=provedor(email)==='hydra'||item.hydra===true&&provedor(email)==='gmail';
-      if(!hydra&&!item.pulaLogin&&(typeof item.senha!=='string'||!item.senha||item.senha.length>200))throw Error('Linha '+(i+1)+': informe a senha do e-mail, ou marque "já estou conectado".');
-      return {email,username,senha:hydra?'':item.senha||'',pulaLogin:hydra||!!item.pulaLogin,...(hydra?{hydra:true}:{})};
+      const tempTf=item.tempTf===true&&['gmail','outlook'].includes(provedor(email));
+      if(!hydra&&!tempTf&&!item.pulaLogin&&(typeof item.senha!=='string'||!item.senha||item.senha.length>200))throw Error('Linha '+(i+1)+': informe a senha do e-mail, ou marque "já estou conectado".');
+      return {email,username,senha:hydra||tempTf?'':item.senha||'',pulaLogin:hydra||tempTf||!!item.pulaLogin,...(hydra?{hydra:true}:{}),...(tempTf?{tempTf:true}:{})};
     });
   }
   async function guardar(id,contas,senha,seguranca=''){

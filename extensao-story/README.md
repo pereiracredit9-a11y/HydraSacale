@@ -1,3 +1,11 @@
+## 4.134.0 — Temp.tf gratuito no Maturador
+
+- Em Criar conta, escolha **Temp.tf · grátis**, selecione Gmail, Outlook ou Hotmail e clique **Gerar e-mail grátis**. O endereço entra na lista antes de iniciar.
+- O Companion lê o código pela API, sem abrir caixa de entrada ou login Google/Microsoft. Não usa saldo nem faz compras no Hydra SMS.
+- Consulta com intervalo mínimo e cache por caixa; respeita `Retry-After`. Só aceita endereços gerados no mesmo contexto desta sessão do Chrome e códigos recentes enviados pelo Instagram, sem repetir os já usados.
+- Caixa temporária pública. A associação local termina ao fechar o Chrome; para recuperação da conta, use um e-mail permanente.
+- Recarregue a extensão 4.134.0 e a aba do painel. A nova permissão é somente `https://temp.tf/*`, sem injeção de conteúdo nesse site. Licença e limites existentes preservados.
+
 ## 4.133.0 — mail.com, email.com e Gmail separados
 
 - **Criar conta, passo 01:** três opções de e-mail, cada uma com preço, e o botão de comprar antes de iniciar visível logo abaixo.

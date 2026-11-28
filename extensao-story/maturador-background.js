@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.133.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.134.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -82,7 +82,8 @@
   async function acompanharGmail(k,j,buscar=false){
     const cofre=await EstudioCadastro.ler(j.id),credencial=cofre?.contas[j.lote.indice]&&{...cofre.contas[j.lote.indice],seguranca:cofre.seguranca||''},rev=j.revisao||0;
     if(!credencial){j.status='aguardando';j.precisaCredenciais=true;j.nota='As senhas temporárias expiraram. Digite novamente as senhas das contas restantes para continuar.';await gravar(k,j);return;}
-    const r=await EstudioCadastro.passo(j,credencial,buscar);
+    const r=credencial.tempTf?(buscar?await EstudioTempEmail.codigo(k,credencial.email,j.inicioConta,j.gmail?.codigosUsados||[]):{pronto:true,nota:'E-mail Temp.tf pronto. Abrindo o cadastro…'}):await EstudioCadastro.passo(j,credencial,buscar);
+    if(credencial.tempTf)j.gmail=j.gmail||{};
     const fresh=await ler(k);if(fresh.status!=='ativo'||(fresh.revisao||0)!==rev)return;
     fresh.gmail=j.gmail;fresh.nota=r.nota;fresh.nivel=r.bloqueado?'warn':(r.codigo||r.pronto)?'success':'info';
     if(r.hydra){fresh.status='aguardando';await gravar(k,fresh);return;}
@@ -93,7 +94,7 @@
       fresh.tentativasGmail=(fresh.tentativasGmail||0)+1;
       if(fresh.tentativasGmail>90){fresh.status='aguardando';fresh.nota='O e-mail não concluiu esta etapa. Confira a aba de e-mail e continue.';}
       // Refresh the same scoped search instead of repeatedly opening unrelated messages.
-      else if(r.semMensagem&&fresh.tentativasGmail%6===0)await chrome.tabs.reload(fresh.gmail.tabId);
+      else if(!credencial.tempTf&&r.semMensagem&&fresh.tentativasGmail%6===0)await chrome.tabs.reload(fresh.gmail.tabId);
     }
     await gravar(k,fresh);if(fresh.status==='ativo')agendar(k);
   }
@@ -252,6 +253,7 @@
 
   async function executar(m,sender) {
     const k=chave(m,sender), j=await ler(k);
+    if(m.tipo==='ESTUDIO_MAT_TEMP_EMAIL')return {ok:true,...await EstudioTempEmail.gerar(k,m.provedor)};
     if(m.tipo==='ESTUDIO_MAT_CONTAS_CONECTADAS')return {ok:true,...(await EstudioCadastro.contasConectadas())};
     if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:VERSAO,job:C.resumo(j),usosEmail:await globalThis.EstudioEmailUsage?.listar(k)||{},gmail:await Promise.resolve(globalThis.EstudioCadastro?.permitido()).catch(()=>false),outlook:await Promise.resolve(globalThis.EstudioCadastro?.permitido("conta@outlook.com")).catch(()=>false)};
     if(m.tipo==='ESTUDIO_MAT_START') {
@@ -271,7 +273,8 @@
         if(m.contas){
           if(m.config?.modo!=='nova'||m.confirmarLista!==true)throw Error('Revise a lista de cadastros e confirme o uso dos seus e-mails.');
           contas=EstudioCadastro.validar(m.contas,m.senha);await globalThis.EstudioEmailUsage?.conferir(k,contas);
-          for(const conta of contas)if(!await EstudioCadastro.permitido(conta.email,conta.hydra===true))throw Error('No ícone da extensão, clique em '+(EstudioCadastro.provedor(conta.email)==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
+          for(const conta of contas)if(conta.tempTf)await EstudioTempEmail.conferir(k,conta.email);
+          for(const conta of contas)if(!await EstudioCadastro.permitido(conta.email,conta.hydra===true||conta.tempTf===true))throw Error('No ícone da extensão, clique em '+(EstudioCadastro.provedor(conta.email)==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
         }
         const {config,etapas}=C.validar(contas?{...m.config,email:contas[0].email,username:contas[0].username}:m.config);
         if(config.conectarZernio){
@@ -293,7 +296,7 @@
         const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[],...(sessaoAtiva?{trocaConta:true}:{})};
         try{
           if(contas){
-            job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente',...(c.hydra?{hydra:true}:{})}))};job.inicioConta=job.criadoEm;
+            job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente',...(c.hydra?{hydra:true}:{}),...(c.tempTf?{tempTf:true}:{})}))};job.inicioConta=job.criadoEm;
             await EstudioCadastro.guardar(job.id,contas,m.senha,m.emailSeguranca);
             if(config.conectarZernio)await EstudioZernio.guardar(job.id,m.zernioPlan,origem(sender),contas);
           }
@@ -392,7 +395,7 @@
     if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='comentar'?'Comentário':m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+(existing.autor?' (@'+existing.autor+')':'')+(m.confirmado===true&&existing.legenda?' — "'+existing.legenda.slice(0,80)+'"':'')+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
   });actionQueues.set(k,operation);return operation;}
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|EMAIL)$/.test(m?.tipo || '') || !permitido(s))return false;
+    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|EMAIL|TEMP_EMAIL)$/.test(m?.tipo || '') || !permitido(s))return false;
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{

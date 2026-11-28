@@ -7,7 +7,7 @@ const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 // Só entra no resumo o que vai mesmo acontecer.
 export function linhasResumo(c,{foto='',story='',sorteio,precos}={}){
   const nova=c.modo==='nova',l=[],add=(nome,valor)=>{if(valor)l.push([nome,valor]);};
-  if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):resumoCompra(c.quantas,c.dominioCompra,precos));
+  if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):c.dominioCompra==='temp.tf'?'Temp.tf grátis · gere os endereços antes de iniciar':resumoCompra(c.quantas,c.dominioCompra,precos));
   if(!nova){add('Novo nome',String(c.nomePerfil||'').trim());add('Novo @',c.novoUsuario&&'@'+String(c.novoUsuario).replace(/^@/,''));}
   add('Foto de perfil',foto&&'Nova foto selecionada');
   add('Biografia',c.bio&&(nova?'Adicionar apresentação':'Atualizar apresentação'));
@@ -39,6 +39,7 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
     }
     return itens;
   }
+  if(c.dominioCompra==='temp.tf'){item('falta','Gere um e-mail Temp.tf antes de iniciar.');return itens;}
   const preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
   if(c.dominioCompra===GMAIL_COMPRA&&financeiro&&financeiro.configurado!==false&&preco===null)item('falta','Gmail indisponível agora ('+motivoSemPreco(financeiro).replace('indisponível: ','')+'): escolha mail.com ou email.com');
   else if(financeiro?.configurado===false)item('falta','O Hydra SMS ainda não está configurado');

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hydra Scale Companion",
-  "version": "4.133.0",
+  "version": "4.134.0",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {
@@ -33,7 +33,8 @@
     "https://web.telegram.org/*",
     "http://127.0.0.1/*",
     "http://localhost/*",
-    "https://sharkbot.com.br/*"
+    "https://sharkbot.com.br/*",
+    "https://temp.tf/*"
   ],
   "background": {
     "service_worker": "background.js"

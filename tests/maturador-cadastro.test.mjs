@@ -34,7 +34,7 @@ function mensagem({remetente='security@mail.instagram.com',para='ana@gmail.com',
 }
 
 // ---- fake chrome + worker -----------------------------------------------------------------
-async function fixture({script,step,perm=true,instagramLogado=false,novaConta}={}){
+async function fixture({script,step,perm=true,instagramLogado=false,novaConta,tempFetch}={}){
   const local={},session={},listeners=[],timers=[],events={},niveis=[],removidos=[],chamadas={scripts:[],mensagens:[],identidades:[],navegacoes:[],recargas:[]};
   const clone=x=>x===undefined?undefined:structuredClone(x);
   const world={doc:docDe({}),loc:{origin:'https://mail.google.com',hash:'',pathname:'/'},identidade:null,cookies:instagramLogado?[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/',storeId:'0'}]:[],onRemove:null,permitido:perm};
@@ -54,11 +54,11 @@ async function fixture({script,step,perm=true,instagramLogado=false,novaConta}={
         if(m.tipo==='ESTUDIO_MAT_NOVA_CONTA'){const r=novaConta?await novaConta(m):{pronto:true};if(r?.pronto){const t=tabs.find(t=>t.id===id);if(t)t.url='https://www.instagram.com/accounts/emailsignup/';}return r;}return step?step(m):{concluido:true};},
       onUpdated:{addListener:f=>events.updated=f},onRemoved:{addListener:f=>events.removed=f}}};
   const transport={identity:async u=>{chamadas.identidades.push(u);if(world.identidade)throw Error(world.identidade);return {username:u,checkedAt:Date.now()};}};
-  const sandbox={chrome,crypto:webcrypto,URL,Map,Set,Promise,Date,Error,Number,Math,structuredClone,Event:class{},EstudioStoryTransport:transport,
+  const sandbox={chrome,crypto:webcrypto,URL,Map,Set,Promise,Date,Error,Number,Math,structuredClone,AbortSignal,fetch:tempFetch,Event:class{},EstudioStoryTransport:transport,
     HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this._v=v;},get(){return this._v;}})},setTimeout:f=>{timers.push(f);return timers.length;}};
   Object.defineProperty(sandbox,'document',{get:()=>world.doc});Object.defineProperty(sandbox,'location',{get:()=>world.loc});
   const context=vm.createContext(sandbox);
-  for(const f of ['maturador-core.js','maturador-outlook.js','maturador-email-usage.js','maturador-cadastro.js','maturador-background.js'])vm.runInContext(await source(f),context);
+  for(const f of ['temp-email.js','maturador-core.js','maturador-outlook.js','maturador-email-usage.js','maturador-cadastro.js','maturador-background.js'])vm.runInContext(await source(f),context);
   const call=(m,s=SENDER)=>new Promise(r=>{let ok=false;for(const f of listeners)if(f(m,s,r)===true)ok=true;if(!ok)r({ignorado:true});});
   const tick=()=>new Promise(r=>setTimeout(r,0));
   async function drain(n=300){for(let i=0;i<n&&timers.length;i++){timers.shift()();await tick();await tick();}}
@@ -67,6 +67,30 @@ async function fixture({script,step,perm=true,instagramLogado=false,novaConta}={
   return {call,drain,tick,status,job,local,session,tabs,world,niveis,removidos,chamadas,timers,events,context,start:o=>call(lista(o))};
 }
 const GMAIL_OK=()=>({pronto:true,nota:'Gmail confirmado'});
+
+test('Temp.tf: gera pela ponte do worker, cria sem login Google e entrega código uma única vez',async()=>{
+  let now=Date.now();const calls=[];
+  const x=await fixture({perm:false,script:()=>{throw Error('Não abrir caixa Google');},
+    tempFetch:async(url,options)=>{calls.push({url,options});return {ok:true,json:async()=>url.includes('/account')?{email:'temp+teste@gmail.com'}:{data:[{from:'security@mail.instagram.com',subject:'Instagram 654321',body:'Código: 654321',date:new Date(now).toISOString()}]}};},
+    step:m=>m.etapa!=='cadastro'?{concluido:true}:!m.cadastroEnviado?{andamento:true,cadastroEnviado:true}:m.codigo==='654321'?{concluido:true,nota:'Confirmado'}:{codigoEmail:true},
+  });
+  class Clock extends Date {static now(){return now;}}x.context.Date=Clock;
+  const generated=await x.call({tipo:'ESTUDIO_MAT_TEMP_EMAIL',ownerKey:OWNER,provedor:'gmail'});
+  assert.equal(generated.email,'temp+teste@gmail.com');now+=2000;
+  const started=await x.start({contas:[{email:generated.email,username:'tempana1',tempTf:true,pulaLogin:true}]});
+  assert.equal(started.ok,true,started.nota||started.erro);await x.drain(60);
+  assert.equal(x.job().status,'concluido');
+  assert.equal(calls.filter(c=>c.url.endsWith('/check')).length,1);
+  assert.equal(x.chamadas.mensagens.filter(m=>m.codigo==='654321').length,1);
+  assert.equal(x.chamadas.scripts.length,0);assert.ok(!x.tabs.some(t=>/mail\.google|outlook|accounts\.google/.test(t.url||'')));
+});
+
+test('Temp.tf: endereço não gerado no contexto é recusado antes de abrir cadastro ou sair da conta',async()=>{
+  const x=await fixture({perm:false,instagramLogado:true});
+  const r=await x.start({contas:[{email:'forjado+123@gmail.com',username:'ana1',tempTf:true}]});
+  assert.equal(r.ok,false);assert.match(r.nota||r.erro,/não pertence/);assert.equal(x.removidos.length,0);assert.equal(x.tabs.length,0);
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_TEMP_EMAIL',ownerKey:OWNER},{url:'https://evil.example'})).ignorado,true);
+});
 
 test('Outlook abre a rota oficial uma vez após a senha e só avança com caixa confirmada',async()=>{
   let resultado={abrirCaixa:true,esperar:true};

@@ -13,7 +13,7 @@ const opcaoGmail=h=>h.match(/<input[^>]*value="gmail\.com"[^>]*>/)[0];
 
 test('mail.com, email.com e Gmail são opções separadas, cada uma com preço antes de comprar',()=>{
   const h=vEscolhaEmail({dominioCompra:'email.com'},precos);
-  assert.deepEqual([...h.matchAll(/name="dominioCompra" value="([^"]*)"/g)].map(m=>m[1]),['mail.com','email.com','gmail.com']);
+  assert.deepEqual([...h.matchAll(/name="dominioCompra" value="([^"]*)"/g)].map(m=>m[1]),['mail.com','email.com','gmail.com','temp.tf']);
   assert.match(h,/<b>mail\.com<\/b><small>R\$ 0,50/);assert.match(h,/<b>email\.com<\/b><small>R\$ 0,50/);assert.match(h,/<b>Gmail<\/b><small>R\$ 1,80/);
   assert.match(h,/value="email\.com" checked/);assert.equal(h.match(/ checked/g).length,1);
   for(const antigo of [{},{dominioCompra:''}])assert.match(vEscolhaEmail(antigo,precos),/value="mail\.com" checked/);

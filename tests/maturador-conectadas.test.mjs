@@ -11,8 +11,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 test('bridge e worker aceitam a mensagem de contas conectadas (senão a ponte descarta o comando)', async()=>{
   const bridge=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');
   const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');
-  assert.match(bridge,/CONTAS_CONECTADAS\|EMAIL\)\$\/\.test\(event\.data\.tipo/);
-  assert.match(bg,/CONTAS_CONECTADAS\|EMAIL\)\$\/\.test\(m\?\.tipo/);
+  assert.match(bridge,/CONTAS_CONECTADAS\|EMAIL\|TEMP_EMAIL\)\$\/\.test\(event\.data\.tipo/);
+  assert.match(bg,/CONTAS_CONECTADAS\|EMAIL\|TEMP_EMAIL\)\$\/\.test\(m\?\.tipo/);
   assert.match(bg,/m\.tipo==='ESTUDIO_MAT_CONTAS_CONECTADAS'/);
 });
 
