@@ -1,6 +1,6 @@
 // Bonequinhos da landing: desenhados só perto da tela; olhos seguem o ponteiro. As funções da página
 // (menu, tema, simulador, conversa) continuam em /landing-v2/estudio.mjs.
-import {criarBot,seguir,soltar} from '/js/mono-bots.mjs?v=4';
+import {criarBot,seguir,soltar} from '/js/mono-bots.mjs?v=5';
 
 const desenhar=alvo=>{
   const [forma,cor,tam,escuro]=alvo.dataset.bot.split(',');

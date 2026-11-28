@@ -1,3 +1,4 @@
+import {vestirOperacaoDark} from './landing-dark-monobots.mjs';
 import fs from 'node:fs/promises';
 const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
 const logo='<img src="/img/raposa-simbolo.svg?v=3" alt="" width="34" height="38">';
@@ -52,5 +53,5 @@ const html=`<!doctype html>
 <section class="od-faq od-section od-wrap" id="duvidas"><header class="od-section-head" data-enter><p class="od-eyebrow">ANTES DO PRÓXIMO PASSO</p><h2>Clareza também<br><em>faz parte da estrutura.</em></h2></header><div>${faq.map(([q,a])=>`<details data-enter><summary>${q}<span>+</span></summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="od-ending"><div class="od-wrap" data-enter><p class="od-eyebrow">HYDRA SCALE / SUA OPERAÇÃO</p><h2>Menos improviso.<br><em>Mais próximo nível.</em></h2><p>Seu conteúdo. Seu público. Sua estrutura.</p>${action('Montar minha operação Dark')}</div><img class="od-ending-art" src="/landing-v2/img/hydra-mascote.svg" alt="O monstro dos mares da Hydra Scale, com tentáculos nos braços" width="2022" height="778" loading="lazy"></section></main>
 <footer class="od-footer"><div class="od-wrap"><div><a class="od-brand" href="/">${logo}<span>hydra scale<span>.</span></span></a><p>Você cria. Hydra Scale cuida.</p></div><nav aria-label="Explore"><a href="/">Início</a><a href="/operacao-white.html">Operação White</a><a href="/stories-com-link.html">Story com link</a><a href="/paginas-para-perfil.html">Páginas para perfil</a></nav><nav aria-label="Sua conta"><a href="/painel">Entrar</a><a href="/painel?cadastro=1">Criar conta</a><a href="#duvidas">Dúvidas</a></nav><div class="od-footer-bottom"><span>© 2026 Hydra Scale</span><span>Instagram, Threads, Telegram e demais marcas pertencem aos seus respectivos proprietários. Recursos sujeitos à disponibilidade, permissões e configuração.</span></div></div></footer></body></html>`;
-await fs.writeFile('public/operacao-dark.html',html);
+await fs.writeFile('public/operacao-dark.html',vestirOperacaoDark(html));
 console.log('Página Operação Dark gerada.');

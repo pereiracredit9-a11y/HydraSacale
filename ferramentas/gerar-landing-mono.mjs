@@ -23,7 +23,7 @@ export function gerar(origem){
   trocar(/<meta name="theme-color" content="[^"]*">/,'<meta name="theme-color" content="#000000">');
   trocar(/<link rel="icon" href="[^"]*">/,'<link rel="icon" href="/img/mono-bots-favicon.svg?v=1" type="image/svg+xml">');
   trocar(/<link rel="preload"[^>]*><link rel="stylesheet" href="\/landing-v2\/reference.css"><link rel="stylesheet" href="\/landing-v2\/estudio.css\?v=2">/,
-    '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/css/mono-bots.css?v=4"><link rel="stylesheet" href="/landing-mono/mono.css?v=1">');
+    '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Onest:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/css/mono-bots.css?v=5"><link rel="stylesheet" href="/landing-mono/mono.css?v=1">');
   trocar(/<link rel="stylesheet" href="\/landing-v2\/personalidade.css\?v=2">/,'<script type="module" src="/landing-mono/mono.mjs?v=1"></script>');
 
   // Arte antiga sai; a turma entra.

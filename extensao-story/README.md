@@ -1,3 +1,8 @@
+## 4.139.0 - Abertura Mono Bots e equipe Dark
+
+- Abertura com queda, colisões e revelação do nome no painel Mono Bots.
+- Landing Operação Dark com personagens de olhar angular.
+
 ## 4.138.0 - iCloud no Hydra SMS
 
 - iCloud adicionado para compra de e-mail de cadastro, sujeito ao estoque e teto de custo do fornecedor.

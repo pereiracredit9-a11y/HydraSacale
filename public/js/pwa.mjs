@@ -5,9 +5,20 @@ async function registroAtivo(){
   let timer;try{return await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('O aplicativo não ficou pronto para os avisos. Recarregue a página e tente novamente.')),15000);})]);}finally{clearTimeout(timer);}
 }
 let aberturaIniciada = false;
-function animarAbertura() {
+async function animarAbertura() {
   const splash = document.querySelector("#appSplash");
   if (!splash || aberturaIniciada) return;
+  aberturaIniciada = true;
+  if (document.documentElement?.getAttribute('data-theme') === 'monobots') {
+    // O limite também cobre uma falha ao baixar o módulo: a entrada nunca prende o painel.
+    const seguro = setTimeout(() => splash.remove(), 6500);
+    try {
+      const {iniciarAberturaMono} = await import('./mono-abertura.mjs?v=1');
+      await iniciarAberturaMono(splash);
+      clearTimeout(seguro);
+      return;
+    } catch { clearTimeout(seguro); splash.remove(); return; }
+  }
   const logo = splash.querySelector("[data-logo-splash]");
   if (logo) logo.innerHTML = vLogoAnimada();
   aberturaIniciada = true;
