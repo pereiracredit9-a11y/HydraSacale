@@ -1,3 +1,8 @@
+## 4.138.0 - iCloud no Hydra SMS
+
+- iCloud adicionado para compra de e-mail de cadastro, sujeito ao estoque e teto de custo do fornecedor.
+- Yandex continua recomendado. O Companion recebe o código do iCloud comprado pelo Hydra SMS.
+
 ## 4.135.0 — Yandex recomendado e cadastro progressivo
 
 ## 4.137.0 — Bonequinhos Mono Bots na janela

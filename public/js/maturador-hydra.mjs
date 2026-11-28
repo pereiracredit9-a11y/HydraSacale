@@ -1,6 +1,6 @@
 // Cadastro com e-mail comprado no Hydra SMS: o painel busca o código no servidor e entrega ao Companion.
 const SEM_VOLTA=new Set(['refund','canceled','failed','recusado']);
-export const emailHydra=email=>/^[a-z0-9.+_-]+@(?:mail|email|yandex)\.com$/.test(String(email||'').trim().toLowerCase());
+export const emailHydra=email=>/^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/.test(String(email||'').trim().toLowerCase());
 
 export function escolherPedido(pedidos,email){
   const alvo=String(email||'').toLowerCase();
@@ -9,7 +9,7 @@ export function escolherPedido(pedidos,email){
 }
 export const GMAIL_COMPRA='gmail.com';
 export const TEMP_TF='temp.tf',YANDEX_COMPRA='yandex.com';
-export const DOMINIOS_COMPRA=[YANDEX_COMPRA,'mail.com','email.com',GMAIL_COMPRA,TEMP_TF];
+export const DOMINIOS_COMPRA=[YANDEX_COMPRA,'icloud.com','mail.com','email.com',GMAIL_COMPRA,TEMP_TF];
 // Escolha salva antiga ou vazia vale como mail.com; o envio sempre diz o domínio.
 export const dominioDe=v=>{const d=typeof v==='string'?v:v?.dominioCompra;return DOMINIOS_COMPRA.includes(d)?d:'mail.com';};
 // Gmail comprado no Hydra SMS é reconhecido pela marca da conta; um Gmail da própria lista não.
@@ -31,7 +31,7 @@ export function motivoSemPreco(precos){
 }
 export function vEscolhaEmail(c,precos){
   const marcado=dominioDe(c); // marcado e desabilitado não é lido do formulário: a escolha salva fica
-  const opcao=valor=>{const preco=precoEmail(valor,precos);return '<label><input type="radio" name="dominioCompra" value="'+valor+'"'+(marcado===valor?' checked':'')+(preco===null?' disabled':'')+'><span><b>'+(valor===TEMP_TF?'Temp.tf · grátis':valor===GMAIL_COMPRA?'Gmail':valor)+'</b>'+(valor===YANDEX_COMPRA?'<em class="mat-email-recomendado">Recomendado</em>':'')+'<small>'+(preco===null?escapar(motivoSemPreco(precos)):reais(preco)+' por e-mail')+'</small></span></label>';};
+  const opcao=valor=>{const preco=precoEmail(valor,precos);return '<label><input type="radio" name="dominioCompra" value="'+valor+'"'+(marcado===valor?' checked':'')+(preco===null?' disabled':'')+'><span><b>'+(valor===TEMP_TF?'Temp.tf · grátis':valor===GMAIL_COMPRA?'Gmail':valor==='icloud.com'?'iCloud':valor)+'</b>'+(valor===YANDEX_COMPRA?'<em class="mat-email-recomendado">Recomendado</em>':'')+'<small>'+(preco===null?escapar(motivoSemPreco(precos)):reais(preco)+' por e-mail')+'</small></span></label>';};
   return '<fieldset class="mat-escolha-email mat-full" data-escolha-email><legend>E-mail comprado para o cadastro</legend>'+DOMINIOS_COMPRA.map(opcao).join('')+(marcado===TEMP_TF?'<label>Provedor Temp.tf<select name="provedorTemp">'+['gmail','outlook','hotmail'].map(p=>'<option value="'+p+'"'+((c.provedorTemp||'gmail')===p?' selected':'')+'>'+p+'</option>').join('')+'</select></label><small>Caixa temporária pública, disponível nesta sessão do Chrome. Para recuperar a conta depois, use um e-mail permanente.</small>':'')+'</fieldset>';
 }
 export function acaoHydra({pedido,enviados}){

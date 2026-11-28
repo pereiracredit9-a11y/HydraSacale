@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.137.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.138.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -43,7 +43,7 @@
       j.status='ativo';j.nivel='info';j.lote.trocar=true;j.nota='Rotina desta conta finalizada. Preparando a próxima conta da lista…';await gravar(k,j);agendar(k);
     }finally{finais.delete(guard);}
   }
-  const AGUARDA_EMAIL=/^comprar-\d+@mail\.com$/,EMAIL_COMPRADO=/^[a-z0-9.+_-]+@(?:mail|email|gmail|yandex)\.com$/;
+  const AGUARDA_EMAIL=/^comprar-\d+@mail\.com$/,EMAIL_COMPRADO=/^[a-z0-9.+_-]+@(?:mail|email|gmail|yandex|icloud)\.com$/;
   async function proximaConta(k,j){
     const revisao=j.revisao||0;
     await EstudioStoryTransport.identity(j.config.username);

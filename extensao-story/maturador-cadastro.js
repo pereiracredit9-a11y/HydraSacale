@@ -2,7 +2,7 @@
 // exposed to content scripts, reports, autosave or the website status response.
 (() => {
   const PREFIX='estudio-cadastro-secret:', origins=['https://mail.google.com/*','https://accounts.google.com/*'];
-  const provedor=email=>/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':/^[a-z0-9.+_-]+@(?:mail|email|yandex)\.com$/.test(String(email).toLowerCase())?'hydra':null;
+  const provedor=email=>/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':/^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/.test(String(email).toLowerCase())?'hydra':null;
   const user=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
   function validar(contas,senha){
     if(!Array.isArray(contas)||!contas.length||contas.length>20)throw Error('Informe de 1 a 20 contas nesta lista.');

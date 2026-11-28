@@ -5,7 +5,7 @@ import {provedorEmail,validarLote,contasPublicas} from '../public/js/maturador-l
 
 test('mail.com e email.com entram na lista sem senha de e-mail',()=>{
   for(const e of ['a@mail.com','b@email.com'])assert.equal(provedorEmail(e),'hydra');
-  assert.equal(provedorEmail('a@gmail.com'),'gmail');assert.equal(provedorEmail('a@xmail.com'),null);assert.equal(provedorEmail('a@icloud.com'),null);
+  assert.equal(provedorEmail('a@gmail.com'),'gmail');assert.equal(provedorEmail('a@xmail.com'),null);assert.equal(provedorEmail('a@icloud.com'),'hydra');assert.equal(provedorEmail('a@icloud.com.evil'),null);
   assert.deepEqual(validarLote([{email:'a@mail.com',username:'ana1'}],{senhaPadrao:'senha-forte',senhas:['']}),[]);
   assert.equal(contasPublicas([{email:'a@mail.com',username:'ana1'}])[0].email,'a@mail.com');
 });
