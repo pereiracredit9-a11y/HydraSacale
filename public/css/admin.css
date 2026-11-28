@@ -143,7 +143,7 @@
 .adm .adm-btn{border-radius:11px}
 @media(max-width:1060px){.adm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.adm-duas{grid-template-columns:1fr}}
 @media(max-width:860px){
-  .adm-layout{grid-template-columns:1fr;gap:14px}
+  .adm-layout{grid-template-columns:minmax(0,1fr);gap:14px}
   .adm-nav{position:static;padding:10px;border-radius:16px}.adm-marca{display:none}
   .adm-nav nav{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.adm-nav button{width:auto;flex:none;white-space:nowrap;padding:9px 13px}
   .adm-nav button[aria-selected=true]{box-shadow:none;background:#2952e3;}

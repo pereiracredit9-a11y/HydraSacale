@@ -38,3 +38,8 @@ Levantamento inicial de 27/11/2026.
 - Sem uso: `email-pool-view.mjs` e CSS antigo em `maturador-polish`, `maturador-console` e `clients-workspace`.
 
 Voltar: [[Início]] · Junto com: [[Mobile]]
+
+## Mono Bots: conferência visual (28/11)
+- Corrigido: abertura (sem brilho vermelho), login (botão branco sumia no cartão claro; polvo e vermelho), ícone de toque no iPhone, Admin cortado em 390 px (`admin.css:146`) e vermelho do Admin.
+- Testes: `node --test` 1329, 1324 ok, 0 falhas, 5 pulados. Sem commit, push ou deploy.
+- Pendências: `docs/mono-bots/design.md`.

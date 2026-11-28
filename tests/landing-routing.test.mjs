@@ -14,7 +14,7 @@ test('domínio abre a landing; painel e cadastro abrem o aplicativo', async () =
   const { srv, porta } = await iniciar(0);
   try {
     const base = `http://127.0.0.1:${porta}`;
-    for (const pathname of ['/', '/conheca.html']) {
+    for (const pathname of ['/', '/conheca.html', '/conheca-mono.html']) {
       const response = await fetch(base + pathname);
       assert.equal(response.status, 200);
       const html = await response.text();
@@ -57,7 +57,7 @@ test('atalhos antigos, retorno OAuth e PWA preservam parâmetros e seção', () 
 test('Vercel usa as mesmas entradas e mantém API e arquivos estáticos', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
   const destinoVercel = pathname => config.routes.find(route => new RegExp('^' + route.src + '$').test(pathname))?.dest;
-  assert.equal(destinoVercel('/'), '/public/conheca.html');
+  assert.equal(destinoVercel('/'), '/public/conheca-mono.html');
   assert.equal(destinoVercel('/painel'), '/public/index.html');
   assert.equal(destinoVercel('/painel/'), '/public/index.html');
   assert.equal(destinoVercel('/api/auth/estado'), '/server.mjs');

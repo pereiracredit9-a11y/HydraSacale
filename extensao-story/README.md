@@ -1,5 +1,11 @@
 ## 4.135.0 — Yandex recomendado e cadastro progressivo
 
+## 4.137.0 — Bonequinhos Mono Bots na janela
+
+- A janela da extensão ganhou o visual Mono Bots: um bonequinho por área, com falas que seguem o estado real da tela. É só decoração: funções, permissões e licença não mudaram.
+- Falas inteiras em janela estreita e botões de pelo menos 44 px em telas de toque.
+- Para instalar, extraia o ZIP 4.137.0, recarregue a extensão em chrome://extensions e atualize o painel e o Instagram. Pacotes históricos preservados.
+
 ## 4.136.0 — Central de Contas, profissional em PT-PT e dock lateral
 
 - Reconhece Nome de utilizador e Concluído; abre o cartão da conta e o perfil correto. Se a rota direta mudar, tenta o percurso pela página inicial. Não usa campos de pesquisa como campo do nome e não escolhe outro perfil entre vários.

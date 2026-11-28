@@ -1,6 +1,6 @@
 # Mono Bots: tema 3 do painel
 
-Etapa atual: **aplicado no painel** como terceiro tema opcional (Ajustes > Aparência e sons > Mono Bots). Os temas Azul noturno e Vermelho e preto continuam iguais. Sem versão nova, ZIP, commit ou push. A prévia isolada segue em `previa.html`.
+Etapa atual: **equipe presente** no painel (faixa, cenas, favicon e azuis neutros) e **landing no padrão Mono Bots** em `/`. Azul noturno e Vermelho e preto continuam iguais. Sem versão nova, ZIP, commit, push ou deploy feitos por este agente. A prévia isolada segue em `previa.html`.
 
 ## Resumo aprovado pelo dono
 
@@ -122,11 +122,47 @@ O trecho marcado com `<desenho>` é igual no módulo e na prévia, e um teste co
 
 Ao sair do tema, os bonequinhos são removidos e os ícones originais voltam. No tema, o fundo ilustrado e o desfoque dos cartões são desligados.
 
+## Equipe presente (painel)
+
+| Momento | O que aparece |
+|---|---|
+| Topo de cada página | bonequinho da área, uma fala curta em balão e o objeto da área |
+| Carregamento real | bonequinho trabalhando, objeto em movimento e frases que se alternam a cada 2,4 s |
+| Tela vazia | cena com convite para o próximo passo; com várias listas vazias, só a primeira é completa |
+| Erro de carregamento | bonequinho balança e o objeto fica laranja |
+| Aviso de sucesso / erro | comemora com confete / lamenta, na faixa e no aviso |
+| Troca de página | entrada suave dos blocos |
+| Favicon | `public/img/mono-bots-favicon.svg`; o original volta ao sair do tema |
+
+Regra das falas: faixa e tela vazia só convidam. Texto de "preparando" aparece apenas em carregamento real. Bonequinhos não andam pela tela. Textos em `public/js/mono-bots-equipe.mjs`.
+
+## Abertura, entrada e ícone de toque (28/11)
+
+- Abertura: fundo preto e o bonequinho da marca no lugar da logo vermelha.
+- Login e cadastro: cartão escuro, botão branco legível, sem polvo e sem vermelho; no celular, bonequinho ao lado do nome.
+- iPhone: `public/img/mono-bots-180.png` vira o ícone de toque enquanto o tema está ligado.
+- Admin: estados "com problema" em laranja; em telas estreitas a coluna não estica mais (`admin.css`, vale para todos os temas).
+
+## Azuis neutros
+
+`ferramentas/gerar-mono-bots-neutros.mjs` lê os CSS do painel e gera `public/css/mono-bots-neutros.css`: cada cor azulada vira um cinza de mesma luminância. O arquivo entra por JavaScript só no tema. **Mudou um CSS do painel? Rode o gerador** (um teste acusa se ficar desatualizado). Ficam coloridos os bonequinhos, as paletas que o usuário escolhe (Story) e avatares gerados.
+
+## Landing
+
+O visitante vê `/`, que agora entrega `public/conheca-mono.html` (gerada de `public/conheca.html` por `ferramentas/gerar-landing-mono.mjs`), com `public/landing-mono/`. Mesmos textos, links, âncoras e funções (as de `/landing-v2/estudio.mjs`). Preto por padrão; o botão de tema ainda oferece o claro.
+
+**Reverter:** em `server.mjs` e `vercel.json`, voltar `conheca-mono.html` para `conheca.html` (e a expectativa em `tests/landing-routing.test.mjs`). A antiga segue em `/conheca.html`.
+
+**Mudou a oferta?** Editar `conheca.html` e rodar `node ferramentas/gerar-landing-mono.mjs`.
+
+Outras páginas públicas, sem mudança: `operacao-dark.html`, `operacao-white.html`, `paginas-para-perfil.html`, `stories-com-link.html`, `bot-telegram.html`, `privacidade.html`, `termos.html` e as páginas de bio.
+
 ## Pendências
 
 - Vermelho na paleta da prévia (ver acima).
-- Os ícones que eram azuis fixos agora são neutros no tema. Continuam azuis partes que não são ícones: cartão e botão do Cofre, cartão da chave em Story com link, blocos e ligações do Canvas, textos e bordas do Maturador e cores de gráficos.
-- A tela de abertura esconde o desenho da marca; a página de apresentação e a operação dark não mudam com o tema.
-- Estados vazios com classes fora da lista ficam sem bonequinho.
-- Testar em celular real (iOS e Android) e com o Bolso; medir em aparelho fraco.
-- Cache do app em `estudio-shell-v170`, com `mono-bots.css`, `mono-bots.mjs` e `foxpriv-ui.css` na pré-carga. Sem versão nova do Companion; `app.mjs` manteve o mesmo endereço.
+- Ícone do app instalado no Android/desktop (`manifest.webmanifest`) continua o da Hydra: o manifest vale para todos os temas, falta o dono decidir.
+- Login conferido com estado simulado e Admin (Visão geral) com dados fictícios; falta conta real. Outras abas do Admin e as telas ocultas do modo hot não foram conferidas.
+- Menu recolhido: o botão "Conectar" fica apertado no rodapé.
+- `ranking.html` pede `/css/tokens.css`, que não existe (já era assim).
+- Testar em celular real, aparelho fraco e com movimento reduzido ligado no sistema.
+- Cache do app em `estudio-shell-v173`.

@@ -31,7 +31,8 @@ test('só estados vazios e de carregamento ganham decoração; área de soltar a
 
 test('a pelúcia é feita por código: sem imagem, rede ou marca de terceiros',async()=>{
   for(const f of ['public/js/mono-bots.mjs','public/css/mono-bots.css','docs/mono-bots/previa.html']){
-    const s=await ler(f);
+    // única imagem permitida: o iPhone só aceita PNG como ícone da tela de início (não é a pelúcia)
+    const s=(await ler(f)).replace("'/img/mono-bots-180.png?v=1'","''");
     assert.doesNotMatch(s,/openbot|grok|\bxai\b/i,f);
     assert.doesNotMatch(s,/https?:\/\/(?!www\.w3\.org)|url\(\s*["']?(?!#|data:image\/svg)|\.(webp|png|jpe?g)\b|fetch\(/i,f);
   }

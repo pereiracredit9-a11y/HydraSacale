@@ -3,6 +3,7 @@
 
 /* ---------- bonequinho ---------- */
 .mb-bot, .mb-deco { display: none; }
+.mb-faixa, .mb-turma { display: none; }
 .mb-pulo, .mb-balanco { display: block; width: 100%; height: 100%; }
 .mb-pulo { transform-origin: 50% 100%; }
 .mb-balanco { position: relative; transform-origin: 50% 90%; animation: mb-balanco var(--tb, 4s) ease-in-out var(--ab, 0s) infinite alternate; }
@@ -19,12 +20,76 @@
 :root[data-theme="monobots"] .mb-bot { display: block; position: relative; flex: none; }
 /* regras genéricas de ícone (ex.: ".aba svg") não podem pintar nem redimensionar as camadas do bonequinho */
 :root[data-theme="monobots"] .mb-bot .mb-balanco > :is(canvas, svg) { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; filter: none !important; opacity: 1 !important; transform: none !important; }
-:root[data-theme="monobots"] .mb-deco { display: flex; justify-content: center; align-items: flex-end; gap: 16px; width: 100%; grid-column: 1 / -1; margin: 0 auto 14px; padding-top: 6px; }
-:root[data-theme="monobots"] .mb-deco[data-estado="carga"] { min-height: 62px; }
-:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-pulo { animation: mb-fila 1.2s ease-in-out infinite; }
-:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-bot:nth-child(2) .mb-pulo { animation-delay: .16s; }
-:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-bot:nth-child(3) .mb-pulo { animation-delay: .32s; }
-:root[data-theme="monobots"] #tela h1 > .mb-bot { display: inline-block; vertical-align: middle; margin-right: 12px; }
+:root[data-theme="monobots"] .mb-deco { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 14px; width: 100%; grid-column: 1 / -1; margin: 0 auto 14px; padding-top: 8px; text-align: center; }
+:root[data-theme="monobots"] .mb-deco > .mb-fala { flex-basis: 100%; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.45; }
+:root[data-theme="monobots"] .mb-deco[data-mini] { gap: 6px; margin-bottom: 8px; }
+:root[data-theme="monobots"] .mb-deco[data-mini] > .mb-fala { font-size: 12.5px; }
+:root[data-theme="monobots"] .mb-objeto { display: block; flex: none; width: 34px !important; height: 34px !important; margin: 0 !important; color: #c2c2c9; opacity: 1; }
+:root[data-theme="monobots"] .mb-deco[data-estado="vazio"] .mb-objeto { animation: mb-boia 3.2s ease-in-out infinite alternate; }
+:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-pulo { animation: mb-trabalho .9s ease-in-out infinite; }
+:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-objeto { transform-origin: 20% 90%; animation: mb-ferramenta .9s ease-in-out infinite; }
+:root[data-theme="monobots"] .mb-deco[data-estado="erro"] .mb-pulo { animation: mb-ops .55s ease-in-out 2; }
+:root[data-theme="monobots"] .mb-deco[data-estado="erro"] .mb-objeto { color: #ffa94d; }
+
+/* ---------- faixa do topo: a equipe presente ---------- */
+:root[data-theme="monobots"] .mb-faixa { display: flex; position: relative; align-items: center; gap: 14px; grid-column: 1 / -1; flex: none; width: 100%; box-sizing: border-box; margin: 0 0 18px; padding: 4px 2px; }
+:root[data-theme="monobots"] .mb-faixa > .mb-fala { position: relative; min-width: 0; padding: 10px 16px; border: 1px solid #2a2a2f; border-radius: 18px 18px 18px 18px; background: #121214; color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; }
+:root[data-theme="monobots"] .mb-faixa > .mb-fala::before { content: ""; position: absolute; left: -6px; top: 50%; width: 10px; height: 10px; border: solid #2a2a2f; border-width: 0 0 1px 1px; background: #121214; transform: translateY(-50%) rotate(45deg); }
+:root[data-theme="monobots"] .mb-faixa > .mb-objeto { margin-left: auto !important; width: 40px !important; height: 40px !important; color: #9a9aa3; animation: mb-boia 3.6s ease-in-out infinite alternate; }
+:root[data-theme="monobots"] body.dm-ativa .mb-faixa { margin-bottom: 8px; padding: 0 16px 0 2px; }
+/* a tela de mensagens ocupa a altura toda: desconta a faixa */
+:root[data-theme="monobots"] body.dm-ativa #tela > .mb-faixa ~ .dm-pagina { height: calc(100dvh - 48px); }
+@media (max-width: 800px) {
+  :root[data-theme="monobots"] body.dm-ativa #tela > .mb-faixa { padding-left: 12px; }
+  :root[data-theme="monobots"] body.dm-ativa #tela > .mb-faixa ~ .dm-pagina { height: calc(100dvh - var(--altura-menu-mobile) - 44px); }
+}
+:root[data-theme="monobots"] .dm-chat-vazio > .mb-deco ~ svg, :root[data-theme="monobots"] .dm-chat-vazio > .mb-deco ~ :not(.mb-deco) > svg { display: none; }
+:root[data-theme="monobots"] body.dm-ativa .mb-faixa > .mb-bot { width: 36px !important; height: 36px !important; }
+:root[data-theme="monobots"] body.dm-ativa .mb-faixa > .mb-fala { padding-block: 5px; font-size: 13px; }
+@media (max-width: 600px) {
+  :root[data-theme="monobots"] .mb-faixa { gap: 10px; margin-bottom: 12px; }
+  :root[data-theme="monobots"] .mb-faixa > .mb-bot { width: 44px !important; height: 44px !important; }
+  :root[data-theme="monobots"] .mb-faixa > .mb-fala { padding: 8px 12px; font-size: 13px; }
+  :root[data-theme="monobots"] .mb-faixa > .mb-objeto { display: none; }
+}
+
+/* ---------- entrada, comemoração e erro ---------- */
+:root[data-theme="monobots"] #tela.mb-entrando > * { animation: mb-entra .42s cubic-bezier(.2, .8, .3, 1) backwards; }
+:root[data-theme="monobots"] #tela.mb-entrando > *:nth-child(3) { animation-delay: .06s; }
+:root[data-theme="monobots"] #tela.mb-entrando > *:nth-child(4) { animation-delay: .12s; }
+:root[data-theme="monobots"] #tela.mb-entrando > *:nth-child(n+5) { animation-delay: .18s; }
+:root[data-theme="monobots"] #tela.mb-entrando .mb-faixa .mb-pulo { animation: mb-pulinho 1.2s ease-in-out 1; }
+:root[data-theme="monobots"] .mb-faixa.mb-festa .mb-pulo { animation: mb-festa .8s ease-in-out 2; }
+:root[data-theme="monobots"] .mb-faixa.mb-festa::after { content: ""; position: absolute; left: 26px; top: 50%; width: 6px; height: 6px; border-radius: 2px; pointer-events: none; background: #fff; box-shadow: -34px -22px #ffd23f, 30px -30px #4fbf26, 44px 6px #e547c4, -30px 20px #12b5b0, 6px -40px #fff, 22px 28px #ff7a1a; animation: mb-confete .9s ease-out 1 both; }
+:root[data-theme="monobots"] .mb-faixa.mb-ops .mb-pulo { animation: mb-ops .55s ease-in-out 2; }
+:root[data-theme="monobots"] .mb-faixa.mb-ops > .mb-fala, :root[data-theme="monobots"] .mb-faixa.mb-ops > .mb-fala::before { border-color: #ffa94d; }
+:root[data-theme="monobots"] .fx-toast .fx-ic:has(> .mb-bot) { width: 34px; height: 34px; background: none; border: 0; box-shadow: none; }
+:root[data-theme="monobots"] .fx-toast .fx-ic > .mb-bot ~ svg { display: none; }
+:root[data-theme="monobots"] .fx-toast.fx-ok .fx-ic .mb-pulo { animation: mb-festa .8s ease-in-out 2; }
+:root[data-theme="monobots"] .fx-toast.fx-ruim .fx-ic .mb-pulo { animation: mb-ops .55s ease-in-out 2; }
+:root[data-theme="monobots"] .mb-turma { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 28px; }
+/* ---------- entrada e cadastro: cartão escuro, sem polvo e sem vermelho ---------- */
+/* o ".login-fundo" na frente vence as folhas neutras, carregadas depois */
+:root[data-theme="monobots"] .login-fundo .login-card { background: #0e0e10; border-color: #2a2a2f; box-shadow: none; }
+:root[data-theme="monobots"] .login-fundo .login-form-lado { background: #0e0e10; color: #fff; color-scheme: dark; --texto: #fff; --texto-2: #c2c2c9; --texto-3: #9a9aa3; --marca: #fff; --superficie-2: #18181b; }
+:root[data-theme="monobots"] .login-fundo :is(.login-logo, .login-troca button, .login-form-lado a) { color: #fff; }
+:root[data-theme="monobots"] .login-fundo :is(.login-sub, .login-campo label, .login-troca, .login-visual-frase b) { color: #c2c2c9; }
+:root[data-theme="monobots"] .login-fundo :is(.login-eyebrow, .login-assinatura) { color: #9a9aa3; }
+:root[data-theme="monobots"] .login-fundo .login-assinatura span { background: #2a2a2f; }
+:root[data-theme="monobots"] .login-fundo .login-campo input { background: #000; border-color: #6e6e77; color: #fff; box-shadow: none; }
+:root[data-theme="monobots"] .login-fundo .login-campo input::placeholder { color: #9a9aa3; }
+:root[data-theme="monobots"] .login-fundo .login-campo input:focus { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+:root[data-theme="monobots"] .login-fundo .login-ver { color: #c2c2c9; }
+:root[data-theme="monobots"] .login-fundo .login-troca button { text-decoration: underline; }
+:root[data-theme="monobots"] .login-fundo .login-erro { background: #ffa94d1a; border-color: #ffa94d; color: #ffa94d; }
+:root[data-theme="monobots"] .login-fundo :is(.login-mascote, .logo-motion) { display: none; }
+@keyframes mb-entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes mb-boia { from { transform: translateY(2px) rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
+@keyframes mb-trabalho { 0%, 100% { transform: translateY(0) scale(1.06, .92); } 45% { transform: translateY(-16%) scale(.96, 1.05); } }
+@keyframes mb-ferramenta { 0%, 100% { transform: rotate(22deg); } 45% { transform: rotate(-22deg); } }
+@keyframes mb-festa { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-34%) rotate(-12deg); } 70% { transform: translateY(0) rotate(8deg) scale(1.08, .9); } }
+@keyframes mb-ops { 0%, 100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-9%) rotate(-7deg); } 45% { transform: translateX(8%) rotate(6deg); } 70% { transform: translateX(-5%) rotate(-3deg); } }
+@keyframes mb-confete { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.5) rotate(30deg); opacity: 0; } }
 
 /* ---------- cores ---------- */
 :root[data-theme="monobots"] {
@@ -59,12 +124,34 @@
 :root[data-theme="monobots"] .topo .marca-logo img { display: none; }
 :root[data-theme="monobots"] .topo .marca-logo { display: grid; place-items: center; }
 :root[data-theme="monobots"] #appSplash [data-logo-splash] { display: none; }
+/* ---------- abertura: o bonequinho da marca no preto, no lugar da logo vermelha ---------- */
+:root[data-theme="monobots"] #appSplash { background: #000; }
+:root[data-theme="monobots"] #appSplash::before { content: ""; width: 120px; height: 120px; margin-bottom: 8px; background: url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22volume%22%20cx%3D%22.34%22%20cy%3D%22.28%22%20r%3D%22.85%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%22.7%22%20stop-color%3D%22%23ececf1%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b9b9c4%22%2F%3E%3C%2FradialGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%23000%22%2F%3E%3Cpath%20d%3D%22M33%207C47%207.5%2057.5%2018%2056.5%2033C56%2047.5%2046.5%2057.5%2031%2057C16.500%2056.500%207%2047%207.5%2032C8%2017%2018.5%206.5%2033%207Z%22%20fill%3D%22url%28%23volume%29%22%2F%3E%3Cg%20fill%3D%22%23000%22%3E%3Crect%20x%3D%2225.5%22%20y%3D%2221%22%20width%3D%227.5%22%20height%3D%2217%22%20rx%3D%223.75%22%20transform%3D%22rotate%2814%2029%2029.5%29%22%2F%3E%3Crect%20x%3D%2240.5%22%20y%3D%2221%22%20width%3D%227.5%22%20height%3D%2217%22%20rx%3D%223.75%22%20transform%3D%22rotate%2814%2044%2029.5%29%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E) center / contain no-repeat; animation: mb-trabalho 1.1s ease-in-out infinite; }
+:root[data-theme="monobots"] #appSplash p { color: #c2c2c9; }
 :root[data-theme="monobots"] .topo .aba > svg { display: none; }
 :root[data-theme="monobots"] .topo .aba { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
 :root[data-theme="monobots"] .topo .aba:hover { background: #18181b !important; border-color: transparent !important; }
 :root[data-theme="monobots"] .topo .aba[aria-selected="true"] { background: #222226 !important; border-color: #48484f !important; font-weight: 700; }
 :root[data-theme="monobots"] .topo .aba[aria-selected="true"]::before { content: ""; display: block; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: #fff; }
 :root[data-theme="monobots"] .topo .aba[aria-selected="true"] .mb-pulo { animation: mb-pulinho 2.6s ease-in-out infinite; }
+
+/* ---------- cartões, botões, campos e gráficos no mesmo padrão ---------- */
+:root[data-theme="monobots"] { accent-color: #ffffff; scrollbar-color: #3a3a41 #000; }
+:root[data-theme="monobots"] ::selection { background: #fff; color: #000; }
+:root[data-theme="monobots"] :is(.cartao, .conta-card, .bloco-comeco, .hy-detalhe) { border-radius: 20px; }
+:root[data-theme="monobots"] #tela h1 { letter-spacing: -.025em; }
+:root[data-theme="monobots"] .btn { border-radius: 999px; }
+:root[data-theme="monobots"] .btn:where(:not(.prim, .perigo, .ruim, .link, .fantasma)) { background: #18181b; border-color: #48484f; color: #fff; box-shadow: none; }
+:root[data-theme="monobots"] .btn:where(:not(.prim, .perigo, .ruim, .link, .fantasma)):hover:not(:disabled) { background: #26262b; border-color: #6e6e77; }
+:root[data-theme="monobots"] .btn:active:not(:disabled) { transform: scale(.97); }
+:root[data-theme="monobots"] :is(input, select, textarea) { caret-color: #ffffff; }
+:root[data-theme="monobots"] :is(input, select, textarea):focus-visible { border-color: #fff; }
+:root[data-theme="monobots"] ::placeholder { color: #9a9aa3; }
+:root[data-theme="monobots"] progress { accent-color: #ffffff !important; }
+:root[data-theme="monobots"] svg rect[fill="#3b6dff"] { fill: #e4e4e7; }
+:root[data-theme="monobots"] svg line[stroke="#7f9ff433"] { stroke: #ffffff2b; }
+
+:root[data-theme="monobots"] .rkp-marca > img { display: none; }
 
 /* <icones-neutros> */
 /* ícones que tinham azul fixo em outros arquivos: preto, branco e cinza só neste tema */
@@ -84,6 +171,11 @@
 :root[data-theme="monobots"] .comp-ruim .comp-ponto { background: #ffa94d; box-shadow: 0 0 0 4px #ffa94d26; }
 :root[data-theme="monobots"] :is(.fox-empty, .hub-empty) > span[aria-hidden]:not(.mb-deco) { display: none; }
 :root[data-theme="monobots"] .adm-kpi.critico .adm-kpi-ico { background: #ffa94d20; color: #ffa94d; }
+:root[data-theme="monobots"] #admin :is(.adm-pill.critico, .adm-chip.problema) { color: #ffa94d; background: #ffa94d16; border-color: #ffa94d55; }
+:root[data-theme="monobots"] #admin :is(.adm-kpi.critico b, .adm-legenda .problema) { color: #ffa94d; }
+:root[data-theme="monobots"] #admin :is(.adm-kpi.critico, .adm-func.problema, .adm-situacao.critico) { border-color: #ffa94d55 !important; }
+:root[data-theme="monobots"] #admin .adm-func.problema { background: #18181b; }
+:root[data-theme="monobots"] #admin :is(.adm-func.problema > i, .adm-led.critico, .adm-situacao.critico .adm-led) { background: #ffa94d; box-shadow: 0 0 0 4px #ffa94d26; }
 :root[data-theme="monobots"] .cv-t-espera :is(.cv-cab), :root[data-theme="monobots"] .cv-t-espera.cv-painel-topo { background: #3f3f46; }
 
 /* ---------- cartão do tema em Ajustes (aparece em qualquer tema) ---------- */
@@ -92,4 +184,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mb-bot *, :root[data-theme="monobots"] .mb-bot * { animation: none !important; transition: none !important; }
+  :root[data-theme="monobots"] .mb-objeto, :root[data-theme="monobots"] #tela.mb-entrando > * { animation: none !important; }
+  :root[data-theme="monobots"] .mb-faixa.mb-festa::after { content: none; }
 }

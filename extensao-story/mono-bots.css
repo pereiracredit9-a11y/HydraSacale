@@ -1,0 +1,105 @@
+/* Visual Mono Bots da janela. Carregado por último em popup.html; remover o <link> volta ao visual anterior. */
+:root{--mb-fundo:#000000;--mb-sup1:#0e0e10;--mb-sup2:#18181b;--mb-linha:#2a2a2f;--mb-borda:#6e6e77;--mb-texto:#ffffff;--mb-texto2:#c2c2c9;--mb-texto3:#9a9aa3;color:var(--mb-texto);background:var(--mb-fundo)}
+html,body,body{background:var(--mb-fundo)!important;color:var(--mb-texto)}
+body>header,.modos,.session,.permissoes,.permissoes[open],footer,.tracker-tools,.mm-menu summary,.mm-opcoes,.mm-filtros,.mm-revisao,.trk-stats>div,.mm-stats>div{background:var(--mb-sup1)!important;border-color:var(--mb-linha)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+header img{box-shadow:none!important}
+header b{background:var(--mb-sup2)!important;color:var(--mb-texto2)}
+.eyebrow,.sub,.janela-opcoes,.passos,.nota,.mm-nota,.permissoes p,.trk-desc,footer,.lic-nota,small{color:var(--mb-texto3)!important}
+.session span:not(.dot),.trk-card small,.permissoes summary,.trk-passos li,header small,.lic-texto{color:var(--mb-texto2)!important}
+.dot{box-shadow:none!important}
+button,.trk-card{background:var(--mb-sup1)!important;border-color:var(--mb-borda)!important;color:var(--mb-texto)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:transform .14s ease,background .14s ease,border-color .14s ease}
+button:hover:not(:disabled),.trk-card:hover{background:var(--mb-sup2)!important;border-color:var(--mb-texto)!important;transform:translateY(-1px)}
+button:active:not(:disabled){transform:scale(.98)}
+button.primary,.lic-botao,button.primary:hover:not(:disabled),.modos button.sel,.modos button.sel:hover:not(:disabled),[aria-pressed="true"]{background:#ffffff!important;color:#000000!important;border-color:#ffffff!important;box-shadow:none!important}
+button.primary:hover:not(:disabled){filter:none;opacity:.88}
+.modos button:not(.sel){border-color:transparent!important}
+.abrir-janela{background:transparent!important;border:0!important;color:var(--mb-texto2)!important}
+.permissoes button{color:var(--mb-texto)!important}
+select,input:not([type="checkbox"]):not([type="radio"]),textarea{background-color:var(--mb-sup2)!important;border-color:var(--mb-borda)!important;color:var(--mb-texto)!important}
+select option{background:var(--mb-sup2);color:var(--mb-texto)}
+a{color:var(--mb-texto)}
+:is(button,select,summary,input,textarea,a,.lic-campo):focus-visible{outline:2px solid #ffffff!important;outline-offset:2px!important}
+.lic-tela{background:var(--mb-fundo)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:auto}
+.lic-caixa{background:var(--mb-sup1)!important;border-color:var(--mb-linha)!important;box-shadow:none!important}
+.lic-chip{background:var(--mb-sup1)!important;border-color:var(--mb-linha)!important;color:var(--mb-texto2)!important}
+.lic-ajuda{color:var(--mb-texto)!important}
+
+/* Telas do Tracker e do Telegram: os azuis viram cinzas. */
+body .mm-grupos,body .mm-filtros>div,body .mm-menu summary,body .mm-opcoes,body .mm-opcoes>input,body .mm-quantidade input,body .mm-quantidade textarea,body .mm-chk,body .mm-limpeza textarea,body .mm-teste-res,body .mm .tracker-tools,body #mm-status,body #mm-aberto,body .trk-passos b,body .mm progress{background:var(--mb-sup2)!important;border-color:var(--mb-linha)!important}
+body .mm-stats>div,body .mm-stats>div:last-child,body .trk-stats>div,body .trk-stats>div:last-child{background:var(--mb-sup1)!important;border-color:var(--mb-linha)!important}
+body .mm-topo .eyebrow,body .mm-campo>span,body .mm-campo>span:before,body .mm-filtros legend,body .mm-quantidade,body .mm-quantidade small,body .mm-stats small,body .trk-stats small,body .mm-grupos-nota,body .mm .tracker-tools :is(summary,p),body .tracker-tools summary,body .mm-opcoes p,body .mm-menu summary i,body .trk-bot{color:var(--mb-texto3)!important}
+body .mm-topo h2,body .trk-titulo,body #mm-status,body .mm-menu summary,body .mm-stats>div:last-child b,body .trk-stats>div:last-child b,body .trk-passos b,body .mm-link,body .mm-grupos-nota button,body .trk-link,body .trk-card em,body #mm-aberto:before{color:var(--mb-texto)!important}
+body .trk-link{border-color:var(--mb-borda)!important}
+body .mm-campo>span:before,body #mm-aberto:before,body #mm-status:before{background:var(--mb-sup1)!important}
+body .mm progress::-webkit-progress-bar{background:var(--mb-sup2)}
+body .mm progress::-webkit-progress-value{background:var(--mb-texto)}
+body .mm input[type="checkbox"]{accent-color:#ffffff}
+body .mm-filtros button[aria-pressed="true"],body .mm>.actions>button.primary{background:#ffffff!important;color:#000000!important;border-color:#ffffff!important}
+body #mm-status[data-error="true"]{border-color:#f76b15!important}
+body .trk-voltar,body .trk-voltar:hover{background:var(--mb-sup1)!important;border:1px solid var(--mb-borda)!important;color:var(--mb-texto)!important}
+html body:has(#modoMidias:not([hidden])) header img{background:transparent!important;border:0!important;box-shadow:none!important}
+html body:has(#modoMidias:not([hidden])) header b{background:var(--mb-sup2)!important;border:0!important;color:var(--mb-texto2)!important}
+html body:has(#modoMidias:not([hidden])) .abrir-janela{color:var(--mb-texto2)!important}
+
+/* Palco: lugar fixo (sem salto de layout) com o bonequinho e a fala. */
+.mb-palco{display:flex;align-items:center;gap:12px;height:68px;margin:10px 12px 0;padding:0 4px}
+.mb-vaga{display:block!important;flex:none;width:52px;height:52px;cursor:pointer}
+.mb-vaga{position:relative}
+/* Antes de o desenho chegar, a vaga já mostra um rostinho, só com CSS. */
+.mb-vaga:empty{border-radius:50%;background:#e547c4}
+.mb-vaga:empty::before,.mb-vaga:empty::after{content:"";position:absolute;top:16px;width:6px;height:13px;border-radius:3px;background:#fff3d8;transform:rotate(14deg)}
+.mb-vaga:empty::before{left:20px}
+.mb-vaga:empty::after{left:32px}
+.mb-objeto{flex:none;width:28px;height:28px;color:var(--mb-texto2)}
+.mb-palco[data-estado="erro"] .mb-objeto{color:#ffa94d}
+.mb-palco[data-estado="espera"] .mb-objeto{animation:mb-ferramenta .9s ease-in-out infinite;transform-origin:20% 90%}
+@keyframes mb-ferramenta{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+.mb-fala{position:relative;flex:1;min-width:0;margin:0;padding:6px 10px;border:1px solid var(--mb-linha);border-radius:14px;background:var(--mb-sup2);color:var(--mb-texto);font-size:11.5px;line-height:15px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.mb-trava{width:100%;margin:0;height:60px;text-align:left}
+/* Na ativação a caixa é estreita: o objeto sai para a fala caber. */
+.mb-trava .mb-objeto{display:none}
+
+.mb-bot{display:block!important;position:relative;flex:none;margin:0!important;color:inherit}
+.mb-bot .mb-pulo,.mb-bot .mb-balanco{display:block!important;width:100%;height:100%;margin:0!important}
+.mb-pulo{transform-origin:50% 100%}
+.mb-balanco{position:relative;transform-origin:50% 90%;animation:mb-balanco var(--tb,4s) ease-in-out var(--ab,0s) infinite alternate}
+.mb-bot .mb-balanco>canvas,.mb-bot .mb-balanco>svg{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0!important;padding:0!important;overflow:visible;stroke:none!important;fill:none}
+.mb-olhar{transform:translate(var(--ox,0px),var(--oy,0px));transition:transform .12s ease-out}
+.mb-mirar{animation:mb-mirar var(--tm,8s) ease-in-out var(--am,0s) infinite}
+.mb-piscar{transform-box:fill-box;transform-origin:center;animation:mb-piscar var(--tp,5s) linear var(--ap,0s) infinite}
+.trk-ico.mb-cartao{background:transparent!important;border:0!important;box-shadow:none!important}
+.trk-ico.mb-cartao>svg{display:none!important}
+
+.mb-palco .mb-bot{animation:mb-entra .34s cubic-bezier(.2,1.4,.4,1) both}
+.mb-palco .mb-fala{transition:border-color .2s ease}
+.mb-palco[data-estado="espera"] .mb-pulo{animation:mb-trabalha 1s ease-in-out infinite}
+.mb-palco[data-estado="espera"] .mb-mirar{animation:mb-mirar 1.7s ease-in-out infinite}
+.mb-palco[data-estado="pronto"] .mb-pulo,.mb-palco[data-estado="concluido"] .mb-pulo{animation:mb-pulinho 1.1s ease-out .2s 1}
+.mb-palco[data-estado="erro"] .mb-pulo{animation:mb-treme .5s ease-in-out .15s 2}
+.mb-palco[data-estado="atencao"] .mb-pulo,.mb-palco[data-estado="convite"] .mb-pulo{animation:mb-chama 3.2s ease-in-out .6s infinite}
+.mb-palco[data-estado="erro"] .mb-fala{border-color:#ffa94d}
+.mb-palco[data-estado="atencao"] .mb-fala{border-color:#e8ad00}
+.mb-palco[data-estado="pronto"] .mb-fala,.mb-palco[data-estado="concluido"] .mb-fala{border-color:#2bb24c}
+.mb-palco.mb-toque .mb-vaga{animation:mb-pulinho .7s ease-out 1}
+.trk-card:hover .mb-pulo,.trk-card:focus-visible .mb-pulo{animation:mb-pulinho .9s ease-in-out infinite}
+/* Troca de tela: só desliza (sem sumir), para o conteúdo continuar legível desde o primeiro quadro. */
+.mb-vivo .trk-vista:not([hidden]),.mb-vivo #trkMenu:not([hidden]){animation:mb-desliza .22s ease-out}
+
+@keyframes mb-balanco{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes mb-piscar{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}98%{transform:scaleY(1)}}
+@keyframes mb-mirar{0%,34%,84%,100%{transform:translate(0,0)}40%,54%{transform:translate(-2.6px,.6px)}62%,76%{transform:translate(2.2px,-1.2px)}}
+@keyframes mb-pulinho{0%,100%{transform:translateY(0) scale(1)}18%{transform:translateY(0) scale(1.08,.9)}45%{transform:translateY(-18%) scale(.95,1.07)}70%{transform:translateY(0) scale(1.07,.92)}85%{transform:translateY(-4%) scale(1)}}
+@keyframes mb-trabalha{0%,100%{transform:translateY(0) scale(1.04,.95)}50%{transform:translateY(-14%) scale(.97,1.04)}}
+@keyframes mb-treme{0%,100%{transform:translateX(0)}25%{transform:translateX(-9%) rotate(-6deg)}75%{transform:translateX(9%) rotate(6deg)}}
+@keyframes mb-chama{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-10deg)}90%{transform:rotate(8deg)}}
+@keyframes mb-entra{from{transform:translateY(8px) scale(.6)}to{transform:none}}
+@keyframes mb-desliza{from{transform:translateY(6px)}to{transform:none}}
+
+/* Tela de toque: alvos de pelo menos 44 px (com mouse a janela fica como estava). */
+@media (pointer:coarse){button,select,summary,.lic-campo,a.lic-ajuda,body .trk-voltar,label.lic-manter{min-height:44px!important}}
+
+@media (prefers-reduced-motion:reduce){
+  .mb-palco,.mb-palco *,.mb-objeto,.mb-bot,.mb-bot *,.trk-card .mb-pulo,.mb-vivo .trk-vista,.mb-vivo #trkMenu{animation:none!important;transition:none!important}
+  button,.trk-card{transition:none!important}
+  button:hover:not(:disabled),button:active:not(:disabled),.trk-card:hover{transform:none!important}
+}

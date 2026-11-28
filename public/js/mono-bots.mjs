@@ -1,5 +1,6 @@
 // Tema "Mono Bots": bonequinhos de pelúcia desenhados por código. Só decorativos, sem função.
 // O trecho entre <desenho> é copiado igual na prévia (docs/mono-bots/previa.html).
+import {OBJETOS,FALAS,CARGA,CONVITES} from './mono-bots-equipe.mjs?v=1';
 // <desenho>
 // Polígono de cantos arredondados em uma grade 48x48.
 export function arredondado(pontos,raio){
@@ -70,45 +71,116 @@ export function soltar(alvo){for(const b of alvo.querySelectorAll('.mb-bot')){b.
 // aba do menu: [forma, cor]
 export const AREAS={semana:['circulo','#2f8cff'],direct:['nuvem','#12b5a5'],pauta:['macio','#f29100'],posts:['quadrado','#8b5cf6'],storylink:['gota','#e547c4'],clonador:['trevo','#22b455'],biblioteca:['pilula','#5b6cff'],'importar-perfil':['triangulo','#00a8e8'],maturador:['bolha','#4fbf26'],canvas:['losango','#b44cf0'],telegram:['pentagono','#1d9bf0'],machine:['hexagono','#ff7a1a'],resultados:['macio','#00b878'],ranking:['triangulo','#e0a800'],campanhas:['trevo','#d95bf5'],'priv-painel':['hexagono','#7c7cff'],'bio-priv':['circulo','#f05bb5'],remarketing:['gota','#00bcd4'],clientes:['bolha','#8fb800'],cofre:['quadrado','#c99a2e'],integracoes:['losango','#26c6a0'],ajustes:['pilula','#8d99ae'],hydrasms:['nuvem','#3d7bff'],admin:['pentagono','#a78bfa']};
 export const botDaArea=aba=>AREAS[aba]||AREAS.semana;
-const VAZIOS=['vazio','dm-estado','dm-chat-vazio','cofre-vazio','adm-vazio-box','hs-vazio','rk-vazio','fox-empty','hub-empty','pagamentos-vazio','cv-painel-vazio','lic-vazio','tg-vazio','clientes-table-empty'];
-const CARGAS=['adm-carregando','cv-carregando','hs-carregando'];
+const VAZIOS=['vazio','dm-estado','dm-chat-vazio','cofre-vazio','adm-vazio-box','hs-vazio','rk-vazio','fox-empty','hub-empty','pagamentos-vazio','cv-painel-vazio','lic-vazio','tg-vazio','clientes-table-empty','pauta-vazia','panorama-vazio','bio-vazia','feed-t-vazio','cln-vazio'];
+const CARGAS=['adm-carregando','cv-carregando','hs-carregando','mat-loading'];
+// Texto do próprio elemento, sem o que a decoração acrescentou.
+const textoDe=el=>el.childNodes?[...el.childNodes].filter(n=>!n.classList?.contains('mb-deco')).map(n=>n.textContent).join(''):el.textContent;
 export function estadoDe(el){
-  if(CARGAS.some(c=>el.classList.contains(c)))return 'carga';
-  if(!VAZIOS.some(c=>el.classList.contains(c)))return null;
-  return /^\s*(carregando|preparando|aguarde)/i.test(el.textContent)?'carga':'vazio';
+  const carga=CARGAS.some(c=>el.classList.contains(c));
+  if(!carga&&!VAZIOS.some(c=>el.classList.contains(c)))return null;
+  const texto=textoDe(el).trim();
+  if(/^(não foi possível|erro\b|falha\b)/i.test(texto))return 'erro';
+  return carga||/^(carregando|preparando|buscando|aguarde)/i.test(texto)?'carga':'vazio';
+}
+
+export const FAVICON='/img/mono-bots-favicon.svg?v=1';
+export const ICONE_TOQUE='/img/mono-bots-180.png?v=1';
+const NEUTROS='/css/mono-bots-neutros.css?v=1';
+// Troca o ícone da aba e o da tela de início (iPhone) no tema e devolve o original ao sair.
+export function trocarFavicon(doc,ativo){
+  for(const link of doc.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')){
+    const toque=link.getAttribute('rel')==='apple-touch-icon';
+    if(ativo&&!link.dataset.mbOriginal){
+      link.dataset.mbOriginal=JSON.stringify([link.getAttribute('href'),link.getAttribute('type')]);
+      link.setAttribute('href',toque?ICONE_TOQUE:FAVICON);link.setAttribute('type',toque?'image/png':'image/svg+xml');
+    }else if(!ativo&&link.dataset.mbOriginal){
+      const [href,tipo]=JSON.parse(link.dataset.mbOriginal);delete link.dataset.mbOriginal;
+      link.setAttribute('href',href);if(tipo)link.setAttribute('type',tipo);else link.removeAttribute('type');
+    }
+  }
 }
 
 function painel(){
   const raiz=document.documentElement,calmo=matchMedia('(prefers-reduced-motion: reduce)');
   const ativo=()=>raiz.getAttribute('data-theme')==='monobots';
-  let pedido=0,sobre=null,ponteiro=null;
+  let pedido=0,sobre=null,ponteiro=null,ultimaAba=null,visita=-1,relogio=0,volta=0,fimEntrada=0;
+  const faixas=new Map();
+  const caixa=(classe,tag='div')=>{const el=document.createElement(tag);el.className=classe;el.setAttribute('aria-hidden','true');return el;};
+  const texto=(classe,t)=>{const el=document.createElement('span');el.className=classe;el.textContent=t;return el;};
+  const objeto=(el,area)=>el.insertAdjacentHTML('beforeend',`<svg class="mb-objeto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">${OBJETOS[area]}</svg>`);
+  // Faixa do topo: bonequinho da área, uma fala e o objeto dele.
+  function faixa(area){
+    let el=faixas.get(area);
+    if(!el){el=caixa('mb-faixa');el.append(criarBot(...botDaArea(area),56),texto('mb-fala',''));objeto(el,area);faixas.set(area,el);}
+    const fala=el.querySelector('.mb-fala'),nova=FALAS[area][Math.max(0,visita)%FALAS[area].length];
+    if(fala.textContent!==nova)fala.textContent=nova;
+    return el;
+  }
+  function cena(el,estado,area){
+    // Várias listas vazias na mesma tela: só a primeira vira cena completa.
+    const repetida=estado==='vazio'&&document.querySelector('.mb-deco[data-estado="vazio"]:not([data-mini])');
+    const mini=!!repetida||(el.clientWidth||999)<360||el.classList.contains('ajuda');
+    const deco=caixa('mb-deco',el.tagName==='P'?'span':'div');deco.dataset.estado=estado;if(mini)deco.dataset.mini='';
+    deco.append(criarBot(...botDaArea(area),mini?40:76));
+    if(!mini)objeto(deco,area);
+    if(estado==='carga'){const f=texto('mb-fala',CARGA[area][0]);f.dataset.area=area;deco.append(f);}
+    else if(estado==='vazio'&&!mini)deco.append(texto('mb-fala',CONVITES[area]));
+    return deco;
+  }
+  // Frases de carregamento se alternam só enquanto há um carregamento na tela.
+  function girar(){
+    const falas=document.querySelectorAll('.mb-deco[data-estado="carga"] .mb-fala');
+    if(!ativo()||calmo.matches||!falas.length){clearInterval(relogio);relogio=0;return;}
+    volta++;for(const f of falas){const l=CARGA[f.dataset.area];f.textContent=l[volta%l.length];}
+  }
+  // Aviso de sucesso comemora; aviso de erro lamenta.
+  function reagir(aviso,area){
+    aviso.dataset.mb='';const ruim=aviso.classList.contains('fx-ruim'),ic=aviso.querySelector('.fx-ic');
+    ic?.prepend(criarBot(...(ruim?['gota','#ffa94d']:botDaArea(area)),30));
+    if(aviso.classList.contains('fx-dica'))return;
+    const f=faixas.get(area);if(!f)return;
+    const classe=ruim?'mb-ops':'mb-festa';f.classList.remove('mb-festa','mb-ops');f.classList.add(classe);setTimeout(()=>f.classList.remove(classe),1800);
+  }
   function decorar(){
     pedido=0;if(!ativo())return;
     for(const aba of document.querySelectorAll('.topo .aba[data-aba]'))if(!aba.querySelector(':scope>.mb-bot'))aba.prepend(criarBot(...botDaArea(aba.dataset.aba),28));
     const logo=document.querySelector('.topo .marca-logo');if(logo&&!logo.querySelector('.mb-bot'))logo.append(criarBot('macio','#e9e9ee',40,true));
-    const tela=document.getElementById('tela'),area=botDaArea(tela?.dataset.aba);
-    const titulo=tela?.querySelector('h1');if(titulo&&!titulo.querySelector(':scope>.mb-bot'))titulo.prepend(criarBot(...area,44));
+    const marca=document.querySelector('.rkp-marca');if(marca&&!marca.querySelector('.mb-bot'))marca.prepend(criarBot('macio','#e9e9ee',40,true));
+    const entrada=document.querySelector('.login-mobile-brand');if(entrada&&!entrada.querySelector('.mb-bot'))entrada.prepend(criarBot('macio','#e9e9ee',44,true));
+    const login=document.querySelector('.login-visual-corpo');
+    if(login&&!login.querySelector(':scope>.mb-turma')){const t=caixa('mb-turma');for(const a of ['posts','semana','direct','storylink','resultados'])t.append(criarBot(...botDaArea(a),64));login.append(t);}
+    const tela=document.getElementById('tela')||document.querySelector('.rkp-wrap'),aba=tela&&(tela.getAttribute('data-aba')||(tela.id?null:'ranking')),area=FALAS[aba]?aba:'semana';
+    if(tela&&[...tela.children].some(c=>!c.classList.contains('mb-faixa'))){
+      if(aba!==ultimaAba){ultimaAba=aba;visita++;tela.classList.add('mb-entrando');clearTimeout(fimEntrada);fimEntrada=setTimeout(()=>tela.classList.remove('mb-entrando'),800);}
+      const f=faixa(area);if(tela.firstElementChild!==f){tela.querySelectorAll(':scope>.mb-faixa').forEach(v=>v.remove());tela.prepend(f);}
+    }
     for(const el of document.querySelectorAll([...VAZIOS,...CARGAS].map(c=>'.'+c).join(','))){
       const estado=estadoDe(el),antes=el.querySelector(':scope>.mb-deco');
       if(!estado||antes?.dataset.estado===estado)continue;
-      antes?.remove();
-      const deco=document.createElement(el.tagName==='P'?'span':'div');deco.className='mb-deco';deco.dataset.estado=estado;deco.setAttribute('aria-hidden','true');
-      if(estado==='carga')deco.append(criarBot('circulo','#2f8cff',40),criarBot('gota','#4fbf26',40),criarBot('trevo','#b44cf0',40));
-      else deco.append(criarBot(...area,76));
-      el.prepend(deco);
+      antes?.remove();el.prepend(cena(el,estado,area));
     }
+    if(!relogio&&!calmo.matches&&document.querySelector('.mb-deco[data-estado="carga"]'))relogio=setInterval(girar,2400);
+    for(const aviso of document.querySelectorAll('.fx-toast:not([data-mb])'))reagir(aviso,area);
   }
   const agendar=()=>{pedido||=requestAnimationFrame(decorar);};
   const mudancas=new MutationObserver(agendar);
   function aplicar(){
-    mudancas.disconnect();
-    if(ativo()){mudancas.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-aba']});decorar();}
-    else document.querySelectorAll('.mb-bot,.mb-deco').forEach(e=>e.remove());
+    mudancas.disconnect();trocarFavicon(document,ativo());
+    const folha=document.getElementById('mbNeutros');
+    if(ativo()){
+      if(!folha){const l=document.createElement('link');l.id='mbNeutros';l.rel='stylesheet';l.href=NEUTROS;document.head.append(l);}
+      mudancas.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-aba']});decorar();
+    }else{
+      folha?.remove();clearInterval(relogio);relogio=0;ultimaAba=null;faixas.clear();
+      document.getElementById('tela')?.classList.remove('mb-entrando');
+      document.querySelectorAll('.mb-bot,.mb-deco,.mb-faixa,.mb-turma').forEach(e=>e.remove());
+      document.querySelectorAll('[data-mb]').forEach(e=>delete e.dataset.mb);
+    }
   }
-  // Olhos acompanham o ponteiro só enquanto ele está sobre o item do menu ou o estado vazio.
+  // Olhos acompanham o ponteiro só enquanto ele está sobre o item do menu ou uma cena.
   document.addEventListener('pointermove',ev=>{
     if(!ativo()||calmo.matches||ev.pointerType==='touch')return;
-    const alvo=ev.target.closest?.('.topo .aba, .topo .marca, .mb-deco')||null;
+    const alvo=ev.target.closest?.('.topo .aba, .topo .marca, .mb-deco, .mb-faixa, .login-visual')||null;
     if(sobre&&sobre!==alvo)soltar(sobre);
     sobre=alvo;if(!alvo)return;
     const esperando=ponteiro;ponteiro=[ev.clientX,ev.clientY];
