@@ -98,7 +98,7 @@ export async function gerar(){
   const nomes=[];
   for(const pagina of ['index.html','ranking.html'])
     for(const [,n] of (await readFile(new URL(pagina,raiz),'utf8')).matchAll(/href="\/(css\/[\w-]+\.css)/g))
-      if(!/mono-bots|bio-public/.test(n)&&!nomes.includes(n))nomes.push(n);
+      if(!/mono-bots|mono-abertura|bio-public/.test(n)&&!nomes.includes(n))nomes.push(n);
   const folhas=await Promise.all(nomes.map(n=>readFile(new URL(n,raiz),'utf8').catch(e=>{if(e.code==='ENOENT')return '';throw e;})));
   return '/* Gerado por ferramentas/gerar-mono-bots-neutros.mjs. Não edite à mão. */\n'+neutralizar(folhas);
 }

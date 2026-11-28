@@ -4,7 +4,7 @@ const palco=classe=>`<div class="od-dark-stage ${classe}" aria-hidden="true">${e
 
 export function vestirOperacaoDark(html){
   if(html.includes('od-monobots'))return html;
-  html=html.replace('</head>','<link rel="stylesheet" href="/css/mono-bots.css?v=5"><link rel="stylesheet" href="/landing-mono/dark.css?v=1"><script type="module" src="/landing-mono/dark.mjs?v=1"></script></head>');
+  html=html.replace('</head>','<link rel="stylesheet" href="/css/mono-bots.css?v=5"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap"><link rel="stylesheet" href="/landing-mono/dark.css?v=1"><script type="module" src="/landing-mono/dark.mjs?v=1"></script></head>');
   html=html.replace('<body>','<body class="od-monobots">');
   html=html.replace(/(<figure class="od-hero-art">)[\s\S]*?(<figcaption>)/,'$1'+palco('')+'$2');
   html=html.replace(/<img class="od-ending-art"[^>]*>/,palco('od-dark-finale'));

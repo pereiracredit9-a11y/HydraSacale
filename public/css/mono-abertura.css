@@ -4,10 +4,10 @@
 .mb-abertura-boneco { position:absolute; top:0; left:0; will-change:transform; filter:drop-shadow(0 14px 12px #0005); }
 .mb-abertura-nome { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; color:#fff; opacity:0; transform:scale(.82); transition:opacity .5s,transform .7s cubic-bezier(.16,1,.3,1); pointer-events:none; }
 .mb-abertura-nome.mb-revelado { opacity:1; transform:scale(1); }
-#appSplash .mb-abertura-selo { font:600 10px/1.4 system-ui,sans-serif; letter-spacing:.4em; color:#d5b8ff; }
-#appSplash .mb-abertura-nome strong { font:850 clamp(38px,8vw,110px)/.95 system-ui,sans-serif; letter-spacing:-.065em; text-align:center; }
-#appSplash .mb-abertura-nome strong span { font:inherit; letter-spacing:inherit; color:#b78aff; }
-.mb-abertura-nome small { font:400 14px/1.5 system-ui,sans-serif; letter-spacing:.03em; color:#b6b6c0; }
+#appSplash .mb-abertura-selo { font:600 10px/1.4 "Onest",sans-serif; letter-spacing:.3em; color:#c2c2c9; }
+#appSplash .mb-abertura-nome strong { font:800 clamp(38px,8vw,104px)/1.04 "Bricolage Grotesque","Onest",sans-serif; letter-spacing:-.035em; text-align:center; }
+#appSplash .mb-abertura-nome strong span { font:inherit; letter-spacing:inherit; color:#fff3d8; }
+.mb-abertura-nome small { font:400 14px/1.5 "Onest",sans-serif; letter-spacing:0; color:#b6b6c0; }
 .mb-abertura-pular { position:absolute; right:max(24px,env(safe-area-inset-right)); bottom:max(24px,env(safe-area-inset-bottom)); border:1px solid #ffffff35; padding:12px 18px; border-radius:99px; background:#151517b0; color:#eee; font:500 12px/1.4 system-ui,sans-serif; cursor:pointer; }
 #appSplash .mb-abertura-pular span { font:inherit; margin-left:15px; }
 .mb-abertura-pular:hover { background:#303037; border-color:#ffffff70; }

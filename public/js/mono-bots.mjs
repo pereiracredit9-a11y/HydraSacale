@@ -189,4 +189,5 @@ function painel(){
   new MutationObserver(aplicar).observe(raiz,{attributes:true,attributeFilter:['data-theme']});
   aplicar();
 }
-if(typeof document!=='undefined')painel();
+// A landing importa só o desenho. Trocar claro/escuro nela não deve remover os personagens.
+if(typeof document!=='undefined'&&document.querySelector('#menuLateral,.rkp-wrap'))painel();
