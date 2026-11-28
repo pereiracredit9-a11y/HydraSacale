@@ -1,3 +1,10 @@
+## 4.133.0 — Domínios separados, compra antecipada e motivo do Gmail (28/11/2026)
+
+- lib/hydra-carteira.mjs: domínio explícito de mail.com/email.com é estrito; ofertasDe confere a lista do site quando o filtro por domínio vem vazio; resumo traz motivoGmail quando não há preço.
+- Tela: cartão de compra fora de "Mais opções"; comprarEmailAgora guarda a chave até o e-mail chegar. Compra automática só sem nenhum e-mail na lista (como antes).
+- Causa do Gmail indisponível no print NÃO confirmada: sem acesso ao fornecedor. Conferir o motivo exibido após publicar.
+- Sem commit, push, deploy ou compra real. ZIP 4.133.0 gerado preservando os anteriores.
+
 ## 4.132.0 — Gmail no cadastro, nome/@ e bio (27/11/2026)
 
 - Tela: public/js/maturador-previa.mjs (contasParaEnvio) decide prévia, resumo e envio; escolha de domínio lê precoCadastro/precoCadastroGmail do resumo da carteira (0 = disponível; null = indisponível); contas compradas levam hydra:true.

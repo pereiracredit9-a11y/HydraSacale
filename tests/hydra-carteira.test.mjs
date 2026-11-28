@@ -197,3 +197,30 @@ test("resumo da carteira traz precoCadastroGmail: custo + margem, admin 0, null 
   s.forn.precosEmail = async () => { throw Object.assign(Error("fora do ar"), { status: 502 }); };
   const falhou = await s.c.resumo("u1"); assert.equal(falhou.precoCadastroGmail, null); assert.equal(falhou.precoCadastro, 50); assert.equal(typeof falhou.saldo, "number");
 });
+
+test("cadastro com domínio explícito compra só o escolhido; sem estoque avisa e não cobra",async()=>{
+  const s=await montar();await s.store.creditar("u1",1000,"t");
+  // fornecedor que ignora o filtro e devolve tudo, com o outro domínio mais barato
+  const tudo=(estoqueEmail)=>async()=>({precos:[{site:"instagram.com",domain:"mail.com",centavos:30,estoque:9},{site:"instagram.com",domain:"email.com",centavos:60,estoque:estoqueEmail}]});
+  s.forn.precosEmail=tudo(9);
+  for(const domain of ["email.com","mail.com"]){s.forn.chamadas.length=0;await s.c.comprar(cadastro({domain}));assert.equal(s.forn.chamadas[0][1].domain,domain);}
+  s.forn.precosEmail=tudo(0);s.forn.chamadas.length=0;const saldo=await s.store.saldo("u1");
+  await assert.rejects(s.c.comprar(cadastro({domain:"email.com"})),(e)=>e.status===409&&/email\.com/.test(e.message)&&/não foi descontado/.test(e.message));
+  assert.equal(s.forn.chamadas.length,0);assert.equal(await s.store.saldo("u1"),saldo);
+  assert.deepEqual(await s.c.precoCadastro(false,"email.com"),{domain:"email.com",centavos:50,tetoCusto:70,disponivel:false});
+});
+
+
+test("preço do Gmail: acha a oferta mesmo se o filtro por domínio do fornecedor não devolver nada, e diz o motivo quando falta",async()=>{
+  const s=await montar(),linha=(extra={})=>({site:"instagram.com",domain:"gmail.com",centavos:99,estoque:4,...extra});
+  const lista=(precos)=>async({domain})=>({precos:domain?[]:precos});
+  s.forn.precosEmail=lista([linha({domain:"Gmail.com"})]);
+  let r=await s.c.resumo("u1");assert.equal(r.precoCadastroGmail,199);assert.ok(!("motivoGmail" in r));
+  assert.equal((await s.c.resumo("adm",true)).precoCadastroGmail,0);
+  await s.store.creditar("u1",500,"t");await s.c.comprar(cadastro({domain:"gmail.com"}));assert.equal(s.forn.chamadas[0][1].domain,"gmail.com");
+  for(const [precos,motivo,admin] of [[[],/não listou gmail\.com/,false],[[linha({estoque:0})],/sem estoque/,false],[[linha({centavos:301})],/acima do limite/,false],[[linha({centavos:301})],/R\$ 3,01/,true]]){
+    s.forn.precosEmail=lista(precos);r=await s.c.resumo("u1",admin);assert.equal(r.precoCadastroGmail,null);assert.match(r.motivoGmail,motivo);
+  }
+  s.forn.precosEmail=async()=>{throw Error("O token do SMSBear está errado ou foi revogado.");};
+  assert.match((await s.c.resumo("u1",true)).motivoGmail,/token/);assert.doesNotMatch((await s.c.resumo("u1",false)).motivoGmail,/token/);
+});

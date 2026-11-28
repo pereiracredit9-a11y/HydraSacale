@@ -48,7 +48,8 @@
 .mat-escolha-email label{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;min-height:44px;padding:10px 12px;border:1px solid var(--mat-line);border-radius:12px;cursor:pointer}
 .mat-escolha-email label:has(input:checked){border-color:var(--marca)}
 .mat-escolha-email label:has(input:focus-visible){outline:2px solid var(--marca);outline-offset:2px}
-.mat-escolha-email label:has(input:disabled){opacity:.55;cursor:not-allowed}
+.mat-escolha-email label:has(input:disabled){cursor:not-allowed;border-style:dashed}
+.mat-escolha-email input:disabled,.mat-escolha-email input:disabled+span>b{opacity:.55}
 .mat-escolha-email input{width:auto!important;flex:none;margin:0;accent-color:var(--marca)}
 .mat-escolha-email b{display:block;font-size:12px;font-weight:550}
 .mat-escolha-email small{display:block;font-size:11px;color:var(--mat-muted)}

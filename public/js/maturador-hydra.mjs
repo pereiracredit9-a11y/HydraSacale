@@ -8,6 +8,9 @@ export function escolherPedido(pedidos,email){
   return todos.find(p=>p.status!=='recusado')||todos[0]||null;
 }
 export const GMAIL_COMPRA='gmail.com';
+export const DOMINIOS_COMPRA=['mail.com','email.com',GMAIL_COMPRA];
+// Escolha salva antiga ou vazia vale como mail.com; o envio sempre diz o domínio.
+export const dominioDe=v=>{const d=typeof v==='string'?v:v?.dominioCompra;return DOMINIOS_COMPRA.includes(d)?d:'mail.com';};
 // Gmail comprado no Hydra SMS é reconhecido pela marca da conta; um Gmail da própria lista não.
 export const compradoHydra=c=>!!c?.hydra||emailHydra(c?.email);
 // Centavos que a pessoa paga; null = indisponível. 0 (administrador) é um preço válido.
@@ -16,10 +19,18 @@ export function precoEmail(dominio,precos){
   return Number.isInteger(v)&&v>=0?v:null;
 }
 export const reais=c=>'R$ '+(c/100).toFixed(2).replace('.',',');
+const escapar=s=>String(s??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+// Por que não há preço: ainda consultando, consulta falhou, servidor sem o campo ou motivo dado pelo servidor.
+export function motivoSemPreco(precos){
+  if(precos===undefined)return 'consultando preço…';
+  if(precos===null)return 'indisponível: não consegui consultar o preço agora';
+  if(precos.configurado===false)return 'indisponível: Hydra SMS não configurado';
+  return 'indisponível: '+(precos.motivoGmail||'o servidor não informou o preço (publique ou reinicie o servidor)');
+}
 export function vEscolhaEmail(c,precos){
-  const gmail=precoEmail(GMAIL_COMPRA,precos),marcado=c.dominioCompra===GMAIL_COMPRA?GMAIL_COMPRA:''; // marcado e desabilitado não é lido do formulário: a escolha salva fica
-  const opcao=(valor,nome,preco)=>'<label><input type="radio" name="dominioCompra" value="'+valor+'"'+(marcado===valor?' checked':'')+(preco===null?' disabled':'')+'><span><b>'+nome+'</b><small>'+(preco===null?'indisponível agora':reais(preco)+' por e-mail')+'</small></span></label>';
-  return '<fieldset class="mat-escolha-email mat-full" data-escolha-email><legend>E-mail comprado para o cadastro</legend>'+opcao('','mail.com ou email.com',precoEmail('',precos))+opcao(GMAIL_COMPRA,'Gmail',gmail)+'</fieldset>';
+  const marcado=dominioDe(c); // marcado e desabilitado não é lido do formulário: a escolha salva fica
+  const opcao=valor=>{const preco=precoEmail(valor,precos);return '<label><input type="radio" name="dominioCompra" value="'+valor+'"'+(marcado===valor?' checked':'')+(preco===null?' disabled':'')+'><span><b>'+(valor===GMAIL_COMPRA?'Gmail':valor)+'</b><small>'+(preco===null?escapar(motivoSemPreco(precos)):reais(preco)+' por e-mail')+'</small></span></label>';};
+  return '<fieldset class="mat-escolha-email mat-full" data-escolha-email><legend>E-mail comprado para o cadastro</legend>'+DOMINIOS_COMPRA.map(opcao).join('')+'</fieldset>';
 }
 export function acaoHydra({pedido,enviados}){
   if(!pedido)return {tipo:'sem-pedido'};
@@ -29,7 +40,22 @@ export function acaoHydra({pedido,enviados}){
   return enviados.has(pedido.id+':'+codigo)?{tipo:'novo-codigo'}:{tipo:'enviar',codigo};
 }
 
-export const vComprarEmailHydra=(c={},precos)=>`<section class="mat-bulk" aria-label="E-mail do Hydra SMS"><div class="mat-bulk-head"><div><b>Não tem e-mail?</b><small>Compramos o tipo escolhido acima, usamos no cadastro e o código entra sozinho. Se o código não chegar, o valor volta para o seu saldo. Mantenha esta tela aberta durante o cadastro.</small></div><button type="button" class="btn sm prim" data-mat-auto="hydra-comprar">Comprar e-mail via Hydra SMS (${reais(precoEmail(c.dominioCompra,precos)??precoEmail('',precos)??50)})</button></div></section>`;
+export const textoCompra=(c,precos)=>{
+  const d=dominioDe(c),preco=precoEmail(d,precos);
+  return {texto:'Compre um '+(d===GMAIL_COMPRA?'Gmail':d)+' agora, antes de iniciar: ele entra na lista e o código chega sozinho. Se o código não chegar, o valor volta para o seu saldo. Mantenha esta tela aberta durante o cadastro.',botao:preco===null?'Preço indisponível':'Comprar e-mail via Hydra SMS ('+reais(preco)+')',desabilitado:preco===null};
+};
+export const vComprarEmailHydra=(c={},precos)=>{
+  const t=textoCompra(c,precos);
+  return `<section class="mat-bulk mat-full" aria-label="E-mail do Hydra SMS" data-compra-email><div class="mat-bulk-head"><div><b>Não tem e-mail?</b><small data-compra-texto>${t.texto}</small></div><button type="button" class="btn sm prim" data-mat-auto="hydra-comprar"${t.desabilitado?' disabled':''}>${t.botao}</button></div></section>`;
+};
+// Compra antecipada (botão): a chave fica guardada até o e-mail chegar, então repetir o clique não cobra de novo.
+export async function comprarEmailAgora({api,dominio,dono='',storage=globalThis.localStorage}){
+  const domain=dominioDe(dominio),nome='hydrasms-chave-avulsa:'+dono+':'+domain;
+  let chave=storage.getItem(nome);if(!chave){chave=crypto.randomUUID();storage.setItem(nome,chave);}
+  const r=await api('hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',domain,chave}});
+  if(r.email||SEM_VOLTA.has(r.status))storage.removeItem(nome);
+  return r;
+}
 export const vNovoCodigoHydra=job=>job?.codigoHydra?`<p class="ajuda">O código deste e-mail chega sozinho. Se o Instagram pedir outro, <button type="button" class="btn sm" data-mat-auto="hydra-novo-codigo">pedir novo código (R$ 0,50)</button></p>`:'';
 export function adicionarContaHydra(config,email,username){
   config.contas=[...(config.modo==='nova'?config.contas||[]:[]).filter(c=>c.email),{email,username,pulaLogin:true,...(emailHydra(email)?{}:{hydra:true})}];config.modo='nova';
@@ -38,7 +64,7 @@ export function adicionarContaHydra(config,email,username){
 export const temLista=c=>!!c.contas?.some(x=>x.email);
 const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 export const resumoCompra=(n,dominio='',precos)=>{
-  const q=quantidade(n),p=precoEmail(dominio,precos),tipo=dominio===GMAIL_COMPRA?'Gmail: ':'';
+  const q=quantidade(n),p=precoEmail(dominio,precos),d=dominioDe(dominio),tipo=(d===GMAIL_COMPRA?'Gmail':d)+': ';
   return p===null?tipo+q+' e-mail(s), preço indisponível agora.':tipo+q+' e-mail(s) × '+reais(p)+' = '+reais(q*p)+', comprados um por vez, na hora de cada conta.';
 };
 // Contas sem e-mail ainda: o endereço "comprar-N" é trocado pelo comprado quando a conta começa.
@@ -62,7 +88,7 @@ export async function comprarEmailDaVez({job,api,enviar,storage=globalThis.local
   const {indice}=job.precisaEmail,nome='hydrasms-chave-'+job.id+':'+indice;
   let chave=storage.getItem(nome);if(!chave){chave=crypto.randomUUID();storage.setItem(nome,chave);}
   // O domínio fica preso ao pedido: repetir a compra não troca o que já foi pedido.
-  const guardado='hydrasms-dominio-'+job.id;let domain=storage.getItem(guardado);if(domain===null){domain=dominio===GMAIL_COMPRA?dominio:'';storage.setItem(guardado,domain);}
+  const guardado='hydrasms-dominio-'+job.id;let domain=storage.getItem(guardado);if(domain===null){domain=dominioDe(dominio);storage.setItem(guardado,domain);}
   let r;try{r=await api('hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',chave,...(domain?{domain}:{})}});}catch(e){return /saldo insuficiente/i.test(e.message)?'Saldo insuficiente para a próxima conta: recarregue na aba Hydra SMS. O lote espera por aqui.':'Não consegui comprar o e-mail agora: '+e.message;}
   if(SEM_VOLTA.has(r.status)){storage.removeItem(nome);return 'A compra do e-mail não foi concluída e nada foi descontado. Tentando de novo.';}
   if(!r.email)return 'A compra do e-mail ainda está sendo confirmada.';

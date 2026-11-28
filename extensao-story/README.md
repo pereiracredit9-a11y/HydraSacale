@@ -1,3 +1,11 @@
+## 4.133.0 — mail.com, email.com e Gmail separados
+
+- **Criar conta, passo 01:** três opções de e-mail, cada uma com preço, e o botão de comprar antes de iniciar visível logo abaixo.
+- A compra envia o domínio escolhido; sem estoque, avisa e não troca por outro nem cobra.
+- Repetir o clique de compra consulta o mesmo pedido, sem cobrar duas vezes.
+- Gmail indisponível mostra o motivo.
+- Recarregue a extensão e a aba do painel.
+
 ## 4.132.0 — Gmail no cadastro, nome e @ que valem
 
 - **E-mail do cadastro:** escolha entre mail.com/email.com e Gmail, com o preço antes. O código chega pela API, sem login no Gmail.

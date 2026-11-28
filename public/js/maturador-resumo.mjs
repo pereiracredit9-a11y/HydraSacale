@@ -1,5 +1,5 @@
 // Resumo da etapa Ações e conferência antes de iniciar.
-import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA} from './maturador-hydra.mjs';
+import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco} from './maturador-hydra.mjs';
 import {contasParaEnvio} from './maturador-previa.mjs';
 import {listaStories} from './maturador-padroes.mjs';
 const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
@@ -40,7 +40,7 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
     return itens;
   }
   const preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
-  if(c.dominioCompra===GMAIL_COMPRA&&financeiro&&financeiro.configurado!==false&&preco===null)item('falta','Gmail indisponível agora: escolha mail.com ou email.com');
+  if(c.dominioCompra===GMAIL_COMPRA&&financeiro&&financeiro.configurado!==false&&preco===null)item('falta','Gmail indisponível agora ('+motivoSemPreco(financeiro).replace('indisponível: ','')+'): escolha mail.com ou email.com');
   else if(financeiro?.configurado===false)item('falta','O Hydra SMS ainda não está configurado');
   else if(financeiro===undefined||preco===null)item('aviso','Conferindo o saldo…');
   else if(!Number.isFinite(financeiro?.centavos))item('aviso','Não consegui conferir o saldo agora');
@@ -55,10 +55,11 @@ export const vConferencia=(itens,esc)=>'<b>Antes de iniciar</b><ul>'+itens.map(x
 export async function buscarFinanceiro(api){
   try{
     const e=await api('hydrasms/estado');if(!e.configurado)return {configurado:false};
-    let carteira=null;try{carteira=await api('hydrasms/carteira');}catch(erro){if(!e.admin)throw erro;}
+    let carteira=null,falhaCarteira='';try{carteira=await api('hydrasms/carteira');}catch(erro){if(!e.admin)throw erro;falhaCarteira='não consegui consultar a carteira: '+erro.message;}
     const centavos=e.admin?(await api('hydrasms/saldo')).centavos:carteira.saldo;
     const precos=Object.fromEntries(['precoCadastro','precoCadastroGmail'].filter(k=>Number.isInteger(carteira?.[k])).map(k=>[k,carteira[k]]));
-    return {configurado:true,centavos,...precos};
+    const motivo=falhaCarteira||carteira?.motivoGmail;
+    return {configurado:true,centavos,...precos,...(motivo?{motivoGmail:motivo}:{})};
   }catch{return null;}
 }
 export const tituloStory=(c,stories)=>listaStories(stories).find(s=>s.id===c.storyId)?.titulo||'';

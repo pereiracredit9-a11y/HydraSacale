@@ -26,7 +26,7 @@ test('a extensão aceita e mantém exatamente o @ mostrado na prévia',async()=>
 });
 
 test('o preço do Gmail enviado pelo servidor é o mostrado na tela (usuário, admin e indisponível)',async()=>{
-  const resumo=(admin,oferta)=>HydraCarteira.prototype.resumo.call({reconciliar:async()=>{},ofertaGmail:async()=>oferta,store:{saldo:async()=>0,recargasPendentes:async()=>[]}},'u',admin);
+  const resumo=(admin,oferta)=>HydraCarteira.prototype.resumo.call({reconciliar:async()=>{},analisarGmail:async()=>({oferta,falta:oferta?'':'sem-estoque'}),store:{saldo:async()=>0,recargasPendentes:async()=>[]}},'u',admin);
   const opcao=h=>h.match(/<input[^>]*value="gmail\.com"[^>]*>/)[0];
   const usuario=await resumo(false,{centavos:80});
   assert.equal(usuario.precoCadastroGmail,180);assert.match(vEscolhaEmail({},usuario),/R\$ 1,80/);assert.match(vEscolhaEmail({},usuario),/R\$ 0,50/);
