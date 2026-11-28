@@ -2414,7 +2414,7 @@ function vAjustes() {
       <h2>Aparência</h2>
       <p class="desc">Escolha o visual do Hydra Scale. A mudança vale na hora e fica salva neste aparelho.</p>
       <div class="tema-cards" role="group" aria-label="Tema">
-        ${[["dark", "Azul noturno", "O visual original, escuro com brilho azul.", "azul"], ["foxpriv", "Vermelho e preto", "Grafite e preto, com detalhes em vermelho.", "vermelho"]].map(([v, t, d, c]) => `<button type="button" class="tema-card" data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}"><span class="tema-previa ${c}" aria-hidden="true"><i></i><b></b></span><strong>${t}</strong><small>${d}</small></button>`).join("")}
+        ${[["dark", "Azul noturno", "O visual original, escuro com brilho azul.", "azul"], ["foxpriv", "Vermelho e preto", "Grafite e preto, com detalhes em vermelho.", "vermelho"], ["monobots", "Mono Bots", "Preto e branco, com bonequinhos coloridos.", "mono"]].map(([v, t, d, c]) => `<button type="button" class="tema-card" data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}"><span class="tema-previa ${c}" aria-hidden="true"><i></i><b></b></span><strong>${t}</strong><small>${d}</small></button>`).join("")}
       </div>
     </section>
     <section class="cartao secao" id="config-sons">
@@ -3609,13 +3609,13 @@ function abrirEscolha(quando, prontos) {
 }
 
 // ---------- tema ----------
-// Dois temas: "dark" (azul noturno) e "foxpriv" (vermelho e preto). Valores antigos (claro/sistema) caem no azul noturno.
+// Três temas: "dark" (azul noturno), "foxpriv" (vermelho e preto) e "monobots". Valores antigos (claro/sistema) caem no azul noturno.
 function definirTema(t) {
-  const efetivo = t === "foxpriv" ? "foxpriv" : "dark";
+  const efetivo = ["foxpriv", "monobots"].includes(t) ? t : "dark";
   S.tema = efetivo;
   try { localStorage.setItem("estudio-tema", efetivo); } catch {}
   document.documentElement.setAttribute("data-theme", efetivo);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", efetivo === "foxpriv" ? "#09090B" : "#050508");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", { foxpriv: "#09090B", monobots: "#000000" }[efetivo] || "#050508");
 }
 
 // ---------- começo ----------

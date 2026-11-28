@@ -23,15 +23,19 @@ h3{font-size:16px}
 .leitor{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}
 
-/* Bonequinho: corpo felpudo numa camada, olhos em outra */
-.bot,.pulo,.balanco{display:block}
-.bot{position:relative;flex:none}
-.pulo,.balanco{width:100%;height:100%}
-.pulo{transform-origin:50% 100%}
-.balanco{position:relative;transform-origin:50% 90%;animation:balanco var(--tb,4s) ease-in-out var(--ab,0s) infinite alternate}
-.balanco svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.olhar{transform:translate(var(--ox,0px),var(--oy,0px));transition:transform .12s ease-out}
-.piscar{transform-box:fill-box;transform-origin:center;animation:piscar var(--tp,5s) linear var(--ap,0s) infinite}
+/* Bonequinho: pelúcia desenhada em canvas, olhos em uma camada própria */
+.mb-bot,.mb-pulo,.mb-balanco{display:block}
+.mb-bot{position:relative;flex:none}
+.mb-pulo,.mb-balanco{width:100%;height:100%}
+.mb-pulo{transform-origin:50% 100%}
+.mb-balanco{position:relative;transform-origin:50% 90%;animation:balanco var(--tb,4s) ease-in-out var(--ab,0s) infinite alternate}
+.mb-balanco>canvas,.mb-balanco>svg{position:absolute;inset:0;width:100%;height:100%}
+.mb-balanco>svg{overflow:visible}
+.mb-olhar{transform:translate(var(--ox,0px),var(--oy,0px));transition:transform .12s ease-out}
+.mb-piscar{transform-box:fill-box;transform-origin:center;animation:piscar var(--tp,5s) linear var(--ap,0s) infinite}
+.mb-mirar{animation:mirar var(--tm,8s) ease-in-out var(--am,0s) infinite}
+[data-segue]:hover .mb-mirar{animation:none}
+@keyframes mirar{0%,34%,100%{transform:translate(0,0)}40%,54%{transform:translate(-2.6px,.6px)}62%,76%{transform:translate(2.2px,-1.2px)}84%{transform:translate(0,0)}}
 @keyframes balanco{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 @keyframes piscar{0%,93%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.08)}98%{transform:scaleY(1)}}
 @keyframes pulinho{0%,62%,100%{transform:translateY(0) scale(1)}67%{transform:translateY(0) scale(1.08,.9)}76%{transform:translateY(-28%) scale(.95,1.07)}86%{transform:translateY(0) scale(1.07,.92)}93%{transform:translateY(-7%) scale(1)}}
@@ -49,7 +53,7 @@ h3{font-size:16px}
 .item:focus-visible{outline-offset:-2px}
 .item[aria-current="page"]{background:#222226;color:#fff;font-weight:700;box-shadow:inset 0 0 0 1px #44444b}
 .item[aria-current="page"]::before{content:"";position:absolute;left:-10px;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:#fff}
-.item[aria-current="page"] .pulo{animation:pulinho 2.6s ease-in-out infinite}
+.item[aria-current="page"] .mb-pulo{animation:pulinho 2.6s ease-in-out infinite}
 .rodape{border-top:1px solid var(--mb-linha);padding:10px}
 .rodape .item{min-height:44px}
 .rodape svg{margin:0 6px}
@@ -77,7 +81,7 @@ h3{font-size:16px}
 /* Destaque e seletor */
 .estudio{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:22px}
 .palco{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;min-height:340px;border-radius:16px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--tom) 24%,#000) 0,#050506 68%)}
-.palco .bot{width:clamp(150px,22vw,230px);height:clamp(150px,22vw,230px)}
+.palco .mb-bot{width:clamp(150px,22vw,230px);height:clamp(150px,22vw,230px)}
 .palco p{color:var(--mb-texto2);font-weight:600}
 fieldset{border:0;padding:0;margin:0;min-width:0}
 fieldset+fieldset{margin-top:20px}
@@ -100,12 +104,12 @@ legend{padding:0;margin-bottom:10px;font-weight:600}
 .topo-pagina p,.vazio p,.carga p{color:var(--mb-texto2)}
 .dupla{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
 .vazio,.carga{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 22px}
-.vazio .bot{margin-bottom:8px}
+.vazio .mb-bot{margin-bottom:8px}
 .vazio .btn{margin-top:8px}
 .fila{display:flex;gap:22px;height:92px;align-items:flex-end}
-.fila .pulo{animation:fila 1.2s ease-in-out infinite}
-.fila>div:nth-child(2) .pulo{animation-delay:.16s}
-.fila>div:nth-child(3) .pulo{animation-delay:.32s}
+.fila .mb-pulo{animation:fila 1.2s ease-in-out infinite}
+.fila>div:nth-child(2) .mb-pulo{animation-delay:.16s}
+.fila>div:nth-child(3) .mb-pulo{animation-delay:.32s}
 .osso{height:12px;width:100%;max-width:300px;border-radius:8px;background:linear-gradient(90deg,#1b1b1f 30%,#34343a 50%,#1b1b1f 70%);background-size:200% 100%;animation:brilho 1.6s linear infinite}
 .osso+.osso{max-width:210px}
 .campos{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
@@ -138,28 +142,6 @@ legend{padding:0;margin-bottom:10px;font-weight:600}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <radialGradient id="mb-luz" gradientUnits="userSpaceOnUse" cx="15" cy="12" r="30"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".4" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <radialGradient id="mb-sombra" gradientUnits="userSpaceOnUse" cx="20" cy="17" r="36"><stop offset=".42" stop-color="#14001f" stop-opacity="0"/><stop offset=".78" stop-color="#14001f" stop-opacity=".3"/><stop offset="1" stop-color="#14001f" stop-opacity=".62"/></radialGradient>
-    <!-- Felpa: borda irregular e macia, com grão por cima -->
-    <filter id="mb-pelo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="fio"/>
-      <feDisplacementMap in="SourceGraphic" in2="fio" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="borda"/>
-      <feGaussianBlur in="borda" stdDeviation=".22" result="macio"/>
-      <feTurbulence type="fractalNoise" baseFrequency="1.35" numOctaves="2" seed="11" result="ruido"/>
-      <feColorMatrix in="ruido" type="matrix" values="1.7 0 0 0 -.35  1.7 0 0 0 -.35  1.7 0 0 0 -.35  0 0 0 0 1" result="grao"/>
-      <feBlend in="grao" in2="macio" mode="soft-light" result="mistura"/>
-      <feComposite in="mistura" in2="macio" operator="in"/>
-    </filter>
-    <filter id="mb-franja" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency="1.05" numOctaves="2" seed="23" result="fio"/>
-      <feDisplacementMap in="SourceGraphic" in2="fio" scale="6" xChannelSelector="R" yChannelSelector="G"/>
-      <feGaussianBlur stdDeviation=".45"/>
-    </filter>
-  </defs>
-</svg>
-
 <nav class="menu" id="menu" aria-label="Menu principal">
   <div class="marca"><span data-bot="macio" data-cor="#e9e9ee" data-escuro data-tam="38"></span><span>Hydra Scale<small>Tema Mono Bots</small></span></div>
   <div class="lista" id="lista"></div>
@@ -230,28 +212,71 @@ legend{padding:0;margin-bottom:10px;font-weight:600}
 </main>
 
 <script>
-// Polígono de cantos arredondados (formas próprias, em uma grade 48x48).
+// <desenho>
+// Polígono de cantos arredondados em uma grade 48x48.
 function arredondado(pontos,raio){
   const n=pontos.length,perto=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),t=Math.min(raio,d/2)/d;return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];},xy=p=>p.map(v=>v.toFixed(1)).join(' ');
   return pontos.map((p,i)=>{const antes=perto(p,pontos[(i+n-1)%n]),depois=perto(p,pontos[(i+1)%n]);return `${i?'L':'M'}${xy(antes)}Q${xy(p)} ${xy(depois)}`;}).join('')+'Z';
 }
-const caminho=d=>`<path d="${d}"/>`;
-// chave: [nome, contorno, centro x e y dos olhos]
+// chave: [nome, contorno, centro x e y dos olhos]. Silhuetas irregulares próprias; olhos fora do centro.
 const FORMAS={
- circulo:['Círculo','<circle cx="24" cy="25" r="21"/>',24,22],
- macio:['Quadrado macio','<rect x="4" y="5" width="40" height="40" rx="15"/>',24,22],
- quadrado:['Quadrado','<rect x="6" y="7" width="36" height="37" rx="7"/>',24,22],
- triangulo:['Triângulo',caminho(arredondado([[24,0],[49,45],[-1,45]],11)),24,29],
- losango:['Losango',caminho(arredondado([[24,0],[49,25],[24,50],[-1,25]],11)),24,23],
- pentagono:['Pentágono',caminho(arredondado([[24,1],[47,19],[38,46],[10,46],[1,19]],9)),24,24],
- hexagono:['Hexágono',caminho(arredondado([[24,1],[45,13],[45,37],[24,49],[3,37],[3,13]],9)),24,22],
- pilula:['Pílula','<rect x="9" y="2" width="30" height="45" rx="15"/>',24,19],
- bolha:['Bolha',caminho('M27 4C39 5 47 14 45 25C43 34 47 44 33 45C21 46 6 47 4 33C2 22 8 17 12 11C16 5 20 3 27 4Z'),24,22],
- gota:['Gota',caminho('M24 1C28 9 43 18 43 30a19 16.5 0 0 1-38 0C5 18 20 9 24 1Z'),24,28],
- nuvem:['Nuvem',caminho('M13 42C6 42 1 37 1 31c0-5 4-9 9-10C11 13 17 7 25 7c7 0 13 5 14 11 5 1 9 6 9 12 0 7-6 12-12 12Z'),24,26],
- trevo:['Trevo',caminho('M24 11C28-1 47 5 42 19C54 23 50 44 36 40C34 51 14 51 12 40C-2 44-6 23 6 19C1 5 20-1 24 11Z'),24,25]
+  circulo:['Círculo','M25.5 4C37 4.5 45.5 13.5 45 25.5C44.5 37.5 35 46.5 23 45.8C11 45 2.5 36 3.2 24C4 12 14 3.5 25.5 4Z',28.5,21],
+  macio:['Quadrado macio',arredondado([[5,7],[44,3],[46,44],[3,46]],17),20,22],
+  quadrado:['Quadrado',arredondado([[8,5],[43,8],[41,45],[5,42]],8),28,21],
+  triangulo:['Triângulo',arredondado([[21,0],[49,43],[0,47]],12),22,30],
+  losango:['Losango',arredondado([[27,0],[49,23],[22,50],[-1,27]],12),28,22],
+  pentagono:['Pentágono',arredondado([[21,2],[47,16],[40,46],[9,47],[1,21]],10),27,24],
+  hexagono:['Hexágono',arredondado([[17,3],[39,5],[48,26],[33,47],[10,44],[0,22]],10),19.5,22],
+  pilula:['Pílula','M27 2.5C36 3.5 40.5 11 39 22L37 34C35.5 43 29 48 21 46.8C13 45.5 8.5 39 9.5 30L11.5 15C13 6.5 19 1.6 27 2.5Z',27,18],
+  bolha:['Bolha','M29 4C40 6 47 15 44 24C42 31 49 40 38 45C28 50 24 42 15 43C5 44 0 34 5 26C9 20 5 12 14 8C19 5.5 23 3 29 4Z',20,22],
+  gota:['Gota','M31 2C32 12 44 18 43 30C42 40 34 47 23 46.5C12 46 4 39 5 29C6 15 22 12 31 2Z',19.5,28],
+  nuvem:['Nuvem','M12 43C5 42 1 37 2 31C3 26 6 24 9 23C7 14 14 8 21 11C25 3 39 4 40 15C46 17 49 23 47 29C49 37 43 44 36 42C30 47 18 47 12 43Z',28.5,25],
+  trevo:['Trevo','M23 12C26 0 44 3 41 17C52 20 51 39 38 39C39 50 20 53 16 42C3 47-5 29 7 23C-1 12 12 1 23 12Z',27,25]
 };
 const CORES=[['Vermelho','#e5484d'],['Laranja','#f76b15'],['Amarelo','#e8ad00'],['Limão','#8fbf14'],['Verde','#2bb24c'],['Esmeralda','#00a878'],['Turquesa','#12b5b0'],['Ciano','#14a8dc'],['Azul','#2f80f5'],['Cobalto','#4a62e8'],['Índigo','#6a55d9'],['Violeta','#9a55e8'],['Magenta','#d344c9'],['Rosa','#f0649f'],['Vinho','#9c2f55'],['Marrom','#96613f'],['Areia','#c9a877'],['Cinza','#8a8f9a']];
+const prontos=new Map();
+// Pelúcia: base, milhares de fios curtos saindo do corpo (a luz vem de cima à esquerda) e um brilho suave.
+function pelo(forma,cor,px){
+  const chave=forma+cor+px;if(prontos.has(chave))return prontos.get(chave);
+  const tela=document.createElement('canvas');tela.width=tela.height=px;
+  const c=tela.getContext('2d'),contorno=new Path2D(FORMAS[forma][1]),k=px/54,rgb=[1,3,5].map(i=>parseInt(cor.slice(i,i+2),16));
+  let s=[...chave].reduce((a,l)=>(a*31+l.charCodeAt(0))%2147483646,7)+1;const sorte=()=>(s=s*16807%2147483647)/2147483647;
+  const raizes=[],total=Math.round(Math.min(17000,Math.max(1100,px*px*.085)));
+  for(let i=0;raizes.length<total&&i<total*4;i++){const x=sorte()*52-2,y=sorte()*52-2;if(c.isPointInPath(contorno,x,y))raizes.push([x,y]);}
+  c.setTransform(k,0,0,k,3*k,2*k);
+  c.save();c.translate(24,25);c.scale(.965,.965);c.translate(-24,-25);c.fillStyle=cor;c.fill(contorno);c.restore();
+  c.lineCap='round';c.lineWidth=Math.max(.75/k,.32);c.globalAlpha=.8;
+  for(const [x,y] of raizes){
+    const nx=(x-24)/24,ny=(y-25)/24,luz=Math.max(-.62,Math.min(.62,-(nx*.55+ny*.75)*.55-(nx*nx+ny*ny)*.26+.15+(sorte()-.5)*.36)),alvo=luz>0?[255,255,255]:[18,0,30];
+    c.strokeStyle=`rgb(${rgb.map((v,i)=>Math.round(v+(alvo[i]-v)*Math.abs(luz))).join(',')})`;
+    const a=Math.atan2(ny,nx)+(sorte()-.5)*1.7,t=1.1+sorte()*1.4,dx=Math.cos(a)*t,dy=Math.sin(a)*t;
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx*.5+(sorte()-.5)*1.4,y+dy*.5+.4,x+dx,y+dy);c.stroke();
+  }
+  c.globalAlpha=1;c.globalCompositeOperation='source-atop';
+  const brilho=c.createRadialGradient(15,12,0,15,12,24);brilho.addColorStop(0,'rgba(255,255,255,.3)');brilho.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=brilho;c.fillRect(-4,-4,60,62);
+  prontos.set(chave,tela);return tela;
+}
+let vez=0;
+function criarBot(forma,cor,tam,escuro){
+  const [,,x,y]=FORMAS[forma],px=Math.round(tam*Math.min(2,window.devicePixelRatio||1)),n=++vez,passo=(m,min)=>(min+(n*m%97)/97*3).toFixed(2)+'s';
+  // Olhos em cápsula inclinada, creme (escuros apenas na marca clara).
+  const olho=cx=>`<g transform="rotate(14 ${cx} ${y})"><rect x="${cx-3}" y="${y-5.6}" width="6" height="13" rx="3" fill="#12001c" opacity=".3"/><rect x="${cx-3}" y="${y-6.5}" width="6" height="13" rx="3" fill="${escuro?'#141416':'#fff3d8'}"/></g>`;
+  const bot=document.createElement('span');bot.className='mb-bot';bot.setAttribute('aria-hidden','true');
+  bot.style.cssText=`width:${tam}px;height:${tam}px;--tb:${passo(37,2.6)};--ab:-${passo(53,0)};--tp:${passo(29,3.6)};--ap:-${passo(71,0)};--tm:${passo(43,6.5)};--am:-${passo(61,0)}`;
+  bot.innerHTML=`<span class="mb-pulo"><span class="mb-balanco"><canvas></canvas><svg viewBox="-2 -2 52 54" focusable="false"><g class="mb-olhar"><g class="mb-mirar"><g class="mb-piscar">${olho(x-6)}${olho(x+6)}</g></g></g></svg></span></span>`;
+  const tela=bot.querySelector('canvas');tela.width=tela.height=px;tela.getContext('2d').drawImage(pelo(forma,cor,px),0,0);
+  return bot;
+}
+// Os olhos de cada bonequinho do alvo seguem o ponteiro.
+function seguir(alvo,ex,ey){
+  for(const b of alvo.querySelectorAll('.mb-bot')){
+    const r=b.getBoundingClientRect(),dx=ex-r.x-r.width/2,dy=ey-r.y-r.height/2,d=Math.hypot(dx,dy)||1,f=Math.min(1,d/(r.width*.6||1));
+    b.style.setProperty('--ox',(dx/d*3.4*f).toFixed(2)+'px');b.style.setProperty('--oy',(dy/d*2.8*f).toFixed(2)+'px');
+  }
+}
+function soltar(alvo){for(const b of alvo.querySelectorAll('.mb-bot')){b.style.removeProperty('--ox');b.style.removeProperty('--oy');}}
+// </desenho>
 const GRUPOS=[
  ['Início',[['Semana','circulo','#2f8cff','O que sai nos próximos dias.'],['Conversas','nuvem','#12b5a5','Mensagens das suas contas.'],['Pauta','macio','#f29100','Ideias para os próximos posts.']]],
  ['Criar e publicar',[['Posts','quadrado','#8b5cf6','Crie e agende publicações.'],['Story com link','gota','#e547c4','Stories com link clicável.'],['Clonador','trevo','#22b455','Reaproveite um post.'],['Biblioteca','pilula','#5b6cff','Seus vídeos guardados.'],['Importar perfil','triangulo','#00a8e8','Traga um perfil existente.']]],
@@ -260,32 +285,25 @@ const GRUPOS=[
  ['Negócio',[['Painel Priv','hexagono','#7c7cff','Visão geral das vendas.'],['Hydra Priv','circulo','#f05bb5','Sua página de assinatura.'],['Remarketing','gota','#00bcd4','Volte a falar com quem não comprou.'],['Clientes','bolha','#8fb800','Clientes e rastreamento.']]],
  ['Conta',[['Cofre','quadrado','#c99a2e','Contas guardadas.'],['Integrações','losango','#26c6a0','Serviços conectados.'],['Ajustes','pilula','#8d99ae','Preferências do painel.'],['Hydra SMS','nuvem','#3d7bff','Números e e-mails.'],['Admin','pentagono','#a78bfa','Administração.']]]
 ];
-let semente=7;const sorte=(a,b)=>{semente=(semente*16807)%2147483647;return a+(semente%1000)/1000*(b-a);};
-function bot(forma,cor,tam,escuro){
-  const [,contorno,x,y]=FORMAS[forma],pinta=(f,extra='')=>contorno.replace('/>',` fill="${f}"${extra}/>`);
-  // Olhos em cápsula inclinada, creme (escuros apenas na marca clara).
-  const olho=cx=>`<g transform="rotate(14 ${cx} ${y})"><rect x="${cx-3}" y="${y-5.6}" width="6" height="13" rx="3" fill="#12001c" opacity=".28"/><rect x="${cx-3}" y="${y-6.5}" width="6" height="13" rx="3" fill="${escuro?'#141416':'var(--mb-olho)'}"/></g>`;
-  const estilo=`width:${tam}px;height:${tam}px;--tb:${sorte(2.8,5).toFixed(2)}s;--ab:-${sorte(0,4).toFixed(2)}s;--tp:${sorte(3.4,7.5).toFixed(2)}s;--ap:-${sorte(0,6).toFixed(2)}s`;
-  return `<span class="bot" style="${estilo}" aria-hidden="true"><span class="pulo"><span class="balanco">`+
-    `<svg viewBox="-2 -2 52 54" focusable="false"><g filter="url(#mb-franja)" opacity=".7">${pinta(cor)}</g><g filter="url(#mb-pelo)">${pinta(cor)}${pinta('url(#mb-sombra)')}${pinta('url(#mb-luz)')}</g></svg>`+
-    `<svg viewBox="-2 -2 52 54" focusable="false"><g class="olhar"><g class="piscar">${olho(x-6)}${olho(x+6)}</g></g></svg>`+
-    `</span></span></span>`;
-}
+// Os modelos de texto abaixo marcam o lugar; montar() troca cada marca pelo bonequinho desenhado.
+const bot=(forma,cor,tam,escuro)=>`<span data-mb="${forma}|${cor}|${tam}|${escuro?1:''}"></span>`;
+const montar=raiz=>raiz.querySelectorAll('[data-mb]').forEach(e=>{const [f,c,t,d]=e.dataset.mb.split('|');e.replaceWith(criarBot(f,c,+t,!!d));});
 const $=s=>document.querySelector(s),corpo=document.body;
-document.querySelectorAll('[data-bot]').forEach(e=>e.innerHTML=bot(e.dataset.bot,e.dataset.cor,+e.dataset.tam,e.hasAttribute('data-escuro')));
+document.querySelectorAll('[data-bot]').forEach(e=>e.append(criarBot(e.dataset.bot,e.dataset.cor,+e.dataset.tam,e.hasAttribute('data-escuro'))));
 const areas=GRUPOS.flatMap(g=>g[1]);
 $('#lista').innerHTML=GRUPOS.map(([g,itens])=>`<p class="grupo">${g}</p>`+itens.map(([n,f,c])=>`<button class="item" type="button" data-area="${n}" data-nome="${n}" data-segue>${bot(f,c,34)}<span>${n}</span></button>`).join('')).join('');
 $('#elenco').innerHTML=areas.map(([n,f,c])=>`<li data-segue>${bot(f,c,66)}<div><b>${n}</b><br><small>${FORMAS[f][0]}</small></div></li>`).join('');
 
+montar(document);
+
 // Seletor de cor e forma: só visual.
 const escolha={cor:'Violeta',forma:'nuvem'};
 $('#cores').innerHTML=CORES.map(([n,c])=>`<label class="escolha" title="${n}"><input type="radio" name="cor" value="${n}"${n===escolha.cor?' checked':''}><i style="--c:${c}"></i><span class="leitor">${n}</span></label>`).join('');
-$('#formas').innerHTML=Object.entries(FORMAS).map(([k,[n,contorno]])=>`<label class="escolha" title="${n}"><input type="radio" name="forma" value="${k}"${k===escolha.forma?' checked':''}><svg viewBox="-2 -2 52 54" aria-hidden="true">${contorno}</svg><span class="leitor">${n}</span></label>`).join('');
+$('#formas').innerHTML=Object.entries(FORMAS).map(([k,[n,contorno]])=>`<label class="escolha" title="${n}"><input type="radio" name="forma" value="${k}"${k===escolha.forma?' checked':''}><svg viewBox="-2 -2 52 54" aria-hidden="true"><path d="${contorno}"/></svg><span class="leitor">${n}</span></label>`).join('');
 function desenharEscolha(){
   const cor=CORES.find(c=>c[0]===escolha.cor)[1];
   $('#estudio').style.setProperty('--tom',cor);
-  $('#palcoBot').innerHTML=bot(escolha.forma,cor,230);
-  $('#palcoBot .bot').style.removeProperty('width');$('#palcoBot .bot').style.removeProperty('height');
+  const grande=criarBot(escolha.forma,cor,230);grande.style.removeProperty('width');grande.style.removeProperty('height');$('#palcoBot').replaceChildren(grande);
   $('#palcoNome').textContent=`${FORMAS[escolha.forma][0]} · ${escolha.cor}`;
 }
 $('#estudio').addEventListener('change',ev=>{escolha[ev.target.name]=ev.target.value;desenharEscolha();});
@@ -294,20 +312,15 @@ desenharEscolha();
 function ativar(nome){
   const [n,f,c,texto]=areas.find(a=>a[0]===nome);
   document.querySelectorAll('[data-area]').forEach(b=>b.dataset.area===n?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#topoBot').innerHTML=bot(f,c,80);$('#topoNome').textContent=n;$('#topoTexto').textContent=texto;
+  $('#topoBot').replaceChildren(criarBot(f,c,80));$('#topoNome').textContent=n;$('#topoTexto').textContent=texto;
 }
 ativar('Maturador');
 $('#campos').addEventListener('submit',ev=>ev.preventDefault());
 
 // Olhos acompanham o ponteiro somente enquanto ele está sobre o item ou cartão.
 const calmo=matchMedia('(prefers-reduced-motion: reduce)'),celular=matchMedia('(max-width: 800px)');
-const soltar=el=>el.querySelectorAll('.bot').forEach(s=>{s.style.removeProperty('--ox');s.style.removeProperty('--oy');});
 document.addEventListener('pointermove',ev=>{
-  const alvo=ev.target.closest('[data-segue]');if(!alvo||calmo.matches||corpo.classList.contains('parado'))return;
-  alvo.querySelectorAll('.bot').forEach(s=>{
-    const r=s.getBoundingClientRect(),dx=ev.clientX-r.x-r.width/2,dy=ev.clientY-r.y-r.height/2,d=Math.hypot(dx,dy)||1,f=Math.min(1,d/(r.width*.6));
-    s.style.setProperty('--ox',(dx/d*3.4*f).toFixed(2)+'px');s.style.setProperty('--oy',(dy/d*2.8*f).toFixed(2)+'px');
-  });
+  const alvo=ev.target.closest('[data-segue]');if(alvo&&!calmo.matches&&!corpo.classList.contains('parado'))seguir(alvo,ev.clientX,ev.clientY);
 });
 document.addEventListener('pointerout',ev=>{const a=ev.target.closest('[data-segue]');if(a&&!a.contains(ev.relatedTarget))soltar(a);});
 

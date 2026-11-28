@@ -1,0 +1,95 @@
+/* Tema "Mono Bots": preto, cinzas e branco, com bonequinhos de pelúcia.
+   Tudo fica preso a :root[data-theme="monobots"]; as classes .mb-* só existem para os bonequinhos. */
+
+/* ---------- bonequinho ---------- */
+.mb-bot, .mb-deco { display: none; }
+.mb-pulo, .mb-balanco { display: block; width: 100%; height: 100%; }
+.mb-pulo { transform-origin: 50% 100%; }
+.mb-balanco { position: relative; transform-origin: 50% 90%; animation: mb-balanco var(--tb, 4s) ease-in-out var(--ab, 0s) infinite alternate; }
+.mb-balanco > canvas, .mb-balanco > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mb-balanco > svg { overflow: visible; }
+.mb-olhar { transform: translate(var(--ox, 0px), var(--oy, 0px)); transition: transform .12s ease-out; }
+.mb-mirar { animation: mb-mirar var(--tm, 8s) ease-in-out var(--am, 0s) infinite; }
+.mb-piscar { transform-box: fill-box; transform-origin: center; animation: mb-piscar var(--tp, 5s) linear var(--ap, 0s) infinite; }
+@keyframes mb-balanco { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes mb-piscar { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(.08); } 98% { transform: scaleY(1); } }
+@keyframes mb-mirar { 0%, 34%, 84%, 100% { transform: translate(0, 0); } 40%, 54% { transform: translate(-2.6px, .6px); } 62%, 76% { transform: translate(2.2px, -1.2px); } }
+@keyframes mb-pulinho { 0%, 62%, 100% { transform: translateY(0) scale(1); } 67% { transform: translateY(0) scale(1.08, .9); } 76% { transform: translateY(-22%) scale(.95, 1.07); } 86% { transform: translateY(0) scale(1.07, .92); } 93% { transform: translateY(-6%) scale(1); } }
+@keyframes mb-fila { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-34%); } }
+:root[data-theme="monobots"] .mb-bot { display: block; position: relative; flex: none; }
+/* regras genéricas de ícone (ex.: ".aba svg") não podem pintar nem redimensionar as camadas do bonequinho */
+:root[data-theme="monobots"] .mb-bot .mb-balanco > :is(canvas, svg) { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; filter: none !important; opacity: 1 !important; transform: none !important; }
+:root[data-theme="monobots"] .mb-deco { display: flex; justify-content: center; align-items: flex-end; gap: 16px; width: 100%; grid-column: 1 / -1; margin: 0 auto 14px; padding-top: 6px; }
+:root[data-theme="monobots"] .mb-deco[data-estado="carga"] { min-height: 62px; }
+:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-pulo { animation: mb-fila 1.2s ease-in-out infinite; }
+:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-bot:nth-child(2) .mb-pulo { animation-delay: .16s; }
+:root[data-theme="monobots"] .mb-deco[data-estado="carga"] .mb-bot:nth-child(3) .mb-pulo { animation-delay: .32s; }
+:root[data-theme="monobots"] #tela h1 > .mb-bot { display: inline-block; vertical-align: middle; margin-right: 12px; }
+
+/* ---------- cores ---------- */
+:root[data-theme="monobots"] {
+  --marca: #63636d !important; --marca-clara: #ffffff !important; --tema: #63636d;
+  --marca-suave: #1f1f23 !important; --marca-borda: #55555e !important;
+  --fundo: #000000; --superficie: #0e0e10; --superficie-2: #18181b;
+  --vidro: linear-gradient(180deg, #121214, #0c0c0e);
+  --linha: #2a2a2f; --linha-forte: #48484f;
+  --texto: #ffffff; --texto-2: #c2c2c9; --texto-3: #9a9aa3;
+  --ok: #4ade80; --aviso: #f5c542; --erro: #ffa94d; --roxo: #a78bfa;
+  --sombra: 0 10px 30px -14px rgb(0 0 0 / 70%); --sombra-alta: 0 24px 60px -12px #000;
+  --brilho: 0; color-scheme: dark; background: #000000;
+}
+:root[data-theme="monobots"] :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+:root[data-theme="monobots"] body::after { display: none; }
+:root[data-theme="monobots"] .login-fundo, :root[data-theme="monobots"] .login-visual { background: #000; }
+
+/* sem fundo animado nem vidro: preto liso e rolagem leve */
+:root[data-theme="monobots"] .hy-fundo { display: none; }
+:root[data-theme="monobots"] :is(.cartao, .hero-sem > *, .numeros > *, .dia, .hy-contas, .hy-metricas > div, .hy-detalhe, .hy-det-numeros > div, .conta-card, .bloco-comeco) {
+  background: #0e0e10 !important; border-color: #2a2a2f !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important;
+}
+:root[data-theme="monobots"] .hero-sem > .numeros, :root[data-theme="monobots"] .numeros { background: none !important; border: 0 !important; }
+
+/* ---------- botão principal: branco com texto preto ---------- */
+:root[data-theme="monobots"] :is(.btn.prim, .login-btn, .dm-enviar, .fx-acao, .mat-instagram .btn.prim, .mat-run-console .btn.prim, .mat-console-footer .btn.prim) { background: #fff !important; border-color: #fff !important; color: #000 !important; box-shadow: none !important; }
+:root[data-theme="monobots"] :is(.btn.prim, .login-btn, .dm-enviar, .fx-acao):hover:not(:disabled) { background: #dcdce0 !important; border-color: #dcdce0 !important; }
+:root[data-theme="monobots"] .btn.prim svg { color: #000; }
+
+/* ---------- menu lateral ---------- */
+:root[data-theme="monobots"] .topo { background: #0e0e10 !important; }
+:root[data-theme="monobots"] .topo .marca-logo img { display: none; }
+:root[data-theme="monobots"] .topo .marca-logo { display: grid; place-items: center; }
+:root[data-theme="monobots"] #appSplash [data-logo-splash] { display: none; }
+:root[data-theme="monobots"] .topo .aba > svg { display: none; }
+:root[data-theme="monobots"] .topo .aba { min-height: 44px; padding-top: 6px; padding-bottom: 6px; }
+:root[data-theme="monobots"] .topo .aba:hover { background: #18181b !important; border-color: transparent !important; }
+:root[data-theme="monobots"] .topo .aba[aria-selected="true"] { background: #222226 !important; border-color: #48484f !important; font-weight: 700; }
+:root[data-theme="monobots"] .topo .aba[aria-selected="true"]::before { content: ""; display: block; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: #fff; }
+:root[data-theme="monobots"] .topo .aba[aria-selected="true"] .mb-pulo { animation: mb-pulinho 2.6s ease-in-out infinite; }
+
+/* <icones-neutros> */
+/* ícones que tinham azul fixo em outros arquivos: preto, branco e cinza só neste tema */
+:root[data-theme="monobots"] :is(.adm-marca-ico, .cofre-selo, .lic-selo) { background: #ffffff !important; color: #000000 !important; box-shadow: none !important; }
+:root[data-theme="monobots"] .adm-kpi:not(.alerta, .critico) .adm-kpi-ico,
+:root[data-theme="monobots"] :is(.fox-upload .upload-icon, .mat-instagram-icon, .mat-ig-upload-icon, .tg-kpi-ic, .tg-vazio-ic, .tg-config-ic, .tg-conectar-icone) { background: #222226 !important; border-color: #48484f !important; color: #e4e4e7 !important; box-shadow: none !important; }
+:root[data-theme="monobots"] .mat-instagram .mat-ig-mode.selected>i { color: #ffffff !important; }
+:root[data-theme="monobots"] .tg-item>header .tg-svg,
+:root[data-theme="monobots"] .tg-bn:not(.tg-bn-pix):not(.tg-bn-entrega):not(.tg-bn-resposta):not(.tg-bn-botoes)>header .tg-svg,
+:root[data-theme="monobots"] :is(.tg-kpi-ic, .tg-vazio-ic, .tg-config-ic, .tg-conectar-icone) .tg-svg { color: #e4e4e7 !important; }
+:root[data-theme="monobots"] :is(.pbp-seta, .pbp-fechar):hover { border-color: #ffffff !important; }
+:root[data-theme="monobots"] .ms-minimapa-svg rect:first-of-type { fill: #d4d4d8 !important; }
+/* </icones-neutros> */
+
+/* ---------- sem vermelho: estados e blocos que tinham vermelho fixo ---------- */
+:root[data-theme="monobots"] .comp-ruim { border-color: #ffa94d66; }
+:root[data-theme="monobots"] .comp-ruim .comp-ponto { background: #ffa94d; box-shadow: 0 0 0 4px #ffa94d26; }
+:root[data-theme="monobots"] :is(.fox-empty, .hub-empty) > span[aria-hidden]:not(.mb-deco) { display: none; }
+:root[data-theme="monobots"] .adm-kpi.critico .adm-kpi-ico { background: #ffa94d20; color: #ffa94d; }
+:root[data-theme="monobots"] .cv-t-espera :is(.cv-cab), :root[data-theme="monobots"] .cv-t-espera.cv-painel-topo { background: #3f3f46; }
+
+/* ---------- cartão do tema em Ajustes (aparece em qualquer tema) ---------- */
+:root[data-theme="monobots"] .tema-card[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+:root[data-theme="monobots"] .tema-card[aria-pressed="true"]::after { background-color: #63636d; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-bot *, :root[data-theme="monobots"] .mb-bot * { animation: none !important; transition: none !important; }
+}

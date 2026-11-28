@@ -1,6 +1,6 @@
 # Mono Bots: tema 3 do painel
 
-Etapa atual: **somente prévia** (`docs/mono-bots/previa.html`). Nenhum arquivo do produto foi alterado, sem versão e sem ZIP.
+Etapa atual: **aplicado no painel** como terceiro tema opcional (Ajustes > Aparência e sons > Mono Bots). Os temas Azul noturno e Vermelho e preto continuam iguais. Sem versão nova, ZIP, commit ou push. A prévia isolada segue em `previa.html`.
 
 ## Resumo aprovado pelo dono
 
@@ -24,9 +24,18 @@ Referência descrita: seletor de avatar sobre fundo quase preto.
 - Um bonequinho grande em destaque e uma demonstração de escolher cor e forma (só visual, sem salvar).
 - Formas próprias, sem copiar imagens.
 
+## Complementos: inspirações 2 e 3 (material de terceiros)
+
+Os arquivos que o dono enviou em Downloads pertencem a terceiros (OpenBot e Grok/xAI). Servem **somente como referência de estilo**.
+
+- Nada deles foi copiado, embutido, decalcado ou convertido, e nenhum arquivo deles está no repositório.
+- A textura é gerada na própria prévia com filtros SVG; nada é carregado da rede.
+- Ideias aproveitadas: textura felpuda, volume e luz; silhuetas orgânicas irregulares, cabeça de uma cor só, dois olhos em cápsula levemente inclinados e deslocados do centro, piscar e olhar.
+- Todos os contornos foram desenhados do zero. Nenhum personagem pode ficar reconhecível como os dessas marcas.
+
 ### Vermelho
 
-O resumo inicial diz "sem vermelho" e a inspiração 1 inclui vermelho na paleta. Na prévia, vermelho e vinho existem **apenas como opções do seletor de avatar**. Nenhuma área, botão ou destaque do tema usa vermelho. Falta o dono confirmar.
+O resumo inicial diz "sem vermelho" e a inspiração 1 inclui vermelho na paleta. Vermelho e vinho existem **apenas como opções do seletor de avatar na prévia**. No painel, nenhum bonequinho, botão ou destaque do tema usa vermelho, e o aviso de erro é laranja. Falta o dono confirmar.
 
 ## Cores base
 
@@ -37,10 +46,12 @@ O resumo inicial diz "sem vermelho" e a inspiração 1 inclui vermelho na paleta
 | `--mb-sup2` | `#18181b` | hover, item ativo, campos |
 | `--mb-linha` | `#2a2a2f` | divisórias decorativas |
 | `--mb-borda` | `#6e6e77` | borda de campos e botões secundários (3:1 ou mais) |
-| `--mb-texto` | `#ffffff` | texto principal e `--marca` |
+| `--mb-texto` | `#ffffff` | texto principal |
 | `--mb-texto2` | `#c2c2c9` | texto secundário |
 | `--mb-texto3` | `#9a9aa3` | legendas e títulos de grupo |
 | `--mb-olho` | `#fff3d8` | olhos creme |
+
+No painel as mesmas cores usam os nomes já existentes (`--fundo`, `--superficie`, `--texto`...). `--marca` é o cinza `#63636d`, para o texto branco continuar legível em tudo que usa a cor da marca; o botão principal é branco com texto preto.
 
 ## Formas
 
@@ -86,17 +97,36 @@ Painel Priv, Hydra Priv, Remarketing e Clientes ficam ocultos no menu real confo
 - Piscar: cada personagem tem duração e atraso próprios.
 - Balanço: rotação de poucos graus.
 - Página ativa: pulinho periódico, barra branca à esquerda, fundo mais claro e `aria-current="page"`.
+- Olhar: de vez em quando os olhos olham para os lados sozinhos.
 - Olhos: seguem o ponteiro apenas enquanto ele está sobre o item ou o cartão.
 - Com `prefers-reduced-motion: reduce`, nada se mexe; o destaque do item ativo continua.
 
-## Como a prévia desenha
+## Como é desenhado
 
-- Um script pequeno, sem biblioteca, monta os SVGs, move os olhos e posiciona o nome no menu recolhido.
-- Corpo e olhos ficam em camadas separadas: o filtro de textura não é recalculado pelo piscar.
+- Pelúcia original feita por código em canvas: base, milhares de fios curtos com luz de cima à esquerda e um brilho suave. Cada combinação de forma, cor e tamanho é desenhada uma vez e reaproveitada.
+- Olhos em SVG, em uma camada própria: o piscar não redesenha a pelúcia.
+- Nenhuma imagem, biblioteca ou chamada de rede.
 
-## Aberto para decisão
+## No painel
 
-- Vermelho na paleta (ver acima).
-- Marca no topo do menu: a prévia usa só o nome "Hydra Scale" em texto, sem o desenho atual.
-- Layout de celular (gaveta) precisa ser combinado com o Bolso antes de ir para o produto.
-- Desempenho da textura em aparelho fraco precisa ser medido antes de ir para o produto.
+| Arquivo | Papel |
+|---|---|
+| `public/js/mono-bots.mjs` | desenho e decoração (menu, marca, título da página, estados vazios e de carregamento) |
+| `public/css/mono-bots.css` | cores e movimento, tudo preso a `:root[data-theme="monobots"]` |
+| `public/js/app.mjs`, `public/js/sale-push-view.mjs` | opção no seletor de tema |
+| `public/index.html`, `public/ranking.html` | carregam o tema desde a abertura |
+| `public/css/foxpriv-ui.css` | três cartões de tema e a miniatura do novo |
+| `tests/tema-mono-bots.test.mjs` | testes do tema |
+
+O trecho marcado com `<desenho>` é igual no módulo e na prévia, e um teste confere.
+
+Ao sair do tema, os bonequinhos são removidos e os ícones originais voltam. No tema, o fundo ilustrado e o desfoque dos cartões são desligados.
+
+## Pendências
+
+- Vermelho na paleta da prévia (ver acima).
+- Os ícones que eram azuis fixos agora são neutros no tema. Continuam azuis partes que não são ícones: cartão e botão do Cofre, cartão da chave em Story com link, blocos e ligações do Canvas, textos e bordas do Maturador e cores de gráficos.
+- A tela de abertura esconde o desenho da marca; a página de apresentação e a operação dark não mudam com o tema.
+- Estados vazios com classes fora da lista ficam sem bonequinho.
+- Testar em celular real (iOS e Android) e com o Bolso; medir em aparelho fraco.
+- Cache do app em `estudio-shell-v170`, com `mono-bots.css`, `mono-bots.mjs` e `foxpriv-ui.css` na pré-carga. Sem versão nova do Companion; `app.mjs` manteve o mesmo endereço.

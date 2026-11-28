@@ -110,7 +110,7 @@ test("proxy transmite bytes de vídeo e preserva Range/206 para reprodução e b
     res.writeHead(206, { "Content-Type": "video/mp4", "Content-Length": "4", "Content-Range": "bytes 2-5/10", "Accept-Ranges": "bytes" });
     res.end(Buffer.from([2, 3, 4, 5]));
   });
-  const proxy = await servidor(t, (req, res) => transmitirMidia(req, res, origem));
+  const proxy = await servidor(t, (req, res) => transmitirMidia(req, res, origem, { validarUrl: (u) => new URL(u) })); // servidor local de teste: pula a checagem anti-SSRF
   const r = await fetch(proxy, { headers: { Range: "bytes=2-5" } });
   assert.equal(r.status, 206);
   assert.equal(r.headers.get("content-range"), "bytes 2-5/10");

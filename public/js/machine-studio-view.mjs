@@ -37,7 +37,7 @@ function cabecalho(botaoExtra) {
 }
 
 // ---- Tela de edição em nós (nosso desenho): tela cheia, mídia em destaque, grupo colorido, pan e zoom ----
-// Palco fixo de 820 × 700 dentro de um "mundo" que se move (arrastar) e escala (roda do mouse / botões).
+// Palco fixo de 1050 × 1460 (PALCO) dentro de um "mundo" que se move (arrastar) e escala (roda do mouse / botões).
 const PALCO = { w: 1050, h: 1460 };
 const COR_GRUPO = { "motion-clone": "plum", "motion-transfer": "oliva", "upscale": "petroleo" };
 function layoutNos(entradas) {

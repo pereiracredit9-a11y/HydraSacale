@@ -102,7 +102,7 @@ const falStudio=new FalStudio({env:process.env,integrations:integracoes});
 const smsbear=new SmsBear({env:process.env});
 const hydraCarteira=new HydraCarteira({store:new HydraStore(integracoes),smsbear,pagamentos});
 const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
-function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'seuestudio.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
+function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'hydrascale.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
 async function responder(res, status, dados) {
   const contexto = contextoHTTP.getStore();
@@ -192,8 +192,10 @@ function rotas(ref, dependencies = {}) {
   return (req, res) => contextoHTTP.run({ manager: integracoes }, async () => {
     let estudio = principal;
     const porta = ref.porta;
-    const url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`);
-    const caminho = decodeURIComponent(url.pathname);
+    // "%" malformado ou Host inválido lançavam fora do try e derrubavam o servidor inteiro.
+    let url, caminho;
+    try { url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`); caminho = decodeURIComponent(url.pathname); }
+    catch { return responder(res, 400, { erro: "Endereço inválido." }); }
     if (caminho.startsWith("/api/")) { const t0 = Date.now(); res.on?.("finish", () => admin.contar(res.statusCode, Date.now() - t0)); }
     try {
       if (caminho === '/api/instagram/cron') {

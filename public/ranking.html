@@ -7,7 +7,7 @@
   <meta name="description" content="Ranking de faturamento da comunidade Hydra Scale, atualizado a cada minuto.">
   <meta name="theme-color" content="#0b0b0e">
   <link rel="icon" href="/img/estudio-192.png?v=hydra-1" type="image/png">
-  <script>try{var t=localStorage.getItem("estudio-tema")==="dark"?"dark":"foxpriv";document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","foxpriv");}</script>
+  <script>try{var s=localStorage.getItem("estudio-tema"),t=s==="dark"||s==="monobots"?s:"foxpriv";document.documentElement.setAttribute("data-theme",t);}catch(e){document.documentElement.setAttribute("data-theme","foxpriv");}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/bio-editor.css?v=11">
   <link rel="stylesheet" href="/css/ranking-hydra.css?v=10">
-  <link rel="stylesheet" href="/css/hydra-glass.css?v=10">
+  <link rel="stylesheet" href="/css/hydra-glass.css?v=10"><link rel="stylesheet" href="/css/mono-bots.css?v=2">
 </head>
 <body class="rkp-body">
   <div class="hy-fundo" aria-hidden="true"></div>
@@ -26,6 +26,6 @@
     <div id="rkp" aria-live="polite"><p class="rkp-rodape">Carregando o placar…</p></div>
     <p class="rkp-rodape">Valores validados e confirmados pelo admin central da Hydra. O selo “validado” marca o que o admin central conferiu, “confirmado” vem de pagamentos da plataforma e “declarado” é informado pelo próprio participante e ainda não foi conferido.</p>
   </main>
-  <script type="module" src="/js/ranking-publico.mjs?v=5"></script>
+  <script type="module" src="/js/ranking-publico.mjs?v=5"></script><script type="module" src="/js/mono-bots.mjs?v=2"></script>
 </body>
 </html>

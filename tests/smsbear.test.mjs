@@ -65,3 +65,9 @@ test("resposta sem número de pedido é incerta, nunca vira pedido", async () =>
       await assert.rejects(f(), (e) => e.incerto === true);
   }
 });
+test("WEBHOOK_INVALID vira mensagem em português, tanto no id do erro HTTP quanto no code", async () => {
+  const { c } = cliente(() => resp({ id: "WEBHOOK_INVALID", message: "Invalid webhook URL" }, 400));
+  await assert.rejects(c.comprarSms({ service: "whatsapp", country: "brazil", webhook: "https://x.test/w" }), (e) => e.codigo === "WEBHOOK_INVALID" && /webhook/i.test(e.message) && /endereço/i.test(e.message) && !/Invalid/.test(e.message));
+  const { c: c2 } = cliente(() => resp({ success: false, code: "WEBHOOK_INVALID", message: "Invalid webhook URL" }));
+  await assert.rejects(c2.comprarEmail({ site: "instagram.com", domain: "gmail.com", webhook: "https://x.test/w" }), (e) => e.status === 409 && /endereço/i.test(e.message) && !/Invalid/.test(e.message));
+});
