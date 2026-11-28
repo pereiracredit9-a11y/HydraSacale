@@ -12,3 +12,6 @@ docs/superpowers
 .superpowers
 supabase/build
 supabase/functions
+# Pacotes da extensão: ficam no repositório; no ar o servidor gera a versão atual.
+public/extensao-story*.zip
+public/*-Story-Companion-*.zip

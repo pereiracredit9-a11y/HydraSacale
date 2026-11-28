@@ -12,14 +12,17 @@
         "maxDuration": 60,
         "includeFiles": [
           "demo/**",
-          "public/**",
+          "public/js/**",
+          "public/*.html",
+          "public/maturador/kit/**",
           "companion/**",
           "companion-perfil/**",
           "ferramentas/**",
           "lib/**",
           "extensao-story/**",
           "package.json"
-        ]
+        ],
+        "excludeFiles": "public/{landing-v2,landing-mono,landing,machine-media,img,css}/**"
       }
     }
   ],
@@ -54,6 +57,10 @@
     },
     {
       "src": "/extensao-story(?:-teste-\\d+\\.\\d+\\.\\d+)?\\.zip",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/(?:HydraScale|Foxpriv|Seu-Estudio)-Story-Companion-\\d+\\.\\d+\\.\\d+\\.zip",
       "dest": "/server.mjs"
     },
     {
