@@ -20,7 +20,7 @@
     const vis=e=>!!e&&e.getClientRects().length>0;
     const pausa=ms=>new Promise(r=>setTimeout(r,ms));
     const CLICK='a,button,[role="button"],[role="link"],[role="menuitem"],[tabindex="0"]';
-    const ehNome=linhaId==='nome',LINHA=ehNome?/^(nome|name)$/:/^(nome de usuario|username)$/;   // a Central de Contas abre em português ou inglês
+    const ehNome=linhaId==='nome',LINHA=ehNome?/^(nome|name)$/:/^(nome de (usuario|utilizador)|username)$/;
     // Clique "real" (ponteiro e mouse completos): a Meta ignora o .click() simples em várias telas.
     const clicar=e=>{try{e.scrollIntoView?.({block:'center'});if(typeof e.dispatchEvent==='function'&&typeof MouseEvent==='function'){const r=e.getBoundingClientRect?.()||{left:0,top:0,width:0,height:0},o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2,button:0};for(const t of ['pointerdown','mousedown','pointerup','mouseup']){const E=t.startsWith('pointer')&&typeof PointerEvent==='function'?PointerEvent:MouseEvent;e.dispatchEvent(new E(t,o));}}}catch{}e.click();};
     const textos=()=>[...new Set([...document.querySelectorAll(CLICK+',h1,h2,h3,label,span')].filter(vis).map(e=>String(e.innerText||'').trim().split('\n')[0]).filter(s=>s&&s.length<40))].slice(0,16).join(' | ');
@@ -28,7 +28,7 @@
     const procura=re=>{const l=[...document.querySelectorAll(CLICK+',div,span')].filter(vis).filter(e=>{const t=norm(e.innerText||e.getAttribute('aria-label'));return t&&t.length<60&&re.test(t);});if(!l.length)return null;const tam=e=>String(e.innerText||'').length,menor=Math.min(...l.map(tam)),empate=l.filter(e=>tam(e)===menor),fundo=empate[empate.length-1];return {fundo,clicavel:fundo.closest(CLICK)||fundo};};
     // Lista de perfis: cada linha tem o nome e, embaixo, a rede ("Facebook", "Instagram", "Threads"). A do Instagram abre a janela com Nome / Nome de usuário.
     const perfisIg=()=>[...document.querySelectorAll(CLICK)].filter(vis).filter(e=>{const l=String(e.innerText||'').split('\n').map(norm).filter(Boolean);return l.length>=2&&l.length<=3&&l[l.length-1]==='instagram';});
-    const campo=()=>[...document.querySelectorAll('input')].find(e=>vis(e)&&/^(text|search|)$/.test(e.type||'text')&&!e.disabled);
+    const campo=()=>[...document.querySelectorAll('input')].find(e=>vis(e)&&/^(text|)$/.test(e.type||'text')&&!e.disabled&&!/search|pesquis/i.test([e.getAttribute('placeholder'),e.getAttribute('aria-label')].join(' ')));
     const INDISP=/(nao esta disponivel|not available|isn.t available|ja esta em uso|already (taken|in use)|nao pode usar|can.t use|invalido|invalid)/;
     let input=campo();
     if(!input&&direto){for(let i=0;i<20&&!(input=campo());i++)await pausa(500);}   // página direta: o campo demora a aparecer
@@ -41,8 +41,8 @@
       // 1) página inicial: abre o perfil pelo cartão da conta ("1 perfil") ou pela linha que mostra o @ atual
       let linha=null;
       for(let i=0;i<24&&!(linha=procura(LINHA));i++){
-        const perfis=procura(/^\d+ (perfil|perfis|profiles?)$/),ig=(()=>{const l=perfisIg();return l.find(e=>atual&&norm(e.innerText).includes(atual))||(l.length===1?l[0]:null)||l[0]||null;})(),porUsuario=atual?[...document.querySelectorAll(CLICK)].filter(vis).find(e=>norm(e.innerText).includes(atual)):null;
-        const alvos=[ig,perfis&&perfis.clicavel,perfis&&perfis.fundo,porUsuario].filter(Boolean);
+        const perfis=procura(/^\d+ (perfil|perfis|profiles?)$/),ig=(()=>{const l=perfisIg();return l.find(e=>atual&&String(e.innerText||'').split('\n').map(norm).includes(atual))||(l.length===1?l[0]:null);})(),porUsuario=atual?[...document.querySelectorAll(CLICK)].filter(vis).find(e=>String(e.innerText||'').split('\n').map(norm).includes(atual)):null;
+        const alvos=[ig,perfis&&perfis.clicavel,perfis&&perfis.fundo,perfis&&perfis.clicavel.parentElement,porUsuario].filter(Boolean);
         if(alvos.length&&i%3===0)clicar(alvos[Math.floor(i/3)%alvos.length]);
         await pausa(500);
       }
@@ -60,7 +60,7 @@
     await pausa(1800);
     const corpo=()=>norm((input.closest('[role="dialog"],form,main')||document.body).innerText);
     if(!ehNome&&INDISP.test(corpo()))return {estado:'indisponivel'};
-    const salvar=procura(/^(continuar|salvar|concluir|enviar|save|done|continue|next|confirmar|alterar)$/)?.clicavel;
+    const salvar=procura(/^(continuar|salvar|guardar|concluir|concluido|enviar|save|done|continue|next|confirmar|alterar)$/)?.clicavel;
     if(!salvar||salvar.disabled||salvar.getAttribute('aria-disabled')==='true')return (!ehNome&&INDISP.test(corpo()))?{estado:'indisponivel'}:{estado:'sem-salvar',visto:textos()};
     clicar(salvar);await pausa(3000);
     if(!ehNome&&INDISP.test(corpo()))return {estado:'indisponivel'};
@@ -84,6 +84,7 @@
   async function rodarPagina(tabId,cand,atual,linhaId,ctx){
     const exec=async()=>(await chrome.scripting.executeScript({target:{tabId},func:passosNaPagina,args:[cand,atual,linhaId,ctx.direto]}))?.[0]?.result;
     let result=await exec();
+    if(ctx.direto&&['sem-linha','sem-campo'].includes(result?.estado)){ctx.direto=false;await chrome.tabs.update(tabId,{url:'https://accountscenter.instagram.com/?theme=dark'});await aguardarCarregar(tabId);await espera(2500);result=(await exec())||result;}
     if(result?.estado==='navegar'&&result.id&&!ctx.direto){ctx.id=result.id;ctx.direto=true;await chrome.tabs.update(tabId,{url:urlCentral(result.id,linhaId)});await aguardarCarregar(tabId);await espera(2500);result=await exec();}
     return result;
   }

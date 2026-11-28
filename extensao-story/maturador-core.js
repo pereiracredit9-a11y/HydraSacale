@@ -4,6 +4,14 @@
   const comentarios=texto=>String(texto||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
   const finalizados = ['concluido','concluido-com-erros','cancelado'];
   const terminada=s=>['concluido','erro'].includes(s.status);
+  // One date per account, stored in its job so retry/resume never changes it.
+  function nascimentoAdulto(agora=Date.now(),sorteio=Math.random){
+    const hoje=new Date(agora),mes=hoje.getUTCMonth(),dia=hoje.getUTCDate(),ano=hoje.getUTCFullYear(),DIA=86400000;
+    const aniversario=y=>Date.UTC(y,mes,Math.min(dia,new Date(Date.UTC(y,mes+1,0)).getUTCDate()));
+    const primeiro=aniversario(ano-46)+DIA,ultimo=aniversario(ano-19);
+    const n=Math.floor((ultimo-primeiro)/DIA)+1,r=Math.max(0,Math.min(1-Number.EPSILON,Number(sorteio())||0));
+    return new Date(primeiro+Math.floor(r*n)*DIA).toISOString().slice(0,10);
+  }
   function validar(input = {}) {
     if(!input || typeof input!=='object')throw Error('Escolha as opções da preparação.');
     const c = {modo:input.modo === 'nova' ? 'nova' : 'existente', username:String(input.username || '').trim().replace(/^@/, '').toLowerCase(), bio:String(input.bio || ''), foto:input.foto || '', profissional:!!input.profissional, tipo:input.tipo === 'business' ? 'business' : 'creator', categoria:String(input.categoria || 'Blog pessoal').trim(), navegar:!!input.navegar, seguir:!!input.seguir, destino:input.destino === 'reels' ? 'reels' : 'feed', minutos:Number(input.minutos ?? 5), intervalo:Number(input.intervalo ?? 5),segundoPlano:input.segundoPlano!==false,ritmoHumano:input.ritmoHumano!==false,curtir:!!input.curtir,salvarPosts:!!input.salvarPosts,limiteCurtidas:Number(input.limiteCurtidas??3),limiteSalvos:Number(input.limiteSalvos??3),dm:!!input.dm,dmTexto:String(input.dmTexto||'Olá! Esta é uma mensagem de teste para minha própria conta.').trim(),publicarStory:!!input.publicarStory,novoUsuario:String(input.novoUsuario||'').trim().replace(/^@/,'').toLowerCase()};
@@ -45,12 +53,12 @@
   }
   function resumo(j) {
     if (!j) return null;
-    return {id:j.id, precisaEmail:j.precisaEmail || null, username:j.config.username, usuarioFinal:j.usuarioFinal || '', email:j.config.email || '', status:j.status, conectarZernio:!!j.config.conectarZernio, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),comentarios:(j.interacoes||[]).filter(i=>i.acao==='comentar'&&i.estado==='confirmado').length,seguidos:(j.seguimentos||[]).filter(i=>i.estado==='confirmado').length,solicitacoes:(j.seguimentos||[]).filter(i=>i.estado==='solicitado').length,seguimentos:(j.seguimentos||[]).map(i=>({username:i.username,estado:i.estado})),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,posts:postsResumo(j),bloqueioInstagram:!!j.bloqueioInstagram,ritmoHumano:j.config.ritmoHumano!==false,precisaCredenciais:!!j.precisaCredenciais,autoRetomar:!!j.autoRetomar,gmailPronto:!!j.gmail?.pronto,cadastroEnviado:!!j.cadastroEnviado,emailPendente:!!j.emailPendente,codigoHydra:!!(j.emailPendente&&/@(?:mail|email)\.com$/.test(j.config?.email||'')),lote:resumoLote(j.lote)};
+    return {id:j.id, precisaEmail:j.precisaEmail || null, username:j.config.username, usuarioFinal:j.usuarioFinal || '', email:j.config.email || '', status:j.status, conectarZernio:!!j.config.conectarZernio, nota:j.nota || '', etapas:j.etapas, etapa:j.etapas.find(s => !terminada(s))?.id || null, criadoEm:j.criadoEm, atualizadoEm:j.atualizadoEm, tempoSegundos:j.tempoSegundos || 0, minutos:j.config.minutos, roladas:j.roladas || 0, precisaSenha:!!j.precisaSenha,tabId:j.tabId,eventos:(j.eventos||[]).slice(-100),comentarios:(j.interacoes||[]).filter(i=>i.acao==='comentar'&&i.estado==='confirmado').length,seguidos:(j.seguimentos||[]).filter(i=>i.estado==='confirmado').length,solicitacoes:(j.seguimentos||[]).filter(i=>i.estado==='solicitado').length,seguimentos:(j.seguimentos||[]).map(i=>({username:i.username,estado:i.estado})),curtidas:(j.interacoes||[]).filter(i=>i.acao==='curtir'&&i.estado==='confirmado').length,salvos:(j.interacoes||[]).filter(i=>i.acao==='salvar'&&i.estado==='confirmado').length,segundoPlano:j.config.segundoPlano!==false,intervalo:j.config.intervalo,posts:postsResumo(j),bloqueioInstagram:!!j.bloqueioInstagram,ritmoHumano:j.config.ritmoHumano!==false,precisaCredenciais:!!j.precisaCredenciais,autoRetomar:!!j.autoRetomar,gmailPronto:!!j.gmail?.pronto,cadastroEnviado:!!j.cadastroEnviado,emailPendente:!!j.emailPendente,codigoHydra:!!(j.emailPendente&&/@(?:mail|email|yandex)\.com$/.test(j.config?.email||'')),lote:resumoLote(j.lote)};
   }
   // Only e-mail, @usuário and per-account outcomes leave the worker; never passwords, photo or Story image.
   function resumoLote(l) {
     if (!l) return null;
-    return {indice:l.indice, total:l.contas.length, contas:l.contas.map(c => ({email:c.email, username:c.username, status:c.status, curtidas:c.resultado?.curtidas ?? null, salvos:c.resultado?.salvos ?? null,comentarios:c.resultado?.comentarios??null,seguidos:c.resultado?.seguidos??null,solicitacoes:c.resultado?.solicitacoes??null,seguimentos:c.resultado?.seguimentos||[], posts:c.resultado?.posts || null, etapas:c.resultado?.etapas || null, eventos:(c.resultado?.eventos || []).slice(-40)}))};
+    return {indice:l.indice, total:l.contas.length, contas:l.contas.map(c => ({email:c.email, username:c.username, ...(c.nascimento?{nascimento:c.nascimento}:{}), status:c.status, curtidas:c.resultado?.curtidas ?? null, salvos:c.resultado?.salvos ?? null,comentarios:c.resultado?.comentarios??null,seguidos:c.resultado?.seguidos??null,solicitacoes:c.resultado?.solicitacoes??null,seguimentos:c.resultado?.seguimentos||[], posts:c.resultado?.posts || null, etapas:c.resultado?.etapas || null, eventos:(c.resultado?.eventos || []).slice(-40)}))};
   }
   function codigo(texto) {
     const matches = [...String(texto || '').matchAll(/(?:^|\D)(\d{6})(?=\D|$)/g)].map(m => m[1]);
@@ -58,5 +66,5 @@
     if (unicos.length !== 1) throw Error('Abra somente a mensagem do Instagram que contém o código de seis dígitos, ou cole o código no Maturador.');
     return unicos[0];
   }
-  globalThis.EstudioMaturadorCore = {validar,resumo,codigo,finalizados,terminada,postsResumo,perfis,comentarios};
+  globalThis.EstudioMaturadorCore = {validar,resumo,codigo,finalizados,terminada,postsResumo,perfis,comentarios,nascimentoAdulto};
 })();

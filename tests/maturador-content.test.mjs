@@ -6,9 +6,42 @@ async function fixture({hidden=true,bio='Minha bio',globais={}}={}){
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
   const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},...globais});
-  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu};\n  chrome.runtime.onMessage.addListener'),context);
+  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu,preencherCadastro};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
+
+test('PT-PT: profissional percorre cartões simples, categoria, confirmação, Agora não e Concluído',async()=>{
+  const x=await fixture();x.loc.pathname='/accounts/convert_to_professional_account/';
+  x.api.state.identity.accountType=3; // Conversion is already recorded before the last wizard screens.
+  let screen=0,selected=false;const calls=[];
+  const mk=(innerText,click=()=>{})=>({innerText,disabled:false,getBoundingClientRect:()=>({width:300,height:80}),getAttribute:k=>k==='aria-checked'&&selected?'true':null,querySelectorAll:()=>[],querySelector:()=>null,matches:()=>false,click,dispatchEvent(){}});
+  const creator=mk('Criador de conteúdos',()=>{selected=true;calls.push('creator');});
+  const next=mk('Seguinte',()=>{if(selected)screen=1;calls.push('next');});
+  const category=mk('Blogue pessoal',()=>calls.push('category'));
+  const categoryDone=mk('Concluído',()=>{screen=2;calls.push('categoryDone');});
+  const confirm=mk('Continuar',()=>{screen=3;calls.push('confirm');});
+  const dialog=mk('Mudar para um perfil profissional?');dialog.querySelectorAll=()=>[confirm];
+  const skip=mk('Agora não',()=>{screen=4;calls.push('skip');});
+  const facebook=mk('Associar ao Facebook',()=>{throw Error('Must not associate Facebook');});
+  const done=mk('Concluído',()=>{screen=5;calls.push('done');});
+  const texts=['Qual a opção que melhor te descreve?\nCriador de conteúdos\nComercial','Selecionar uma categoria\nBlogue pessoal','Selecionar uma categoria\nMudar para um perfil profissional?','Ligar ao Facebook','O teu perfil de criador/a do Instagram está pronto'];
+  x.doc.body={get innerText(){return texts[screen]||'';}};
+  x.doc.querySelectorAll=q=>q==='[role="dialog"]'?(screen===2?[dialog]:[]):q.startsWith('button,')?([next,categoryDone,confirm,skip,done][screen]?[([next,categoryDone,confirm,skip,done][screen]),...(screen===3?[facebook]:[])]:[]):screen===0?[creator,next]:screen===1?[category,categoryDone]:[];
+  const m={jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}};
+  const results=[];for(let i=0;i<6&&screen<5;i++)results.push(await rodarComTimers(x,x.api.profissional(m)));
+  assert.equal(screen,5);assert.equal(results.at(-1).concluido,true);
+  assert.deepEqual(calls,['creator','next','category','categoryDone','confirm','skip','done']);
+});
+
+test('PT-PT: Gosto e Guardar são confirmados sem desfazer interações',async()=>{
+  const x=await fixture();let liked=false,saved=false,clicks=0;const box=()=>({width:24,height:24});
+  const like={getBoundingClientRect:box,getAttribute:()=>liked?'Não gosto':'Gosto',closest:()=>({click(){liked=true;clicks++;}})};
+  const save={getBoundingClientRect:box,getAttribute:()=>saved?'Anular guardar':'Guardar',closest:()=>({click(){saved=true;clicks++;}})};
+  const article={getBoundingClientRect:()=>({width:500,top:100,bottom:800}),querySelectorAll:q=>q==='a[href]'?[{href:'https://www.instagram.com/p/postPT/'}]:[like,save]};
+  x.doc.querySelectorAll=q=>q==='article,[role="article"]'?[article]:[];
+  const m={jobId:'job',config:{username:'ana',curtir:true,salvarPosts:true}};
+  await x.api.interagir(m);await x.api.interagir(m);assert.equal(clicks,2);assert.equal(x.messages.filter(m=>m.tipo==='ESTUDIO_MAT_POST_RESULT'&&m.confirmado).length,2);
+});
 test('a bio é confirmada pela sessão mesmo com a barra lateral compacta e DOM ainda vazio',async()=>{
   const x=await fixture();const r=await x.api.bio({jobId:'job',verificar:true,config:{username:'ana',bio:'Minha bio'}});assert.equal(r.concluido,true);assert.equal(x.messages.length,0);
 });
@@ -181,22 +214,6 @@ test('conta profissional: se o Instagram não avança, tenta 5 vezes e pula a et
   assert.equal(rs[5].erro,true);assert.match(rs[5].nota,/após 5 tentativas/);assert.ok(cta>=5);
 });
 
-// ---- Story: publicado com link conta como feito, mesmo se a menção não foi lida ----
-test('Story publicado com link verificado é concluído; menção não lida vira aviso (não erro)',async()=>{
-  const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');
-  assert.match(bg,/published\.published&&published\.linkVerified===true\?\{concluido:true/);
-  assert.match(bg,/não foi confirmada na leitura: confira no visualizador/);
-  assert.ok(!bg.includes('published.mentionVerified===true)?{concluido:true'));
-});
-
-test('cartão flutuante do Maturador fica no canto esquerdo e não bloqueia cliques no Instagram',()=>{
-  const linha=source.split(String.fromCharCode(10)).find(l=>l.includes("host.id='estudio-maturador-status'"));
-  assert.ok(linha);
-  assert.match(linha,/position:fixed;left:\d+px;bottom:\d+px/);
-  assert.ok(!/right:\d+px/.test(linha.slice(linha.indexOf('host.style.cssText'),linha.indexOf('const sh='))));
-  assert.match(linha,/pointer-events:none/);assert.match(linha,/button\{pointer-events:auto/);
-});
-
 async function salvarBio(sessao){
   const x=await fixture({bio:sessao});x.api.state.identity={username:'ana',userId:'1',biography:'Antiga',checkedAt:100000};
   const caixa=()=>({width:200,height:40,top:10,left:10});
@@ -279,6 +296,31 @@ function formularioPT({semSenha=false,botaoEnviar='Enviar'}={}){
 }
 const EVENTOS={PointerEvent:class{constructor(t){this.type=t;}},MouseEvent:class{constructor(t){this.type=t;}}};
 const CFG_PT={username:'nova_conta',email:'nova@mail.com',nome:'Ana Lima',nascimento:'2000-03-15'};
+
+test('preenchimento progressivo foca, digita em etapas e só envia com campos e data completos',async()=>{
+  const x=await fixture({globais:EVENTOS_REAIS}),f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  const valores=[],focos=[];
+  for(const [nome,campo]of [['email',f.email],['nome',f.nome],['usuario',f.usuario],['senha',f.senha]]){
+    campo.focus=()=>focos.push(nome);campo.dispatchEvent=ev=>{if(ev.type==='input')valores.push([nome,campo.value]);return true;};
+  }
+  let feito=false,result;const p=x.api.cadastro({jobId:'job',etapa:'cadastro',config:{...CFG_PT,ritmoHumano:true},senha:'Senha-teste-1'}).then(r=>{feito=true;result=r;});
+  for(let i=0;i<250&&!feito;i++){await x.flush();x.timers.splice(0).forEach(fn=>fn());}
+  await p;assert.equal(result.cadastroEnviado,true);assert.equal(f.enviou(),1);assert.deepEqual(focos,['email','nome','usuario','senha']);
+  assert.ok(valores.some(([k,v])=>k==='email'&&v==='n'));assert.ok(valores.some(([k,v])=>k==='email'&&v===CFG_PT.email));
+  assert.deepEqual(f.combos.map(c=>c.innerText),['15','março','2000']);
+  assert.ok(!x.messages.some(m=>JSON.stringify(m).includes('Senha-teste-1')));
+});
+
+test('pausa e CAPTCHA durante a digitação interrompem sem enviar o cadastro',async()=>{
+  for(const tipo of ['pausa','captcha']){
+    const x=await fixture(),campo={value:'',getBoundingClientRect:()=>({width:100,height:30}),dispatchEvent(){},focus(){}};
+    const p=x.api.preencherCadastro(campo,'email@yandex.com','job',{ritmoHumano:true});
+    const erro=assert.rejects(p,tipo==='pausa'?/Preparação pausada/:/verificação/);
+    if(tipo==='pausa')x.api.state.parado=true;else x.doc.querySelector=()=>({innerText:'Confirme sua identidade'});
+    x.timers.splice(0).forEach(fn=>fn());await erro;assert.equal(campo.value,'');
+  }
+});
+
 test('cadastro pt-PT: telemóvel/e-mail, palavra-passe, nome e nome de utilizador vão cada um no seu campo',async()=>{
   const x=await fixture({globais:EVENTOS});const f=formularioPT();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
   const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));

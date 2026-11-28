@@ -30,6 +30,19 @@ async function montar({ configurar = true } = {}) {
 const cadastro = (extra = {}) => ({ owner: "u1", tipo: "email", uso: "cadastro", origin: "https://x.test", ...extra });
 const assinaturaDa = (url) => url.split("/").pop();
 
+test('Yandex no cadastro compra somente yandex.com, preserva preço/teto e não cobra pedido repetido',async()=>{
+  const s=await montar();await s.store.creditar('u1',1000,'teste-yandex');
+  s.forn.precosEmail=async()=>({precos:[{domain:'mail.com',centavos:10,estoque:10},{domain:'yandex.com',centavos:45,estoque:10}]});
+  s.forn.comprarEmail=async d=>{s.forn.chamadas.push(['email',d]);return {id:'yandex123456',email:'conta@yandex.com',status:'waiting',centavos:45};};
+  assert.deepEqual(await s.c.precoCadastro(false,'yandex.com'),{domain:'yandex.com',centavos:50,tetoCusto:70,disponivel:true});
+  const pedido=cadastro({domain:'yandex.com',chave:'00000000-0000-4000-8000-000000000099'});
+  const r=await s.c.comprar(pedido);assert.equal(r.email,'conta@yandex.com');assert.equal(r.preco,50);
+  assert.equal(s.forn.chamadas[0][1].domain,'yandex.com');assert.equal(s.forn.chamadas[0][1].maxPrice,.7);
+  assert.equal((await s.c.comprar(pedido)).id,r.id);assert.equal(s.forn.chamadas.length,1);assert.equal(await s.store.saldo('u1'),950);
+  s.forn.precosEmail=async()=>({precos:[{domain:'mail.com',centavos:10,estoque:10},{domain:'yandex.com',centavos:71,estoque:10}]});
+  await assert.rejects(s.c.comprar(cadastro({domain:'yandex.com'})),/Sem yandex.com/);assert.equal(s.forn.chamadas.length,1);assert.equal(await s.store.saldo('u1'),950);
+});
+
 test("recarga: limites, recebedor obrigatório e só a NxGate ativa de produção do admin", async () => {
   const s = await montar({ configurar: false });
   await assert.rejects(s.c.recarregar("u1", 500, "https://x.test"), (e) => e.status === 409);

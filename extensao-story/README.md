@@ -1,3 +1,22 @@
+## 4.135.0 — Yandex recomendado e cadastro progressivo
+
+## 4.136.0 — Central de Contas, profissional em PT-PT e dock lateral
+
+- Reconhece Nome de utilizador e Concluído; abre o cartão da conta e o perfil correto. Se a rota direta mudar, tenta o percurso pela página inicial. Não usa campos de pesquisa como campo do nome e não escolhe outro perfil entre vários.
+- Conversão profissional: Criador de conteúdos → Blogue pessoal → confirmação → Agora não no Facebook → Concluído. Mantém pausa, identidade e limites de tentativas.
+- Gosto e Guardar reconhecidos sem desfazer ações já confirmadas.
+- Dock na lateral direita: passe o mouse ou clique para abrir etapas, resultados e progresso; botão de pausa e Escape para recolher. Dados limitados à própria aba, sem configuração ou credenciais. Atualização a cada 2,5 s durante rotina ativa; não refaz a UI se nada mudou.
+- Story publicado pelo Instagram não é reenviado: leitura pendente de link ou menção fica com aviso explícito, sem afirmar que foi verificada.
+- Para instalar, extraia o ZIP 4.136.0, recarregue a extensão em chrome://extensions e atualize o painel e o Instagram. Pacotes históricos preservados. Licença inalterada.
+- Teste local dos fluxos e conferência visual no Portal Maestri; falta teste final na sessão real do Instagram. Demora de abertura do popup continua sem causa confirmada: comparação de CSS em iframe sofreu limitação de frames em segundo plano e não serve para atribuir o atraso ao blur.
+
+
+- **yandex.com** aparece como opção com selo **Recomendado**. Compra manual e compra por conta usam somente esse domínio quando escolhido. Mantidos preço padrão do cadastro, teto de custo, estorno e idempotência; sem estoque, não troca por outro domínio nem cobra.
+- Código do Yandex comprado chega pelo Hydra SMS, sem abrir caixa de entrada ou pedir senha do Yandex.
+- Cada novo cadastro recebe uma data aleatória válida entre 19 e 45 anos. A data fica no job da conta, permanece igual em pausas e tentativas e acompanha o arquivo de contas criadas.
+- Com o ritmo humano ativo, preenche campo por campo, com foco, digitação progressiva e pausas curtas; confere os valores antes de enviar. Para ao pausar, mudar o formulário ou surgir CAPTCHA/verificação/bloqueio. Nenhum controle de identidade ou limite foi removido.
+- Recarregue a extensão e a aba do painel após atualizar. ZIPs anteriores preservados.
+
 ## 4.134.0 — Temp.tf gratuito no Maturador
 
 - Em Criar conta, escolha **Temp.tf · grátis**, selecione Gmail, Outlook ou Hotmail e clique **Gerar e-mail grátis**. O endereço entra na lista antes de iniciar.

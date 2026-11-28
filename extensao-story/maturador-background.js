@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.134.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.136.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -10,7 +10,7 @@
   function gravar(k,j){const op=(writes.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{const old=await ler(k);if(old?.id===j.id&&((old.revisao||0)>(j.revisao||0)||(old.lote?.indice||0)>(j.lote?.indice||0)))return old;if(old?.id===j.id&&(old.lote?.indice||0)===(j.lote?.indice||0)){j.eventos=old.eventos||j.eventos;const merged=new Map((old.interacoes||[]).map(i=>[i.postKey+'/'+i.acao,i]));for(const i of j.interacoes||[]){const key=i.postKey+'/'+i.acao,prev=merged.get(key);if(!prev||prev.estado==='enviando')merged.set(key,i);}j.interacoes=[...merged.values()];j.tempoSegundos=Math.max(j.tempoSegundos||0,old.tempoSegundos||0);j.roladas=Math.max(j.roladas||0,old.roladas||0);j.etapas=j.etapas.map(e=>{const prev=old.etapas.find(p=>p.id===e.id);return prev&&C.terminada(prev)&&!C.terminada(e)?prev:e;});}j.atualizadoEm=Date.now();const assinatura=j.status+':'+j.nota;if(j.nota&&j.ultimoEvento!==assinatura){j.eventos=[...(j.eventos||[]),{id:crypto.randomUUID(),em:j.atualizadoEm,etapa:j.acaoEtapa||j.etapas.find(e=>!C.terminada(e))?.id||null,status:j.status,nivel:j.nivel||'info',mensagem:j.nota}].slice(-200);j.ultimoEvento=assinatura;}await chrome.storage.local.set({[k]:j});return j;});writes.set(k,op);return op;}
   function chave(m,s) {if(typeof m.ownerKey!=='string' || !m.ownerKey || m.ownerKey.length>240)throw Error('Entre no Hydra Scale para identificar o fluxo.');return PREFIX+origem(s)+':'+m.ownerKey;}
   async function enviar(tabId,m) {
-    let status;try {status=await chrome.tabs.sendMessage(tabId,{tipo:'ESTUDIO_MAT_PING'});} catch {await chrome.scripting.executeScript({target:{tabId},files:['instagram-identity.js','story-draft.js','content-instagram.js','maturador-content.js']});}
+    let status;try {status=await chrome.tabs.sendMessage(tabId,{tipo:'ESTUDIO_MAT_PING'});} catch {await chrome.scripting.executeScript({target:{tabId},files:['instagram-identity.js','story-draft.js','content-instagram.js','companion-dock.js','maturador-content.js']});}
     if(status?.versao&&status.versao!==VERSAO)throw Error('Recarregue o Instagram para carregar a nova versão da extensão.');
     return chrome.tabs.sendMessage(tabId,m);
   }
@@ -43,7 +43,7 @@
       j.status='ativo';j.nivel='info';j.lote.trocar=true;j.nota='Rotina desta conta finalizada. Preparando a próxima conta da lista…';await gravar(k,j);agendar(k);
     }finally{finais.delete(guard);}
   }
-  const AGUARDA_EMAIL=/^comprar-\d+@mail\.com$/,EMAIL_COMPRADO=/^[a-z0-9.+_-]+@(?:mail|email|gmail)\.com$/;
+  const AGUARDA_EMAIL=/^comprar-\d+@mail\.com$/,EMAIL_COMPRADO=/^[a-z0-9.+_-]+@(?:mail|email|gmail|yandex)\.com$/;
   async function proximaConta(k,j){
     const revisao=j.revisao||0;
     await EstudioStoryTransport.identity(j.config.username);
@@ -67,7 +67,7 @@
     await stop(j);segredos.delete(j.id);const n=++j.lote.indice,item=j.lote.contas[n];
     // Mesmo e-mail da conta anterior: o Outlook já está logado nesta aba, não mexe nele de novo.
     const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
-    await globalThis.EstudioEmailUsage?.conferir(k,[item]);const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username});
+    await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
     const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta'];
     if(!mesmoEmail)chaves.push('gmail');
@@ -141,7 +141,7 @@
       if(j.lote&&j.emailPendente&&await conferirCadastroManual(k,j))return;
       if(j.lote&&(!j.gmail?.pronto||j.emailPendente)){await acompanharGmail(k,j,!!j.emailPendente);return;}
       const step=j.etapas.find(s=>!C.terminada(s));
-      if(!step){j.status=j.etapas.some(s=>s.status==='erro')||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada com erros. Confira os resultados no relatório.';await finalizar(k,j);return;}
+      if(!step){j.status=j.etapas.some(s=>s.status==='erro'||s.aviso)||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada. Há avisos ou erros; confira os resultados no relatório.';await finalizar(k,j);return;}
       if(step.id==='zernio'){
         // This stage owns a separate OAuth tab; never navigate the Instagram routine tab.
         await identificar(j);const revision=j.revisao||0,index=j.lote?.indice||0;
@@ -214,7 +214,11 @@
             await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...j.config.story,...composition.composed}});
             j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
             j.storyPhase='sending';j.nota='Imagem preparada. Publicando o Story autorizado na revisão…';j=await gravar(k,j);if(j.status!=='ativo')return;
-            const published=await EstudioStoryTransport.publish('routine',{draftId,expectedUsername:j.config.username});r=published.published&&published.linkVerified===true?{concluido:true,nota:(j.config.story.mention&&published.mentionVerified!==true)?'Story publicado com o link. A menção a @'+String(j.config.story.mention.username||'').replace(/^@/,'')+' não foi confirmada na leitura: confira no visualizador.':published.note}:{erro:true,nota:published.note};
+            const published=await EstudioStoryTransport.publish('routine',{draftId,expectedUsername:j.config.username});
+            if(published.published){
+              const pendentes=[...(published.linkVerified!==true?['link']:[]),...(j.config.story.mention&&published.mentionVerified!==true?['menção']:[])];
+              r={concluido:true,aviso:pendentes.length>0,nota:pendentes.length?'Story publicado pelo Instagram. Conferência pendente: '+pendentes.join(' e ')+'. Confira no visualizador; o Story não será reenviado.':published.note};
+            }else r={erro:true,nota:published.note};
           }
         }
       }else{
@@ -238,7 +242,7 @@
       if(r?.codigoEmail&&j.lote){if(r?.pedirNovoCodigo)j.inicioConta=Date.now();j.emailPendente=true;j.nota=r?.pedirNovoCodigo?(r.nota||'Novo código solicitado ao Instagram. Consultando o e-mail…'):'O Instagram solicitou o código. Consultando o e-mail desta conta…';await gravar(k,j);agendar(k);return;}
       if(r?.recarregar){j.verificarEtapa=true;j.nota=r.nota;j.nivel='info';await gravar(k,j);await chrome.tabs.reload(j.tabId);agendar(k);return;}
       if(r?.tentarNovamente){if(verificar)j.verificarEtapa=true;j.tentativas=(j.tentativas||0)+1;if(j.tentativas<=12){j.nota=r.nota||'Aguardando o carregamento da etapa…';j.nivel='info';await gravar(k,j);agendar(k);return;}r={erro:true,nota:'A página não disponibilizou os controles desta etapa após as tentativas de carregamento.'};}
-      if(r?.concluido){if(step.id==='cadastro'&&j.cadastroEnviado){await identificar(j);await globalThis.EstudioEmailUsage?.registrar(k,{email:j.config.email,username:j.config.username,registro:j.id+':'+(j.lote?.indice||0)});}atual.status='concluido';atual.resultado=r.nota;j.nivel='success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;}await gravar(k,j);agendar(k);}
+      if(r?.concluido){if(step.id==='cadastro'&&j.cadastroEnviado){await identificar(j);await globalThis.EstudioEmailUsage?.registrar(k,{email:j.config.email,username:j.config.username,registro:j.id+':'+(j.lote?.indice||0)});}atual.status='concluido';atual.aviso=r.aviso===true;atual.resultado=r.nota;j.nivel=r.aviso?'warn':'success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;}await gravar(k,j);agendar(k);}
       else if(r?.andamento){atual.status='executando';j.nivel='info';j.nota=r.nota||j.nota||'Executando…';if(step.id!=='navegacao')j.avancos=(j.avancos||0)+1;if(j.avancos>24){atual.status='erro';atual.resultado='A etapa não foi confirmada após as tentativas.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;}await gravar(k,j);if(step.id!=='navegacao')agendar(k);}
       else if(r?.bloqueado||step.id==='cadastro'){atual.status='aguardando';j.status='aguardando';j.nivel='warn';j.nota=r?.nota||'O Instagram pediu uma confirmação.';j.precisaSenha=!!r?.precisaSenha;await gravar(k,j);}
       else{atual.status='erro';atual.resultado=r?.nota||'Etapa sem confirmação.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;await gravar(k,j);agendar(k);}
@@ -276,7 +280,9 @@
           for(const conta of contas)if(conta.tempTf)await EstudioTempEmail.conferir(k,conta.email);
           for(const conta of contas)if(!await EstudioCadastro.permitido(conta.email,conta.hydra===true||conta.tempTf===true))throw Error('No ícone da extensão, clique em '+(EstudioCadastro.provedor(conta.email)==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
         }
-        const {config,etapas}=C.validar(contas?{...m.config,email:contas[0].email,username:contas[0].username}:m.config);
+        const nascimentos=m.config?.modo==='nova'?(contas||[null]).map(()=>C.nascimentoAdulto()):[];
+        const entrada=nascimentos.length?{...m.config,nascimento:nascimentos[0]}:m.config;
+        const {config,etapas}=C.validar(contas?{...entrada,email:contas[0].email,username:contas[0].username}:entrada);
         if(config.conectarZernio){
           if(!contas)throw Error('A conexão Zernio usa a lista de cadastro em duplas.');
           if(!await chrome.permissions.contains({origins:EstudioZernio.origins}))throw Error('No ícone da extensão, clique em Permitir conexão Zernio.');
@@ -296,7 +302,7 @@
         const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[],...(sessaoAtiva?{trocaConta:true}:{})};
         try{
           if(contas){
-            job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente',...(c.hydra?{hydra:true}:{}),...(c.tempTf?{tempTf:true}:{})}))};job.inicioConta=job.criadoEm;
+            job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,nascimento:nascimentos[i],status:i===0?'ativo':'pendente',...(c.hydra?{hydra:true}:{}),...(c.tempTf?{tempTf:true}:{})}))};job.inicioConta=job.criadoEm;
             await EstudioCadastro.guardar(job.id,contas,m.senha,m.emailSeguranca);
             if(config.conectarZernio)await EstudioZernio.guardar(job.id,m.zernioPlan,origem(sender),contas);
           }
@@ -395,6 +401,19 @@
     if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='comentar'?'Comentário':m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+(existing.autor?' (@'+existing.autor+')':'')+(m.confirmado===true&&existing.legenda?' — "'+existing.legenda.slice(0,80)+'"':'')+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
   });actionQueues.set(k,operation);return operation;}
   chrome.runtime.onMessage.addListener((m,s,r)=>{
+    if(!['ESTUDIO_MAT_DOCK_STATUS','ESTUDIO_MAT_DOCK_PAUSE'].includes(m?.tipo)||!['https://www.instagram.com','https://accountscenter.instagram.com'].includes(origem(s))||!s.tab?.id)return false;
+    (async()=>{
+      const entries=(await todos()).filter(([,j])=>j.tabId===s.tab.id).sort((a,b)=>(b[1].atualizadoEm||0)-(a[1].atualizadoEm||0));
+      const entry=entries.find(([,j])=>j.status==='ativo')||entries[0];
+      if(!entry)return {ok:true,job:null};const [k,j]=entry;
+      if(m.tipo==='ESTUDIO_MAT_DOCK_PAUSE'){
+        if(j.id!==m.jobId||j.status!=='ativo')return {ok:false};
+        j.status='pausado';j.revisao=(j.revisao||0)+1;j.nota='Pausado por você na dock. Continue pelo Maturador.';j.nivel='warn';await gravar(k,j);await stop(j);
+      }
+      return {ok:true,job:{id:j.id,status:j.status,nota:j.nota,etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado,aviso:e.aviso===true}))}};
+    })().then(r,e=>r({ok:false,nota:e.message}));return true;
+  });
+  chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|EMAIL|TEMP_EMAIL)$/.test(m?.tipo || '') || !permitido(s))return false;
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
@@ -411,7 +430,7 @@
           // The list finalizer (in tick) records this account's result and moves on exactly once.
           const nav=j.etapas.find(e=>e.id==='navegacao');nav.status='concluido';nav.resultado='Navegação concluída com '+j.roladas+' avanços.';delete j.intent;j.nota=nav.resultado;j.nivel='success';await gravar(k,j);agendar(k);return {ok:true};
         }
-        if(m.concluido && j.tempoSegundos>=j.config.minutos*60){j.etapas.find(e=>e.id==='navegacao').status='concluido';j.etapas.find(e=>e.id==='navegacao').resultado='Navegação concluída com '+j.roladas+' avanços.';j.status=j.etapas.some(e=>e.status==='erro')||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nota=j.status==='concluido'?'Rotina concluída. Progresso salvo automaticamente.':'Rotina finalizada. Há ações sem confirmação; confira o relatório.';j.nivel=j.status==='concluido'?'success':'warn';delete j.intent;}await gravar(k,j);if(C.finalizados.includes(j.status))await restaurarAba(j);
+        if(m.concluido && j.tempoSegundos>=j.config.minutos*60){j.etapas.find(e=>e.id==='navegacao').status='concluido';j.etapas.find(e=>e.id==='navegacao').resultado='Navegação concluída com '+j.roladas+' avanços.';j.status=j.etapas.some(e=>e.status==='erro'||e.aviso)||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nota=j.status==='concluido'?'Rotina concluída. Progresso salvo automaticamente.':'Rotina finalizada. Há ações sem confirmação; confira o relatório.';j.nivel=j.status==='concluido'?'success':'warn';delete j.intent;}await gravar(k,j);if(C.finalizados.includes(j.status))await restaurarAba(j);
     }return {ok:true};})().then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.tabs.onUpdated.addListener((id,info)=>{if(info.status==='complete')todos().then(entries=>entries.filter(([,j])=>j.tabId===id && j.status==='ativo').forEach(([k])=>agendar(k)));});

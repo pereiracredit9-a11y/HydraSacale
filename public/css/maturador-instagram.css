@@ -53,3 +53,5 @@
 .mat-escolha-email input{width:auto!important;flex:none;margin:0;accent-color:var(--marca)}
 .mat-escolha-email b{display:block;font-size:12px;font-weight:550}
 .mat-escolha-email small{display:block;font-size:11px;color:var(--mat-muted)}
+
+.mat-email-recomendado{display:inline-block;margin:4px 0 2px;padding:2px 7px;border:1px solid currentColor;border-radius:999px;color:var(--marca);font-size:9px;font-style:normal;font-weight:650;letter-spacing:.35px}

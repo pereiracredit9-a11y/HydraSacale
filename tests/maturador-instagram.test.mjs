@@ -78,6 +78,26 @@ test('rotas de navegação não roubam o foco e a aba fica protegida do descarte
   const x=await fixture({retorno:{andamento:true}});await x.start({...base,bio:'',navegar:true});await x.drain(2);assert.equal(x.tabs[0].autoDiscardable,false);assert.notEqual(x.tabs[0].active,true);
 });
 const storyConfig=()=>({...base,bio:'',publicarStory:true,confirmarStory:true,story:{imageDataUrl:'data:image/jpeg;base64,dGVzdA==',link:'https://example.com',buttonText:'Ver oferta',style:{}}});
+
+test('dock só expõe etapas da própria aba, sem configuração ou segredos, e pausa pelo job exato',async()=>{
+  const x=await fixture();const r=await x.start();
+  const msg={tipo:'ESTUDIO_MAT_DOCK_STATUS'},ig={url:'https://www.instagram.com/',tab:{id:11}};
+  assert.equal((await x.call(msg,{url:'https://externo.example/',tab:{id:11}})).ignorado,true);
+  assert.equal((await x.call(msg,{...ig,tab:{id:99}})).job,null);
+  const st=await x.call(msg,ig);assert.equal(st.job.id,r.job.id);assert.equal(st.job.etapas.length,1);assert.equal(st.job.config,undefined);
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_DOCK_PAUSE',jobId:'outro'},ig)).ok,false);
+  const meta={url:'https://accountscenter.instagram.com/',tab:{id:11}};
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_DOCK_PAUSE',jobId:r.job.id},meta)).job.status,'pausado');
+  assert.ok(x.enviados.some(m=>m.tipo==='ESTUDIO_MAT_STOP'));
+});
+
+test('Story confirmado com stickers sem leitura fica em aviso e nunca é reenviado',async()=>{
+  let count=0;const transport={identity:async()=>({username:'ana',checkedAt:Date.now()}),prepare:async()=>({prepared:true}),publish:async()=>{count++;return {published:true,linkVerified:false,mentionVerified:false,note:'Conferir visualizador'};}};
+  const x=await fixture({transport,retorno:{ok:true,composed:{}}});
+  await x.start({...storyConfig(),story:{...storyConfig().story,mention:{username:'ana'}}});await x.drain(8);
+  const st=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'}),step=st.job.etapas.find(e=>e.id==='story');
+  assert.equal(count,1);assert.equal(step.status,'concluido');assert.equal(step.aviso,true);assert.match(step.resultado,/Conferência pendente: link e menção/);assert.equal(st.job.status,'concluido-com-erros');
+});
 test('Story exige autorização na revisão e não publica novamente depois de confirmado',async()=>{
   let publicacoes=0;const transport={identity:async()=>({username:'ana',checkedAt:Date.now()}),prepare:async()=>({prepared:true}),publish:async()=>{publicacoes++;return {published:true,linkVerified:true,note:'Story confirmado'};}};
   const x=await fixture({transport,retorno:{ok:true,composed:{geometry:{x:.5,y:.7,width:.3,height:.1},imageDataUrl:'data:image/jpeg;base64,dGVzdA=='}}});assert.equal((await x.start({...storyConfig(),confirmarStory:false})).ok,false);assert.equal(publicacoes,0);await x.start(storyConfig());await x.drain(5);assert.equal(publicacoes,1);assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'concluido');

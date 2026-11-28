@@ -94,7 +94,7 @@ test('Central de Contas: roteiro real (cartão "N perfil" → linha Nome/Nome de
   const f = await readFile(new URL('../extensao-story/accountcenter-background.js', import.meta.url), 'utf8');
   assert.match(f, /procura\(\/\^\\d\+ \(perfil\|perfis\|profiles\?\)\$\/\)/);                              // abre o perfil pelo cartão "1 perfil" (a tela mostra o e-mail, não o @)
   assert.match(f, /empate\[empate\.length-1\]/);assert.match(f, /'pointerdown','mousedown','pointerup','mouseup'/);   // mais interno + clique real
-  assert.match(f, /LINHA=ehNome\?\/\^\(nome\|name\)\$\/:\/\^\(nome de usuario\|username\)\$\//);            // "Nome" e "Nome de usuário" são linhas diferentes
+  assert.match(f, /nome de \(usuario\|utilizador\)/); // Português do Brasil e de Portugal.
   assert.match(f, /linha\.fundo:t===1\?linha\.clicavel/);                            // tenta interno, clicável e pai até o campo aparecer
   assert.match(f, /trocarNome/);assert.match(f, /rodarPagina\(tabId,nome,clean\(atual\),'nome',ctx\)/);assert.match(f, /EstudioAccountCenter=\{variantes,trocarUsuario,trocarNome/);
   const bg = await readFile(new URL('../extensao-story/maturador-background.js', import.meta.url), 'utf8');

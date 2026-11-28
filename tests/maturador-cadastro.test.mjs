@@ -68,6 +68,25 @@ async function fixture({script,step,perm=true,instagramLogado=false,novaConta,te
 }
 const GMAIL_OK=()=>({pronto:true,nota:'Gmail confirmado'});
 
+test('Yandex comprado recebe código pela API e não pede login nem permissão de e-mail',async()=>{
+  const x=await fixture({perm:false,script:()=>{throw Error('Não abrir caixa de entrada');},
+    step:m=>m.etapa!=='cadastro'?{concluido:true}:!m.cadastroEnviado?{andamento:true,cadastroEnviado:true}:m.codigo==='654321'?{concluido:true}:{codigoEmail:true}});
+  const r=await x.start({contas:[{email:'conta@yandex.com',username:'yandex1'}]});assert.equal(r.ok,true,r.nota);await x.drain(40);
+  assert.equal((await x.status()).codigoHydra,true);assert.equal(x.chamadas.scripts.length,0);
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:x.job().id,codigo:'654321'})).ok,true);await x.drain(40);
+  assert.equal(x.job().status,'concluido');assert.ok(!x.tabs.some(t=>/mail\.google|mail\.yandex|outlook|accounts\.google/.test(t.url||'')));
+});
+
+test('datas são sorteadas uma vez por conta e mantidas ao pausar, retomar e passar à próxima',async()=>{
+  const x=await fixture({perm:false});let sorteios=0;const datas=['1993-02-17','1998-08-25'];
+  x.context.EstudioMaturadorCore.nascimentoAdulto=()=>datas[sorteios++];
+  assert.equal((await x.start({contas:[{email:'um@yandex.com',username:'um1'},{email:'dois@yandex.com',username:'dois2'}]})).ok,true);
+  assert.deepEqual(x.job().lote.contas.map(c=>c.nascimento),datas);const id=x.job().id;
+  await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:OWNER,jobId:id});await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:id});await x.drain(120);
+  assert.equal(x.job().status,'concluido');assert.equal(sorteios,2);
+  for(const m of x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro'))assert.equal(m.config.nascimento,datas[m.config.username==='um1'?0:1]);
+});
+
 test('Temp.tf: gera pela ponte do worker, cria sem login Google e entrega código uma única vez',async()=>{
   let now=Date.now();const calls=[];
   const x=await fixture({perm:false,script:()=>{throw Error('Não abrir caixa Google');},
