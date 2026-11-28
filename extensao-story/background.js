@@ -1,7 +1,7 @@
 importScripts("licenca-gate.js", "licenca.js");
 importScripts("companion-reconnect.js", "temp-email.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
-const VERSAO = "4.139.0";
+const VERSAO = "4.140.0";
 importScripts('profile-capture-background.js');
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
@@ -18,7 +18,7 @@ async function verificarAba(tab) {
     let status;try{status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}));}catch{}
     if(status?.licenca==='bloqueada')return {id:tab.id,title:tab.title||'Instagram',url:tab.url,...status};
     if(!status?.versao||status.versao!==VERSAO){
-      await chrome.scripting.executeScript({target:{tabId:tab.id},files:['licenca-gate.js','instagram-identity.js','story-draft.js','content-instagram.js','companion-dock.js','maturador-content.js']});
+      await chrome.scripting.executeScript({target:{tabId:tab.id},files:['licenca-gate.js','instagram-identity.js','story-draft.js','content-instagram.js','mono-desenho.js','mono-progresso.js','companion-dock.js','maturador-content.js']});
       status=await prazo(chrome.tabs.sendMessage(tab.id,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}));
     }
     return {id:tab.id,title:tab.title||'Instagram',url:tab.url,ativa:!!tab.active,...status};

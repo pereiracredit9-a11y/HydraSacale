@@ -1,3 +1,8 @@
+## 4.140.0 - Progresso animado
+
+- Mono Bots acompanham as etapas reais na dock do Instagram e no console do painel.
+- Espera, pausa, erro e conclusão ganham estados próprios; movimento reduzido respeitado.
+
 ## 4.139.0 - Abertura Mono Bots e equipe Dark
 
 - Abertura com queda, colisões e revelação do nome no painel Mono Bots.

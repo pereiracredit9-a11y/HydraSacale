@@ -1,4 +1,4 @@
-import {criarBot,FORMAS} from './mono-bots.mjs?v=5';
+import {criarBot,FORMAS} from './mono-bots.mjs?v=6';
 
 // O mesmo corpo de pelúcia, com olhar angular próprio da Operação Dark.
 export function criarBotDark(forma,cor,tamanho){

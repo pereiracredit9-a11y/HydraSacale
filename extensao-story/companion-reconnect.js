@@ -7,7 +7,7 @@
     let u;try{u=new URL(tab.url||'');}catch{return Promise.resolve({ok:false});}
     if(!tab.id||!painel(u)&&!instagram(u))return Promise.resolve({ok:false});
     if(pending.has(tab.id))return pending.get(tab.id);
-    const files=painel(u)?['licenca-gate.js','story-draft.js','content-bridge.js']:['licenca-gate.js','instagram-identity.js','story-draft.js','content-instagram.js','companion-dock.js','maturador-content.js'];
+    const files=painel(u)?['licenca-gate.js','story-draft.js','content-bridge.js']:['licenca-gate.js','instagram-identity.js','story-draft.js','content-instagram.js','mono-desenho.js','mono-progresso.js','companion-dock.js','maturador-content.js'];
     const op=Promise.resolve().then(()=>chrome.scripting.executeScript({target:{tabId:tab.id},files})).then(()=>({ok:true,tabId:tab.id}),()=>({ok:false,tabId:tab.id})).finally(()=>pending.delete(tab.id));pending.set(tab.id,op);return op;
   }
   async function reconectarAbas(soPainel=false){

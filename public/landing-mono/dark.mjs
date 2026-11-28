@@ -1,5 +1,5 @@
 import {criarBotDark} from '/js/mono-dark.mjs?v=1';
-import {seguir,soltar} from '/js/mono-bots.mjs?v=5';
+import {seguir,soltar} from '/js/mono-bots.mjs?v=6';
 
 const calmo=matchMedia('(prefers-reduced-motion: reduce)');
 const observer=new IntersectionObserver(entries=>{

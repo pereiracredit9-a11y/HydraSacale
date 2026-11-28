@@ -13,11 +13,12 @@ test('dock no Chrome: hover, teclado, progresso real, pausa e texto sem HTML',as
   try{await access(chrome);}catch{t.skip('Chrome não instalado');return;}
   const dir=await mkdtemp(path.join(tmpdir(),'hydra-dock-'));
   const script=await readFile(new URL('../extensao-story/companion-dock.js',import.meta.url),'utf8');
+  const desenho=await readFile(new URL('../extensao-story/mono-desenho.js',import.meta.url),'utf8'),cenas=await readFile(new URL('../extensao-story/mono-progresso.js',import.meta.url),'utf8');
   const page=path.join(dir,'preview.html');
   const html=`<!doctype html><html><meta charset="utf-8"><body style="background:#101116;color:#ddd;font:16px system-ui"><h1>Companion · Etapas</h1><p>Prévia local da dock lateral</p><script>
   const job={id:'job',status:'ativo',nota:'Configurando o perfil profissional…',etapas:[{id:'bio',nome:'Biografia',status:'concluido'},{id:'profissional',nome:'Conta profissional',status:'executando'},{id:'story',nome:'Publicar Story',status:'pendente'}]};
   let pauses=0;window.chrome={runtime:{sendMessage:async m=>{if(m.tipo==='ESTUDIO_MAT_DOCK_PAUSE'){pauses++;job.status='pausado';job.nota='Pausado por você';}return {ok:true,job:structuredClone(job)};}}};
-  </script><script>${script}</script><script>
+  </script><script>${desenho}</script><script>${cenas}</script><script>${script}</script><script>
   (async()=>{try{
     await new Promise(r=>setTimeout(r,50));const sh=document.querySelector('#hydra-companion-dock').shadowRoot;
     const check=(v,m)=>{if(!v)throw Error(m);};
@@ -25,10 +26,12 @@ test('dock no Chrome: hover, teclado, progresso real, pausa e texto sem HTML',as
     sh.querySelector('.rail').dispatchEvent(new Event('pointerenter'));
     check(!sh.querySelector('.panel').hidden,'hover opens');
     check(sh.querySelectorAll('li').length===3,'3 stages');check(sh.querySelectorAll('li.active').length===1,'current stage');
+    check(sh.querySelector('.mp-cena').dataset.etapa==='profissional','scene follows real stage');check(sh.querySelector('.mp-ator canvas'),'furry character');
     check(sh.querySelector('.badge').textContent==='1/3','badge progress');
     const rect=document.querySelector('#hydra-companion-dock').getBoundingClientRect();check(rect.right<=innerWidth&&rect.left>=0,'within viewport');
     check(getComputedStyle(document.querySelector('#hydra-companion-dock')).pointerEvents==='none','outside clicks pass through');
     sh.querySelector('.pause').click();await new Promise(r=>setTimeout(r,50));check(pauses===1,'single pause');check(sh.querySelector('.pause').hidden,'pause state');
+    check(sh.querySelector('.mp-cena').dataset.estado==='pausado','scene stops when paused');
     sh.querySelector('.close').click();check(sh.querySelector('.panel').hidden,'close');
     sh.querySelector('.rail').click();check(!sh.querySelector('.panel').hidden,'click opens');
     sh.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));check(sh.querySelector('.panel').hidden,'escape closes');

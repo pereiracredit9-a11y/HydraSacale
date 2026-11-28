@@ -1,6 +1,7 @@
 // Tema "Mono Bots": bonequinhos de pelúcia desenhados por código. Só decorativos, sem função.
 // O trecho entre <desenho> é copiado igual na prévia (docs/mono-bots/previa.html).
 import {OBJETOS,FALAS,CARGA,CONVITES} from './mono-bots-equipe.mjs?v=1';
+import {CSS_PROGRESSO,PERSONAGENS_PROGRESSO,criarCenaProgresso,atualizarCenaProgresso} from './mono-progresso.mjs?v=1';
 // <desenho>
 // Polígono de cantos arredondados em uma grade 48x48.
 export function arredondado(pontos,raio){
@@ -105,6 +106,9 @@ function painel(){
   const ativo=()=>raiz.getAttribute('data-theme')==='monobots';
   let pedido=0,sobre=null,ponteiro=null,ultimaAba=null,visita=-1,relogio=0,volta=0,fimEntrada=0;
   const faixas=new Map();
+  const visivel=new IntersectionObserver(entries=>{for(const {target,isIntersecting} of entries)target.classList.toggle('mp-suspenso',!isIntersecting);});
+  const suspender=()=>document.documentElement.classList.toggle('mp-doc-pausa',document.hidden);
+  document.addEventListener('visibilitychange',suspender);suspender();
   const caixa=(classe,tag='div')=>{const el=document.createElement(tag);el.className=classe;el.setAttribute('aria-hidden','true');return el;};
   const texto=(classe,t)=>{const el=document.createElement('span');el.className=classe;el.textContent=t;return el;};
   const objeto=(el,area)=>el.insertAdjacentHTML('beforeend',`<svg class="mb-objeto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">${OBJETOS[area]}</svg>`);
@@ -143,6 +147,16 @@ function painel(){
   }
   function decorar(){
     pedido=0;if(!ativo())return;
+    visivel.disconnect();
+    for(const slot of document.querySelectorAll('[data-mono-progresso]')){
+      if(!document.getElementById('monoProgressoCSS')){const css=document.createElement('style');css.id='monoProgressoCSS';css.textContent=CSS_PROGRESSO;document.head.append(css);}
+      let cena=slot.querySelector('.mp-cena');if(!cena){cena=criarCenaProgresso(document,criarBot);slot.append(cena);}
+      atualizarCenaProgresso(cena,{etapa:slot.dataset.monoEtapa,estado:slot.dataset.monoEstado});
+      visivel.observe(cena);
+    }
+    for(const slot of document.querySelectorAll('[data-mono-mini]'))if(!slot.querySelector('.mp-mini')){
+      const spec=PERSONAGENS_PROGRESSO[slot.dataset.monoMini]||PERSONAGENS_PROGRESSO.cadastro,mini=caixa('mp-mini','span');mini.dataset.estado=slot.dataset.monoAtivo==='true'?'ativo':'pendente';mini.append(criarBot(spec[0],spec[1],22));slot.prepend(mini);
+    }
     for(const aba of document.querySelectorAll('.topo .aba[data-aba]'))if(!aba.querySelector(':scope>.mb-bot'))aba.prepend(criarBot(...botDaArea(aba.dataset.aba),28));
     const logo=document.querySelector('.topo .marca-logo');if(logo&&!logo.querySelector('.mb-bot'))logo.append(criarBot('macio','#e9e9ee',40,true));
     const marca=document.querySelector('.rkp-marca');if(marca&&!marca.querySelector('.mb-bot'))marca.prepend(criarBot('macio','#e9e9ee',40,true));
@@ -165,7 +179,7 @@ function painel(){
   const agendar=()=>{pedido||=requestAnimationFrame(decorar);};
   const mudancas=new MutationObserver(agendar);
   function aplicar(){
-    mudancas.disconnect();trocarFavicon(document,ativo());
+    mudancas.disconnect();visivel.disconnect();trocarFavicon(document,ativo());
     const folha=document.getElementById('mbNeutros');
     if(ativo()){
       if(!folha){const l=document.createElement('link');l.id='mbNeutros';l.rel='stylesheet';l.href=NEUTROS;document.head.append(l);}
@@ -173,7 +187,7 @@ function painel(){
     }else{
       folha?.remove();clearInterval(relogio);relogio=0;ultimaAba=null;faixas.clear();
       document.getElementById('tela')?.classList.remove('mb-entrando');
-      document.querySelectorAll('.mb-bot,.mb-deco,.mb-faixa,.mb-turma').forEach(e=>e.remove());
+      document.querySelectorAll('.mb-bot,.mb-deco,.mb-faixa,.mb-turma,.mp-cena,.mp-mini').forEach(e=>e.remove());
       document.querySelectorAll('[data-mb]').forEach(e=>delete e.dataset.mb);
     }
   }

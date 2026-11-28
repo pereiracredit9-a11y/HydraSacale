@@ -29,7 +29,7 @@ export function passoQueda(turma,largura,altura,delta){
 }
 
 export async function iniciarAberturaMono(splash,{reduzido=false}={}){
-  const {criarBot}=await import('./mono-bots.mjs?v=5');
+  const {criarBot}=await import('./mono-bots.mjs?v=6');
   if(!splash.isConnected)return;
   const doc=splash.ownerDocument;
   splash.classList.add('mb-abertura');splash.removeAttribute('aria-hidden');

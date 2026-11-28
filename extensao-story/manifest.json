@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hydra Scale Companion",
-  "version": "4.139.0",
+  "version": "4.140.0",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {
@@ -55,6 +55,8 @@
         "instagram-identity.js",
         "story-draft.js",
         "content-instagram.js",
+        "mono-desenho.js",
+        "mono-progresso.js",
         "companion-dock.js",
         "maturador-content.js"
       ],
