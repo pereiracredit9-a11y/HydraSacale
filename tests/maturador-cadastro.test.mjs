@@ -112,12 +112,15 @@ test('lista exige autorização e permissão Google; mantém a sessão do Instag
   assert.match((await x.start({contas:[{email:'a@yahoo.com',username:'a',senha:'s'}]})).nota,/Gmail ou Outlook\/Hotmail válido/);
   assert.equal(Object.keys(x.session).length,0);assert.equal(x.tabs.length,0);
   const sem=await fixture({perm:false});assert.match((await sem.start()).nota,/Permitir acesso ao Gmail/);assert.equal(sem.tabs.length,0);
-  // Instagram já conectado: nada é deslogado; a conta nova é criada pelo menu "Trocar de conta" do próprio Instagram.
-  const logado=await fixture({instagramLogado:true,script:GMAIL_OK});assert.equal((await logado.start()).ok,true);
-  assert.equal(logado.world.cookies.length,1,'a sessão atual continua');assert.equal(logado.removidos.length,0);
-  assert.equal(logado.job().trocaConta,true,'a primeira conta também passa pela troca de conta');
-  await logado.drain(3);assert.ok(logado.chamadas.mensagens.some(m=>m.tipo==='ESTUDIO_MAT_NOVA_CONTA'));
-  const trocou=await fixture({instagramLogado:true});assert.equal((await trocou.start({trocarSessao:true})).ok,true);assert.equal(trocou.removidos.length,0,'trocarSessao antigo não desloga mais');assert.ok(trocou.tabs.length>0);
+  // Modo Criar conta com Instagram conectado: encerra só a sessão (sessionid) e abre o cadastro direto.
+  const logado=await fixture({instagramLogado:true,script:GMAIL_OK});logado.world.cookies.push({name:'ig_did',value:'salvo',domain:'.instagram.com',path:'/',storeId:'0'});
+  assert.equal((await logado.start()).ok,true);
+  assert.deepEqual(logado.removidos.map(c=>c.name),['sessionid'],'só a sessão sai; dados de login salvos ficam');assert.ok(logado.world.cookies.some(c=>c.name==='ig_did'));
+  assert.equal(logado.job().trocaConta,undefined,'não usa mais o menu Trocar de conta');assert.ok(logado.tabs.some(t=>t.url==='https://www.instagram.com/accounts/emailsignup/'));
+  await logado.drain(3);assert.equal(logado.chamadas.mensagens.some(m=>m.tipo==='ESTUDIO_MAT_NOVA_CONTA'),false);
+  // Sessão que não sai: não começa, avisa o que fazer.
+  const preso=await fixture({instagramLogado:true});preso.context.chrome.cookies.remove=async()=>{};
+  const r=await preso.start();assert.equal(r.ok,false);assert.match(r.nota,/encerrar a sessão/);assert.equal(preso.job(),undefined);
 });
 test('senhas ficam só no cofre de sessão (contextos confiáveis): nunca em storage local, resposta, status ou conteúdo do Instagram',async()=>{
   const x=await fixture({script:GMAIL_OK});const r=await x.start();assert.equal(r.ok,true);
@@ -136,9 +139,9 @@ test('percorre a lista na ordem: resultado por conta, sessão do Instagram troca
   const j=x.job();assert.equal(j.status,'concluido');assert.equal(j.lote.indice,1);
   assert.deepEqual(j.lote.contas.map(c=>c.status),['concluido','concluido']);
   assert.deepEqual(j.lote.contas[0].resultado.etapas.map(e=>e.status),['concluido','concluido']);
-  assert.equal(x.removidos.length,0,'nenhum cookie é apagado: a conta anterior fica salva na troca de contas');
-  assert.ok(x.world.cookies.some(c=>c.name==='sessionid'),'a sessão do Instagram não foi encerrada');
-  assert.equal(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_NOVA_CONTA').length,1,'a próxima conta é aberta pelo menu do Instagram');
+  assert.deepEqual(x.removidos.map(c=>c.name),['sessionid'],'entre as contas só a sessão do Instagram é encerrada');
+  assert.ok(x.world.cookies.some(c=>c.name==='g'),'Google preservado');
+  assert.equal(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_NOVA_CONTA').length,0,'não usa o menu do Instagram');
   assert.deepEqual(x.chamadas.identidades.filter((u,i,a)=>a.indexOf(u)===i),['ana1','bia2']);
   assert.equal(j.config.username,'bia2');assert.equal(j.config.email,'bia@gmail.com');
   const eventosConta2=j.eventos.map(e=>e.mensagem).join('|');assert.doesNotMatch(eventosConta2,/ana1/);
@@ -163,32 +166,28 @@ test('conta seguinte começa do zero: etapas pendentes, sem eventos/interações
   await Promise.all([x.call(msg,FROM_IG),x.call(msg,FROM_IG),x.call(msg,FROM_IG)]);await x.drain(60);
   const j=x.job();assert.ok(j.lote.indice<=1,'nunca avança duas contas por um fim de navegação');assert.equal(j.lote.contas[0].status,'concluido');assert.equal(j.lote.contas[2],undefined);
 });
-test('pausa durante a troca de conta não ativa a próxima conta nem apaga cookies',async()=>{
-  let pausou=false,x;
-  x=await fixture({script:GMAIL_OK,novaConta:async()=>{if(!pausou){pausou=true;await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:OWNER,jobId:x.job().id});}return {andamento:true,nota:'Abrindo Trocar de conta…'};}});
+test('pausa durante a saída da conta não ativa a próxima conta',async()=>{
+  let x;x=await fixture({script:GMAIL_OK});
   await x.start();x.world.cookies=[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/',storeId:'0'}];
+  x.world.onRemove=async()=>{x.world.onRemove=null;await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:OWNER,jobId:x.job().id});};
   await x.drain(60);const j=x.job();
-  assert.equal(j.status,'pausado');assert.equal(j.lote.indice,0,'a próxima conta não foi ativada');assert.equal(x.removidos.length,0);
-  assert.equal(j.lote.contas[1].status,'pendente');
+  assert.equal(j.status,'pausado');assert.equal(j.lote.indice,0,'a próxima conta não foi ativada');assert.equal(j.lote.contas[1].status,'pendente');
 });
-test('sem botão de adicionar/criar conta: pausa com aviso claro, não desloga e segue após a pessoa abrir o cadastro',async()=>{
-  let achou=false;
-  const x=await fixture({script:GMAIL_OK,novaConta:()=>achou?{pronto:true}:{semBotao:true,nota:'Não encontrei o botão de adicionar ou criar conta no Instagram.'}});
-  await x.start();x.world.cookies=[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/',storeId:'0'}];
+test('sessão que não encerra entre contas: para com nota clara e segue depois de Continuar',async()=>{
+  const x=await fixture({script:GMAIL_OK});const remover=x.context.chrome.cookies.remove;
+  await x.start();x.context.chrome.cookies.remove=async()=>{};x.world.cookies=[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/',storeId:'0'}];
   await x.drain(60);let j=x.job();
   assert.equal(j.status,'aguardando');assert.equal(j.lote.indice,0);assert.equal(j.lote.trocar,true);
-  assert.match(j.nota,/adicionar ou criar conta/i);assert.match(j.nota,/continua conectada/i);assert.match(j.nota,/Continuar/);
-  assert.equal(x.removidos.length,0,'nunca desloga como plano B');assert.equal(x.world.cookies.length,1);
-  achou=true;assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:j.id})).ok,true);
+  assert.match(j.nota,/encerrar a sessão/);assert.match(j.nota,/Terminar sessão/);assert.match(j.nota,/Continuar/);
+  x.context.chrome.cookies.remove=remover;assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:j.id})).ok,true);
   await x.drain(60);j=x.job();
-  assert.equal(j.lote.indice,1);assert.equal(j.config.username,'bia2');assert.equal(x.removidos.length,0);
+  assert.equal(j.lote.indice,1);assert.equal(j.config.username,'bia2');assert.equal(x.world.cookies.some(c=>c.name==='sessionid'),false);
 });
-test('troca de conta presa em andamento para depois de algumas tentativas, sem deslogar',async()=>{
+test('entre contas o cadastro abre por endereço depois da saída, sem o menu do Instagram',async()=>{
   const x=await fixture({script:GMAIL_OK,novaConta:()=>({andamento:true,nota:'Abrindo o menu Mais…'})});
-  await x.start();await x.drain(80);const j=x.job();
-  assert.equal(j.status,'aguardando');assert.equal(j.lote.indice,0);assert.match(j.nota,/continua conectada/i);
-  const tentativas=x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_NOVA_CONTA').length;assert.ok(tentativas>=3&&tentativas<=12,'tentativas: '+tentativas);
-  assert.equal(x.removidos.length,0);
+  await x.start();x.world.cookies=[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/',storeId:'0'}];await x.drain(80);const j=x.job();
+  assert.equal(j.lote.indice,1);assert.equal(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_NOVA_CONTA').length,0);
+  assert.ok(x.chamadas.navegacoes.some(n=>n.url==='https://www.instagram.com/accounts/emailsignup/'));
 });
 test('troca de conta confirma o @ que está saindo antes de abrir o menu',async()=>{
   const x=await fixture({script:GMAIL_OK,step:m=>{if(m.config.username==='ana1'&&m.etapa==='bio')x.world.identidade='A conta mudou para @outra. Volte à conta @ana1.';return {concluido:true};}});
@@ -203,12 +202,12 @@ test('cada etapa depois do cadastro confere o @ ativo; conta trocada no meio nã
   const depois=x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa!=='cadastro');
   assert.equal(depois.length,0,'bio e navegação (curtir/salvar) não rodam na conta errada');
 });
-test('próxima conta não recarrega nem navega por URL quando o Instagram já abriu o cadastro',async()=>{
+test('próxima conta abre o cadastro uma vez por endereço e não recarrega a aba',async()=>{
   const x=await fixture({script:GMAIL_OK,step:m=>({concluido:true,nota:'ok '+m.etapa})});
   await x.start();const antes=x.chamadas.navegacoes.length;await x.drain();
   assert.equal(x.job().status,'concluido');assert.equal(x.job().lote.indice,1);
   const depois=x.chamadas.navegacoes.slice(antes).filter(n=>n.id===11);
-  assert.equal(depois.filter(n=>/emailsignup/.test(n.url)).length,0,'cadastro aberto pelo menu: sem tabs.update para emailsignup');
+  assert.equal(depois.filter(n=>/emailsignup/.test(n.url)).length,1,'um tabs.update para emailsignup na conta 2');
   assert.equal(x.chamadas.recargas.filter(id=>id===11).length,0,'a aba do Instagram não foi recarregada');
 });
 test('cancelar apaga o cofre; pausar mantém; reinício do Chrome exige digitar de novo, na mesma ordem',async()=>{
@@ -333,15 +332,15 @@ test('bloqueio do Instagram marca a rotina, aparece no status e some ao continua
 });
 
 
-test('cadastro com Instagram conectado reutiliza a aba, não desloga nem navega por URL e preserva Google',async()=>{
+test('cadastro com Instagram conectado reutiliza a aba, encerra só a sessão do Instagram e preserva Google',async()=>{
   const x=await fixture({instagramLogado:true});
   x.tabs.push({id:7,url:'https://www.instagram.com/?flo=true',active:true,status:'complete'});
   x.tabs.push({id:8,url:'https://mail.google.com/mail/u/0/',status:'complete'});
   x.world.cookies.push({name:'google-session',value:'connected',domain:'.google.com',path:'/',storeId:'0'});
   const r=await x.start();assert.equal(r.ok,true);assert.equal(r.job.tabId,7);
-  assert.equal(x.tabs.length,2);assert.equal(x.tabs[0].url,'https://www.instagram.com/?flo=true','a aba fica onde está; o menu do Instagram abre o cadastro');assert.equal(x.tabs[1].url,'https://mail.google.com/mail/u/0/');
-  assert.ok(x.world.cookies.some(c=>c.domain==='.google.com'));assert.ok(x.world.cookies.some(c=>c.name==='sessionid'));
-  assert.equal(x.removidos.length,0);assert.equal(x.chamadas.navegacoes.length,0);
+  assert.equal(x.tabs.length,2);assert.equal(x.tabs[0].url,'https://www.instagram.com/accounts/emailsignup/');assert.equal(x.tabs[1].url,'https://mail.google.com/mail/u/0/');
+  assert.ok(x.world.cookies.some(c=>c.domain==='.google.com'));assert.equal(x.world.cookies.some(c=>c.name==='sessionid'),false);
+  assert.deepEqual(x.removidos.map(c=>c.name),['sessionid']);assert.equal(x.chamadas.navegacoes.length,1);
 });
 test('Instagram deslogado: abre o cadastro direto, sem a etapa de troca de conta',async()=>{
   const x=await fixture();x.tabs.push({id:7,url:'https://www.instagram.com/accounts/emailsignup/',active:true,status:'complete'});
@@ -382,4 +381,21 @@ test('conta com e-mail do Hydra SMS não abre caixa de entrada nem pede permiss�
   const status=await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:OWNER});assert.equal(status.job.codigoHydra,true);
   assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:x.job().id,codigo:'654321'})).ok,true);await x.drain(40);
   assert.equal(x.job().status,'concluido');
+});
+test('retomada com a aba já no formulário de cadastro: a nota sai de "Retomando…" (avança ou para com motivo)',async()=>{
+  let vez=0;const x=await fixture({script:GMAIL_OK,step:m=>m.etapa==='cadastro'?(++vez===1?{nota:'Não reconheci no cadastro do Instagram o campo: senha (palavra-passe).'}:{andamento:true,cadastroEnviado:true,nota:'Cadastro enviado.'}):{concluido:true}});
+  await x.start();await x.drain(40);let j=x.job();
+  assert.equal(j.status,'aguardando');assert.match(j.nota,/Não reconheci/);
+  x.tabs.find(t=>t.id===j.tabId).url='https://www.instagram.com/accounts/emailsignup/';
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:j.id,senha:'ig-default-pass'})).ok,true);
+  await x.drain(40);j=x.job();
+  assert.notEqual(j.nota,'Retomando da etapa pendente…');assert.ok(vez>=2,'o cadastro foi chamado de novo depois de Continuar');
+});
+test('retomada: uma resposta da aba que nunca chega não trava o Maturador em silêncio',async()=>{
+  let pendurar=true;const x=await fixture({script:GMAIL_OK,step:m=>m.etapa==='cadastro'&&pendurar?new Promise(()=>{}):{concluido:true}});
+  await x.start();await x.drain(40);let j=x.job();assert.equal(j.status,'ativo');
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:OWNER,jobId:j.id})).ok,true);pendurar=false;
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:j.id,senha:'ig-default-pass'})).ok,true);
+  await x.drain(80);j=x.job();
+  assert.notEqual(j.nota,'Retomando da etapa pendente…','a volta presa da tentativa anterior não pode bloquear a retomada');
 });

@@ -38,18 +38,20 @@
     const contas=[...new Set([...document.querySelectorAll('a[href*="SignOutOptions"],a[aria-label*="Google"],button[aria-label*="Google"]')].filter(visivel).flatMap(e=>extrair(e.getAttribute('aria-label')||e.getAttribute('title'))))];
     return contas.length===1?contas[0]:'';
   }
+  // Encerra só a sessão do Instagram (cookie sessionid) no perfil de cookies da aba. Outros cookies
+  // (dados de login salvos, contas lembradas) ficam. true só depois de reler e confirmar que saiu.
+  async function encerrarSessao(tabId){
+    const store=tabId!=null&&(await chrome.cookies.getAllCookieStores()).find(s=>s.tabIds.includes(tabId));
+    const consulta={domain:'instagram.com',...(store?{storeId:store.id}:{})};
+    const sessoes=async()=>(await chrome.cookies.getAll(consulta)).filter(c=>c.name==='sessionid'&&c.value!=='');
+    for(const c of await sessoes())await chrome.cookies.remove({url:'https://'+String(c.domain||'www.instagram.com').replace(/^\./,'')+(c.path||'/'),name:c.name,...(c.storeId?{storeId:c.storeId}:{})}).catch(()=>null);
+    return !(await sessoes()).length;
+  }
   async function abrirCadastro(){
     const tabs=await chrome.tabs.query({url:['https://www.instagram.com/*','https://instagram.com/*']}),tab=tabs.find(t=>t.active)||tabs[0];
-    const store=tab&&(await chrome.cookies.getAllCookieStores()).find(s=>s.tabIds.includes(tab.id));
-    const consulta={domain:'instagram.com',...(store?{storeId:store.id}:{})};
-    // Instagram já conectado: a sessão NÃO é encerrada. O worker abre a conta nova pelo menu
-    // "Trocar de conta" do próprio Instagram (sessaoAtiva), e a conta atual continua salva.
-    const sessaoAtiva=(await chrome.cookies.getAll(consulta)).some(c=>c.name==='sessionid'&&c.value);
-    if(sessaoAtiva){
-      if(tab){await chrome.tabs.update(tab.id,{active:true});return {tab:await chrome.tabs.get(tab.id),sessaoAtiva};}
-      return {tab:await chrome.tabs.create({url:'https://www.instagram.com/',active:true}),sessaoAtiva};
-    }
-    const url='https://www.instagram.com/accounts/emailsignup/';
+    // Pedido do dono: no modo Criar conta, a conta aberta é desconectada deste Chrome e o cadastro abre direto.
+    if(!await encerrarSessao(tab?.id))throw Error('Não consegui encerrar a sessão do Instagram neste Chrome. Saia da conta no Instagram (Sair / Terminar sessão) e clique em Criar conta de novo.');
+    const sessaoAtiva=false,url='https://www.instagram.com/accounts/emailsignup/';
     if(tab){if(!String(tab.url||'').startsWith(url))await chrome.tabs.update(tab.id,{url,active:true});else await chrome.tabs.update(tab.id,{active:true});return {tab:await chrome.tabs.get(tab.id),sessaoAtiva};}
     return {tab:await chrome.tabs.create({url,active:true}),sessaoAtiva};
   }
@@ -274,8 +276,7 @@
     if(row){row.click();return {esperar:true,nota:'Abrindo a mensagem de confirmação mais recente…'};}
     return {esperar:true,semMensagem:true,nota:'Aguardando a mensagem de confirmação chegar ao Gmail…'};
   }
-  // A extensão não apaga cookies do Instagram: a próxima conta é aberta pela troca de contas
-  // do próprio Instagram (worker → ESTUDIO_MAT_NOVA_CONTA), sem deslogar a anterior.
+  // Modo Criar conta: a sessão do Instagram é encerrada (encerrarSessao) antes de cada cadastro; Maturar conta nunca desloga.
   // Lê, nas abas já logadas, quais Gmail/Outlook estão conectados. Não digita e-mail nem senha.
   // Lê as contas Microsoft do Chrome: abre o menu do avatar (se estiver fechado), lê o painel e fecha.
   async function identificarOutlook(){
@@ -337,5 +338,5 @@
     const nota=(achadas.length?'Escolha um cartão, a quantidade de 1 a 5 e clique em Criar contas.':'Nenhuma conta identificada.')+' '+diag.join(' ');
     return {contas:achadas,nota};
   }
-  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,passo,provedor,contasConectadas};
+  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,encerrarSessao,passo,provedor,contasConectadas};
 })();

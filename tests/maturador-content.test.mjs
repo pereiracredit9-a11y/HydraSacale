@@ -1,11 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../extensao-story/maturador-content.js',import.meta.url),'utf8');
-async function fixture({hidden=true,bio='Minha bio'}={}){
+async function fixture({hidden=true,bio='Minha bio',globais={}}={}){
   let agora=100000;const timers=[],messages=[],scrolls=[];const doc={visibilityState:hidden?'hidden':'visible',hidden,querySelectorAll:()=>[],querySelector:()=>null};
   const chrome={runtime:{id:'teste',onMessage:{addListener(){}},sendMessage:async m=>{messages.push(m);return m.tipo==='ESTUDIO_MAT_ACCOUNT'?{ok:true,identity:{username:'ana',userId:'1',biography:bio,checkedAt:agora}}:m.tipo==='ESTUDIO_MAT_POST_INTENT'?{ok:true,permitido:true,texto:'Texto autorizado'}:{ok:true};}}};
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
-  const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){}});
+  const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},...globais});
   vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
@@ -256,4 +256,44 @@ test('editar perfil pelo menu: sem o link direto, abre o próprio perfil pelo me
   assert.deepEqual({...x.api.abrirPeloMenu('/accounts/edit/','ana')},{ok:true,passo:'perfil'});assert.equal(perfil.clicks,1);
   const editar=botao('Editar perfil',{href:'/accounts/edit/'});tela(x,[editar]);
   assert.deepEqual({...x.api.abrirPeloMenu('/accounts/edit/','ana')},{ok:true,passo:'final'});assert.equal(editar.clicks,1);
+});
+
+// ---- Cadastro em português de Portugal (rótulos do print do dono em /accounts/emailsignup/) ----
+// O elemento-pai de cada campo traz o texto do formulário inteiro (pior caso): o rótulo próprio do campo vale primeiro.
+function formularioPT({semSenha=false,botaoEnviar='Enviar'}={}){
+  const rect=()=>({width:300,height:40,top:100,bottom:140,left:400});
+  const TEXTO='Começa a usar o Instagram com uma conta da Meta\nNúmero de telemóvel ou e-mail\nPalavra-passe\nData de nascimento\nDia\nMês\nAno\nNome\nNome de utilizador';
+  const pai={innerText:TEXTO};
+  const input=(rotulo,{placeholder='',type='text'}={})=>{const e={type,name:'',placeholder,id:'',autocomplete:'',value:'',parentElement:pai,getAttribute:()=>null,getBoundingClientRect:rect,closest:s=>s==='label'?{innerText:rotulo}:null,dispatchEvent(){return true;}};return e;};
+  const email=input('Número de telemóvel ou e-mail'),senha=input('Palavra-passe',{type:'password'}),nome=input('Nome',{placeholder:'Nome completo'}),usuario=input('Nome de utilizador');
+  const inputs=semSenha?[email,nome,usuario]:[email,senha,nome,usuario];
+  const listas={};
+  const combo=(rotulo,opcoes)=>{const box={innerText:rotulo,getAttribute:n=>n==='aria-controls'?'lista-'+rotulo:n==='aria-expanded'?'false':null,getBoundingClientRect:rect,dispatchEvent(){return true;}};
+    listas['lista-'+rotulo]={querySelectorAll:q=>q==='[role="option"]'?opcoes.map(t=>({innerText:t,scrollIntoView(){},dispatchEvent(ev){if(ev.type==='click')box.innerText=t;return true;}})):[]};return box;};
+  const meses=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const combos=[combo('Dia',Array.from({length:31},(_,i)=>String(i+1))),combo('Mês',meses),combo('Ano',Array.from({length:100},(_,i)=>String(2026-i)))];
+  let enviado=0;const enviar={innerText:botaoEnviar,disabled:false,getBoundingClientRect:rect,getAttribute:()=>null,click(){enviado++;}};
+  const doc={body:{innerText:TEXTO},getElementById:id=>listas[id]||null,querySelector:q=>q==='h1,h2,[role="heading"]'?{innerText:'Começa a usar o Instagram com uma conta da Meta'}:null,
+    querySelectorAll:q=>q==='input'?inputs:q.includes('combobox')?combos:q.startsWith('button,[role="button"],input')?[enviar]:[]};
+  return {doc,email,senha,nome,usuario,combos,enviados:()=>enviado};
+}
+const EVENTOS={PointerEvent:class{constructor(t){this.type=t;}},MouseEvent:class{constructor(t){this.type=t;}}};
+const CFG_PT={username:'nova_conta',email:'nova@mail.com',nome:'Ana Lima',nascimento:'2000-03-15'};
+test('cadastro pt-PT: telemóvel/e-mail, palavra-passe, nome e nome de utilizador vão cada um no seu campo',async()=>{
+  const x=await fixture({globais:EVENTOS});const f=formularioPT();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
+  assert.equal(f.email.value,'nova@mail.com');assert.equal(f.senha.value,'Senha-forte-1');
+  assert.equal(f.nome.value,'Ana Lima','"Nome" recebe o nome completo');assert.equal(f.usuario.value,'nova_conta','"Nome de utilizador" recebe o @, não o nome');
+  assert.deepEqual(f.combos.map(c=>c.innerText),['15','março','2000'],'Dia, Mês e Ano escolhidos');
+  assert.equal(f.enviados(),1);assert.equal(r.cadastroEnviado,true);
+});
+test('cadastro pt-PT: campo que falta não fica em silêncio, a nota diz qual campo não foi reconhecido',async()=>{
+  const x=await fixture({globais:EVENTOS});const f=formularioPT({semSenha:true});Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
+  assert.match(r.nota,/senha/i);assert.doesNotMatch(r.nota,/e-mail\b.*senha.*nome de usu/i);assert.equal(f.enviados(),0);assert.equal(r.cadastroEnviado,undefined);
+});
+test('cadastro: tela /accounts/emailsignup/ sem nenhum campo reconhecido avisa os campos que faltaram',async()=>{
+  const x=await fixture();x.loc.pathname='/accounts/emailsignup/';x.doc.body={innerText:'Começa a usar o Instagram com uma conta da Meta'};
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
+  assert.match(r.nota,/Não reconheci/);assert.match(r.nota,/e-mail/i);
 });

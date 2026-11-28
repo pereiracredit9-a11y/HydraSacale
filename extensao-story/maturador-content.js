@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.130.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.130.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.131.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.131.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -22,7 +22,7 @@
   // Instagram's "try again later / action blocked" notices appear in dialogs; keep going would worsen the limit.
   function acaoBloqueada(){
     const texto=[...document.querySelectorAll('[role="dialog"],[role="alert"]')].filter(visible).map(e=>normal(e.innerText)).join(' ');
-    return /tente novamente mais tarde|try again later|acao bloqueada|action blocked|restringimos determinadas atividades|we restrict certain activity|temporariamente bloquead|temporarily blocked/.test(texto);
+    return /tente novamente mais tarde|tenta novamente mais tarde|try again later|acao bloqueada|action blocked|restringimos determinadas atividades|we restrict certain activity|temporariamente bloquead|temporarily blocked/.test(texto);
   }
   // Human-like pacing: random interval (60%-150%), varied scroll and the occasional longer pause. Opt-in per run.
   const ritmo=(c,base)=>{if(c.ritmoHumano!==true)return base;const f=.6+Math.random()*.9;return Math.max(2,base*f)+(Math.random()<.12?3+Math.random()*7:0);};
@@ -70,7 +70,7 @@
       if(state.ultimoCodigo===m.codigo){
         state.codigoRepetido=(state.codigoRepetido||0)+1;
         if(state.codigoRepetido>=2){
-          const reenviar=opcaoTexto(/^(nao recebeu o codigo\??|nao recebi o codigo\??|didn.?t (get|receive) (the |a )?code\??|resend code|reenviar codigo|enviar novo codigo)$/);
+          const reenviar=opcaoTexto(/^(nao recebeu o codigo\??|nao recebi o codigo\??|nao recebeste o codigo\??|didn.?t (get|receive) (the |a )?code\??|resend code|reenviar codigo|enviar novo codigo)$/);
           if(reenviar){
             // Link "Não recebeu o código?": abre a janela; no próximo ciclo a opção "Reenviar" é escolhida acima.
             await relatar(m,'O código anterior não confirmou. Abrindo "Não recebeu o código?"…');cliqueReal(reenviar,id);await espera(900);
@@ -78,32 +78,44 @@
           }
         }
       }else{state.ultimoCodigo=m.codigo;state.codigoRepetido=0;}
-      await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!cliqueReal(botao(/^(continuar|confirmar|avancar|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
+      await relatar(m,'Preenchendo o código de confirmação recebido por e-mail.');definir(code,m.codigo);if(!cliqueReal(botao(/^(continuar|confirmar|avancar|seguinte|next|confirm|continue)$/),id))return pendente('Confira o código no Instagram e confirme pela página.');
       await espera(1200);return {andamento:true,nota:'Código enviado. Conferindo o resultado do cadastro…'};
     }
     // Fields are located by name first and then by label/placeholder, because the Meta-account signup page changes names.
     const info=e=>normal([e.name,e.placeholder,e.getAttribute('aria-label'),e.autocomplete,e.closest('label')?.innerText,e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]')?.innerText,e.parentElement?.innerText].filter(Boolean).join(' '));
     const entradas=[...document.querySelectorAll('input')].filter(e=>visible(e)&&!['hidden','checkbox','radio','submit','button','file'].includes(e.type));
-    const achar=(sel,re)=>{const e=document.querySelector(sel);return e&&visible(e)?e:entradas.find(x=>re.test(info(x)));};
-    const form=achar('input[name="emailOrPhone"]',/emailorphone|celular ou email|mobile number or email|email/);
+    // Rótulo do próprio campo (nome, placeholder, aria-label, <label>) vale antes do texto do elemento-pai,
+    // que na página da Meta pode conter o formulário inteiro. pt-BR, pt-PT e inglês.
+    const proprio=e=>normal([e.name,e.placeholder,e.getAttribute('aria-label'),e.autocomplete,e.closest('label')?.innerText,e.id&&document.querySelector('label[for="'+CSS.escape(e.id)+'"]')?.innerText].filter(Boolean).join(' '));
+    const usados=new Set();
+    const achar=(sel,re,nao)=>{const e=document.querySelector(sel);if(e&&visible(e)){usados.add(e);return e;}
+      const livre=x=>!usados.has(x)&&!(nao&&nao.test(proprio(x)));
+      const r=entradas.find(x=>livre(x)&&re.test(proprio(x)))||entradas.find(x=>livre(x)&&!proprio(x).trim()&&re.test(info(x)));if(r)usados.add(r);return r;};
+    const RE_EMAIL=/emailorphone|e-?mail|telemovel|celular|mobile number|phone number/,RE_SENHA=/password|senha|palavra-?passe/,RE_USUARIO=/username|nome de usuario|nome de utilizador|\butilizador\b/;
+    const form=achar('input[name="emailOrPhone"]',RE_EMAIL);
     if(!(form&&visible(form))){
       // Tela "Entrar no Instagram" com perfis lembrados: segue para o cadastro pelo botão "Criar nova conta".
       const criar=[...document.querySelectorAll('button,[role="button"],a')].find(e=>visible(e)&&!e.disabled&&/^(criar nova conta|criar conta|create new account)$/.test(text(e)));
       if(criar&&(state.criarTent=(state.criarTent||0)+1)<=4){await relatar(m,'Abrindo "Criar nova conta" no Instagram.');clicar(criar,id);await espera(1800);return {andamento:true,nota:'Abrindo o cadastro de nova conta…'};}
+      // Na própria tela de cadastro, nunca parar em silêncio: diz o que não foi reconhecido.
+      if(/^\/accounts\/emailsignup\/?/.test(location.pathname)&&!document.querySelectorAll('select').length)return pendente('Não reconheci o campo de e-mail (ou telemóvel) no cadastro do Instagram. Preencha o formulário nesta página e clique em Continuar no Maturador. Campos vistos: '+(entradas.map(proprio).map(s=>s.slice(0,30)).join(' | ').slice(0,140)||'nenhum'));
     }
     if(form && visible(form)){
       if(m.verificar)return pendente('O cadastro anterior ficou sem confirmação. Confira os dados e o resultado no Instagram antes de continuar.');
       if(m.cadastroEnviado){
         // The form is still on screen after "Enviar": give a slow submit a few seconds, then retry (the page rejected it).
         await espera(3500);
-        const ainda=document.querySelector('input[name="emailOrPhone"]')||entradas.find(x=>/celular ou email|mobile number or email/.test(info(x)));
+        const ainda=document.querySelector('input[name="emailOrPhone"]')||entradas.find(x=>RE_EMAIL.test(proprio(x)));
         if(!ainda||!visible(ainda))return {andamento:true,nota:'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
         state.cadTent=(state.cadTent||0)+1;
         if(state.cadTent>3){const erros=[...document.querySelectorAll('[role="alert"],[aria-live]')].filter(visible).map(e=>e.innerText.trim()).filter(Boolean).join(' · ').slice(0,160);return pendente('O Instagram não aceitou o cadastro'+(erros?': '+erros:'')+'. Confira os dados na página.');}
       }
       if(!m.senha)return pendente('Digite novamente a senha no Maturador para preencher o cadastro.',{precisaSenha:true});
-      const campos=[form,achar('input[name="fullName"]',/fullname|nome completo|full name|\bnome\b(?!.*usuario)/),achar('input[name="username"]',/username|nome de usuario/),achar('input[name="password"]',/password|senha/)];
-      if(campos.some(e=>!e))return pendente('O formulário de cadastro mudou. Complete os dados nesta página do Instagram. Campos vistos: '+entradas.map(info).map(s=>s.slice(0,30)).join(' | ').slice(0,140));
+      // Senha e @ antes do nome: "Nome de utilizador" contém a palavra "nome".
+      const senhaCampo=achar('input[name="password"]',RE_SENHA),usuarioCampo=achar('input[name="username"]',RE_USUARIO),nomeCampo=achar('input[name="fullName"]',/fullname|nome completo|full name|\bnome\b/,RE_USUARIO);
+      const campos=[form,nomeCampo,usuarioCampo,senhaCampo];
+      const faltam=['e-mail (ou telemóvel)','nome completo','nome de usuário (utilizador)','senha (palavra-passe)'].filter((_,i)=>!campos[i]);
+      if(faltam.length)return pendente('Não reconheci no cadastro do Instagram o campo: '+faltam.join(', ')+'. Complete os dados nesta página e clique em Continuar no Maturador. Campos vistos: '+entradas.map(proprio).map(s=>s.slice(0,30)).join(' | ').slice(0,140));
       await relatar(m,'Preenchendo os dados do cadastro no Instagram.');campos.forEach((e,i)=>definir(e,[c.email,c.nome,c.username,m.senha][i]));
       // Birthday on the same page. The Meta signup uses div[role=combobox] (options live in a hidden listbox
       // named by aria-controls and only react to the full pointer sequence); older pages use native <select>.
@@ -114,7 +126,8 @@
         // O rótulo real é "Selecionar o dia/mês/ano" (não começa com a palavra); o texto visível
         // da caixa muda para o valor assim que uma data já está selecionada por padrão.
         const rotuloCampo=e=>normal(e.getAttribute('aria-label')||(e.innerText||'').split('\n')[0]);
-        const combos=[...document.querySelectorAll('[role="combobox"]')].filter(e=>visible(e)&&/\b(dia|mes|ano|day|month|year)\b/.test(rotuloCampo(e)));
+        // pt-PT mostra só "Dia", "Mês", "Ano" na caixa; [aria-haspopup="listbox"] cobre caixas sem role=combobox (não confirmado).
+        const combos=[...new Set(document.querySelectorAll('[role="combobox"],[aria-haspopup="listbox"]'))].filter(e=>visible(e)&&/\b(dia|mes|ano|day|month|year)\b/.test(rotuloCampo(e)));
         const selects3=[...document.querySelectorAll('select')].filter(visible);
         let faltou=false;
         if(combos.length===3){
@@ -124,9 +137,9 @@
             const lista=document.getElementById(box.getAttribute('aria-controls')||'')||document.querySelector('[role="listbox"]');
             const ops=[...(lista?.querySelectorAll('[role="option"]')||[])];
             const op=ops.find(o=>normal(o.innerText)===alvo)||(qual==='mes'?ops[mes-1]:null);
-            if(!op){faltou=true;continue;}
+            if(!op){faltou=(faltou||'')+qual;continue;}
             op.scrollIntoView?.({block:'center'});await espera(120);clique(op);await espera(450);
-            if(!normal(box.innerText).includes(normal(op.innerText)))faltou=true;
+            if(!normal(box.innerText).includes(normal(op.innerText)))faltou=(faltou||'')+qual;
           }
         }else if(selects3.length===3){
           for(const sel of selects3){
@@ -135,19 +148,22 @@
             const opt=[...sel.options].find(o=>o.value===String(valor))||[...sel.options].find(o=>Number(o.textContent)===valor);
             if(opt)definir(sel,opt.value);else faltou=true;
           }
-        }else if(/data de nascimento|date of birth|birthday/.test(normal(document.body.innerText)))faltou=true;
-        if(faltou)return pendente('Não consegui escolher a data de nascimento nesta tela. Escolha Dia, Mês e Ano no Instagram e clique em Continuar.');
+        }else if(/data de nascimento|date of birth|birthday/.test(normal(document.body.innerText)))faltou='caixas';
+        if(faltou){const quais=faltou==='caixas'?'não achei as caixas Dia, Mês e Ano ('+combos.length+' de 3)':'não consegui escolher '+[['dia','Dia'],['mes','Mês'],['ano','Ano']].filter(([q])=>String(faltou).includes(q)).map(([,n])=>n).join(', ');
+          return pendente('Data de nascimento: '+quais+'. Escolha Dia, Mês e Ano no Instagram e clique em Continuar.');}
       }
       // "Enviar" stays disabled until the page accepts every field; wait for it briefly.
-      for(let i=0;i<8&&!botao(/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se|avancar|continuar|next|continue|enviar)$/);i++)await espera(400);
-      if(!clicar(botao(/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se|avancar|continuar|next|continue|enviar)$/),id))return pendente('Dados preenchidos. Confira e envie o cadastro na página do Instagram.');
+      // pt-PT (não confirmados pelo print): "Seguinte", "Registar", "Registar-se", "Submeter".
+      const ENVIAR=/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se|inscreve-te|registar|registar-se|regista-te|avancar|continuar|seguinte|next|continue|enviar|submeter|submit)$/;
+      for(let i=0;i<8&&!botao(ENVIAR);i++)await espera(400);
+      if(!clicar(botao(ENVIAR),id))return pendente('Dados preenchidos, mas não achei o botão de enviar o cadastro. Confira e envie na página do Instagram e clique em Continuar no Maturador.');
       await espera(1500);return {andamento:true,cadastroEnviado:true,nota:'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
     }
     const selects=[...document.querySelectorAll('select')].filter(visible);
     if(selects.length===3 && /nascimento|birthday|date of birth/.test(normal(document.body.innerText))){
       const [ano,mes,dia]=c.nascimento.split('-').map(Number);let preenchidos=0;
       for(const sel of selects){const label=normal(sel.getAttribute('title') || sel.getAttribute('aria-label') || sel.name);const valor=/ano|year/.test(label)?ano:/mes|month/.test(label)?mes:/dia|day/.test(label)?dia:null;if(valor!==null){definir(sel,String(valor));preenchidos++;}}
-      if(preenchidos===3 && !m.verificar && clicar(botao(/^(avancar|continuar|next|continue)$/),id)){await espera(1000);return {andamento:true,nota:'Data de nascimento preenchida. Aguardando confirmação do e-mail…'};}
+      if(preenchidos===3 && !m.verificar && clicar(botao(/^(avancar|continuar|seguinte|next|continue)$/),id)){await espera(1000);return {andamento:true,nota:'Data de nascimento preenchida. Aguardando confirmação do e-mail…'};}
       return pendente('Confira a data de nascimento no Instagram, avance e continue no Maturador.');
     }
     return pendente('Conclua a tela de cadastro aberta no Instagram e clique em Continuar. A preparação seguirá quando @'+c.username+' estiver conectado. [Tela: '+String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,60)+']');
@@ -157,7 +173,7 @@
     const {jobId:id,config:c}=m;const idAntes=await conta(c),urlAntes=String(idAntes?.fotoUrl||'').split('?')[0];
     if(m.verificar)return pendente('O envio da foto ficou sem confirmação. Confira a foto no Instagram antes de continuar.');
     await relatar(m,'Localizando o campo de foto de perfil.');const antes=fotoAtual();let input=document.querySelector('input[type="file"][accept*="image"]');
-    if(!input){clicar(botao(/^(mudar foto|alterar foto|change photo|change profile photo|alterar foto do perfil)$/),id);input=await aguardar(()=>document.querySelector('input[type="file"][accept*="image"]'),id,3000);}
+    if(!input){clicar(botao(/^(mudar foto|alterar foto|mudar fotografia|alterar fotografia|change photo|change profile photo|alterar foto do perfil)$/),id);input=await aguardar(()=>document.querySelector('input[type="file"][accept*="image"]'),id,3000);}
     if(!input)return pendente('O Instagram não apresentou o campo de foto. Abra Mudar foto e clique em Continuar no Maturador.');
     await relatar(m,'Enviando a foto escolhida para o perfil.');const blob=await (await fetch(c.foto)).blob();ativo(id);await conta(c);const transfer=new DataTransfer();transfer.items.add(new File([blob],'perfil.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
     const ok=await aguardar(()=>{const src=fotoAtual();return src && src!==antes && /^https:/.test(src);},id,12000);
@@ -177,7 +193,7 @@
     if(area.value===c.bio)return {concluido:true,nota:'A bio já corresponde ao texto escolhido.'};
     if(typeof identity.biography==='string'&&normalBio(area.value)!==normalBio(identity.biography)){const pronto=await aguardar(()=>normalBio(area.value)===normalBio(identity.biography),id,4000);if(!pronto)return {tentarNovamente:true,nota:'Aguardando os dados atuais do perfil terminarem de carregar…'};}
     await relatar(m,'Preenchendo e salvando a nova biografia.');definir(area,c.bio);await espera(350);await conta(c);
-    if(!clicar(botao(/^(enviar|salvar|submit|save|concluir|done)$/),id))return pendente('Bio preenchida. Confira e salve no Instagram antes de continuar.');
+    if(!clicar(botao(/^(enviar|salvar|guardar|submeter|submit|save|concluir|done)$/),id))return pendente('Bio preenchida. Confira e salve no Instagram antes de continuar.');
     await espera(1400);
     // A sessão do Instagram confirma o texto salvo sem recarregar; só recarrega se ela não confirmar.
     for(let k=0;k<5;k++){const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:state.jobId}).catch(()=>null);if(r?.ok&&typeof r.identity?.biography==='string'&&normalBio(r.identity.biography)===normalBio(c.bio))return {concluido:true,nota:'Biografia salva e conferida na conta conectada.'};await espera(2000);}
@@ -193,7 +209,7 @@
     for(const s of ['_01','.01','_x','_oficial'])add(limpo.slice(0,30-s.length)+s);
     return out.slice(0,max);
   }
-  const campoUsuario=()=>[...document.querySelectorAll('input')].find(e=>visible(e)&&(e.name==='username'||e.id==='pepUsername'||/nome de usuario|username/.test(normal(e.getAttribute('aria-label')||e.placeholder||''))));
+  const campoUsuario=()=>[...document.querySelectorAll('input')].find(e=>visible(e)&&(e.name==='username'||e.id==='pepUsername'||/nome de usuario|nome de utilizador|username/.test(normal(e.getAttribute('aria-label')||e.placeholder||''))));
   const USUARIO_INDISPONIVEL=/(nao esta disponivel|not available|isn.t available|ja esta em uso|already (taken|in use)|em uso|nao pode usar|can.t use|invalido|invalid username|nome de usuario nao)/;
   async function usuarioNovo(m){
     const {jobId:id,config:c}=m,alvo=c.novoUsuario;
@@ -211,8 +227,8 @@
       if(acaoBloqueada())return {bloqueado:true,nota:'O Instagram limitou a troca de nome de usuário por agora. Tente de novo mais tarde.'};
       await relatar(m,'Tentando @'+cand+(n?' (tentativa '+(n+1)+')':'')+'…');
       definir(campo,cand);await espera(1200);
-      if(USUARIO_INDISPONIVEL.test(regiao())&&!botao(/^(enviar|salvar|submit|save)$/))continue;
-      if(!clicar(botao(/^(enviar|salvar|submit|save|concluir|done)$/),id)){if(USUARIO_INDISPONIVEL.test(regiao()))continue;return pendente('Nome digitado. Confira e salve no Instagram antes de continuar.');}
+      if(USUARIO_INDISPONIVEL.test(regiao())&&!botao(/^(enviar|salvar|guardar|submeter|submit|save)$/))continue;
+      if(!clicar(botao(/^(enviar|salvar|guardar|submeter|submit|save|concluir|done)$/),id)){if(USUARIO_INDISPONIVEL.test(regiao()))continue;return pendente('Nome digitado. Confira e salve no Instagram antes de continuar.');}
       await espera(1500);
       const confirma=[...document.querySelectorAll('[role="dialog"] button,[role="dialog"] [role="button"]')].find(e=>visible(e)&&/^(salvar|save|confirmar|confirm|sim|yes|alterar|trocar)$/.test(text(e)));if(confirma){clicar(confirma,id);await espera(1500);}
       if(USUARIO_INDISPONIVEL.test(regiao()))continue;
@@ -231,7 +247,7 @@
     // um limite curto demais descartava o próprio cartão antes de testar o texto.
     const itens=()=>[...document.querySelectorAll('[role="radio"],[role="option"],[role="button"],[role="menuitem"],button,label,li,div[tabindex="0"]')].filter(e=>visible(e)&&text(e).length<700);
     const menor=lista=>lista.sort((a,b)=>text(a).length-text(b).length)[0];
-    const CTA=/^(avancar|continuar|next|continue|concluir|done|comecar|get started|mudar para conta profissional|switch to professional account|ok|salvar|save|enviar|submit)$/;
+    const CTA=/^(avancar|continuar|next|continue|concluir|done|comecar|get started|mudar para conta profissional|switch to professional account|ok|salvar|guardar|seguinte|save|enviar|submit)$/;
     state.profTent=(state.profTent||0);
     const tela=()=>String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,50);
     // Mesma tela repetida: depois de 5 tentativas sem o Instagram avançar, pula a etapa e segue para a próxima.
@@ -414,7 +430,7 @@
           if(n.segundos>=n.proximo&&n.segundos<c.minutos*60){
             await interagir(m);ativo(id);
             if(c.destino==='reels'){
-              const next=botao(/^(proximo|next|proximo reel|next reel)$/);if(next)clicar(next,id);else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.9)),behavior:'instant'});
+              const next=botao(/^(proximo|seguinte|next|proximo reel|next reel)$/);if(next)clicar(next,id);else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.9)),behavior:'instant'});
             }else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.85)),behavior:'instant'});
             n.roladas++;n.proximo=n.segundos+ritmo(c,c.intervalo);
           }
@@ -479,7 +495,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.130.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.131.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

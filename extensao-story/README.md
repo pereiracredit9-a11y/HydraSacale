@@ -1,3 +1,10 @@
+## 4.131.0 — Prévia do perfil fiel ao envio
+
+- **Criar conta:** a conta do Instagram aberta no Chrome é desconectada (só a sessão do Instagram) e o cadastro abre direto; o painel avisa antes de iniciar. Maturar conta nunca desconecta.
+- **Cadastro em português de Portugal:** os campos do formulário passam a ser reconhecidos.
+- Recarregue a extensão e a aba do painel.
+- **Maturador, passo Perfil:** a prévia mostra o nome e o @ que serão usados, atualizando enquanto você digita. Com lista própria de e-mails, avisa que o @usuário base não é usado.
+
 ## 4.130.0 — Companion no domínio oficial Hydra Scale
 
 - Ativação, validação, permissões, ponte, reconexão e atalhos agora usam https://hydrascale.vercel.app.

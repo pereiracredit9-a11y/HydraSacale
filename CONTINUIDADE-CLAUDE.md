@@ -1,3 +1,9 @@
+## 4.131.0 — Prévia do perfil no Maturador (27/11/2026)
+
+- public/js/maturador-previa.mjs espelha o envio: conta nova sem lista = base limpa + ### (3 números sorteados); com lista = @ da lista (usuarioBase ignorado no envio, pendente de decisão do dono); conta existente = campos novos ou atuais.
+- Funil: Criar conta encerra a sessão do Instagram (maturador-cadastro encerrarSessao) antes de cada cadastro e abre /accounts/emailsignup/; reconhece rótulos pt-PT. Aviso obrigatório no checkbox confirmarLista. Falta teste no Instagram real.
+- Sem commit, push ou deploy. ZIP 4.131.0 gerado preservando os anteriores.
+
 ## 4.130.0 — Domínio oficial e pasta correta (27/11/2026)
 
 - Projeto oficial desta tarefa: C:UsersdevzxxDocumentsSEUESTUDIO-novo, remoto Kali69fxh/HydraSacale, branch main. Não usar outras cópias para continuar este projeto.

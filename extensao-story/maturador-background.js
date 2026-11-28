@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.130.0', locks = new Set(), segredos = new Map();
+  const VERSAO = '4.131.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -50,20 +50,16 @@
     const current=await ler(k);if(current.status!=='ativo'||(current.revisao||0)!==revisao)return;
     // Checkpoint makes a worker interruption during cleanup recoverable.
     j.lote.limpando=true;j=await gravar(k,j);if(j.status!=='ativo')return;
-    // Nunca desloga: a próxima conta é criada pela troca de contas do próprio Instagram.
-    if(!await abrirNovaConta(k,j,revisao))return;
+    // Modo Criar conta: encerra a sessão da conta que acabou e abre o cadastro direto (ativarProxima).
+    if(!await sairDaConta(k,j,revisao))return;
     await ativarProxima(k,j,revisao);
   }
-  // Pede ao Instagram (Mais → Trocar de conta → Adicionar/Criar conta) a tela de cadastro, um clique por volta.
-  // true = cadastro aberto. Sem o botão, pausa com aviso; deslogar nunca é plano B.
-  async function abrirNovaConta(k,j,revisao){
-    let r;try{r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_NOVA_CONTA',jobId:j.id});}catch(e){if(/recarregue|versão/i.test(e.message||''))throw e;r={andamento:true,nota:'Aguardando a aba do Instagram responder…'};}
+  // true só com a sessão do Instagram confirmada como encerrada; senão para com nota clara.
+  async function sairDaConta(k,j,revisao){
+    const saiu=await EstudioCadastro.encerrarSessao(j.tabId).catch(()=>false);
     j=await ler(k);if(j?.status!=='ativo'||(j.revisao||0)!==revisao)return false;
-    if(r?.pronto){if(j.trocaTentativas){delete j.trocaTentativas;await gravar(k,j);}return true;}
-    j.trocaTentativas=(j.trocaTentativas||0)+1;
-    if(r?.andamento&&j.trocaTentativas<=8){j.nota=r.nota||'Abrindo a troca de conta do Instagram…';j.nivel='info';await gravar(k,j);agendar(k);return false;}
-    delete j.trocaTentativas;j.status='aguardando';j.nivel='warn';
-    j.nota=(r?.bloqueado||r?.semBotao?r.nota:'A troca de conta do Instagram não abriu o cadastro.')+' A conta atual '+(j.trocaConta?'(a que já estava aberta)':'@'+j.config.username)+' continua conectada: nada foi deslogado. Na aba do Instagram, abra Mais → Trocar de conta → Adicionar conta (ou Criar nova conta) e clique em Continuar no Maturador.';
+    if(saiu)return true;
+    j.status='aguardando';j.nivel='warn';j.nota='Não consegui encerrar a sessão do Instagram para criar a próxima conta. Saia da conta no Instagram (Sair / Terminar sessão) e clique em Continuar no Maturador.';
     await gravar(k,j);return false;
   }
   async function ativarProxima(k,j,revisao){
@@ -78,7 +74,7 @@
     for(const key of chaves)delete j[key];
     if(mesmoEmail&&j.gmail){delete j.gmail.buscaAberta;delete j.gmail.carregandoDesde;}
     delete j.lote.trocar;delete j.lote.limpando;item.status='ativo';await gravar(k,j);
-    // O Instagram já abriu o cadastro pela troca de contas; só carrega o endereço se a aba estiver em outra tela.
+    // Sessão encerrada: abre o cadastro, a não ser que a aba já esteja nele.
     const aba=await chrome.tabs.get(j.tabId).catch(()=>null);
     if(!/^https:\/\/www\.instagram\.com\/accounts\/emailsignup\//.test(aba?.url||''))await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});
     agendar(k);
@@ -120,23 +116,24 @@
     await gravar(k,fresh);agendar(k);return true;
   }
   async function tick(k) {
-    if(locks.has(k))return;locks.add(k);
+    if(locks.has(k))return;const trava={};locks.set(k,trava);
     try{
       let j=await ler(k);if(!j||j.status!=='ativo')return;
       if(j.lote?.trocar){
         if(j.lote.limpando){
           // If cleanup already removed the old session, resume the next account;
           // an unexpected current account still blocks, rather than deleting it.
-          // Sessão anterior fora do ar no meio da troca (ex.: tela de login do Instagram): segue pelo menu, sem URL.
-          try{await EstudioStoryTransport.identity(j.config.username);}catch(e){if(/sessão.*não confirmada|entre no instagram|login_required/i.test(e.message)){const rev=j.revisao||0;if(await abrirNovaConta(k,j,rev))await ativarProxima(k,j,rev);return;}throw e;}
+          // Sessão anterior já fora do ar no meio da troca: confirma a saída e abre o cadastro.
+          try{await EstudioStoryTransport.identity(j.config.username);}catch(e){if(/sessão.*não confirmada|entre no instagram|login_required/i.test(e.message)){const rev=j.revisao||0;if(await sairDaConta(k,j,rev))await ativarProxima(k,j,rev);return;}throw e;}
         }
         await proximaConta(k,j);return;
       }
-      // 1ª conta com outro Instagram já conectado: abre o cadastro pela troca de contas, sem encerrar a sessão.
+      // Job antigo (antes desta versão) com outro Instagram conectado: encerra a sessão e abre o cadastro.
       if(j.trocaConta){
-        const rev=j.revisao||0;if(!await abrirNovaConta(k,j,rev))return;
+        const rev=j.revisao||0;if(!await sairDaConta(k,j,rev))return;
         j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==rev)return;
-        delete j.trocaConta;j.nivel='info';j.nota='Cadastro aberto pelo Instagram. A conta que já estava aberta continua na troca de contas.';j=await gravar(k,j);if(j.status==='ativo')agendar(k);return;
+        delete j.trocaConta;j.nivel='info';j.nota='Sessão anterior encerrada neste Chrome. Abrindo o cadastro da nova conta…';j=await gravar(k,j);if(j.status!=='ativo')return;
+        await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/'});agendar(k);return;
       }
       // E-mail comprado na vez: o painel compra quando esta conta começa, para não expirar na fila.
       if(j.lote&&AGUARDA_EMAIL.test(j.config.email||'')){j.status='aguardando';j.precisaEmail={indice:j.lote.indice};j.nivel='info';j.nota='Comprando o e-mail desta conta. Mantenha o Seu Estúdio aberto.';await gravar(k,j);return;}
@@ -248,7 +245,7 @@
         else{j.falhasComunicacao=(j.falhasComunicacao||0)+1;const noGmail=j.lote&&(!j.gmail?.pronto||j.emailPendente);j.nota=(noGmail?'Erro ao acompanhar o e-mail: '+String(e.message||e).slice(0,160)+' — tentativa ':'Reconectando à aba do Instagram (')+j.falhasComunicacao+(noGmail?'/3.':'/3)…');j.nivel='warn';if(j.falhasComunicacao>3){j.status='aguardando';j.nota='A aba não respondeu. Confira se o Instagram está aberto; o progresso foi salvo.';}}
         await gravar(k,j);if(j.status==='ativo')agendar(k);
       }
-    }finally{locks.delete(k);}
+    }finally{if(locks.get(k)===trava)locks.delete(k);}
   }
 
   async function executar(m,sender) {
@@ -354,7 +351,9 @@
       if(m.codigo){delete j.emailPendente;j.tentativasGmail=0;if(j.gmail){j.gmail.pronto=true;j.gmail.codigosUsados=[...(j.gmail.codigosUsados||[]),m.codigo].slice(-20);}}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}
-      delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+      delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);
+      // Uma volta anterior presa (aba que não respondeu) segurava a trava e a retomada ficava muda; a revisão nova já descarta o resultado dela.
+      locks.delete(k);agendar(k);return {ok:true,job:C.resumo(j)};
     }
     throw Error('Comando não reconhecido.');
   }

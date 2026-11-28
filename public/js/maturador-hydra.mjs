@@ -25,8 +25,9 @@ export const temLista=c=>!!c.contas?.some(x=>x.email);
 const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 export const resumoCompra=n=>quantidade(n)+' e-mail(s) × R$ 0,50 = R$ '+(quantidade(n)*.5).toFixed(2).replace('.',',')+', comprados um por vez, na hora de cada conta.';
 // Contas sem e-mail ainda: o endereço "comprar-N" é trocado pelo comprado quando a conta começa.
+export const baseUsuario=nome=>String(nome||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);
 export function contasParaComprar(n,nome,rnd=Math.random){
-  const base=String(nome||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20)||'conta',usados=new Set();
+  const base=baseUsuario(nome)||'conta',usados=new Set();
   return Array.from({length:quantidade(n)},(_,i)=>{let username;do username=base+Math.floor(rnd()*900+100);while(usados.has(username));usados.add(username);return {email:'comprar-'+(i+1)+'@mail.com',username,senha:'',pulaLogin:true};});
 }
 
