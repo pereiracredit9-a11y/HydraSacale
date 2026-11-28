@@ -1,3 +1,10 @@
+## 4.132.0 — Gmail no cadastro, nome/@ e bio (27/11/2026)
+
+- Tela: public/js/maturador-previa.mjs (contasParaEnvio) decide prévia, resumo e envio; escolha de domínio lê precoCadastro/precoCadastroGmail do resumo da carteira (0 = disponível; null = indisponível); contas compradas levam hydra:true.
+- Servidor e extensão (Funil): compra Gmail para cadastro com teto de custo; ESTUDIO_MAT_EMAIL aceita Gmail comprado; @ recusado usa variação; sem etapa de @/nome após o cadastro.
+- Pendência conhecida: Gmail comprado pelo botão manual não é reconferido durante o lote (só no início). Falta teste no Instagram real.
+- Sem commit, push ou deploy. ZIP 4.132.0 gerado preservando os anteriores.
+
 ## 4.131.0 — Prévia do perfil no Maturador (27/11/2026)
 
 - public/js/maturador-previa.mjs espelha o envio: conta nova sem lista = base limpa + ### (3 números sorteados); com lista = @ da lista (usuarioBase ignorado no envio, pendente de decisão do dono); conta existente = campos novos ou atuais.

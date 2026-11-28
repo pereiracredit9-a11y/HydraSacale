@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.131.0";
+  const VERSAO = "4.132.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -71,7 +71,7 @@
       const ativo = event.data.ativo === true, emailSeguranca = typeof event.data.emailSeguranca === "string" ? event.data.emailSeguranca.slice(0, 120) : "";
       // Only plain strings reach the worker; extra fields in list items are dropped.
       const contas = Array.isArray(event.data.contas) && event.data.contas.length <= 20
-        ? event.data.contas.map(c => ({email: typeof c?.email === "string" ? c.email.slice(0, 254) : "", username: typeof c?.username === "string" ? c.username.slice(0, 40) : "", senha: typeof c?.senha === "string" ? c.senha.slice(0, 200) : "", pulaLogin: c?.pulaLogin === true}))
+        ? event.data.contas.map(c => ({email: typeof c?.email === "string" ? c.email.slice(0, 254) : "", username: typeof c?.username === "string" ? c.username.slice(0, 40) : "", senha: typeof c?.senha === "string" ? c.senha.slice(0, 200) : "", pulaLogin: c?.pulaLogin === true, ...(c?.hydra === true ? { hydra: true } : {})}))
         : undefined;
       chrome.runtime.sendMessage({tipo,ownerKey,jobId,config,senha,codigo,tabId,confirmado,contas,zernioPlan,ativo,emailSeguranca,confirmarLista:confirmarLista === true}).then(
         resultado => postar("ESTUDIO_MAT_RESULT", {requestId,resultado}),

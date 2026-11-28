@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.131.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.131.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.132.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.132.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -116,7 +116,9 @@
       const campos=[form,nomeCampo,usuarioCampo,senhaCampo];
       const faltam=['e-mail (ou telemóvel)','nome completo','nome de usuário (utilizador)','senha (palavra-passe)'].filter((_,i)=>!campos[i]);
       if(faltam.length)return pendente('Não reconheci no cadastro do Instagram o campo: '+faltam.join(', ')+'. Complete os dados nesta página e clique em Continuar no Maturador. Campos vistos: '+entradas.map(proprio).map(s=>s.slice(0,30)).join(' | ').slice(0,140));
-      await relatar(m,'Preenchendo os dados do cadastro no Instagram.');campos.forEach((e,i)=>definir(e,[c.email,c.nome,c.username,m.senha][i]));
+      // Nome = exatamente o nome do painel; Nome de usuário/utilizador = o @ escolhido.
+      let usuarioUsado=c.username;const valores=()=>[c.email,c.nome,usuarioUsado,m.senha];
+      await relatar(m,'Preenchendo os dados do cadastro no Instagram.');campos.forEach((e,i)=>definir(e,valores()[i]));
       // Birthday on the same page. The Meta signup uses div[role=combobox] (options live in a hidden listbox
       // named by aria-controls and only react to the full pointer sequence); older pages use native <select>.
       if(c.nascimento){
@@ -152,12 +154,27 @@
         if(faltou){const quais=faltou==='caixas'?'não achei as caixas Dia, Mês e Ano ('+combos.length+' de 3)':'não consegui escolher '+[['dia','Dia'],['mes','Mês'],['ano','Ano']].filter(([q])=>String(faltou).includes(q)).map(([,n])=>n).join(', ');
           return pendente('Data de nascimento: '+quais+'. Escolha Dia, Mês e Ano no Instagram e clique em Continuar.');}
       }
+      // @ já existente: o campo fica inválido (aria-invalid) ou um aviso cita o nome de usuário. Usa a próxima variação
+      // e devolve o @ usado (usuarioCadastro) para a rotina seguir com ele. Texto do aviso em pt-PT não confirmado.
+      const avisoUsuario=()=>{const t=normal([...document.querySelectorAll('[role="alert"],[aria-live]')].filter(visible).map(e=>e.innerText).join(' '));return /nome de usuario|nome de utilizador|username/.test(t)&&USUARIO_INDISPONIVEL.test(t);};
+      const recusado=()=>usuarioCampo.getAttribute?.('aria-invalid')==='true'||avisoUsuario();
+      const tentados=[usuarioUsado];
+      for(let i=0;i<6&&recusado();i++){
+        const cand=variantesUsuario(c.username).find(v=>!tentados.includes(v));if(!cand)break;
+        tentados.push(cand);usuarioUsado=cand;await relatar(m,'@'+tentados.at(-2)+' já existe no Instagram; tentando @'+cand+'.');definir(usuarioCampo,cand);await espera(1500);
+      }
+      if(recusado())return pendente('O Instagram recusou o @ '+tentados.map(u=>'@'+u).join(', ')+'. Escolha outro @ no Maturador e clique em Continuar.');
+      // Só envia com todos os campos preenchidos e conferidos (a página pode apagar um valor depois de digitado).
+      const errados=['e-mail (ou telemóvel)','nome completo','nome de usuário (utilizador)','senha (palavra-passe)'].filter((_,i)=>String(campos[i].value??'')!==String(valores()[i]));
+      if(errados.length)return pendente('O Instagram não manteve o valor do campo: '+errados.join(', ')+'. Confira o formulário nesta página e clique em Continuar no Maturador.');
       // "Enviar" stays disabled until the page accepts every field; wait for it briefly.
       // pt-PT (não confirmados pelo print): "Seguinte", "Registar", "Registar-se", "Submeter".
       const ENVIAR=/^(cadastre-se|cadastrar-se|cadastrar|sign up|inscrever-se|inscreve-te|registar|registar-se|regista-te|avancar|continuar|seguinte|next|continue|enviar|submeter|submit)$/;
-      for(let i=0;i<8&&!botao(ENVIAR);i++)await espera(400);
-      if(!clicar(botao(ENVIAR),id))return pendente('Dados preenchidos, mas não achei o botão de enviar o cadastro. Confira e envie na página do Instagram e clique em Continuar no Maturador.');
-      await espera(1500);return {andamento:true,cadastroEnviado:true,nota:'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
+      // O "Enviar" da página da Meta ignora .click() sozinho: usa o clique de verdade. "Já tenho uma conta" nunca casa aqui.
+      const enviarBtn=()=>{const b=botao(ENVIAR);return b&&b.getAttribute?.('aria-disabled')!=='true'&&!/ja tenho|already have|entrar|log in/.test(text(b))?b:null;};
+      for(let i=0;i<8&&!enviarBtn();i++)await espera(400);
+      if(!cliqueReal(enviarBtn(),id))return pendente('Dados preenchidos, mas não achei o botão de enviar o cadastro. Confira e envie na página do Instagram e clique em Continuar no Maturador.');
+      await espera(1500);return {andamento:true,cadastroEnviado:true,...(usuarioUsado!==c.username?{usuarioCadastro:usuarioUsado}:{}),nota:usuarioUsado!==c.username?'Cadastro enviado com @'+usuarioUsado+' (o @'+c.username+' já existia). Acompanhando as próximas confirmações do Instagram…':'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
     }
     const selects=[...document.querySelectorAll('select')].filter(visible);
     if(selects.length===3 && /nascimento|birthday|date of birth/.test(normal(document.body.innerText))){
@@ -495,7 +512,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.131.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.132.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

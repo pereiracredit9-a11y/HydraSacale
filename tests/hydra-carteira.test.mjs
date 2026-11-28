@@ -54,13 +54,13 @@ test("recarga credita uma vez e só com pagamento confirmado e igual", async () 
   assert.equal(await s.store.saldo("u1"), 500);
   assert.equal((await s.c.conferirRecarga("u1", r.id)).status, "paga");
 });
-test("cadastro cobra 0,50, teto 0,70 e só mail.com e email.com", async () => {
+test("cadastro cobra 0,50, teto 0,70 para mail.com e email.com; outros domínios fora do Gmail são recusados", async () => {
   const s = await montar(); await s.store.creditar("u1", 500, "t");
   const p = await s.c.comprar(cadastro());
   assert.deepEqual([p.preco, p.email, p.custo], [50, "x@mail.com", undefined]);
   const [, d] = s.forn.chamadas[0]; assert.deepEqual([d.site, d.domain, d.maxPrice, d.chave], ["instagram.com", "mail.com", 0.7, p.id]); assert.match(d.webhook, /^https:\/\/x\.test\/api\/webhooks\/hydrasms\/pedido\//);
   assert.equal(await s.store.saldo("u1"), 450);
-  for (const domain of ["gmail.com", "icloud.com", "outlook.com"]) await assert.rejects(s.c.comprar(cadastro({ domain })), (e) => e.status === 400);
+  for (const domain of ["icloud.com", "outlook.com"]) await assert.rejects(s.c.comprar(cadastro({ domain })), (e) => e.status === 400);
   s.forn.custo = 80; await assert.rejects(s.c.comprar(cadastro()), (e) => e.status === 409);
   assert.equal(await s.store.saldo("u1"), 450);
 });
@@ -168,4 +168,32 @@ test("repetir a chave de uma compra sem resposta retoma a mesma compra depois de
   s.relogio.t += 61000;
   assert.equal((await s.c.comprar(cadastro({ chave }))).email, "x@mail.com");
   assert.equal(await s.store.saldo("u1"), 450);
+});
+
+test("cadastro com Gmail: não admin paga custo + margem, admin 0, teto de custo explícito e preço exposto antes de comprar", async () => {
+  const s = await montar(); await s.store.creditar("u1", 1000, "t");
+  assert.deepEqual(await s.c.precoCadastro(false, "gmail.com"), { domain: "gmail.com", centavos: 350, tetoCusto: 300, disponivel: true });
+  assert.deepEqual(await s.c.precoCadastro(true, "gmail.com"), { domain: "gmail.com", centavos: 0, tetoCusto: 300, disponivel: true });
+  assert.deepEqual(await s.c.precoCadastro(false), { domain: "mail.com", centavos: 50, tetoCusto: 70, disponivel: true });
+  s.forn.cobrado = 250; const p = await s.c.comprar(cadastro({ domain: "gmail.com" }));
+  const [, d] = s.forn.chamadas[0]; assert.deepEqual([d.site, d.domain, d.maxPrice], ["instagram.com", "gmail.com", 2.5]);
+  assert.equal(p.preco, 350); assert.equal(p.uso, "cadastro"); assert.equal(await s.store.saldo("u1"), 650);
+  const adm = await s.c.comprar({ ...cadastro({ domain: "gmail.com" }), owner: "adm", admin: true }); assert.equal(adm.preco, 0);
+  // Acima do teto de custo: não compra nem cobra.
+  const caro = await montar(); await caro.store.creditar("u1", 1000, "t"); caro.forn.precosEmail = async () => ({ precos: [{ site: "instagram.com", domain: "gmail.com", centavos: 301, estoque: 9 }] });
+  await assert.rejects(caro.c.comprar(cadastro({ domain: "gmail.com" })), (e) => e.status === 409); assert.equal(caro.forn.chamadas.length, 0); assert.equal(await caro.store.saldo("u1"), 1000);
+  assert.equal((await caro.c.precoCadastro(false, "gmail.com")).disponivel, false);
+  // Cobrado abaixo do cotado: devolve a diferença, como na aba.
+  const barato = await montar(); await barato.store.creditar("u1", 1000, "t"); barato.forn.cobrado = 200;
+  const pb = await barato.c.comprar(cadastro({ domain: "gmail.com" })); assert.equal(pb.preco, 300); assert.equal(await barato.store.saldo("u1"), 700);
+});
+
+test("resumo da carteira traz precoCadastroGmail: custo + margem, admin 0, null sem estoque ou com falha do fornecedor", async () => {
+  const s = await montar();
+  const r = await s.c.resumo("u1"); assert.equal(r.precoCadastroGmail, 350); assert.equal(r.precoCadastro, 50);
+  assert.equal((await s.c.resumo("adm", true)).precoCadastroGmail, 0);
+  s.forn.precosEmail = async () => ({ precos: [{ site: "instagram.com", domain: "gmail.com", centavos: 250, estoque: 0 }] });
+  assert.equal((await s.c.resumo("u1")).precoCadastroGmail, null);
+  s.forn.precosEmail = async () => { throw Object.assign(Error("fora do ar"), { status: 502 }); };
+  const falhou = await s.c.resumo("u1"); assert.equal(falhou.precoCadastroGmail, null); assert.equal(falhou.precoCadastro, 50); assert.equal(typeof falhou.saldo, "number");
 });

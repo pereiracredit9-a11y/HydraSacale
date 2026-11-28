@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.131.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.132.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -43,7 +43,7 @@
       j.status='ativo';j.nivel='info';j.lote.trocar=true;j.nota='Rotina desta conta finalizada. Preparando a próxima conta da lista…';await gravar(k,j);agendar(k);
     }finally{finais.delete(guard);}
   }
-  const AGUARDA_EMAIL=/^comprar-\d+@mail\.com$/,EMAIL_COMPRADO=/^[a-z0-9.+_-]+@(?:mail|email)\.com$/;
+  const AGUARDA_EMAIL=/^comprar-\d+@mail\.com$/,EMAIL_COMPRADO=/^[a-z0-9.+_-]+@(?:mail|email|gmail)\.com$/;
   async function proximaConta(k,j){
     const revisao=j.revisao||0;
     await EstudioStoryTransport.identity(j.config.username);
@@ -232,6 +232,8 @@
         atual.status='executando';j.nota=r.nota||'Perfil processado: @'+alvoSeguir;j.nivel=r.concluido?'success':'warn';j.avancos=0;await gravar(k,j);agendar(k);return;
       }
       if(r?.cadastroEnviado)j.cadastroEnviado=true;
+      // @ trocado no cadastro (o escolhido já existia): a conta segue com o @ que o Instagram aceitou.
+      if(step.id==='cadastro'&&typeof r?.usuarioCadastro==='string'&&/^[a-z0-9._]{1,30}$/.test(r.usuarioCadastro)){j.config.username=r.usuarioCadastro;j.usuarioFinal=r.usuarioCadastro;if(j.lote?.contas?.[j.lote.indice])j.lote.contas[j.lote.indice].username=r.usuarioCadastro;}
       if(r?.codigoEmail&&j.lote){if(r?.pedirNovoCodigo)j.inicioConta=Date.now();j.emailPendente=true;j.nota=r?.pedirNovoCodigo?(r.nota||'Novo código solicitado ao Instagram. Consultando o e-mail…'):'O Instagram solicitou o código. Consultando o e-mail desta conta…';await gravar(k,j);agendar(k);return;}
       if(r?.recarregar){j.verificarEtapa=true;j.nota=r.nota;j.nivel='info';await gravar(k,j);await chrome.tabs.reload(j.tabId);agendar(k);return;}
       if(r?.tentarNovamente){if(verificar)j.verificarEtapa=true;j.tentativas=(j.tentativas||0)+1;if(j.tentativas<=12){j.nota=r.nota||'Aguardando o carregamento da etapa…';j.nivel='info';await gravar(k,j);agendar(k);return;}r={erro:true,nota:'A página não disponibilizou os controles desta etapa após as tentativas de carregamento.'};}
@@ -269,7 +271,7 @@
         if(m.contas){
           if(m.config?.modo!=='nova'||m.confirmarLista!==true)throw Error('Revise a lista de cadastros e confirme o uso dos seus e-mails.');
           contas=EstudioCadastro.validar(m.contas,m.senha);await globalThis.EstudioEmailUsage?.conferir(k,contas);
-          for(const conta of contas)if(!await EstudioCadastro.permitido(conta.email))throw Error('No ícone da extensão, clique em '+(EstudioCadastro.provedor(conta.email)==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
+          for(const conta of contas)if(!await EstudioCadastro.permitido(conta.email,conta.hydra===true))throw Error('No ícone da extensão, clique em '+(EstudioCadastro.provedor(conta.email)==='outlook'?'Permitir Outlook e login Microsoft.':'Permitir acesso ao Gmail e ao login Google.'));
         }
         const {config,etapas}=C.validar(contas?{...m.config,email:contas[0].email,username:contas[0].username}:m.config);
         if(config.conectarZernio){
@@ -291,7 +293,7 @@
         const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[],...(sessaoAtiva?{trocaConta:true}:{})};
         try{
           if(contas){
-            job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente'}))};job.inicioConta=job.criadoEm;
+            job.lote={indice:0,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,status:i===0?'ativo':'pendente',...(c.hydra?{hydra:true}:{})}))};job.inicioConta=job.criadoEm;
             await EstudioCadastro.guardar(job.id,contas,m.senha,m.emailSeguranca);
             if(config.conectarZernio)await EstudioZernio.guardar(job.id,m.zernioPlan,origem(sender),contas);
           }
@@ -308,7 +310,9 @@
       if(item.email===email)return {ok:true,job:C.resumo(j)};
       if(!AGUARDA_EMAIL.test(item.email)||j.lote.contas.some(c=>c.email===email))throw Error('Esta conta não está esperando um e-mail.');
       const cofre=await EstudioCadastro.ler(j.id);
-      if(cofre){cofre.contas[i]={...cofre.contas[i],email};await EstudioCadastro.guardar(j.id,cofre.contas,cofre.senha,cofre.seguranca);}
+      // Todo e-mail entregue aqui foi comprado no Hydra SMS: o código vem pela API, nunca por login no Gmail.
+      item.hydra=true;
+      if(cofre){cofre.contas[i]={...cofre.contas[i],email,hydra:true,pulaLogin:true,senha:''};await EstudioCadastro.guardar(j.id,cofre.contas,cofre.senha,cofre.seguranca);}
       item.email=email;j.config.email=email;delete j.precisaEmail;delete j.gmail;j.status='ativo';j.revisao=(j.revisao||0)+1;j.inicioConta=Date.now();j.nivel='info';j.nota='E-mail '+email+' pronto. Abrindo o cadastro…';
       await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }

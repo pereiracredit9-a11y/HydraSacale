@@ -180,7 +180,7 @@ test('lote com e-mail na vez: pausa pedindo o e-mail, aceita só o da conta atua
   const ver=async()=>(await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job;
   let j=await ver();assert.equal(j.status,'aguardando');assert.deepEqual({...j.precisaEmail},{indice:0});assert.ok(!x.enviados.some(m=>m.tipo==='ESTUDIO_MAT_STEP'));
   const dar=extra=>x.call({tipo:'ESTUDIO_MAT_EMAIL',ownerKey:'u/i/a',jobId:r.job.id,indice:0,email:'zeca@email.com',...extra});
-  for(const ruim of [{indice:1},{email:'a@gmail.com'},{email:'comprar-9@mail.com'}])assert.equal((await dar(ruim)).ok,false);
+  for(const ruim of [{indice:1},{email:'a@yahoo.com'},{email:'comprar-9@mail.com'}])assert.equal((await dar(ruim)).ok,false);
   await x.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:'u/i/a',jobId:r.job.id});assert.equal((await dar()).ok,false);assert.equal((await ver()).status,'pausado');await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:'u/i/a',jobId:r.job.id});await x.drain(4);assert.equal((await ver()).status,'aguardando');
   assert.equal((await dar()).ok,true);j=await ver();assert.equal(j.status,'ativo');assert.equal(j.precisaEmail,null);assert.equal(j.email,'zeca@email.com');assert.equal(j.lote.contas[0].email,'zeca@email.com');
   assert.equal((await dar()).ok,true);assert.equal((await dar({email:'outro@mail.com'})).ok,false);

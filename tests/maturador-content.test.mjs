@@ -297,3 +297,36 @@ test('cadastro: tela /accounts/emailsignup/ sem nenhum campo reconhecido avisa o
   const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
   assert.match(r.nota,/Não reconheci/);assert.match(r.nota,/e-mail/i);
 });
+
+// ---- Rodada 2: botão final "Enviar" (pt-PT), valores conferidos e @ recusado ----
+function formularioMeta(opcoes={}){
+  const f=formularioPT(opcoes);const rect=()=>({width:300,height:40,top:100,bottom:140,left:400});
+  // O "Enviar" da Meta ignora .click() sozinho: só conta com a sequência de ponteiro antes.
+  let ponteiro=false,enviou=0,jaTenho=0;
+  const enviar={innerText:'Enviar',disabled:false,getBoundingClientRect:rect,getAttribute:()=>null,scrollIntoView(){},dispatchEvent(ev){if(ev.type==='pointerdown')ponteiro=true;return true;},click(){if(ponteiro)enviou++;}};
+  const ja={innerText:'Já tenho uma conta',disabled:false,getBoundingClientRect:rect,getAttribute:()=>null,scrollIntoView(){},dispatchEvent(){return true;},click(){jaTenho++;}};
+  const alertas=[];const base=f.doc.querySelectorAll;
+  f.doc.querySelectorAll=q=>q.startsWith('button,[role="button"],input')?[ja,enviar]:q==='[role="alert"],[aria-live]'?alertas.filter(a=>a.ativo):base(q);
+  return {...f,enviou:()=>enviou,jaTenho:()=>jaTenho,alertas};
+}
+const EVENTOS_REAIS={PointerEvent:class{constructor(t){this.type=t;}},MouseEvent:class{constructor(t){this.type=t;}},window:{scrollBy(){}}};
+test('cadastro pt-PT: aperta "Enviar" com clique de verdade e nunca "Já tenho uma conta"',async()=>{
+  const x=await fixture({globais:EVENTOS_REAIS});const f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
+  assert.equal(f.enviou(),1,'Enviar recebeu o clique que a Meta aceita');assert.equal(f.jaTenho(),0);assert.equal(r.cadastroEnviado,true);
+  assert.equal(f.nome.value,'Ana Lima');assert.equal(f.usuario.value,'nova_conta');
+});
+test('cadastro: campo que o Instagram apagou depois de preencher não deixa enviar e a nota diz qual',async()=>{
+  const x=await fixture({globais:EVENTOS_REAIS});const f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  Object.defineProperty(f.nome,'value',{get:()=>'',set(){},configurable:true});
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
+  assert.equal(f.enviou(),0);assert.equal(r.cadastroEnviado,undefined);assert.match(r.nota,/nome completo/i);
+});
+test('cadastro: @ recusado pelo Instagram usa a próxima variação, envia e devolve o @ usado para a rotina seguir',async()=>{
+  const x=await fixture({globais:EVENTOS_REAIS});const f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  // Rótulo do aviso não confirmado em pt-PT: o campo fica aria-invalid enquanto o @ está ocupado.
+  f.usuario.getAttribute=n=>n==='aria-invalid'&&f.usuario.value==='nova_conta'?'true':null;
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
+  assert.notEqual(f.usuario.value,'nova_conta');assert.match(f.usuario.value,/^nova_cont/);
+  assert.equal(r.usuarioCadastro,f.usuario.value);assert.equal(f.enviou(),1);assert.match(r.nota,new RegExp('@'+f.usuario.value));
+});

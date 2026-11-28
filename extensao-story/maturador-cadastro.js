@@ -15,9 +15,10 @@
       emails.set(canonical,(emails.get(canonical)||0)+1);if(emails.get(canonical)>5)throw Error('A lista permite até 5 cadastros por e-mail.');
       if(!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username)||username.includes('..'))throw Error('Linha '+(i+1)+': confira o usuário do Instagram.');
       if(usuarios.has(username))throw Error('Cada conta precisa de um usuário diferente.');usuarios.add(username);
-      const hydra=provedor(email)==='hydra'; // código vem do painel: não há caixa de entrada para abrir
+      // Comprado no Hydra SMS (mail.com/email.com, ou Gmail marcado hydra:true): o código vem do painel pela API, sem caixa de entrada nem login.
+      const hydra=provedor(email)==='hydra'||item.hydra===true&&provedor(email)==='gmail';
       if(!hydra&&!item.pulaLogin&&(typeof item.senha!=='string'||!item.senha||item.senha.length>200))throw Error('Linha '+(i+1)+': informe a senha do e-mail, ou marque "já estou conectado".');
-      return {email,username,senha:hydra?'':item.senha||'',pulaLogin:hydra||!!item.pulaLogin};
+      return {email,username,senha:hydra?'':item.senha||'',pulaLogin:hydra||!!item.pulaLogin,...(hydra?{hydra:true}:{})};
     });
   }
   async function guardar(id,contas,senha,seguranca=''){
@@ -27,7 +28,7 @@
   }
   const ler=async id=>(await chrome.storage.session.get(PREFIX+id))[PREFIX+id];
   const apagar=async id=>chrome.storage.session?.remove(PREFIX+id);
-  async function permitido(email){if(provedor(email)==='hydra')return true;return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
+  async function permitido(email,comprado=false){if(comprado||provedor(email)==='hydra')return true;return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
   const destino=email=>'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(email);
   const canonicoGmail=email=>String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
   function identificarGmail(){
@@ -71,7 +72,7 @@
     j.gmail={...(j.gmail||{}),tabId:tab.id,pulaLogin:!!credencial?.pulaLogin};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
-    if(provedor(j.config.email)==='hydra'){j.gmail=j.gmail||{};return buscarCodigo?{esperar:true,hydra:true,nota:'Aguardando o código do Hydra SMS. Mantenha esta tela do Seu Estúdio aberta.'}:{pronto:true,nota:'E-mail do Hydra SMS pronto. Abrindo o cadastro…'};}
+    if(provedor(j.config.email)==='hydra'||j.lote?.contas?.[j.lote.indice]?.hydra===true){j.gmail=j.gmail||{};return buscarCodigo?{esperar:true,hydra:true,nota:'Aguardando o código do Hydra SMS. Mantenha esta tela do Seu Estúdio aberta.'}:{pronto:true,nota:'E-mail do Hydra SMS pronto. Abrindo o cadastro…'};}
     const tab=await abrir(j,credencial),g=j.gmail;
     // Gmail keeps connections open and a background tab can stay "loading"; after 15 s read it anyway.
     g.carregandoDesde=g.carregandoDesde||Date.now();

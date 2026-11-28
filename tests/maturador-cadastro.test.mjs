@@ -399,3 +399,31 @@ test('retomada: uma resposta da aba que nunca chega não trava o Maturador em si
   await x.drain(80);j=x.job();
   assert.notEqual(j.nota,'Retomando da etapa pendente…','a volta presa da tentativa anterior não pode bloquear a retomada');
 });
+test('Gmail comprado no Hydra SMS (hydra:true): sem senha, sem permissão do Google e sem abrir o login do Gmail',async()=>{
+  const x=await fixture({perm:false,step:m=>m.etapa==='cadastro'?{andamento:true,codigoEmail:true,nota:'Código pedido'}:{concluido:true}});
+  const r=await x.start({contas:[{email:'compra.um@gmail.com',username:'ana1',hydra:true}]});assert.equal(r.ok,true,r.nota);
+  await x.drain(30);const j=x.job();
+  assert.equal(j.lote.contas[0].hydra,true);
+  assert.equal(x.tabs.some(t=>/mail\.google|accounts\.google/.test(t.url||'')),false,'não abre Gmail nem login Google');
+  assert.equal(x.chamadas.scripts.length,0,'não roda script em aba do Google');
+  assert.match(j.nota,/Hydra SMS/);
+});
+test('e-mail Gmail comprado na hora entra no lugar do provisório e segue sem login do Gmail',async()=>{
+  const x=await fixture({perm:false});
+  assert.equal((await x.start({contas:[{email:'comprar-1@mail.com',username:'ana1'}]})).ok,true);await x.drain(10);let j=x.job();
+  assert.equal(j.status,'aguardando');assert.ok(j.precisaEmail);
+  const r=await x.call({tipo:'ESTUDIO_MAT_EMAIL',ownerKey:OWNER,jobId:j.id,indice:0,email:'nova.compra@gmail.com'});assert.equal(r.ok,true,r.nota);
+  j=x.job();assert.equal(j.config.email,'nova.compra@gmail.com');assert.equal(j.lote.contas[0].hydra,true);
+  await x.drain(20);assert.equal(x.tabs.some(t=>/mail\.google|accounts\.google/.test(t.url||'')),false);
+});
+test('@ trocado no cadastro (o escolhido já existia) passa a ser o @ da conta no lote e nas etapas seguintes',async()=>{
+  const x=await fixture({script:GMAIL_OK,step:m=>m.etapa==='cadastro'&&!m.cadastroEnviado?{andamento:true,cadastroEnviado:true,usuarioCadastro:'ana1b',nota:'@ana1 indisponível; usando @ana1b'}:{concluido:true}});
+  await x.start({contas:[{email:'ana@gmail.com',username:'ana1',senha:'gmail-pass-1'}]});await x.drain(60);const j=x.job();
+  assert.equal(j.config.username,'ana1b');assert.equal(j.lote.contas[0].username,'ana1b');
+  assert.ok(x.chamadas.identidades.includes('ana1b'),'a conferência da conta usa o @ novo');
+});
+test('Criar conta: depois do cadastro só foto e bio mudam no perfil (sem etapa de @ ou de nome)',async()=>{
+  const x=await fixture();
+  const {etapas,config}=x.context.EstudioMaturadorCore.validar({...base,foto:'',bio:'Minha bio',novoUsuario:'outro_nome',nomePerfil:'Outro Nome',username:'ana1',email:'ana@gmail.com'});
+  assert.equal(JSON.stringify(etapas.map(e=>e.id)),JSON.stringify(['cadastro','bio']));assert.equal(config.novoUsuario,'');assert.equal(config.nomePerfil,'');assert.equal(config.nome,'Ana');
+});

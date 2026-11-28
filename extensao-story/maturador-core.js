@@ -13,6 +13,8 @@
     if(!Number.isInteger(c.limiteComentarios)||c.limiteComentarios<1||c.limiteComentarios>5)throw Error('Escolha de 1 a 5 comentários por rotina.');
     if(c.comentar){const textos=comentarios(c.comentariosTexto);if(!c.navegar)throw Error('Ative a navegação para comentar posts.');if(!textos.length||textos.length>20||textos.some(t=>[...t].length>220||/[\u0000-\u001f\u007f]/.test(t)))throw Error('Informe de 1 a 20 comentários, um por linha, com até 220 caracteres cada.');}
     if(c.seguir){const alvos=perfis(c.perfisSeguir);if(!alvos.length||alvos.length>10||alvos.some(p=>! /^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(p)||p.includes('..')||p===c.username))throw Error('Informe até 10 perfis válidos para seguir, diferentes da própria conta.');}
+    // Criar conta: nome e @ vão no próprio formulário de cadastro; depois só foto e bio mudam no perfil.
+    if (c.modo === 'nova') c.novoUsuario = '';
     c.nomePerfil = c.modo === 'nova' ? '' : String(input.nomePerfil || '').replace(/\s+/g, ' ').trim().slice(0, 80); // nome de exibição do perfil existente (etapa "Nome do perfil")
     if (c.novoUsuario && (!/^[a-z0-9._]{3,30}$/.test(c.novoUsuario) || /^\.|\.$|\.\./.test(c.novoUsuario))) throw Error('O novo @ deve ter de 3 a 30 letras, números, ponto ou _ (sem ponto no começo/fim).');
     if ([...c.bio].length > 150) throw Error('A bio deve ter até 150 caracteres.');

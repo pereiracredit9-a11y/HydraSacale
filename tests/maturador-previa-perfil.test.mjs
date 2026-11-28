@@ -1,38 +1,60 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {previaPerfil} from '../public/js/maturador-previa.mjs';
-import {contasParaComprar} from '../public/js/maturador-hydra.mjs';
+import {previaPerfil,contasParaEnvio,novoSorteio} from '../public/js/maturador-previa.mjs';
+import {linhasResumo} from '../public/js/maturador-resumo.mjs';
+import {vWizardInstagram} from '../public/js/maturador-instagram-wizard.mjs';
 
-const nova={modo:'nova',nome:'Kauan Aruã 🏹',usuarioBase:'kauanaruanindiopkx',quantas:1,contas:[{email:'',username:''}],username:''};
+const nova={modo:'nova',nome:'Kauan Aruã 🏹',usuarioBase:'kauanaruanindio',quantas:1,contas:[{email:'',username:''}],username:'',bio:''};
+const lista=n=>Array.from({length:n},(_,i)=>({email:'c'+i+'@gmail.com',username:'vgonimexahyzynan6'+i+'q'}));
+const sorteio=novoSorteio();
+const ler=f=>readFile(new URL('../public/'+f,import.meta.url),'utf8');
 
-test('conta nova com e-mail comprado mostra nome digitado e o @ base com os 3 números por sortear',()=>{
-  const p=previaPerfil(nova);
-  assert.equal(p.nome,'Kauan Aruã 🏹');assert.equal(p.usuario,'kauanaruanindiopkx###');
-  assert.match(p.nota,/3 números/);
-});
-
-test('a prévia aplica a mesma limpeza do envio (acento, ponto, limite, nome como base)',()=>{
-  for(const [nome,usuarioBase] of [['Kauan Aruã 🏹',''],['x','@Ana.Souza'],['x','abcdefghij.klmnopqrstuvwxyz'],['🏹','']]){
-    const real=contasParaComprar(1,usuarioBase||nome,()=>0)[0].username;
-    assert.equal(previaPerfil({...nova,nome,usuarioBase}).usuario,real.replace(/100$/,'###'));
+test('uma conta com base: o @ enviado é exatamente a base, com e-mail comprado ou lista própria',()=>{
+  for(const c of [nova,{...nova,contas:lista(1)}]){
+    assert.deepEqual(contasParaEnvio(c,sorteio).map(x=>x.username),['kauanaruanindio']);
+    const p=previaPerfil(c,null,sorteio);
+    assert.equal(p.usuario,'kauanaruanindio');assert.equal(p.nome,'Kauan Aruã 🏹');
+    assert.doesNotMatch(p.nota,/não é usado/);
   }
 });
 
-test('várias contas: mesmo nome e números diferentes',()=>{
-  const p=previaPerfil({...nova,quantas:3});
-  assert.match(p.nota,/3 contas/);assert.match(p.nota,/mesmo nome/);
+test('a base é limpa sem perder ponto nem sublinhado válidos',()=>{
+  const u=b=>contasParaEnvio({...nova,usuarioBase:b},sorteio)[0].username;
+  assert.equal(u(' @Kauan.Aruã_01 '),'kauan.arua_01');assert.equal(u('..ana..souza..'),'ana.souza');
+  assert.equal(u('abcdefghijklmnopqrs.tuv'),'abcdefghijklmnopqrs');
 });
 
-test('lista própria: o @ é o da lista e a prévia avisa que o @ base é ignorado',()=>{
-  const p=previaPerfil({...nova,username:'velho',contas:[{email:'c@gmail.com',username:'christina.yates.19990595s'},{email:'d@gmail.com',username:'dora'}]});
-  assert.equal(p.usuario,'christina.yates.19990595s');assert.equal(p.nome,'Kauan Aruã 🏹');
-  assert.match(p.nota,/base .*não é usado/);assert.match(p.nota,/1ª de 2 contas/);
+test('várias contas: base com 3 números distintos, e a prévia mostra os mesmos que serão enviados',()=>{
+  for(const c of [{...nova,quantas:3},{...nova,contas:lista(3)}]){
+    const enviados=contasParaEnvio(c,sorteio).map(x=>x.username);
+    assert.equal(new Set(enviados).size,3);for(const u of enviados)assert.match(u,/^kauanaruanindio\d{3}$/);
+    assert.deepEqual(contasParaEnvio(c,sorteio).map(x=>x.username),enviados);
+    const p=previaPerfil(c,null,sorteio);
+    assert.equal(p.usuario,enviados[0]);for(const u of enviados.slice(1))assert.ok(p.nota.includes('@'+u),u);
+  }
+});
+
+test('sem base: lista mantém o @ da lista; compra usa o nome com números, iguais aos da prévia',()=>{
+  assert.deepEqual(contasParaEnvio({...nova,usuarioBase:'',contas:lista(2)},sorteio).map(x=>x.username),['vgonimexahyzynan60q','vgonimexahyzynan61q']);
+  const c={...nova,usuarioBase:''},u=contasParaEnvio(c,sorteio)[0].username;
+  assert.match(u,/^kauanarua\d{3}$/);assert.equal(previaPerfil(c,null,sorteio).usuario,u);
+});
+
+test('o envio mantém e-mail e marcas da lista e não altera a configuração',()=>{
+  const c={...nova,contas:[{email:'x@gmail.com',username:'velho',pulaLogin:true,hydra:true}]};
+  assert.deepEqual(contasParaEnvio(c,sorteio),[{email:'x@gmail.com',username:'kauanaruanindio',pulaLogin:true,hydra:true}]);
+  assert.equal(c.contas[0].username,'velho');
 });
 
 test('campos vazios na conta nova não herdam @ antigo',()=>{
-  const p=previaPerfil({...nova,nome:'',usuarioBase:'',username:'velho'});
+  const p=previaPerfil({...nova,nome:'',usuarioBase:'',username:'velho'},null,sorteio);
   assert.equal(p.nome,'');assert.equal(p.usuario,'seuusuario');
+});
+
+test('o resumo antes de iniciar mostra os mesmos @ do envio',()=>{
+  const contas=linhasResumo({...nova,contas:lista(1)},{sorteio}).find(l=>l[0]==='Contas')[1];
+  assert.match(contas,/@kauanaruanindio$/);assert.doesNotMatch(contas,/vgonimex/);
 });
 
 test('conta existente: campo vazio mantém o atual; preenchido mostra o novo',()=>{
@@ -40,20 +62,28 @@ test('conta existente: campo vazio mantém o atual; preenchido mostra o novo',()
   assert.deepEqual(previaPerfil(base,verificado),{nome:'Dona Atual',usuario:'dona',nota:''});
   const p=previaPerfil({...base,nomePerfil:'  Ana Nova ',novoUsuario:'@Ana.Nova'},verificado);
   assert.equal(p.nome,'Ana Nova');assert.equal(p.usuario,'ana.nova');assert.match(p.nota,/ocupado/);
-  // perfil conferido de outra conta não empresta o nome
   assert.equal(previaPerfil({...base,username:'outra'},verificado).nome,'');
 });
 
-test('a tela usa a regra na montagem e enquanto digita',async()=>{
-  const ler=f=>readFile(new URL('../public/js/'+f,import.meta.url),'utf8');
-  const wizard=await ler('maturador-instagram-wizard.mjs'),tela=await ler('maturador-instagram.mjs');
+test('a tela envia o que a prévia mostra e não troca o nome digitado',async()=>{
+  const wizard=await ler('js/maturador-instagram-wizard.mjs'),tela=await ler('js/maturador-instagram.mjs');
   for(const alvo of ['data-preview-nome','data-preview-username','data-preview-nota'])assert.ok(wizard.includes(alvo)&&tela.includes(alvo),alvo);
-  assert.match(wizard,/previaPerfil\(c,a\.perfilVerificado\)/);assert.match(tela,/previaPerfil\(c,state\.perfilVerificado\)/);
+  assert.match(tela,/contasParaEnvio\(c,sorteioDe\(a\(\)\)\)/);
+  assert.doesNotMatch(tela,/config\.nome=usuarioAutomatico/);
 });
 
-test('Criar conta avisa, antes de iniciar, que a conta aberta será desconectada',async()=>{
-  const {vWizardInstagram}=await import('../public/js/maturador-instagram-wizard.mjs');
-  const tela=modo=>vWizardInstagram({},{config:{...nova,modo,bio:''},passo:2,abas:[]},String);
+test('bio na prévia sai inteira, com quebras, espaços e emojis, alinhada à esquerda como no Instagram',async()=>{
+  const bio='🏹 Indígena\n\n  📍 Brasil   ✨\n👇 link';
+  const html=vWizardInstagram({},{config:{...nova,bio},passo:1,abas:[]},String);
+  assert.ok(html.includes('<p data-preview-bio>'+bio+'</p>'));
+  const css=await ler('css/maturador-instagram.css');
+  const regra=css.match(/\.mat-ig-profile-preview>p\{[^}]*\}/)[0];
+  for(const r of ['white-space:pre-wrap','overflow-wrap:anywhere','align-self:stretch','text-align:left'])assert.ok(regra.includes(r),r);
+  assert.doesNotMatch(regra,/line-clamp|max-height|overflow:hidden/);
+});
+
+test('Criar conta avisa, antes de iniciar, que a conta aberta será desconectada',()=>{
+  const tela=modo=>vWizardInstagram({},{config:{...nova,modo},passo:2,abas:[]},String);
   const aviso=/conta do Instagram aberta neste Chrome será desconectada/;
   const rotulo=tela('nova').match(/<label[^>]*data-lista-confirm>.*?<\/label>/s)[0];
   assert.match(rotulo,aviso);assert.match(rotulo,/name="confirmarLista"[^>]*required/);

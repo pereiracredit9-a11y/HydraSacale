@@ -1,22 +1,34 @@
-// O que a conta vai receber no envio. A prévia só promete o que o envio realmente faz.
-import {baseUsuario,temLista} from './maturador-hydra.mjs';
+// O que a conta vai receber no envio. A prévia e o envio usam a mesma função.
+import {contasParaComprar,temLista} from './maturador-hydra.mjs';
 const arroba=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
 const texto=s=>String(s||'').trim();
+// @usuário base digitado pelo dono: só sai o que o Instagram não aceita.
+export const baseDigitada=s=>arroba(s).normalize('NFD').replace(/[^a-z0-9._]/g,'').replace(/\.{2,}/g,'.').replace(/^\.+/,'').slice(0,20).replace(/\.+$/,'');
 
-export function previaPerfil(c,verificado){
+// Sorteio guardado em memória: os números vistos na prévia são os enviados.
+export const novoSorteio=()=>Array.from({length:200},()=>Math.random());
+export const sorteioDe=a=>a.sorteio||=novoSorteio();
+const leitor=sorteio=>{let i=0;return ()=>i<(sorteio?.length||0)?sorteio[i++]:Math.random();};
+
+// Base digitada vale sempre; ganha números só com várias contas. Sem base: @ da lista, ou o nome com números.
+export function contasParaEnvio(c,sorteio){
+  const base=baseDigitada(c.usuarioBase),rnd=leitor(sorteio),lista=temLista(c);
+  const contas=lista?c.contas:contasParaComprar(c.quantas,base||c.nome,rnd);
+  if(!base)return contas.map(x=>({...x}));
+  if(contas.length===1)return [{...contas[0],username:base}];
+  const usados=new Set();
+  return contas.map(x=>{let username;do username=base+Math.floor(rnd()*900+100);while(usados.has(username));usados.add(username);return {...x,username};});
+}
+
+export function previaPerfil(c,verificado,sorteio){
   if(c.modo!=='nova'){
     const atual=arroba(c.username),novo=arroba(c.novoUsuario);
     return {nome:texto(c.nomePerfil)||(verificado&&arroba(verificado.username)===atual?texto(verificado.nome):''),usuario:novo||atual||'seuusuario',nota:novo&&novo!==atual?'Se este @ estiver ocupado, o envio tenta variações parecidas.':''};
   }
-  const nome=texto(c.nome);
-  if(temLista(c)){
-    const total=c.contas.length,nota=['@ vindo da sua lista de e-mails.'];
-    if(texto(c.usuarioBase))nota.push('Com lista própria, o @usuário base não é usado: troque o @ na própria lista.');
-    if(total>1)nota.push('Mostrando a 1ª de '+total+' contas; todas usam o mesmo nome.');
-    return {nome,usuario:arroba(c.contas[0]?.username)||'seuusuario',nota:nota.join(' ')};
-  }
-  const origem=c.usuarioBase||c.nome;
-  if(!texto(origem))return {nome,usuario:'seuusuario',nota:''};
-  const n=Math.min(5,Math.max(1,Math.trunc(Number(c.quantas))||1));
-  return {nome,usuario:(baseUsuario(origem)||'conta')+'###',nota:'### são 3 números sorteados ao iniciar.'+(n>1?' São '+n+' contas com o mesmo nome e números diferentes.':'')};
+  const nome=texto(c.nome),base=baseDigitada(c.usuarioBase),lista=temLista(c);
+  if(!lista&&!base&&!nome)return {nome,usuario:'seuusuario',nota:''};
+  const contas=contasParaEnvio(c,sorteio),nota=[];
+  if(lista&&base)nota.push('O @usuário base substitui o @ da lista.');
+  if(contas.length>1)nota.push(contas.length+' contas com o mesmo nome. As outras: '+contas.slice(1).map(x=>'@'+(x.username||'seuusuario')).join(', ')+'.');
+  return {nome,usuario:contas[0]?.username||'seuusuario',nota:nota.join(' ')};
 }

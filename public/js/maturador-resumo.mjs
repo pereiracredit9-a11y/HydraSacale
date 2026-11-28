@@ -1,13 +1,13 @@
 // Resumo da etapa Ações e conferência antes de iniciar.
-import {temLista,resumoCompra} from './maturador-hydra.mjs';
+import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA} from './maturador-hydra.mjs';
+import {contasParaEnvio} from './maturador-previa.mjs';
 import {listaStories} from './maturador-padroes.mjs';
-const reais=c=>'R$ '+(c/100).toFixed(2).replace('.',',');
 const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 
 // Só entra no resumo o que vai mesmo acontecer.
-export function linhasResumo(c,{foto='',story=''}={}){
+export function linhasResumo(c,{foto='',story='',sorteio,precos}={}){
   const nova=c.modo==='nova',l=[],add=(nome,valor)=>{if(valor)l.push([nome,valor]);};
-  if(nova)add('Contas',temLista(c)?c.contas.map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):resumoCompra(c.quantas));
+  if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):resumoCompra(c.quantas,c.dominioCompra,precos));
   if(!nova){add('Novo nome',String(c.nomePerfil||'').trim());add('Novo @',c.novoUsuario&&'@'+String(c.novoUsuario).replace(/^@/,''));}
   add('Foto de perfil',foto&&'Nova foto selecionada');
   add('Biografia',c.bio&&(nova?'Adicionar apresentação':'Atualizar apresentação'));
@@ -39,9 +39,10 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
     }
     return itens;
   }
-  const preciso=quantidade(c.quantas)*50;
-  if(financeiro?.configurado===false)item('falta','O Hydra SMS ainda não está configurado');
-  else if(financeiro===undefined)item('aviso','Conferindo o saldo…');
+  const preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
+  if(c.dominioCompra===GMAIL_COMPRA&&financeiro&&financeiro.configurado!==false&&preco===null)item('falta','Gmail indisponível agora: escolha mail.com ou email.com');
+  else if(financeiro?.configurado===false)item('falta','O Hydra SMS ainda não está configurado');
+  else if(financeiro===undefined||preco===null)item('aviso','Conferindo o saldo…');
   else if(!Number.isFinite(financeiro?.centavos))item('aviso','Não consegui conferir o saldo agora');
   else if(financeiro.centavos<preciso)item('falta','Saldo insuficiente no Hydra SMS: precisa de '+reais(preciso)+' e há '+reais(financeiro.centavos));
   else item('ok','Saldo suficiente: '+reais(financeiro.centavos)+' para '+reais(preciso));
@@ -54,8 +55,10 @@ export const vConferencia=(itens,esc)=>'<b>Antes de iniciar</b><ul>'+itens.map(x
 export async function buscarFinanceiro(api){
   try{
     const e=await api('hydrasms/estado');if(!e.configurado)return {configurado:false};
-    const centavos=e.admin?(await api('hydrasms/saldo')).centavos:(await api('hydrasms/carteira')).saldo;
-    return {configurado:true,centavos};
+    let carteira=null;try{carteira=await api('hydrasms/carteira');}catch(erro){if(!e.admin)throw erro;}
+    const centavos=e.admin?(await api('hydrasms/saldo')).centavos:carteira.saldo;
+    const precos=Object.fromEntries(['precoCadastro','precoCadastroGmail'].filter(k=>Number.isInteger(carteira?.[k])).map(k=>[k,carteira[k]]));
+    return {configurado:true,centavos,...precos};
   }catch{return null;}
 }
 export const tituloStory=(c,stories)=>listaStories(stories).find(s=>s.id===c.storyId)?.titulo||'';

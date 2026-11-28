@@ -1,3 +1,11 @@
+## 4.132.0 — Gmail no cadastro, nome e @ que valem
+
+- **E-mail do cadastro:** escolha entre mail.com/email.com e Gmail, com o preço antes. O código chega pela API, sem login no Gmail.
+- **Nome e @:** o nome e o @usuário base digitados valem, inclusive com lista própria ou e-mail comprado. Se o @ já existir, a extensão tenta uma variação e segue com o aceito.
+- **Criar conta:** nome e @ vão no formulário de cadastro; depois só foto e bio mudam no perfil.
+- **Prévia:** biografia como no Instagram, com quebras de linha, espaços e emojis.
+- Recarregue a extensão e a aba do painel.
+
 ## 4.131.0 — Prévia do perfil fiel ao envio
 
 - **Criar conta:** a conta do Instagram aberta no Chrome é desconectada (só a sessão do Instagram) e o cadastro abre direto; o painel avisa antes de iniciar. Maturar conta nunca desconecta.
