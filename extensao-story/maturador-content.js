@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.127.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.127.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.130.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.130.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -479,7 +479,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.127.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.130.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

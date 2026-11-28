@@ -1,3 +1,10 @@
+## 4.130.0 — Domínio oficial e pasta correta (27/11/2026)
+
+- Projeto oficial desta tarefa: C:UsersdevzxxDocumentsSEUESTUDIO-novo, remoto Kali69fxh/HydraSacale, branch main. Não usar outras cópias para continuar este projeto.
+- Companion aponta para https://hydrascale.vercel.app; em licenca.js mudou somente BASE. Versões, links e cache PWA sincronizados. Sem alteração do desempenho do popup.
+- Sem push, deploy ou mudanças de configurações remotas e credenciais. ZIP gerado preservando os anteriores. Ativação com chave real requer recarregar a extensão no Chrome.
+- Validação nesta pasta: 112 testes direcionados aprovados, 0 falhas; `git diff --check` aprovado. Caminho oficial também registrado em AGENTS.md. Suíte completa não repetida nesta cópia.
+
 ## 4.94.0 — Chega de "Conclua ou cancele a preparação atual" e conta logada primeiro
 
 - **Bloqueio em cascata:** a extensão só aceita uma preparação por vez no Chrome; uma preparação de identidade que ficou presa bloqueava **todas** as contas seguintes. Agora (1) a extensão cancela sozinha, ao iniciar outra, uma preparação **só de identidade** que esteja pausada, aguardando ou parada há mais de 5 minutos (rotina de verdade nunca é cancelada) e (2) o Estúdio cancela o próprio job quando o preparo não termina (erro, tempo esgotado ou só nome/@ pendentes).

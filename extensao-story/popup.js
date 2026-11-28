@@ -38,7 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("abrirInstagram").addEventListener("click", () => abrir("https://www.instagram.com/"));
   document.getElementById("verificar").addEventListener("click", verificarSessao);
   document.getElementById("instagramTab").addEventListener("change", verificarSessao);
-  document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://seuestudio.vercel.app/#storylink"));
+  document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://hydrascale.vercel.app/#storylink"));
   verificarSessao();
 });
 
@@ -111,11 +111,11 @@ agir("tgCopiar", async () => { const r = await pedir("telegram", "codigo"); if (
 agir("shCopiar", async () => { const r = await pedir("shark", "codigo"); if (r?.erro) throw new Error(r.erro); await copiarTexto(r.codigo); status2(`Código copiado: ${r.blocos} blocos. Cole em Fluxos > Importar de outro bot.`); });
 agir("shTodos", async () => { const r = await pedir("shark", "todos"); status2(r?.mensagem || "Baixando o arquivo com todos os fluxos…"); });
 agir("abrirTelegram", () => abrir("https://web.telegram.org/k/")); agir("abrirShark", () => abrir("https://sharkbot.com.br/fluxos"));
-agir("abrirImportar", () => abrir("https://seuestudio.vercel.app/painel#telegram"));
+agir("abrirImportar", () => abrir("https://hydrascale.vercel.app/painel#telegram"));
 
 $("importarPerfil").addEventListener("click", () => abrir(chrome.runtime.getURL("importar.html")));
 $("trackerPerfil").addEventListener("click", async () => { const t = await abaAtiva(), win = await EstudioPopupBrowserWindowId(); const u = new URL(chrome.runtime.getURL("importar.html")); u.searchParams.set("origem", win); if (t?.id) u.searchParams.set("tab", t.id); await abrir(u.href); });
-$("abrirMaturador").addEventListener("click", () => abrir("https://seuestudio.vercel.app/painel#maturador"));
+$("abrirMaturador").addEventListener("click", () => abrir("https://hydrascale.vercel.app/painel#maturador"));
 $("permitirGmail").addEventListener("click", async () => {
   try {
     // Scope: Gmail (read the Instagram confirmation code) and the official Google sign-in page.

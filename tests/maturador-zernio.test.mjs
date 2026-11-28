@@ -50,9 +50,9 @@ test('segredos da extensão ficam em sessão confiável; renovar autorização p
   const session={},access=[],ctx={chrome:{storage:{session:{get:async k=>({[k]:session[k]}),set:async o=>Object.assign(session,structuredClone(o)),setAccessLevel:async o=>access.push(o),remove:async k=>delete session[k]}}}};
   vm.runInNewContext(await readFile(new URL('../extensao-story/maturador-zernio.js',import.meta.url),'utf8'),ctx);const z=ctx.EstudioZernio;
   const groups=[{email:pair[0].email,usuarios:['ana1','bia2'],ticket:'a'.repeat(60)}];
-  await z.guardar('job',groups,'https://seuestudio.vercel.app',pair);const secret=await z.ler('job');secret.grupos[0].token=key;
-  await z.guardar('job',groups,'https://seuestudio.vercel.app',pair);assert.equal((await z.ler('job')).grupos[0].token,key);assert.equal(access[0].accessLevel,'TRUSTED_CONTEXTS');
-  await assert.rejects(z.guardar('job',groups,'https://seuestudio.vercel.app',[{email:'wrong@outlook.com',username:'outro'}]),/dupla/);
+  await z.guardar('job',groups,'https://hydrascale.vercel.app',pair);const secret=await z.ler('job');secret.grupos[0].token=key;
+  await z.guardar('job',groups,'https://hydrascale.vercel.app',pair);assert.equal((await z.ler('job')).grupos[0].token,key);assert.equal(access[0].accessLevel,'TRUSTED_CONTEXTS');
+  await assert.rejects(z.guardar('job',groups,'https://hydrascale.vercel.app',[{email:'wrong@outlook.com',username:'outro'}]),/dupla/);
   await z.apagar('job');assert.equal(await z.ler('job'),undefined);
 });
 test('Zernio fecha o plano após pré-maturação e exige profissional; relatório nunca inclui segredos',async()=>{

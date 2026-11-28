@@ -6,12 +6,12 @@ import {estiloSticker,limitarPosicao,contrasteSticker} from "../public/js/story-
 async function extensao({abas=[{id:11,url:"https://www.instagram.com/",username:"ana"}],ausente=false,quedaPublicar=false}={}){
   const listeners=[],enviados=[],injecoes=[],dados={};
   const chrome={runtime:{onMessage:{addListener:f=>listeners.push(f)}},scripting:{executeScript:async op=>{injecoes.push(op);ausente=false;}},storage:{session:{set:async v=>Object.assign(dados,v),get:async k=>({[k]:dados[k]})}},tabs:{query:async()=>abas,get:async id=>abas.find(t=>t.id===id),update:async()=>{},sendMessage:async(id,m)=>{
-    enviados.push({id,...m});if(m.tipo==="ESTUDIO_CHECK_INSTAGRAM_SESSION"){if(ausente)throw Error("Receiving end does not exist");return{ok:true,versao:"4.127.0",username:abas.find(t=>t.id===id)?.username,sessionLooksActive:true};}
+    enviados.push({id,...m});if(m.tipo==="ESTUDIO_CHECK_INSTAGRAM_SESSION"){if(ausente)throw Error("Receiving end does not exist");return{ok:true,versao:"4.130.0",username:abas.find(t=>t.id===id)?.username,sessionLooksActive:true};}
     if(m.tipo==="ESTUDIO_PREPARAR_STORY_COM_LINK")return{ok:true,prepared:true,published:false};
     if(m.tipo==="ESTUDIO_PUBLICAR_STORY"){if(quedaPublicar)throw Error("closed");return{ok:true,published:true};}
   }}};
   vm.runInNewContext(await readFile(new URL("../extensao-story/background.js",import.meta.url),"utf8"),{importScripts(){},chrome,URL,Map,Promise,setTimeout,clearTimeout,Date,Error,Number});
-  const chamar=(m,sender={url:"https://seuestudio.vercel.app/#storylink",tab:{id:100}})=>new Promise(resolve=>{if(!listeners.some(listener=>listener(m,sender,resolve)===true))resolve({ignorado:true});});
+  const chamar=(m,sender={url:"https://hydrascale.vercel.app/#storylink",tab:{id:100}})=>new Promise(resolve=>{if(!listeners.some(listener=>listener(m,sender,resolve)===true))resolve({ignorado:true});});
   return{chamar,enviados,injecoes,dados};
 }
 test("aba antiga sem receptor recebe o Companion e é identificada sem preparar nem publicar",async()=>{

@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {webcrypto} from 'node:crypto';
 const source=f=>readFile(new URL('../extensao-story/'+f,import.meta.url),'utf8');
-const SENDER={url:'https://seuestudio.vercel.app/painel',tab:{id:100}},OWNER='u/i/a',FROM_IG={url:'https://www.instagram.com/',tab:{id:11}};
+const SENDER={url:'https://hydrascale.vercel.app/painel',tab:{id:100}},OWNER='u/i/a',FROM_IG={url:'https://www.instagram.com/',tab:{id:11}};
 const SEGREDOS=['gmail-pass-1','gmail-pass-2','gmail-pass-3','ig-default-pass'];
 const vaza=x=>SEGREDOS.some(s=>JSON.stringify(x??null).includes(s));
 const base={modo:'nova',nome:'Ana',nascimento:'2000-01-01',bio:'Minha bio',profissional:false,navegar:false};

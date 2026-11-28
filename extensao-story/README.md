@@ -1,3 +1,8 @@
+## 4.130.0 — Companion no domínio oficial Hydra Scale
+
+- Ativação, validação, permissões, ponte, reconexão e atalhos agora usam https://hydrascale.vercel.app.
+- Controle de licença preservado. Recarregue a extensão e a aba do painel.
+
 ## 4.126.0 — Calendário menor, com período
 
 - **Painel Hydra Priv:** toque no primeiro e no último dia para ver os números do período inteiro (até 366 dias). Um dia só continua funcionando.

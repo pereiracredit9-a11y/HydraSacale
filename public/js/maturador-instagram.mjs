@@ -13,7 +13,7 @@ import {lerPerfilImportado,aplicarPerfilImportado} from './maturador-importar.mj
 import {validarLote,sugerirUsuario,usuarioAutomatico,canonicoEmail,provedorEmail,limparUsuario as usuarioLimpo,MAX_CONTAS} from './maturador-lote.mjs';
 import {adicionarContaHydra,codigosEnviados,conferirEmailHydra,emailHydra,emailsExpirados,entregarCodigoHydra,escolherPedido,comprarEmailDaVez,contasParaComprar,resumoCompra,temLista,semProvisorios} from './maturador-hydra.mjs';
 import {linhasResumo,vResumo,vConferencia,conferenciaDe,tituloStory,buscarFinanceiro,impedimento} from './maturador-resumo.mjs';
-const VERSION='4.127.0';
+const VERSION='4.130.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');

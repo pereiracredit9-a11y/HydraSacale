@@ -1,7 +1,7 @@
 importScripts("licenca-gate.js", "licenca.js");
 importScripts("companion-reconnect.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
-const VERSAO = "4.127.0";
+const VERSAO = "4.130.0";
 importScripts('profile-capture-background.js');
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
@@ -11,7 +11,7 @@ const prazo = (p, ms = 5000) => new Promise((resolve,reject) => { const t=setTim
 async function guardar(k,v) { memoria.set(k,v); if(chrome.storage?.session) await chrome.storage.session.set({[k]:v}); }
 async function ler(k) { return chrome.storage?.session ? (await chrome.storage.session.get(k))[k] : memoria.get(k); }
 function remetentePermitido(sender) {
-  try { const u=new URL(sender.url || sender.tab?.url); return u.protocol==="chrome-extension:" || ["https://seuestudio.vercel.app","https://escallehot.vercel.app"].includes(u.origin) || u.protocol==="http:" && ["localhost","127.0.0.1"].includes(u.hostname); } catch { return false; }
+  try { const u=new URL(sender.url || sender.tab?.url); return u.protocol==="chrome-extension:" || ["https://hydrascale.vercel.app","https://escallehot.vercel.app"].includes(u.origin) || u.protocol==="http:" && ["localhost","127.0.0.1"].includes(u.hostname); } catch { return false; }
 }
 async function verificarAba(tab) {
   try {

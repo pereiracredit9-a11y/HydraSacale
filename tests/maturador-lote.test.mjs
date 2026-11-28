@@ -53,8 +53,8 @@ test('console e relatório da lista mostram o resultado por conta e não contêm
 });
 test('ponte do site sanitiza a lista: só strings, no máximo 20 itens, sem encaminhar campos extras',async()=>{
   const script=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');const enviados=[],listeners={},window={dispatchEvent(){},postMessage(){},addEventListener(t,cb){listeners[t]=cb;}};
-  vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://seuestudio.vercel.app',protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{},chrome:{runtime:{id:'extension',sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
-  const send=data=>listeners.message({source:window,origin:'https://seuestudio.vercel.app',data});
+  vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://hydrascale.vercel.app',protocol:'https:',hostname:'hydrascale.vercel.app'},CustomEvent:class{},chrome:{runtime:{id:'extension',sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
+  const send=data=>listeners.message({source:window,origin:'https://hydrascale.vercel.app',data});
   send({tipo:'ESTUDIO_MAT_START',requestId:'r',ownerKey:'k',config:{},senha:'x',confirmarLista:true,contas:[{email:'a@gmail.com',username:'a',senha:'s',extra:'x',__proto__:{z:1}},{email:{toString(){return 'x';}},username:5,senha:null}]});
   assert.deepEqual(JSON.parse(JSON.stringify(enviados[0].contas)),[{email:'a@gmail.com',username:'a',senha:'s',pulaLogin:false},{email:'',username:'',senha:'',pulaLogin:false}]);assert.equal(enviados[0].confirmarLista,true);
   send({tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',contas:Array.from({length:21},()=>({email:'a@gmail.com'})),confirmarLista:'sim'});assert.equal(enviados[1].contas,undefined);assert.equal(enviados[1].confirmarLista,false);
@@ -88,10 +88,10 @@ test('assistente mostra presets, chaves, Story padrão selecionável, sem blocos
 });
 test('"Continuar automaticamente": a ponte e o worker aceitam o comando e o estado volta no resumo',async()=>{
   const script=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');const enviados=[],listeners={},window={dispatchEvent(){},postMessage(){},addEventListener(t,cb){listeners[t]=cb;}};
-  vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://seuestudio.vercel.app',protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{},chrome:{runtime:{id:'extension',sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
-  listeners.message({source:window,origin:'https://seuestudio.vercel.app',data:{tipo:'ESTUDIO_MAT_AUTO',requestId:'r',ownerKey:'k',jobId:'j',ativo:true}});
+  vm.runInNewContext(script,{window,document:{documentElement:{dataset:{}}},location:{origin:'https://hydrascale.vercel.app',protocol:'https:',hostname:'hydrascale.vercel.app'},CustomEvent:class{},chrome:{runtime:{id:'extension',sendMessage:async m=>{enviados.push(m);return {ok:true};}}}});
+  listeners.message({source:window,origin:'https://hydrascale.vercel.app',data:{tipo:'ESTUDIO_MAT_AUTO',requestId:'r',ownerKey:'k',jobId:'j',ativo:true}});
   assert.equal(enviados[0]?.tipo,'ESTUDIO_MAT_AUTO');assert.equal(enviados[0].ativo,true);
-  listeners.message({source:window,origin:'https://seuestudio.vercel.app',data:{tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',confirmarLista:true,contas:[{email:'a@outlook.com',username:'a',pulaLogin:true}]}});
+  listeners.message({source:window,origin:'https://hydrascale.vercel.app',data:{tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',confirmarLista:true,contas:[{email:'a@outlook.com',username:'a',pulaLogin:true}]}});
   assert.equal(enviados[1].contas[0].pulaLogin,true);
   const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');assert.match(bg,/ESTUDIO_MAT_\(STATUS\|[^)]*\|AUTO\|CONTAS_CONECTADAS\|EMAIL\)\$/);
   const ctx=vm.createContext({URL});vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js',import.meta.url),'utf8'),ctx);

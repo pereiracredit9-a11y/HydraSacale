@@ -8,24 +8,24 @@ import {VERSAO_COMPANION} from '../public/js/story-editor.mjs';
 const reconnect=await readFile(new URL('../extensao-story/companion-reconnect.js',import.meta.url),'utf8');
 const bridge=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');
 const tick=()=>new Promise(r=>setImmediate(r));
-function browser(){const events=new Map(),sent=[];const win={location:{origin:'https://seuestudio.vercel.app'},addEventListener:(n,f)=>{if(!events.has(n))events.set(n,new Set());events.get(n).add(f);},removeEventListener:(n,f)=>events.get(n)?.delete(f),postMessage:m=>sent.push(m),dispatchEvent:e=>{for(const f of events.get(e.type)||[])f(e);}};return {win,sent,events,doc:{documentElement:{dataset:{estudioCompanion:'4.37.0'}}},reply:data=>win.dispatchEvent({type:'message',source:win,origin:win.location.origin,data})};}
+function browser(){const events=new Map(),sent=[];const win={location:{origin:'https://hydrascale.vercel.app'},addEventListener:(n,f)=>{if(!events.has(n))events.set(n,new Set());events.get(n).add(f);},removeEventListener:(n,f)=>events.get(n)?.delete(f),postMessage:m=>sent.push(m),dispatchEvent:e=>{for(const f of events.get(e.type)||[])f(e);}};return {win,sent,events,doc:{documentElement:{dataset:{estudioCompanion:'4.37.0'}}},reply:data=>win.dispatchEvent({type:'message',source:win,origin:win.location.origin,data})};}
 test('reconecta somente os painéis e Instagram abertos, sem iniciar jobs',async()=>{
- const injections=[],handlers={},tabs=[{id:1,url:'https://seuestudio.vercel.app/painel'},{id:2,url:'https://www.instagram.com/'},{id:3,url:'https://mail.google.com/'},{id:4,url:'https://evil.example/'},{id:5,url:'http://127.0.0.1:4747/painel'}];
+ const injections=[],handlers={},tabs=[{id:1,url:'https://hydrascale.vercel.app/painel'},{id:2,url:'https://www.instagram.com/'},{id:3,url:'https://mail.google.com/'},{id:4,url:'https://evil.example/'},{id:5,url:'http://127.0.0.1:4747/painel'}];
  const context={URL,Map,Promise,chrome:{runtime:{onInstalled:{addListener:f=>handlers.install=f},onStartup:{addListener:f=>handlers.start=f}},tabs:{query:async()=>tabs,onUpdated:{addListener:f=>handlers.update=f}},scripting:{executeScript:async o=>injections.push(o)}}};vm.runInNewContext(reconnect,context);await tick();
  assert.deepEqual(injections.map(x=>x.target.tabId).sort(),[1,2,5]);assert.ok(injections.every(x=>x.files[0]==='licenca-gate.js'));assert.ok(injections.find(x=>x.target.tabId===2).files.includes('maturador-content.js'));
  injections.length=0;await handlers.install();await tick();assert.equal(injections.length,3);
  injections.length=0;handlers.update(3,{status:'complete'},tabs[2]);await tick();assert.equal(injections.length,0);
 });
 test('falha em uma aba não impede reconectar as demais',async()=>{
- const context={URL,Map,Promise,chrome:{runtime:{},tabs:{query:async()=>[{id:1,url:'https://seuestudio.vercel.app'},{id:2,url:'https://www.instagram.com/'}]},scripting:{executeScript:async o=>{if(o.target.tabId===2)throw Error('Sem acesso');}}}};vm.runInNewContext(reconnect,context);await tick();const r=await context.EstudioCompanionReconnect.reconectarAbas();assert.deepEqual(Array.from(r,x=>x.ok),[true,false]);
+ const context={URL,Map,Promise,chrome:{runtime:{},tabs:{query:async()=>[{id:1,url:'https://hydrascale.vercel.app'},{id:2,url:'https://www.instagram.com/'}]},scripting:{executeScript:async o=>{if(o.target.tabId===2)throw Error('Sem acesso');}}}};vm.runInNewContext(reconnect,context);await tick();const r=await context.EstudioCompanionReconnect.reconectarAbas();assert.deepEqual(Array.from(r,x=>x.ok),[true,false]);
 });
 test('reinjetar a ponte mantém somente um listener e uma resposta por solicitação',()=>{
- const b=browser(),context=vm.createContext({window:b.win,document:b.doc,location:{...b.win.location,protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{constructor(type){this.type=type;}},chrome:{runtime:{id:'extension'}}});
+ const b=browser(),context=vm.createContext({window:b.win,document:b.doc,location:{...b.win.location,protocol:'https:',hostname:'hydrascale.vercel.app'},CustomEvent:class{constructor(type){this.type=type;}},chrome:{runtime:{id:'extension'}}});
  vm.runInContext(bridge,context);vm.runInContext(bridge,context);assert.equal(b.events.get('message').size,1);b.reply({tipo:'ESTUDIO_COMPANION_PING'});assert.equal(b.sent.filter(x=>x.tipo==='ESTUDIO_COMPANION_PONG').length,1);
 });
 test('ponte invalidada ignora eventos em vez de responder com versão antiga',()=>{
  const b=browser();let valid=true;const runtime={};Object.defineProperty(runtime,'id',{get(){if(!valid)throw Error('Extension context invalidated');return 'extension';}});
- const context={window:b.win,document:b.doc,location:{...b.win.location,protocol:'https:',hostname:'seuestudio.vercel.app'},CustomEvent:class{constructor(type){this.type=type;}},chrome:{runtime}};vm.runInNewContext(bridge,context);valid=false;b.reply({tipo:'ESTUDIO_COMPANION_PING'});assert.equal(b.sent.length,0);
+ const context={window:b.win,document:b.doc,location:{...b.win.location,protocol:'https:',hostname:'hydrascale.vercel.app'},CustomEvent:class{constructor(type){this.type=type;}},chrome:{runtime}};vm.runInNewContext(bridge,context);valid=false;b.reply({tipo:'ESTUDIO_COMPANION_PING'});assert.equal(b.sent.length,0);
 });
 test('mesma versão sem resposta é falha de comunicação, não atualização obrigatória',()=>{
  assert.doesNotMatch(erroConexaoCompanion('4.37.0','4.37.0'),/Atualize/);assert.match(erroConexaoCompanion('4.37.0','4.37.0'),/detectado, mas sem resposta/);assert.match(erroConexaoCompanion('4.36.0','4.37.0'),/Atualize/);

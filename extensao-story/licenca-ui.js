@@ -30,7 +30,7 @@
   const botao = el("button", "lic-botao", "Ativar extensão"); botao.type = "submit";
   const erro = el("p", "lic-erro"); erro.setAttribute("role", "alert");
   if (semResposta) erro.textContent = "A extensão em segundo plano não respondeu. Recarregue-a em chrome://extensions e tente de novo.";
-  const ajuda = el("a", "lic-ajuda", "Onde pego minha chave? Hydra Scale → Story com link →"); ajuda.href = "https://seuestudio.vercel.app/#storylink"; ajuda.target = "_blank"; ajuda.rel = "noopener";
+  const ajuda = el("a", "lic-ajuda", "Onde pego minha chave? Hydra Scale → Story com link →"); ajuda.href = "https://hydrascale.vercel.app/#storylink"; ajuda.target = "_blank"; ajuda.rel = "noopener";
   caixa.append(logo, el("h1", "", "Ative o Companion"), el("p", "lic-texto", "Cada conta do Hydra Scale tem uma chave pessoal. Cole a sua para liberar a extensão neste computador."), campo, rotulo, botao, erro, ajuda, el("small", "lic-nota", "Licença pessoal e intransferível: a chave vale só para o titular, em poucos computadores."));
   raiz.append(caixa); document.body.append(raiz); document.body.classList.add("lic-travado"); campo.focus();
   campo.addEventListener("input", () => { campo.value = campo.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 23); erro.textContent = ""; });

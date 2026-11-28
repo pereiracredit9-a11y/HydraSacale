@@ -7,7 +7,7 @@ import {vMaturador} from '../public/js/maturador-view.mjs';
 import {selecionarAbaInstagram,estadoInstagram} from '../public/js/maturador-instagram.mjs';
 const source=async f=>readFile(new URL('../extensao-story/'+f,import.meta.url),'utf8');
 const base={modo:'existente',username:'ana',bio:'Minha bio',profissional:false,navegar:false};
-const sender={url:'https://seuestudio.vercel.app/painel',tab:{id:100}};
+const sender={url:'https://hydrascale.vercel.app/painel',tab:{id:100}};
 async function fixture({retorno={concluido:true},username='ana',transport}={}){
   const dados={},listeners=[],timers=[],enviados=[],events={},tabs=[{id:11,url:'https://www.instagram.com/',status:'complete'}];
   const clone=x=>x===undefined?undefined:structuredClone(x);
