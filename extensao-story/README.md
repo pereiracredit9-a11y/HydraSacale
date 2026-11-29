@@ -1,3 +1,10 @@
+## 4.142.0 — Maturador redesenhado e permissões de e-mail (28/11/2026)
+
+- Interface organizada em Conta, Perfil e Rotina, com etapas horizontais, visual verde suave e layout responsivo. Minhas contas é a origem inicial; compra/Temp.tf ficam em painel separado. Sem e-mail próprio escolhido, Continuar bloqueia com orientação.
+- Gmail/Outlook: cartões de acesso e seleção, diagnóstico completo preservado, página da extensão para conceder permissão com clique explícito e escopo fixo por provedor. Popup abre a mesma página. Novo comando EMAIL_ACCESS validado pelo worker e ponte; recursos incluídos no ZIP.
+- Removidos os cartões e as entradas de criação dos modelos Fluxo Essencial e Fluxo Raposa. Dados de fluxos já existentes seguem compatíveis. Checklist sem pendência falsa de nascimento; lista manual recolhida para reduzir repetição.
+- Testes do Maturador, permissão, pacote e ponte: 291/291 aprovados. Prévia isolada conferida em desktop 1440px e celular 390px, com seleção, bloqueio sem e-mail e navegação Conta/Perfil/Rotina. Aceite nativo da permissão e cadastro/e-mail reais não testados. Sem commit, push ou deploy.
+
 ## 4.141.0 — Usar Gmail/Outlook próprio conectado (28/11/2026)
 
 - Criar conta: opção Usar minhas contas junto da compra. Identifica e-mails nas abas Gmail/Outlook com permissão e adiciona somente a conta escolhida, sem senha do e-mail e sem marcar como compra.

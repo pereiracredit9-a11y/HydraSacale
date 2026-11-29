@@ -1,13 +1,13 @@
 // "O que falta" do cadastro de novas contas: vira ✓ conforme a pessoa preenche. Não guarda senhas.
 export const ITENS_CHECK=[
   ['contas','Contas na lista','Compre um e-mail no Hydra SMS ou adicione o seu Gmail/Outlook.'],
-  ['dados','Dados completos de cada conta','Cada linha precisa de e-mail, senha do e-mail e @usuário.'],
+  ['dados','Contas prontas','E-mail e @usuário definidos. Contas conectadas dispensam senha do e-mail.'],
   ['nome','Nome do perfil','Como o perfil vai aparecer no Instagram.'],
-  ['nascimento','Data de nascimento','Já vem preenchida. Mude se quiser.'],
+
   ['senha','Senha padrão do Instagram','Mínimo de 8 caracteres. Vale para todas as contas.'],
 ];
 export function vChecklistConta(esc){
-  return `<section class="mat-check" data-mat-check aria-label="O que falta para começar"><div class="mat-check-topo"><div><span class="mat-kicker">ANTES DE CONTINUAR</span><b data-check-resumo>Confira o que falta</b></div><span class="mat-check-pill" data-check-pill>0 / ${ITENS_CHECK.length}</span></div><ul>${ITENS_CHECK.map(([id,nome,dica])=>`<li data-check="${id}"><i aria-hidden="true">○</i><div><b>${esc(nome)}</b><small data-check-dica>${esc(dica)}</small></div></li>`).join('')}</ul></section>`;
+  return `<section class="mat-check" data-mat-check aria-label="O que falta para começar"><div class="mat-check-topo"><div><span class="mat-kicker">ANTES DE CONTINUAR</span><b data-check-resumo>Confira a preparação</b></div><span class="mat-check-pill" data-check-pill>0 / ${ITENS_CHECK.length}</span></div><ul>${ITENS_CHECK.map(([id,nome,dica])=>`<li data-check="${id}"><i aria-hidden="true">○</i><div><b>${esc(nome)}</b><small data-check-dica>${esc(dica)}</small></div></li>`).join('')}</ul></section>`;
 }
 const defineTexto=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t;};
 export function atualizarChecklist(form,doc=document){
@@ -19,7 +19,7 @@ export function atualizarChecklist(form,doc=document){
     contas:[completas.length>0,completas.length?completas.length+' conta(s) na lista.':null],
     dados:[preenchidas.length>0&&completas.length===preenchidas.length,preenchidas.length&&completas.length<preenchidas.length?(preenchidas.length-completas.length)+' linha(s) incompleta(s).':null],
     nome:[val('nome').length>=2,null],
-    nascimento:[!!val('nascimento'),null],
+
     senha:[val('senhaPadrao').length>=8,null],
   };
   let ok=0;const faltam=[];

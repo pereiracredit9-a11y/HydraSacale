@@ -48,7 +48,7 @@ test('admin (preço 0) tem Gmail disponível; sem preço fica desabilitado',()=>
 test('a escolha aparece no assistente de Criar conta, fora da lista própria, e fica salva',()=>{
   const config={modo:'nova',contas:[],bio:'',username:'',quantas:2,dominioCompra:'gmail.com'};
   const h=vWizardInstagram({},{config,passo:0,abas:[],financeiro:precos},String);
-  assert.ok(h.indexOf('data-escolha-email')>-1&&h.indexOf('data-escolha-email')<h.indexOf('usar meus próprios e-mails'));
+  assert.ok(h.indexOf('data-escolha-email')>-1&&h.indexOf('data-escolha-email')<h.indexOf('mt-manual-email'));
   assert.equal(configPublicaMaturador(config).dominioCompra,'gmail.com');
 });
 
@@ -97,7 +97,7 @@ test('o cartão de comprar antes fica visível junto das 3 opções, fora de "Ma
   for(const config of [{},{contas:[{email:'a@mail.com',username:'ana',pulaLogin:true}]}]){
     const h=assistente(config),cartao=h.indexOf('data-mat-auto="hydra-comprar"');
     assert.equal(h.match(/data-mat-auto="hydra-comprar"/g).length,1);
-    assert.ok(h.indexOf('data-escolha-email')<cartao&&cartao<h.indexOf('class="mat-mais'));
+    assert.ok(h.indexOf('data-escolha-email')<cartao&&cartao<h.indexOf('class="mt-manual-email'));
     assert.match(h,/Não tem e-mail\?/);
   }
 });

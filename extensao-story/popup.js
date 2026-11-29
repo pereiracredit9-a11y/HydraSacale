@@ -116,20 +116,9 @@ agir("abrirImportar", () => abrir("https://hydrascale.vercel.app/painel#telegram
 $("importarPerfil").addEventListener("click", () => abrir(chrome.runtime.getURL("importar.html")));
 $("trackerPerfil").addEventListener("click", async () => { const t = await abaAtiva(), win = await EstudioPopupBrowserWindowId(); const u = new URL(chrome.runtime.getURL("importar.html")); u.searchParams.set("origem", win); if (t?.id) u.searchParams.set("tab", t.id); await abrir(u.href); });
 $("abrirMaturador").addEventListener("click", () => abrir("https://hydrascale.vercel.app/painel#maturador"));
-$("permitirGmail").addEventListener("click", async () => {
-  try {
-    // Scope: Gmail (read the Instagram confirmation code) and the official Google sign-in page.
-    const permitido = await chrome.permissions.request({ origins: ["https://mail.google.com/*", "https://accounts.google.com/*"] });
-    mostrarStatus(permitido ? "Acesso permitido apenas ao Gmail e ao login do Google. A extensão só abre o Gmail das contas da sua lista e lê o código do Instagram." : "Permissão não concedida. Você pode colar o código no Maturador.");
-  } catch { mostrarStatus("Não foi possível habilitar a leitura. Você pode colar o código no Maturador.", true); }
-});
+$("permitirGmail").addEventListener("click",()=>abrir(chrome.runtime.getURL('email-access.html')+'?provedor=gmail'));
 $("permitirZernio").addEventListener("click",async()=>{try{const ok=await chrome.permissions.request({origins:['https://zernio.com/*']});mostrarStatus(ok?'Zernio permitida: cadastro, chave privada e conexão da dupla.':'Permissão Zernio não concedida.');}catch{mostrarStatus('Não foi possível habilitar a Zernio.',true);}});
-$("permitirOutlook").addEventListener("click", async () => {
-  try {
-    const permitido=await chrome.permissions.request({origins:['https://outlook.live.com/*','https://login.live.com/*','https://login.microsoftonline.com/*','https://account.live.com/*']});
-    mostrarStatus(permitido?'Acesso ao Outlook e login Microsoft permitido para as contas da sua lista.':'Permissão não concedida. Você pode colar o código no Maturador.');
-  } catch {mostrarStatus('Não foi possível habilitar o Outlook. Você pode colar o código no Maturador.',true);}
-});
+$("permitirOutlook").addEventListener("click",()=>abrir(chrome.runtime.getURL('email-access.html')+'?provedor=outlook'));
 
 // Etapa do funil, baixar só o código e limpar a captura.
 $("tgSecao").addEventListener("change", async (e) => { try { const t = await abaAtiva(); if (new URL(t.url).hostname !== "web.telegram.org") throw Error("Abra o Telegram Web."); await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "secao", sec: e.target.value }); status2("Etapa marcada."); } catch (err) { status2(err.message, true); } });

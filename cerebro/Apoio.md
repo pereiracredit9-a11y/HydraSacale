@@ -7,3 +7,10 @@
 - Feito: seletor Usar minhas contas junto da compra, mensagem existente de detecção ligada ao formulário, seleção sem senha nem compra, preservação da lista e rejeição de aliases duplicados. Outlook conectado preserva sessão Microsoft durante tentativa de seleção. Versões e cache sincronizados.
 - Testes: 139/139 nos dez arquivos do fluxo; após acrescentar teste de clique no controlador, 7/7 no arquivo novo (140 testes distintos aprovados no total). Nenhum teste falhou.
 - Para olhar: depende de caixas abertas no mesmo perfil do Chrome e permissão opcional; Gmail identifica contas das abas abertas. Fluxo visual, caixa real e criação real no Instagram não testados. Sem commit, push ou deploy.
+
+## 4.142.0 — Maturador redesenhado e permissões de e-mail (28/11/2026)
+
+- Interface organizada em Conta, Perfil e Rotina, com etapas horizontais, visual verde suave e layout responsivo. Minhas contas é a origem inicial; compra/Temp.tf ficam em painel separado. Sem e-mail próprio escolhido, Continuar bloqueia com orientação.
+- Gmail/Outlook: cartões de acesso e seleção, diagnóstico completo preservado, página da extensão para conceder permissão com clique explícito e escopo fixo por provedor. Popup abre a mesma página. Novo comando EMAIL_ACCESS validado pelo worker e ponte; recursos incluídos no ZIP.
+- Removidos os cartões e as entradas de criação dos modelos Fluxo Essencial e Fluxo Raposa. Dados de fluxos já existentes seguem compatíveis. Checklist sem pendência falsa de nascimento; lista manual recolhida para reduzir repetição.
+- Testes do Maturador, permissão, pacote e ponte: 291/291 aprovados. Prévia isolada conferida em desktop 1440px e celular 390px, com seleção, bloqueio sem e-mail e navegação Conta/Perfil/Rotina. Aceite nativo da permissão e cadastro/e-mail reais não testados. Sem commit, push ou deploy.

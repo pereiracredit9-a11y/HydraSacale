@@ -40,17 +40,17 @@ test('seletor mostra contas, impede duplicação e escapa conteúdo',()=>{
   const a={config:{contas:[{email:'ana@gmail.com'}]},contasConectadas:[{email:'ana@gmail.com',provedor:'gmail'},{email:'bia@outlook.com',provedor:'outlook'}],notaContasConectadas:'<img src=x>'};
   const html=vContasConectadas(a,esc);
   assert.match(html,/data-mat-auto="identificar-emails"/);
-  assert.match(html,/data-i="0" disabled/);
-  assert.match(html,/data-i="1" ><div><b>bia@outlook.com/);
+  assert.match(html,/data-i="0" aria-pressed="true" disabled/);
+  assert.match(html,/data-i="1" aria-pressed="false"/);assert.match(html,/bia@outlook.com/);
   assert.ok(!html.includes('<img src=x>'));
 });
 
 test('criar conta oferece minhas contas junto da compra sem esconder no details',()=>{
   const html=vWizardInstagram({},{config:{modo:'nova',contas:[],bio:''},abas:[]},esc);
   const seletor=html.indexOf('aria-label="Usar minhas contas"');
-  assert.ok(seletor>html.indexOf('data-compra-email'));
-  assert.ok(seletor<html.indexOf('<details class="mat-mais'));
-  assert.match(html,/Identificar Gmail \/ Outlook/);
+  assert.ok(seletor>0&&seletor<html.indexOf('data-compra-email'));
+  assert.ok(seletor<html.indexOf('<details class="mt-manual-email'));
+  assert.match(html,/Identificar contas/);
 });
 
 test('clique na conta identificada adiciona só a escolhida sem chamar compra',t=>{
