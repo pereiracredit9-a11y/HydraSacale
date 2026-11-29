@@ -127,8 +127,8 @@
         }
         g.loginTentativas=tentativas+1;g.loginAberto=true;g.entrarSeguidas=0;delete g.emailEnviado;delete g.senhaEnviada;delete g.caixaDiretaTentada;
         const destinoLogin=EstudioOutlook.login(j.config.email);
-        await chrome.tabs.update(tab.id,{url:tentativas===0?destinoLogin:'https://login.live.com/logout.srf?ru='+encodeURIComponent(destinoLogin)});
-        return{esperar:true,nota:tentativas===0?'Abrindo o login Microsoft da conta informada…':'Encerrando a sessão anterior e iniciando uma nova no Outlook…'};
+        await chrome.tabs.update(tab.id,{url:tentativas===0||credencial?.pulaLogin?destinoLogin:'https://login.live.com/logout.srf?ru='+encodeURIComponent(destinoLogin)});
+        return{esperar:true,nota:credencial?.pulaLogin?'Selecione a conta informada na Microsoft para continuar.':tentativas===0?'Abrindo o login Microsoft da conta informada…':'Encerrando a sessão anterior e iniciando uma nova no Outlook…'};
       }
       g.entrarSeguidas=0;
       return result;
@@ -337,7 +337,7 @@
       }
       diag.push(abas.length?'Outlook: '+abas.length+' aba(s) aberta(s), conta lida em '+lidas+'. Para ver as outras contas Microsoft, abra o avatar no Outlook e clique em Identificar de novo.':'Outlook: nenhuma aba do Outlook aberta neste Chrome.');
     }
-    const nota=(achadas.length?'Escolha um cartão, a quantidade de 1 a 5 e clique em Criar contas.':'Nenhuma conta identificada.')+' '+diag.join(' ');
+    const nota=(achadas.length?'Escolha um e-mail em Usar minhas contas e continue em Criar contas.':'Nenhuma conta identificada.')+' '+diag.join(' ');
     return {contas:achadas,nota};
   }
   globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,encerrarSessao,passo,provedor,contasConectadas};

@@ -1,4 +1,5 @@
 import {pedirMaturador} from './companion-request.mjs';
+import {adicionarContaConectada} from './maturador-contas-conectadas.mjs';
 import {vWizardInstagram,vAndamentoInstagram} from './maturador-instagram-wizard.mjs';
 import {adicionarAoCofre} from './cofre.mjs';
 import {carregarConfigMaturador,salvarConfigMaturador,configPublicaMaturador} from './maturador-autosave.mjs';
@@ -14,7 +15,7 @@ import {validarLote,sugerirUsuario,usuarioAutomatico,canonicoEmail,provedorEmail
 import {adicionarContaHydra,codigosEnviados,conferirEmailHydra,emailHydra,emailsExpirados,entregarCodigoHydra,escolherPedido,comprarEmailDaVez,contasParaComprar,resumoCompra,temLista,vEscolhaEmail,dominioDe,textoCompra,comprarEmailAgora,semProvisorios} from './maturador-hydra.mjs';
 import {previaPerfil,contasParaEnvio,sorteioDe} from './maturador-previa.mjs';
 import {linhasResumo,vResumo,vConferencia,conferenciaDe,tituloStory,buscarFinanceiro,impedimento} from './maturador-resumo.mjs';
-const VERSION='4.140.0';
+const VERSION='4.141.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -175,6 +176,8 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
       const usados=new Set((st.config.contas||[]).map(c=>c.username).filter(Boolean)),antes=st.config.modo==='nova'?(st.config.contas||[]).map((c,i)=>({c,senha:segredos().senhas[i]||''})).filter(x=>x.c.email):[];
       if(state.config.dominioCompra==='temp.tf'){st.config.contas=[...antes.map(x=>x.c),{email:r.email,username:usuarioAutomatico(r.email,usados),tempTf:true,pulaLogin:true}];st.config.modo='nova';}else adicionarContaHydra(st.config,r.email,usuarioAutomatico(r.email,usados));const s=segredos();s.senhas.length=0;s.senhas.push(...antes.map(x=>x.senha),'');
       st.mensagem='Sucesso! E-mail '+r.email+(state.config.dominioCompra==='temp.tf'?' gerado grátis no Temp.tf.':' comprado e conectado via API.')+' O código chega sozinho.';salvarAutomatico();aviso(st.mensagem);});}
+    if(acao==='identificar-emails')return trabalhar(async(st,key)=>{const r=await request('ESTUDIO_MAT_CONTAS_CONECTADAS',{},30000);if(owner(S)!==key)return;st.contasConectadas=(r.contas||[]).filter(c=>['gmail','outlook'].includes(provedorEmail(c.email)));st.notaContasConectadas=st.contasConectadas.length?'Escolha o e-mail que receberá o código de confirmação.':r.nota||'Nenhuma conta identificada. Abra o Gmail ou Outlook e tente novamente.';});
+    if(acao==='usar-email-conectado'){const i=Number(b.dataset.i),conta=Number.isInteger(i)&&state.contasConectadas?.[i];if(!conta)return;try{const s=segredos(),indices=adicionarContaConectada(state.config,conta);s.senhas=[...indices.map(j=>s.senhas[j]||''),''];state.mensagem='Usando '+conta.email+'. O código será lido na sua caixa conectada, sem compra de e-mail.';salvarAutomatico();render();}catch(err){aviso(err.message,true);}return;}
     if(acao==='hydra-novo-codigo')return trabalhar(async st=>{const email=st.job?.lote?.contas?.[st.job.lote.indice]?.email,p=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);if(!p)throw Error('Não achei a compra deste e-mail no Hydra SMS.');await api('hydrasms/email/reutilizar/'+encodeURIComponent(p.id),{metodo:'POST'});st.mensagem='Novo código pedido. No Instagram, toque em reenviar o código; ele entra aqui sozinho.';});
     if(acao==='adicionar-conta'){const c=state.config;if((c.contas?.length||0)>=MAX_CONTAS)return;c.contas=[...(c.contas||[]),{email:'',username:''}];segredos().senhas.length=c.contas.length-1;segredos().senhas.push('');salvarAutomatico();return render();}
     if(acao==='remover-conta'){const c=state.config,i=Number(b.dataset.i);if(!Number.isInteger(i)||i<0||i>=(c.contas?.length||0))return;c.contas.splice(i,1);segredos().senhas.splice(i,1);if(!c.contas.length){c.contas=[{email:'',username:''}];segredos().senhas.length=0;}salvarAutomatico();return render();}

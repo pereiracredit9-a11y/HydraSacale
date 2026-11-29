@@ -1,3 +1,9 @@
+## 4.141.0 — Usar Gmail/Outlook próprio conectado (28/11/2026)
+
+- Criar conta: opção Usar minhas contas junto da compra. Identifica e-mails nas abas Gmail/Outlook com permissão e adiciona somente a conta escolhida, sem senha do e-mail e sem marcar como compra.
+- Aproveita a leitura de códigos existente; seleção preserva a lista e rejeita aliases duplicados. Outlook no modo conectado não encerra a sessão Microsoft ao tentar selecionar a conta.
+- Validação em testes simulados; fluxo com e-mails e cadastro reais pendente. Sem commit, push ou deploy.
+
 ## 4.135.0 — Yandex recomendado, nascimento adulto e preenchimento progressivo (28/11/2026)
 
 - Pasta oficial: `C:\Users\devzxx\Documents\SEUESTUDIO-novo`, main. Dono confirmou cadastro próprio com yandex.com na SMSBear; adicionado como opção com selo Recomendado, sem trocar opções já salvas.

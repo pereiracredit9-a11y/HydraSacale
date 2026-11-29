@@ -1,3 +1,9 @@
+## 4.141.0 — Usar Gmail/Outlook próprio conectado (28/11/2026)
+
+- Criar conta: opção Usar minhas contas junto da compra. Identifica e-mails nas abas Gmail/Outlook com permissão e adiciona somente a conta escolhida, sem senha do e-mail e sem marcar como compra.
+- Aproveita a leitura de códigos existente; seleção preserva a lista e rejeita aliases duplicados. Outlook no modo conectado não encerra a sessão Microsoft ao tentar selecionar a conta.
+- Validação em testes simulados; fluxo com e-mails e cadastro reais pendente. Sem commit, push ou deploy.
+
 ## 4.140.0 - Progresso animado
 
 - Mono Bots acompanham as etapas reais na dock do Instagram e no console do painel.

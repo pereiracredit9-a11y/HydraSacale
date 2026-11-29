@@ -12,8 +12,8 @@ export function vChecklistConta(esc){
 const defineTexto=(el,t)=>{if(el&&el.textContent!==t)el.textContent=t;};
 export function atualizarChecklist(form,doc=document){
   const box=doc.querySelector('[data-mat-check]');if(!form||!box)return;
-  const linhas=[...form.querySelectorAll('.mat-lote-row')].map(r=>({email:r.querySelector('[name="conta-email"]')?.value.trim()||'',senha:r.querySelector('[name="conta-senha"]')?.value||'',user:r.querySelector('[name="conta-user"]')?.value.trim()||''}));
-  const preenchidas=linhas.filter(l=>l.email||l.senha||l.user),completas=preenchidas.filter(l=>l.email&&l.senha&&l.user);
+  const linhas=[...form.querySelectorAll('.mat-lote-row')].map(r=>({email:r.querySelector('[name="conta-email"]')?.value.trim()||'',senha:r.querySelector('[name="conta-senha"]')?.value||'',conectada:!!r.querySelector('[name="conta-pula"]')?.checked||!!r.hasAttribute?.('data-hydra')||!!r.hasAttribute?.('data-temp-tf'),user:r.querySelector('[name="conta-user"]')?.value.trim()||''}));
+  const preenchidas=linhas.filter(l=>l.email||l.senha||l.user),completas=preenchidas.filter(l=>l.email&&(l.senha||l.conectada)&&l.user);
   const el=n=>form.elements[n],val=n=>String(el(n)?.value||'').trim();
   const estado={
     contas:[completas.length>0,completas.length?completas.length+' conta(s) na lista.':null],
