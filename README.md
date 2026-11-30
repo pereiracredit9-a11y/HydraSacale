@@ -56,3 +56,12 @@ Corrige a confirmação do cadastro quando o DOM ainda não respondeu após o lo
 ## Companion 4.153.0
 
 Foto de perfil convertida diretamente dos bytes selecionados, sem fetch no Instagram. Falhas ordinárias depois do cadastro não descartam as demais etapas. A extensão acompanha a fila local por alarme com licença ativa, reduzindo a dependência da aba do painel. Pausa por conexão ausente é distinguida da pausa manual. Validação automatizada; sem deploy ou teste em conta real.
+
+
+## Companion 4.154.0
+
+Foto de perfil limitada ao campo acionado por Alterar foto em Editar perfil. O uploader global de publicação não é usado e um compositor de post aberto interrompe a etapa. Troca confirmada pelo avatar da sessão; resultado incerto não provoca reenvio automático. Confirmação profissional reconhece também Continuar em link/texto no modal, inclusive após retomar. Testes automatizados, sem publicação ou alteração real de perfil. Atualize extensão, auxiliar e painel juntos.
+
+
+### Maturador 4.155.0
+Novo espaço Contas → Perfil → Revisão: escolha perfis conectados no Chrome, puxe uma referência de identidade e importe pastas/ZIPs com legendas. Identidade é aplicada em sequência pela extensão; conteúdo usa as conexões de publicação existentes. Criação e rotinas anteriores ficam em Preparação avançada. Pacotes locais atualizados; sem deploy automático.

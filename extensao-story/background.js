@@ -3,8 +3,8 @@ importScripts("companion-reconnect.js", "temp-email.js");
 importScripts("email-reader.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js");
 importScripts("maturador-local.js");
-const VERSAO = "4.153.0";
-importScripts('profile-capture-background.js');
+const VERSAO = "4.155.0";
+importScripts('profile-capture-background.js', 'instagram-workspace.js');
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
 const memoria = new Map();
@@ -34,6 +34,8 @@ async function diagnosticar(msg) {
   if(expected && tabs.length && globalThis.EstudioInstagramSession){
     try{confirmada=await EstudioInstagramSession.ensure(tabs.find(t=>t.id===msg.tabId)?.id || tabs.find(t=>t.active)?.id || tabs[0].id,expected);}catch(e){erroTroca=e.message;} // a troca falhou, mas as abas achadas continuam na resposta (a tela precisa listá-las)
   }
+  if(msg.listarContas===true){if(!tabs.length)throw Error('Abra o Instagram neste Chrome antes de identificar as contas.');const tab=tabs.find(t=>t.id===msg.tabId)||tabs.find(t=>t.active)||tabs[0];return {ok:true,versao:VERSAO,tabId:tab.id,...await EstudioInstagramWorkspace.listar(tab.id)};}
+  if(msg.perfilOrigem){if(!tabs.length)throw Error('Abra o Instagram para ler a referência.');return {ok:true,versao:VERSAO,perfil:await EstudioInstagramWorkspace.perfil(tabs.find(t=>t.id===msg.tabId)?.id||tabs[0].id,msg.perfilOrigem)};}
   const abas=await Promise.all(tabs.map(verificarAba));
   if(confirmada){const a=abas.find(a=>a.id===confirmada.tabId);if(a)Object.assign(a,{username:confirmada.username,ok:true,sessionLooksActive:true});}
   if(abas.some(a=>!a.username)&&globalThis.EstudioStoryTransport?.identity){try{const actual=await EstudioStoryTransport.identity();for(const a of abas)if(!a.username){a.username=actual.username;a.sessionLooksActive=true;a.ok=true;a.note='Conta identificada pela sessao conectada.';}}catch{}}

@@ -3,13 +3,13 @@
 Requisitos: Windows, Google Chrome instalado e Node.js 22 ou mais recente. Não há dependências npm nem download de outro navegador.
 
 1. Extraia o ZIP inteiro para uma pasta e abra **Iniciar auxiliar do Maturador.cmd**. Mantenha essa janela aberta.
-2. No seu Chrome habitual, instale/atualize e ative o Companion 4.153.0. Entre no Hydra Scale uma vez.
+2. No seu Chrome habitual, instale/atualize e ative o Companion 4.155.0. Entre no Hydra Scale uma vez.
 3. Abra seu Gmail/Outlook nesse mesmo Chrome e permita o acesso pela extensão.
 4. No Maturador, escolha a caixa e a quantidade de contas. Em **Trabalhe em paralelo**, selecione de 2 a 5 sessões.
 5. Abra **Conectar auxiliar local** e cole o código de conexão de oito dígitos exibido na janela. Esse é um código do auxiliar, não o código recebido por e-mail.
 6. Complete o perfil e a rotina, revise, autorize e inicie. O painel precisa continuar aberto para a extensão ler os códigos. Para quatro contas em paralelo, escolha quatro sessões (três sessões deixam a quarta conta na fila).
 
-Ao atualizar uma fila da versão 4.148 ou anterior: cancele o lote antigo, encerre o auxiliar anterior, extraia o pacote 4.153.0 atualizado, abra o iniciador novamente e conecte o novo código. Extensão, painel e auxiliar precisam estar na mesma versão; o painel avisa se detectar auxiliar antigo.
+Ao atualizar uma fila da versão 4.148 ou anterior: cancele o lote antigo, encerre o auxiliar anterior, extraia o pacote 4.155.0 atualizado, abra o iniciador novamente e conecte o novo código. Extensão, painel e auxiliar precisam estar na mesma versão; o painel avisa se detectar auxiliar antigo.
 
 O auxiliar abre um Chrome separado, sem usar nem alterar seus perfis habituais. Cada Instagram tem um contexto próprio de cookies e armazenamento. Não é necessário instalar a extensão ou entrar no Hydra em cada janela.
 
@@ -45,5 +45,5 @@ Fila, motor real do Companion com adaptador simulado, ponte da extensão, isolam
 A tentativa de testar cinco contextos no Chrome local deste ambiente falhou por erro de GPU/acesso negado do sandbox. Isso não foi contornado. Ainda falta validar as cinco janelas, a coleta real de Gmail/Outlook e o cadastro real completo fora desse ambiente. Esta entrega não representa cinco contas reais criadas ou um fluxo real homologado.
 
 
-### Acompanhamento em segundo plano (4.153.0)
+### Acompanhamento em segundo plano (4.155.0)
 Após iniciar a fila, a extensão principal acompanha o auxiliar por alarme a cada 30 segundos, inclusive quando o painel está sem foco. Mantenha o Chrome principal, suas caixas de e-mail e o auxiliar abertos, com a extensão e licença ativas. Se a conexão ficar sem resposta por 2 minutos, o auxiliar pausa com esse motivo e aguarda você reconectar/continuar. Uma pausa manual não é retomada sozinha. Erros ordinários em foto e outras etapas posteriores ao cadastro ficam no relatório sem descartar todas as etapas seguintes.

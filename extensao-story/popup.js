@@ -50,8 +50,8 @@ async function abaAtiva() { if (globalThis.EstudioPopupAba) return EstudioPopupA
 async function pedir(site, acao) {
   const t = await abaAtiva();
   if (!t?.url || !t.url.includes(SITES[site])) throw new Error(site === "telegram" ? "Abra a conversa com o bot no Telegram Web e tente de novo." : "Abra o Shark Bot (Meus Fluxos ou um fluxo) e tente de novo.");
-  try { return await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao }); }
-  catch { throw new Error("A página ainda não carregou a extensão. Recarregue a aba (F5) e tente de novo."); }
+  try { const r=await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao });if(r?.ok===false)throw Error(r.erro||"Não foi possível concluir a captura.");return r; }
+  catch(e) { throw new Error(e.message||"A página ainda não carregou a extensão. Recarregue a aba (F5) e tente de novo."); }
 }
 async function copiarTexto(texto) { await navigator.clipboard.writeText(texto); }
 const bytesLegivel = (n) => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
@@ -67,12 +67,13 @@ async function atualizarFunil() {
   funilGravando = !!r.gravando; pintarGravar();
   $("clSite").textContent = r.bot ? r.bot + (r.usuario ? " · @" + r.usuario : "") : "Telegram Web";
   const foto = $("fnFoto"); if (r.foto) { if (foto.src !== r.foto) foto.src = r.foto; foto.hidden = false; $("clDot").hidden = true; } else { foto.hidden = true; $("clDot").hidden = false; }
-  $("clTexto").textContent = r.gravando ? "Gravando: use o bot normalmente. Eu anoto mensagens, pausas e mídias." : "Abra a conversa com o bot e ligue a gravação antes de rodar o funil.";
+  $("clTexto").textContent = r.capturando ? r.progresso : r.progresso || (r.gravando ? "Gravando: use o bot normalmente. Eu anoto mensagens, pausas e mídias." : "Rode o fluxo até onde quiser, capture o histórico e revise os arquivos.");
   $("fnMsgs").textContent = r.mensagens ?? 0; $("fnMidias").textContent = r.midias ?? 0; $("fnSalvas").textContent = (r.midiasSalvas ?? 0) + (r.baixando ? "…" : "");
   if (r.secao) $("tgSecao").value = r.secao;
   const fa = $("fnFotoAviso"); fa.hidden = !(r.foto && r.fotoLargura > 0 && r.fotoLargura < 300); if (!fa.hidden) fa.textContent = `Foto do bot pequena (${r.fotoLargura} px). Clique no nome do bot no Telegram para abrir “Dados do bot”: a foto grande é capturada sozinha.`;
   const aviso = $("fnAviso"); aviso.hidden = !(r.semArquivo > 0);
   if (r.semArquivo > 0) aviso.textContent = `${r.semArquivo} mídia(s) ainda sem arquivo. Vídeos e áudios só carregam depois do play: dê play no Telegram e eu pego automaticamente.`;
+  for(const id of ["tgGravar","tgTela","tgHistorico","tgRevisar","tgZip"])if($(id))$(id).disabled=!!r.capturando||(id==="tgZip"&&((r.semArquivo||0)>0||(r.baixando||0)>0));
   const bot = $("fnBot"); bot.hidden = !r.bytes; if (r.bytes) bot.textContent = "Guardado para o ZIP: " + bytesLegivel(r.bytes);
 }
 const VISTAS = ["menu", "instagram", "import", "funil", "shark"];
@@ -101,6 +102,8 @@ setInterval(() => { if (!$("trk-funil").hidden && !$("modoClonador").hidden) atu
 
 const agir = (id, fn) => $(id).addEventListener("click", async () => { try { status2(""); await fn(); } catch (e) { status2(e.message || "Não consegui concluir.", true); } });
 agir("tgGravar", async () => { const r = await pedir("telegram", "gravar"); funilGravando = !!r?.gravando; pintarGravar(); status2(funilGravando ? "Gravando: rode o funil no bot. Dê play nos vídeos e áudios para eu pegar os arquivos." : "Gravação parada. Baixe o ZIP quando quiser."); atualizarFunil().catch(() => {}); });
+agir("tgHistorico",async()=>{status2("Percorrendo o histórico. Mantenha esta conversa aberta…");await pedir("telegram","historico");await atualizarFunil();status2("Histórico lido. Revise as mídias antes de baixar.");});
+agir("tgRevisar",async()=>{await pedir("telegram","revisar");status2("Prévia aberta na conversa do Telegram.");});
 agir("tgTela", async () => { const r = await pedir("telegram", "tela"); status2(`Capturado: ${r?.itens ?? 0} itens no total.`); atualizarFunil().catch(() => {}); });
 agir("tgZip", async () => {
   status2("Preparando o ZIP…"); const r = await pedir("telegram", "zip");

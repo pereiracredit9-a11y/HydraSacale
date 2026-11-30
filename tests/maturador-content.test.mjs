@@ -7,7 +7,7 @@ async function fixture({hidden=true,bio='Minha bio',globais={}}={}){
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
   const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},...globais});
   vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,entradaAposCadastro,arquivoFoto,foto,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu,preencherCadastro};\n  chrome.runtime.onMessage.addListener'),context);
-  const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
+  const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,chrome,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
 
 test('PT-PT: profissional percorre cartões simples, categoria, confirmação, Agora não e Concluído',async()=>{
@@ -26,7 +26,7 @@ test('PT-PT: profissional percorre cartões simples, categoria, confirmação, A
   const done=mk('Concluído',()=>{screen=5;calls.push('done');});
   const texts=['Qual a opção que melhor te descreve?\nCriador de conteúdos\nComercial','Selecionar uma categoria\nBlogue pessoal','Selecionar uma categoria\nMudar para um perfil profissional?','Ligar ao Facebook','O teu perfil de criador/a do Instagram está pronto'];
   x.doc.body={get innerText(){return texts[screen]||'';}};
-  x.doc.querySelectorAll=q=>q==='[role="dialog"]'?(screen===2?[dialog]:[]):q.startsWith('button,')?([next,categoryDone,confirm,skip,done][screen]?[([next,categoryDone,confirm,skip,done][screen]),...(screen===3?[facebook]:[])]:[]):screen===0?[creator,next]:screen===1?[category,categoryDone]:[];
+  x.doc.querySelectorAll=q=>q.startsWith('[role="dialog"]')?(screen===2?[dialog]:[]):q.startsWith('button,')?([next,categoryDone,confirm,skip,done][screen]?[([next,categoryDone,confirm,skip,done][screen]),...(screen===3?[facebook]:[])]:[]):screen===0?[creator,next]:screen===1?[category,categoryDone]:[];
   const m={jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}};
   const results=[];for(let i=0;i<6&&screen<5;i++)results.push(await rodarComTimers(x,x.api.profissional(m)));
   assert.equal(screen,5);assert.equal(results.at(-1).concluido,true);
@@ -395,7 +395,7 @@ test('PT-BR: modal Trocar precede categoria; final criador de conteúdo é recon
   const mk=(innerText,click)=>({innerText,disabled:false,getBoundingClientRect:()=>({width:300,height:80}),getAttribute:()=>null,querySelectorAll:()=>[],querySelector:()=>null,matches:()=>false,click,dispatchEvent(){}});
   const continuar=mk('Continuar',()=>{confirmacoes++;tela=1;}),fim=mk('Concluir',()=>{fins++;tela=2;}),dialog=mk('Trocar para um perfil profissional?',()=>{});dialog.querySelectorAll=()=>[continuar];
   x.doc.body={get innerText(){return tela===0?'Selecione uma categoria. Trocar para um perfil profissional? Seu perfil será público.':'Seu perfil de criador de conteúdo do Instagram está pronto. Agora você tem mais feed, acesso ao app para celular. Concluir';}};
-  x.doc.querySelectorAll=q=>q==='[role="dialog"]'?(tela===0?[dialog]:[]):q.startsWith('button,')?[tela===0?continuar:fim]:[];
+  x.doc.querySelectorAll=q=>q.startsWith('[role="dialog"]')?(tela===0?[dialog]:[]):q.startsWith('button,')?[tela===0?continuar:fim]:[];
   const m={jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}};
   const primeiro=await rodarComTimers(x,x.api.profissional(m));assert.equal(primeiro.andamento,true);assert.equal(confirmacoes,1);
   const ultimo=await rodarComTimers(x,x.api.profissional({...m,verificar:true}));assert.equal(ultimo.concluido,true);assert.equal(fins,1);
@@ -436,16 +436,41 @@ test('pós-cadastro: CAPTCHA e 2FA aguardam pessoa, sem enviar login',async()=>{
 });
 
 
-test('foto usa bytes locais mesmo quando fetch é bloqueado pela página',async()=>{
- let fetches=0,enviadas,src='https://example.com/antiga.jpg';
+async function fotoSegura({publicacao=false,multiple=false,acionar=true,rota='/accounts/edit/'}={}){
+ let listener,enviadas,erradas=0,fetches=0,picker=0,url='https://example.com/antiga.jpg',cliques=0;
  class Transfer{constructor(){this.files=[];this.items={add:f=>this.files.push(f)};}}
  const x=await fixture({globais:{atob,File,Uint8Array,DataTransfer:Transfer,fetch:()=>{fetches++;throw Error('Failed to fetch');}}});
- const img={alt:'Foto do perfil',get src(){return src;},getBoundingClientRect:()=>({width:100,height:100,left:300})};
- const input={set files(f){enviadas=f;},dispatchEvent(){src='https://example.com/nova.png';}};
- x.doc.querySelector=s=>s==='input[type="file"][accept*="image"]'?input:null;x.doc.querySelectorAll=s=>s==='img'?[img]:[];
- const data='data:image/png;base64,iVBORw0KGgo=';
- const r=await x.api.foto({jobId:'job',config:{username:'ana',foto:data}});
- assert.equal(r.concluido,true);assert.equal(fetches,0);assert.equal(enviadas[0].type,'image/png');assert.equal(enviadas[0].name,'perfil.png');assert.deepEqual(Buffer.from(await enviadas[0].arrayBuffer()),Buffer.from('89504e470d0a1a0a','hex'));
- for(const invalida of ['https://example.com/foto.jpg','data:text/html;base64,PGgxPg==','data:image/png;base64,!!!'])assert.throws(()=>x.api.arquivoFoto(invalida),/formato/);
- assert.equal(fetches,0);
+ x.loc.pathname=rota;x.api.state.identity.fotoUrl=url;
+ x.chrome.runtime.sendMessage=async m=>m.tipo==='ESTUDIO_MAT_ACCOUNT'?{ok:true,identity:{username:'ana',fotoUrl:url,checkedAt:100000}}:{ok:true};
+ const input={accept:'image/png,image/jpeg',multiple,isConnected:true,matches:()=>true,set files(f){enviadas=f;},dispatchEvent(){url='https://example.com/nova.png';}};
+ const outro={set files(f){erradas++;}};
+ const btn={innerText:'Mudar foto',disabled:false,getAttribute:()=>null,getBoundingClientRect:()=>({width:100,height:40}),click(){cliques++;if(acionar)listener?.({isTrusted:false,target:input,preventDefault(){picker++;}});}};
+ const main={querySelectorAll:()=>[btn]};
+ x.doc.querySelector=s=>s==='main'?main:s==='input[type="file"][accept*="image"]'?outro:null;
+ x.doc.querySelectorAll=s=>s.startsWith('[role="dialog"]')&&publicacao?[{innerText:'Criar nova publicação. Adicionar localização. Marcar pessoas.',getBoundingClientRect:()=>({width:300,height:300})}]:[];
+ x.doc.addEventListener=(_n,fn)=>listener=fn;x.doc.removeEventListener=()=>listener=null;
+ return {...x,envio:()=>({enviadas,erradas,fetches,picker,cliques}),m:{jobId:'job',config:{username:'ana',foto:'data:image/png;base64,iVBORw0KGgo='}}};
+}
+test('foto: ignora uploader global de post e usa apenas input acionado pelo avatar, sem fetch',async()=>{
+ const x=await fotoSegura(),r=await x.api.foto(x.m),f=x.envio();
+ assert.equal(r.concluido,true);assert.equal(f.erradas,0);assert.equal(f.fetches,0);assert.equal(f.picker,1);assert.equal(f.cliques,1);assert.equal(f.enviadas[0].type,'image/png');assert.deepEqual(Buffer.from(await f.enviadas[0].arrayBuffer()),Buffer.from('89504e470d0a1a0a','hex'));
+ for(const data of ['https://example.com/foto.jpg','data:text/html;base64,PGgxPg==','data:image/png;base64,!!!'])assert.throws(()=>x.api.arquivoFoto(data),/formato/);
+});
+test('foto: compositor de publicação ou rota errada bloqueiam antes de clicar e enviar',async()=>{
+ for(const args of [{publicacao:true},{rota:'/'}]){const x=await fotoSegura(args);const r=await x.api.foto(x.m);assert.equal(r.bloqueado,true);assert.equal(x.envio().cliques,0);assert.equal(x.envio().enviadas,undefined);assert.equal(x.envio().erradas,0);}
+});
+test('foto: sem vínculo ao avatar ou input múltiplo não recebe imagem',async()=>{
+ for(const args of [{multiple:true},{acionar:false}]){const x=await fotoSegura(args);let terminou=false;const p=x.api.foto(x.m).finally(()=>terminou=true);for(let n=0;n<30&&!terminou;n++){await x.flush();x.advance(250);x.timers.splice(0).forEach(f=>f());}const r=await p;assert.match(r.nota,/Nenhuma imagem foi enviada/);assert.equal(x.envio().enviadas,undefined);assert.equal(x.envio().erradas,0);}
+});
+test('foto: retomada sem confirmação não repete o envio anterior',async()=>{
+ const x=await fotoSegura();const r=await x.api.foto({...x.m,verificar:true});assert.match(r.nota,/envio anterior/);assert.equal(x.envio().cliques,0);assert.equal(x.envio().enviadas,undefined);
+});
+test('profissional: retoma modal com Continuar em link/span, sem clicar no botão atrás',async()=>{
+ const x=await fixture();x.loc.pathname='/accounts/convert_to_professional_account/';let yes=0,no=0;
+ const continuar={innerText:'Continuar',children:[],getAttribute:()=>null,getBoundingClientRect:()=>({width:100,height:40}),click(){yes++;}};
+ const atras={innerText:'Continuar',getAttribute:()=>null,getBoundingClientRect:()=>({width:100,height:40}),click(){no++;}};
+ const dialog={innerText:'Trocar para um perfil profissional? Seu perfil será público.',getBoundingClientRect:()=>({width:500,height:400}),querySelectorAll:()=>[continuar]};
+ x.doc.body={innerText:'Selecionar uma categoria. Trocar para um perfil profissional?'};
+ x.doc.querySelectorAll=s=>s.startsWith('[role="dialog"]')?[dialog]:s.startsWith('button,')?[atras]:[];
+ const r=await x.api.profissional({jobId:'job',verificar:true,config:{username:'ana',tipo:'creator'}});assert.equal(r.andamento,true);assert.equal(yes,1);assert.equal(no,0);
 });

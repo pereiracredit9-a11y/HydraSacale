@@ -1,4 +1,5 @@
-import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.153.0-r1';
+import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.155.0-r1';
+import {instalarEstudioMaturador} from './maturador-estudio.mjs';
 import {vDashboard} from './maturador-dashboard.mjs';
 import {arquivosDoRoteiro} from './maturador-media.mjs';
 import {uploadDireto,tipoArquivo} from './media-upload.mjs';
@@ -8,6 +9,7 @@ export async function carregarMaturador(S,api,render){const u=state(S);if(u.carr
 export function vMaturador(S,esc){return vDashboard(S,state(S),esc);}
 export function instalarMaturador(S,api,render,aviso,trocarConta){
   instalarPreparacaoInstagram(S,render,aviso,api);
+  instalarEstudioMaturador(S,api,render,aviso);
   const reload=()=>carregarMaturador(S,api,render),get=id=>document.getElementById(id);
   const atual=(u)=>{if(state(S)!==u)throw Error('A conta mudou. Volte à conta de origem para continuar.');};
   async function trabalho(u,fn){if(u.busy)return;u.busy=true;try{await fn();}catch(e){if(state(S)===u){u.mensagem=e.message;aviso(e.message,true);}}finally{u.busy=false;if(state(S)===u)await reload();}}

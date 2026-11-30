@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.153.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.153.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.155.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.155.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -232,7 +232,6 @@
     }
     return pendente('Conclua a tela de cadastro aberta no Instagram e clique em Continuar. A preparação seguirá quando @'+c.username+' estiver conectado. [Tela: '+String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,60)+']');
   }
-  function fotoAtual(){return [...document.querySelectorAll('img')].find(i=>visible(i) && /foto.*perfil|profile.*picture/i.test(i.alt) && i.getBoundingClientRect().left>180)?.src || '';}
   function arquivoFoto(data){
     if(typeof data!=='string'||data.length>7*1024*1024)throw Error('Escolha uma foto JPG ou PNG de até 5 MB.');
     const m=data.match(/^data:(image\/(?:jpeg|png));base64,([a-z0-9+/]+={0,2})$/i);
@@ -242,19 +241,58 @@
     const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
     return new File([bytes],'perfil.'+(m[1].toLowerCase()==='image/png'?'png':'jpg'),{type:m[1].toLowerCase()});
   }
+  function compositorPublicacao(){
+    const re=/criar nova publicacao|nova publicacao|create new post|compartilhando|sharing|adicionar localizacao|add location|marcar pessoas|tag people/;
+    return [...document.querySelectorAll('[role="dialog"],dialog,[aria-modal="true"]')].some(d=>visible(d)&&re.test(text(d)));
+  }
   async function foto(m){
-    const {jobId:id,config:c}=m;const idAntes=await conta(c),urlAntes=String(idAntes?.fotoUrl||'').split('?')[0];
-    if(m.verificar)return pendente('O envio da foto ficou sem confirmação. Confira a foto no Instagram antes de continuar.');
-    await relatar(m,'Localizando o campo de foto de perfil.');const antes=fotoAtual();let input=document.querySelector('input[type="file"][accept*="image"]');
-    if(!input){clicar(botao(/^(mudar foto|alterar foto|mudar fotografia|alterar fotografia|change photo|change profile photo|alterar foto do perfil)$/),id);input=await aguardar(()=>document.querySelector('input[type="file"][accept*="image"]'),id,3000);}
-    if(!input)return pendente('O Instagram não apresentou o campo de foto. Abra Mudar foto e clique em Continuar no Maturador.');
-    await relatar(m,'Enviando a foto escolhida para o perfil.');const arquivo=arquivoFoto(c.foto);ativo(id);await conta(c);const transfer=new DataTransfer();transfer.items.add(arquivo);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
-    const ok=await aguardar(()=>{const src=fotoAtual();return src && src!==antes && /^https:/.test(src);},id,12000);
-    // A imagem na tela pode trocar sem a foto ter sido salva: confirma na sessão do Instagram (URL da foto do perfil mudou).
-    const semQuery=u=>String(u||'').split('?')[0];
-    if(urlAntes){for(let k=0;k<10;k++){const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:state.jobId}).catch(()=>null);const nova=semQuery(r?.identity?.fotoUrl);if(nova&&nova!==urlAntes)return {concluido:true,nota:'O Instagram confirmou a nova foto de perfil.'};await espera(2000);}
-      return pendente('A foto foi enviada, mas o Instagram ainda não confirmou a troca. Confira em Editar perfil; se continuar a antiga, use uma imagem JPG/PNG quadrada e tente de novo.');}
-    return ok?{concluido:true,nota:'O Instagram exibiu a nova foto de perfil.'}:pendente('Foto enviada ao formulário. Confira o recorte e o resultado no Instagram; depois continue.');
+    const {jobId:id,config:c}=m;
+    if(!/^\/accounts\/edit\/?$/.test(location.pathname)||compositorPublicacao())return {bloqueado:true,nota:'A foto de perfil só pode ser enviada em Editar perfil, sem compositor de publicação aberto. Feche a publicação e continue.'};
+    const identity=await conta(c),antes=String(identity?.fotoUrl||'').split('?')[0];
+    if(m.verificar)return pendente('O envio anterior da foto está sem confirmação. Confira o avatar em Editar perfil antes de reenviar.');
+    const main=document.querySelector('main');
+    const fotoRe=/^(mudar|alterar|trocar) (a )?(foto|fotografia)( (do|de) perfil)?$|^change (profile )?photo$|^edit (profile )?(photo|picture)$/;
+    const btn=main&&[...main.querySelectorAll('button,[role="button"],a')].find(e=>visible(e)&&!e.disabled&&fotoRe.test(text(e)));
+    if(!btn)return {tentarNovamente:true,nota:'Aguardando o botão de alterar foto dentro de Editar perfil. Nenhum campo de publicação será usado.'};
+    let input=null,arquivo,negado=false;
+    // Captura o input acionado pelo botão do avatar. Nunca usa o primeiro input global:
+    // o Instagram mantém um uploader de publicação escondido na mesma página.
+    const capturar=e=>{
+      if(e.isTrusted||!e.target?.matches?.('input[type="file"]'))return;
+      e.preventDefault();
+      if(e.target.multiple||!/image\/(?:jpeg|png|\*)|\.jpe?g|\.png/i.test(e.target.accept||'')){negado=true;return;}
+      input=e.target;
+    };
+    await relatar(m,'Abrindo exclusivamente o envio da foto do avatar.');
+    document.addEventListener('click',capturar,true);
+    try{
+      cliqueReal(btn,id);
+      if(!input&&!negado)await aguardar(()=>input||negado||[...document.querySelectorAll('[role="dialog"],dialog,[aria-modal="true"]')].find(d=>visible(d)&&/foto (do|de) perfil|fotografia (do|de) perfil|profile (photo|picture)/.test(text(d))),id,1500);
+      if(!input&&!negado){
+        const menus=[...document.querySelectorAll('[role="dialog"],dialog,[aria-modal="true"]')].filter(d=>visible(d)&&/foto (do|de) perfil|fotografia (do|de) perfil|profile (photo|picture)/.test(text(d))&&!compositorPublicacao());
+        const upload=menus.flatMap(d=>[...d.querySelectorAll('button,[role="button"],a')]).find(e=>visible(e)&&/^(carregar foto|carregar fotografia|enviar foto|enviar fotografia|upload photo|upload picture)$/.test(text(e)));
+        if(upload)cliqueReal(upload,id);
+      }
+      if(!input&&!negado)await aguardar(()=>input||negado,id,1500);
+    }finally{document.removeEventListener('click',capturar,true);}
+    if(!input||negado)return pendente('Não consegui vincular o campo à foto do avatar. Nenhuma imagem foi enviada. Abra Alterar foto em Editar perfil e confira.');
+    ativo(id);await conta(c);
+    if(compositorPublicacao()||input.isConnected===false)return {bloqueado:true,nota:'A tela mudou durante a escolha do avatar. A foto não foi enviada.'};
+    arquivo=arquivoFoto(c.foto);const transfer=new DataTransfer();transfer.items.add(arquivo);
+    await relatar(m,'Enviando a foto somente para o avatar do perfil.');
+    input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    let salvou=false;
+    for(let k=0;k<10;k++){
+      ativo(id);
+      if(compositorPublicacao())return {bloqueado:true,nota:'O Instagram abriu uma publicação inesperada. A rotina parou sem clicar em Compartilhar.'};
+      const recorte=[...document.querySelectorAll('[role="dialog"],dialog,[aria-modal="true"]')].find(d=>visible(d)&&/foto (do|de) perfil|fotografia (do|de) perfil|profile (photo|picture)/.test(text(d)));
+      const salvar=recorte&&[...recorte.querySelectorAll('button,[role="button"]')].find(e=>visible(e)&&!e.disabled&&/^(salvar|guardar|concluir|done|save)$/.test(text(e)));
+      if(salvar&&!salvou){salvou=true;cliqueReal(salvar,id);}
+      const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:id}).catch(()=>null),nova=String(r?.identity?.fotoUrl||'').split('?')[0];
+      if(r?.ok&&r.identity?.username===c.username&&antes&&nova&&nova!==antes){state.identity=r.identity;return {concluido:true,nota:'O Instagram confirmou a nova foto do avatar.'};}
+      await espera(2000);
+    }
+    return pendente('Foto enviada ao campo do avatar, mas a troca ainda não foi confirmada pelo Instagram. Confira a foto de perfil antes de reenviar.');
   }
   async function bio(m){
     const {jobId:id,config:c}=m;const identity=await conta(c),normalBio=s=>String(s||'').replace(/\r\n/g,'\n').trim();
@@ -316,7 +354,7 @@
     if(pronto){const fim=botao(/^(concluido|concluir|done|finish)$/);if(fim)cliqueReal(fim,id);return {concluido:true,nota:'O Instagram confirmou a conta profissional. Configuração concluída.'};}
     const wizard=/convert_to_professional_account/.test(location.pathname);
     if(!wizard&&Number(identity.accountType)===(c.tipo==='business'?2:3))return {concluido:true,nota:'A conta já é do tipo profissional selecionado.'};
-    if(m.verificar)return pendente('Confira o resultado da conversão no Instagram. Continue para verificar a etapa atual.');
+    // Ao retomar, percorre a etapa visível do assistente; não repete solicitações ocultas.
     // The flow is a wizard: type (creator/business) -> category -> contact info -> done. Each tick answers the screen in view.
     // Cartões de tipo de conta trazem título + descrição juntos (bem mais que 260 caracteres);
     // um limite curto demais descartava o próprio cartão antes de testar o texto.
@@ -330,8 +368,8 @@
     if(assinatura!==state.profAssin){state.profAssin=assinatura;state.profRep=0;}
     const desistiu=()=>{state.profRep=(state.profRep||0)+1;if(state.profRep>5){state.profRep=0;return {erro:true,nota:'O Instagram não avançou na conta profissional após 5 tentativas. Etapa pulada; confira esta conta depois.'};}return null;};
     // Modal must take precedence over the category screen behind it.
-    const confirmar=[...document.querySelectorAll('[role="dialog"]')].filter(visible).find(e=>/(?:mudar|trocar) para um perfil profissional|switch to a professional/.test(text(e)));
-    if(confirmar){const d=desistiu();if(d)return d;const seguir=[...confirmar.querySelectorAll('button,[role="button"]')].find(e=>visible(e)&&/^(continuar|continue)$/.test(text(e)));if(cliqueReal(seguir,id))return {andamento:true,nota:'Confirmando a mudança para perfil profissional.'};return pendente('Confira a confirmação de perfil profissional na aba.');}
+    const confirmar=[...document.querySelectorAll('[role="dialog"],dialog,[aria-modal="true"]')].filter(visible).find(e=>/(?:mudar|trocar) para (?:um )?(?:perfil|conta) profissional|switch to a professional/.test(text(e)));
+    if(confirmar){const d=desistiu();if(d)return d;const opcoes=[...confirmar.querySelectorAll('button,[role="button"],a,[role="link"],[tabindex],div,span')].filter(e=>visible(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&/^(continuar|continue|mudar|trocar|switch)$/.test(text(e)));const seguir=opcoes.find(e=>/^(BUTTON|A)$/.test(e.tagName)||['button','link'].includes(e.getAttribute('role')))||opcoes.sort((a,b)=>(a.children?.length||0)-(b.children?.length||0))[0];if(cliqueReal(seguir,id))return {andamento:true,nota:'Confirmando a mudança para perfil profissional.'};return pendente('Confira a confirmação de perfil profissional na aba.');}
     if(/ligar ao facebook|connect to facebook|associar ao facebook/.test(body)){const d=desistiu();if(d)return d;if(cliqueReal(botao(/^(agora nao|not now)$/),id))return {andamento:true,nota:'Continuando sem associar ao Facebook.'};return pendente('Não achei Agora não na etapa de associação ao Facebook.');}
     // 1) Creator / business choice (cards, radios or buttons).
     const tipoRe=c.tipo==='creator'?/criador de conteudo|^criador|creator/:/empresa|comercial|business/;
@@ -571,7 +609,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.153.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.155.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

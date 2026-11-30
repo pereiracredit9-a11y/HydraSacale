@@ -128,3 +128,33 @@ Para olhar: sem leitura/teste em contas reais e sem alterar janelas do usuário.
 Versão 4.153.0/cache v189 sincronizados; ZIPs regenerados e históricos preservados. Sem commit, push ou deploy.
 
 Comunicação: aviso ao Cérebro pendente; maestri list/debug indisponíveis por MAESTRI_PIPE ausente neste terminal.
+
+
+## Companion 4.154.0 — foto de avatar não pode virar publicação
+
+Pedido: o fluxo enviou a imagem como post em vez de foto do perfil; faltava também concluir a confirmação profissional. Limpeza de histórico/configuração autorizada anteriormente concluída pelo navegador: removidos somente os bancos seu-estudio-maturador-config e seu-estudio-maturador-historico, recarregado e verificado Etapa 1 / histórico 0; Cofre, cookies e logins preservados. Aba duplicada do painel fechada para evitar regravar estado antigo.
+
+Resposta: ✅ Correção local. Removida a busca global pelo primeiro input de imagem. Foto só roda na rota Editar perfil, com botão específico dentro do main; captura o input acionado por esse botão, impede abrir seletor nativo e rejeita input múltiplo/sem tipo de imagem/vínculo ausente. Bloqueia compositor de publicação antes de enviar e interrompe se ele surgir depois, sem clicar Compartilhar. A conclusão depende da troca do avatar da conta correta confirmada pela sessão, sem usar a imagem de um post como sucesso. Recorte/Salvar restritos ao diálogo de foto do perfil. Mantém proteção contra reenvio após resultado incerto.
+
+Conta profissional: modal específico tem prioridade sobre a categoria; reconhece Continuar como botão, link ou texto clicável dentro do modal. Retomada verifica e percorre a etapa visível, sem parar antes dessa confirmação. Final já pronto continua reconhecido.
+
+Testes: 383 verificações, 381 aprovadas, 0 falhas, 2 opcionais de navegador ignoradas (100% das executadas). Casos: uploader global de post antes do uploader do avatar, compositor aberto, rota errada, campo múltiplo, ausência de vínculo, retomada sem repetir envio e modal profissional com CTA em span/link. Nenhum teste publicou, apagou posts ou alterou perfis reais.
+
+Limites: sem validar novo upload/conversão em conta real. O post indevido mostrado pelo usuário não foi excluído (não solicitado). Pacotes 4.154.0 gerados; cache v190 e versões sincronizados; históricos ZIP preservados. Sem commit, push ou deploy.
+
+Aviso ao Cérebro pendente: maestri list/debug indisponíveis por MAESTRI_PIPE ausente.
+
+
+## 30/11/2026 — Maturador unificado · Companion 4.155.0
+
+Pedido: refazer o design e reunir seleção de contas, identidade visual e reprodução de conteúdo.
+
+Resposta: ✅ implementação local; ⚠️ conferência visual no navegador e execução com contas reais pendentes.
+
+Feito: nova interface Contas → Perfil → Revisão, superfícies pretas e brancas, personagens Mono coloridos, cartões selecionáveis com contraste explícito, resumo lateral e adaptação para celular. A extensão lê o seletor oficial Trocar de conta, sem trocar ou autenticar perfis durante a descoberta. Referência carrega nome, bio e foto com origem CDN validada; aplicação sequencial reutiliza o motor de identidade e gera finais de @. Conteúdo usa o parser de pastas/ZIP e o publicador do importador; conexões ativas são conferidas novamente antes do envio, com data, intervalo e revisão por destino. Identidade funciona sem API. Criação de contas e rotinas anteriores preservadas em preparação avançada. Pausa por conta, retomada dos sucessos em memória e interrupção em verificações de segurança.
+
+Testes: suíte relacionada com 447 testes, 445 aprovados, 2 opcionais pulados e 0 falhas; após adicionar teste de navegação com DOM simulado, subconjunto de 64/64 aprovado (13 cenários novos ao todo). Nenhuma publicação real. Tentativa de prévia headless falhou porque o Chrome de teste encerrou antes de renderizar; não validado visualmente. Pacotes Companion e auxiliar 4.155.0 gerados; históricos preservados. Sem commit/push/deploy por este agente.
+
+Para olhar: abrir o painel local com a extensão nova e conferir o seletor oficial em seu Chrome, referências, legibilidade desktop/celular e conexão de conteúdo. As seleções e o resultado deste novo estúdio ficam em memória nesta aba.
+
+Comunicação: maestri list e maestri debug falharam: MAESTRI_PIPE não definido. Não foi possível avisar o Cérebro neste terminal.

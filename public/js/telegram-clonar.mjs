@@ -1,5 +1,6 @@
 // Clonar fluxo Telegram: lê o ZIP gerado pela extensão (Tracker > Telegram Funil) e monta a configuração do fluxo,
 // com pausas reais, mídias, entregas, cobrança e a identidade do bot (nome, @, foto e se responde na hora).
+import {converterCapturaFiel} from "./telegram-captura-fiel.mjs";
 import { converter } from "./telegram-importar.mjs?v=3";
 import { lerZip } from "./zip-leitor.mjs";
 
@@ -36,6 +37,7 @@ export function funilParaCaptura(meta, identidade) {
 }
 
 export function converterFunil(meta, { urls = new Map(), foto = "", fotoUrl = "" } = {}) {
+  if(meta.modo==="fiel")return converterCapturaFiel(meta,{urls,foto,fotoUrl});
   const identidade = { nome: meta.bot?.nome || "", usuario: meta.bot?.usuario || "", foto, ...(fotoUrl ? { fotoUrl } : {}), respostaImediata: typeof meta.respostaImediata === "boolean" ? meta.respostaImediata : null };
   const r = converter(funilParaCaptura(meta, identidade), { pausas: true, auto: true, urls });
   const avisos = [...r.avisos];
