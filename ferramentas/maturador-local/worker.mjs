@@ -1,0 +1,60 @@
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+import {fonte,paginaIsolada} from './navegador.mjs';
+const clone=x=>x===undefined?undefined:structuredClone(x);
+export async function executarWorker({browser,item,fila,entrada,mailbox,signal,aoCriar,criarPagina=paginaIsolada,temporizar=setTimeout}){
+  if(signal.aborted){item.status='cancelado';return;}
+  const context=await browser.newContext({locale:'pt-BR'}),listeners=[],timers=new Set();let pagina,fechado=false;
+  const local={},session={},sender={url:'https://hydrascale.vercel.app/painel',tab:{id:100}},owner='local/'+item.id;
+  const evento=()=>({addListener(){}}),call=(m,s=sender)=>new Promise(resolve=>{let async=false;for(const f of listeners)if(f(m,s,resolve)===true)async=true;if(!async)resolve({ok:false});});
+  const area=data=>({get:async k=>k===null?clone(data):{[k]:clone(data[k])},set:async v=>Object.assign(data,clone(v)),remove:async k=>{for(const key of Array.isArray(k)?k:[k])delete data[key];},setAccessLevel:async()=>{}});
+  const tab=()=>({id:1,url:pagina.page.url(),status:pagina.page.isClosed()?'unloaded':'complete',autoDiscardable:false});
+  const chrome={runtime:{id:'hydra-local',onMessage:{addListener:f=>listeners.push(f)},onStartup:evento(),getURL:()=>''},storage:{local:area(local),session:area(session)},
+    permissions:{contains:async()=>true},alarms:{create(){},onAlarm:evento()},declarativeNetRequest:{updateSessionRules:async()=>{}},
+    cookies:{get:async({url,name})=>(await context.cookies(url)).find(c=>c.name===name),getAll:async()=>await context.cookies(),getAllCookieStores:async()=>[{id:'0',tabIds:[1]}],remove:async({name})=>{await context.clearCookies({name});}},
+    tabs:{onUpdated:evento(),onRemoved:evento(),query:async()=>pagina?[tab()]:[],get:async()=>tab(),create:async({url})=>{await pagina.page.goto(url,{waitUntil:'domcontentloaded'});return tab();},update:async(_id,o)=>{if(o.url)await pagina.page.goto(o.url,{waitUntil:'domcontentloaded'});if(o.active)await pagina.page.bringToFront();return tab();},reload:async()=>pagina.page.reload({waitUntil:'domcontentloaded'}),sendMessage:async(_id,m)=>{
+      if(m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro'&&!fila.adquirir(item))return {andamento:true,nota:'Outra conta deste e-mail está confirmando o código. Aguardando sua vez.'};
+      return pagina.dispatch(m);
+    }},scripting:{executeScript:o=>pagina.script(o)}};
+  // All worker storage is in memory. HTTP uses this context's own cookie jar.
+  const fetchSessao=async(url,o={})=>{
+    if(String(url).startsWith('data:'))return fetch(url,o);
+    const u=new URL(url);if(u.protocol!=='https:'||!/(^|\.)instagram\.com$/.test(u.hostname))throw Error('Destino não permitido no auxiliar.');
+    let data=o.body;if(data instanceof URLSearchParams)data=data.toString();if(data instanceof Blob)data=Buffer.from(await data.arrayBuffer());
+    const r=await context.request.fetch(url,{method:o.method||'GET',headers:o.headers,data,failOnStatusCode:false,maxRedirects:0,timeout:30000});
+    return {ok:r.ok(),status:r.status(),json:()=>r.json(),text:()=>r.text(),blob:async()=>new Blob([await r.body()])};
+  };
+  const sandbox={chrome,crypto:webcrypto,URL,URLSearchParams,Map,Set,Date,Promise,Error,Number,Math,AbortSignal,Blob,TextEncoder,Uint8Array,structuredClone,btoa,atob,fetch:fetchSessao,
+    setTimeout(fn,ms){if(fechado)return 0;const t=temporizar(()=>{timers.delete(t);fn();},ms);timers.add(t);return t;},clearTimeout:t=>{clearTimeout(t);timers.delete(t);}};
+  const vmContext=vm.createContext(sandbox);
+  for(const f of ['maturador-core.js','maturador-outlook.js','maturador-email-usage.js','maturador-cadastro.js','instagram-session.js','story-transport.js','accountcenter-background.js','maturador-background.js'])vm.runInContext(await fonte(f),vmContext,{filename:f});
+  const cadastro=sandbox.EstudioCadastro;
+  cadastro.permitido=async()=>true;
+  cadastro.passo=async(j,_cred,buscar)=>{
+    while(!fila.adquirir(item)){
+      if(signal.aborted)throw Error('Cancelado.');
+      item.esperandoCaixa=true;
+      item.nota='Aguardando a confirmação da outra conta deste e-mail.';
+      await new Promise(r=>setTimeout(r,500));
+    }
+    item.esperandoCaixa=false;
+    j.gmail=j.gmail||{};
+    j.gmail.inicioConfirmacao=j.gmail.inicioConfirmacao||Date.now();
+    // Readiness establishes a fresh inbox baseline BEFORE this signup can send mail.
+    return mailbox(item,{buscar,jobId:j.id,email:item.email,inicio:j.gmail.inicioConfirmacao});
+  };
+  let last;
+  try{
+    pagina=await criarPagina(context,call);aoCriar?.({item,pagina,call,owner});
+    if(signal.aborted)throw Error('Cancelado.');
+    const started=await call({...entrada,tipo:'ESTUDIO_MAT_START',ownerKey:owner,config:{...entrada.config,modo:'nova',conectarZernio:false},contas:[{email:item.email,username:item.username,pulaLogin:true}]});
+    if(!started.ok)throw Error(started.nota||'Não foi possível iniciar a sessão.');
+    while(!signal.aborted){
+      const r=await call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:owner});last=r.job;
+      if(last){fila.atualizar(item,last);if(['concluido','concluido-com-erros','cancelado'].includes(last.status))break;}
+      await new Promise(resolve=>{const t=setTimeout(resolve,500);signal.addEventListener('abort',()=>{clearTimeout(t);resolve();},{once:true,signal:AbortSignal.timeout(600)});});
+    }
+    if(signal.aborted){item.status='cancelado';item.nota='Cancelado por você.';}
+  }finally{fechado=true;for(const t of timers)clearTimeout(t);timers.clear();await context.close();for(const k of Object.keys(session))delete session[k];}
+  return last;
+}

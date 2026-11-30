@@ -1,0 +1,55 @@
+// Parent extension owns the licensed connection, mailbox credentials and pairing
+// capability. Nothing from the helper may choose a mailbox outside its reviewed list.
+(()=>{
+  const BASE='http://127.0.0.1:4777',KEY='hydra-auxiliar-local',caixas=new Map();let ocupado=false;
+  let iniciando=false;
+  const terminou=status=>['concluido','concluido-com-erros','cancelado'].includes(status);
+  globalThis.EstudioMaturadorAuxiliar={temFilaAtiva:async()=>iniciando||!!(await chrome.storage.session.get(KEY))[KEY]?.filaAtiva};
+  const caixa=email=>{const s=String(email).toLowerCase(),[nome,dominio]=s.split('@');return /^(gmail|googlemail)\.com$/.test(dominio)?'gmail:'+nome.split('+')[0].replaceAll('.',''):nome.split('+')[0]+'@'+dominio;};
+  const origem=s=>{try{return new URL(s.url||s.tab?.url).origin;}catch{return '';}};
+  const permitido=s=>{try{const u=new URL(s.url||s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin)||u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname);}catch{return false;}};
+  async function pedir(rota,d,token){
+    let r;try{r=await fetch(BASE+rota,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(d),redirect:'error',signal:AbortSignal.timeout(20000)});}catch{throw Error('Abra “Iniciar auxiliar do Maturador.cmd” no computador e conecte o auxiliar.');}
+    const v=await r.json();if(!r.ok)throw Error(v.erro||'O auxiliar não respondeu.');return v;
+  }
+  chrome.runtime.onMessage.addListener((m,s,responder)=>{
+    if(!/^ESTUDIO_MAT_LOCAL_(PAIR|START|STATUS|CONTROL)$/.test(m?.tipo||'')||!permitido(s))return false;
+    (async()=>{
+      if(ocupado)throw Error('Aguarde a operação do auxiliar terminar.');ocupado=true;
+      try{
+        if(m.tipo==='ESTUDIO_MAT_LOCAL_PAIR'){
+          const r=await pedir('/parear',{codigo:String(m.codigo||'')});await chrome.storage.session.set({[KEY]:{token:r.token}});return {ok:true};
+        }
+        const pair=(await chrome.storage.session.get(KEY))[KEY];if(!pair?.token)throw Error('Conecte o auxiliar local primeiro.');
+        const ownerKey=m.ownerKey;if(typeof ownerKey!=='string'||!ownerKey||ownerKey.length>240)throw Error('Entre no Hydra Scale.');
+        const key=origem(s)+':'+ownerKey;
+        if(m.tipo==='ESTUDIO_MAT_LOCAL_START'){
+          iniciando=true;
+          const normais=Object.entries(await chrome.storage.local.get(null)).filter(([k,j])=>k.startsWith('estudio-maturador-v1:')&&j&&!terminou(j.status));
+          if(normais.length)throw Error('Conclua ou cancele a preparação deste Chrome antes de iniciar o auxiliar.');
+          const contas=EstudioCadastro.validar(m.contas,m.senha);
+          if(m.confirmarLista!==true||m.config?.modo!=='nova'||contas.some(c=>!c.pulaLogin||c.hydra||c.tempTf))throw Error('Escolha suas caixas Gmail/Outlook já conectadas.');
+          await globalThis.EstudioEmailUsage?.conferir('estudio-maturador-v1:'+key,contas);
+          for(const c of contas)if(!await EstudioCadastro.permitido(c.email))throw Error('Permita o acesso ao Gmail/Outlook na extensão.');
+          const r=await pedir('/iniciar',{ownerKey,limite:Number(m.limite),contas:contas.map(c=>({email:c.email,username:c.username,pulaLogin:true})),config:m.config,senha:m.senha,confirmarLista:true},pair.token);
+          caixas.clear();await chrome.storage.session.set({[KEY]:{...pair,filaAtiva:true,usados:{},contexto:key,filaId:r.fila.id,contas:contas.map(c=>({email:c.email,username:c.username,pulaLogin:true}))}});return r;
+        }
+        if(pair.contexto&&pair.contexto!==key)throw Error('O auxiliar está ligado a outro contexto do painel.');
+        if(m.tipo==='ESTUDIO_MAT_LOCAL_CONTROL'){const r=await pedir('/controle',{ownerKey,filaId:m.filaId,acao:m.acao},pair.token);await chrome.storage.session.set({[KEY]:{...pair,filaAtiva:!terminou(r.fila?.status)}});return r;}
+        let r=await pedir('/estado',{ownerKey},pair.token);const respostas=[];
+        for(const p of r.pedidos||[]){
+          if(!pair.contas?.some(c=>c.email===p.email)||typeof p.itemId!=='string'||!Number.isFinite(p.inicio)){respostas.push({id:p.id,resultado:{bloqueado:true,nota:'Caixa de entrada fora da lista autorizada.'}});continue;}
+          let j=caixas.get(p.itemId);if(!j){j={id:p.jobId,config:{email:p.email},inicioConta:p.inicio,criadoEm:p.inicio,gmail:{},lote:{indice:0,contas:[{email:p.email}]}};caixas.set(p.itemId,j);}
+          const chaveCaixa=caixa(p.email),usados=(pair.usados||{})[chaveCaixa]||[];j.gmail.codigosUsados=[...new Set([...(j.gmail.codigosUsados||[]),...usados])];
+          let resultado=await EstudioCadastro.passo(j,{pulaLogin:true},!!p.buscar);
+          if(resultado.codigo&&(!/^\d{6}$/.test(resultado.codigo)||usados.includes(resultado.codigo)))resultado={esperar:true,nota:'Aguardando um código novo, diferente dos cadastros anteriores.'};
+          if(resultado.codigo){pair.usados=pair.usados||{};pair.usados[chaveCaixa]=[...usados,resultado.codigo].slice(-100);j.gmail.codigosUsados=[...j.gmail.codigosUsados,resultado.codigo];await chrome.storage.session.set({[KEY]:pair});}
+          respostas.push({id:p.id,resultado});
+        }
+        if(respostas.length)r=await pedir('/estado',{ownerKey,respostas},pair.token);
+        for(const i of r.fila?.itens||[])if(i.job?.etapas?.some(e=>e.id==='cadastro'&&e.status==='concluido'))await globalThis.EstudioEmailUsage?.registrar('estudio-maturador-v1:'+key,{email:i.email,username:i.username,registro:r.fila.id+':'+i.indice});
+        await chrome.storage.session.set({[KEY]:{...pair,filaAtiva:!!r.fila&&!terminou(r.fila.status)}});return {ok:true,fila:r.fila};
+      }finally{ocupado=false;iniciando=false;}
+    })().then(responder,e=>responder({ok:false,nota:e.message}));return true;
+  });
+})();

@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.145.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.146.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -295,6 +295,7 @@
     if(m.tipo==='ESTUDIO_MAT_START') {
       if(criando)throw Error('Uma preparação já está sendo iniciada.');criando=true;
       try {
+        if(await globalThis.EstudioMaturadorAuxiliar?.temFilaAtiva())throw Error('Conclua ou cancele a fila do auxiliar local antes de iniciar outra preparação neste Chrome.');
         // Uma preparação por vez no Chrome. Preparação SÓ de identidade (foto/bio/@/nome) que ficou pausada, aguardando ou parada há mais de 5 minutos
         // é abandono (aba trocada, página recarregada): é cancelada aqui para não bloquear todas as próximas contas. Rotina de verdade nunca é cancelada.
         const bloqueantes=[];
