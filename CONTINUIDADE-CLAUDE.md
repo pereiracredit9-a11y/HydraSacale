@@ -1,3 +1,9 @@
+## 4.148.0 — Sessões e controle do auxiliar local (30/11/2026)
+
+- Pedido: ao iniciar com mais de uma sessão aparecia "Escolha de 1 a 5 sessões."
+- Causa: content-bridge.js não repassava limite, acao e filaId ao worker; início, pausa, continuação e cancelamento da fila local ficavam sem esses dados.
+- Testado com a ponte simulada; fluxo real com o auxiliar não homologado.
+
 ## 4.147.0 — Leitura das contas do Outlook (30/11/2026)
 
 - Pedido: com o menu da Microsoft listando quatro contas, "Identificar contas" não leu nenhuma.

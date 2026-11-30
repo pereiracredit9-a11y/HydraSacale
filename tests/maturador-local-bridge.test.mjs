@@ -21,3 +21,18 @@ test('ponte mantém códigos entre contas na memória, rejeita reutilização, c
   assert.match((await call({tipo:'ESTUDIO_MAT_LOCAL_STATUS',ownerKey:'outro'})).nota,/outro contexto/);
   assert.equal((await call({tipo:'ESTUDIO_MAT_LOCAL_START'},{url:'https://evil.example'})).ignorado,true);
 });
+
+// 4.148: o content-bridge precisa levar ao worker o limite de sessões e o controle da fila.
+test('content-bridge repassa limite, ação e fila do auxiliar local',async()=>{
+  const ponte=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');
+  const enviados=[],ouvintes=[],nada=()=>{};
+  const location={origin:'https://hydrascale.vercel.app',hostname:'hydrascale.vercel.app',protocol:'https:',pathname:'/painel',href:'https://hydrascale.vercel.app/painel'};
+  const window={addEventListener:(tipo,f)=>{if(tipo==='message')ouvintes.push(f);},removeEventListener:nada,postMessage:nada,dispatchEvent:nada};
+  const chrome={runtime:{id:'x',sendMessage:m=>{enviados.push(m);return Promise.resolve({ok:true});},onMessage:{addListener:nada},getManifest:()=>({version:'0'})},storage:{onChanged:{addListener:nada},local:{get:async()=>({})}}};
+  const document={documentElement:{dataset:{}},readyState:'complete',addEventListener:nada,querySelector:()=>null};
+  vm.runInNewContext(ponte,{window,chrome,location,document,URL,Event:class{},CustomEvent:class{},setTimeout,clearTimeout,setInterval:()=>0,clearInterval:nada});
+  const pedir=dados=>{for(const f of ouvintes)f({source:window,origin:location.origin,data:{requestId:'r',ownerKey:'dono',...dados}});return enviados.find(m=>m?.tipo===dados.tipo);};
+  assert.equal(pedir({tipo:'ESTUDIO_MAT_LOCAL_START',limite:3}).limite,3);
+  const controle=pedir({tipo:'ESTUDIO_MAT_LOCAL_CONTROL',acao:'pausar',filaId:'fila-1'});
+  assert.equal(controle.acao,'pausar');assert.equal(controle.filaId,'fila-1');
+});

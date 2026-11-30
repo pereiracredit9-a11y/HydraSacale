@@ -49,7 +49,7 @@ test('motor real do Companion funciona no adaptador local sem tocar rede nem cai
   let auth=false,codigoRecebido='',closed=false;
   const context={cookies:async()=>auth?[{name:'sessionid',value:'session-test',domain:'.instagram.com',path:'/'},{name:'ds_user_id',value:'123',domain:'.instagram.com',path:'/'}]:[],clearCookies:async()=>{auth=false;},close:async()=>{closed=true;},request:{fetch:async()=>({ok:()=>true,status:()=>200,json:async()=>({user:{username:'ana0',pk:123},status:'ok'})})}};
   let url='about:blank';const criarPagina=async()=>({page:{url:()=>url,isClosed:()=>false,goto:async u=>{url=u;},bringToFront:async()=>{}},script:async()=>[],dispatch:async m=>{
-    if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.147.0'};
+    if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.148.0'};
     if(m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro'){if(!m.codigo)return {codigoEmail:true,cadastroEnviado:true};codigoRecebido=m.codigo;auth=true;return {concluido:true};}
     return {concluido:true};
   }});

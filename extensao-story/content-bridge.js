@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.147.0";
+  const VERSAO = "4.148.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -67,13 +67,13 @@
     try{if(!chrome.runtime.id)return;}catch{return;}
     if (event.source !== window || !origemPermitida || event.origin !== location.origin || !event.data) return;
     if (/^ESTUDIO_MAT_(LOCAL_PAIR|LOCAL_START|LOCAL_STATUS|LOCAL_CONTROL|STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|EMAIL_ACCESS|EMAIL|TEMP_EMAIL)$/.test(event.data.tipo || "") && typeof event.data.requestId === "string") {
-      const {tipo,requestId,ownerKey,jobId,config,senha,codigo,tabId,confirmado,confirmarLista,zernioPlan} = event.data;
+      const {tipo,requestId,ownerKey,jobId,config,senha,codigo,tabId,confirmado,confirmarLista,zernioPlan,limite,acao,filaId} = event.data;
       const ativo = event.data.ativo === true, emailSeguranca = typeof event.data.emailSeguranca === "string" ? event.data.emailSeguranca.slice(0, 120) : "";
       // Only plain strings reach the worker; extra fields in list items are dropped.
       const contas = Array.isArray(event.data.contas) && event.data.contas.length <= 20
         ? event.data.contas.map(c => ({email: typeof c?.email === "string" ? c.email.slice(0, 254) : "", username: typeof c?.username === "string" ? c.username.slice(0, 40) : "", senha: typeof c?.senha === "string" ? c.senha.slice(0, 200) : "", pulaLogin: c?.pulaLogin === true, ...(c?.hydra === true ? { hydra: true } : {}), ...(c?.tempTf === true ? { tempTf: true } : {})}))
         : undefined;
-      chrome.runtime.sendMessage({tipo,ownerKey,jobId,config,senha,codigo,tabId,confirmado,contas,zernioPlan,ativo,emailSeguranca,confirmarLista:confirmarLista === true,provedor:['gmail','outlook','hotmail'].includes(event.data.provedor)?event.data.provedor:'gmail'}).then(
+      chrome.runtime.sendMessage({tipo,ownerKey,jobId,config,senha,codigo,tabId,confirmado,limite,acao,filaId,contas,zernioPlan,ativo,emailSeguranca,confirmarLista:confirmarLista === true,provedor:['gmail','outlook','hotmail'].includes(event.data.provedor)?event.data.provedor:'gmail'}).then(
         resultado => postar("ESTUDIO_MAT_RESULT", {requestId,resultado}),
         () => postar("ESTUDIO_MAT_RESULT", {requestId,resultado:{ok:false,nota:"A extensão foi desconectada. Recarregue o Estúdio e o Instagram."}})
       ); return;
