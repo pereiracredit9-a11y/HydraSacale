@@ -26,7 +26,7 @@ async function carregarCadastro({abas}){
       storage:{session:null},
       cookies:{getAllCookieStores:async()=>[],getAll:async()=>[]},
       tabs:{query:async({url})=>abas.filter(t=>url.some(u=>t.url.startsWith(u.replace('/*','')))).map(t=>({id:t.id,url:t.url}))},
-      scripting:{executeScript:async({target,func})=>{const t=abas.find(x=>x.id===target.tabId);ctx.location={origin:new URL(t.url).origin};ctx.document=t.doc();return [{result:await func()}];}}
+      scripting:{executeScript:async({target,func})=>{const t=abas.find(x=>x.id===target.tabId),docs=[t.doc,...(target.allFrames?t.quadros||[]:[])],saida=[];for(const [i,d] of docs.entries()){ctx.location={origin:i&&t.origemQuadro||new URL(t.url).origin};ctx.document=d();saida.push({frameId:i,result:await func()});}return saida;}}
     }});
   vm.runInContext(outlook,ctx);vm.runInContext(cadastro,ctx);
   return ctx.EstudioCadastro;
@@ -96,4 +96,43 @@ test('sincronizarLista mantém pulaLogin do cartão via API (que não tem caixa 
     linha({'conta-email':{value:'bia@gmail.com'},'conta-user':{value:'bia'},'conta-pula':{checked:false}},false)];
   vm.runInNewContext(fonte+';sincronizarLista(form);',{a:()=>({config}),usuarioLimpo:s=>s.trim().replace(/^@/,'').toLowerCase(),form:{querySelectorAll:()=>rows}});
   assert.deepEqual(JSON.parse(JSON.stringify(config.contas)),[{email:'ana@mail.com',username:'ana',pulaLogin:true},{email:'bia@gmail.com',username:'bia'}]);
+});
+
+// 4.147: o menu da Microsoft pode estar em componente isolado (shadow DOM) ou em um quadro interno.
+const visivel=()=>({width:10,height:10});
+function painelAberto(){
+  const painel={innerText:'Terminar sessão\ndennis@outlook.com\ndonna@outlook.com\nIniciar sessão com uma conta diferente',children:[{}],parentElement:null};
+  return {textContent:'Terminar sessão',innerText:'Terminar sessão',children:[],getBoundingClientRect:visivel,parentElement:painel};
+}
+const vazio=()=>({title:'Email - Outlook',body:{},dispatchEvent(){},querySelectorAll:()=>[]});
+const comMenu=()=>{const m=painelAberto();return {...vazio(),querySelectorAll:sel=>sel==='button,a,div,span'?[m]:[]};};
+const abaOutlook=extra=>({id:7,url:'https://outlook.live.com/mail/0/',doc:vazio,...extra});
+const emailsDe=r=>JSON.parse(JSON.stringify(r)).contas.map(c=>c.email).sort();
+
+test('Outlook: lê as contas de um menu dentro de shadow DOM', async()=>{
+  const doc=()=>({...vazio(),querySelectorAll:sel=>sel==='*'?[{shadowRoot:comMenu()}]:[]});
+  const E=await carregarCadastro({abas:[abaOutlook({doc})]});
+  assert.deepEqual(emailsDe(await E.contasConectadas()),['dennis@outlook.com','donna@outlook.com']);
+});
+
+test('Outlook: lê as contas de um menu em quadro interno', async()=>{
+  const E=await carregarCadastro({abas:[abaOutlook({quadros:[comMenu]})]});
+  assert.deepEqual(emailsDe(await E.contasConectadas()),['dennis@outlook.com','donna@outlook.com']);
+});
+
+test('Outlook: quadro de outra origem não vira conta', async()=>{
+  const E=await carregarCadastro({abas:[abaOutlook({quadros:[comMenu],origemQuadro:'https://anuncio.example'})]});
+  assert.deepEqual(emailsDe(await E.contasConectadas()),[]);
+});
+
+test('Outlook: sem conta lida, a nota diz o que foi encontrado', async()=>{
+  const E=await carregarCadastro({abas:[abaOutlook()]});
+  const r=await E.contasConectadas();
+  assert.match(r.nota,/Pista: avatar não encontrado, menu não abriu, 1 quadro\(s\) lido\(s\)\./);
+});
+
+test('Outlook: erro de leitura aparece na nota, sem expor e-mail', async()=>{
+  const E=await carregarCadastro({abas:[abaOutlook({doc:()=>{throw Error('Frame removido de ana@outlook.com');}})]});
+  const r=await E.contasConectadas();
+  assert.match(r.nota,/Erro ao ler a aba: Frame removido de \[e-mail\]/);assert.ok(!r.nota.includes('ana@'));
 });

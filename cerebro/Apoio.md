@@ -36,6 +36,12 @@
 - Testes: suíte direcionada com 333 testes, 332 aprovados e 1 UI opcional ignorado; 48 de cadastro/fila repetidos após ajuste para rotinas antigas, todos aprovados. Casos novos: ordem A1/A2 com falha/A3/B1/B2, código restrito à aba, expiração sem código, quantidade/aliases, modal e final profissional PT-BR.
 - UI: runner Chrome headless expirou no ambiente; a mesma página de asserções executou no Maestri Portal e retornou OK (abertura explícita, espera/código recebido, nós preservados, pausa, Escape e texto seguro). Fila conferida no celular com seleção real dos controles: 3 Gmail seguidos de 2 Outlook após reordenar. Dados sintéticos; não foi feito cadastro real, acesso a caixa real, publicação, commit, push ou deploy.
 
+## 4.147.0 — Leitura das contas do Outlook (30/11/2026)
+
+- Pedido: com o menu da Microsoft listando quatro contas, "Identificar contas" não leu nenhuma.
+- Mudança: a leitura percorre os quadros da própria Microsoft e componentes isolados (shadow DOM). Sem conta lida, a nota informa se o avatar foi encontrado, se o menu abriu e quantos quadros foram lidos; erros deixam de ser descartados, com endereços ocultados.
+- Causa ainda não confirmada no Outlook real: testado só com página simulada.
+
 ## 4.146.0 — Auxiliar local e sessões paralelas (30/11/2026)
 
 - Pedido: um único painel, mesmo Gmail/Outlook para até cinco cadastros, sem configurar o Hydra em quatro perfis. Resposta: implementação local entregue, com homologação real pendente.

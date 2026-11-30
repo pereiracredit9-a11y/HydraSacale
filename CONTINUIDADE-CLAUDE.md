@@ -1,3 +1,9 @@
+## 4.147.0 — Leitura das contas do Outlook (30/11/2026)
+
+- Pedido: com o menu da Microsoft listando quatro contas, "Identificar contas" não leu nenhuma.
+- Mudança: a leitura percorre os quadros da própria Microsoft e componentes isolados (shadow DOM). Sem conta lida, a nota informa se o avatar foi encontrado, se o menu abriu e quantos quadros foram lidos; erros deixam de ser descartados, com endereços ocultados.
+- Causa ainda não confirmada no Outlook real: testado só com página simulada.
+
 ## 4.146.0 — Auxiliar local e sessões paralelas (30/11/2026)
 
 - Pedido: um único painel, mesmo Gmail/Outlook para até cinco cadastros, sem configurar o Hydra em quatro perfis. Resposta: implementação local entregue, com homologação real pendente.

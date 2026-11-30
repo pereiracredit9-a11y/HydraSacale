@@ -282,14 +282,18 @@
   // Lê, nas abas já logadas, quais Gmail/Outlook estão conectados. Não digita e-mail nem senha.
   // Lê as contas Microsoft do Chrome: abre o menu do avatar (se estiver fechado), lê o painel e fecha.
   async function identificarOutlook(){
+    // Roda em todos os quadros da aba; só lê os da própria Microsoft.
+    if(!['https://outlook.live.com','https://login.live.com','https://account.live.com','https://login.microsoftonline.com'].includes(location.origin))return null;
+    // Procura também dentro de componentes isolados (shadow DOM).
+    const todos=sel=>{const saida=[],andar=raiz=>{saida.push(...raiz.querySelectorAll(sel));for(const e of raiz.querySelectorAll('*'))if(e.shadowRoot)andar(e.shadowRoot);};andar(document);return saida;};
     const emails=s=>(String(s||'').match(/[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}/ig)||[]).map(s=>s.toLowerCase());
     const visivel=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
     const espera=ms=>new Promise(r=>setTimeout(r,ms));
     const achados=[],add=email=>{if(email&&!achados.some(x=>x.email===email))achados.push({email,nome:''});};
     for(const email of emails(document.title))add(email);
-    for(const e of [...document.querySelectorAll('#mectrl_currentAccount_secondary,#mectrl_currentAccount_primary,[data-testid="account-email"]')].filter(visivel))for(const email of emails(e.textContent))add(email);
-    const gatilho=()=>[...document.querySelectorAll('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"]')].find(visivel);
-    const marcador=()=>[...document.querySelectorAll('button,a,div,span')].find(e=>visivel(e)&&!e.children.length&&/^(terminar sess[ãa]o|sign out)$/i.test(String(e.textContent||'').trim()));
+    for(const e of todos('#mectrl_currentAccount_secondary,#mectrl_currentAccount_primary,[data-testid="account-email"]').filter(visivel))for(const email of emails(e.textContent))add(email);
+    const gatilho=()=>todos('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"]').find(visivel);
+    const marcador=()=>todos('button,a,div,span').find(e=>visivel(e)&&!e.children.length&&/^(terminar sess[ãa]o|sign out)$/i.test(String(e.textContent||'').trim()));
     let aberto=marcador(),abrimos=false;
     if(!aberto){
       const t=gatilho();
@@ -309,7 +313,7 @@
         const t=gatilho();if(marcador()&&t)t.click();
       }
     }
-    return achados;
+    return {contas:achados,avatar:!!gatilho(),menu:!!aberto};
   }
   async function contasConectadas(){
     const achadas=[],diag=[];
@@ -326,16 +330,23 @@
     if(!permOutlook)diag.push('Outlook: sem permissão. Clique no ícone da extensão e em "Permitir Outlook e login Microsoft".');
     else{
       const abas=await chrome.tabs.query({url:['https://outlook.live.com/*','https://login.live.com/*','https://account.live.com/*','https://login.microsoftonline.com/*']}).catch(()=>[]);
-      let lidas=0;
+      let lidas=0,avatar=false,menu=false,quadros=0,erro='';
       for(const t of abas){
         try{
-          const [r]=await chrome.scripting.executeScript({target:{tabId:t.id},func:identificarOutlook,args:[]});
-          const antes=achadas.length;for(const c of r?.result||[])add(c.email,c.nome);if(achadas.length>antes)lidas++;
-          const [m]=await chrome.scripting.executeScript({target:{tabId:t.id},func:EstudioOutlook.contasVisiveis}).catch(()=>[]);
+          const resultados=await chrome.scripting.executeScript({target:{tabId:t.id,allFrames:true},func:identificarOutlook,args:[]});
+          const antes=achadas.length;
+          for(const {result:r} of resultados){if(!r)continue;quadros++;avatar=avatar||r.avatar;menu=menu||r.menu;for(const c of r.contas)add(c.email,c.nome);}
+          if(achadas.length>antes)lidas++;
+          const [m]=await chrome.scripting.executeScript({target:{tabId:t.id},func:EstudioOutlook.contasVisiveis});
           for(const c of m?.result||[])add(c.email,c.nome);
-        }catch{}
+        }catch(e){erro=String(e?.message||e).replace(/\S+@\S+\.\w+/g,'[e-mail]').slice(0,140);}
       }
-      diag.push(abas.length?'Outlook: '+abas.length+' aba(s) aberta(s), conta lida em '+lidas+'. Para ver as outras contas Microsoft, abra o avatar no Outlook e clique em Identificar de novo.':'Outlook: nenhuma aba do Outlook aberta neste Chrome.');
+      if(!abas.length)diag.push('Outlook: nenhuma aba do Outlook aberta neste Chrome.');
+      else{
+        diag.push('Outlook: '+abas.length+' aba(s) aberta(s), conta lida em '+lidas+'. Para ver as outras contas Microsoft, abra o avatar no Outlook e clique em Identificar de novo.');
+        if(!achadas.some(c=>c.provedor==='outlook'))diag.push('Pista: avatar '+(avatar?'encontrado':'não encontrado')+', menu '+(menu?'aberto':'não abriu')+', '+quadros+' quadro(s) lido(s).');
+        if(erro)diag.push('Erro ao ler a aba: '+erro);
+      }
     }
     const nota=(achadas.length?'Escolha um e-mail em Usar minhas contas e continue em Criar contas.':'Nenhuma conta identificada.')+' '+diag.join(' ');
     return {contas:achadas,nota};
