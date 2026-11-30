@@ -12,10 +12,26 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
   const chrome={runtime:{id:'hydra-local',onMessage:{addListener:f=>listeners.push(f)},onStartup:evento(),getURL:()=>''},storage:{local:area(local),session:area(session)},
     permissions:{contains:async()=>true},alarms:{create(){},onAlarm:evento()},declarativeNetRequest:{updateSessionRules:async()=>{}},
     cookies:{get:async({url,name})=>(await context.cookies(url)).find(c=>c.name===name),getAll:async()=>await context.cookies(),getAllCookieStores:async()=>[{id:'0',tabIds:[1]}],remove:async({name})=>{await context.clearCookies({name});}},
-    tabs:{onUpdated:evento(),onRemoved:evento(),query:async()=>pagina?[tab()]:[],get:async()=>tab(),create:async({url})=>{await pagina.page.goto(url,{waitUntil:'domcontentloaded'});return tab();},update:async(_id,o)=>{if(o.url)await pagina.page.goto(o.url,{waitUntil:'domcontentloaded'});if(o.active)await pagina.page.bringToFront();return tab();},reload:async()=>pagina.page.reload({waitUntil:'domcontentloaded'}),sendMessage:async(_id,m)=>{
-      if(m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro'&&!fila.adquirir(item))return {andamento:true,nota:'Outra conta deste e-mail está confirmando o código. Aguardando sua vez.'};
-      return pagina.dispatch(m);
-    }},scripting:{executeScript:o=>pagina.script(o)}};
+    tabs:{onUpdated:evento(),onRemoved:evento(),query:async q=>pagina&&(!q?.url||q.url.some(p=>new RegExp('^'+p.split('*').map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$').test(tab().url)))?[tab()]:[],get:async()=>tab(),create:async({url})=>{await pagina.page.goto(url,{waitUntil:'domcontentloaded'});return tab();},update:async(_id,o)=>{if(o.url&&o.url!==pagina.page.url())await pagina.page.goto(o.url,{waitUntil:'domcontentloaded'});if(o.active)await pagina.page.bringToFront();return tab();},reload:async id=>{if(id===1)return pagina.page.reload({waitUntil:'domcontentloaded'});},sendMessage:enviarPagina},scripting:{executeScript:o=>pagina.script(o)}};
+  async function enviarPagina(_id,m){
+    if(m.tipo!=='ESTUDIO_MAT_STEP'||m.etapa!=='cadastro')return pagina.dispatch(m);
+    if(!item.envioIniciado&&!m.cadastroEnviado&&!m.codigo){
+      const job=Object.values(local).find(j=>j?.id===m.jobId),revisao=job?.revisao||0;
+      const aindaAtivo=()=>{const atual=Object.values(local).find(j=>j?.id===m.jobId);return !signal.aborted&&atual?.status==='ativo'&&(atual.revisao||0)===revisao;};
+      const prep=await pagina.dispatch({...m,prepararCadastro:true});
+      if(!prep?.cadastroPreparado)return prep;
+      item.cadastroPreparado=true;item.esperandoCaixa=true;
+      while(aindaAtivo()&&(fila.pausada||!fila.adquirir(item)))await new Promise(r=>setTimeout(r,100));
+      if(!aindaAtivo())return {andamento:true,nota:'Preparação interrompida antes de enviar o cadastro.'};
+      item.esperandoCaixa=false;
+      item.inicioConfirmacao=item.inicioConfirmacao||Date.now();
+      const caixa=await mailbox(item,{buscar:false,jobId:m.jobId,email:item.email,inicio:item.inicioConfirmacao});
+      if(!aindaAtivo())return {andamento:true,nota:'Preparação interrompida antes de enviar o cadastro.'};
+      if(!caixa?.pronto)return caixa?.bloqueado?caixa:{tentarNovamente:true,nota:caixa?.nota||'Conferindo a caixa conectada antes de solicitar o código.'};
+      item.envioIniciado=true;
+    }
+    return pagina.dispatch(m);
+  }
   // All worker storage is in memory. HTTP uses this context's own cookie jar.
   const fetchSessao=async(url,o={})=>{
     if(String(url).startsWith('data:'))return fetch(url,o);
@@ -31,17 +47,11 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
   const cadastro=sandbox.EstudioCadastro;
   cadastro.permitido=async()=>true;
   cadastro.passo=async(j,_cred,buscar)=>{
-    while(!fila.adquirir(item)){
-      if(signal.aborted)throw Error('Cancelado.');
-      item.esperandoCaixa=true;
-      item.nota='Aguardando a confirmação da outra conta deste e-mail.';
-      await new Promise(r=>setTimeout(r,500));
-    }
-    item.esperandoCaixa=false;
     j.gmail=j.gmail||{};
-    j.gmail.inicioConfirmacao=j.gmail.inicioConfirmacao||Date.now();
-    // Readiness establishes a fresh inbox baseline BEFORE this signup can send mail.
-    return mailbox(item,{buscar,jobId:j.id,email:item.email,inicio:j.gmail.inicioConfirmacao});
+    // Readiness must not block parallel filling, and is not a code request.
+    if(!buscar)return {pronto:true,nota:'Preparando os dados desta conta em sua sessão isolada.'};
+    if(!item.envioIniciado||!item.inicioConfirmacao)throw Error('O cadastro ainda não solicitou um código. Confira a guia antes de continuar.');
+    return mailbox(item,{buscar:true,jobId:j.id,email:item.email,inicio:item.inicioConfirmacao});
   };
   let last;
   try{

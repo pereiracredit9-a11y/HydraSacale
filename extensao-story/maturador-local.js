@@ -2,6 +2,7 @@
 // capability. Nothing from the helper may choose a mailbox outside its reviewed list.
 (()=>{
   const BASE='http://127.0.0.1:4777',KEY='hydra-auxiliar-local',caixas=new Map();let ocupado=false;
+  const VERSION='4.149.0';
   let iniciando=false;
   const terminou=status=>['concluido','concluido-com-erros','cancelado'].includes(status);
   globalThis.EstudioMaturadorAuxiliar={temFilaAtiva:async()=>iniciando||!!(await chrome.storage.session.get(KEY))[KEY]?.filaAtiva};
@@ -10,7 +11,7 @@
   const permitido=s=>{try{const u=new URL(s.url||s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin)||u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname);}catch{return false;}};
   async function pedir(rota,d,token){
     let r;try{r=await fetch(BASE+rota,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(d),redirect:'error',signal:AbortSignal.timeout(20000)});}catch{throw Error('Abra “Iniciar auxiliar do Maturador.cmd” no computador e conecte o auxiliar.');}
-    const v=await r.json();if(!r.ok)throw Error(v.erro||'O auxiliar não respondeu.');return v;
+    const v=await r.json();if(!r.ok)throw Error(v.erro||'O auxiliar não respondeu.');if(v.versao!==VERSION)throw Error('Auxiliar '+(v.versao||'antigo')+' detectado. Baixe o auxiliar '+VERSION+', encerre o anterior e conecte o novo código.');return v;
   }
   chrome.runtime.onMessage.addListener((m,s,responder)=>{
     if(!/^ESTUDIO_MAT_LOCAL_(PAIR|START|STATUS|CONTROL)$/.test(m?.tipo||'')||!permitido(s))return false;
@@ -44,6 +45,14 @@
           let resultado=await EstudioCadastro.passo(j,{pulaLogin:true},!!p.buscar);
           if(resultado.codigo&&(!/^\d{6}$/.test(resultado.codigo)||usados.includes(resultado.codigo)))resultado={esperar:true,nota:'Aguardando um código novo, diferente dos cadastros anteriores.'};
           if(resultado.codigo){pair.usados=pair.usados||{};pair.usados[chaveCaixa]=[...usados,resultado.codigo].slice(-100);j.gmail.codigosUsados=[...j.gmail.codigosUsados,resultado.codigo];await chrome.storage.session.set({[KEY]:pair});}
+          // Inbox tabs belong to this parent Chrome, never to the Instagram-only worker.
+          if(p.buscar&&resultado.semMensagem){
+            j.gmail.consultasSemMensagem=(j.gmail.consultasSemMensagem||0)+1;
+            if(j.gmail.consultasSemMensagem%6===0&&Number.isInteger(j.gmail.tabId)){
+              const aba=await chrome.tabs.get(j.gmail.tabId).catch(()=>null);
+              if(aba&&/^https:\/\/(?:mail\.google\.com|outlook\.live\.com)\//.test(aba.url||''))await chrome.tabs.reload(aba.id);
+            }
+          }else j.gmail.consultasSemMensagem=0;
           respostas.push({id:p.id,resultado});
         }
         if(respostas.length)r=await pedir('/estado',{ownerKey,respostas},pair.token);

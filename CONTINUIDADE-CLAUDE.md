@@ -1,3 +1,15 @@
+## 4.149.0 — Preenchimento paralelo e fila somente na confirmação (30/11/2026)
+
+- Pedido: corrigir formulários vazios, espera prematura de código e recargas do Instagram; preparar todas as contas simultaneamente e escalonar a confirmação.
+- Reprodução: instrução de código no contêiner do formulário fazia o e-mail ser interpretado como campo de confirmação. Testes reproduziram a falha antes da correção. Agora os próprios rótulos/metadados identificam o código; campos de e-mail/senha/nome/usuário não entram nessa etapa, inclusive com autocomplete incorreto.
+- Paralelismo: todas as sessões configuradas preenchem dados e nascimento sem enviar. Somente depois de preparados aguardam a licença da caixa de e-mail. O envio ocorre por vez; o próximo começa 3 segundos após a confirmação anterior, enquanto foto/bio/rotina seguem em paralelo. A data preenchida é conferida/reutilizada nos mesmos controles, sem perder caixas cujo texto mudou para o valor escolhido.
+- Recarga: o worker virtual só pode recarregar seu tabId 1 quando esse destino for explicitamente solicitado. A atualização periódica do e-mail, antes encaminhada indevidamente ao Instagram, agora acontece na extensão principal, somente em uma URL Gmail/Outlook conferida. Espera prolongada por código não apaga o formulário.
+- Compatibilidade: auxiliar informa versão; extensão recusa auxiliar antigo com instrução clara para encerrá-lo e atualizar. Erros de conexão/versão ficam visíveis no console. Consultas de abas respeitam os padrões de URL; atualizar uma aba para sua própria URL não navega de novo.
+- Testes: suíte direcionada com 355 testes; 353 aprovados, zero falhas, dois testes opcionais de navegador ignorados. Inclui quatro motores reais em adaptadores simulados preenchendo antes do primeiro envio, códigos 1/2/3/4, intervalo por relógio controlado, espera de oito leituras sem recarga do Instagram, refresh só de caixa verificada, reutilização de código e auxiliar antigo.
+- Limites de validação: não foi executado cadastro real nem lida caixa real. Prévia HTML sintética foi gerada, mas não executada no Portal nesta etapa: o terminal passou a falhar ao criar processos e o runtime alternativo não tem o contexto Maestri. Git diff --check também ficou indisponível nesse runtime. Não declarar validação visual/Chrome real desta correção. Testes Node e empacotamento continuaram pelo runtime disponível.
+- Uso: no print do usuário há quatro contas e limite de três sessões; para preparar quatro juntas, selecionar quatro sessões. Cancelar a fila antiga e reiniciar o auxiliar atualizado; painel, extensão e auxiliar precisam da 4.149.0.
+- Sem commit, push ou deploy. Relatório final registrado aqui; aviso final via Maestri pendente pela indisponibilidade do terminal (coordenação inicial foi enviada e Cérebro informou que não estava editando).
+
 ## 4.148.0 — Sessões e controle do auxiliar local (30/11/2026)
 
 - Pedido: ao iniciar com mais de uma sessão aparecia "Escolha de 1 a 5 sessões."

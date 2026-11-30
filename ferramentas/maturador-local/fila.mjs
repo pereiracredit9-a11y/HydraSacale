@@ -4,22 +4,24 @@ import {canonicoEmail} from '../../public/js/maturador-lote.mjs';
 // Only one registration may request codes from a mailbox at a time. Its profile
 // routine can overlap the next registration after the identity was confirmed.
 export class FilaLocal {
-  constructor({limite,contas,executar,agora=Date.now}) {
+  constructor({limite,contas,executar,agora=Date.now,intervaloConfirmacoesMs=3000}) {
     if(!Number.isInteger(limite)||limite<1||limite>5)throw Error('Escolha de 1 a 5 sessões.');
     this.id=randomUUID();this.limite=limite;this.executar=executar;this.agora=agora;
     this.itens=contas.map((c,i)=>({id:randomUUID(),indice:i,email:c.email,username:c.username,status:'pendente',nota:'Na fila',job:null}));
     this.ativos=new Map();this.caixas=new Map();this.caixasBloqueadas=new Set();this.encerrada=false;this.pausada=false;
+    this.proximaConfirmacao=new Map();this.intervaloConfirmacoesMs=intervaloConfirmacoesMs;
   }
   adquirir(item){
     const chave=canonicoEmail(item.email),dono=this.caixas.get(chave);
     if(this.caixasBloqueadas.has(chave))throw Error('Este e-mail precisa de conferência: um cadastro anterior terminou com código pendente.');
     if(dono&&dono!==item.id)return false;
+    if(!dono&&this.agora()<(this.proximaConfirmacao.get(chave)||0))return false;
     if(this.itens.some(antes=>antes.indice<item.indice&&canonicoEmail(antes.email)===chave&&!['concluido','concluido-com-erros','cancelado'].includes(antes.status)&&!antes.job?.etapas?.some(e=>e.id==='cadastro'&&e.status==='concluido')))return false;
     this.caixas.set(chave,item.id);return true;
   }
-  liberar(item){const k=canonicoEmail(item.email);if(this.caixas.get(k)===item.id)this.caixas.delete(k);}
+  liberar(item){const k=canonicoEmail(item.email);if(this.caixas.get(k)===item.id){this.caixas.delete(k);this.proximaConfirmacao.set(k,this.agora()+this.intervaloConfirmacoesMs);}}
   atualizar(item,job){
-    item.job=job;item.status=job.status;item.nota=item.esperandoCaixa?'Aguardando a confirmação da outra conta deste e-mail.':job.nota;
+    item.job=job;item.status=job.status;item.nota=item.esperandoCaixa?(item.cadastroPreparado?'Dados preenchidos. Aguardando a vez de solicitar o código.':'Aguardando a confirmação da outra conta deste e-mail.'):job.nota;
     if(typeof job.username==='string'&&/^[a-z0-9._]{1,30}$/.test(job.username))item.username=job.username;
     if(job.etapas?.some(e=>e.id==='cadastro'&&e.status==='concluido'))this.liberar(item);
   }

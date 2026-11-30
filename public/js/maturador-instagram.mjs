@@ -18,7 +18,7 @@ import {validarLote,sugerirUsuario,usuarioAutomatico,canonicoEmail,provedorEmail
 import {adicionarContaHydra,codigosEnviados,conferirEmailHydra,emailHydra,emailsExpirados,entregarCodigoHydra,escolherPedido,comprarEmailDaVez,contasParaComprar,resumoCompra,temLista,vEscolhaEmail,dominioDe,textoCompra,comprarEmailAgora,semProvisorios} from './maturador-hydra.mjs';
 import {previaPerfil,contasParaEnvio,sorteioDe} from './maturador-previa.mjs';
 import {linhasResumo,vResumo,vConferencia,conferenciaDe,tituloStory,buscarFinanceiro,impedimento} from './maturador-resumo.mjs';
-const VERSION='4.148.0';
+const VERSION='4.149.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -61,7 +61,7 @@ export function vPreparacaoInstagram(S,u,esc){
   if(!a.aberto)return `<section class="mat-instagram-intro mat-panel"><span class="mat-instagram-icon" aria-hidden="true">↗</span><div><span class="mat-kicker">CONTA E ROTINA</span><h2>Seu perfil, pronto para começar.</h2><p>Foto, bio, conta profissional e navegação no Instagram. Tudo acompanhado pela extensão.</p></div>${botao('abrir',ocupado?'Acompanhar preparação →':'Preparar Instagram →','','prim')}</section>`;
   return `<section class="mat-instagram mat-panel" aria-label="Preparar Instagram"><div class="mat-title"><div><span class="mat-kicker">PREPARAR INSTAGRAM / EXTENSÃO</span><h2>${ocupado?'Sua rotina está em andamento.':'Vamos dar vida ao seu perfil.'}</h2><p>Use o mesmo perfil do Chrome para o Hydra Scale e o Instagram.</p></div>${botao('fechar','Recolher','','sm')}</div><div class="mat-instagram-connection"><span class="mat-connection-dot ${a.conectado?'on':''}"></span><span>${a.conectado?'Companion '+VERSION+' conectado':'Conecte a extensão para executar as etapas'}</span><span class="mat-ig-verified ${a.perfilVerificado?'verified':''}">${a.perfilVerificado?'@'+esc(a.perfilVerificado.username)+' / aba '+a.perfilVerificado.tabId:c.modo==='nova'&&a.conectado?'Pronto para criar nova conta':'Perfil não verificado'}</span>${botao('conectar','Testar conexão',a.busy?'disabled':'','sm')}${download}</div>${a.mensagem?`<p class="mat-instagram-message" role="status">${esc(a.mensagem)}</p>`:''}
   ${j?vAndamentoInstagram({...a,senhaEntrega:entrega&&(entrega.owner===owner(S)||(j.id&&entrega.jobId===j.id))?entrega.senha:'',revelarSenha:!!a.revelarSenha},esc):''}
-  <section data-local-progress>${vProgressoLocal(a.localFila,esc)}</section>${!ocupado?vWizardInstagram(S,a,esc):''}${vHistoricoInstagram(a,esc)}</section>`;
+  <p data-local-status role="status" hidden></p><section data-local-progress>${vProgressoLocal(a.localFila,esc)}</section>${!ocupado?vWizardInstagram(S,a,esc):''}${vHistoricoInstagram(a,esc)}</section>`;
 }
 export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
   const a=()=>estadoInstagram(S), get=id=>document.getElementById(id);let pending=0;

@@ -3,17 +3,19 @@
 Requisitos: Windows, Google Chrome instalado e Node.js 22 ou mais recente. Não há dependências npm nem download de outro navegador.
 
 1. Extraia o ZIP inteiro para uma pasta e abra **Iniciar auxiliar do Maturador.cmd**. Mantenha essa janela aberta.
-2. No seu Chrome habitual, instale/atualize e ative o Companion 4.148.0. Entre no Hydra Scale uma vez.
+2. No seu Chrome habitual, instale/atualize e ative o Companion 4.149.0. Entre no Hydra Scale uma vez.
 3. Abra seu Gmail/Outlook nesse mesmo Chrome e permita o acesso pela extensão.
 4. No Maturador, escolha a caixa e a quantidade de contas. Em **Trabalhe em paralelo**, selecione de 2 a 5 sessões.
 5. Abra **Conectar auxiliar local** e cole o código de conexão de oito dígitos exibido na janela. Esse é um código do auxiliar, não o código recebido por e-mail.
-6. Complete o perfil e a rotina, revise, autorize e inicie. O painel precisa continuar aberto para a extensão ler os códigos.
+6. Complete o perfil e a rotina, revise, autorize e inicie. O painel precisa continuar aberto para a extensão ler os códigos. Para quatro contas em paralelo, escolha quatro sessões (três sessões deixam a quarta conta na fila).
+
+Ao atualizar uma fila da versão 4.148 ou anterior: cancele o lote antigo, encerre o auxiliar anterior, extraia o pacote 4.149.0 atualizado, abra o iniciador novamente e conecte o novo código. Extensão, painel e auxiliar precisam estar na mesma versão; o painel avisa se detectar auxiliar antigo.
 
 O auxiliar abre um Chrome separado, sem usar nem alterar seus perfis habituais. Cada Instagram tem um contexto próprio de cookies e armazenamento. Não é necessário instalar a extensão ou entrar no Hydra em cada janela.
 
 ## Mesmo Gmail para cinco contas
 
-É uma meta de até cinco cadastros, sujeita à aceitação do Instagram. O sistema conserva o endereço escolhido, sem inventar aliases. Para não misturar mensagens da mesma caixa, somente um cadastro por e-mail solicita/confirma código de cada vez. Depois da confirmação, foto, bio e as outras etapas desse perfil continuam enquanto o próximo cadastro inicia. Caixas diferentes podem confirmar em paralelo.
+É uma meta de até cinco cadastros, sujeita à aceitação do Instagram. O sistema conserva o endereço escolhido, sem inventar aliases. Todos os formulários são preenchidos em paralelo, incluindo a data de nascimento, antes de cada um aguardar sua vez de enviar. Para não misturar mensagens da mesma caixa, somente um cadastro por e-mail solicita/confirma código de cada vez. A próxima solicitação começa três segundos após a confirmação anterior; foto, bio e as outras etapas desse perfil continuam em paralelo. Caixas diferentes podem confirmar em paralelo.
 
 Se ocorrer falha comum antes de solicitar código, a fila segue. Se houver código pendente ou sem confirmação, as outras contas desse e-mail são encerradas com aviso de conferência; outras caixas continuam. Confira o cadastro anterior antes de iniciar outra fila. Os códigos já utilizados são compartilhados entre as contas da caixa, na memória da extensão.
 

@@ -297,6 +297,22 @@ function formularioPT({semSenha=false,botaoEnviar='Enviar'}={}){
 const EVENTOS={PointerEvent:class{constructor(t){this.type=t;}},MouseEvent:class{constructor(t){this.type=t;}}};
 const CFG_PT={username:'nova_conta',email:'nova@mail.com',nome:'Ana Lima',nascimento:'2000-03-15'};
 
+test('cadastro: texto de código no contêiner não transforma o campo de e-mail em confirmação',async()=>{
+  const x=await fixture({globais:EVENTOS_REAIS}),f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  f.email.parentElement.innerText+='\nVocê receberá um código de confirmação após enviar.';
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1',prepararCadastro:true}));
+  assert.equal(r.codigoEmail,undefined);assert.equal(f.email.value,CFG_PT.email);assert.equal(r.cadastroPreparado,true);assert.equal(f.enviou(),0);
+});
+
+test('cadastro: prepara campos e nascimento sem enviar até a vez autorizada',async()=>{
+  const x=await fixture({globais:EVENTOS_REAIS}),f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  const m={jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'};
+  const preparado=await rodarComTimers(x,x.api.cadastro({...m,prepararCadastro:true}));
+  assert.equal(preparado.cadastroPreparado,true);assert.equal(preparado.codigoEmail,undefined);assert.equal(preparado.cadastroEnviado,undefined);assert.equal(f.enviou(),0);
+  assert.deepEqual(f.combos.map(c=>c.innerText),['15','março','2000']);
+  const enviado=await rodarComTimers(x,x.api.cadastro(m));assert.equal(enviado.cadastroEnviado,true);assert.equal(f.enviou(),1);
+});
+
 test('preenchimento progressivo foca, digita em etapas e só envia com campos e data completos',async()=>{
   const x=await fixture({globais:EVENTOS_REAIS}),f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
   const valores=[],focos=[];
@@ -383,4 +399,20 @@ test('PT-BR: modal Trocar precede categoria; final criador de conteúdo é recon
   const m={jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}};
   const primeiro=await rodarComTimers(x,x.api.profissional(m));assert.equal(primeiro.andamento,true);assert.equal(confirmacoes,1);
   const ultimo=await rodarComTimers(x,x.api.profissional({...m,verificar:true}));assert.equal(ultimo.concluido,true);assert.equal(fins,1);
+});
+
+
+test('cadastro: instrução de código junto só ao e-mail não antecipa a confirmação',async()=>{
+ const x=await fixture({globais:EVENTOS_REAIS}),f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+ f.email.name='emailOrPhone';f.email.parentElement={innerText:'Informe seu email. Um código de confirmação será enviado depois.',querySelectorAll:()=>[f.email]};
+ const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',config:CFG_PT,senha:'Senha-forte-1',prepararCadastro:true}));
+ assert.equal(r.codigoEmail,undefined);assert.equal(r.cadastroPreparado,true);assert.equal(f.enviou(),0);
+});
+
+
+test('cadastro: autocomplete de código não faz o e-mail virar campo de confirmação',async()=>{
+ const x=await fixture({globais:EVENTOS_REAIS}),f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';f.email.name='emailOrPhone';
+ const query=x.doc.querySelector;x.doc.querySelector=q=>q.includes('email_confirmation_code')?f.email:query(q);
+ const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',config:CFG_PT,senha:'Senha-forte-1',prepararCadastro:true}));
+ assert.equal(r.codigoEmail,undefined);assert.equal(r.cadastroPreparado,true);assert.equal(f.enviou(),0);
 });

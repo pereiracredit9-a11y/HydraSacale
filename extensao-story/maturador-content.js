@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.148.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.148.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.149.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.149.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -65,9 +65,19 @@
     const {config:c,jobId:id}=m;
     if(usuario()===c.username)return {concluido:true,nota:'Cadastro confirmado: @'+c.username+' está conectado.'};
     if(usuario())return pendente('Há outra conta conectada neste perfil do Chrome. Saia dela antes de cadastrar.');
-    const rotuloCodigo=e=>/codigo de confirmacao|confirmation code|security code|codigo de seguranca/.test(normal([e.name,e.placeholder,e.getAttribute('aria-label'),e.parentElement?.innerText].filter(Boolean).join(' ')));
-    const code=document.querySelector('input[name="email_confirmation_code"],input[name="security_code"],input[name="confirmationCode"],input[autocomplete="one-time-code"]')||[...document.querySelectorAll('input')].find(e=>visible(e)&&!['hidden','checkbox','radio','submit','button','password'].includes(e.type)&&rotuloCodigo(e));
+    const campoDeDados=e=>['email','password'].includes(e.type)||/^(emailorphone|email|fullname|username|password)$/i.test(e.name||'');
+    const rotuloCodigo=e=>{
+      if(campoDeDados(e))return false;
+      // The signup container can mention a future confirmation code while its
+      // email/password fields are still empty. Only the field's own label counts.
+      const pai=e.parentElement,isolado=pai?.querySelectorAll?.('input')?.length===1?pai.innerText:'';
+      const rotulos=String(e.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean).map(id=>document.getElementById?.(id)?.innerText||'');
+      return /codigo de confirmacao|confirmation code|security code|codigo de seguranca/.test(normal([e.name,e.placeholder,e.getAttribute('aria-label'),e.closest?.('label')?.innerText,...rotulos,isolado].filter(Boolean).join(' ')));
+    };
+    const candidato=document.querySelector('input[name="email_confirmation_code"],input[name="security_code"],input[name="confirmationCode"],input[autocomplete="one-time-code"]');
+    const code=candidato&&visible(candidato)&&!campoDeDados(candidato)?candidato:[...document.querySelectorAll('input')].find(e=>visible(e)&&!['hidden','checkbox','radio','submit','button','password'].includes(e.type)&&rotuloCodigo(e));
     if(code && visible(code)){
+      if(m.prepararCadastro)return {bloqueado:true,nota:'Esta guia já está na confirmação de código. Confira o cadastro antes de autorizar uma nova solicitação.'};
       // "Não recebeu o código?" abre uma janela com "Reenviar código de confirmação". Escolhe essa opção e pede o e-mail novo.
       const opcaoTexto=re=>[...document.querySelectorAll('[role="dialog"] *,button,[role="button"],a,[tabindex]')].filter(e=>visible(e)&&re.test(text(e))).sort((a,b)=>text(a).length-text(b).length)[0];
       const opReenviar=opcaoTexto(/^(reenviar codigo( de confirmacao)?|resend (the )?(confirmation )?code)$/);
@@ -134,7 +144,9 @@
       await relatar(m,'Preenchendo os dados do cadastro no Instagram.');for(let i=0;i<campos.length;i++)await preencherCadastro(campos[i],valores()[i],id,c);
       // Birthday on the same page. The Meta signup uses div[role=combobox] (options live in a hidden listbox
       // named by aria-controls and only react to the full pointer sequence); older pages use native <select>.
-      if(c.nascimento){
+      const dataAnterior=state.nascimentoCadastro;
+      const dataConferida=dataAnterior?.data===c.nascimento&&dataAnterior.campos.every((e,i)=>e.isConnected!==false&&visible(e)&&String(e.value??e.innerText)===dataAnterior.valores[i]);
+      if(c.nascimento&&!dataConferida){
         const [ano,mes,dia]=c.nascimento.split('-').map(Number);
         const meses=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
         const clique=e=>['pointerdown','mousedown','pointerup','mouseup','click'].forEach(t=>e.dispatchEvent(new (t.startsWith('p')?PointerEvent:MouseEvent)(t,{bubbles:true,cancelable:true,view:window,button:0})));
@@ -166,6 +178,8 @@
         }else if(/data de nascimento|date of birth|birthday/.test(normal(document.body.innerText)))faltou='caixas';
         if(faltou){const quais=faltou==='caixas'?'não achei as caixas Dia, Mês e Ano ('+combos.length+' de 3)':'não consegui escolher '+[['dia','Dia'],['mes','Mês'],['ano','Ano']].filter(([q])=>String(faltou).includes(q)).map(([,n])=>n).join(', ');
           return pendente('Data de nascimento: '+quais+'. Escolha Dia, Mês e Ano no Instagram e clique em Continuar.');}
+        const controles=combos.length===3?combos:selects3;
+        if(controles.length===3)state.nascimentoCadastro={data:c.nascimento,campos:controles,valores:controles.map(e=>String(e.value??e.innerText))};
       }
       // @ já existente: o campo fica inválido (aria-invalid) ou um aviso cita o nome de usuário. Usa a próxima variação
       // e devolve o @ usado (usuarioCadastro) para a rotina seguir com ele. Texto do aviso em pt-PT não confirmado.
@@ -186,7 +200,9 @@
       // O "Enviar" da página da Meta ignora .click() sozinho: usa o clique de verdade. "Já tenho uma conta" nunca casa aqui.
       const enviarBtn=()=>{const b=botao(ENVIAR);return b&&b.getAttribute?.('aria-disabled')!=='true'&&!/ja tenho|already have|entrar|log in/.test(text(b))?b:null;};
       for(let i=0;i<8&&!enviarBtn();i++)await espera(400);
-      conferirCadastro(id);if(!cliqueReal(enviarBtn(),id))return pendente('Dados preenchidos, mas não achei o botão de enviar o cadastro. Confira e envie na página do Instagram e clique em Continuar no Maturador.');
+      conferirCadastro(id);
+      if(m.prepararCadastro&&enviarBtn())return {andamento:true,cadastroPreparado:true,nota:'Dados e nascimento preenchidos. Aguardando a vez de solicitar o código desta conta.'};
+      if(!cliqueReal(enviarBtn(),id))return pendente('Dados preenchidos, mas não achei o botão de enviar o cadastro. Confira e envie na página do Instagram e clique em Continuar no Maturador.');
       await espera(1500);return {andamento:true,cadastroEnviado:true,...(usuarioUsado!==c.username?{usuarioCadastro:usuarioUsado}:{}),nota:usuarioUsado!==c.username?'Cadastro enviado com @'+usuarioUsado+' (o @'+c.username+' já existia). Acompanhando as próximas confirmações do Instagram…':'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
     }
     const selects=[...document.querySelectorAll('select')].filter(visible);
@@ -528,7 +544,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.148.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.149.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}
