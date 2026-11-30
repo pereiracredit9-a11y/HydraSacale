@@ -46,3 +46,8 @@ Execute `npm test` ou `npm.cmd test`. Consulte `RELATORIO-ENTREGA.md` para os re
 ## Companion 4.151.0 — seus códigos
 
 No ícone do Companion, abra **Central de códigos do Instagram**. Mantenha a central e suas caixas Gmail/Outlook abertas neste perfil do Chrome, com permissão concedida. A central mostra os códigos identificados nas mensagens carregadas, o e-mail de origem, o tempo e o botão Copiar. Se não aparecer, abra a mensagem e expanda o remetente. O histórico fica só na aba; fechar apaga. A identificação do Outlook ganhou suporte a novos botões de conta. Validação automatizada; sem leitura real de caixas ou deploy.
+
+
+## Companion 4.152.0
+
+Corrige a confirmação do cadastro quando o DOM ainda não respondeu após o login e mantém o auxiliar no quadro principal após navegações. Identificação Outlook consulta também as contas que a Microsoft expõe no seletor oficial, sem trocar o login da caixa aberta. Contas lembradas podem exigir login. Atualize extensão, auxiliar e painel juntos; o pacote local não publica o painel de produção.

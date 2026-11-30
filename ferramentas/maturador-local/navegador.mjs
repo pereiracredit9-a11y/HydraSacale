@@ -7,7 +7,9 @@ export const fonte=nome=>readFile(new URL(nome,raiz),'utf8');
 // the website's JavaScript world. No extension is installed in the child profile.
 export async function paginaIsolada(context,receber){
   const page=await context.newPage(),cdp=await context.newCDPSession(page);
-  const world='hydra-companion-local';let atual;
+  const world='hydra-companion-local';let atual,principal;
+  const quadros=await cdp.send('Page.getFrameTree');principal=quadros.frameTree.frame.id;
+  cdp.on('Page.frameNavigated',({frame})=>{if(!frame.parentId){principal=frame.id;atual=null;}});
   await cdp.send('Page.enable');await cdp.send('Runtime.enable');
   await cdp.send('Runtime.addBinding',{name:'__hydraNative',executionContextName:world});
   const bootstrap=`(()=>{if(!['https://www.instagram.com','https://accountscenter.instagram.com'].includes(location.origin))return;
@@ -18,14 +20,15 @@ export async function paginaIsolada(context,receber){
   })();`;
   const conteudo=bootstrap+'\n'+(await Promise.all(scripts.map(fonte))).join('\n');
   await cdp.send('Page.addScriptToEvaluateOnNewDocument',{source:conteudo,worldName:world});
-  cdp.on('Runtime.executionContextCreated',({context:c})=>{if(c.name===world&&c.auxData?.isDefault===false)atual=c.id;});
+  cdp.on('Runtime.executionContextCreated',({context:c})=>{if(c.name===world&&c.auxData?.isDefault===false&&c.auxData.frameId===principal)atual=c.id;});
+  cdp.on('Runtime.executionContextsCleared',()=>{atual=null;});
   cdp.on('Runtime.executionContextDestroyed',({executionContextId})=>{if(executionContextId===atual)atual=null;});
   cdp.on('Runtime.bindingCalled',async e=>{
-    if(e.name!=='__hydraNative')return;
+    if(e.name!=='__hydraNative'||e.executionContextId!==atual)return;
     let d;try{d=JSON.parse(e.payload);const r=await receber(d.m,{url:page.url(),tab:{id:1}});await cdp.send('Runtime.evaluate',{contextId:e.executionContextId,expression:`__hydraResolve(${JSON.stringify(d.id)},${JSON.stringify(r??{ok:false})})`});}catch{/* Navigating pages invalidate pending response contexts. */}
   });
   async function avaliar(expression){
-    if(!atual){const tree=await cdp.send('Page.getFrameTree');const r=await cdp.send('Page.createIsolatedWorld',{frameId:tree.frameTree.frame.id,worldName:world});atual=r.executionContextId;}
+    if(!atual){const tree=await cdp.send('Page.getFrameTree');principal=tree.frameTree.frame.id;const r=await cdp.send('Page.createIsolatedWorld',{frameId:principal,worldName:world});atual=r.executionContextId;}
     const r=await cdp.send('Runtime.evaluate',{expression,contextId:atual,awaitPromise:true,returnByValue:true});
     if(r.exceptionDetails)throw Error('A página não concluiu a operação do Companion.');return r.result.value;
   }

@@ -3,13 +3,13 @@
 Requisitos: Windows, Google Chrome instalado e Node.js 22 ou mais recente. Não há dependências npm nem download de outro navegador.
 
 1. Extraia o ZIP inteiro para uma pasta e abra **Iniciar auxiliar do Maturador.cmd**. Mantenha essa janela aberta.
-2. No seu Chrome habitual, instale/atualize e ative o Companion 4.151.0. Entre no Hydra Scale uma vez.
+2. No seu Chrome habitual, instale/atualize e ative o Companion 4.152.0. Entre no Hydra Scale uma vez.
 3. Abra seu Gmail/Outlook nesse mesmo Chrome e permita o acesso pela extensão.
 4. No Maturador, escolha a caixa e a quantidade de contas. Em **Trabalhe em paralelo**, selecione de 2 a 5 sessões.
 5. Abra **Conectar auxiliar local** e cole o código de conexão de oito dígitos exibido na janela. Esse é um código do auxiliar, não o código recebido por e-mail.
 6. Complete o perfil e a rotina, revise, autorize e inicie. O painel precisa continuar aberto para a extensão ler os códigos. Para quatro contas em paralelo, escolha quatro sessões (três sessões deixam a quarta conta na fila).
 
-Ao atualizar uma fila da versão 4.148 ou anterior: cancele o lote antigo, encerre o auxiliar anterior, extraia o pacote 4.151.0 atualizado, abra o iniciador novamente e conecte o novo código. Extensão, painel e auxiliar precisam estar na mesma versão; o painel avisa se detectar auxiliar antigo.
+Ao atualizar uma fila da versão 4.148 ou anterior: cancele o lote antigo, encerre o auxiliar anterior, extraia o pacote 4.152.0 atualizado, abra o iniciador novamente e conecte o novo código. Extensão, painel e auxiliar precisam estar na mesma versão; o painel avisa se detectar auxiliar antigo.
 
 O auxiliar abre um Chrome separado, sem usar nem alterar seus perfis habituais. Cada Instagram tem um contexto próprio de cookies e armazenamento. Não é necessário instalar a extensão ou entrar no Hydra em cada janela.
 

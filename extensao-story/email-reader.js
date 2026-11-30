@@ -64,4 +64,20 @@ async function lerCaixaInstagram({abrirMenu=false,lerCodigos=true}={}){
  }
  return resultado;
 }
-globalThis.EstudioEmailReader={lerCaixaInstagram};
+function listarContasMicrosoft(){
+ const login=['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(location.origin);
+ if(!login&&location.origin!=='https://outlook.live.com')return [];
+ const todos=sel=>{const out=[];const walk=r=>{out.push(...r.querySelectorAll(sel));for(const e of r.querySelectorAll('*'))if(e.shadowRoot)walk(e.shadowRoot);};walk(document);return out;};
+ const vis=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+ const emails=s=>(String(s||'').match(/[a-z0-9._%+-]+@(?:outlook|hotmail|live|msn)\.[a-z.]{2,}/ig)||[]).map(e=>e.toLowerCase().replace(/\.$/,''));
+ const cards=login?todos('[data-username],[data-email],[data-test-id="tileButton"],[data-testid="account-tile"],[role="listitem"]'):todos('#mectrl_main_body,#mectrl_body,[data-testid="account-menu"]');
+ const contas=new Map();
+ for(const el of cards.filter(vis)){
+  const text=String(el.innerText||el.textContent||'');
+  if(text.length>1800)continue;
+  const found=emails([el.getAttribute('data-username'),el.getAttribute('data-email'),el.getAttribute('aria-label'),text].filter(Boolean).join(' '));
+  for(const email of found)contas.set(email,{email,nome:'',origem:'seletor',sessaoConfirmada:false});
+ }
+ return [...contas.values()].slice(0,20);
+}
+globalThis.EstudioEmailReader={lerCaixaInstagram,listarContasMicrosoft};

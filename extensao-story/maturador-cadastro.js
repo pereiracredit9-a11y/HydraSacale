@@ -317,7 +317,7 @@
   }
   async function contasConectadas(){
     const achadas=[],diag=[];
-    const add=(email,nome='')=>{const e=String(email||'').trim().toLowerCase(),p=provedor(e);if(!p||achadas.some(x=>x.email===e))return;achadas.push({provedor:p,email:e,nome:String(nome||'').replace(/\s+/g,' ').trim().slice(0,60)});};
+    const add=(email,nome='',meta={})=>{const e=String(email||'').trim().toLowerCase(),p=provedor(e);if(!p||achadas.some(x=>x.email===e))return;achadas.push({provedor:p,email:e,nome:String(nome||'').replace(/\s+/g,' ').trim().slice(0,60),...(meta.origem==='seletor'?{origem:'seletor',sessaoConfirmada:false}:{})});};
     const permGmail=await chrome.permissions.contains({origins});
     if(!permGmail)diag.push('Gmail: sem permissão. Clique no ícone da extensão e em "Permitir Gmail e login Google".');
     else{
@@ -345,6 +345,22 @@
           const [m]=await chrome.scripting.executeScript({target:{tabId:t.id},func:EstudioOutlook.contasVisiveis});
           for(const c of m?.result||[])add(c.email,c.nome);
         }catch(e){erro=String(e?.message||e).replace(/\S+@\S+\.\w+/g,'[e-mail]').slice(0,140);}
+      }
+      if(globalThis.EstudioEmailReader&&chrome.tabs.create){
+        let seletor;
+        try{
+          seletor=await chrome.tabs.create({url:'https://login.live.com/login.srf?wa=wsignin1.0&wreply='+encodeURIComponent('https://outlook.live.com/owa/')+'&prompt=select_account',active:false});
+          for(let n=0;n<12;n++){
+            const tab=await chrome.tabs.get(seletor.id);const u=new URL(tab.url||tab.pendingUrl);
+            if(['https://login.live.com','https://login.microsoftonline.com','https://account.live.com'].includes(u.origin)){
+              let frames;const cmd={func:EstudioEmailReader.listarContasMicrosoft,args:[]};
+              try{frames=await chrome.scripting.executeScript({...cmd,target:{tabId:seletor.id,allFrames:true}});}catch{frames=await chrome.scripting.executeScript({...cmd,target:{tabId:seletor.id}});}
+              const cs=frames.flatMap(r=>r.result||[]);for(const c of cs)add(c.email,c.nome,c);if(cs.length){diag.push('Seletor Microsoft: '+cs.length+' conta(s) reconhecida(s). Contas lembradas podem pedir login.');break;}
+            }
+            await new Promise(r=>setTimeout(r,400));
+          }
+        }catch{diag.push('Não consegui consultar o seletor Microsoft. Abra o seletor de contas no Outlook e identifique novamente.');}
+        finally{if(seletor?.id)await chrome.tabs.remove(seletor.id).catch(()=>{});}
       }
       if(!abas.length)diag.push('Outlook: nenhuma aba do Outlook aberta neste Chrome.');
       else{

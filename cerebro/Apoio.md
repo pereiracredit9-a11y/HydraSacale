@@ -96,3 +96,18 @@ Testes: suíte selecionada com 373 verificações: 371 aprovadas, 0 falhas, 2 te
 Para olhar: não foi validado em caixa real ou Chrome interativo. Leitura acompanha mensagens carregadas; pode exigir abrir o e-mail e expandir remetente/detalhes quando o preview não oferece dados. Não percorre automaticamente todas as mensagens nem contas fechadas. Central deve permanecer aberta; códigos não sobrevivem ao fechamento.
 
 ZIPs 4.151.0 e cache v187 sincronizados; históricos preservados. Sem commit, push ou deploy. Comunicação Maestri indisponível: list/debug informaram MAESTRI_PIPE ausente neste terminal; aviso ao Cérebro não foi enviado.
+
+
+## Companion 4.152.0 — continuação após login e várias contas Outlook
+
+Pedido: uma conta criada/logada parava antes da maturação e bloqueava as demais; identificação Outlook retornava só uma conta.
+
+Resposta: ✅ Correções locais, sem execução em contas reais. Conferência do cadastro tolera resposta DOM nula e mantém confirmação autenticada da conta esperada; antes a leitura de username em null interrompia o cadastro. O adaptador CDP agora seleciona somente o contexto isolado do quadro principal, ignora contextos/eventos de iframes e refaz a referência após navegação/limpeza de contextos. Sem repetir submissões, remover verificações ou alterar a serialização dos códigos.
+
+Outlook: identificação reúne caixas abertas com contas expostas pelo seletor oficial Microsoft em uma aba temporária da extensão, sem digitar credenciais, clicar para trocar login ou navegar a caixa aberta. Fecha somente sua aba de consulta. Distingue contas lembradas (podem pedir login) de caixas ativas; não garante enumerar contas que a Microsoft não expõe.
+
+Testes: 377 verificações, 375 aprovadas, 0 falhas, 2 opcionais de navegador ignoradas (100% das executadas). Regressão com motores reais em adaptadores simulados: login após código, resposta DOM nula, primeira em bio enquanto segunda confirma e todas as etapas concluídas. Regressões CDP com iframe após login, eventos somente do quadro principal, troca/limpeza de contexto; Outlook com uma caixa ativa e mais três no seletor. Sem validar as contas reais da imagem.
+
+Versão 4.152.0, cache v188, ZIPs da extensão e auxiliar sincronizados, históricos preservados. Instalar somente a extensão não atualiza o auxiliar nem o painel em produção. Fila em memória do auxiliar antigo não é migrada ao encerrar. Sem commit, push ou deploy.
+
+Comunicação: maestri list/debug novamente indisponíveis por MAESTRI_PIPE ausente. Aviso ao Cérebro pendente; relatório completo nesta nota.

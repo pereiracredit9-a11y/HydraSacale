@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.151.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.152.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -172,7 +172,7 @@
     if(tab.status==='loading'||tab.frozen||new URL(tab.url).origin!=='https://www.instagram.com')return false;
     const sessao=await chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);
     if(!sessao?.sessionLooksActive&&!codigoTentado)return false;
-    if(sessao.username&&sessao.username!==j.config.username)throw Error('A conta mudou para @'+sessao.username+'. Volte à conta @'+j.config.username+'.');
+    if(sessao?.username&&sessao.username!==j.config.username)throw Error('A conta mudou para @'+sessao.username+'. Volte à conta @'+j.config.username+'.');
     let identity;try{identity=await identificar(j);}catch(e){if(!sessao?.sessionLooksActive&&/entre no instagram|sessão.*não confirmada|login_required/i.test(e.message))return false;throw e;}
     if(identity?.username!==j.config.username)return false;
     const fresh=await ler(k);

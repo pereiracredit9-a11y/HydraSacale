@@ -17,7 +17,7 @@ test('bridge e worker aceitam a mensagem de contas conectadas (senão a ponte de
 });
 
 // Extensão: identifica as contas nas abas simuladas, sem digitar nada.
-async function carregarCadastro({abas}){
+async function carregarCadastro({abas,seletor}){
   const outlook=await readFile(new URL('../extensao-story/maturador-outlook.js',import.meta.url),'utf8');
   const cadastro=await readFile(new URL('../extensao-story/maturador-cadastro.js',import.meta.url),'utf8');
   const ctx=vm.createContext({URL,Date,Set,Promise,Number,Error,Math,setTimeout,Event:class{},KeyboardEvent:class{},HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;}})},document:{title:'',querySelectorAll:()=>[],body:{}},location:{origin:'https://outlook.live.com'},getComputedStyle:()=>({visibility:'visible'}),window:{},
@@ -25,7 +25,7 @@ async function carregarCadastro({abas}){
       permissions:{contains:async()=>true},
       storage:{session:null},
       cookies:{getAllCookieStores:async()=>[],getAll:async()=>[]},
-      tabs:{query:async({url})=>abas.filter(t=>url.some(u=>t.url.startsWith(u.replace('/*','')))).map(t=>({id:t.id,url:t.url}))},
+      tabs:{query:async({url})=>abas.filter(t=>url.some(u=>t.url.startsWith(u.replace('/*','')))).map(t=>({id:t.id,url:t.url})),...(seletor?{create:async o=>{seletor.abertura=o;const t={id:99,url:o.url,doc:seletor.doc};abas.push(t);return t;},get:async id=>abas.find(t=>t.id===id),remove:async id=>{seletor.fechada=id;}}:{})},
       scripting:{executeScript:async({target,func,args=[]})=>{const t=abas.find(x=>x.id===target.tabId),docs=[t.doc,...(target.allFrames?t.quadros||[]:[])],saida=[];for(const [i,d] of docs.entries()){ctx.location={origin:i&&t.origemQuadro||new URL(t.url).origin};ctx.document=d();saida.push({frameId:i,result:await func(...args)});}return saida;}}
     }});
   vm.runInContext(await readFile(new URL('../extensao-story/email-reader.js',import.meta.url),'utf8'),ctx);vm.runInContext(outlook,ctx);vm.runInContext(cadastro,ctx);
@@ -145,4 +145,15 @@ test('Outlook: fallback identifica avatar novo quando seletor antigo falha',asyn
  const doc=()=>({...vazio(),title:'Email – Liliana Hinkle – Outlook',querySelectorAll:sel=>sel.includes('data-automationid="MeControl"')?[avatar]:sel.includes('mectrl_currentAccount_secondary')&&aberto?[email]:[]});
  const E=await carregarCadastro({abas:[abaOutlook({doc})]});
  const r=await E.contasConectadas();assert.deepEqual(emailsDe(r),['liliana@outlook.com']);assert.equal(cliques,1);assert.match(r.nota,/conta lida em 1/);
+});
+
+
+test('Outlook: uma caixa ativa e outras contas do seletor são reunidas sem trocar o login',async()=>{
+ const enderecos=['uma@outlook.com','duas@hotmail.com','tres@outlook.com','quatro@outlook.com'];
+ const cards=enderecos.map(email=>({innerText:email,textContent:email,children:[],getAttribute:k=>k==='data-username'?email:null,getBoundingClientRect:visivel}));
+ const seletor={doc:()=>({...vazio(),title:'Entrar na sua conta Microsoft',querySelectorAll:s=>s==='[data-username],[data-email],[data-test-id="tileButton"],[data-testid="account-tile"],[role="listitem"]'?cards:[]})};
+ const E=await carregarCadastro({abas:[abaOutlook({doc:()=>({...vazio(),title:'Email - uma@outlook.com - Outlook'})})],seletor});
+ const r=await E.contasConectadas();assert.deepEqual(emailsDe(r),enderecos.sort());
+ assert.equal(seletor.abertura.active,false);assert.match(seletor.abertura.url,/prompt=select_account/);assert.equal(seletor.fechada,99);
+ assert.ok(r.contas.filter(c=>c.email!=='uma@outlook.com').every(c=>c.origem==='seletor'&&c.sessaoConfirmada===false));
 });
