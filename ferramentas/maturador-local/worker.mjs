@@ -2,13 +2,15 @@ import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 import {fonte,paginaIsolada} from './navegador.mjs';
 const clone=x=>x===undefined?undefined:structuredClone(x);
-export async function executarWorker({browser,item,fila,entrada,mailbox,signal,aoCriar,criarPagina=paginaIsolada,temporizar=setTimeout}){
+export async function executarWorker({browser,item,fila,entrada,mailbox,signal,aoCriar,criarPagina=paginaIsolada,temporizar=setTimeout,reterSessoes=false}){
   if(signal.aborted){item.status='cancelado';return;}
   const context=await browser.newContext({locale:'pt-BR'}),listeners=[],timers=new Set();let pagina,fechado=false;
+  let fechamento=null;
+  const fecharContexto=()=>{item.sessaoMantida=false;return fechamento||(fechamento=context.close());};
   const local={},session={},sender={url:'https://hydrascale.vercel.app/painel',tab:{id:100}},owner='local/'+item.id;
   const evento=()=>({addListener(){}}),call=(m,s=sender)=>new Promise(resolve=>{let async=false;for(const f of listeners)if(f(m,s,resolve)===true)async=true;if(!async)resolve({ok:false});});
   const area=data=>({get:async k=>k===null?clone(data):{[k]:clone(data[k])},set:async v=>Object.assign(data,clone(v)),remove:async k=>{for(const key of Array.isArray(k)?k:[k])delete data[key];},setAccessLevel:async()=>{}});
-  const tab=()=>({id:1,url:pagina.page.url(),status:pagina.page.isClosed()?'unloaded':'complete',autoDiscardable:false});
+  const tab=()=>({id:1,url:pagina.page.url(),status:pagina.page.isClosed()?'unloaded':pagina.page.isLoading?.()?'loading':'complete',autoDiscardable:false});
   const chrome={runtime:{id:'hydra-local',onMessage:{addListener:f=>listeners.push(f)},onStartup:evento(),getURL:()=>''},storage:{local:area(local),session:area(session)},
     permissions:{contains:async()=>true},alarms:{create(){},onAlarm:evento()},declarativeNetRequest:{updateSessionRules:async()=>{}},
     cookies:{get:async({url,name})=>(await context.cookies(url)).find(c=>c.name===name),getAll:async()=>await context.cookies(),getAllCookieStores:async()=>[{id:'0',tabIds:[1]}],remove:async({name})=>{await context.clearCookies({name});}},
@@ -55,7 +57,7 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
   };
   let last;
   try{
-    pagina=await criarPagina(context,call);aoCriar?.({item,pagina,call,owner});
+    pagina=await criarPagina(context,call);aoCriar?.({item,pagina,call,owner,fecharContexto});
     if(signal.aborted)throw Error('Cancelado.');
     const started=await call({...entrada,tipo:'ESTUDIO_MAT_START',ownerKey:owner,config:{...entrada.config,modo:'nova',conectarZernio:false},contas:[{email:item.email,username:item.username,pulaLogin:true}]});
     if(!started.ok)throw Error(started.nota||'Não foi possível iniciar a sessão.');
@@ -65,6 +67,6 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
       await new Promise(resolve=>{const t=setTimeout(resolve,500);signal.addEventListener('abort',()=>{clearTimeout(t);resolve();},{once:true,signal:AbortSignal.timeout(600)});});
     }
     if(signal.aborted){item.status='cancelado';item.nota='Cancelado por você.';}
-  }finally{fechado=true;for(const t of timers)clearTimeout(t);timers.clear();await context.close();for(const k of Object.keys(session))delete session[k];}
+  }finally{fechado=true;for(const t of timers)clearTimeout(t);timers.clear();if(!reterSessoes||signal.aborted)await fecharContexto();else item.sessaoMantida=true;for(const k of Object.keys(session))delete session[k];}
   return last;
 }

@@ -504,3 +504,26 @@ test('Criar conta: depois do cadastro só foto e bio mudam no perfil (sem etapa 
   const {etapas,config}=x.context.EstudioMaturadorCore.validar({...base,foto:'',bio:'Minha bio',novoUsuario:'outro_nome',nomePerfil:'Outro Nome',username:'ana1',email:'ana@gmail.com'});
   assert.equal(JSON.stringify(etapas.map(e=>e.id)),JSON.stringify(['cadastro','bio']));assert.equal(config.novoUsuario,'');assert.equal(config.nomePerfil,'');assert.equal(config.nome,'Ana');
 });
+
+
+test('login após código tem uma tentativa, preserva etapas e continua após conferência manual',async()=>{
+ let manual=false,loginEnviado=0,agora=100000;
+ const x=await fixture({script:o=>o.args?.[2]?{codigo:'654321'}:{pronto:true},step:m=>{
+  if(m.tipo==='ESTUDIO_MAT_LOGIN'){if(m.consultar)return {login:!manual,sessaoAtiva:manual};loginEnviado++;return {loginEnviado:true,andamento:true};}
+  if(m.etapa==='cadastro')return manual?{concluido:true}:m.codigo?{andamento:true}:{cadastroEnviado:true,codigoEmail:true};
+  return {concluido:true};
+ }});
+ x.context.Date=class extends Date{static now(){return agora;}};x.world.identidade='Entre no Instagram neste perfil.';
+ await x.start({contas:[{email:'ana@gmail.com',username:'ana1',pulaLogin:true}]});await x.drain(25);
+ assert.equal(loginEnviado,1);assert.equal(x.job().status,'ativo');assert.equal(x.job().etapas.find(e=>e.id==='cadastro').status,'executando');
+ agora+=30001;await x.drain(20);assert.equal(x.job().status,'aguardando');assert.equal(loginEnviado,1);assert.equal(x.job().etapas.find(e=>e.id==='bio').status,'pendente');assert.equal(vaza(await x.status()),false);
+ manual=true;x.world.identidade=null;await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:x.job().id});await x.drain(35);
+ assert.equal(x.job().status,'concluido');assert.equal(loginEnviado,1);assert.ok(x.job().etapas.every(e=>e.status==='concluido'));
+});
+
+test('sessão em outra conta pausa sem tentar substituir o login',async()=>{
+ const x=await fixture({script:GMAIL_OK,step:()=>({cadastroEnviado:true,concluido:true})});x.world.identidade='A conta conectada mudou.';
+ await x.start({contas:[{email:'ana@gmail.com',username:'ana1',pulaLogin:true}]});await x.drain(20);
+ assert.equal(x.job().status,'aguardando');assert.equal(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_LOGIN').length,0);
+ assert.equal(x.job().etapas.find(e=>e.id==='cadastro').status,'pendente');
+});

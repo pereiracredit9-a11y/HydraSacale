@@ -6,7 +6,7 @@ async function fixture({hidden=true,bio='Minha bio',globais={}}={}){
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
   const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},...globais});
-  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu,preencherCadastro};\n  chrome.runtime.onMessage.addListener'),context);
+  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,entradaAposCadastro,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu,preencherCadastro};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
 
@@ -415,4 +415,22 @@ test('cadastro: autocomplete de código não faz o e-mail virar campo de confirm
  const query=x.doc.querySelector;x.doc.querySelector=q=>q.includes('email_confirmation_code')?f.email:query(q);
  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',config:CFG_PT,senha:'Senha-forte-1',prepararCadastro:true}));
  assert.equal(r.codigoEmail,undefined);assert.equal(r.cadastroPreparado,true);assert.equal(f.enviou(),0);
+});
+
+
+function loginDoCadastro(x){
+ const rect=()=>({width:200,height:40});let cliques=0;
+ const campo=()=>({tagName:'INPUT',type:'text',value:'',getBoundingClientRect:rect,getAttribute:()=>null,dispatchEvent(){}});
+ const nome=campo(),senha=campo();senha.type='password';const entrar={innerText:'Entrar',disabled:false,getBoundingClientRect:rect,getAttribute:()=>null,click(){cliques++;}};
+ x.loc.pathname='/accounts/login/';x.doc.querySelector=q=>q.startsWith('input[name="username"]')?nome:q.startsWith('input[name="password"]')?senha:null;x.doc.querySelectorAll=q=>q.startsWith('button,')?[entrar]:[];
+ return {nome,senha,cliques:()=>cliques};
+}
+test('pós-cadastro: consulta login sem digitar, retoma só quando autorizado e não registra senha',async()=>{
+ const x=await fixture(),f=loginDoCadastro(x),m={jobId:'job',config:{username:'ana',ritmoHumano:false}};
+ assert.equal((await x.api.entradaAposCadastro({...m,consultar:true})).login,true);assert.equal(f.nome.value,'');assert.equal(f.cliques(),0);
+ assert.equal((await x.api.entradaAposCadastro({...m,senha:'Segredo-login-123'})).bloqueado,true);assert.equal(f.cliques(),0);
+ const r=await x.api.entradaAposCadastro({...m,autorizado:true,senha:'Segredo-login-123'});assert.equal(r.loginEnviado,true);assert.equal(f.nome.value,'ana');assert.equal(f.senha.value,'Segredo-login-123');assert.equal(f.cliques(),1);assert.ok(!JSON.stringify(x.messages).includes('Segredo-login-123'));
+});
+test('pós-cadastro: CAPTCHA e 2FA aguardam pessoa, sem enviar login',async()=>{
+ for(const route of ['/challenge/verificar/','/accounts/login/two_factor/']){const x=await fixture(),f=loginDoCadastro(x);x.loc.pathname=route;const r=await x.api.entradaAposCadastro({jobId:'job',config:{username:'ana'},senha:'Segredo-login-123',autorizado:true});assert.equal(r.bloqueado,true);assert.equal(f.nome.value,'');assert.equal(f.cliques(),0);}
 });

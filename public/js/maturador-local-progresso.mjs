@@ -1,0 +1,17 @@
+const finais=['concluido','concluido-com-erros','cancelado'];
+export function progressoConta(item){
+  const etapas=item.job?.etapas||[],cadastroConfirmado=etapas.some(e=>e.id==='cadastro'&&e.status==='concluido');
+  const feitas=etapas.filter(e=>e.status==='concluido').length,rotinaConcluida=cadastroConfirmado&&item.status==='concluido'&&feitas===etapas.length;
+  const titulo=rotinaConcluida?'Rotina concluída':item.status==='cancelado'?'Cancelada':item.status==='concluido-com-erros'?'Rotina com pendências':['pausado','aguardando'].includes(item.status)?(cadastroConfirmado?'Maturação aguardando':'Cadastro aguardando'):item.job?.acesso?.estado==='entrando'?'Retomando acesso':cadastroConfirmado?'Maturação em andamento':item.job?.confirmacaoEmail?.estado==='enviando'?'Confirmando acesso da conta':etapas.find(e=>!['concluido','erro'].includes(e.status))?.nome||'Na fila';
+  return {cadastroConfirmado,rotinaConcluida,feitas,total:etapas.length,titulo};
+}
+const nomes={concluido:'Concluído',erro:'Pendência',executando:'Em andamento',aguardando:'Aguardando',pendente:'Pendente'};
+const icones={concluido:'✓',erro:'!',executando:'◉',aguardando:'◌',pendente:'○'};
+export function vProgressoLocal(f,esc){
+  if(!f)return '';const resumo=f.itens.map(progressoConta);
+  const criadas=resumo.filter(r=>r.cadastroConfirmado).length,prontas=resumo.filter(r=>r.rotinaConcluida).length;
+  return '<div class="mt-block-title"><span data-maturador-bot="rotina" aria-hidden="true"></span><div><h3>'+ (finais.includes(f.status)?'Confira o resultado de cada conta.':'Cadastro e maturação, lado a lado.')+'</h3><p>'+criadas+' / '+f.itens.length+' cadastros confirmados · '+prontas+' / '+f.itens.length+' rotinas concluídas · até '+f.limite+' sessões</p></div></div><div class="mt-local-grid">'+f.itens.map((i,n)=>{
+    const p=resumo[n],etapas=i.job?.etapas||[];
+    return '<article class="mt-local-card"><small>CONTA '+(i.indice+1)+'</small><h4>@'+esc(i.username)+'</h4><p>'+esc(i.email)+'</p><b>'+esc(p.titulo)+'</b><p class="mt-local-registration">'+(p.cadastroConfirmado?'✓ Cadastro confirmado no Instagram':'○ Cadastro ainda não confirmado')+'</p><p role="status">'+esc(i.nota)+'</p><details class="mt-local-steps" '+(!finais.includes(i.status)?'open':'')+'><summary>Etapas desta conta · '+p.feitas+' / '+p.total+'</summary><ol>'+etapas.map(e=>'<li data-estado="'+esc(e.status)+'"><span aria-hidden="true">'+(icones[e.status]||'○')+'</span><div><span>'+esc(e.nome)+'</span><small>'+esc(nomes[e.status]||e.status)+'</small>'+(e.status==='erro'&&e.resultado?'<small>'+esc(e.resultado)+'</small>':'')+'</div></li>').join('')+'</ol></details>'+(i.sessaoMantida?'<p class="mat-ig-hint">Janela mantida para conferência.</p>':'')+'</article>';
+  }).join('')+'</div><div class="mat-ig-actions">'+(!finais.includes(f.status)?'<button type="button" class="btn" data-local-action="pausar">Pausar todas</button><button type="button" class="btn" data-local-action="continuar">Continuar após conferir</button><button type="button" class="btn" data-local-action="cancelar">Cancelar fila</button>':'')+(f.itens.some(i=>i.sessaoMantida)?'<button type="button" class="btn" data-local-action="fechar-sessoes">Fechar janelas concluídas</button>':'')+'</div><p class="mat-ig-hint">A próxima conta confirma seu código enquanto a anterior termina as etapas. Verificações e falhas de acesso preservam o progresso para conferência.</p>';
+}

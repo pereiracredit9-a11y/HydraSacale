@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.149.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.150.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -128,19 +128,57 @@
     }
     await gravar(k,fresh);if(fresh.status==='ativo')agendar(k);
   }
+  async function acompanharEntrada(k,j){
+    if(!j.lote||j.config.modo!=='nova'||!j.cadastroEnviado)return false;
+    const cadastroOk=j.etapas.some(e=>e.id==='cadastro'&&e.status==='concluido');
+    if(!cadastroOk&&j.confirmacaoEmail?.estado!=='enviando'&&!j.acesso)return false;
+    const tab=await chrome.tabs.get(j.tabId);if(tab.status==='loading')return false;
+    const revisao=j.revisao||0;
+    const atual=async()=>{const f=await ler(k);return f?.status==='ativo'&&(f.revisao||0)===revisao&&f.id===j.id;};
+    const salvar=async(nota,pausar=false)=>{
+      if(!await atual())return true;const f=await ler(k);f.nota=nota;f.nivel=pausar?'warn':'info';
+      if(pausar){f.status='aguardando';f.acesso={...f.acesso,estado:'aguardando'};}
+      await gravar(k,f);if(!pausar)agendar(k);return true;
+    };
+    const probe=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_LOGIN',jobId:j.id,config:{username:j.config.username},consultar:true});
+    if(!await atual())return true;
+    if(probe?.bloqueado)return salvar(probe.nota||'Confira a verificação do Instagram nesta guia.',true);
+    if(probe?.esperar)return salvar('Aguardando a operação anterior desta conta terminar.');
+    if(!probe?.login){
+      if(!j.acesso?.tentado)return false;
+      try{await identificar(j);const f=await ler(k);if(!await atual())return true;f.acesso={...f.acesso,estado:'confirmado'};await gravar(k,f);return false;}
+      catch(e){if(/conta.*mudou|challenge|checkpoint/i.test(e.message))throw e;
+        if(Date.now()-(j.acesso.em||0)<30000)return salvar('Aguardando a sessão desta conta ser confirmada pelo Instagram.');
+        return salvar('O acesso desta conta ainda não foi confirmado. Confira login ou verificação na guia e clique em Continuar. As etapas restantes foram preservadas.',true);
+      }
+    }
+    if(j.acesso?.tentado){
+      if(Date.now()-(j.acesso.em||0)<30000)return salvar('Aguardando o Instagram concluir o login enviado para esta conta.');
+      return salvar('O Instagram ainda mostra o login. Entre nesta conta pela guia e clique em Continuar; a rotina continuará da etapa pendente.',true);
+    }
+    const cofre=await EstudioCadastro.ler(j.id);
+    if(!cofre?.senha)return salvar('A senha temporária não está disponível para retomar o acesso. Entre nesta conta na guia e clique em Continuar.',true);
+    // Record the login intent before clicking: navigation must never cause a second automatic submission.
+    j=await ler(k);if(!await atual())return true;j.acesso={tentado:true,em:Date.now(),estado:'entrando'};
+    j.nota='Retomando o acesso desta conta para continuar todas as etapas pendentes.';await gravar(k,j);
+    let r;try{r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_LOGIN',jobId:j.id,config:{username:j.config.username,ritmoHumano:j.config.ritmoHumano},senha:cofre.senha,autorizado:true,etapa:j.etapas.find(e=>!C.terminada(e))?.id});}
+    catch{r={andamento:true,nota:'Conferindo o resultado do login após a mudança de página.'};}
+    return salvar(r?.nota||'Conferindo a sessão desta conta antes de continuar.',!!r?.bloqueado);
+  }
   async function conferirCadastroManual(k,j){
-    if(!j.emailPendente||!j.cadastroEnviado||j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')return false;
+    const codigoTentado=j.confirmacaoEmail?.estado==='enviando'||j.acesso?.estado==='confirmado';
+    if((!j.emailPendente&&!codigoTentado)||!j.cadastroEnviado||j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')return false;
     const tab=await chrome.tabs.get(j.tabId);
     if(tab.status==='loading'||tab.frozen||new URL(tab.url).origin!=='https://www.instagram.com')return false;
     const sessao=await chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);
-    if(!sessao?.sessionLooksActive)return false;
+    if(!sessao?.sessionLooksActive&&!codigoTentado)return false;
     if(sessao.username&&sessao.username!==j.config.username)throw Error('A conta mudou para @'+sessao.username+'. Volte à conta @'+j.config.username+'.');
-    const identity=await identificar(j);
+    let identity;try{identity=await identificar(j);}catch(e){if(!sessao?.sessionLooksActive&&/entre no instagram|sessão.*não confirmada|login_required/i.test(e.message))return false;throw e;}
     if(identity?.username!==j.config.username)return false;
     const fresh=await ler(k);
     if(fresh?.status!=='ativo'||fresh.id!==j.id||(fresh.revisao||0)!==(j.revisao||0))return true;
     const etapa=fresh.etapas.find(e=>e.id==='cadastro');
-    etapa.status='concluido';etapa.resultado='Cadastro confirmado no Instagram após a confirmação manual.';
+    etapa.status='concluido';etapa.resultado='Cadastro confirmado pela sessão autenticada do Instagram.';
     delete fresh.emailPendente;estadoCodigo(fresh,'confirmado');delete fresh.intent;delete fresh.verificarEtapa;segredos.delete(j.id);
     fresh.identity=identity;fresh.tentativasGmail=0;fresh.avancos=0;fresh.nivel='success';fresh.nota='O Instagram já confirmou esta conta. Continuando a próxima etapa…';
     await globalThis.EstudioEmailUsage?.registrar(k,{email:fresh.config.email,username:fresh.config.username,registro:fresh.id+':'+(fresh.lote?.indice||0)});
@@ -168,7 +206,8 @@
       }
       // E-mail comprado na vez: o painel compra quando esta conta começa, para não expirar na fila.
       if(j.lote&&AGUARDA_EMAIL.test(j.config.email||'')){j.status='aguardando';j.precisaEmail={indice:j.lote.indice};j.nivel='info';j.nota='Comprando o e-mail desta conta. Mantenha o Seu Estúdio aberto.';await gravar(k,j);return;}
-      if(j.lote&&j.emailPendente&&await conferirCadastroManual(k,j))return;
+      if(j.lote&&j.cadastroEnviado&&!j.etapas.some(e=>e.id==='cadastro'&&C.terminada(e))&&(j.confirmacaoEmail?.estado==='enviando'||j.acesso)&&await acompanharEntrada(k,j))return;
+      if(j.lote&&(j.emailPendente||j.confirmacaoEmail?.estado==='enviando'||j.acesso?.estado==='confirmado')&&await conferirCadastroManual(k,j))return;
       if(j.lote&&(!j.gmail?.pronto||j.emailPendente)){await acompanharGmail(k,j,!!j.emailPendente);return;}
       const step=j.etapas.find(s=>!C.terminada(s));
       if(!step){j.status=j.etapas.some(s=>s.status==='erro'||s.aviso)||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada. Há avisos ou erros; confira os resultados no relatório.';await finalizar(k,j);return;}
@@ -189,6 +228,7 @@
       const tab=await chrome.tabs.get(j.tabId);
       if(new URL(tab.url).origin!=='https://www.instagram.com')throw Error('A aba saiu do Instagram. Volte à conta correta antes de continuar.');
       if(tab.status==='loading'||tab.frozen){j.nota=tab.frozen?'O Chrome congelou a aba. Aguardando a aba voltar a responder.':'Aguardando o Instagram terminar de carregar…';j.nivel='info';await gravar(k,j);agendar(k);return;}
+      if(j.lote&&j.etapas.some(e=>e.id==='cadastro'&&e.status==='concluido')&&(/^\/accounts\/login/.test(new URL(tab.url).pathname)||new URL(tab.url).pathname==='/'||j.acesso?.estado==='entrando')&&await acompanharEntrada(k,j))return;
       const alvoSeguir=step.id==='seguir'?C.perfis(j.config.perfisSeguir).find(p=>!(j.seguimentos||[]).some(i=>i.username===p)):null;
       if(step.id==='seguir'&&!alvoSeguir){step.status=(j.seguimentos||[]).some(i=>i.estado==='indefinido')?'erro':'concluido';step.resultado='Perfis processados: '+(j.seguimentos||[]).map(i=>'@'+i.username+' ('+i.estado+')').join(', ');j.nota=step.resultado;j.nivel=step.status==='erro'?'warn':'success';await gravar(k,j);agendar(k);return;}
       // Foto, bio, usuário e nome vivem em /accounts/edit/: uma rota só, sem reabrir a página a cada etapa.
@@ -279,6 +319,7 @@
       else{if(await pularConta(k,j,r?.nota||'Etapa sem confirmação.'))return;atual.status='erro';atual.resultado=r?.nota||'Etapa sem confirmação.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;await gravar(k,j);agendar(k);}
     }catch(e){
       const j=await ler(k);if(j?.status==='ativo'){
+        if(!/conta.*mudou|challenge|checkpoint/i.test(e.message)&&/sessão|login|entre no instagram/i.test(e.message)&&await acompanharEntrada(k,j).catch(()=>false))return;
         if(/conta.*mudou|sessão|login|challenge|checkpoint|saiu do Instagram|entre no instagram|recarregue|versão/i.test(e.message)){j.status='aguardando';j.nota=e.message;j.nivel='error';}
         else{j.falhasComunicacao=(j.falhasComunicacao||0)+1;const noGmail=j.lote&&(!j.gmail?.pronto||j.emailPendente);j.nota=(noGmail?'Erro ao acompanhar o e-mail: '+String(e.message||e).slice(0,160)+' — tentativa ':'Reconectando à aba do Instagram (')+j.falhasComunicacao+(noGmail?'/3.':'/3)…');j.nivel='warn';if(j.falhasComunicacao>3){if(await pularConta(k,j,'A aba não respondeu após as tentativas. A conta ficou com erro e a fila continuou.'))return;j.status='aguardando';j.nota='A aba não respondeu. Confira se o Instagram está aberto; o progresso foi salvo.';}}
         await gravar(k,j);if(j.status==='ativo')agendar(k);

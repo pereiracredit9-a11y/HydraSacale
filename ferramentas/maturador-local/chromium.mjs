@@ -29,12 +29,17 @@ export async function abrirChromium({executablePath,headless=false,trace=()=>{}}
       const sessions=new Map();
       const ctx={async newPage(){
         const {targetId}=await send('Target.createTarget',{url:'about:blank',browserContextId});const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
-        let url='about:blank',closed=false;const cdp={send:(m,p)=>send(m,p,sessionId),on:(name,fn)=>events.on(sessionId+':'+name,fn)};
-        cdp.on('Page.frameNavigated',({frame})=>{if(!frame.parentId)url=frame.url;});
-        const page={url:()=>url,isClosed:()=>closed,async goto(target){
+        let url='about:blank',closed=false,loading=false,mainFrame=targetId;const cdp={send:(m,p)=>send(m,p,sessionId),on:(name,fn)=>events.on(sessionId+':'+name,fn)};
+        cdp.on('Page.frameNavigated',({frame})=>{if(!frame.parentId){url=frame.url;mainFrame=frame.id;loading=true;}});
+        cdp.on('Page.frameStartedLoading',({frameId})=>{if(frameId===mainFrame)loading=true;});
+        cdp.on('Page.frameStoppedLoading',({frameId})=>{if(frameId===mainFrame)loading=false;});
+        cdp.on('Page.domContentEventFired',()=>{loading=false;});
+        events.on(':Target.detachedFromTarget',e=>{if(e.sessionId===sessionId)closed=true;});
+        const page={url:()=>url,isClosed:()=>closed,isLoading:()=>loading,async goto(target){
+          loading=true;
           const result=await cdp.send('Page.navigate',{url:target});if(result.errorText)throw Error('Não foi possível abrir a página.');url=target;
-          for(let n=0;n<200;n++){try{const tree=await cdp.send('Page.getFrameTree');if(result.loaderId&&tree.frameTree.frame.loaderId!==result.loaderId){await pausa(100);continue;}const state=await page.evaluate('document.readyState');if(state==='interactive'||state==='complete')break;}catch{}await pausa(100);}
-        },reload:async()=>{await cdp.send('Page.reload');},bringToFront:()=>cdp.send('Page.bringToFront'),async evaluate(expression){const r=await cdp.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error('A página não concluiu a operação.');return r.result.value;}};
+          for(let n=0;n<200;n++){try{const tree=await cdp.send('Page.getFrameTree');if(result.loaderId&&tree.frameTree.frame.loaderId!==result.loaderId){await pausa(100);continue;}const state=await page.evaluate('document.readyState');if(state==='interactive'||state==='complete'){loading=false;break;}}catch{}await pausa(100);}
+        },reload:async()=>{loading=true;await cdp.send('Page.reload');},bringToFront:()=>cdp.send('Page.bringToFront'),async evaluate(expression){const r=await cdp.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error('A página não concluiu a operação.');return r.result.value;}};
         sessions.set(page,cdp);await cdp.send('Page.enable');await cdp.send('Runtime.enable');return page;
       },newCDPSession:async page=>sessions.get(page),async cookies(url){const {cookies}=await send('Storage.getCookies',{browserContextId});return url?cookies.filter(c=>new URL(url).hostname.endsWith(c.domain.replace(/^\./,''))):cookies;},async clearCookies({name}={}){if(!name)await send('Storage.clearCookies',{browserContextId});else{const cookies=await ctx.cookies();await send('Storage.clearCookies',{browserContextId});await send('Storage.setCookies',{browserContextId,cookies:cookies.filter(c=>c.name!==name)});}},request:{async fetch(url,o){const r=await fetch(url,{method:o.method,headers:o.headers,body:o.data,redirect:'error',signal:AbortSignal.timeout(o.timeout||30000)});return {ok:()=>r.ok,status:()=>r.status,json:()=>r.json(),text:()=>r.text(),body:async()=>Buffer.from(await r.arrayBuffer())};}},async close(){if(contexts.delete(browserContextId)){await send('Target.disposeBrowserContext',{browserContextId});for(const cdp of sessions.values())void cdp;sessions.clear();}}};
       return ctx;

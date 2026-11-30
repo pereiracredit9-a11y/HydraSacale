@@ -3,13 +3,13 @@
 Requisitos: Windows, Google Chrome instalado e Node.js 22 ou mais recente. Não há dependências npm nem download de outro navegador.
 
 1. Extraia o ZIP inteiro para uma pasta e abra **Iniciar auxiliar do Maturador.cmd**. Mantenha essa janela aberta.
-2. No seu Chrome habitual, instale/atualize e ative o Companion 4.149.0. Entre no Hydra Scale uma vez.
+2. No seu Chrome habitual, instale/atualize e ative o Companion 4.150.0. Entre no Hydra Scale uma vez.
 3. Abra seu Gmail/Outlook nesse mesmo Chrome e permita o acesso pela extensão.
 4. No Maturador, escolha a caixa e a quantidade de contas. Em **Trabalhe em paralelo**, selecione de 2 a 5 sessões.
 5. Abra **Conectar auxiliar local** e cole o código de conexão de oito dígitos exibido na janela. Esse é um código do auxiliar, não o código recebido por e-mail.
 6. Complete o perfil e a rotina, revise, autorize e inicie. O painel precisa continuar aberto para a extensão ler os códigos. Para quatro contas em paralelo, escolha quatro sessões (três sessões deixam a quarta conta na fila).
 
-Ao atualizar uma fila da versão 4.148 ou anterior: cancele o lote antigo, encerre o auxiliar anterior, extraia o pacote 4.149.0 atualizado, abra o iniciador novamente e conecte o novo código. Extensão, painel e auxiliar precisam estar na mesma versão; o painel avisa se detectar auxiliar antigo.
+Ao atualizar uma fila da versão 4.148 ou anterior: cancele o lote antigo, encerre o auxiliar anterior, extraia o pacote 4.150.0 atualizado, abra o iniciador novamente e conecte o novo código. Extensão, painel e auxiliar precisam estar na mesma versão; o painel avisa se detectar auxiliar antigo.
 
 O auxiliar abre um Chrome separado, sem usar nem alterar seus perfis habituais. Cada Instagram tem um contexto próprio de cookies e armazenamento. Não é necessário instalar a extensão ou entrar no Hydra em cada janela.
 
@@ -21,10 +21,18 @@ Se ocorrer falha comum antes de solicitar código, a fila segue. Se houver códi
 
 CAPTCHA, 2FA, alteração de sessão e verificações de identidade aguardam a pessoa na janela correspondente. **Continuar após conferir** retoma o motor; não resolve verificações automaticamente. Múltiplas sessões também não garantem que o Instagram aceite todos os cadastros.
 
+## Depois do código
+
+Preencher o código não significa finalizar a conta. O cadastro só fica confirmado após conferir a sessão autenticada do usuário esperado. A próxima confirmação pode iniciar enquanto foto, bio, conta profissional, Story, mensagem e navegação da anterior continuam, conforme as etapas escolhidas. O painel mostra separadamente cadastros confirmados, rotinas concluídas e cada etapa.
+
+Se o Instagram voltar à tela normal de login depois de uma tentativa de confirmação ou durante a rotina, o motor pode retomar o acesso uma única vez com a senha temporária já autorizada, sem registrar a senha em logs. Se não confirmar a sessão em 30 segundos, ou se surgir CAPTCHA/2FA/checkpoint, aguarda sua conferência e preserva as etapas. Continuar após o login manual retoma a etapa pendente. Conta diferente nunca é substituída automaticamente.
+
+Não reinicie como novo cadastro um usuário que já tenha sido criado; confira a conta e use a preparação de conta existente quando necessário.
+
 ## Pausar e encerrar
 
 - **Pausar todas** interrompe as rotinas; **Continuar após conferir** retoma após sua revisão.
-- **Cancelar fila** interrompe o lote e fecha seus contextos. As sessões finalizadas também são fechadas; os resultados aparecem no painel e no histórico, e as credenciais seguem o mecanismo já existente de entrega/Cofre.
+- **Cancelar fila** interrompe o lote e fecha seus contextos. As sessões finalizadas permanecem abertas para conferência. Use **Fechar janelas concluídas**, inicie outro lote ou encerre o auxiliar para fechá-las. Os resultados aparecem no painel e no histórico, e as credenciais seguem o mecanismo já existente de entrega/Cofre.
 - Se o painel/licença/extensão deixar de responder por 45 segundos, o auxiliar pausa a fila. Reconecte o painel e continue após conferir.
 - Ao terminar, encerre a janela do auxiliar. Um novo início gera outro código de conexão. O pareamento fica somente na sessão do Chrome.
 

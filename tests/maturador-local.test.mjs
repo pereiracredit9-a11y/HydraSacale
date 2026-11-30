@@ -43,8 +43,8 @@ test('quatro motores preenchem juntos e só solicitam/recebem códigos na sua ve
   const entrada={config:{modo:'nova',nome:'Ana',bio:'Oi',profissional:false,navegar:false},senha:'test-password',confirmarLista:true};
   const f=new FilaLocal({intervaloConfirmacoesMs:0,limite:4,contas:contas.slice(0,4),executar:async(item,fila)=>{
     let auth=false,url='about:blank';const ctx={cookies:async()=>auth?[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/'},{name:'ds_user_id',value:'123',domain:'.instagram.com',path:'/'}]:[],clearCookies:async()=>{auth=false;},close:async()=>{},request:{fetch:async()=>({ok:()=>true,status:()=>200,json:async()=>({user:{username:item.username,pk:123},status:'ok'})})}};
-    const criarPagina=async()=>({page:{url:()=>url,isClosed:()=>false,goto:async u=>{url=u;navegacoes.push([item.indice,u]);},reload:async()=>{falhas++;},bringToFront:async()=>{},reload:async()=>{recargasInstagram++;}},script:async()=>[],dispatch:async m=>{
-      if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.149.0'};
+    const criarPagina=async()=>({page:{url:()=>url,isClosed:()=>false,goto:async u=>{url=u;navegacoes.push([item.indice,u]);},reload:async()=>{falhas++;},bringToFront:async()=>{}},script:async()=>[],dispatch:async m=>{
+      if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.150.0'};
       if(m.tipo!=='ESTUDIO_MAT_STEP'||m.etapa!=='cadastro')return {concluido:true};
       if(m.prepararCadastro){preparados.add(item.indice);return {cadastroPreparado:true};}
       assert.equal(preparados.size,4,'todos os formulários preparados antes do primeiro envio');
@@ -79,7 +79,7 @@ test('motor real do Companion funciona no adaptador local sem tocar rede nem cai
   let auth=false,codigoRecebido='',closed=false,recargasInstagram=0,consultasCodigo=0;
   const context={cookies:async()=>auth?[{name:'sessionid',value:'session-test',domain:'.instagram.com',path:'/'},{name:'ds_user_id',value:'123',domain:'.instagram.com',path:'/'}]:[],clearCookies:async()=>{auth=false;},close:async()=>{closed=true;},request:{fetch:async()=>({ok:()=>true,status:()=>200,json:async()=>({user:{username:'ana0',pk:123},status:'ok'})})}};
   let url='about:blank';const criarPagina=async()=>({page:{url:()=>url,isClosed:()=>false,goto:async u=>{url=u;},reload:async()=>{recargasInstagram++;},bringToFront:async()=>{}},script:async()=>[],dispatch:async m=>{
-    if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.149.0'};
+    if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.150.0'};
     if(m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro'){if(m.prepararCadastro)return {cadastroPreparado:true};if(!m.codigo)return {codigoEmail:true,cadastroEnviado:true};codigoRecebido=m.codigo;auth=true;return {concluido:true};}
     return {concluido:true};
   }});
@@ -89,4 +89,77 @@ test('motor real do Companion funciona no adaptador local sem tocar rede nem cai
 test('interface distingue quantidade de sessões, expõe controles e escapa conteúdo',()=>{
   const esc=s=>String(s).replaceAll('<','&lt;');const settings=vSessoesLocais({config:{simultaneas:5}},esc);assert.match(settings,/value="5" selected/);assert.match(settings,/uma conta confirma o código por vez/);
   const f={id:'x',status:'ativo',limite:5,itens:[{indice:0,email:'ana@gmail.com',username:'<script>',status:'ativo',nota:'Esperando',job:{etapas:[]}}]};assert.ok(!vProgressoLocal(f,esc).includes('<script>'));assert.match(vProgressoLocal(f,esc),/Pausar todas/);assert.equal(jobDaFila(f).lote.total,1);
+});
+
+
+test('retoma login após código, mantém primeira maturando e completa todas as etapas de cada conta',async()=>{
+ const eventos=[],estados=[],fechar=[];let liberarBio;const bioDaPrimeira=new Promise(r=>liberarBio=r);
+ const config={modo:'nova',nome:'Teste',foto:'data:image/png;base64,AA==',bio:'Bio local',profissional:true,navegar:true,minutos:1,intervalo:2,seguir:true,perfisSeguir:'perfil_teste',dm:true,dmTexto:'Mensagem de teste',publicarStory:true,confirmarStory:true,story:{imageDataUrl:'data:image/jpeg;base64,AA==',link:'https://example.com/',buttonText:'Abrir'}};
+ const f=new FilaLocal({intervaloConfirmacoesMs:0,limite:2,contas:contas.slice(0,2),executar:async(item,fila)=>{
+  const state={auth:false,view:'form',closed:0,limpezas:0,url:'about:blank'};estados[item.indice]=state;const uid=String(123+item.indice);
+  const media={id:'10_'+uid,tap_models:[{url:'https://example.com/'}]};
+  const ctx={cookies:async()=>state.auth?[{name:'sessionid',value:'sessao-'+item.indice,domain:'.instagram.com',path:'/'},{name:'ds_user_id',value:uid,domain:'.instagram.com',path:'/'}]:[],clearCookies:async()=>{state.limpezas++;state.auth=false;},close:async()=>{state.closed++;state.auth=false;},request:{fetch:async(url,o)=>{
+   let data={status:'ok'};
+   if(url.includes('current_user'))data.user={username:item.username,pk:uid,account_type:3};
+   else if(url.includes('validate_reel_url'))data.is_valid=true;
+   else if(url.includes('rupload_igphoto'))data.upload_id=url.split('/').at(-1).split('_')[0];
+   else if(url.includes('configure_to_story')){eventos.push(item.indice+':story');data.media=media;}
+   else if(url.includes('/info/'))data.items=[media];
+   else if(url.includes('/broadcast/text/')){eventos.push(item.indice+':dm');data.payload={item_id:'dm-'+uid};}
+   return {ok:()=>true,status:()=>200,json:async()=>data};
+  }}};
+  const criarPagina=async()=>({page:{url:()=>state.url,isClosed:()=>false,goto:async u=>{state.url=u;},reload:async()=>{throw Error('Não deveria recarregar esta guia');},bringToFront:async()=>{}},script:async()=>[],dispatch:async m=>{
+   if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.150.0'};
+   if(m.tipo==='ESTUDIO_MAT_LOGIN'){
+    if(m.consultar)return {login:state.view==='login',sessaoAtiva:state.auth};
+    assert.equal(m.senha,'senha-ig-local');assert.equal(m.config.username,item.username);eventos.push(item.indice+':login');state.auth=true;state.view='home';state.url='https://www.instagram.com/';return {loginEnviado:true,andamento:true};
+   }
+   if(m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION')return {sessionLooksActive:false,username:null};
+   if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE')return {ok:true,composed:{geometry:{x:.5,y:.7,width:.4,height:.1}}};
+   if(m.tipo!=='ESTUDIO_MAT_STEP')return {ok:true};
+   if(m.etapa==='cadastro'){
+    if(m.prepararCadastro)return {cadastroPreparado:true};
+    if(state.auth)return {nota:'Barra lateral ainda carregando.'};
+    if(state.view==='form'){state.view='code';return {cadastroEnviado:true,andamento:true};}
+    if(!m.codigo)return {codigoEmail:true};
+    eventos.push(item.indice+':codigo');
+    if(item.indice===0){state.view='login';state.url='https://www.instagram.com/accounts/login/';return {andamento:true};}
+    assert.equal(estados[0].auth,true);assert.equal(estados[0].closed,0);liberarBio();state.auth=true;state.view='home';return {concluido:true};
+   }
+   assert.equal(state.auth,true,'não executar maturação sem sessão');eventos.push(item.indice+':'+m.etapa);
+   if(m.etapa==='bio'&&item.indice===0)await bioDaPrimeira;
+   return {concluido:true,estado:'confirmado'};
+  }});
+  return executarWorker({browser:{newContext:async()=>ctx},item,fila,entrada:{config,senha:'senha-ig-local',confirmarLista:true},mailbox:async(_i,p)=>p.buscar?{codigo:String(100001+item.indice)}:{pronto:true},signal:new AbortController().signal,criarPagina,temporizar:fn=>setTimeout(fn,3),reterSessoes:true,aoCriar:h=>fechar.push(h.fecharContexto)});
+ }});f.bombear();await concluir(f);
+ assert.equal(f.resumo().status,'concluido',JSON.stringify(f.resumo()));assert.ok(eventos.includes('0:login'));
+ assert.ok(eventos.indexOf('0:bio')<eventos.indexOf('1:codigo'),'segunda confirma enquanto primeira está maturando');
+ for(const [i,item] of f.itens.entries()){assert.deepEqual(item.job.etapas.map(e=>e.id),['cadastro','foto','bio','profissional','story','dm','navegacao','seguir']);assert.ok(item.job.etapas.every(e=>e.status==='concluido'));assert.equal(estados[i].auth,true);assert.equal(estados[i].closed,0);assert.equal(estados[i].limpezas,0);assert.equal(item.sessaoMantida,true);}
+ assert.ok(!JSON.stringify(f.resumo()).includes('senha-ig-local'));await Promise.all(fechar.map(fn=>fn()));await Promise.all(fechar.map(fn=>fn()));assert.ok(estados.every(s=>s.closed===1));
+});
+
+
+test('painel distingue código preenchido, cadastro confirmado e rotina completa',async()=>{
+ const {progressoConta}=await import('../public/js/maturador-local-progresso.mjs');const etapas=['cadastro','foto','bio','profissional','story','dm','navegacao'].map(id=>({id,nome:id,status:'pendente'}));
+ const item={indice:0,username:'ana',email:'ana@gmail.com',status:'ativo',nota:'Confirmando',job:{confirmacaoEmail:{estado:'enviando'},etapas}};
+ assert.equal(progressoConta(item).cadastroConfirmado,false);assert.equal(progressoConta(item).rotinaConcluida,false);
+ etapas[0].status='concluido';assert.equal(progressoConta(item).cadastroConfirmado,true);assert.equal(progressoConta(item).titulo,'Maturação em andamento');assert.equal(progressoConta(item).rotinaConcluida,false);
+ const html=vProgressoLocal({id:'fila',status:'ativo',limite:2,itens:[item]},s=>String(s));assert.ok(html.includes('1 / 1 cadastros confirmados'));assert.ok(html.includes('0 / 1 rotinas concluídas'));for(const e of etapas)assert.ok(html.includes(e.nome));
+ etapas.forEach(e=>e.status='concluido');item.status='concluido';item.sessaoMantida=true;assert.equal(progressoConta(item).rotinaConcluida,true);assert.match(vProgressoLocal({status:'concluido',limite:2,itens:[item]},s=>String(s)),/Fechar janelas concluídas/);
+ etapas[3].status='erro';item.status='concluido-com-erros';assert.equal(progressoConta(item).rotinaConcluida,false);assert.equal(progressoConta(item).cadastroConfirmado,true);
+});
+
+test('fechar janelas concluídas preserva o resultado e não fecha a sessão ainda ativa',async()=>{
+ const encerradas=[];let segunda;const espera=new Promise(r=>segunda=r);
+ const app=criarAuxiliar({codigo:'12345678',abrirBrowser:async()=>({close:async()=>{}}),rodar:async({item,aoCriar,reterSessoes,signal})=>{
+  assert.equal(reterSessoes,true);let fechado=false;aoCriar({item,fecharContexto:async()=>{if(!fechado){fechado=true;encerradas.push(item.indice);item.sessaoMantida=false;}}});
+  if(item.indice===0){item.status='concluido';item.sessaoMantida=true;return;}
+  signal.addEventListener('abort',()=>{item.status='cancelado';segunda();},{once:true});await espera;
+ }});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));
+ const base='http://127.0.0.1:'+app.server.address().port,origem='chrome-extension://'+'a'.repeat(32);
+ const post=async(path,d,token='')=>(await fetch(base+path,{method:'POST',headers:{Origin:origem,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({ownerKey:'dono',...d})})).json();
+ try{const {token}=await post('/parear',{codigo:'12345678'});const r=await post('/iniciar',{limite:2,contas:contas.slice(0,2),senha:'password-teste',config:{modo:'nova'},confirmarLista:true},token);await pausa(20);assert.deepEqual(encerradas,[]);
+ const fechado=await post('/controle',{acao:'fechar-sessoes',filaId:r.fila.id},token);assert.equal(fechado.ok,true);assert.deepEqual(encerradas,[0]);assert.equal(fechado.fila.itens[0].status,'concluido');assert.equal(fechado.fila.itens[1].status,'ativo');
+ await post('/controle',{acao:'cancelar',filaId:r.fila.id},token);assert.deepEqual(encerradas,[0,1]);
+ }finally{await app.close();}
 });

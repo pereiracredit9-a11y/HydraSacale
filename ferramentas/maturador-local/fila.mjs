@@ -41,6 +41,6 @@ export class FilaLocal {
       });
     }
   }
-  resumo(){return {id:this.id,limite:this.limite,status:this.encerrada?'cancelado':this.itens.every(i=>['concluido','concluido-com-erros','cancelado'].includes(i.status))?(this.itens.some(i=>i.status==='concluido-com-erros')?'concluido-com-erros':'concluido'):this.pausada?'pausado':'ativo',itens:this.itens.map(({id,indice,email,username,status,nota,job})=>({id,indice,email,username,status,nota,job})),atualizadoEm:this.agora()};}
+  resumo(){return {id:this.id,limite:this.limite,status:this.encerrada?'cancelado':this.itens.every(i=>['concluido','concluido-com-erros','cancelado'].includes(i.status))?(this.itens.some(i=>i.status==='concluido-com-erros')?'concluido-com-erros':'concluido'):this.pausada?'pausado':'ativo',itens:this.itens.map(({id,indice,email,username,status,nota,job,sessaoMantida})=>({id,indice,email,username,status,nota,job,sessaoMantida:!!sessaoMantida})),atualizadoEm:this.agora()};}
   cancelar(){this.encerrada=true;for(const i of this.itens)if(i.status==='pendente')i.status='cancelado';}
 }

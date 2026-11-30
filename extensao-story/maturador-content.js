@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.149.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.149.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.150.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.150.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -61,6 +61,24 @@
   }
   const pendente=(nota,extra={})=>({nota,...extra});
   const relatar=(m,nota)=>chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_EVENT',jobId:m.jobId,etapa:m.etapa,nota}).catch(()=>{});
+  async function entradaAposCadastro(m){
+    const {config:c,jobId:id}=m;
+    if(location.origin!=='https://www.instagram.com')return {bloqueado:true,nota:'A guia saiu do Instagram oficial.'};
+    if(desafio()||acaoBloqueada()||/\/accounts\/login\/two_factor/.test(location.pathname))return {bloqueado:true,nota:'O Instagram pediu uma verificação. Resolva na guia e continue pelo painel.'};
+    const atual=usuario();
+    if(atual)return atual===c.username?{login:false,sessaoAtiva:true}:{bloqueado:true,nota:'A conta conectada mudou. Confira a guia antes de continuar.'};
+    const nome=document.querySelector('input[name="username"],input[autocomplete="username"]');
+    const senha=document.querySelector('input[name="password"],input[autocomplete="current-password"]');
+    const cadastro=document.querySelector('input[name="fullName"],input[name="emailOrPhone"]');
+    const entrar=botao(/^(entrar|log in|login|iniciar sessao|iniciar sesion)$/);
+    if(!visible(nome)||!visible(senha)||visible(cadastro)||!entrar)return {login:false};
+    if(m.consultar)return {login:true};
+    if(m.autorizado!==true||!m.senha||!/^[a-z0-9._]{1,30}$/.test(c.username))return {bloqueado:true,nota:'Confira o acesso da conta criada antes de continuar.'};
+    await relatar(m,'Retomando o acesso da conta para continuar as etapas restantes.');
+    await preencherCadastro(nome,c.username,id,c);await preencherCadastro(senha,m.senha,id,c);conferirCadastro(id);
+    if(!cliqueReal(entrar,id))return {bloqueado:true,nota:'Não consegui enviar o login. Confira a guia desta conta.'};
+    return {login:true,loginEnviado:true,andamento:true,nota:'Login enviado. Aguardando o Instagram confirmar a sessão desta conta.'};
+  }
   async function cadastro(m){
     const {config:c,jobId:id}=m;
     if(usuario()===c.username)return {concluido:true,nota:'Cadastro confirmado: @'+c.username+' está conectado.'};
@@ -544,11 +562,16 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.149.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.150.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}
     if(m.tipo==='ESTUDIO_MAT_NOVA_CONTA'){if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}r(novaConta());return false;}
+    if(m.tipo==='ESTUDIO_MAT_LOGIN'){
+      if(state.ocupado){r({esperar:true,nota:'Aguardando a operação anterior.'});return false;}
+      state.ocupado=true;state.jobId=m.jobId;state.parado=false;
+      entradaAposCadastro(m).then(r,e=>r({bloqueado:true,nota:e.message})).finally(()=>{state.ocupado=false;});return true;
+    }
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
     if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}
     state.ocupado=true;state.jobId=m.jobId;state.parado=false;state.identity=m.identity||null;if(m.etapas){state.etapas=m.etapas;state.etapaAtual=m.etapa;}
