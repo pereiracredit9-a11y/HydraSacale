@@ -196,3 +196,18 @@ Revisão visual: Computer Use foi encerrado porque não conseguiu identificar a 
 Pacotes 4.157.0 sincronizados, cache v193, históricos preservados. Sem commit/push/deploy por este agente. Para olhar: importar um acervo autorizado, revisar capas e avatares no Chrome e conferir os horários em Revisão antes de executar.
 
 Aviso ao Cérebro pendente: maestri list/debug indisponíveis por MAESTRI_PIPE ausente.
+
+
+## 30/11/2026 — Companion 4.158.0: carregar mídias do funil
+
+Pedido: dar play/carregar todas as mídias pela extensão e organizar a tela de captura. Resposta: ✅ implementação local; ⚠️ homologação real pendente.
+
+Feito: botão Carregar todas as mídias percorre o histórico e tenta controles locais de vídeo/áudio/imagem, sem respostas do bot; restaura players e rolagem. Interromper mantém o que já foi salvo. Eventos play/loadeddata/metadados/load e atributo src acionam coleta inclusive após desligar gravação. Pendências por mensagem informam bloqueio do play, erro de rede/arquivo ou indisponibilidade. Timeout de 30s por resposta; HTML/playlists/partes incompletas não entram no ZIP completo. Interface com captura e revisão/download, uma ação principal, botões compactos, lista rolável de pendências e bloqueio de ações concorrentes.
+
+Testes: 194 relacionados, 190 aprovados, 0 falhas e 4 opcionais ignorados (100% dos executados). Após ajuste final de restauração/controles aninhados, 14/14 da captura passaram. Novos casos: mídia carregada depois da captura com gravação desligada; play automático e restauração; autoplay bloqueado; mudança de conversa; exclusão de respostas/links; interrupção; HTML inválido. Sem operação real no Telegram e sem conferência visual nesta entrega.
+
+Pacotes extensão e auxiliar 4.158.0 gerados, três aliases do ZIP conferidos byte a byte com a origem, cache v194, históricos preservados; git diff --check OK. Sem commit/push/deploy por este agente.
+
+Para olhar: atualizar Companion e recarregar Telegram; capturar histórico autorizado e usar Carregar todas as mídias. Validar seletores Web A/K e mídia em player externo (não se associa automaticamente a outra mensagem sem origem confirmada). Arquivos indisponíveis/players bloqueados continuam pendentes, sem fingir sucesso.
+
+Aviso ao Cérebro pendente: maestri list/debug falharam por MAESTRI_PIPE ausente.

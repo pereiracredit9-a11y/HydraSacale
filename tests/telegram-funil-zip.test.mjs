@@ -7,21 +7,22 @@ const clon = fs.readFileSync(new URL("../extensao-story/telegram-clonador.js", i
 const fundo = fs.readFileSync(new URL("../extensao-story/funil-zip-background.js", import.meta.url), "utf8");
 
 function montar() {
+  const eventos=new Map();let mutacao;
   const msgEl = { cloneNode: () => ({ querySelectorAll: () => [], textContent: "Oi, veja o vídeo" }) };
   const videoNode = { closest: () => null, currentSrc: "blob:https://web.telegram.org/abc", src: "blob:https://web.telegram.org/abc", getAttribute: () => "x" };
   const bubble = { dataset: { mid: "7", timestamp: "100" }, classList: { contains: () => false }, querySelector: (s) => (s.startsWith("video, .media-video") || s === ".bubble-content" ? {} : s === ".message" ? msgEl : null), querySelectorAll: (s) => (s.includes("video[src]") ? [videoNode] : []) };
   const avatar = { currentSrc: "blob:https://web.telegram.org/foto", src: "blob:https://web.telegram.org/foto" };
-  const document = { getElementById: () => null, querySelector: (s) => (/avatar|Avatar|chat-info img/.test(s) ? avatar : { textContent: "ACESS - DANY" }), querySelectorAll: (s) => (s === ".bubble[data-mid]" ? [bubble] : []), addEventListener() {}, documentElement: {} };
+  const document = { getElementById: () => null, querySelector: (s) => (/avatar|Avatar|chat-info img/.test(s) ? avatar : { textContent: "ACESS - DANY" }), querySelectorAll: (s) => (s === ".bubble[data-mid]" ? [bubble] : []), addEventListener(e,fn) {eventos.set(e,fn);}, documentElement: {} };
   let handler; const enviados = []; let blobGerado;
   const ctx = {
-    window: {}, document, MutationObserver: class { observe() {} }, setTimeout: (f, ms) => (ms > 10000 ? 0 : setTimeout(f, ms)), clearTimeout, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), Blob, Uint8Array, Uint32Array, DataView, ArrayBuffer, Date, Math, Number, String, Map, Set, Promise, JSON, Error,
+    window: {}, document, MutationObserver: class { constructor(fn){mutacao=fn;} observe() {} }, setTimeout: (f, ms) => (ms > 10000 ? 0 : setTimeout(f, ms)), clearTimeout, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), Blob, Uint8Array, Uint32Array, DataView, ArrayBuffer, Date, Math, Number, String, Map, Set, Promise, JSON, Error,
     location: { hash: "#@danymartimns_bot" }, FileReader: class { readAsDataURL() { this.result = "data:image/jpeg;base64,QUJD"; setTimeout(() => this.onload(), 0); } },
     fetch: async (u) => (String(u).endsWith("/foto") ? { ok: true, status: 200, headers: { get: () => "image/jpeg" }, blob: async () => new Blob(["FOTO-BYTES"], { type: "image/jpeg" }) } : { ok: true, status: 200, headers: { get: () => "video/mp4" }, blob: async () => new Blob(["VIDEO-BYTES"]) }),
     URL: { createObjectURL: (b) => { blobGerado = b; return "blob:https://web.telegram.org/zip"; }, revokeObjectURL() {} },
     chrome: { storage: { local: { get: (k, fn) => fn({}), set() {} } }, runtime: { onMessage: { addListener: (f) => (handler = f) }, sendMessage: async (m) => { enviados.push(m); return { ok: true }; } } },
   };
   vm.runInNewContext("globalThis.EstudioLicenca={liberado:async()=>true};" + fs.readFileSync(new URL("../extensao-story/telegram-funil-visual.js",import.meta.url),"utf8") + clon, ctx);
-  return { ctx, enviar: (acao) => new Promise((r) => { const x = handler({ alvo: "estudio", acao }, null, r); if (x !== true) { /* resposta síncrona já chamou r */ } }), enviados, blob: () => blobGerado };
+  return { ctx, bubble,videoNode,eventos,mutacao:()=>mutacao(), enviar: (acao) => new Promise((r) => { const x = handler({ alvo: "estudio", acao }, null, r); if (x !== true) { /* resposta síncrona já chamou r */ } }), enviados, blob: () => blobGerado };
 }
 
 test("funil: captura a mídia carregada, anota o bot e gera um ZIP com funil.json e a pasta midias", async () => {
@@ -99,4 +100,48 @@ test('service worker: só UM ouvinte de onDeterminingFilename (o Chrome recusa o
   global.EstudioFunilZip.nome = (u) => (u === 'blob:https://web.telegram.org/x' ? 'Hydra Scale/Funis/Funil Telegram - Bot.zip' : '');
   let sugerido; ouvintes[0]({ url: 'blob:https://web.telegram.org/x', filename: 'uuid' }, (s) => (sugerido = s));
   assert.equal(sugerido.filename, 'Hydra Scale/Funis/Funil Telegram - Bot.zip');
+});
+
+
+test('funil: play posterior à captura salva mídia com gravação desligada sem duplicar mensagens',async()=>{
+ const h=montar();await new Promise(r=>setTimeout(r,5));h.videoNode.currentSrc='';h.videoNode.src='';h.videoNode.getAttribute=()=>'';
+ await h.enviar('tela');assert.equal((await h.enviar('estado')).semArquivo,1);
+ h.videoNode.src=h.videoNode.currentSrc='blob:https://web.telegram.org/tarde';h.eventos.get('loadeddata')();
+ await new Promise(r=>setTimeout(r,500));const r=await h.enviar('estado');assert.equal(r.gravando,false);assert.equal(r.mensagens,1);assert.equal(r.midiasSalvas,1);
+});
+
+function prepararAuto(h){
+ const scroll={scrollHeight:1600,clientHeight:500,scrollTop:1100,dispatchEvent(){}};h.bubble.parentElement=scroll;
+ const query=h.ctx.document.querySelector;h.ctx.document.querySelector=s=>s.startsWith('.bubble[data-mid],')?h.bubble:query(s);
+ const tempo=h.ctx.setTimeout;h.ctx.setTimeout=(fn,ms)=>tempo(fn,ms===650||ms===400?0:ms);h.ctx.Event=class{};
+ const queryAll=h.bubble.querySelectorAll;h.bubble.querySelectorAll=s=>s==='video,audio'?[h.videoNode]:queryAll(s);
+ h.videoNode.src=h.videoNode.currentSrc='';h.videoNode.getAttribute=()=>'';h.videoNode.paused=true;h.videoNode.muted=false;h.videoNode.currentTime=0;h.videoNode.pause=()=>{h.videoNode.paused=true;};
+ return scroll;
+}
+test('funil: carregar todas percorre histórico, dá play, salva original e restaura player e rolagem',async()=>{
+ const h=montar();await new Promise(r=>setTimeout(r,5));const scroll=prepararAuto(h);let plays=0;
+ h.videoNode.play=()=>{plays++;h.videoNode.paused=false;h.videoNode.src=h.videoNode.currentSrc='blob:https://web.telegram.org/auto';return Promise.resolve();};
+ const r=await h.enviar('midias');assert.equal(r.ok,true);assert.equal(r.semArquivo,0);assert.equal(r.midiasSalvas,1);assert.equal(plays,1);assert.equal(h.videoNode.muted,false);assert.equal(h.videoNode.paused,true);assert.equal(scroll.scrollTop,1100);assert.equal((await h.enviar('zip')).ok,true);
+});
+test('funil: play bloqueado informa a pendência e mantém ZIP indisponível',async()=>{
+ const h=montar();await new Promise(r=>setTimeout(r,5));prepararAuto(h);h.videoNode.play=()=>Promise.reject(Error('NotAllowedError'));
+ const r=await h.enviar('midias');assert.equal(r.ok,true);assert.equal(r.semArquivo,1);assert.match(r.pendencias[0].motivo,/bloqueou o play/);assert.equal((await h.enviar('zip')).ok,false);
+});
+test('funil: mudança de conversa durante play interrompe e restaura o player',async()=>{
+ const h=montar();await new Promise(r=>setTimeout(r,5));prepararAuto(h);h.videoNode.play=()=>{h.ctx.location.hash='#@outro';return Promise.resolve();};
+ const r=await h.enviar('midias');assert.equal(r.ok,false);assert.match(r.erro,/conversa.*mudou/);assert.equal(h.videoNode.muted,false);assert.equal(h.videoNode.paused,true);
+});
+
+test('funil: aciona apenas controles de mídia e nunca respostas ou links do bot',async()=>{
+ const h=montar();await new Promise(r=>setTimeout(r,5));prepararAuto(h);let resposta=0,link=0,play=0;const query=h.bubble.querySelectorAll;
+ h.bubble.querySelectorAll=s=>s.startsWith('.video-play,')?[{closest:()=>null,classList:{contains:()=>false},click(){play++;h.videoNode.currentSrc=h.videoNode.src='blob:https://web.telegram.org/controle';}},{closest:()=>({}),click(){resposta++;}},{closest:()=>({}),click(){link++;}}]:query(s);
+ h.videoNode.play=()=>Promise.resolve();const r=await h.enviar('midias');assert.equal(r.semArquivo,0);assert.equal(play,1);assert.equal(resposta,0);assert.equal(link,0);
+});
+test('funil: interromper preserva arquivos e libera os comandos novamente',async()=>{
+ const h=montar();await new Promise(r=>setTimeout(r,5));prepararAuto(h);h.videoNode.play=()=>{h.enviar('parar-midias');return Promise.resolve();};
+ const r=await h.enviar('midias');assert.equal(r.ok,false);assert.match(r.erro,/interrompida/);assert.equal((await h.enviar('estado')).capturando,false);assert.equal((await h.enviar('limpar')).ok,true);
+});
+test('funil: resposta HTML não se transforma em arquivo de vídeo',async()=>{
+ const h=montar();await new Promise(r=>setTimeout(r,5));h.ctx.fetch=async()=>({ok:true,status:200,headers:{get:()=> 'text/html'},blob:async()=>new Blob(['<html>Login</html>'])});
+ await h.enviar('tela');await new Promise(r=>setTimeout(r,20));const r=await h.enviar('estado');assert.equal(r.midiasSalvas,0);assert.match(r.pendencias[0].motivo,/não o arquivo completo/);assert.equal((await h.enviar('zip')).ok,false);
 });

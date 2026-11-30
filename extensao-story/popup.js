@@ -72,8 +72,10 @@ async function atualizarFunil() {
   if (r.secao) $("tgSecao").value = r.secao;
   const fa = $("fnFotoAviso"); fa.hidden = !(r.foto && r.fotoLargura > 0 && r.fotoLargura < 300); if (!fa.hidden) fa.textContent = `Foto do bot pequena (${r.fotoLargura} px). Clique no nome do bot no Telegram para abrir “Dados do bot”: a foto grande é capturada sozinha.`;
   const aviso = $("fnAviso"); aviso.hidden = !(r.semArquivo > 0);
-  if (r.semArquivo > 0) aviso.textContent = `${r.semArquivo} mídia(s) ainda sem arquivo. Vídeos e áudios só carregam depois do play: dê play no Telegram e eu pego automaticamente.`;
-  for(const id of ["tgGravar","tgTela","tgHistorico","tgRevisar","tgZip"])if($(id))$(id).disabled=!!r.capturando||(id==="tgZip"&&((r.semArquivo||0)>0||(r.baixando||0)>0));
+  if (r.semArquivo > 0) aviso.textContent = `${r.semArquivo} mídia(s) pendente(s). ${r.capturando?'Carregando os arquivos, mantenha a conversa aberta.':'Use Carregar todas as mídias para tentar salvar os arquivos que faltam.'}`;
+  const lista=$('fnPendencias');if(lista){lista.replaceChildren();lista.hidden=!r.pendencias?.length;for(const p of r.pendencias||[]){const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent=`${p.tipo} · mensagem ${p.mensagem}`;s.textContent=p.motivo;li.append(b,s);lista.append(li);}}
+  for(const id of ["tgGravar","tgTela","tgHistorico","tgMidias","tgRevisar","tgZip","tgLimpar","tgSecao"])if($(id))$(id).disabled=!!r.capturando||(id==="tgZip"&&(!(r.mensagens>0)||(r.semArquivo||0)>0||(r.baixando||0)>0));
+  if($('tgPararMidias'))$('tgPararMidias').hidden=!r.capturando;
   const bot = $("fnBot"); bot.hidden = !r.bytes; if (r.bytes) bot.textContent = "Guardado para o ZIP: " + bytesLegivel(r.bytes);
 }
 const VISTAS = ["menu", "instagram", "import", "funil", "shark"];
@@ -103,6 +105,8 @@ setInterval(() => { if (!$("trk-funil").hidden && !$("modoClonador").hidden) atu
 const agir = (id, fn) => $(id).addEventListener("click", async () => { try { status2(""); await fn(); } catch (e) { status2(e.message || "Não consegui concluir.", true); } });
 agir("tgGravar", async () => { const r = await pedir("telegram", "gravar"); funilGravando = !!r?.gravando; pintarGravar(); status2(funilGravando ? "Gravando: rode o funil no bot. Dê play nos vídeos e áudios para eu pegar os arquivos." : "Gravação parada. Baixe o ZIP quando quiser."); atualizarFunil().catch(() => {}); });
 agir("tgHistorico",async()=>{status2("Percorrendo o histórico. Mantenha esta conversa aberta…");await pedir("telegram","historico");await atualizarFunil();status2("Histórico lido. Revise as mídias antes de baixar.");});
+agir("tgMidias",async()=>{const b=$('tgMidias');b.disabled=true;status2('Carregando vídeos, áudios e imagens. Mantenha a conversa aberta…');try{const r=await pedir('telegram','midias');status2(`${r.midiasSalvas} de ${r.midias} mídias salvas.${r.semArquivo?' Confira as pendências.':' Pronto para revisar e baixar.'}`);}finally{await atualizarFunil();}});
+agir("tgPararMidias",async()=>{await pedir('telegram','parar-midias');status2('Interrompendo a coleta. Os arquivos salvos serão mantidos.');});
 agir("tgRevisar",async()=>{await pedir("telegram","revisar");status2("Prévia aberta na conversa do Telegram.");});
 agir("tgTela", async () => { const r = await pedir("telegram", "tela"); status2(`Capturado: ${r?.itens ?? 0} itens no total.`); atualizarFunil().catch(() => {}); });
 agir("tgZip", async () => {

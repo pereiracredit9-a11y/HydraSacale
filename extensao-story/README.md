@@ -1,3 +1,10 @@
+## Companion 4.158.0 — Carregar mídias do funil Telegram
+
+- Novo botão Carregar todas as mídias: percorre o histórico, aciona controles locais de mídia e tenta iniciar vídeos e áudios sem som. Restaura players e rolagem; permite interromper e repetir pendências. Não aciona respostas do bot.
+- Play, metadados e mudanças de src passam a disparar coleta também com gravação desligada. Arquivos incompletos, HTML, playlists, erros e bloqueio de autoplay ficam pendentes, com motivo por mensagem; ZIP completo permanece bloqueado. Limites de 150 MB por arquivo e 600 MB por captura.
+- Interface reorganizada em captura e revisão/download, com botões compactos e lista de pendências.
+- Validado com testes locais simulados. Homologação com Telegram Web real e revisão visual pendentes; a marcação do player pode variar entre Web A/K e mídia indisponível continua exigindo conferência. Sem commit, push ou deploy.
+
 ## 4.155.0 — Continuidade da maturação e retomada da sessão (30/11/2026)
 
 - Pedido: manter a primeira conta maturando enquanto a próxima cadastra; investigar retorno ao login e organizar o progresso. Implementação local, homologação real pendente.
