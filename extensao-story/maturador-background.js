@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.150.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.151.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -330,6 +330,7 @@
   async function executar(m,sender) {
     const k=chave(m,sender), j=await ler(k);
     if(m.tipo==='ESTUDIO_MAT_TEMP_EMAIL')return {ok:true,...await EstudioTempEmail.gerar(k,m.provedor)};
+    if(m.tipo==='ESTUDIO_MAT_CODIGOS_OPEN'){await chrome.tabs.create({url:chrome.runtime.getURL('email-codes.html'),active:true});return {ok:true,nota:'Central de códigos aberta na extensão.'};}
     if(m.tipo==='ESTUDIO_MAT_EMAIL_ACCESS'){if(!['gmail','outlook'].includes(m.provedor))throw Error('Escolha Gmail ou Outlook.');await chrome.tabs.create({url:chrome.runtime.getURL('email-access.html')+'?provedor='+m.provedor,active:true});return {ok:true,nota:'Confirme o acesso na aba da extensão e volte para identificar suas contas.'};}
     if(m.tipo==='ESTUDIO_MAT_CONTAS_CONECTADAS')return {ok:true,...(await EstudioCadastro.contasConectadas())};
     if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:VERSAO,job:C.resumo(j),usosEmail:await globalThis.EstudioEmailUsage?.listar(k)||{},gmail:await Promise.resolve(globalThis.EstudioCadastro?.permitido()).catch(()=>false),outlook:await Promise.resolve(globalThis.EstudioCadastro?.permitido("conta@outlook.com")).catch(()=>false)};
@@ -489,7 +490,7 @@
     })().then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|EMAIL_ACCESS|EMAIL|TEMP_EMAIL)$/.test(m?.tipo || '') || !permitido(s))return false;
+    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|CODIGOS_OPEN|EMAIL_ACCESS|EMAIL|TEMP_EMAIL)$/.test(m?.tipo || '') || !permitido(s))return false;
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{

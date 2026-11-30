@@ -81,3 +81,18 @@
 - Testes: 362 testes direcionados, 360 aprovados, zero falhas e dois opcionais de navegador ignorados. Integração com motor real em adaptadores simulados: primeira volta ao login, recupera acesso, segunda confirma durante a bio da primeira, ambas concluem cadastro/foto/bio/profissional/Story/DM/navegação/seguir, sem apagar cookies ou fechar contextos prematuramente. Outros casos cobrem tentativa única, continuação manual, CAPTCHA/2FA/conta diferente, progresso e fechamento só das finalizadas.
 - Limites: sem cadastro, envio ou leitura de caixa real. Leitura da janela Chrome via Computer Use não foi autorizada a tempo; não foi possível confirmar se a conta da execução anterior foi criada. A correção foi validada em simulação. Git inicial limpo; safe.directory aplicado somente no comando e para esta pasta autorizada, sem alterar configuração persistente. Terminal principal indisponível; aviso final Maestri pendente, relatório registrado aqui.
 - Versões/cache sincronizados, ZIPs 4.150.0 regenerados e históricos preservados. Sem commit, push ou deploy executados.
+
+
+## Companion 4.151.0 — central de códigos e Outlook
+
+Pedido: reunir códigos do Instagram para copiar manualmente e corrigir a identificação de contas no Outlook com acesso permitido.
+
+Resposta: ✅ Implementação local concluída. Nova central em `email-codes.html`, acessível pelo popup e por “Seus códigos” no Maturador. Mostra caixa, tipo, código, idade, filtro por e-mail, copiar, abrir caixa, pausar e limpar. Leitura a cada 10 segundos enquanto a central está aberta; dados só em memória nesta aba, sem servidor ou armazenamento persistente. Somente páginas autorizadas, licença ativa e remetente do domínio Instagram; remetente pelo nome não basta. Horário desconhecido é exibido como detecção. Mensagens ambíguas são ignoradas.
+
+Outlook: ampliados os seletores do avatar, com fallback independente nos quadros autorizados e shadow DOM; lê somente identidade da conta, nunca e-mail de remetentes como conta. Teste reproduz título sem endereço e novo botão que o leitor anterior não reconhecia.
+
+Testes: suíte selecionada com 373 verificações: 371 aprovadas, 0 falhas, 2 testes opcionais de navegador ignorados. Depois, regressão adicional da identificação e suíte específica: 25/25 aprovados. Teste adicional de código aberto no Outlook e destinatário incorreto também passou. Total distinto: 375 verificações, 373 aprovadas, 2 ignoradas (100% das executadas). Sintaxe dos três novos scripts e git diff --check aprovados.
+
+Para olhar: não foi validado em caixa real ou Chrome interativo. Leitura acompanha mensagens carregadas; pode exigir abrir o e-mail e expandir remetente/detalhes quando o preview não oferece dados. Não percorre automaticamente todas as mensagens nem contas fechadas. Central deve permanecer aberta; códigos não sobrevivem ao fechamento.
+
+ZIPs 4.151.0 e cache v187 sincronizados; históricos preservados. Sem commit, push ou deploy. Comunicação Maestri indisponível: list/debug informaram MAESTRI_PIPE ausente neste terminal; aviso ao Cérebro não foi enviado.

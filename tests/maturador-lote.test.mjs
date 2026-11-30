@@ -93,7 +93,7 @@ test('"Continuar automaticamente": a ponte e o worker aceitam o comando e o esta
   assert.equal(enviados[0]?.tipo,'ESTUDIO_MAT_AUTO');assert.equal(enviados[0].ativo,true);
   listeners.message({source:window,origin:'https://hydrascale.vercel.app',data:{tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',confirmarLista:true,contas:[{email:'a@outlook.com',username:'a',pulaLogin:true}]}});
   assert.equal(enviados[1].contas[0].pulaLogin,true);
-  const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');assert.match(bg,/ESTUDIO_MAT_\(STATUS\|[^)]*\|AUTO\|CONTAS_CONECTADAS\|EMAIL_ACCESS\|EMAIL\|TEMP_EMAIL\)\$/);
+  const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');assert.match(bg,/ESTUDIO_MAT_\(STATUS\|[^)]*\|AUTO\|CONTAS_CONECTADAS\|CODIGOS_OPEN\|EMAIL_ACCESS\|EMAIL\|TEMP_EMAIL\)\$/);
   const ctx=vm.createContext({URL});vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js',import.meta.url),'utf8'),ctx);
   assert.equal(ctx.EstudioMaturadorCore.resumo({id:'j',config:{username:'a',minutos:1},etapas:[],autoRetomar:true}).autoRetomar,true);
 });

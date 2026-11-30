@@ -11,8 +11,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 test('bridge e worker aceitam a mensagem de contas conectadas (senão a ponte descarta o comando)', async()=>{
   const bridge=await readFile(new URL('../extensao-story/content-bridge.js',import.meta.url),'utf8');
   const bg=await readFile(new URL('../extensao-story/maturador-background.js',import.meta.url),'utf8');
-  assert.match(bridge,/CONTAS_CONECTADAS\|EMAIL_ACCESS\|EMAIL\|TEMP_EMAIL\)\$\/\.test\(event\.data\.tipo/);
-  assert.match(bg,/CONTAS_CONECTADAS\|EMAIL_ACCESS\|EMAIL\|TEMP_EMAIL\)\$\/\.test\(m\?\.tipo/);
+  assert.match(bridge,/CONTAS_CONECTADAS\|CODIGOS_OPEN\|EMAIL_ACCESS\|EMAIL\|TEMP_EMAIL\)\$\/\.test\(event\.data\.tipo/);
+  assert.match(bg,/CONTAS_CONECTADAS\|CODIGOS_OPEN\|EMAIL_ACCESS\|EMAIL\|TEMP_EMAIL\)\$\/\.test\(m\?\.tipo/);
   assert.match(bg,/m\.tipo==='ESTUDIO_MAT_CONTAS_CONECTADAS'/);
 });
 
@@ -26,9 +26,9 @@ async function carregarCadastro({abas}){
       storage:{session:null},
       cookies:{getAllCookieStores:async()=>[],getAll:async()=>[]},
       tabs:{query:async({url})=>abas.filter(t=>url.some(u=>t.url.startsWith(u.replace('/*','')))).map(t=>({id:t.id,url:t.url}))},
-      scripting:{executeScript:async({target,func})=>{const t=abas.find(x=>x.id===target.tabId),docs=[t.doc,...(target.allFrames?t.quadros||[]:[])],saida=[];for(const [i,d] of docs.entries()){ctx.location={origin:i&&t.origemQuadro||new URL(t.url).origin};ctx.document=d();saida.push({frameId:i,result:await func()});}return saida;}}
+      scripting:{executeScript:async({target,func,args=[]})=>{const t=abas.find(x=>x.id===target.tabId),docs=[t.doc,...(target.allFrames?t.quadros||[]:[])],saida=[];for(const [i,d] of docs.entries()){ctx.location={origin:i&&t.origemQuadro||new URL(t.url).origin};ctx.document=d();saida.push({frameId:i,result:await func(...args)});}return saida;}}
     }});
-  vm.runInContext(outlook,ctx);vm.runInContext(cadastro,ctx);
+  vm.runInContext(await readFile(new URL('../extensao-story/email-reader.js',import.meta.url),'utf8'),ctx);vm.runInContext(outlook,ctx);vm.runInContext(cadastro,ctx);
   return ctx.EstudioCadastro;
 }
 // Outlook novo: o título mostra só o NOME e o menu do avatar começa fechado (abre quando a extensão clica no avatar).
@@ -135,4 +135,14 @@ test('Outlook: erro de leitura aparece na nota, sem expor e-mail', async()=>{
   const E=await carregarCadastro({abas:[abaOutlook({doc:()=>{throw Error('Frame removido de ana@outlook.com');}})]});
   const r=await E.contasConectadas();
   assert.match(r.nota,/Erro ao ler a aba: Frame removido de \[e-mail\]/);assert.ok(!r.nota.includes('ana@'));
+});
+
+
+test('Outlook: fallback identifica avatar novo quando seletor antigo falha',async()=>{
+ let aberto=false,cliques=0;
+ const email={textContent:'liliana@outlook.com',innerText:'liliana@outlook.com',children:[],getAttribute:()=>null,getBoundingClientRect:visivel};
+ const avatar={children:[],getAttribute:()=>null,getBoundingClientRect:visivel,click(){aberto=true;cliques++;}};
+ const doc=()=>({...vazio(),title:'Email – Liliana Hinkle – Outlook',querySelectorAll:sel=>sel.includes('data-automationid="MeControl"')?[avatar]:sel.includes('mectrl_currentAccount_secondary')&&aberto?[email]:[]});
+ const E=await carregarCadastro({abas:[abaOutlook({doc})]});
+ const r=await E.contasConectadas();assert.deepEqual(emailsDe(r),['liliana@outlook.com']);assert.equal(cliques,1);assert.match(r.nota,/conta lida em 1/);
 });

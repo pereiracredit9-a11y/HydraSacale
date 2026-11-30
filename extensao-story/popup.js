@@ -115,6 +115,7 @@ agir("abrirImportar", () => abrir("https://hydrascale.vercel.app/painel#telegram
 
 $("importarPerfil").addEventListener("click", () => abrir(chrome.runtime.getURL("importar.html")));
 $("trackerPerfil").addEventListener("click", async () => { const t = await abaAtiva(), win = await EstudioPopupBrowserWindowId(); const u = new URL(chrome.runtime.getURL("importar.html")); u.searchParams.set("origem", win); if (t?.id) u.searchParams.set("tab", t.id); await abrir(u.href); });
+$("abrirCodigos").addEventListener("click",()=>abrir(chrome.runtime.getURL("email-codes.html")));
 $("abrirMaturador").addEventListener("click", () => abrir("https://hydrascale.vercel.app/painel#maturador"));
 $("permitirGmail").addEventListener("click",()=>abrir(chrome.runtime.getURL('email-access.html')+'?provedor=gmail'));
 $("permitirZernio").addEventListener("click",async()=>{try{const ok=await chrome.permissions.request({origins:['https://zernio.com/*']});mostrarStatus(ok?'Zernio permitida: cadastro, chave privada e conexão da dupla.':'Permissão Zernio não concedida.');}catch{mostrarStatus('Não foi possível habilitar a Zernio.',true);}});

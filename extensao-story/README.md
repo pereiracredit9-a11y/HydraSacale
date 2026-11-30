@@ -1,4 +1,4 @@
-## 4.150.0 — Continuidade da maturação e retomada da sessão (30/11/2026)
+## 4.151.0 — Continuidade da maturação e retomada da sessão (30/11/2026)
 
 - Pedido: manter a primeira conta maturando enquanto a próxima cadastra; investigar retorno ao login e organizar o progresso. Implementação local, homologação real pendente.
 - Motor: retoma tela normal de login após tentativa de código ou durante a rotina, somente no cadastro iniciado e usuário esperado. Grava a intenção antes do clique; uma tentativa automática e 30s para confirmar acesso. Falha, CAPTCHA/2FA ou conta diferente preservam etapas e aguardam pessoa. Senha temporária não aparece em relatórios/logs.
@@ -6,7 +6,7 @@
 - Isolamento e progresso: libera a próxima confirmação enquanto a primeira termina todas as etapas. Contextos permanecem abertos após a rotina, para conferência. Fechar janelas concluídas preserva resultados e não fecha conta ativa. Painel separa cadastros confirmados, rotinas concluídas e todas as etapas de cada conta.
 - Testes: 362 testes direcionados, 360 aprovados, zero falhas e dois opcionais de navegador ignorados. Integração com motor real em adaptadores simulados: primeira volta ao login, recupera acesso, segunda confirma durante a bio da primeira, ambas concluem cadastro/foto/bio/profissional/Story/DM/navegação/seguir, sem apagar cookies ou fechar contextos prematuramente. Outros casos cobrem tentativa única, continuação manual, CAPTCHA/2FA/conta diferente, progresso e fechamento só das finalizadas.
 - Limites: sem cadastro, envio ou leitura de caixa real. Leitura da janela Chrome via Computer Use não foi autorizada a tempo; não foi possível confirmar se a conta da execução anterior foi criada. A correção foi validada em simulação. Git inicial limpo; safe.directory aplicado somente no comando e para esta pasta autorizada, sem alterar configuração persistente. Terminal principal indisponível; aviso final Maestri pendente, relatório registrado aqui.
-- Versões/cache sincronizados, ZIPs 4.150.0 regenerados e históricos preservados. Sem commit, push ou deploy executados.
+- Versões/cache sincronizados, ZIPs 4.151.0 regenerados e históricos preservados. Sem commit, push ou deploy executados.
 
 ## 4.149.0 — Preenchimento paralelo e fila somente na confirmação (30/11/2026)
 
@@ -1005,3 +1005,7 @@ Cada mídia tem limite técnico de 400 MB. Acervos grandes são divididos automa
 Foto e bio podem ser guardadas para cada destino no Maturador deste navegador. Para aplicá-las no Instagram, selecione o destino, conecte a sessão correspondente e revise/inicie o preparo. Isso não troca o @usuário nem publica durante a captura. Duas origens podem alimentar os posts de um destino, mas o preparo de foto/bio exige uma única origem por destino.
 
 Posts já importados no destino são preservados e não são reagendados. Após um erro de agendamento, confira o status em Posts antes de repetir; não há repetição automática de um envio sem confirmação. Os arquivos ZIP não incluem cookies nem credenciais da sessão.
+
+
+### Central de códigos
+Abra **Central de códigos do Instagram** no popup. Funciona independentemente de uma fila do Maturador. Mantenha suas caixas Gmail/Outlook abertas neste Chrome e autorize os provedores. Mostra códigos encontrados nas mensagens carregadas, caixa, tipo, tempo e botão Copiar; leitura a cada 10 segundos. Para conteúdo sem remetente verificável no preview, abra a mensagem e expanda os detalhes. Não navega pela caixa nem troca contas. Dados apenas na memória da aba; fechar apaga. O tempo é de recebimento quando disponível, ou de detecção quando não é possível ler a data.

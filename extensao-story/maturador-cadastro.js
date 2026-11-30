@@ -292,7 +292,7 @@
     const achados=[],add=email=>{if(email&&!achados.some(x=>x.email===email))achados.push({email,nome:''});};
     for(const email of emails(document.title))add(email);
     for(const e of todos('#mectrl_currentAccount_secondary,#mectrl_currentAccount_primary,[data-testid="account-email"]').filter(visivel))for(const email of emails(e.textContent))add(email);
-    const gatilho=()=>todos('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"]').find(visivel);
+    const gatilho=()=>todos('#O365_MainLink_Me,#mectrl_main_trigger,[data-testid="mectrl_main_trigger"],#meInitialsButton,#mePhotoButton,#meControl,[data-testid="meControl"],button[aria-label*="Account manager" i],button[aria-label*="Gerenciador de contas" i],button[aria-label*="Gestor de contas" i]').find(visivel);
     const marcador=()=>todos('button,a,div,span').find(e=>visivel(e)&&!e.children.length&&/^(terminar sess[ãa]o|sign out)$/i.test(String(e.textContent||'').trim()));
     let aberto=marcador(),abrimos=false;
     if(!aberto){
@@ -336,6 +336,11 @@
           const resultados=await chrome.scripting.executeScript({target:{tabId:t.id,allFrames:true},func:identificarOutlook,args:[]});
           const antes=achadas.length;
           for(const {result:r} of resultados){if(!r)continue;quadros++;avatar=avatar||r.avatar;menu=menu||r.menu;for(const c of r.contas)add(c.email,c.nome);}
+          if(achadas.length===antes&&globalThis.EstudioEmailReader){
+            let extras;const cmd={func:EstudioEmailReader.lerCaixaInstagram,args:[{abrirMenu:true,lerCodigos:false}]};
+            try{extras=await chrome.scripting.executeScript({...cmd,target:{tabId:t.id,allFrames:true}});}catch{extras=await chrome.scripting.executeScript({...cmd,target:{tabId:t.id}});}
+            for(const {result:r} of extras){if(!r)continue;avatar=avatar||r.avatar;menu=menu||r.menu;for(const c of r.contas||[])add(c.email,c.nome);}
+          }
           if(achadas.length>antes)lidas++;
           const [m]=await chrome.scripting.executeScript({target:{tabId:t.id},func:EstudioOutlook.contasVisiveis});
           for(const c of m?.result||[])add(c.email,c.nome);
@@ -351,5 +356,5 @@
     const nota=(achadas.length?'Escolha um e-mail em Usar minhas contas e continue em Criar contas.':'Nenhuma conta identificada.')+' '+diag.join(' ');
     return {contas:achadas,nota};
   }
-  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,encerrarSessao,passo,provedor,contasConectadas};
+  globalThis.EstudioCadastro={validar,guardar,ler,apagar,permitido,abrir,abrirCadastro,encerrarSessao,passo,provedor,contasConectadas,identificarOutlook};
 })();

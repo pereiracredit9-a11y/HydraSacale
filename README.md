@@ -41,3 +41,8 @@ As notificações comparam novas consultas com uma linha de base, adaptam os mar
 ## Validação e entrega
 
 Execute `npm test` ou `npm.cmd test`. Consulte `RELATORIO-ENTREGA.md` para os recursos entregues, as verificações realizadas e os pontos que precisam de confirmação no ambiente publicado.
+
+
+## Companion 4.151.0 — seus códigos
+
+No ícone do Companion, abra **Central de códigos do Instagram**. Mantenha a central e suas caixas Gmail/Outlook abertas neste perfil do Chrome, com permissão concedida. A central mostra os códigos identificados nas mensagens carregadas, o e-mail de origem, o tempo e o botão Copiar. Se não aparecer, abra a mensagem e expanda o remetente. O histórico fica só na aba; fechar apaga. A identificação do Outlook ganhou suporte a novos botões de conta. Validação automatizada; sem leitura real de caixas ou deploy.
