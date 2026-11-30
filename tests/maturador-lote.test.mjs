@@ -15,13 +15,13 @@ test('lista colada aceita separadores comuns, mantém a senha inteira e recusa l
   assert.equal(r.erros.length,2);assert.match(r.erros[0],/Linha 4/);
   assert.equal(analisarLista(Array.from({length:21},(_,i)=>`u${i}@gmail.com senha`).join('\n')).erros.some(e=>/20/.test(e)),true);
 });
-test('validação rejeita Gmail repetido por pontos/+, @usuário repetido, senha curta e linha sem senha',()=>{
+test('validação agrupa aliases Gmail, rejeita @usuário repetido, senha curta e linha sem senha',()=>{
   const ok=[{email:'a.na@gmail.com',username:'ana'},{email:'bia@gmail.com',username:'bia'}];
   assert.deepEqual(validarLote(ok,{senhaPadrao:'12345678',senhas:['x','y']}),[]);
   assert.equal(canonicoGmail('A.na+teste@gmail.com'),'ana');
   const dup=validarLote([...ok,{email:'ana+2@gmail.com',username:'ana'}],{senhaPadrao:'12345678',senhas:['x','y','z']});
   assert.ok(dup.some(e=>/@usuário já está/.test(e)));
-  for(const repetido of ['ana+teste@gmail.com','a.na@googlemail.com'])assert.ok(validarLote([...ok,{email:repetido,username:'outra'}],{senhaPadrao:'12345678',senhas:['x','y','z']}).some(e=>/Cada e-mail cria só uma conta/.test(e)));
+  for(const repetido of ['ana+teste@gmail.com','a.na@googlemail.com'])assert.deepEqual(validarLote([...ok,{email:repetido,username:'outra'}],{senhaPadrao:'12345678',senhas:['x','y','z']}),[]);
   assert.ok(validarLote(ok,{senhaPadrao:'curta',senhas:['x','y']}).some(e=>/8 a 200/.test(e)));
   assert.ok(validarLote(ok,{senhaPadrao:'12345678',senhas:['x','']}).some(e=>/senha do e-mail/.test(e)));
   assert.ok(validarLote([{email:'x@yahoo.com',username:'ok'}],{senhaPadrao:'12345678',senhas:['x']}).some(e=>/Gmail ou Outlook\/Hotmail válido/.test(e)));

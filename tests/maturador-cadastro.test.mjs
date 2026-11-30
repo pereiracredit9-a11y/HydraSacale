@@ -68,6 +68,40 @@ async function fixture({script,step,perm=true,instagramLogado=false,novaConta,te
 }
 const GMAIL_OK=()=>({pronto:true,nota:'Gmail confirmado'});
 
+test('fila termina cada e-mail na ordem e registra falha de cadastro sem prender as próximas contas',async()=>{
+  let x;const ordem=[];
+  x=await fixture({script:GMAIL_OK,step:m=>{
+    if(m.etapa==='cadastro'){ordem.push(m.config.username);if(m.config.username==='ana2'){x.world.identidade='Sessão não confirmada';return {erro:true,nota:'Cadastro recusado para ana2'};}x.world.identidade=null;return {concluido:true,cadastroEnviado:true};}
+    return {concluido:true};
+  }});
+  const contas=[...['ana1','ana2','ana3'].map(username=>({email:'ana@gmail.com',username,pulaLogin:true})),...['bia1','bia2'].map(username=>({email:'bia@outlook.com',username,pulaLogin:true}))];
+  assert.equal((await x.start({contas})).ok,true);await x.drain(180);
+  assert.deepEqual(ordem,['ana1','ana2','ana3','bia1','bia2']);assert.equal(x.job().status,'concluido-com-erros');
+  const resumo=await x.status();assert.equal(resumo.lote.contas[1].status,'concluido-com-erros');assert.match(resumo.lote.contas[1].erro,/Cadastro recusado/);
+  assert.equal(resumo.lote.contas[0].status,'concluido');assert.equal(resumo.lote.contas[4].status,'concluido');
+  assert.ok(!x.chamadas.mensagens.some(m=>m.tipo==='ESTUDIO_MAT_STEP'&&m.config.username==='ana2'&&m.etapa==='bio'));
+});
+
+test('dock distingue espera, recebimento e confirmação; código só sai para a aba proprietária',async()=>{
+  let liberar;const aguardando=new Promise(r=>liberar=r);
+  const x=await fixture({script:o=>o.args?.[2]?{codigo:'654321',nota:'Código encontrado'}:{pronto:true},step:m=>m.codigo?aguardando:{cadastroEnviado:true,codigoEmail:true}});
+  await x.start({contas:[{email:'ana@gmail.com',username:'ana1',pulaLogin:true}],config:{...base,bio:''}});await x.drain(12);
+  const job=x.job();assert.equal(job.confirmacaoEmail.estado,'enviando');
+  const dock=await x.call({tipo:'ESTUDIO_MAT_DOCK_STATUS'},FROM_IG);assert.equal(dock.job.confirmacaoEmail.codigo,'654321');
+  assert.ok(!JSON.stringify(await x.status()).includes('654321'),'código não entra no resumo do painel');
+  assert.equal((await x.call({tipo:'ESTUDIO_MAT_DOCK_STATUS'},{...FROM_IG,tab:{id:99}})).job,null);
+  const view=await x.call({tipo:'ESTUDIO_MAT_DOCK_VIEW',jobId:job.id,aberto:true},FROM_IG);assert.equal(view.job.dockAberto,true);
+  liberar({concluido:true,nota:'Cadastro confirmado'});await x.tick();await x.drain(20);
+  const fim=await x.call({tipo:'ESTUDIO_MAT_DOCK_STATUS'},FROM_IG);assert.equal(fim.job.confirmacaoEmail.estado,'confirmado');assert.equal(fim.job.confirmacaoEmail.codigo,undefined);assert.equal(fim.job.dockAberto,true);
+});
+
+test('e-mail sem código após o limite registra erro e libera o próximo e-mail',async()=>{
+  const x=await fixture({script:o=>o.args?.[0]==='ana@gmail.com'&&o.args?.[2]?{semMensagem:true}:{pronto:true},step:m=>m.config.email==='ana@gmail.com'?{cadastroEnviado:true,codigoEmail:true}:{concluido:true}});
+  await x.start({contas:[{email:'ana@gmail.com',username:'ana1',pulaLogin:true},{email:'bia@outlook.com',username:'bia2',pulaLogin:true}],config:{...base,bio:''}});
+  await x.drain(8);assert.equal(x.job().confirmacaoEmail.estado,'aguardando');x.job().tentativasGmail=90;await x.drain(50);
+  assert.equal(x.job().status,'concluido-com-erros');assert.match(x.job().lote.contas[0].erro,/código não chegou/);assert.equal(x.job().lote.contas[1].status,'concluido');
+});
+
 test('Yandex comprado recebe código pela API e não pede login nem permissão de e-mail',async()=>{
   const x=await fixture({perm:false,script:()=>{throw Error('Não abrir caixa de entrada');},
     step:m=>m.etapa!=='cadastro'?{concluido:true}:!m.cadastroEnviado?{andamento:true,cadastroEnviado:true}:m.codigo==='654321'?{concluido:true}:{codigoEmail:true}});
@@ -194,7 +228,7 @@ test('percorre a lista na ordem: resultado por conta, sessão do Instagram troca
 test('conta seguinte começa do zero: etapas pendentes, sem eventos/interações herdados e Gmail reconfirmado',async()=>{
   const x=await fixture({script:GMAIL_OK,step:m=>m.config.username==='ana1'?{concluido:true,nota:'feito ana1'}:{andamento:true,nota:'andando '+m.config.username}});
   await x.start();x.world.cookies=[{name:'sessionid',domain:'.instagram.com',path:'/',storeId:'0'}];
-  await x.drain(40);const j=x.job();
+  await x.drain(18);const j=x.job();
   assert.equal(j.lote.indice,1);assert.equal(j.config.username,'bia2');assert.equal(j.status,'ativo');
   assert.equal(j.lote.contas[0].status,'concluido');assert.ok(j.lote.contas[0].resultado.eventos.some(e=>/ana1/.test(e.mensagem)));
   assert.notEqual(j.etapas[0].status,'concluido','cadastro da conta 2 não herda o resultado da conta 1');assert.doesNotMatch(String(j.etapas[0].resultado||''),/feito ana1/);assert.notEqual(j.etapas[1].status,'concluido');

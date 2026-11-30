@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.143.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.143.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.145.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.145.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -73,7 +73,7 @@
       const opReenviar=opcaoTexto(/^(reenviar codigo( de confirmacao)?|resend (the )?(confirmation )?code)$/);
       if(opReenviar){
         state.reenvios=(state.reenvios||0)+1;
-        if(state.reenvios>4)return pendente('O Instagram não aceitou o código após 4 reenvios. Confira o e-mail e continue.');
+        if(state.reenvios>4)return {erro:true,nota:'O Instagram não aceitou o código após 4 reenvios.'};
         await relatar(m,'Reenviando o código de confirmação ('+state.reenvios+'/4)…');cliqueReal(opReenviar,id);state.ultimoCodigo=null;state.codigoRepetido=0;await espera(1200);
         return {andamento:true,codigoEmail:true,pedirNovoCodigo:true,nota:'Novo código solicitado ao Instagram. Consultando o e-mail…'};
       }
@@ -121,7 +121,7 @@
         const ainda=document.querySelector('input[name="emailOrPhone"]')||entradas.find(x=>RE_EMAIL.test(proprio(x)));
         if(!ainda||!visible(ainda))return {andamento:true,nota:'Cadastro enviado. Acompanhando as próximas confirmações do Instagram…'};
         state.cadTent=(state.cadTent||0)+1;
-        if(state.cadTent>3){const erros=[...document.querySelectorAll('[role="alert"],[aria-live]')].filter(visible).map(e=>e.innerText.trim()).filter(Boolean).join(' · ').slice(0,160);return pendente('O Instagram não aceitou o cadastro'+(erros?': '+erros:'')+'. Confira os dados na página.');}
+        if(state.cadTent>3){const erros=[...document.querySelectorAll('[role="alert"],[aria-live]')].filter(visible).map(e=>e.innerText.trim()).filter(Boolean).join(' · ').slice(0,160);return {erro:true,nota:'O Instagram não aceitou o cadastro'+(erros?': '+erros:'')+'.'};}
       }
       if(!m.senha)return pendente('Digite novamente a senha no Maturador para preencher o cadastro.',{precisaSenha:true});
       // Senha e @ antes do nome: "Nome de utilizador" contém a palavra "nome".
@@ -176,7 +176,7 @@
         const cand=variantesUsuario(c.username).find(v=>!tentados.includes(v));if(!cand)break;
         tentados.push(cand);usuarioUsado=cand;await relatar(m,'@'+tentados.at(-2)+' já existe no Instagram; tentando @'+cand+'.');definir(usuarioCampo,cand);await espera(1500);
       }
-      if(recusado())return pendente('O Instagram recusou o @ '+tentados.map(u=>'@'+u).join(', ')+'. Escolha outro @ no Maturador e clique em Continuar.');
+      if(recusado())return {erro:true,nota:'O Instagram recusou o @ '+tentados.map(u=>'@'+u).join(', ')+'.'};
       // Só envia com todos os campos preenchidos e conferidos (a página pode apagar um valor depois de digitado).
       const errados=['e-mail (ou telemóvel)','nome completo','nome de usuário (utilizador)','senha (palavra-passe)'].filter((_,i)=>String(campos[i].value??'')!==String(valores()[i]));
       if(errados.length)return pendente('O Instagram não manteve o valor do campo: '+errados.join(', ')+'. Confira o formulário nesta página e clique em Continuar no Maturador.');
@@ -269,8 +269,8 @@
   }  async function profissional(m){
     const {jobId:id,config:c}=m;const identity=await conta(c);
     const body=normal(document.body.innerText);
-    const pronto=/sua conta profissional esta pronta|your professional account is ready|creator profile is ready|business profile is ready|perfil de criador esta pronto|(?:teu|seu) perfil de criador(?:\/a)? do instagram esta pronto|agora voce tem uma conta profissional|you now have a professional account/.test(body);
-    if(pronto){const fim=botao(/^(concluido|concluir|done)$/);if(!m.verificar&&fim)cliqueReal(fim,id);return {concluido:true,nota:'O Instagram confirmou a conta profissional.'};}
+    const pronto=/sua conta profissional esta pronta|your professional account is ready|creator profile is ready|business profile is ready|perfil de criador esta pronto|(?:teu|seu) perfil de criador(?:\/a)?(?: de conteudos?)? do instagram esta pronto|agora voce tem uma conta profissional|you now have a professional account/.test(body);
+    if(pronto){const fim=botao(/^(concluido|concluir|done|finish)$/);if(fim)cliqueReal(fim,id);return {concluido:true,nota:'O Instagram confirmou a conta profissional. Configuração concluída.'};}
     const wizard=/convert_to_professional_account/.test(location.pathname);
     if(!wizard&&Number(identity.accountType)===(c.tipo==='business'?2:3))return {concluido:true,nota:'A conta já é do tipo profissional selecionado.'};
     if(m.verificar)return pendente('Confira o resultado da conversão no Instagram. Continue para verificar a etapa atual.');
@@ -287,7 +287,7 @@
     if(assinatura!==state.profAssin){state.profAssin=assinatura;state.profRep=0;}
     const desistiu=()=>{state.profRep=(state.profRep||0)+1;if(state.profRep>5){state.profRep=0;return {erro:true,nota:'O Instagram não avançou na conta profissional após 5 tentativas. Etapa pulada; confira esta conta depois.'};}return null;};
     // Modal must take precedence over the category screen behind it.
-    const confirmar=[...document.querySelectorAll('[role="dialog"]')].filter(visible).find(e=>/mudar para um perfil profissional|switch to a professional/.test(text(e)));
+    const confirmar=[...document.querySelectorAll('[role="dialog"]')].filter(visible).find(e=>/(?:mudar|trocar) para um perfil profissional|switch to a professional/.test(text(e)));
     if(confirmar){const d=desistiu();if(d)return d;const seguir=[...confirmar.querySelectorAll('button,[role="button"]')].find(e=>visible(e)&&/^(continuar|continue)$/.test(text(e)));if(cliqueReal(seguir,id))return {andamento:true,nota:'Confirmando a mudança para perfil profissional.'};return pendente('Confira a confirmação de perfil profissional na aba.');}
     if(/ligar ao facebook|connect to facebook|associar ao facebook/.test(body)){const d=desistiu();if(d)return d;if(cliqueReal(botao(/^(agora nao|not now)$/),id))return {andamento:true,nota:'Continuando sem associar ao Facebook.'};return pendente('Não achei Agora não na etapa de associação ao Facebook.');}
     // 1) Creator / business choice (cards, radios or buttons).
@@ -528,7 +528,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.143.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.145.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

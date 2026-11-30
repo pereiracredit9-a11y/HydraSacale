@@ -372,3 +372,15 @@ test('cadastro: @ recusado pelo Instagram usa a próxima variação, envia e dev
   assert.notEqual(f.usuario.value,'nova_conta');assert.match(f.usuario.value,/^nova_cont/);
   assert.equal(r.usuarioCadastro,f.usuario.value);assert.equal(f.enviou(),1);assert.match(r.nota,new RegExp('@'+f.usuario.value));
 });
+
+
+test('PT-BR: modal Trocar precede categoria; final criador de conteúdo é reconhecido e concluído',async()=>{
+  const x=await fixture();x.loc.pathname='/accounts/convert_to_professional_account/';let tela=0,confirmacoes=0,fins=0;
+  const mk=(innerText,click)=>({innerText,disabled:false,getBoundingClientRect:()=>({width:300,height:80}),getAttribute:()=>null,querySelectorAll:()=>[],querySelector:()=>null,matches:()=>false,click,dispatchEvent(){}});
+  const continuar=mk('Continuar',()=>{confirmacoes++;tela=1;}),fim=mk('Concluir',()=>{fins++;tela=2;}),dialog=mk('Trocar para um perfil profissional?',()=>{});dialog.querySelectorAll=()=>[continuar];
+  x.doc.body={get innerText(){return tela===0?'Selecione uma categoria. Trocar para um perfil profissional? Seu perfil será público.':'Seu perfil de criador de conteúdo do Instagram está pronto. Agora você tem mais feed, acesso ao app para celular. Concluir';}};
+  x.doc.querySelectorAll=q=>q==='[role="dialog"]'?(tela===0?[dialog]:[]):q.startsWith('button,')?[tela===0?continuar:fim]:[];
+  const m={jobId:'job',etapa:'profissional',config:{username:'ana',tipo:'creator',categoria:'Blog pessoal'}};
+  const primeiro=await rodarComTimers(x,x.api.profissional(m));assert.equal(primeiro.andamento,true);assert.equal(confirmacoes,1);
+  const ultimo=await rodarComTimers(x,x.api.profissional({...m,verificar:true}));assert.equal(ultimo.concluido,true);assert.equal(fins,1);
+});

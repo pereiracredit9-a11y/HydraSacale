@@ -72,6 +72,11 @@ export function soltar(alvo){for(const b of alvo.querySelectorAll('.mb-bot')){b.
 // aba do menu: [forma, cor]
 export const AREAS={semana:['circulo','#2f8cff'],direct:['nuvem','#12b5a5'],pauta:['macio','#f29100'],posts:['quadrado','#8b5cf6'],storylink:['gota','#e547c4'],clonador:['trevo','#22b455'],biblioteca:['pilula','#5b6cff'],'importar-perfil':['triangulo','#00a8e8'],maturador:['bolha','#4fbf26'],canvas:['losango','#b44cf0'],telegram:['pentagono','#1d9bf0'],machine:['hexagono','#ff7a1a'],resultados:['macio','#00b878'],ranking:['triangulo','#e0a800'],campanhas:['trevo','#d95bf5'],'priv-painel':['hexagono','#7c7cff'],'bio-priv':['circulo','#f05bb5'],remarketing:['gota','#00bcd4'],clientes:['bolha','#8fb800'],cofre:['quadrado','#c99a2e'],integracoes:['losango','#26c6a0'],ajustes:['pilula','#8d99ae'],hydrasms:['nuvem','#3d7bff'],admin:['pentagono','#a78bfa']};
 export const botDaArea=aba=>AREAS[aba]||AREAS.semana;
+export const PERSONAGENS_MATURADOR={
+  hero:['bolha','#4fbf26',126],sombra:['macio','#9a55e8',76],
+  conta:['macio','#f29100',42],perfil:['gota','#9a55e8',42],rotina:['bolha','#4fbf26',42],
+  gmail:['circulo','#f76b15',34],outlook:['quadrado','#2f80f5',34]
+};
 const VAZIOS=['vazio','dm-estado','dm-chat-vazio','cofre-vazio','adm-vazio-box','hs-vazio','rk-vazio','fox-empty','hub-empty','pagamentos-vazio','cv-painel-vazio','lic-vazio','tg-vazio','clientes-table-empty','pauta-vazia','panorama-vazio','bio-vazia','feed-t-vazio','cln-vazio'];
 const CARGAS=['adm-carregando','cv-carregando','hs-carregando','mat-loading'];
 // Texto do próprio elemento, sem o que a decoração acrescentou.
@@ -149,8 +154,8 @@ function painel(){
     pedido=0;if(!ativo())return;
     visivel.disconnect();
     for(const slot of document.querySelectorAll('[data-maturador-bot]'))if(!slot.querySelector('.mb-bot')){
-      const hero=slot.dataset.maturadorBot==='hero',escuro=slot.dataset.maturadorBot==='sombra';
-      slot.textContent='';slot.append(criarBot(hero?'bolha':escuro?'macio':'circulo',escuro?'#45454b':'#e6e6eb',hero?126:escuro?76:34,!escuro));
+      const spec=PERSONAGENS_MATURADOR[slot.dataset.maturadorBot]||PERSONAGENS_MATURADOR.conta;
+      slot.textContent='';slot.append(criarBot(...spec));
     }
     for(const slot of document.querySelectorAll('[data-mono-progresso]')){
       if(!document.getElementById('monoProgressoCSS')){const css=document.createElement('style');css.id='monoProgressoCSS';css.textContent=CSS_PROGRESSO;document.head.append(css);}

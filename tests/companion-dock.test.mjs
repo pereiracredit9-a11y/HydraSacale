@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 
-test('dock no Chrome: hover, teclado, progresso real, pausa e texto sem HTML',async t=>{
+test('dock no Chrome: abertura explícita, código, DOM estável, teclado e texto sem HTML',async t=>{
   if(process.env.HYDRA_CHROME_UI_TEST!=='1'){t.skip('UI opcional: HYDRA_CHROME_UI_TEST=1; a validação visual também pode usar a prévia no portal Maestri.');return;}
   const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
   try{await access(chrome);}catch{t.skip('Chrome não instalado');return;}
@@ -24,7 +24,7 @@ test('dock no Chrome: hover, teclado, progresso real, pausa e texto sem HTML',as
     const check=(v,m)=>{if(!v)throw Error(m);};
     check(sh.querySelector('.panel').hidden,'starts collapsed');
     sh.querySelector('.rail').dispatchEvent(new Event('pointerenter'));
-    check(!sh.querySelector('.panel').hidden,'hover opens');
+    check(sh.querySelector('.panel').hidden,'hover does not reopen');sh.querySelector('.rail').click();check(!sh.querySelector('.panel').hidden,'explicit click opens');
     check(sh.querySelectorAll('li').length===3,'3 stages');check(sh.querySelectorAll('li.active').length===1,'current stage');
     check(sh.querySelector('.mp-cena').dataset.etapa==='profissional','scene follows real stage');check(sh.querySelector('.mp-ator canvas'),'furry character');
     check(sh.querySelector('.badge').textContent==='1/3','badge progress');
@@ -35,9 +35,14 @@ test('dock no Chrome: hover, teclado, progresso real, pausa e texto sem HTML',as
     sh.querySelector('.close').click();check(sh.querySelector('.panel').hidden,'close');
     sh.querySelector('.rail').click();check(!sh.querySelector('.panel').hidden,'click opens');
     sh.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));check(sh.querySelector('.panel').hidden,'escape closes');
-    job.etapas[1]={id:'story',nome:'<img src=x onerror=alert(1)>',status:'concluido',aviso:true,resultado:'Publicação confirmada; link pendente'};job.status='concluido-com-erros';
-    EstudioCompanionDock.atualizar(job);check(sh.querySelector('li.warn'),'warning');check(!sh.querySelector('img'),'text remains text');
-    sh.querySelector('.rail').click();document.body.dataset.result='OK';
+    await new Promise(r=>setTimeout(r,50));job.etapas[1]={id:'profissional',nome:'<img src=x onerror=alert(1)>',status:'concluido',aviso:true,resultado:'Publicação confirmada; link pendente'};job.status='concluido-com-erros';
+    await EstudioCompanionDock.atualizar(job);check(sh.querySelector('li.warn'),'warning');check(!sh.querySelector('img'),'text remains text');
+    sh.querySelector('.rail').click();
+    await new Promise(r=>setTimeout(r,50));job.status='ativo';job.confirmacaoEmail={estado:'aguardando',email:'demo@outlook.com'};await EstudioCompanionDock.atualizar();
+    check(sh.querySelector('.code-title').textContent==='Esperando o código','waiting state');
+    const originalRow=sh.querySelector('li');job.confirmacaoEmail={estado:'enviando',email:'demo@outlook.com',codigo:'654321'};job.nota='Confirmando o código';await EstudioCompanionDock.atualizar();
+    check(sh.querySelector('.code-digits').textContent==='654321','received code visible');check(sh.querySelector('li')===originalRow,'rows are preserved across updates');
+    sh.querySelector('.close').click();await EstudioCompanionDock.atualizar();check(sh.querySelector('.panel').hidden,'updates do not reopen panel');document.body.dataset.result='OK';
   }catch(e){document.body.dataset.result='FAIL: '+e.message;}})();
   </script></body></html>`;
   await writeFile(page,html);
