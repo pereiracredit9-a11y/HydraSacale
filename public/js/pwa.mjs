@@ -11,9 +11,9 @@ async function animarAbertura() {
   aberturaIniciada = true;
   if (document.documentElement?.getAttribute('data-theme') === 'monobots') {
     // O limite também cobre uma falha ao baixar o módulo: a entrada nunca prende o painel.
-    const seguro = setTimeout(() => splash.remove(), 6500);
+    const seguro = setTimeout(() => splash.remove(), 16000);
     try {
-      const {iniciarAberturaMono} = await import('./mono-abertura.mjs?v=1');
+      const {iniciarAberturaMono} = await import('./mono-abertura.mjs?v=2');
       await iniciarAberturaMono(splash);
       clearTimeout(seguro);
       return;

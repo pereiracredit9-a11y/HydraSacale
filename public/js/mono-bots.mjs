@@ -148,6 +148,10 @@ function painel(){
   function decorar(){
     pedido=0;if(!ativo())return;
     visivel.disconnect();
+    for(const slot of document.querySelectorAll('[data-maturador-bot]'))if(!slot.querySelector('.mb-bot')){
+      const hero=slot.dataset.maturadorBot==='hero',escuro=slot.dataset.maturadorBot==='sombra';
+      slot.textContent='';slot.append(criarBot(hero?'bolha':escuro?'macio':'circulo',escuro?'#45454b':'#e6e6eb',hero?126:escuro?76:34,!escuro));
+    }
     for(const slot of document.querySelectorAll('[data-mono-progresso]')){
       if(!document.getElementById('monoProgressoCSS')){const css=document.createElement('style');css.id='monoProgressoCSS';css.textContent=CSS_PROGRESSO;document.head.append(css);}
       let cena=slot.querySelector('.mp-cena');if(!cena){cena=criarCenaProgresso(document,criarBot);slot.append(cena);}

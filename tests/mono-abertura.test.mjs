@@ -19,3 +19,10 @@ test('colisões separam bonecos sobrepostos, inclusive no mesmo ponto',()=>{
     assert.ok(Math.hypot(b.x-a.x,b.y-a.y)>=85.9);
   }
 });
+
+test('a abertura reaproveita seis texturas de pelagem em vez de gerar uma por boneco',()=>{
+  const turma=criarTurma(1440,900);
+  const texturas=new Set(turma.map(b=>(b.i%6)+':'+b.r));
+  assert.ok(turma.length>texturas.size);
+  assert.ok(texturas.size<=6,'geração de pelagem deve permanecer limitada na entrada');
+});

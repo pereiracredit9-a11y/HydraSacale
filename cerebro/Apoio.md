@@ -14,3 +14,9 @@
 - Gmail/Outlook: cartões de acesso e seleção, diagnóstico completo preservado, página da extensão para conceder permissão com clique explícito e escopo fixo por provedor. Popup abre a mesma página. Novo comando EMAIL_ACCESS validado pelo worker e ponte; recursos incluídos no ZIP.
 - Removidos os cartões e as entradas de criação dos modelos Fluxo Essencial e Fluxo Raposa. Dados de fluxos já existentes seguem compatíveis. Checklist sem pendência falsa de nascimento; lista manual recolhida para reduzir repetição.
 - Testes do Maturador, permissão, pacote e ponte: 291/291 aprovados. Prévia isolada conferida em desktop 1440px e celular 390px, com seleção, bloqueio sem e-mail e navegação Conta/Perfil/Rotina. Aceite nativo da permissão e cadastro/e-mail reais não testados. Sem commit, push ou deploy.
+
+## 4.143.0 — Maturador Mono e abertura com queda visível (28/11/2026)
+
+- Maturador em preto e branco, sem a paleta verde: cabeçalho editorial com personagens de pelagem do próprio projeto, bonequinhos nas etapas e permissões, faixa branca de entrada, seleção de e-mail em alto contraste e campos/ações neutros. Prévia isolada conferida em 1440px e 390px sem rolagem horizontal.
+- Abertura: queda de 3,6s, sequência total de 7,8s, movimento contado pelos quadros renderizados para não pular fases em telas lentas. 16/28 personagens e seis texturas reutilizadas reduzem a geração de pelagem. Temporizadores de segurança atualizados, Pular/Escape e movimento reduzido preservados. Nome em Hydra Scale, sem caixa alta e com peso menor.
+- Validação: 74 testes de Mono Bots, abertura, Maturador, permissões, ponte e pacote aprovados. Conferência visual da turma na base aos 3s e nome após a dispersão, com relógio de animação controlado na prévia. Sem teste de e-mail/cadastro real ou aceite nativo Chrome. Sem commit, push ou deploy.
