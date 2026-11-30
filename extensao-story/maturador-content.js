@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.152.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.152.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.153.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.153.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -233,13 +233,22 @@
     return pendente('Conclua a tela de cadastro aberta no Instagram e clique em Continuar. A preparação seguirá quando @'+c.username+' estiver conectado. [Tela: '+String(document.querySelector('h1,h2,[role="heading"]')?.innerText||location.pathname).replace(/\s+/g,' ').slice(0,60)+']');
   }
   function fotoAtual(){return [...document.querySelectorAll('img')].find(i=>visible(i) && /foto.*perfil|profile.*picture/i.test(i.alt) && i.getBoundingClientRect().left>180)?.src || '';}
+  function arquivoFoto(data){
+    if(typeof data!=='string'||data.length>7*1024*1024)throw Error('Escolha uma foto JPG ou PNG de até 5 MB.');
+    const m=data.match(/^data:(image\/(?:jpeg|png));base64,([a-z0-9+/]+={0,2})$/i);
+    if(!m||m[2].length%4)throw Error('A foto não está no formato JPG/PNG esperado. Selecione a imagem novamente.');
+    let bin;try{bin=atob(m[2]);}catch{throw Error('Não consegui ler a foto. Selecione a imagem novamente.');}
+    if(!bin.length||bin.length>5*1024*1024)throw Error('Escolha uma foto JPG ou PNG de até 5 MB.');
+    const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+    return new File([bytes],'perfil.'+(m[1].toLowerCase()==='image/png'?'png':'jpg'),{type:m[1].toLowerCase()});
+  }
   async function foto(m){
     const {jobId:id,config:c}=m;const idAntes=await conta(c),urlAntes=String(idAntes?.fotoUrl||'').split('?')[0];
     if(m.verificar)return pendente('O envio da foto ficou sem confirmação. Confira a foto no Instagram antes de continuar.');
     await relatar(m,'Localizando o campo de foto de perfil.');const antes=fotoAtual();let input=document.querySelector('input[type="file"][accept*="image"]');
     if(!input){clicar(botao(/^(mudar foto|alterar foto|mudar fotografia|alterar fotografia|change photo|change profile photo|alterar foto do perfil)$/),id);input=await aguardar(()=>document.querySelector('input[type="file"][accept*="image"]'),id,3000);}
     if(!input)return pendente('O Instagram não apresentou o campo de foto. Abra Mudar foto e clique em Continuar no Maturador.');
-    await relatar(m,'Enviando a foto escolhida para o perfil.');const blob=await (await fetch(c.foto)).blob();ativo(id);await conta(c);const transfer=new DataTransfer();transfer.items.add(new File([blob],'perfil.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+    await relatar(m,'Enviando a foto escolhida para o perfil.');const arquivo=arquivoFoto(c.foto);ativo(id);await conta(c);const transfer=new DataTransfer();transfer.items.add(arquivo);input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
     const ok=await aguardar(()=>{const src=fotoAtual();return src && src!==antes && /^https:/.test(src);},id,12000);
     // A imagem na tela pode trocar sem a foto ter sido salva: confirma na sessão do Instagram (URL da foto do perfil mudou).
     const semQuery=u=>String(u||'').split('?')[0];
@@ -562,7 +571,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.152.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.153.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

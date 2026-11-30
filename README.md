@@ -51,3 +51,8 @@ No ícone do Companion, abra **Central de códigos do Instagram**. Mantenha a ce
 ## Companion 4.152.0
 
 Corrige a confirmação do cadastro quando o DOM ainda não respondeu após o login e mantém o auxiliar no quadro principal após navegações. Identificação Outlook consulta também as contas que a Microsoft expõe no seletor oficial, sem trocar o login da caixa aberta. Contas lembradas podem exigir login. Atualize extensão, auxiliar e painel juntos; o pacote local não publica o painel de produção.
+
+
+## Companion 4.153.0
+
+Foto de perfil convertida diretamente dos bytes selecionados, sem fetch no Instagram. Falhas ordinárias depois do cadastro não descartam as demais etapas. A extensão acompanha a fila local por alarme com licença ativa, reduzindo a dependência da aba do painel. Pausa por conexão ausente é distinguida da pausa manual. Validação automatizada; sem deploy ou teste em conta real.

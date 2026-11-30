@@ -5,7 +5,7 @@ import {FilaLocal} from './fila.mjs';
 import {executarWorker} from './worker.mjs';
 import {abrirChromium} from './chromium.mjs';
 import {validarLote} from '../../public/js/maturador-lote.mjs';
-export const VERSAO_AUXILIAR='4.152.0';
+export const VERSAO_AUXILIAR='4.153.0';
 const iguais=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100000000)),agora=Date.now,rodar=executarWorker}={}){
   let token='',origin='',pareado=false,tentativas=0,fila=null,entrada=null,browser=null,heartbeat=0,owner='',abort=new AbortController();
@@ -63,7 +63,7 @@ export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100
       responder(res,404,{erro:'Rota inválida.'});
     }catch(e){responder(res,400,{erro:String(e.message||'Falha no auxiliar.').slice(0,240)});}
   });
-  const watchdog=setInterval(()=>{if(fila&&!['concluido','concluido-com-erros','cancelado'].includes(fila.resumo().status)&&!fila.encerrada&&!fila.pausada&&agora()-heartbeat>45000){fila.pausada=true;for(const h of handles.values())h.call({tipo:'ESTUDIO_MAT_PAUSE',ownerKey:h.owner,jobId:fila.itens.find(i=>i.id===h.item.id)?.job?.id}).catch(()=>{});}},5000);watchdog.unref();
+  const watchdog=setInterval(()=>{if(fila&&!['concluido','concluido-com-erros','cancelado'].includes(fila.resumo().status)&&!fila.encerrada&&!fila.pausada&&agora()-heartbeat>120000){fila.pausada=true;for(const h of handles.values())h.call({tipo:'ESTUDIO_MAT_PAUSE',motivo:'conexao-ausente',ownerKey:h.owner,jobId:fila.itens.find(i=>i.id===h.item.id)?.job?.id}).catch(()=>{});}},5000);watchdog.unref();
   return {server,codigo,async close(){clearInterval(watchdog);fila?.cancelar();abort.abort();for(const resolver of respostas.values())resolver({bloqueado:true,nota:'Auxiliar encerrado.'});respostas.clear();await Promise.allSettled([...handles.values()].map(h=>h.fecharContexto?.()));await browser?.close();await new Promise(r=>server.close(r));}};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.152.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.153.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -61,7 +61,7 @@
   }
   const AGUARDA_EMAIL=/^comprar-\d+@mail\.com$/,EMAIL_COMPRADO=/^[a-z0-9.+_-]+@(?:mail|email|gmail|yandex|icloud)\.com$/;
   async function pularConta(k,j,motivo){
-    if(!j.lote||j.lote.pularFalhas===false)return false;
+    if(!j.lote||j.lote.pularFalhas===false||j.etapas.some(e=>e.id==='cadastro'&&e.status==='concluido'))return false;
     const fresh=await ler(k);if(!fresh||fresh.status!=='ativo'||fresh.id!==j.id||(fresh.revisao||0)!==(j.revisao||0)||(fresh.lote?.indice||0)!==j.lote.indice)return false;
     const atual=fresh.etapas.find(e=>!C.terminada(e));
     for(const e of fresh.etapas)if(!C.terminada(e)){e.status='erro';e.resultado=e===atual?motivo:'Etapa não executada: esta conta falhou e a fila continuou.';e.pulada=e!==atual;}
@@ -404,7 +404,7 @@
     if(m.tipo==='ESTUDIO_MAT_ZERNIO_OPEN'){if(!j.zernio?.tabId)throw Error('A aba Zernio ainda não foi aberta.');await chrome.tabs.update(j.zernio.tabId,{active:true});return {ok:true};}
     if(m.tipo==='ESTUDIO_MAT_OPEN'){await chrome.tabs.update(j.tabId,{active:true});return {ok:true};}
     if(m.tipo==='ESTUDIO_MAT_PAUSE' || m.tipo==='ESTUDIO_MAT_CANCEL'){
-      j.status=m.tipo==='ESTUDIO_MAT_CANCEL'?'cancelado':'pausado';j.revisao=(j.revisao||0)+1;j.nivel='warn';j.nota=j.status==='cancelado'?'Preparação cancelada. As alterações já concluídas foram preservadas.':'Preparação pausada por você. O progresso foi salvo.';segredos.delete(j.id);await gravar(k,j);if(j.status==='cancelado')await limparCofre(j);await stop(j);await restaurarAba(j);return {ok:true,job:C.resumo(j)};
+      j.status=m.tipo==='ESTUDIO_MAT_CANCEL'?'cancelado':'pausado';j.revisao=(j.revisao||0)+1;j.nivel='warn';j.nota=j.status==='cancelado'?'Preparação cancelada. As alterações já concluídas foram preservadas.':m.motivo==='conexao-ausente'?'Preparação pausada automaticamente: a conexão com a extensão principal ficou sem resposta. Reconecte e continue da etapa pendente.':'Preparação pausada por você. O progresso foi salvo.';segredos.delete(j.id);await gravar(k,j);if(j.status==='cancelado')await limparCofre(j);await stop(j);await restaurarAba(j);return {ok:true,job:C.resumo(j)};
     }
     if(C.finalizados.includes(j.status))throw Error('Esta preparação já terminou.');
     if(m.tipo==='ESTUDIO_MAT_GMAIL') {

@@ -111,3 +111,20 @@ Testes: 377 verificações, 375 aprovadas, 0 falhas, 2 opcionais de navegador ig
 Versão 4.152.0, cache v188, ZIPs da extensão e auxiliar sincronizados, históricos preservados. Instalar somente a extensão não atualiza o auxiliar nem o painel em produção. Fila em memória do auxiliar antigo não é migrada ao encerrar. Sem commit, push ou deploy.
 
 Comunicação: maestri list/debug novamente indisponíveis por MAESTRI_PIPE ausente. Aviso ao Cérebro pendente; relatório completo nesta nota.
+
+
+## Companion 4.153.0 — foto sem fetch, etapas independentes e acompanhamento da fila
+
+Pedido: cadastro confirmado, erro “Failed to fetch” na foto, bio/profissional/DM/navegação marcadas como não executadas; outras janelas paradas/pausadas.
+
+Resposta: ✅ Correção local. A foto JPG/PNG já validada em data URL é convertida diretamente em File por bytes, sem fetch no documento do Instagram; valida formato e até 5 MB. Erro ordinário após cadastro confirmado marca apenas a etapa e preserva as demais; a rotina termina com erros honestos em vez de cancelar tudo. Verificação de conta, CAPTCHA, 2FA e bloqueios continuam parando a conta quando necessário.
+
+Acompanhamento do auxiliar: função compartilhada entre painel e alarme Chrome a cada 30 s, apenas para fila ativa, contexto autorizado e licença liberada. Mantém leitura de códigos/heartbeat mesmo com painel sem foco ou fechado. Não retoma pausa manual. O timeout de conexão passou para 120 s e agora informa pausa automática por ausência de conexão em vez de acusar “pausada por você”.
+
+Testes: 379 verificações, 377 aprovadas, 0 falhas, 2 opcionais de navegador ignoradas (100% das executadas). Teste de foto real em DOM simulado com fetch lançando Failed to fetch confirma os bytes recebidos pelo campo. Motor real em adaptadores simulados: primeira confirma cadastro, foto falha, bio/profissional/Story/DM/navegação/seguir continuam; segunda confirma enquanto primeira faz bio. Alarme testado sem document/window, com licença ausente/ativa e fila inativa; não envia controle de retomada.
+
+Para olhar: sem leitura/teste em contas reais e sem alterar janelas do usuário. Prints confirmam erro na foto e estados pausados; não comprovam por si só o motivo da pausa de cada janela. Atualize painel, extensão e auxiliar juntos. A fila em memória do auxiliar antigo não migra ao encerrá-lo; as contas já criadas permanecem contas criadas e não devem ser recadastradas para refazer a preparação.
+
+Versão 4.153.0/cache v189 sincronizados; ZIPs regenerados e históricos preservados. Sem commit, push ou deploy.
+
+Comunicação: aviso ao Cérebro pendente; maestri list/debug indisponíveis por MAESTRI_PIPE ausente neste terminal.

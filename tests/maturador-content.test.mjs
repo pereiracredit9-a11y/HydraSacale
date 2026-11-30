@@ -6,7 +6,7 @@ async function fixture({hidden=true,bio='Minha bio',globais={}}={}){
   class FakeDate extends Date{static now(){return agora;}}
   class Area{set value(v){this._value=v;}get value(){return this._value||'';}}
   const loc={origin:'https://www.instagram.com',pathname:'/'};const context=vm.createContext({chrome,document:doc,location:loc,URL,Date:FakeDate,Set,Promise,Number,Error,Math,Event,HTMLTextAreaElement:Area,HTMLInputElement:{prototype:Object.defineProperty({},'value',{set(v){this.value=v;},get(){return this.value||'';}})},innerHeight:900,window:{scrollBy:r=>scrolls.push(r)},getComputedStyle:()=>({visibility:'visible'}),setTimeout:f=>{timers.push(f);return timers.length;},clearTimeout(){},...globais});
-  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,entradaAposCadastro,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu,preencherCadastro};\n  chrome.runtime.onMessage.addListener'),context);
+  vm.runInContext(source.replace('  chrome.runtime.onMessage.addListener','  aviso=()=>{}; globalThis.testApi={state,conta,cadastro,entradaAposCadastro,arquivoFoto,foto,bio,navegar,interagir,seguir,comentarPost,profissional,novaConta,abrirPeloMenu,preencherCadastro};\n  chrome.runtime.onMessage.addListener'),context);
   const api=context.testApi;api.state.jobId='job';api.state.identity={username:'ana',userId:'1',biography:bio,checkedAt:agora};return {api,loc,timers,messages,scrolls,doc,advance:n=>{agora+=n;},flush:()=>new Promise(r=>setTimeout(r,0))};
 }
 
@@ -433,4 +433,19 @@ test('pós-cadastro: consulta login sem digitar, retoma só quando autorizado e 
 });
 test('pós-cadastro: CAPTCHA e 2FA aguardam pessoa, sem enviar login',async()=>{
  for(const route of ['/challenge/verificar/','/accounts/login/two_factor/']){const x=await fixture(),f=loginDoCadastro(x);x.loc.pathname=route;const r=await x.api.entradaAposCadastro({jobId:'job',config:{username:'ana'},senha:'Segredo-login-123',autorizado:true});assert.equal(r.bloqueado,true);assert.equal(f.nome.value,'');assert.equal(f.cliques(),0);}
+});
+
+
+test('foto usa bytes locais mesmo quando fetch é bloqueado pela página',async()=>{
+ let fetches=0,enviadas,src='https://example.com/antiga.jpg';
+ class Transfer{constructor(){this.files=[];this.items={add:f=>this.files.push(f)};}}
+ const x=await fixture({globais:{atob,File,Uint8Array,DataTransfer:Transfer,fetch:()=>{fetches++;throw Error('Failed to fetch');}}});
+ const img={alt:'Foto do perfil',get src(){return src;},getBoundingClientRect:()=>({width:100,height:100,left:300})};
+ const input={set files(f){enviadas=f;},dispatchEvent(){src='https://example.com/nova.png';}};
+ x.doc.querySelector=s=>s==='input[type="file"][accept*="image"]'?input:null;x.doc.querySelectorAll=s=>s==='img'?[img]:[];
+ const data='data:image/png;base64,iVBORw0KGgo=';
+ const r=await x.api.foto({jobId:'job',config:{username:'ana',foto:data}});
+ assert.equal(r.concluido,true);assert.equal(fetches,0);assert.equal(enviadas[0].type,'image/png');assert.equal(enviadas[0].name,'perfil.png');assert.deepEqual(Buffer.from(await enviadas[0].arrayBuffer()),Buffer.from('89504e470d0a1a0a','hex'));
+ for(const invalida of ['https://example.com/foto.jpg','data:text/html;base64,PGgxPg==','data:image/png;base64,!!!'])assert.throws(()=>x.api.arquivoFoto(invalida),/formato/);
+ assert.equal(fetches,0);
 });
