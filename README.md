@@ -65,3 +65,19 @@ Foto de perfil limitada ao campo acionado por Alterar foto em Editar perfil. O u
 
 ### Maturador 4.155.0
 Novo espaço Contas → Perfil → Revisão: escolha perfis conectados no Chrome, puxe uma referência de identidade e importe pastas/ZIPs com legendas. Identidade é aplicada em sequência pela extensão; conteúdo usa as conexões de publicação existentes. Criação e rotinas anteriores ficam em Preparação avançada. Pacotes locais atualizados; sem deploy automático.
+
+
+## Companion 4.156.0 — Estúdio de bots Telegram
+
+Bots, Fluxos e Grupos com visual padronizado; o editor abre em Fluxo completo, com mídias reais, mensagens, pausas, botões e destinos. Mudar variações cria uma cópia editável sem ativar bots. Base de três planos gera Pix por escolha, mantém a jornada bloqueada até pagamento confirmado e aplica downsell por porcentagem após espera configurável. Confirmações dos três planos convergem para a mesma entrega.
+
+Na extensão: grave enquanto percorre o bot para preservar escolhas e tempos; Capturar histórico recupera mensagens carregáveis da conversa. Ver fluxo e mídias abre prévia local; o ZIP inclui visualizar-fluxo.html e arquivos originais disponíveis. Arquivos parciais ou ausentes bloqueiam o download completo. Caminhos não visitados e mensagens sem horário precisam de revisão. Pacotes históricos preservados.
+
+Nome e foto de perfil do bot escolhido podem ser aplicados pela Bot API oficial. O username principal de um bot existente não pode ser renomeado: crie outro bot no BotFather para usar outro @ e conecte-o ao fluxo. Não é necessário enviar a foto como mensagem para atualizar o perfil. Implementação local, sem deploy automático.
+
+
+## Companion 4.157.0 — Acervo no Perfil do Maturador
+
+A etapa Perfil aceita pasta/ZIP do Tracker e mostra foto, nome, bio e prévias reais dos posts sem trocar de seção. A mesma seleção pode fornecer identidade e conteúdo. Usar fotos do feed como perfil distribui imagens na ordem das contas; em acervo só de Reels, pode usar quadros dos vídeos. A revisão mostra o avatar de cada destino.
+
+Publicação em rodadas: todos os arquivos são preparados antes do primeiro envio; post 1 para todas as contas, depois post 2 e seguintes nos horários solicitados pelo intervalo por conta (padrão de 3 minutos). Datas são reconferidas após upload, importações anteriores são verificadas para evitar duplicação e respostas incertas interrompem a fila. Publicações reais dependem da integração e da confirmação do provedor. Pacotes locais; sem deploy automático.

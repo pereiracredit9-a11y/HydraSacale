@@ -3,7 +3,7 @@
 Requisitos: Windows, Google Chrome instalado e Node.js 22 ou mais recente. Não há dependências npm nem download de outro navegador.
 
 1. Extraia o ZIP inteiro para uma pasta e abra **Iniciar auxiliar do Maturador.cmd**. Mantenha essa janela aberta.
-2. No seu Chrome habitual, instale/atualize e ative o Companion 4.155.0. Entre no Hydra Scale uma vez.
+2. No seu Chrome habitual, instale/atualize e ative o Companion 4.157.0. Entre no Hydra Scale uma vez.
 3. Abra seu Gmail/Outlook nesse mesmo Chrome e permita o acesso pela extensão.
 4. No Maturador, escolha a caixa e a quantidade de contas. Em **Trabalhe em paralelo**, selecione de 2 a 5 sessões.
 5. Abra **Conectar auxiliar local** e cole o código de conexão de oito dígitos exibido na janela. Esse é um código do auxiliar, não o código recebido por e-mail.

@@ -622,6 +622,7 @@ function rotas(ref, dependencies = {}) {
               if(m==='POST'&&seg[3]==='followup')return responder(res,200,await telegram.enviarFollowup(user.id,id,await lerJSONCorpo(req)));
             }
             if(seg[1]==='bots'){
+              if(m==='POST'&&seg[3]==='identidade'&&seg.length===4)return responder(res,200,await telegram.identidade(user.id,id,await lerJSONCorpo(req)));
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criar(user.id,await lerJSONCorpo(req),origin));
               if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvar(user.id,id,await lerJSONCorpo(req),origin));
               if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.remover(user.id,id));

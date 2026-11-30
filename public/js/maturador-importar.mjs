@@ -25,7 +25,11 @@ async function lerFoto(pacote,avisos){
 
 export async function lerPerfilImportado(files){
   const lista=Array.from(files||[]);if(!lista.length)throw Error('Escolha um ZIP ou os arquivos do perfil.');
-  const pacotes=await organizarPerfis(lista),pacote=pacotes[0],dados=pacote?.perfil||{},avisos=[];
+  const pacotes=await organizarPerfis(lista);return lerIdentidadePacote(pacotes[0],pacotes.length);
+}
+
+export async function lerIdentidadePacote(pacote,quantidade=1){
+  const dados=pacote?.perfil||{},avisos=[];
   const usuarioBruto=typeof dados.usuario==='string'?dados.usuario.trim().replace(/^@/,'').toLowerCase():'';
   const usuario=/^[a-z0-9._]{1,30}$/.test(usuarioBruto)?usuarioBruto:'';
   if(usuarioBruto&&!usuario)avisos.push('O @usuário do arquivo está fora do formato do Instagram e foi ignorado.');
@@ -33,7 +37,7 @@ export async function lerPerfilImportado(files){
   if(typeof dados.bio==='string'&&Array.from(dados.bio.trim()).length>LIMITES.bio)avisos.push('A bio foi cortada em 150 caracteres.');
   const foto=pacote?await lerFoto(pacote,avisos):'';
   if(!usuario&&!nome&&!bio&&!foto)throw Error(avisos[0]||'Não encontrei foto, nome, @usuário nem bio nesses arquivos.');
-  if(pacotes.length>1)avisos.push('Há '+pacotes.length+' perfis nos arquivos. A prévia mostra só o primeiro.');
+  if(quantidade>1)avisos.push('Há '+pacotes.length+' perfis nos arquivos. A prévia mostra só o primeiro.');
   return {usuario,nome,bio,foto,avisos};
 }
 

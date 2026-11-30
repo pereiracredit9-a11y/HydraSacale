@@ -2,7 +2,7 @@
 // capability. Nothing from the helper may choose a mailbox outside its reviewed list.
 (()=>{
   const BASE='http://127.0.0.1:4777',KEY='hydra-auxiliar-local',caixas=new Map();let ocupado=false;
-  const VERSION='4.155.0';
+  const VERSION='4.157.0';
   let iniciando=false;
   const terminou=status=>['concluido','concluido-com-erros','cancelado'].includes(status);
   globalThis.EstudioMaturadorAuxiliar={temFilaAtiva:async()=>iniciando||!!(await chrome.storage.session.get(KEY))[KEY]?.filaAtiva};

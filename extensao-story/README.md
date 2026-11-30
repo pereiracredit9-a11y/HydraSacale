@@ -1013,3 +1013,17 @@ Abra **Central de códigos do Instagram** no popup. Funciona independentemente d
 
 ### 4.155.0 — Estúdio do Maturador
 Identificar contas lê o diálogo oficial Trocar de conta no Instagram. A referência fornece nome, bio e foto ao novo fluxo Contas → Perfil → Revisão do painel. A descoberta não autentica nem muda a conta. Conclua verificações de segurança no próprio Instagram; o lote não as contorna.
+
+
+### 4.156.0 — Captura de fluxo e revisão visual
+
+1. Abra o bot no Telegram Web e ligue a gravação antes de percorrer os caminhos como cliente.
+2. Após chegar ao ponto desejado, use Capturar histórico completo sem trocar de conversa. A leitura percorre o histórico disponível, tem limite de duração e não clica em escolhas nem envia mensagens.
+3. Carregue as fotos, vídeos e áudios que ainda faltarem. Ver fluxo e mídias mostra cada etapa e suas pausas.
+4. Baixar ZIP só é liberado após os arquivos capturados terminarem; o pacote inclui visualizar-fluxo.html para revisão offline, funil.json e midias/.
+
+Mídias ficam na memória da aba. Ao recarregar, mensagens restauram, mas os arquivos precisam ser carregados novamente. Conversas diferentes não são misturadas. Capturas antigas sem identidade de conversa precisam ser limpas antes de gravar outra. Pausas exatas e cliques dependem da gravação ao vivo; o histórico sem horário não inventa esses tempos. Os caminhos ainda não visitados ficam pendentes no editor.
+
+
+### 4.157.0 — Maturador com acervo integrado
+O painel passa a aceitar a pasta/ZIP do perfil na etapa Perfil, com foto, bio, nome, posts e legendas no mesmo fluxo. A identidade segue pela extensão; os posts são preparados e enviados à API em rodadas com intervalo por conta. Opção para alternar fotos do feed como avatar, incluindo capas de vídeos quando não há fotos no acervo. Atualize painel e extensão juntos.

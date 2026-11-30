@@ -114,7 +114,7 @@ export function vLotePerfil(s){
 }
 // Cada conta de destino é uma fila em ordem (os posts e as mídias dela saem na sequência); contas diferentes andam em
 // paralelo (até `paralelo`), com a conta mãe na frente.
-export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{},andamento=()=>{},pular=()=>false,concluido=async()=>{},paralelo=3}={}){
+export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{},andamento=()=>{},pular=()=>false,concluido=async()=>{},paralelo=3,apenasPreparar=false,preparado=async()=>{}}={}){
   const resultados=new Array(plano.length);let parar=false,feitos=0;
   const grupos=new Map();plano.forEach((x,n)=>{const k=chaveDestino(x.conta);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push([x,n]);});
   const rodarGrupo=async itens=>{
@@ -133,7 +133,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       emitir('Preparando postagem');let agendando=false;
       try{
         const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,...(x.repetir?{repetir:true}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})}});
-        if(r.duplicado){resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);continue;}
+        if(r.duplicado){if(apenasPreparar)await preparado(x,{id:r.id,duplicado:true});resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);continue;}
         const remotas=new Array(p.midias.length);
         for(const [i,nome] of p.midias.entries()){ // uma mídia por vez: a mesma conta não aceita gravações simultâneas
           if(!x.config.uploadDireto&&i<r.midias)continue;
@@ -145,6 +145,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
           }finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}
         }
         await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:Array.from(remotas)}:{}});
+        if(apenasPreparar){await preparado(x,{id:r.id,duplicado:false});emitir('Mídia pronta para a rodada',{resultado:'preparado'});await concluido(x);resultados[n]=prefix+': mídia preparada.';continue;}
         if(x.quando||x.agora){emitir(x.agora?'Solicitando publicação':'Agendando postagem');agendando=true;
           const corpoAgendar=x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false};
           // Só tenta uma variação textual real; não acrescenta marcas invisíveis.

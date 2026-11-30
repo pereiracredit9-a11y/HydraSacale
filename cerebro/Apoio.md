@@ -158,3 +158,41 @@ Testes: suíte relacionada com 447 testes, 445 aprovados, 2 opcionais pulados e 
 Para olhar: abrir o painel local com a extensão nova e conferir o seletor oficial em seu Chrome, referências, legibilidade desktop/celular e conexão de conteúdo. As seleções e o resultado deste novo estúdio ficam em memória nesta aba.
 
 Comunicação: maestri list e maestri debug falharam: MAESTRI_PIPE não definido. Não foi possível avisar o Cérebro neste terminal.
+
+
+## 30/11/2026 — Telegram Studio · Companion 4.156.0
+
+Pedido: redesenhar bots/fluxos/grupos e captura de funil, preservar mídias, pausas e escolhas; criar variações, aplicar identidade e padronizar três planos com downsell percentual.
+
+Resposta: ✅ código e pacotes locais; ⚠️ conferência visual e ensaio em bot real pendentes.
+
+Feito: folha visual dedicada em preto/branco com personagens Mono, nova biblioteca com captura em destaque e modelos recolhidos; Fluxo completo é a entrada do editor, com mídia real, mensagens, pausas, botões e ligações. Mudar variações edita textos/mídias em cópia, com validação HTTPS e separação dos fileIds antigos. Base de 3 planos mantém valores/durações separados e mesmo caminho de mensagens/entrega após pagar; sem pagamento não libera a entrega; após espera configurável oferece Pix com desconto percentual. Boas-vindas, perguntas, pausas e sequência comum após pagamento são reaproveitadas quando identificáveis, e a nova cópia fica para revisão.
+
+Extensão: gravação ao vivo + varredura limitada do histórico; trava de conversa evita misturas; metadados restaurados não fingem que os blobs continuam em memória. Faixas HTTP são verificadas para não salvar vídeo parcial. Compartilhamento de arquivo entre mensagens não deixa a segunda pendente. Revisão local e HTML offline no ZIP. Download completo bloqueado se houver mídia pendente; captura fiel não reduz tudo a 15 passos nem inventa caminhos não observados. Valores nos botões são sugeridos ao montar a base; dados continuam editáveis.
+
+Identidade: endpoint autenticado/por dono aplica setMyName e setMyProfilePhoto com multipart JPEG (sem enviar foto para chat); retorno informa sucesso parcial. Sincronização getMe. Restrição documentada: @ principal de bot existente não é renomeável; novo @ exige novo bot no BotFather, depois conexão e aplicação do fluxo. Fontes: https://core.telegram.org/bots/api#setmyprofilephoto e https://core.telegram.org/bots/features#creating-a-new-bot.
+
+Testes: 532 cenários relacionados, 527 aprovados, 0 falhas, 5 opcionais pulados; 100% das executadas. Cobrem pagamento dos 3 planos, espera, desconto por plano, entrega comum sem duplicar, preservação de mensagens/pausas, mídia parcial, conversa trocada, variações, sanitização e aplicação de identidade com dono/sucesso parcial. Sintaxe verificada. Tentativa de renderização com navegador isolado encerrou com Chrome fechado; HTML das três telas foi gerado em pasta temporária, sem afirmar QA visual. Nenhuma mensagem, cobrança, migração ou perfil real alterado. Sem commit/push/deploy.
+
+Para olhar: carregar painel local + Companion 4.156.0, gravar uma conversa autorizada com todos os caminhos desejados, conferir qualidade das mídias e pausas, importar e revisar antes de vincular/ativar. Upload de mídia do produto mantém limite de 50 MB por arquivo; arquivos maiores ficam indicados para revisão, preservados no ZIP. Grupos e demais ações existentes foram mantidos.
+
+Aviso ao Cérebro: maestri list/debug falharam por MAESTRI_PIPE ausente; comunicação indisponível neste terminal.
+
+
+## 30/11/2026 — Acervo integrado e rodadas · Companion 4.157.0
+
+Pedido: importar pasta/ZIP do perfil dentro do Maturador, visualizar foto/nome/bio e posts reais, alternar fotos do feed como avatar e publicar o mesmo post em todas as contas com intervalo configurável por conta.
+
+Resposta: ✅ implementação local e testes automatizados; ⚠️ validação visual e execução real pendentes.
+
+Feito: etapa Perfil tem entradas de pasta e ZIP, prévia de identidade com grade do feed, escolha de fonte em importação múltipla, edição de nome/bio/base do @. Usa o mesmo pacote para os posts sem pedir novamente os arquivos. Grade de fotos e players de vídeo com legendas editáveis, controle de seleção e paginação; prévias carregam gradualmente, duas mídias por vez, conforme entram na tela, e URLs são liberadas ao trocar acervo/conta. Rotação de avatar segue ordem dos destinos e intercala fotos JPG/PNG; se só há vídeos usa quadros locais. Prévia da revisão mostra avatar preparado por destino. Leitura da identidade reaproveita o sanitizador já testado do importador.
+
+Publicador: preparação de todas as mídias primeiro; depois fixa o relógio das rodadas e confirma post 1 em todos, post 2 em todos e assim por diante. Intervalo em minutos com presets e exemplo visual, padrão 3 minutos. API das contas é reconferida; data que passou durante upload bloqueia início e mantém rascunhos. Consulta itens duplicados antes de confirmar envios, preserva o que já foi agendado/publicado e interrompe respostas incertas. Ajustar agenda/conteúdo não refaz identidades concluídas. Recursos anteriores do importador mantêm o comportamento padrão.
+
+Testes: 456 cenários relacionados, 455 aprovados, 0 falhas e 1 opcional pulado; 100% dos executados. Após ajuste de preservação da identidade ao mudar intervalo, subconjunto de 24/24 aprovado. Casos novos cobrem pasta real sintética com metadados/mídias, prévia no Maturador, rotação/fallback de capa, avatares por conta, falha de conversão antes de alterações, preparação completa antes da publicação, ordem por rodada, bloqueio por arquivo com erro, retomada sem duplicar, resultado incerto e data vencida durante upload. Sem envios/publicações reais.
+
+Revisão visual: Computer Use foi encerrado porque não conseguiu identificar a URL atual do navegador Windows com confiança suficiente para aplicar a política. Nenhum input na interface foi executado; não contornado nem tentado por outro mecanismo. Conferência visual pendente.
+
+Pacotes 4.157.0 sincronizados, cache v193, históricos preservados. Sem commit/push/deploy por este agente. Para olhar: importar um acervo autorizado, revisar capas e avatares no Chrome e conferir os horários em Revisão antes de executar.
+
+Aviso ao Cérebro pendente: maestri list/debug indisponíveis por MAESTRI_PIPE ausente.

@@ -26,10 +26,10 @@ test('guarda tamanho após redimensionamento da janela livre',async()=>{
 test('captura continua por mensagens do Tracker sem inserir painel flutuante',async()=>{
   let remover=0,handler;const listeners={};
   const document={getElementById:()=>({remove:()=>remover++}),querySelector:()=>({textContent:'Bot de teste'}),querySelectorAll:()=>[],addEventListener:(t,f)=>listeners[t]=f,documentElement:{appendChild(){throw Error('Não deve criar painel');}}};
-  const ctx={window:{},document,MutationObserver:class{observe(){}},setTimeout(){},clearTimeout(){},TextEncoder,btoa:s=>Buffer.from(s,'binary').toString('base64'),chrome:{storage:{local:{get:(k,fn)=>fn({stgCaptura:{itens:[{d:'in',texto:'Mensagem'}],sec:'boas'}}),set(){}}},runtime:{onMessage:{addListener:fn=>handler=fn}}}};
+  const ctx={window:{},document,MutationObserver:class{observe(){}},setTimeout(){},clearTimeout(){},TextEncoder,btoa:s=>Buffer.from(s,'binary').toString('base64'),chrome:{storage:{local:{get:(k,fn)=>fn({stgCaptura:{itens:[{d:'in',texto:'Mensagem'}],sec:'boas',chat:'Bot de teste'}}),set(){}}},runtime:{onMessage:{addListener:fn=>handler=fn}}}};
   vm.runInNewContext('globalThis.EstudioLicenca={liberado:async()=>true};'+fs.readFileSync(new URL('../extensao-story/telegram-clonador.js',import.meta.url),'utf8'),ctx); await new Promise(r=>setTimeout(r,0));
-  assert.equal(remover,1);let r;handler({alvo:'estudio',acao:'gravar'},null,v=>r=v);assert.equal(r.gravando,true);
-  handler({alvo:'estudio',acao:'secao',sec:'planos'},null,v=>r=v);assert.equal(r.secao,'planos');
-  handler({alvo:'estudio',acao:'codigo'},null,v=>r=v);assert.match(r.codigo,/^STG1\./);
-  handler({alvo:'estudio',acao:'limpar'},null,v=>r=v);assert.equal(r.itens,0);
+  assert.equal(remover,1);const enviar=acao=>new Promise(r=>handler({alvo:'estudio',acao},null,r));let r=await enviar('gravar');assert.equal(r.gravando,true);
+  r=await new Promise(ok=>handler({alvo:'estudio',acao:'secao',sec:'planos'},null,ok));assert.equal(r.secao,'planos');
+  r=await enviar('codigo');assert.match(r.codigo,/^STG1\./);
+  r=await enviar('limpar');assert.equal(r.itens,0);
 });

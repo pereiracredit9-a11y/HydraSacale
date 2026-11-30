@@ -9,7 +9,7 @@ const fundo = fs.readFileSync(new URL("../extensao-story/funil-zip-background.js
 function montar() {
   const msgEl = { cloneNode: () => ({ querySelectorAll: () => [], textContent: "Oi, veja o vídeo" }) };
   const videoNode = { closest: () => null, currentSrc: "blob:https://web.telegram.org/abc", src: "blob:https://web.telegram.org/abc", getAttribute: () => "x" };
-  const bubble = { dataset: { mid: "7", timestamp: "100" }, classList: { contains: () => false }, querySelector: (s) => (s.startsWith("video, .media-video") || s === ".bubble-content" ? {} : s === ".message" ? msgEl : null), querySelectorAll: (s) => (s.startsWith("video[src]") ? [videoNode] : []) };
+  const bubble = { dataset: { mid: "7", timestamp: "100" }, classList: { contains: () => false }, querySelector: (s) => (s.startsWith("video, .media-video") || s === ".bubble-content" ? {} : s === ".message" ? msgEl : null), querySelectorAll: (s) => (s.includes("video[src]") ? [videoNode] : []) };
   const avatar = { currentSrc: "blob:https://web.telegram.org/foto", src: "blob:https://web.telegram.org/foto" };
   const document = { getElementById: () => null, querySelector: (s) => (/avatar|Avatar|chat-info img/.test(s) ? avatar : { textContent: "ACESS - DANY" }), querySelectorAll: (s) => (s === ".bubble[data-mid]" ? [bubble] : []), addEventListener() {}, documentElement: {} };
   let handler; const enviados = []; let blobGerado;
@@ -20,7 +20,7 @@ function montar() {
     URL: { createObjectURL: (b) => { blobGerado = b; return "blob:https://web.telegram.org/zip"; }, revokeObjectURL() {} },
     chrome: { storage: { local: { get: (k, fn) => fn({}), set() {} } }, runtime: { onMessage: { addListener: (f) => (handler = f) }, sendMessage: async (m) => { enviados.push(m); return { ok: true }; } } },
   };
-  vm.runInNewContext("globalThis.EstudioLicenca={liberado:async()=>true};" + clon, ctx);
+  vm.runInNewContext("globalThis.EstudioLicenca={liberado:async()=>true};" + fs.readFileSync(new URL("../extensao-story/telegram-funil-visual.js",import.meta.url),"utf8") + clon, ctx);
   return { ctx, enviar: (acao) => new Promise((r) => { const x = handler({ alvo: "estudio", acao }, null, r); if (x !== true) { /* resposta síncrona já chamou r */ } }), enviados, blob: () => blobGerado };
 }
 
@@ -36,7 +36,7 @@ test("funil: captura a mídia carregada, anota o bot e gera um ZIP com funil.jso
   const fim = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])), total = bytes.readUInt16LE(fim + 10), nomes = [];
   let p = bytes.readUInt32LE(fim + 16);
   for (let i = 0; i < total; i++) { const n = bytes.readUInt16LE(p + 28); nomes.push(bytes.toString("utf8", p + 46, p + 46 + n)); p += 46 + n; }
-  assert.deepEqual(nomes.sort(), ["LEIA-ME.txt", "codigo-stg1.txt", "foto-bot.jpg", "funil.json", "midias/001-video.mp4"]); assert.ok(bytes.includes(Buffer.from("FOTO-BYTES")));
+  assert.deepEqual(nomes.sort(), ["LEIA-ME.txt", "codigo-stg1.txt", "foto-bot.jpg", "funil.json", "midias/001-video.mp4", "visualizar-fluxo.html"]); assert.ok(bytes.includes(Buffer.from("FOTO-BYTES")));
   assert.ok(bytes.includes(Buffer.from("VIDEO-BYTES")));
   const json = JSON.parse(bytes.toString("utf8").match(/\{\n  "formato"[\s\S]*?\n\}/)[0]);
   assert.equal(json.formato, "estudio-funil-telegram"); assert.deepEqual(json.bot, { nome: "ACESS - DANY", usuario: "danymartimns_bot", foto: "foto-bot.jpg", fotoLargura: 0 }); assert.equal(json.respostaImediata, null); assert.equal(json.primeiraMensagem.tipoMidia, "video"); assert.deepEqual(json.primeiraMensagem.arquivos, ["midias/001-video.mp4"]);
@@ -45,6 +45,16 @@ test("funil: captura a mídia carregada, anota o bot e gera um ZIP com funil.jso
 test("funil: sem nada gravado não gera ZIP", async () => {
   const h = montar(); await new Promise((r) => setTimeout(r, 5));
   const r = await h.enviar("zip"); assert.equal(r.ok, false); assert.match(r.erro, /Nada gravado/);
+});
+
+test('funil: arquivo parcial ou faixa repetida não entra no ZIP completo',async()=>{
+  const h=montar();await new Promise(r=>setTimeout(r,5));let n=0;
+  h.ctx.fetch=async()=>({ok:true,status:206,headers:{get:k=>k==='content-type'?'video/mp4':n++===0?'bytes 0-2/10':'bytes 0-2/10'},blob:async()=>new Blob(['abc'])});
+  await h.enviar('tela');await new Promise(r=>setTimeout(r,20));
+  const estado=await h.enviar('estado');assert.equal(estado.semArquivo,1);const r=await h.enviar('zip');assert.equal(r.ok,false);assert.match(r.erro,/incompleta/);assert.equal(h.enviados.length,0);
+});
+test('funil: impede misturar mensagens de outra conversa numa captura já iniciada',async()=>{
+  const h=montar();await new Promise(r=>setTimeout(r,5));await h.enviar('tela');h.ctx.location.hash='#@outro_bot';const r=await h.enviar('tela');assert.equal(r.ok,false);assert.match(r.erro,/conversa mudou/);
 });
 
 test("download do ZIP só aceita blob da página do Telegram Web e pede a pasta ao usuário", async () => {
