@@ -41,3 +41,5 @@ main>header{margin:0;border:0!important;border-bottom:1px solid var(--borda)!imp
 .busca .primary,.grande,#cancelar{border-radius:999px!important}
 .seg{border-radius:999px!important}.seg-b{border-radius:999px!important;border:0!important;background:transparent!important}.seg-b.sel{background:linear-gradient(135deg,var(--azul),var(--azul2))!important}
 .tipo.sel{background:linear-gradient(150deg,#3b6dff55,#6a4dff33)!important;border-color:#8aa6ff!important}
+
+html[data-tema="outro"] :is(.mb-palco,.mb-bot){display:none!important}

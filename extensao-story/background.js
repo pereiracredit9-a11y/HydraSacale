@@ -3,8 +3,12 @@ importScripts("companion-reconnect.js", "temp-email.js");
 importScripts("email-reader.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js", "telegram-funil-originais.js");
 importScripts("maturador-local.js");
-const VERSAO = "4.183.0";
+const VERSAO = "4.184.0";
 importScripts('profile-capture-background.js', 'instagram-workspace.js');
+// Ícone da barra no tema do painel.
+const vestirIcone = (tema) => { const icone = (tema || "monobots") === "monobots" ? "mono-icone.png" : "logo.png"; globalThis.chrome?.action?.setIcon?.({ path: { 128: icone } })?.catch?.(() => {}); };
+globalThis.chrome?.storage?.local?.get?.("temaPlataforma")?.then?.((r) => vestirIcone(r?.temaPlataforma))?.catch?.(() => {});
+globalThis.chrome?.storage?.onChanged?.addListener?.((mudancas, area) => { if (area === "local" && mudancas.temaPlataforma) vestirIcone(mudancas.temaPlataforma.newValue); });
 const tipos = ["ESTUDIO_CHECK_INSTAGRAM_SESSION", "ESTUDIO_DIAGNOSTICAR_INSTAGRAM", "ESTUDIO_PREPARAR_STORY_COM_LINK", "ESTUDIO_PUBLICAR_STORY", "ESTUDIO_AGENDAR_STORY", "ESTUDIO_LISTAR_STORIES_AGENDADOS", "ESTUDIO_CANCELAR_STORY_AGENDADO"];
 const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
 const memoria = new Map();

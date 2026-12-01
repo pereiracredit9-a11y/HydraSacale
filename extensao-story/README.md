@@ -1,3 +1,8 @@
+## Atualização 4.184.0
+
+- A extensão segue o tema escolhido no painel: no Mono Bots, logo, ícone da barra, captura de perfil, e-mails e ativação vêm personalizados.
+- Depois de instalar, abra o painel uma vez para a extensão aprender o tema.
+
 ## Atualização 4.183.0
 
 - Bot Telegram: a tradução usa a API da Anthropic (Claude), com `ANTHROPIC_API_KEY` no servidor.

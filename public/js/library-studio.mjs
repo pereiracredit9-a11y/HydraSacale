@@ -1,8 +1,8 @@
-import {mascote,cenaHeroi} from './mascote.mjs?v=4.183.0';
-import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.183.0';
+import {mascote,cenaHeroi} from './mascote.mjs?v=4.184.0';
+import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.184.0';
 import {planoPadrao,normalizarPlano,prepararPlanoContas,formatoPublicacao} from './library-plans.mjs';
-import {vPlanos,vGruposLegendas,vPreferenciaConta,vFormatoEditor} from './library-plan-view.mjs?v=4.183.0';
-import {importarBiblioteca,rotinaPadrao,horariosRotina,validarConteudo,erroDeEnvio} from './library-model.mjs?v=4.183.0';
+import {vPlanos,vGruposLegendas,vPreferenciaConta,vFormatoEditor} from './library-plan-view.mjs?v=4.184.0';
+import {importarBiblioteca,rotinaPadrao,horariosRotina,validarConteudo,erroDeEnvio} from './library-model.mjs?v=4.184.0';
 import {montarPlano,executarPlano,chaveDestino} from './profile-batch.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROSTOS=['contas','posts','seguidores','curtidas','comentarios','media','upload','story'];

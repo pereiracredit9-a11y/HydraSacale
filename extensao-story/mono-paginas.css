@@ -1,0 +1,47 @@
+/* Telas da extensão no padrão Mono Bots (captura de perfil, e-mails e ativação). Só vale com o tema do painel em monobots. */
+html[data-tema="monobots"]{color-scheme:dark;--vidro:#18181b;--vidro-2:#141416;--borda:#2a2a2f;--borda-2:#45454d;--azul:#f4f4f5;--azul2:#f4f4f5}
+html[data-tema="monobots"],html[data-tema="monobots"] body{background:#000!important;color:#fff}
+html[data-tema="monobots"] :is(body>header,main>header){background:#0e0e10!important;border:1px solid #2a2a2f!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-tema="monobots"] header img,html[data-tema="monobots"] .brand img,html[data-tema="monobots"] .lic-logo{box-shadow:none!important;border-radius:16px;background:#000}
+html[data-tema="monobots"] header h1{font-weight:800;letter-spacing:-.03em}
+html[data-tema="monobots"] header>b{background:#f4f4f5!important;color:#0b0b0b!important;box-shadow:none!important}
+html[data-tema="monobots"] :is(p,small,.corpo>p){color:#b9b9c2}
+html[data-tema="monobots"] :is(main,.passo,.lic-caixa,section.hero,.toolbar,.codigo,.vazio,.captura-item,.captura-selecao,#resultado p,.instalar){background:#0e0e10!important;border-color:#2a2a2f!important;box-shadow:none!important}
+html[data-tema="monobots"] body>main{border:1px solid #2a2a2f!important}
+html[data-tema="monobots"] :is(.passo,section.hero,.codigo,.vazio){border:1.5px solid #2a2a2f!important;border-radius:24px}
+html[data-tema="monobots"] :is(input:not([type=checkbox]),select,textarea){background:#000!important;border:1.5px solid #45454d!important;color:#fff!important;box-shadow:none!important}
+html[data-tema="monobots"] :is(input:not([type=checkbox]),select,textarea):focus{border-color:#fff!important;outline:none}
+html[data-tema="monobots"] input{accent-color:#f4f4f5}
+
+/* botões: principal branco, os outros em cinza */
+html[data-tema="monobots"] button{background:#18181b!important;background-image:none!important;border:1.5px solid #45454d!important;color:#fff!important;box-shadow:none!important}
+html[data-tema="monobots"] button:hover{border-color:#fff!important}
+html[data-tema="monobots"] :is(button.primary,.busca .primary,#exportar,.lic-botao,#continuar,.seg-b.sel){background:#f4f4f5!important;border-color:#f4f4f5!important;color:#0b0b0b!important;font-weight:800}
+html[data-tema="monobots"] :is(.link-btn,.instalar a,.link,.back,a:not(.brand)){color:#fff!important}
+html[data-tema="monobots"] .link-btn{background:none!important;border:0!important}
+
+/* número do passo vira bonequinho com o número ao lado */
+html[data-tema="monobots"] .num:has(>.mt-boneco){background:none!important;box-shadow:none!important;width:auto;min-width:46px;height:46px;position:relative;font-size:11px;color:#fff}
+html[data-tema="monobots"] :is(section.hero,#providerIcon)>.mt-boneco{display:block;margin-bottom:12px}
+html[data-tema="monobots"] #providerIcon{background:none!important;border:0!important;height:auto;width:auto;font-size:0}
+html[data-tema="monobots"] .captura-perfil{background:#18181b!important;border:1.5px solid #f4f4f5!important}
+html[data-tema="monobots"] :is(.captura-perfil>.avatar,.avatar img){border-color:#f4f4f5!important;box-shadow:none!important}
+html[data-tema="monobots"] .captura-perfil>.avatar{background:#f4f4f5!important}
+html[data-tema="monobots"] :is(.perfil-user,.eyebrow){color:#c2c2c9!important}
+html[data-tema="monobots"] .perfil-total{background:#000!important;color:#fff!important;border-color:#45454d!important}
+html[data-tema="monobots"] :is(.tipo,.opcoes label){background:#18181b!important;border:1.5px solid #2a2a2f!important}
+html[data-tema="monobots"] :is(.tipo.sel,.captura-item:has(input:checked)){border-color:#fff!important;background:#232327!important}
+html[data-tema="monobots"] .tipo.sel::after{background:#f4f4f5!important;color:#0b0b0b!important}
+html[data-tema="monobots"] .tipo svg{stroke:#fff}
+html[data-tema="monobots"] progress::-webkit-progress-bar{background:#18181b}
+html[data-tema="monobots"] progress::-webkit-progress-value{background:#f4f4f5!important}
+html[data-tema="monobots"] .lic-tela{background:#000!important}
+html[data-tema="monobots"] .lic-chip{background:#18181b!important;border-color:#2a2a2f!important}
+html[data-tema="monobots"] .numero code{color:#fff!important}
+
+/* montagem do bonequinho: pelúcia no canvas e olhos no desenho por cima */
+.mb-bot{display:block!important;position:relative;flex:none;margin:0!important}
+.mb-bot .mb-pulo,.mb-bot .mb-balanco{display:block!important;width:100%;height:100%;margin:0!important}
+.mb-bot .mb-balanco>canvas,.mb-bot .mb-balanco>svg{position:absolute!important;inset:0;width:100%!important;height:100%!important;margin:0!important;padding:0!important;overflow:visible;stroke:none!important;fill:none}
+html[data-tema="monobots"] .num .mt-boneco{margin-bottom:2px!important}
+html[data-tema="monobots"] .num:has(>.mt-boneco){display:flex;flex-direction:column;align-items:center;height:auto}

@@ -1,4 +1,4 @@
-import {mascote} from './mascote.mjs?v=4.183.0';
+import {mascote} from './mascote.mjs?v=4.184.0';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const field=(n,html)=>'<label class="lb-field"><span>'+n+'</span>'+html+'</label>';
 const control=(name,v,type='text',extra='')=>'<input data-lb-plan="'+name+'" type="'+type+'" value="'+esc(v)+'" '+extra+'>';

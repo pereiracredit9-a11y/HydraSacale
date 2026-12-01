@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.183.0";
+  const VERSAO = "4.184.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -9,6 +9,20 @@
   marcarInstalacao();
   if (!document.documentElement) document.addEventListener("DOMContentLoaded", marcarInstalacao, { once: true });
   window.dispatchEvent(new CustomEvent("estudio-companion-ready", { detail: { versao: VERSAO } }));
+
+  // A extensão segue o tema escolhido no painel.
+  let observadorTema = null;
+  const enviarTema = () => {
+    const tema = document.documentElement?.getAttribute?.("data-theme");
+    if (tema && origemPermitida) globalThis.chrome?.storage?.local?.set({ temaPlataforma: tema })?.catch?.(() => {});
+  };
+  const seguirTema = () => {
+    // páginas públicas (bio, ranking, apresentação) têm tema próprio: só o painel decide
+    if (!["/painel", "/painel/", "/index.html"].includes(location.pathname) || !origemPermitida || !document.documentElement || !globalThis.MutationObserver) return;
+    enviarTema(); observadorTema = new MutationObserver(enviarTema);
+    observadorTema.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  };
+  if (document.readyState === "loading") document.addEventListener?.("DOMContentLoaded", seguirTema, { once: true }); else seguirTema();
 
   function postar(tipo, payload) {
     window.postMessage({ tipo, ...payload }, location.origin);
@@ -114,5 +128,5 @@
     }
   };
   window.addEventListener('message',receber);
-  globalThis.__ESTUDIO_BRIDGE__={dispose:()=>window.removeEventListener?.('message',receber)};
+  globalThis.__ESTUDIO_BRIDGE__={dispose:()=>{observadorTema?.disconnect();window.removeEventListener?.('message',receber);}};
 })();
