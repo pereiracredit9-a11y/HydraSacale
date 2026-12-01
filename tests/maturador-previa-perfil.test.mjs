@@ -25,10 +25,10 @@ test('a base é limpa sem perder ponto nem sublinhado válidos',()=>{
   assert.equal(u('abcdefghijklmnopqrs.tuv'),'abcdefghijklmnopqrs');
 });
 
-test('várias contas: base com 3 números distintos, e a prévia mostra os mesmos que serão enviados',()=>{
+test('várias contas: base com sequência 08, 09, 10, e a prévia mostra os mesmos que serão enviados',()=>{
   for(const c of [{...nova,quantas:3},{...nova,contas:lista(3)}]){
     const enviados=contasParaEnvio(c,sorteio).map(x=>x.username);
-    assert.equal(new Set(enviados).size,3);for(const u of enviados)assert.match(u,/^kauanaruanindio\d{3}$/);
+    assert.deepEqual(enviados,['kauanaruanindio08','kauanaruanindio09','kauanaruanindio10']);
     assert.deepEqual(contasParaEnvio(c,sorteio).map(x=>x.username),enviados);
     const p=previaPerfil(c,null,sorteio);
     assert.equal(p.usuario,enviados[0]);for(const u of enviados.slice(1))assert.ok(p.nota.includes('@'+u),u);

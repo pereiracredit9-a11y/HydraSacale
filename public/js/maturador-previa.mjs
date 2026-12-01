@@ -16,8 +16,8 @@ export function contasParaEnvio(c,sorteio){
   const contas=lista?c.contas:contasParaComprar(c.quantas,base||c.nome,rnd);
   if(!base)return contas.map(x=>({...x}));
   if(contas.length===1)return [{...contas[0],username:base}];
-  const usados=new Set();
-  return contas.map(x=>{let username;do username=base+Math.floor(rnd()*900+100);while(usados.has(username));usados.add(username);return {...x,username};});
+  const inicio=Math.min(99999,Math.max(0,Math.floor(Number(c.inicioSequencia??8)||0)));
+  return contas.map((x,i)=>({...x,username:base+String(inicio+i).padStart(2,'0')}));
 }
 
 export function previaPerfil(c,verificado,sorteio){

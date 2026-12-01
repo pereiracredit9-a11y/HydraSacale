@@ -624,7 +624,7 @@ function rotas(ref, dependencies = {}) {
               if(m==='PUT'&&seg.length===3)return responder(res,200,await telegram.salvarFluxo(user.id,id,await lerJSONCorpo(req)));
               if(m==='DELETE'&&seg.length===3)return responder(res,200,await telegram.removerFluxo(user.id,id));
               if(m==='GET'&&seg[3]==='analise')return responder(res,200,await telegram.analise(user.id,id));
-              if(m==='POST'&&seg[3]==='followup')return responder(res,200,await telegram.enviarFollowup(user.id,id,await lerJSONCorpo(req)));
+              if(m==='POST'&&seg[3]==='followup')return responder(res,200,await telegram.enviarFollowup(user.id,id,await lerJSONCorpo(req),origemPagamentos(req)));
             }
             if(seg[1]==='bots'){
               if(m==='POST'&&seg[3]==='identidade'&&seg.length===4)return responder(res,200,await telegram.identidade(user.id,id,await lerJSONCorpo(req)));

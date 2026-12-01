@@ -1,15 +1,15 @@
 const registros=new Map(),ouvintes=new Set();
 const clean=v=>String(v||'').replace(/^@/,'').toLowerCase();
-export function registrarFotoMaturador(ownerKey,jobId,foto,{username='',usuarios=[]}={}){
- if(!jobId||!foto)return;const key=ownerKey+'/'+jobId;if(registros.has(key))return;
- registros.set(key,{foto,username,usuarios:[...usuarios],feitos:new Set(),pendentes:new Set()});
+export function registrarFotoMaturador(ownerKey,jobId,foto,{username='',usuarios=[],fotos=[]}={}){
+ if(!jobId||(!foto&&!fotos.length))return;const key=ownerKey+'/'+jobId;if(registros.has(key))return;
+ registros.set(key,{foto,fotos:[...fotos],username,usuarios:[...usuarios],feitos:new Set(),pendentes:new Set()});
  if(registros.size>100)registros.delete(registros.keys().next().value);
 }
 export async function acompanharFotoMaturador(ownerKey,job){
  const reg=registros.get(ownerKey+'/'+job?.id);if(!reg)return;
  const lista=job.lote?.contas||[{username:reg.username||job.username,etapas:job.etapas}];
  await Promise.all(lista.map(async(c,i)=>{const etapas=c.etapas||(i===job.lote?.indice?job.etapas:[]),username=reg.usuarios[i]||reg.username||c.username;if(!username||!etapas?.some(e=>e.id==='foto'&&e.status==='concluido')||reg.feitos.has(i)||reg.pendentes.has(i))return;
- reg.pendentes.add(i);try{const resultados=await Promise.all([...ouvintes].map(fn=>fn({ownerKey,jobId:job.id,username,foto:reg.foto})));if(resultados.length&&resultados.every(r=>r!==false))reg.feitos.add(i);}finally{reg.pendentes.delete(i);}
+ reg.pendentes.add(i);try{const resultados=await Promise.all([...ouvintes].map(fn=>fn({ownerKey,jobId:job.id,username,foto:reg.fotos.length?reg.fotos[i%reg.fotos.length]:reg.foto})));if(resultados.length&&resultados.every(r=>r!==false))reg.feitos.add(i);}finally{reg.pendentes.delete(i);}
  }));
 }
 export function observarFotosPerfil(fn){ouvintes.add(fn);return()=>ouvintes.delete(fn);}

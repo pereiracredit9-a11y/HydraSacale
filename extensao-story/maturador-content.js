@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.165.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.165.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.166.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.166.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -289,7 +289,7 @@
       const salvar=recorte&&[...recorte.querySelectorAll('button,[role="button"]')].find(e=>visible(e)&&!e.disabled&&/^(salvar|guardar|concluir|done|save)$/.test(text(e)));
       if(salvar&&!salvou){salvou=true;cliqueReal(salvar,id);}
       const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_ACCOUNT',jobId:id}).catch(()=>null),nova=String(r?.identity?.fotoUrl||'').split('?')[0];
-      if(r?.ok&&r.identity?.username===c.username&&antes&&nova&&nova!==antes){state.identity=r.identity;return {concluido:true,nota:'O Instagram confirmou a nova foto do avatar.'};}
+      if(r?.ok&&r.identity?.username===c.username&&nova&&nova!==antes){state.identity=r.identity;return {concluido:true,nota:'O Instagram confirmou a nova foto do avatar.'};}
       await espera(2000);
     }
     return pendente('Foto enviada ao campo do avatar, mas a troca ainda não foi confirmada pelo Instagram. Confira a foto de perfil antes de reenviar.');
@@ -503,7 +503,7 @@
     // The Reels viewer: the reel in view is identified by the address bar.
     if(!postKey){const reel=location.pathname.match(/^\/(?:reel|reels)\/([a-z0-9_-]{5,})\/?/i);if(reel){post=document.querySelector('main')||document.body;postKey='reel:'+reel[1];}}
     if(!post||!postKey){
-      // Só a página inicial: não vai atrás de conteúdo (sem Explorar nem abrir posts). Sem post na tela, só avisa e segue rolando.
+      const nav=state.navegacao;if(nav&&c.destino==='feed'&&c.fallbackReels===true){nav.semPosts=(nav.semPosts||0)+1;if(nav.semPosts>=3){const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_FEED_EMPTY',jobId:id});if(r?.ok){nav.parada=true;return;}}}
       const rotulos=[...new Set([...document.querySelectorAll('svg[aria-label],[role="button"][aria-label]')].filter(visible).map(e=>String(e.getAttribute('aria-label')).slice(0,22)))].slice(0,7).join(', ');
       await aviso('sempost',('Curtir/salvar: não encontrei um post na tela (artigos '+document.querySelectorAll('article').length+', links de post '+document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"]').length+', página '+location.pathname.slice(0,24)+'). Rótulos visíveis: '+(rotulos||'nenhum')+'.').slice(0,235));return;
     }
@@ -609,7 +609,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.165.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.166.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

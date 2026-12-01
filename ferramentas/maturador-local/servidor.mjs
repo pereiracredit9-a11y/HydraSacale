@@ -4,8 +4,8 @@ import {pathToFileURL} from 'node:url';
 import {FilaLocal} from './fila.mjs';
 import {executarWorker} from './worker.mjs';
 import {abrirChromium} from './chromium.mjs';
-import {validarLote} from '../../public/js/maturador-lote.mjs';
-export const VERSAO_AUXILIAR='4.165.0';
+import {validarLote,canonicoEmail} from '../../public/js/maturador-lote.mjs';
+export const VERSAO_AUXILIAR='4.166.0';
 const iguais=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100000000)),agora=Date.now,rodar=executarWorker}={}){
   let token='',origin='',pareado=false,tentativas=0,fila=null,entrada=null,browser=null,heartbeat=0,owner='',abort=new AbortController();
@@ -46,11 +46,17 @@ export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100
         fila.bombear();responder(res,200,{ok:true,fila:fila.resumo()});return;
       }
       if(req.url==='/estado'){
+        for(const h of handles.values()){if(h.retomado){const st=await h.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:h.owner});if(st.job)fila.atualizar(h.item,st.job);}}
         for(const r of d.respostas||[]){const fn=respostas.get(r.id);if(fn){respostas.delete(r.id);pedidos.delete(r.id);fn(r.resultado);}}
         responder(res,200,{ok:true,fila:fila?.resumo()||null,pedidos:[...pedidos.values()]});return;
       }
       if(req.url==='/controle'){
         if(!fila||d.filaId!==fila.id)throw Error('Fila inválida.');
+        if(d.acao==='retomar-pendentes'){
+          fila.pausada=false;let retomadas=0;for(const item of fila.itens){if(item.job?.etapas?.some(e=>e.id==='cadastro'&&e.status==='concluido'))continue;
+            const h=handles.get(item.id);if(!h)continue;fila.caixasBloqueadas.delete(canonicoEmail(item.email));const r=await h.retomar();h.retomado=true;if(!r.criada)retomadas++;
+          }fila.bombear();responder(res,200,{ok:true,fila:fila.resumo(),retomadas});return;
+        }
         if(d.acao==='cancelar'){fila.cancelar();abort.abort();for(const resolver of respostas.values())resolver({bloqueado:true,nota:'Cancelado.'});respostas.clear();pedidos.clear();await Promise.allSettled([...handles.values()].map(h=>h.fecharContexto?.()));}
         else if(d.acao==='fechar-sessoes'){await Promise.allSettled([...handles.values()].filter(h=>['concluido','concluido-com-erros','cancelado'].includes(h.item.status)).map(h=>h.fecharContexto?.()));}
         else if(['pausar','continuar'].includes(d.acao)){

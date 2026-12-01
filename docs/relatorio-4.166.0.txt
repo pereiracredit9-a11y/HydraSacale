@@ -1,0 +1,18 @@
+ENTREGA 4.166.0 — TELEGRAM STUDIO E MATURADOR
+
+Telegram: nova paleta azul/ciano, cartões e navegação; índice horizontal do roteiro; mockup de conversa nas cores do Telegram. Prévia local de demonstração disponível em Downloads/Previa-Telegram-Studio-4.166.html.
+Oferta adicional: posição inicial após confirmação do Pix do plano, campos editáveis e recebimento por gateway selecionado. NxGate e SavagePay da própria conta, com validação de propriedade e status. A SavagePay solicita os dados exigidos do pagador, armazenados cifrados. A taxa do vendedor é informada antes do pagamento principal.
+Remarketing: aba própria, contatos de um ou todos os fluxos, filtros por bot/situação/etapa/tempo, mensagem, banner via link HTTPS ou iniciar um fluxo salvo. Prévia vinculada ao conteúdo. Campanhas em lotes, pausa/retomada e prevenção de repetição; Pix pendente é preservado ao iniciar outro fluxo. Nenhuma campanha real foi enviada.
+
+Maturador: corrigido HTTP do auxiliar, que não estava levando os cookies da sessão isolada. Cada contexto agora envia apenas seus cookies compatíveis com domínio/caminho. A confirmação do primeiro avatar também aceita perfil anteriormente sem foto.
+Importar perfil agora prepara fotos do feed e oferece alternância por conta, salva nas opções. Sequência da base de usuários agora usa 08, 09, 10 etc., com início editável. Usuários da lista sem base preenchida são preservados.
+DM para a própria conta vem habilitada no preset Padrão; escolhas salvas do usuário continuam respeitadas. A opção de continuar no Reels quando o feed estiver vazio evita ficar apenas rolando uma tela sem posts.
+Novo controle Reiniciar somente cadastros pendentes retoma a mesma sessão e usuário, preservando contas com cadastro confirmado. A sessão precisa permanecer aberta no auxiliar; sessões fechadas precisam de nova revisão. Os cartões conservam o estado das seções durante atualizações, sem redesenhar todo o painel.
+
+Validação local: 551 testes, 546 passaram, 0 falhas, 5 ignorados. Não houve navegação nas contas, novo cadastro real, interação, DM, cobrança ou envio de campanha. Testes usam simulações e servidores locais.
+
+Pacotes Companion e Auxiliar Local 4.166.0 gerados e copiados para Downloads. Atualize ambos para manter a comunicação entre versões. A aplicação visual e os controles dependem da publicação do site e da atualização dos pacotes; não foi realizada validação visual em navegador.
+
+Pendência de conteúdo: o caminho fornecido para mídia padrão da taxa contém um print do formulário, não a foto/banner. Esse print não foi usado como mídia da oferta. É necessário o arquivo correto para definir essa imagem padrão.
+
+Registro completo: dados/validacao-4.166.0.txt

@@ -1,3 +1,4 @@
+import {vRemarketing,vPreviaRemarketing,vContatosRemarketing,contatosRemarketing,publicoRemarketing} from './telegram-remarketing.mjs';
 import {lerOfertaEntrada,vEditorOfertaEntrada,vPreviaOfertaEntrada,lerFormularioOferta,adicionarOfertaEntrada} from './telegram-oferta-entrada.mjs';
 import {vMidiaPreviaTelegram,vMockupTelegram,formatarPausaTelegram,ligarErrosPreviaTelegram} from './telegram-preview.mjs';
 // Bot Telegram: bots, fluxos reutilizáveis e editor da jornada com prévia da conversa.
@@ -56,7 +57,7 @@ const MENU = [
   ["Começo", [["bots", "Conectar bots", "bot"]]],
   ["Jornada do cliente", [["boas", "Boas-vindas", "chat"], ["previas", "Prévias", "eye"], ["planos", "Planos", "card"], ["bump", "Order Bump", "cart"], ["upsell", "Upsell", "up"], ["downsell", "Downsell", "down"], ["packs", "Packs avulsos", "box"]]],
   ["Recorrência", [["assinatura", "Assinatura", "refresh"]]],
-  ["Resultados", [["pagamentos", "Pagamentos", "cash"], ["top", "Top assinantes", "trophy"], ["starts", "Starts do bot", "bot"], ["followup", "Follow-up dos starts", "send"], ["conversoes", "Conversões", "chart"], ["botoes", "Cliques nos botões", "click"]]],
+  ["Resultados", [["pagamentos", "Pagamentos", "cash"], ["top", "Top assinantes", "trophy"], ["starts", "Starts do bot", "bot"], ["followup", "Remarketing", "send"], ["conversoes", "Conversões", "chart"], ["botoes", "Cliques nos botões", "click"]]],
 ];
 const MENU_GRAFO = [
   ["Começo", [["bots", "Conectar bots", "bot"]]],
@@ -65,9 +66,9 @@ const MENU_GRAFO = [
 ];
 const ANALISE = ["pagamentos", "top", "starts", "followup", "conversoes", "botoes"];
 const ehGrafo = () => tg.rasc?.config?.versao === 3;
-const menuAtual = () => [["Estúdio",[["visao","Fluxo completo","flow"]]],...(ehGrafo()?MENU_GRAFO:MENU)];
+const menuAtual = () => [["Estúdio",[["visao","Fluxo completo","flow"]]],...(ehGrafo()?MENU_GRAFO:MENU),["Configuração",[["recebimentos","Recebimentos","cash"]]]];
 const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando escolha", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
-const tg = { gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [], fu: { filtro: "semCompra", texto: "{nome}, vi que você começou a falar comigo e não finalizou. Ainda dá tempo de garantir o seu acesso.", botao: "Ver oferta", minHoras: 2, campanha: "", rodando: false, msg: "" } };
+const tg = { gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, gateways:[], tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [], fu: { filtro: "semCompra", texto: "{nome}, vi que você começou a falar comigo e não finalizou. Ainda dá tempo de garantir o seu acesso.", botao: "Ver oferta", minHoras: 2, campanha: "", rodando: false, msg: "" } };
 const reais = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = (p) => p + Math.random().toString(36).slice(2, 10);
@@ -87,7 +88,7 @@ export async function montarTelegram(S, api, aviso) {
 }
 async function carregar(api) {
   const r = await api("telegram");
-  tg.bots = r.bots || []; tg.fluxos = r.fluxos || []; tg.integracaoPix = !!r.integracaoPix; tg.aviso011 = r.avisoFluxos || ""; tg.biblioteca = r.biblioteca || []; tg.admin = !!r.admin;
+  tg.gateways=r.gateways||[];tg.bots = r.bots || []; tg.fluxos = r.fluxos || []; tg.integracaoPix = !!r.integracaoPix; tg.aviso011 = r.avisoFluxos || ""; tg.biblioteca = r.biblioteca || []; tg.admin = !!r.admin;
   if (tg.fluxoId && !fluxo()) { tg.fluxoId = null; if (tg.tela === "editor") tg.tela = "fluxos"; }
   if (tg.botId && !bot()) { tg.botId = null; if (tg.tela === "bot") tg.tela = "robos"; }
 }
@@ -97,7 +98,7 @@ function desenhar(S, api, aviso) {
   const raiz = document.getElementById("tgRaiz"); if (!raiz) return;
   if (tg.erro) { raiz.innerHTML = configurar(tg.erro, "migracao-010-telegram.sql"); return ligar(raiz, S, api, aviso); }
   const t = tg.tela;
-  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "grupos" ? telaGrupos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
+  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "remarketing" ? vRemarketing(tg,{global:true}) : t === "grupos" ? telaGrupos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
   ligar(raiz, S, api, aviso);
   ligarErrosPreviaTelegram(raiz);
   const nav = raiz.querySelector(".tg-nav"), selecionada = nav?.querySelector(".sel");
@@ -105,7 +106,7 @@ function desenhar(S, api, aviso) {
   if (tg.codigoExport) raiz.insertAdjacentHTML("afterbegin", modalExport());
   if(tg.variacao)raiz.insertAdjacentHTML("beforeend",vVariacoes(tg));
   if(tg.basePlanos)raiz.insertAdjacentHTML("beforeend",vBasePlanos(tg));
-  if(tg.ofertaEntrada)raiz.insertAdjacentHTML("beforeend",vEditorOfertaEntrada(tg.rasc.config,tg.ofertaEntrada));
+  if(tg.ofertaEntrada)raiz.insertAdjacentHTML("beforeend",vEditorOfertaEntrada(tg.rasc.config,tg.ofertaEntrada,tg.gateways));
   const modal=raiz.querySelector(".tgs-modal");if(modal){for(const c of raiz.children)if(c!==modal)c.inert=true;modal.querySelector("button,input,textarea")?.focus();}
   if (t === "editor") atualizarFone();
   if (t === "editor" && ehGrafo() && tg.secao === "roteiro" && tg.visao === "canvas") montarCanvas();
@@ -115,10 +116,10 @@ const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg
   <button class="btn prim" data-tg="recarregar">Tentar de novo</button></div>`;
 
 function hero() {
-  const t = ["fluxos", "grupos"].includes(tg.tela) ? tg.tela : "robos";
+  const t = ["fluxos", "grupos", "remarketing"].includes(tg.tela) ? tg.tela : "robos";
   return `<header class="tg-hero"><div class="tg-hero-tx"><span class="tgs-eyebrow">HYDRA SCALE / SEU ESTÚDIO DE BOTS</span><h1>Conversas que<br>ganham vida<span>.</span></h1><p>Seus bots, seus caminhos. Cada detalhe do fluxo no seu lugar.</p></div>
     <div class="tgs-hero-character" data-maturador-bot="outlook" aria-hidden="true"></div><button class="btn prim tg-btn-ic" data-tg="novobot">${ico("plus", 17)} Conectar bot</button></header>
-    <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button><button class="${t === "grupos" ? "sel" : ""}" aria-current="${t === "grupos" ? "page" : "false"}" data-tg="grupos">${ico("copy", 17)} Grupos</button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
+    <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button><button class="${t === "grupos" ? "sel" : ""}" aria-current="${t === "grupos" ? "page" : "false"}" data-tg="grupos">${ico("copy", 17)} Grupos</button><button class="${t === "remarketing" ? "sel" : ""}" aria-current="${t === "remarketing" ? "page" : "false"}" data-tg="tela" data-v="remarketing">${ico("send",17)} Remarketing</button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
 }
 
 // ---------- Robôs ----------
@@ -130,6 +131,7 @@ function telaRobos() {
     <button class="btn prim" data-tg="novobot">Conectar bot</button></section>`;
   const ativos = tg.bots.filter((b) => b.ativo).length, vendas = tg.bots.reduce((s, b) => s + (b.resumo?.vendas || 0), 0), receita = tg.bots.reduce((s, b) => s + (b.resumo?.receitaCentavos || 0), 0);
   return `<div class="tg-kpis">${kpi("bot", "Bots conectados", tg.bots.length)}${kpi("spark", "Bots ativos", ativos)}${kpi("bag", "Vendas realizadas", vendas)}${kpi("cash", "Receita total", reais(receita))}</div>
+    <div class="tg-ops-strip"><div><i class="${ativos?'online':''}"></i><span><b>${ativos?`${ativos} bot(s) em operação`:"Sua operação está em preparação"}</b><small>${tg.bots.filter(b=>b.problemas.length).length} bot(s) com pontos para revisar · ${tg.fluxos.length} fluxo(s) disponíveis</small></span></div><button class="btn" data-tg="tela" data-v="remarketing">${ico("send",16)} Abrir remarketing</button></div>
     <div class="tg-secao-topo"><div><span class="tg-assinatura">SUA OPERAÇÃO</span><h2>Cada bot, um ponto de encontro.</h2></div><span class="tg-ajuda">${tg.bots.length} de 5 bots conectados</span></div>
     <div class="tg-grid">${tg.bots.map(cartaoBot).join("")}
       <button class="tg-vidro tg-novo-cartao" data-tg="novobot"><span class="tg-mais">${ico("plus", 18)}</span><span><b>Conectar novo bot</b><small>${tg.bots.length}/5 bots utilizados</small></span></button></div>`;
@@ -140,7 +142,7 @@ function cartaoBot(b) {
     <div class="tg-mini"><div><b>${r.leads || 0}</b><small>Leads</small></div><div><b>${r.vendas || 0}</b><small>Vendas</small></div><div><b>${reais(r.receitaCentavos)}</b><small>Receita</small></div></div>
     <div class="tg-sel"><span>Fluxo</span>${menuFluxo(b)}</div>
     ${b.problemas.length ? `<p class="tg-pend">${ico("alert", 14)} <span>${esc(b.problemas[0])}${b.problemas.length > 1 ? ` <i>+${b.problemas.length - 1}</i>` : ""}</span></p>` : `<p class="tg-pend ok">${ico("check", 14)} Pronto para vender</p>`}
-    <div class="tg-acoes"><button class="btn" data-tg="bot" data-id="${b.id}">Configurar</button><button class="btn ${b.ativo ? "" : "prim"}" data-tg="ligar" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>${b.ativo ? "Desligar" : "Ativar"}</button></div></article>`;
+    <div class="tg-acoes"><button class="btn" data-tg="bot" data-id="${b.id}">Configurar</button><button class="btn" data-tg="rmkbot" data-id="${b.id}" ${b.fluxoId?"":"disabled"}>Remarketing</button><button class="btn ${b.ativo ? "" : "prim"}" data-tg="ligar" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>${b.ativo ? "Desligar" : "Ativar"}</button></div></article>`;
 }
 
 function menuFluxo(b) {
@@ -166,7 +168,7 @@ function telaBot() {
     [!!b.fluxoId, "Fluxo escolhido", b.fluxoId ? esc(tg.fluxos.find((f) => f.id === b.fluxoId)?.nome || "") : "Escolha um fluxo na lista de robôs"],
     [b.adminVinculado, "Seu Telegram vinculado", b.adminVinculado ? "Dá para testar e enviar mídias pelo painel" : `Abra o bot e envie <code>/admin ${esc(b.codigoAdmin)}</code>`],
     [b.vipVinculado, "Grupo VIP vinculado", b.vipVinculado ? "Convites de uso único prontos" : `Adicione o bot como <b>administrador</b> do grupo e envie lá <code>/vincular ${esc(b.codigoAdmin)}</code>`],
-    [tg.integracaoPix, "NxGate (Pix) conectada", tg.integracaoPix ? "Pronta para cobrar" : "Conecte em Integrações para cobrar por Pix"],
+    [tg.gateways.length>0, "Gateway de pagamento conectado", tg.gateways.length ? "Escolha o destino em Recebimentos, dentro do fluxo" : "Conecte em Integrações para cobrar por Pix"],
   ];
   return `<button class="tg-voltar" data-tg="tela" data-v="robos">${ico("back", 15)} Robôs</button>
     <div class="tg-duas"><section class="tg-vidro tg-bloco"><h3>Configuração de ${esc(b.nome)}</h3><ul class="tg-check">${passos.map(([ok, t, d]) => `<li class="${ok ? "ok" : ""}"><span>${ok ? ico("check", 13) : ""}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ul></section>
@@ -183,7 +185,7 @@ function telaBot() {
 function telaFluxos() {
   if(tg.aviso011)return configurar(tg.aviso011,"migracao-011-telegram-fluxos.sql");
   return `<div class="tgs-library-head"><div><span class="tgs-eyebrow">SEUS FLUXOS</span><h2>O próximo passo começa aqui.</h2><p>Abra, personalize e acompanhe cada caminho do seu bot.</p></div><div><span>${tg.fluxos.length} / 20 fluxos</span><button class="btn" data-tg="novabase">＋ Base de 3 planos</button></div></div><div class="tg-grid tgs-flow-library">${tg.fluxos.map(cartaoFluxo).join('')||'<div class="tgs-empty"><span>↳</span><h3>Uma conversa cheia de possibilidades.</h3><p>Capture um fluxo no Telegram ou comece com a sua base.</p></div>'}</div>
-  <form id="tgClonar" class="tgs-import-card"><div><span class="tgs-eyebrow">DO TELEGRAM PARA O SEU ESTÚDIO</span><h2>Traga a conversa.<br>A gente monta o fluxo.</h2><p>Percorra o bot como cliente. Capture o histórico na extensão e importe o ZIP com mensagens, pausas, botões e mídias.</p><ol><li><b>01</b> Percorrer e capturar</li><li><b>02</b> Conferir os arquivos</li><li><b>03</b> Personalizar sua cópia</li></ol><a href="/api/extensao-story/download?v=4.165.0" download>Baixar Companion · v4.165.0 ↗</a></div><div class="tgs-import-form"><label class="tg-envio tgs-drop"><span>↥</span><b id="tgClonArqNome">${tg.clonArq?esc(tg.clonArq.name):'Escolher ZIP da captura'}</b><small>Inclua o pacote completo gerado pela extensão</small><input type="file" id="tgClonArq" accept=".zip,application/zip"></label><label class="tg-f">Nome do seu fluxo<input id="tgClonNome" maxlength="40" placeholder="Usar o nome do bot capturado"></label><p id="tgClonProg" role="status" aria-live="polite">${esc(tg.clonMsg||'')}</p><button class="btn prim" type="submit" ${tg.ocupado?'disabled':''}>Importar e revisar o fluxo →</button></div></form>
+  <form id="tgClonar" class="tgs-import-card"><div><span class="tgs-eyebrow">DO TELEGRAM PARA O SEU ESTÚDIO</span><h2>Traga a conversa.<br>A gente monta o fluxo.</h2><p>Percorra o bot como cliente. Capture o histórico na extensão e importe o ZIP com mensagens, pausas, botões e mídias.</p><ol><li><b>01</b> Percorrer e capturar</li><li><b>02</b> Conferir os arquivos</li><li><b>03</b> Personalizar sua cópia</li></ol><a href="/api/extensao-story/download?v=4.166.0" download>Baixar Companion · v4.166.0 ↗</a></div><div class="tgs-import-form"><label class="tg-envio tgs-drop"><span>↥</span><b id="tgClonArqNome">${tg.clonArq?esc(tg.clonArq.name):'Escolher ZIP da captura'}</b><small>Inclua o pacote completo gerado pela extensão</small><input type="file" id="tgClonArq" accept=".zip,application/zip"></label><label class="tg-f">Nome do seu fluxo<input id="tgClonNome" maxlength="40" placeholder="Usar o nome do bot capturado"></label><p id="tgClonProg" role="status" aria-live="polite">${esc(tg.clonMsg||'')}</p><button class="btn prim" type="submit" ${tg.ocupado?'disabled':''}>Importar e revisar o fluxo →</button></div></form>
   <div class="tgs-start-options"><section class="tg-vidro tg-bloco"><span class="tgs-eyebrow">COMEÇAR DO ZERO</span><h3>A sua ideia, o seu caminho.</h3><form id="tgFluxoNovo"><label class="tg-f">Nome do fluxo<input id="tgFluxoNome" maxlength="40" placeholder="Ex.: Minha jornada VIP" required></label><button class="btn" type="submit">Criar fluxo vazio →</button></form></section><section class="tg-vidro tg-bloco"><span class="tgs-eyebrow">MODELOS E IMPORTAÇÕES</span><h3>Um ponto de partida.</h3><details><summary>Usar um modelo pronto</summary><div class="tg-pilha"><button class="btn" data-tg="usarmodelo">Funil por seções</button><button class="btn" data-tg="usarfoxpriv">Roteiro completo · 133 blocos</button></div></details><details><summary>Importar código ou JSON</summary><form id="tgImportar"><label class="tg-f">Nome<input id="tgImpNome" maxlength="40" placeholder="Nome da nova cópia"></label><label class="tg-envio"><span id="tgImpArqNome">${esc(tg.impArq||'Escolher .json ou .txt')}</span><input type="file" id="tgImpArq" accept=".json,.txt"></label><textarea id="tgImpCodigo" rows="3" placeholder="Código SHK1, STG1 ou FOX…">${esc(tg.impTexto)}</textarea><button class="btn" type="submit">Importar código</button></form></details></section></div>
   ${tg.biblioteca.length?'<h3 class="tg-sub-t">Biblioteca da plataforma</h3><div class="tg-grid">'+tg.biblioteca.map(cartaoBib).join('')+'</div>':''}`;
 }
@@ -245,6 +247,7 @@ const fmtDur = formatarPausaTelegram;
 function secao(s, f) {
   const c = tg.rasc.config;
   if (s === "visao") return vFluxoStudio(c);
+  if(s==="recebimentos")return vRecebimentos();
   if (s === "bots") return secBots(f);
   if (s === "roteiro") return secRoteiro();
   if (s === "midias") return secMidias();
@@ -351,7 +354,7 @@ function analiseSecao(s) {
   const topo = `<div class="tg-linha"><button class="btn sm tg-btn-ic" data-tg="atualizar">${ico("refresh", 14)} Atualizar</button></div>`;
   if (!a) return '<p class="tg-vazio">Carregando…</p>';
   if (s === "starts") return `${topo}${startsVista(a.starts)}`;
-  if (s === "followup") return `${topo}${followupVista(a.followup)}`;
+  if (s === "followup") return `${topo}${vRemarketing(tg)}`;
   if (s === "pagamentos") return `${topo}<div class="tg-kpis">${kpi("cash", "Receita", reais(a.resumo.receitaCentavos))}${kpi("bag", "Vendas", a.resumo.vendas)}${kpi("clock", "Aguardando Pix", a.resumo.aguardando)}${kpi("crown", "VIPs ativos", a.resumo.vips)}</div>
     ${tabela(["Cliente", "Valor", "Situação", "Data"], a.pagamentos.map((p) => [`${esc(p.nome)}${p.username ? ` <small>@${esc(p.username)}</small>` : ""}${p.renovacao ? ' <em class="tg-tag">renovação</em>' : ""}`, reais(p.centavos), `<span class="tg-st tg-st-${p.status === "paid" ? "fim" : "pix"}">${p.status === "paid" ? "Pago" : "Aguardando"}</span>`, data(p.pagoEm || p.criadoEm)]), "Nenhuma cobrança ainda.")}`;
   if (s === "top") return `${topo}${tabela(["#", "Cliente", "Total pago", "Compras", "Acesso até"], a.ranking.map((r, i) => [i + 1, `${esc(r.nome)}${r.username ? ` <small>@${esc(r.username)}</small>` : ""}`, `<b>${reais(r.totalCentavos)}</b>`, r.compras, r.ativo ? (r.vipExpiraEm ? data(r.vipExpiraEm) : "Vitalício") : "Sem acesso"]), "Ainda não há compradores.")}`;
@@ -399,10 +402,12 @@ function mudou(e, S, api, aviso, final) {
   const t = e.target;
   const ofertaForm=t.closest?.("#tgOfertaForm");if(ofertaForm&&tg.ofertaEntrada){tg.ofertaEntrada=lerFormularioOferta(ofertaForm);const previa=document.getElementById("tgOfertaPreview");if(previa)previa.innerHTML=vPreviaOfertaEntrada(tg.rasc.config,tg.ofertaEntrada);return;}
   if(t.dataset.tgsVar){try{alterarVariacao(tg.variacao.config,t.dataset.tgsVar,t.value);}catch(err){if(final)aviso(err.message,true);}return;}
+  if(t.id==='tgRmkOrigem'&&final){if(tg.fu.rodando)return;tg.fu.origemFluxo=t.value;tg.fu.etapa='';tg.fu.botId='';tg.analise=null;return carregarRemarketing(S,api,aviso);}
+  if(t.dataset.tgreceber!==undefined){if(final){tg.rasc.config.pagamento={integracaoId:t.value};sujar();}return;}
   if(t.id==="tgsVarNome"&&tg.variacao){tg.variacao.nome=t.value;return;}
   if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
   if (t.id === "tgGrBot" && final) { tg.gr.botId = t.value; tg.gr.msg = ""; carregarGrupos(S, api, aviso); return; }
-  if (t.dataset.fu) { tg.fu[t.dataset.fu] = t.dataset.fu === "minHoras" ? Math.max(0, Number(t.value) || 0) : t.value; if (final && t.dataset.fu === "filtro") desenhar(S, api, aviso); return; }
+  if(t.dataset.fu){if(tg.fu.rodando||tg.fu.campanha)return;tg.fu[t.dataset.fu]=t.dataset.fu==='minHoras'?Math.min(720,Math.max(0,Number(t.value)||0)):t.value;if(t.dataset.fu==='busca'){const el=document.getElementById('tgRmkContatos');if(el)el.innerHTML=vContatosRemarketing(contatosRemarketing(tg.analise,tg.fu,tg.bots,{busca:true}));return;}const el=document.getElementById('tgRmkPreview');if(el)el.innerHTML=vPreviaRemarketing(tg.fu,tg.fluxos.find(x=>x.id===(tg.fu.destinoFluxoId||tg.fluxoId)));if(final&&['filtro','minHoras','botId','status','etapa','destinoFluxoId'].includes(t.dataset.fu))desenhar(S,api,aviso);return;}
   if (t.id === "tgImpArq") { lerArquivoImport(t, S, api, aviso); return; }
   if (t.id === "tgClonArq") { tg.clonArq = t.files?.[0] || null; tg.clonMsg = ""; const el = document.getElementById("tgClonArqNome"); if (el) el.textContent = tg.clonArq ? `${tg.clonArq.name} (${Math.round(tg.clonArq.size / 1024)} KB)` : "Escolher o ZIP do funil"; return; }
   if (t.dataset.nome) { tg.rasc.nome = t.value; return sujar(); }
@@ -447,10 +452,14 @@ async function acao(e, S, api, aviso) {
   if(a==="salvarvariacao"){const v=tg.variacao;if(!v)return;try{for(const campo of document.querySelectorAll("[data-tgs-var]"))alterarVariacao(v.config,campo.dataset.tgsVar,campo.value);}catch(err){return aviso(err.message,true);}return criarFluxo(S,api,aviso,{nome:v.nome||"Nova variação",config:v.config});}
   if (a === "selecionarbot") { const b = tg.bots.find((b) => b.id === id); if (!b) return; document.getElementById("tgAddBot").value = id; document.getElementById("tgAddBotNome").textContent = `${b.nome} · @${b.username}`; const menu = el.closest("details"); menu.querySelectorAll("button").forEach((botao) => botao.setAttribute("aria-pressed", String(botao === el))); menu.open = false; menu.querySelector("summary").focus(); return; }
   if (a === "escolherfluxo") { if (tg.ocupado) return; el.closest("details").open = false; if ((tg.bots.find((b) => b.id === id)?.fluxoId || "") === el.dataset.fluxo) return; return ligarFluxo(S, api, aviso, id, el.dataset.fluxo || null); }
+  if(a==='rmkbot'){if(tg.fu.rodando)return aviso('Pause a campanha atual antes de trocar o público.',true);const b=tg.bots.find(b=>b.id===id);tg.fu.origemFluxo=b?.fluxoId||'todos';tg.fu.botId=id;tg.fu.etapa='';tg.fu.campanha='';tg.fu.msg='';tg.tela='remarketing';tg.analise=null;return carregarRemarketing(S,api,aviso);}
+  if(a==='rmkmodo'){if(tg.fu.rodando||tg.fu.campanha)return;tg.fu.modo=el.dataset.v;return redesenha();}
+  if(a==='rmknova'){if(tg.fu.rodando)return;tg.fu.campanha='';tg.fu.msg='Nova campanha pronta para editar.';return redesenha();}
+  if(a==='rmkatualizar')return tg.tela==='remarketing'?carregarRemarketing(S,api,aviso):carregarAnalise(S,api,aviso);
   if (a === "fuparar") { tg.fu.rodando = false; tg.fu.msg = "Parando…"; return redesenha(); }
   if (a === "fuenviar") return enviarFollowup(S, api, aviso);
   if (a === "recarregar") { tg.carregado = false; return montarTelegram(S, api, aviso); }
-  if (a === "tela") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.tela = el.dataset.v; tg.sujo = false; tg.analise = null; tg.avisosImport = []; return redesenha(); }
+  if (a === "tela") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.tela = el.dataset.v; if(tg.tela==="remarketing"){tg.analise=null;return carregarRemarketing(S,api,aviso);}tg.sujo = false; tg.analise = null; tg.avisosImport = []; return redesenha(); }
   if (a === "novobot") { tg.tela = "novobot"; return redesenha(); }
   if (a === "bot") { tg.botId = id; tg.tela = "bot"; return redesenha(); }
   if (a === "editar") return abrirEditor(S, api, aviso, id);
@@ -510,23 +519,18 @@ async function gravar(api) {
 async function ligarFluxo(S, api, aviso, botId, fluxoId) {
   return atualizar(S, api, aviso, async () => { await api(`telegram/bots/${botId}`, { metodo: "PUT", corpo: { fluxoId } }); await carregar(api); }, fluxoId ? "Bot vinculado ao fluxo." : "Bot desvinculado.");
 }
+function vRecebimentos(){const id=tg.rasc.config.pagamento?.integracaoId||'',escolhida=tg.gateways.find(g=>g.id===id);return '<div class="tg-gateway-box"><span class="tgs-eyebrow">PAGAMENTOS / RECEBIMENTO</span><h3>Onde você quer receber?</h3><p>Escolha uma integração da sua conta. As cobranças do fluxo usam este gateway; a taxa adicional pode ter outra escolha.</p><label class="tg-f">Gateway conectado<select data-tgreceber><option value="">Escolha o gateway</option>'+tg.gateways.map(g=>'<option value="'+esc(g.id)+'" '+(g.id===id?'selected':'')+'>'+esc(g.nome)+' · '+esc(g.provedor==='savagepay'?'SavagePay':'NxGate')+' · '+(g.ambiente==='sandbox'?'Teste':'Produção')+'</option>').join('')+'</select></label><p>'+(escolhida?'Recebimento selecionado: '+esc(escolhida.nome)+'. Salve o fluxo para aplicar.':'Conecte ou gerencie seus gateways em <a href="#integracoes">Integrações</a>. Selecione o destino e salve este fluxo.')+'</p><p>A SavagePay solicita nome completo, e-mail, celular e CPF do pagador no atendimento antes de gerar o Pix. Os dados são guardados cifrados.</p></div>';}
+async function carregarRemarketing(S,api,aviso){tg.rmkCarregando=true;desenhar(S,api,aviso);try{const fs=tg.fluxos.filter(f=>(!tg.fu.origemFluxo||tg.fu.origemFluxo==='todos'||f.id===tg.fu.origemFluxo)&&f.botIds.length);const rs=await Promise.all(fs.map(f=>api('telegram/fluxos/'+f.id+'/analise')));const leads=[...new Map(rs.flatMap(r=>r.leads||[]).map(l=>[l.id,l])).values()],etapas=new Map();for(const r of rs)for(const et of r.remarketing?.etapas||[]){const v=etapas.get(et.chave||et.id)||{...et,total:0};v.total+=et.total;etapas.set(et.chave||et.id,v);}tg.analise={leads,remarketing:{etapas:[...etapas.values()]},followup:{filtros:rs[0]?.followup?.filtros,voltaram:rs.reduce((n,r)=>n+(r.followup?.voltaram||0),0),campanhas:rs.flatMap(r=>r.followup?.campanhas||[]),botsAtivos:tg.bots.filter(b=>b.ativo).length}};}catch(e){aviso(e.message,true);}tg.rmkCarregando=false;desenhar(S,api,aviso);}
 async function enviarFollowup(S, api, aviso) {
-  const f = tg.fu; if (f.rodando) return;
-  if (!f.texto.trim()) return aviso("Escreva a mensagem do follow-up.", true);
-  const n = tg.analise?.followup?.audiencias?.[f.filtro] || 0; if (!n) return aviso("Ninguém neste público agora.", true);
-  if (!confirm(`Enviar este follow-up para ${n} pessoa(s)? Não dá para desfazer.`)) return;
-  f.rodando = true; f.campanha = "c" + Date.now().toString(36); const soma = { enviados: 0, bloqueados: 0, falhas: 0 };
-  try {
-    while (f.rodando) {
-      const r = await api(`telegram/fluxos/${tg.fluxoId}/followup`, { metodo: "POST", corpo: { filtro: f.filtro, texto: f.texto, botao: f.botao, minHoras: f.minHoras, campanha: f.campanha } });
-      for (const k of Object.keys(soma)) soma[k] += r[k] || 0;
-      f.msg = `Enviados ${soma.enviados} · bloquearam ${soma.bloqueados} · falhas ${soma.falhas}${r.restantes ? ` · faltam ${r.restantes}` : ""}${r.espera ? ` · aguardando o Telegram (${r.espera}s)` : ""}`; desenhar(S, api, aviso);
-      if (r.concluido) { f.msg = "Concluído. " + f.msg; break; }
-      if (r.espera) await new Promise((ok) => setTimeout(ok, (r.espera + 1) * 1000));
-      else if (!r.enviados && !r.bloqueados && !r.falhas) break;
-    }
-  } catch (e) { aviso(e.message, true); f.msg = e.message; }
-  f.rodando = false; f.campanha = ""; tg.analise = null; await carregarAnalise(S, api, aviso);
+ const f=tg.fu;if(f.rodando)return;const modo=f.modo||'mensagem';
+ if(modo!=='fluxo'&&!f.texto.trim())return aviso('Escreva a mensagem da campanha.',true);
+ if(modo==='banner'){try{const u=new URL(f.banner);if(u.protocol!=='https:'||u.username||u.password)throw Error();}catch{return aviso('Informe o link HTTPS público do banner.',true);}}
+ if(modo==='fluxo'&&!f.destinoFluxoId)return aviso('Escolha o fluxo da campanha.',true);
+ const n=publicoRemarketing(tg.analise,f,tg.bots).length;if(!n)return aviso('Nenhum contato elegível neste público agora.',true);
+ if(!confirm('Enviar esta campanha de '+modo+' para até '+n+' contato(s)? Confira os filtros e a prévia. O envio não pode ser desfeito.'))return;
+ f.campanha||='c'+Date.now().toString(36);f.rodando=true;const soma={enviados:0,bloqueados:0,falhas:0,pulados:0};
+ const origens=tg.tela==='remarketing'?tg.fluxos.filter(x=>(!f.origemFluxo||f.origemFluxo==='todos'||x.id===f.origemFluxo)&&x.botIds.some(id=>tg.bots.some(b=>b.id===id&&b.ativo))):[{id:tg.fluxoId}];
+ try{for(const origem of origens){while(f.rodando){const r=await api('telegram/fluxos/'+origem.id+'/followup',{metodo:'POST',corpo:{filtro:f.filtro,texto:f.texto,botao:f.botao,minHoras:f.minHoras,campanha:f.campanha,modo,banner:f.banner||'',destinoFluxoId:f.destinoFluxoId||'',status:f.status||'',etapa:f.etapa||'',botId:f.botId||''}});for(const k of Object.keys(soma))soma[k]+=r[k]||0;f.msg='Enviados '+soma.enviados+' · bloqueios '+soma.bloqueados+' · falhas '+soma.falhas+' · Pix preservados '+soma.pulados+(r.espera?' · aguardando limite do Telegram':'');desenhar(S,api,aviso);if(r.concluido)break;if(r.espera)await new Promise(ok=>setTimeout(ok,Math.min(60000,(r.espera+1)*1000)));else if(!r.enviados&&!r.bloqueados&&!r.falhas&&!r.pulados)break;}if(!f.rodando)break;}f.msg=(f.rodando?'Concluído. ':'Pausado. ')+f.msg;}catch(e){aviso(e.message,true);f.msg=e.message+' Retome para continuar a mesma campanha.';}f.rodando=false;if(tg.tela==='remarketing')await carregarRemarketing(S,api,aviso);else await carregarAnalise(S,api,aviso);
 }
 async function carregarAnalise(S, api, aviso) {
   try { tg.analise = await api(`telegram/fluxos/${tg.fluxoId}/analise`); } catch (e) { aviso(e.message, true); tg.analise = { resumo: { leads: 0, vips: 0, vendas: 0, receitaCentavos: 0, aguardando: 0 }, conversoes: [], botoes: [], ranking: [], pagamentos: [], leads: [] }; }

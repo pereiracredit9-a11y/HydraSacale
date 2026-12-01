@@ -527,3 +527,5 @@ test('sessão em outra conta pausa sem tentar substituir o login',async()=>{
  assert.equal(x.job().status,'aguardando');assert.equal(x.chamadas.mensagens.filter(m=>m.tipo==='ESTUDIO_MAT_LOGIN').length,0);
  assert.equal(x.job().etapas.find(e=>e.id==='cadastro').status,'pendente');
 });
+
+test('retomada do auxiliar mantém o mesmo cadastro e ignora conta já confirmada',async()=>{const x=await fixture({script:GMAIL_OK,step:()=>({andamento:true,nota:'Aguardando confirmação'})});await x.start({contas:[{email:'ana@gmail.com',username:'ana1',pulaLogin:true}]});const id=x.job().id;x.job().status='concluido-com-erros';x.job().etapas.find(e=>e.id==='cadastro').status='erro';const r=await x.call({tipo:'ESTUDIO_MAT_RETRY_PENDING',ownerKey:OWNER,senha:'ig-default-pass'});assert.equal(r.ok,true);assert.equal(r.job.id,id);assert.equal(r.job.status,'ativo');assert.equal(r.job.etapas[0].status,'pendente');x.job().etapas.find(e=>e.id==='cadastro').status='concluido';const antes=JSON.stringify(x.job()),segundo=await x.call({tipo:'ESTUDIO_MAT_RETRY_PENDING',ownerKey:OWNER,senha:'ig-default-pass'});assert.equal(segundo.criada,true);assert.equal(JSON.stringify(x.job()),antes);});

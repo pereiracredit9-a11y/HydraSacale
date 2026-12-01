@@ -57,9 +57,9 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
   };
   let last;
   try{
-    pagina=await criarPagina(context,call);aoCriar?.({item,pagina,call,owner,fecharContexto});
+    pagina=await criarPagina(context,call);aoCriar?.({item,pagina,call,owner,fecharContexto,async retomar(){if(pagina.page.isClosed())throw Error('Esta sessão foi fechada. Revise a lista para abrir outro cadastro.');fechado=false;const r=await call({tipo:'ESTUDIO_MAT_RETRY_PENDING',ownerKey:owner,senha:entrada.senha});if(!r.ok)throw Error(r.nota||'Não foi possível retomar esta conta.');if(r.job)fila.atualizar(item,r.job);return r;}});
     if(signal.aborted)throw Error('Cancelado.');
-    const started=await call({...entrada,tipo:'ESTUDIO_MAT_START',ownerKey:owner,config:{...entrada.config,modo:'nova',conectarZernio:false},contas:[{email:item.email,username:item.username,pulaLogin:true}]});
+    const started=await call({...entrada,tipo:'ESTUDIO_MAT_START',ownerKey:owner,config:{...entrada.config,indiceFoto:item.indice,modo:'nova',conectarZernio:false},contas:[{email:item.email,username:item.username,pulaLogin:true}]});
     if(!started.ok)throw Error(started.nota||'Não foi possível iniciar a sessão.');
     while(!signal.aborted){
       const r=await call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:owner});last=r.job;

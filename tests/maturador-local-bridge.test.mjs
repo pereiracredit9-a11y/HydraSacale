@@ -8,7 +8,7 @@ test('alarme acompanha fila autorizada sem depender da aba do painel, respeitand
  let alarme,liberado=false,status='ativo',leituras=0;
  const sandbox={URL,AbortSignal,EstudioLicenca:{liberado:async()=>liberado},EstudioCadastro:{passo:async()=>{leituras++;return {codigo:'654321'};}},
   chrome:{runtime:{onMessage:{addListener(){}}},alarms:{create:(n,o)=>alarmes.push({n,o}),onAlarm:{addListener:f=>alarme=f}},storage:{session:{get:async k=>({[k]:structuredClone(session[k])}),set:async v=>Object.assign(session,structuredClone(v))}}},
-  fetch:async(url,o)=>{const d=JSON.parse(o.body);requisicoes.push(url);if(d.respostas)respostas.push(...d.respostas);return {ok:true,json:async()=>({versao:'4.165.0',fila:{status,itens:[]},pedidos:d.respostas?[]:[{id:'p',itemId:'item',jobId:'job',email:'ana@gmail.com',inicio:1000,buscar:true}]})};}
+  fetch:async(url,o)=>{const d=JSON.parse(o.body);requisicoes.push(url);if(d.respostas)respostas.push(...d.respostas);return {ok:true,json:async()=>({versao:'4.166.0',fila:{status,itens:[]},pedidos:d.respostas?[]:[{id:'p',itemId:'item',jobId:'job',email:'ana@gmail.com',inicio:1000,buscar:true}]})};}
  };
  vm.runInNewContext(source,sandbox);assert.equal(alarmes[0].o.periodInMinutes,.5);
  await alarme({name:'hydra-auxiliar-acompanhar'});assert.equal(requisicoes.length,0);
@@ -20,10 +20,10 @@ test('ponte mantém códigos entre contas na memória, rejeita reutilização, c
   const session={},listeners=[],enviadas=[],leituras=[];let fase=0;
   const sandbox={chrome:{runtime:{onMessage:{addListener:f=>listeners.push(f)}},storage:{local:{get:async()=>({})},session:{get:async k=>({[k]:structuredClone(session[k])}),set:async v=>Object.assign(session,structuredClone(v))}}},URL,AbortSignal,
     EstudioCadastro:{validar:x=>x,permitido:async()=>true,passo:async(j)=>{leituras.push(structuredClone(j));return {codigo:'654321'};}},
-    fetch:async(url,o)=>{const d=JSON.parse(o.body);if(url.endsWith('/parear'))return {ok:true,json:async()=>({versao:'4.165.0',token:'a'.repeat(64)})};
-      if(url.endsWith('/iniciar')){assert.ok(!JSON.stringify(d).includes('mail-password'));return {ok:true,json:async()=>({versao:'4.165.0',ok:true,fila:{id:'fila'}})};}
-      if(d.respostas){enviadas.push(...d.respostas);return {ok:true,json:async()=>({versao:'4.165.0',fila:{id:'fila',itens:[]},pedidos:[]})};}
-      fase++;return {ok:true,json:async()=>({versao:'4.165.0',fila:{id:'fila',itens:[]},pedidos:[{id:'pedido'+fase,itemId:'conta'+fase,jobId:'job'+fase,email:fase===3?'intruso@gmail.com':'ana@gmail.com',inicio:Date.now(),buscar:true}]})};
+    fetch:async(url,o)=>{const d=JSON.parse(o.body);if(url.endsWith('/parear'))return {ok:true,json:async()=>({versao:'4.166.0',token:'a'.repeat(64)})};
+      if(url.endsWith('/iniciar')){assert.ok(!JSON.stringify(d).includes('mail-password'));return {ok:true,json:async()=>({versao:'4.166.0',ok:true,fila:{id:'fila'}})};}
+      if(d.respostas){enviadas.push(...d.respostas);return {ok:true,json:async()=>({versao:'4.166.0',fila:{id:'fila',itens:[]},pedidos:[]})};}
+      fase++;return {ok:true,json:async()=>({versao:'4.166.0',fila:{id:'fila',itens:[]},pedidos:[{id:'pedido'+fase,itemId:'conta'+fase,jobId:'job'+fase,email:fase===3?'intruso@gmail.com':'ana@gmail.com',inicio:Date.now(),buscar:true}]})};
     }};
   vm.runInNewContext(source,sandbox);
   const sender={url:'https://hydrascale.vercel.app/painel'},call=(m,s=sender)=>new Promise(r=>{if(!listeners[0]({...m,ownerKey:m.ownerKey||'dono'},s,r))r({ignorado:true});});
@@ -62,7 +62,7 @@ test('espera prolongada atualiza só a aba Gmail/Outlook do Chrome principal',as
  for(const url of ['https://mail.google.com/mail/u/0/','https://www.instagram.com/accounts/emailsignup/']){
   const listeners=[],session={},reloads=[];
   const chrome={runtime:{onMessage:{addListener:f=>listeners.push(f)}},storage:{local:{get:async()=>({})},session:{get:async k=>({[k]:structuredClone(session[k])}),set:async v=>Object.assign(session,structuredClone(v))}},tabs:{get:async()=>({id:42,url}),reload:async id=>reloads.push(id)}};
-  const fetch=async(url,o)=>{const d=JSON.parse(o.body);return {ok:true,json:async()=>({versao:'4.165.0',ok:true,...(url.endsWith('/parear')?{token:'a'.repeat(64)}:url.endsWith('/iniciar')?{fila:{id:'fila'}}:{fila:{id:'fila',status:'ativo',itens:[]},pedidos:d.respostas?[]:[{id:'pedido',itemId:'conta',jobId:'job',email:'ana@gmail.com',inicio:1000,buscar:true}]})})};};
+  const fetch=async(url,o)=>{const d=JSON.parse(o.body);return {ok:true,json:async()=>({versao:'4.166.0',ok:true,...(url.endsWith('/parear')?{token:'a'.repeat(64)}:url.endsWith('/iniciar')?{fila:{id:'fila'}}:{fila:{id:'fila',status:'ativo',itens:[]},pedidos:d.respostas?[]:[{id:'pedido',itemId:'conta',jobId:'job',email:'ana@gmail.com',inicio:1000,buscar:true}]})})};};
   const sandbox={chrome,URL,AbortSignal,fetch,EstudioCadastro:{validar:x=>x,permitido:async()=>true,passo:async j=>{j.gmail.tabId=42;return {semMensagem:true};}}};vm.runInNewContext(source,sandbox);
   const call=m=>new Promise(resolve=>listeners[0]({...m,ownerKey:'dono'},{url:'https://hydrascale.vercel.app/painel'},resolve));
   await call({tipo:'ESTUDIO_MAT_LOCAL_PAIR',codigo:'12345678'});await call({tipo:'ESTUDIO_MAT_LOCAL_START',config:{modo:'nova'},limite:2,confirmarLista:true,senha:'ig-test-password',contas:[{email:'ana@gmail.com',username:'ana',pulaLogin:true}]});

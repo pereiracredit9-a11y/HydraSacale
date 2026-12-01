@@ -1,13 +1,13 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.165.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.166.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
   const todos = async () => Object.entries(await chrome.storage.local.get(null)).filter(([k]) => k.startsWith(PREFIX));
   const ler = async k => (await chrome.storage.local.get(k))[k];
   const writes=new Map();
-  function gravar(k,j){const op=(writes.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{const old=await ler(k);if(old?.id===j.id&&((old.revisao||0)>(j.revisao||0)||(old.lote?.indice||0)>(j.lote?.indice||0)))return old;if(old?.id===j.id&&(old.lote?.indice||0)===(j.lote?.indice||0)){j.eventos=old.eventos||j.eventos;if((old.dockRevisao||0)>(j.dockRevisao||0)){j.dockAberto=old.dockAberto;j.dockRevisao=old.dockRevisao;}const merged=new Map((old.interacoes||[]).map(i=>[i.postKey+'/'+i.acao,i]));for(const i of j.interacoes||[]){const key=i.postKey+'/'+i.acao,prev=merged.get(key);if(!prev||prev.estado==='enviando')merged.set(key,i);}j.interacoes=[...merged.values()];j.tempoSegundos=Math.max(j.tempoSegundos||0,old.tempoSegundos||0);j.roladas=Math.max(j.roladas||0,old.roladas||0);j.etapas=j.etapas.map(e=>{const prev=old.etapas.find(p=>p.id===e.id);return prev&&C.terminada(prev)&&!C.terminada(e)?prev:e;});}j.atualizadoEm=Date.now();const assinatura=j.status+':'+j.nota;if(j.nota&&j.ultimoEvento!==assinatura){j.eventos=[...(j.eventos||[]),{id:crypto.randomUUID(),em:j.atualizadoEm,etapa:j.acaoEtapa||j.etapas.find(e=>!C.terminada(e))?.id||null,status:j.status,nivel:j.nivel||'info',mensagem:j.nota}].slice(-200);j.ultimoEvento=assinatura;}await chrome.storage.local.set({[k]:j});return j;});writes.set(k,op);return op;}
+  function gravar(k,j){const op=(writes.get(k)||Promise.resolve()).catch(()=>{}).then(async()=>{const old=await ler(k);if(old?.id===j.id&&((old.revisao||0)>(j.revisao||0)||(old.lote?.indice||0)>(j.lote?.indice||0)))return old;if(old?.id===j.id&&(old.lote?.indice||0)===(j.lote?.indice||0)&&(old.revisao||0)===(j.revisao||0)) {j.eventos=old.eventos||j.eventos;if((old.dockRevisao||0)>(j.dockRevisao||0)){j.dockAberto=old.dockAberto;j.dockRevisao=old.dockRevisao;}const merged=new Map((old.interacoes||[]).map(i=>[i.postKey+'/'+i.acao,i]));for(const i of j.interacoes||[]){const key=i.postKey+'/'+i.acao,prev=merged.get(key);if(!prev||prev.estado==='enviando')merged.set(key,i);}j.interacoes=[...merged.values()];j.tempoSegundos=Math.max(j.tempoSegundos||0,old.tempoSegundos||0);j.roladas=Math.max(j.roladas||0,old.roladas||0);j.etapas=j.etapas.map(e=>{const prev=old.etapas.find(p=>p.id===e.id);return prev&&C.terminada(prev)&&!C.terminada(e)?prev:e;});}j.atualizadoEm=Date.now();const assinatura=j.status+':'+j.nota;if(j.nota&&j.ultimoEvento!==assinatura){j.eventos=[...(j.eventos||[]),{id:crypto.randomUUID(),em:j.atualizadoEm,etapa:j.acaoEtapa||j.etapas.find(e=>!C.terminada(e))?.id||null,status:j.status,nivel:j.nivel||'info',mensagem:j.nota}].slice(-200);j.ultimoEvento=assinatura;}await chrome.storage.local.set({[k]:j});return j;});writes.set(k,op);return op;}
   function chave(m,s) {if(typeof m.ownerKey!=='string' || !m.ownerKey || m.ownerKey.length>240)throw Error('Entre no Hydra Scale para identificar o fluxo.');return PREFIX+origem(s)+':'+m.ownerKey;}
   async function enviar(tabId,m) {
     let status;try {status=await chrome.tabs.sendMessage(tabId,{tipo:'ESTUDIO_MAT_PING'});} catch {await chrome.scripting.executeScript({target:{tabId},files:['instagram-identity.js','story-draft.js','content-instagram.js','mono-desenho.js','mono-progresso.js','companion-dock.js','maturador-content.js']});}
@@ -97,7 +97,7 @@
     await stop(j);segredos.delete(j.id);codigosDock.delete(j.id);const n=++j.lote.indice,item=j.lote.contas[n];
     // Mesmo e-mail da conta anterior: o Outlook já está logado nesta aba, não mexe nele de novo.
     const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
-    await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento});
+    await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento,indiceFoto:n});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
     const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail'];
     if(!mesmoEmail)chaves.push('gmail');
@@ -329,6 +329,15 @@
 
   async function executar(m,sender) {
     const k=chave(m,sender), j=await ler(k);
+    if(m.tipo==='ESTUDIO_MAT_RETRY_PENDING'){
+      if(!j||!j.lote||j.lote.contas.length!==1)throw Error('Retomada disponível na sessão isolada desta conta.');
+      if(j.etapas.some(e=>e.id==='cadastro'&&e.status==='concluido'))return {ok:true,criada:true,job:C.resumo(j)};
+      if(typeof m.senha!=='string'||m.senha.length<8)throw Error('A senha da fila não está mais disponível. Revise a lista antes de reiniciar.');
+      await EstudioCadastro.guardar(j.id,[{email:j.config.email,username:j.config.username,pulaLogin:true}],m.senha,'');
+      j.status='ativo';j.revisao=(j.revisao||0)+1;j.tentativas=0;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;delete j.intent;delete j.precisaCredenciais;delete j.precisaSenha;
+      const cadastro=j.etapas.find(e=>e.id==='cadastro');cadastro.status='pendente';j.nota='Retomando apenas este cadastro pendente, na mesma sessão e com o mesmo usuário.';
+      await gravar(k,j);locks.delete(k);agendar(k);return {ok:true,job:C.resumo(j)};
+    }
     if(m.tipo==='ESTUDIO_MAT_TEMP_EMAIL')return {ok:true,...await EstudioTempEmail.gerar(k,m.provedor)};
     if(m.tipo==='ESTUDIO_MAT_CODIGOS_OPEN'){await chrome.tabs.create({url:chrome.runtime.getURL('email-codes.html'),active:true});return {ok:true,nota:'Central de códigos aberta na extensão.'};}
     if(m.tipo==='ESTUDIO_MAT_EMAIL_ACCESS'){if(!['gmail','outlook'].includes(m.provedor))throw Error('Escolha Gmail ou Outlook.');await chrome.tabs.create({url:chrome.runtime.getURL('email-access.html')+'?provedor='+m.provedor,active:true});return {ok:true,nota:'Confirme o acesso na aba da extensão e volte para identificar suas contas.'};}
@@ -490,12 +499,13 @@
     })().then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|CODIGOS_OPEN|EMAIL_ACCESS|EMAIL|TEMP_EMAIL)$/.test(m?.tipo || '') || !permitido(s))return false;
+    if(!/^ESTUDIO_MAT_(STATUS|START|PAUSE|CANCEL|RESUME|RETRY_PENDING|GMAIL|GMAIL_OPEN|ZERNIO_OPEN|CONFIRM|OPEN|AUTO|CONTAS_CONECTADAS|CODIGOS_OPEN|EMAIL_ACCESS|EMAIL|TEMP_EMAIL)$/.test(m?.tipo || '') || !permitido(s))return false;
     executar(m,s).then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!['ESTUDIO_MAT_PROGRESS','ESTUDIO_MAT_TAB_PAUSE','ESTUDIO_MAT_EVENT','ESTUDIO_MAT_ACCOUNT','ESTUDIO_MAT_POST_INTENT','ESTUDIO_MAT_POST_RESULT'].includes(m?.tipo) || origem(s)!=='https://www.instagram.com' || !s.tab?.id)return false;
+    if(!['ESTUDIO_MAT_FEED_EMPTY','ESTUDIO_MAT_PROGRESS','ESTUDIO_MAT_TAB_PAUSE','ESTUDIO_MAT_EVENT','ESTUDIO_MAT_ACCOUNT','ESTUDIO_MAT_POST_INTENT','ESTUDIO_MAT_POST_RESULT'].includes(m?.tipo) || origem(s)!=='https://www.instagram.com' || !s.tab?.id)return false;
     (async()=>{const entry=(await todos()).find(([,j])=>j.id===m.jobId && j.tabId===s.tab.id);if(!entry)return {ok:false};const [k,j]=entry;if(j.status!=='ativo')return {ok:false};
+      if(m.tipo==='ESTUDIO_MAT_FEED_EMPTY'){if(j.etapas.find(e=>!C.terminada(e))?.id!=='navegacao'||!j.config.fallbackReels||j.config.destino!=='feed')return {ok:false};j.config.destino='reels';delete j.rota;j.nota='O feed desta conta não tem posts identificáveis. Continuando a navegação no Reels.';await gravar(k,j);agendar(k);return {ok:true};}
       if(m.tipo==='ESTUDIO_MAT_ACCOUNT')return {ok:true,identity:await identificar(j)};
       if(['ESTUDIO_MAT_POST_INTENT','ESTUDIO_MAT_POST_RESULT'].includes(m.tipo))return interacao(k,m);
       if(m.tipo==='ESTUDIO_MAT_EVENT'){if(m.etapa!==j.etapas.find(e=>!C.terminada(e))?.id || typeof m.nota!=='string' || m.nota.length>240)return {ok:false};j.acaoEtapa=m.etapa;j.nota=m.nota;j.nivel='info';await gravar(k,j);}

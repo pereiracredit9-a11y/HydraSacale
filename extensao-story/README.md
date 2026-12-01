@@ -1,3 +1,9 @@
+## 4.166.0 — Telegram Studio e remarketing
+
+Visual azul do Telegram independente do tema geral; roteiro em índice horizontal, cartões e prévias legíveis. Recebimentos por integração NxGate/SavagePay, oferta adicional após confirmação do plano e central de remarketing com mensagem, banner ou fluxo. Nenhuma campanha real é disparada pela atualização.
+
+Maturador: HTTP autenticado no contexto isolado, alternância das fotos do feed no cadastro, sequência numérica 08/09/10 configurável, DM própria no preset Padrão, continuação no Reels para feed vazio e retomada exclusiva de cadastros pendentes. Atualização dos cartões preserva o estado aberto/recolhido.
+
 ## Companion / Painel 4.165.0 — Wan 3.0 no Machine Studio
 
 - Cartão Wan 3.0 (só administrador): vídeo de referência, foto para vídeo (normal e Prime) e só texto.

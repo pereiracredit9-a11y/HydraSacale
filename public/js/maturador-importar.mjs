@@ -1,3 +1,4 @@
+import {fotosFeed,fotoDoAcervo} from './maturador-estudio-media.mjs';
 // Passo Perfil do Maturador: "Importar perfil". Lê um ZIP ou arquivos soltos, mostra a prévia
 // e só preenche o formulário depois da confirmação. Todo texto do arquivo é dado não confiável.
 import {organizarPerfis} from './profile-archive.mjs';
@@ -37,8 +38,8 @@ export async function lerIdentidadePacote(pacote,quantidade=1){
   if(typeof dados.bio==='string'&&Array.from(dados.bio.trim()).length>LIMITES.bio)avisos.push('A bio foi cortada em 150 caracteres.');
   const foto=pacote?await lerFoto(pacote,avisos):'';
   if(!usuario&&!nome&&!bio&&!foto)throw Error(avisos[0]||'Não encontrei foto, nome, @usuário nem bio nesses arquivos.');
-  if(quantidade>1)avisos.push('Há '+pacotes.length+' perfis nos arquivos. A prévia mostra só o primeiro.');
-  return {usuario,nome,bio,foto,avisos};
+  if(quantidade>1)avisos.push('Há '+quantidade+' perfis nos arquivos. A prévia mostra só o primeiro.');
+  const avatares=[];for(const fonte of fotosFeed({pacotePerfil:pacote}).slice(0,20)){try{avatares.push({nome:fonte.nome,foto:await fotoDoAcervo(fonte)});}catch{avisos.push('Uma mídia do feed não pôde ser preparada para o avatar.');}}return {usuario,nome,bio,foto,avisos,fotosFeed:avatares};
 }
 
 // Campos que não vieram no arquivo continuam como estão.
