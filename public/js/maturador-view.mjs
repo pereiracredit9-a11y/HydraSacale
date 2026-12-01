@@ -1,4 +1,5 @@
-import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.170.0-r1';
+import {lembrarPainelAvancado} from './maturador-painel-estado.mjs';
+import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.171.0-r1';
 import {instalarEstudioMaturador} from './maturador-estudio.mjs';
 import {vDashboard} from './maturador-dashboard.mjs';
 import {arquivosDoRoteiro} from './maturador-media.mjs';
@@ -22,7 +23,7 @@ export function instalarMaturador(S,api,render,aviso,trocarConta){
     atual(u);await send(`${prefix}/${r.id}/finalizar`,{metodo:'POST',corpo:S.estado.uploadDireto?{midias:remotas}:{}});await post(`${f.id}/slots/${s.id}/vincular`,{itemId:r.id,legenda});const result=await send('itens/'+r.id);atual(u);S.itens=[...S.itens.filter(i=>i.id!==r.id),result.item];u.mensagem='Conteúdo preparado. Abra a prévia para conferir.';
   }
   async function gerar(u,f,s){u.mensagem=`Criando roteiro e mídia do dia ${s.dia} com IA… mantenha esta aba visível.`;render();const r=await post(`${f.id}/slots/${s.id}/ia`);atual(u);const files=await arquivosDoRoteiro(r,s.tipo,u.dados.conta||'Hydra Scale',()=>atual(u));await enviar(u,f,s,files,r.legenda);}
-  document.addEventListener('toggle',e=>{if(!e.target.matches?.('[data-mat-dia]'))return;const u=state(S),dia=Number(e.target.dataset.matDia);u.diasAbertos=(u.diasAbertos||[0]).filter(n=>n!==dia);if(e.target.open)u.diasAbertos.push(dia);},true);
+  document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-mat-painel]')){lembrarPainelAvancado(state(S),e.target);return;}if(!e.target.matches?.('[data-mat-dia]'))return;const u=state(S),dia=Number(e.target.dataset.matDia);u.diasAbertos=(u.diasAbertos||[0]).filter(n=>n!==dia);if(e.target.open)u.diasAbertos.push(dia);},true);
   document.addEventListener('change',async e=>{if(e.target.id!=='matConta')return;const u=state(S);if(u.busy){aviso('Aguarde a preparação terminar antes de trocar de conta.',true);render();return;}const [integracao,conta]=e.target.value.split('/');if(trocarConta)await trocarConta(integracao,conta);});
   document.addEventListener('cancel',e=>{if(e.target.id==='matPreview'){state(S).preview=null;}} ,true);
   setInterval(()=>{if(S.aba!=='maturador'||document.hidden)return;const u=state(S),f=u.dados?.fluxos.find(f=>f.id===u.selecionado);if(u.busy||u.preview||!f||!['ativo','preparando','preparando-dia'].includes(f.status))return;trabalho(u,async()=>{const d=await post('sincronizar');if(state(S)===u)u.dados=d;});},60000);

@@ -1,0 +1,7 @@
+MATURADOR — 4.171.0
+
+Painel de criação/preparação: a escolha aberto/fechado do painel externo agora é preservada no estado da conta e relida do DOM antes de redesenhar. Atualizações de conexão, preços, rotina e progresso não o recolhem. Eventos de elementos removidos e de outra conta são ignorados. O botão Recolher continua disponível para fechamento manual.
+
+Sirius Mail: liberado para todos os usuários autenticados por solicitação do dono. As compras usam o saldo da chave Sirius configurada no servidor. Preço, disponibilidade, códigos e pedidos continuam consultados pela API; a chave não é enviada ao navegador. Cada usuário só pode consultar e gerenciar seus próprios pedidos. Chamadas sem autenticação são recusadas. Códigos extras continuam exigindo confirmação do preço.
+
+Testes locais de Maturador, conexão, Sirius e e-mails temporários: 380 aprovados, 1 ignorado, zero falhas. Sem contas reais nem compras durante a validação.

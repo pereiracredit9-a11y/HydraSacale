@@ -43,7 +43,7 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
   if(c.dominioCompra==='temp.tf'){item('falta','Gere um e-mail Temp.tf antes de iniciar.');return itens;}
   if(c.dominioCompra===SIRIUS_GMAIL){
     const f=financeiro?.sirius,preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
-    if(f?.permitido===false)item('falta','Sirius Mail está disponível apenas para o administrador');
+    if(f?.permitido===false)item('falta','Entre na sua conta para usar o Sirius Mail');
     else if(f?.configurado===false)item('falta','Configure a chave Sirius Mail no servidor');
     else if(f?.disponivel===false)item('falta','Gmail indisponível no Sirius Mail agora');
     else if(preco===null||!Number.isInteger(f?.centavos))item('aviso','Conferindo o saldo Sirius Mail…');

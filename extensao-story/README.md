@@ -1,3 +1,7 @@
+## 4.171.0 — Painel estável e Sirius para todos
+
+O painel de criação preserva a escolha de aberto/fechado nas atualizações de conexão e progresso. Gmail Sirius Mail disponível a todos os usuários autenticados, com pedidos separados por conta e chave somente no servidor.
+
 ## 4.170.0 — Entregável após pagamento
 
 Aba Entregável com convite individual pelo bot, conteúdo e arquivos na conversa, usuário e site ou link fixo do grupo. Destinos sem grupo integrado deixam de exigir vínculo VIP. Configuração salva no fluxo e mostrada no mockup.
