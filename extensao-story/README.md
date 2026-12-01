@@ -1,4 +1,4 @@
-## 4.180.0 — Códigos Sirius, lote completo e fotos do feed
+## 4.181.0 — Códigos Sirius, lote completo e fotos do feed
 
 - Gmail comprado identificado como API: o painel busca e entrega o código da conta atual. Mantenha o painel aberto.
 - Quantidade completa o lote Sirius com os e-mails restantes, um por conta, com autorização e preço conferido.
@@ -6,7 +6,7 @@
 - Cadastro com sessão confirmada continua automaticamente; pausas e bloqueios continuam exigindo conferência.
 - Validação local simulada, sem compras nem criação de contas reais.
 
-## 4.180.0 — Servidores Sirius Mail
+## 4.181.0 — Servidores Sirius Mail
 
 Preço e estoque por servidor, escolha do destino da compra e campo server explícito no pedido. Cotação é conferida antes de comprar; mudança de preço pede atualização. A recusa de compra identifica o servidor e não afirma falta de estoque global.
 

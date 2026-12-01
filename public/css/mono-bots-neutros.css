@@ -687,4 +687,24 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) #tgRaiz .tg-reciclar-op input{accent-color:#aeaeae}
 :where(:root[data-theme="monobots"]) #tgRaiz .tgc-no{background:linear-gradient(180deg,#1a1a1a,#121212)!important}
 :where(:root[data-theme="monobots"]) #tgRaiz :is(.tg-bot,.tg-kpi,.tg-novo-cartao):hover{border-color:#a3a3a380!important}
-:where(:root[data-theme="monobots"]) .lb-collection-art{background:linear-gradient(135deg,#333124,#202020)}
+:where(:root[data-theme="monobots"]) .dash{color:#f0f0f0}
+:where(:root[data-theme="monobots"]) .dash .dash-periodos button[aria-pressed=true]{color:#f6f6f6}
+:where(:root[data-theme="monobots"]) .dash-account-tools input{background:#0f0f0f}
+:where(:root[data-theme="monobots"]) .dash .dash-account-seal{background:#151515}
+:where(:root[data-theme="monobots"]) .dash .dash-account-card footer a{color:#c2c2c2}
+:where(:root[data-theme="monobots"]) .lb-studio{color:#f0f0f0}
+:where(:root[data-theme="monobots"]) .lb-intro{background:linear-gradient(135deg,#222222,#14171c)}
+:where(:root[data-theme="monobots"]) .lb-flow li{color:#d6d6d6}
+:where(:root[data-theme="monobots"]) .lb-collection:hover{background:#262626}
+:where(:root[data-theme="monobots"]) .lb-collection-art{background:repeating-linear-gradient(0deg,transparent 0 19px,#ffffff03 20px),linear-gradient(130deg,#3c3c3c,#232323)}
+:where(:root[data-theme="monobots"]) .lb-collection:nth-child(3n+2) .lb-collection-art{background:linear-gradient(135deg,#3a354b,#262626)}
+:where(:root[data-theme="monobots"]) .lb-collection:nth-child(3n+3) .lb-collection-art{background:linear-gradient(135deg,#3c4033,#292929)}
+:where(:root[data-theme="monobots"]) .lb-steps .is-done{color:#b4b4b4}
+:where(:root[data-theme="monobots"]) .lb-field{color:#c5c5c5}
+:where(:root[data-theme="monobots"]) .lb-field input,:where(:root[data-theme="monobots"]) .lb-field textarea,:where(:root[data-theme="monobots"]) .lb-field select{background:#121212;color:#e7e7e7}
+:where(:root[data-theme="monobots"]) .lb-plan-intro{background:linear-gradient(130deg,#212121,#14171c)}
+:where(:root[data-theme="monobots"]) .lb-caption-group-list article{background:#131313}
+:where(:root[data-theme="monobots"]) .lb-review-summary{background:linear-gradient(120deg,var(--workspace-accent-soft),#1c1c1c)}
+:where(:root[data-theme="monobots"]) .lb-review-summary p{color:#acacac}
+:where(:root[data-theme="monobots"]) .lb-review-account{background:#1a1a1a}
+:where(:root[data-theme="monobots"]) .lb-footer{background:#1f1f1fee}

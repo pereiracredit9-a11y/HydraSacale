@@ -1,0 +1,13 @@
+/* Identidade compartilhada do workspace */
+:root{--workspace-accent:#a5ebd0;--workspace-accent-soft:#a5ebd010;--workspace-accent-line:#a5ebd045}
+:root[data-hydra-accent=violet]{--workspace-accent:#c6b5ff;--workspace-accent-soft:#c6b5ff10;--workspace-accent-line:#c6b5ff45}
+:root[data-hydra-accent=blue]{--workspace-accent:#a5c8ff;--workspace-accent-soft:#a5c8ff10;--workspace-accent-line:#a5c8ff45}
+:root[data-hydra-accent=amber]{--workspace-accent:#f2d394;--workspace-accent-soft:#f2d39410;--workspace-accent-line:#f2d39445}
+.workspace-personalize{position:relative;font:500 12px Onest,Arial,sans-serif;color:#c0c5cd;z-index:20;white-space:normal}
+.workspace-personalize summary{cursor:pointer;list-style:none;border:1px solid #ffffff1a;border-radius:9px;background:#ffffff04;padding:10px 13px;white-space:nowrap}
+.workspace-personalize summary::-webkit-details-marker{display:none}.workspace-personalize[open] summary{border-color:var(--workspace-accent-line);color:var(--workspace-accent)}
+.workspace-preferences{position:absolute;right:0;top:calc(100% + 10px);width:310px;max-width:calc(100vw - 40px);background:#1c1e23;border:1px solid #ffffff24;border-radius:14px;padding:20px;box-shadow:0 18px 60px #0009}
+.workspace-preferences>b{font-size:14px;color:#f2f3f5}.workspace-preferences p{font-size:11px!important;color:#969da9!important;margin:7px 0 22px!important}.workspace-preferences>span{display:block;font-size:10px;color:#b3b9c4;margin:16px 0 10px}
+.workspace-swatches{display:grid;grid-template-columns:1fr 1fr;gap:7px}.workspace-swatches button,.workspace-density button{display:flex;align-items:center;gap:8px;background:#ffffff04;border:1px solid #ffffff15;border-radius:8px;padding:10px;color:#bac0cb;font:500 11px Onest,Arial,sans-serif;cursor:pointer}.workspace-swatches i{width:10px;height:10px;border-radius:50%;background:#a5ebd0}.workspace-swatches [data-ui-accent=violet] i{background:#c6b5ff}.workspace-swatches [data-ui-accent=blue] i{background:#a5c8ff}.workspace-swatches [data-ui-accent=amber] i{background:#f2d394}.workspace-swatches button[aria-pressed=true],.workspace-density button[aria-pressed=true]{border-color:var(--workspace-accent-line);color:var(--workspace-accent);background:var(--workspace-accent-soft)}.workspace-density{display:flex;gap:7px}.workspace-density button{flex:1;justify-content:center}
+.workspace-personalize :focus-visible{outline:2px solid var(--workspace-accent);outline-offset:3px}
+@media(max-width:600px){.workspace-preferences{left:0;right:auto}}
