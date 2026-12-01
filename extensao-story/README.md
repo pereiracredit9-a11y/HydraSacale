@@ -1,3 +1,7 @@
+## 4.173.0 — Servidores Sirius Mail
+
+Preço e estoque por servidor, escolha do destino da compra e campo server explícito no pedido. Cotação é conferida antes de comprar; mudança de preço pede atualização. A recusa de compra identifica o servidor e não afirma falta de estoque global.
+
 ## 4.172.0 — Compra Sirius na nuvem
 
 Leitura de registro novo confirma ausência por listagem quando o Storage devolve 400 genérico. Falhas reais de permissão ou armazenamento impedem a compra. Consulta Sirius mostra erros e oferece atualização, sem permanecer em Consultando.

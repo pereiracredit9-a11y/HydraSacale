@@ -1,6 +1,6 @@
 // Resumo da etapa Ações e conferência antes de iniciar.
 import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco} from './maturador-hydra.mjs';
-import {SIRIUS_GMAIL} from './sirius-mail.mjs';
+import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
 import {contasParaEnvio} from './maturador-previa.mjs';
 import {listaStories} from './maturador-padroes.mjs';
 const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
@@ -8,7 +8,7 @@ const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 // Só entra no resumo o que vai mesmo acontecer.
 export function linhasResumo(c,{foto='',story='',sorteio,precos}={}){
   const nova=c.modo==='nova',l=[],add=(nome,valor)=>{if(valor)l.push([nome,valor]);};
-  if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):c.dominioCompra==='temp.tf'?'Temp.tf grátis · gere os endereços antes de iniciar':resumoCompra(c.quantas,c.dominioCompra,precos));
+  if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):c.dominioCompra==='temp.tf'?'Temp.tf grátis · gere os endereços antes de iniciar':resumoCompra(c.quantas,c.dominioCompra,precos,servidorSirius(c)));
   if(!nova){add('Novo nome',String(c.nomePerfil||'').trim());add('Novo @',c.novoUsuario&&'@'+String(c.novoUsuario).replace(/^@/,''));}
   add('Foto de perfil',foto&&'Nova foto selecionada');
   add('Biografia',c.bio&&(nova?'Adicionar apresentação':'Atualizar apresentação'));
@@ -42,7 +42,7 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
   }
   if(c.dominioCompra==='temp.tf'){item('falta','Gere um e-mail Temp.tf antes de iniciar.');return itens;}
   if(c.dominioCompra===SIRIUS_GMAIL){
-    const f=financeiro?.sirius,preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
+    const f=cotacaoSirius(financeiro,servidorSirius(c)),preco=precoEmail(c.dominioCompra,financeiro,servidorSirius(c)),preciso=quantidade(c.quantas)*preco;
     if(f?.permitido===false)item('falta','Entre na sua conta para usar o Sirius Mail');
     else if(f?.configurado===false)item('falta','Configure a chave Sirius Mail no servidor');
     else if(f?.disponivel===false)item('falta',f.erro||'Gmail indisponível no Sirius Mail agora');

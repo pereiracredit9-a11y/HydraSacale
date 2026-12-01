@@ -37,7 +37,7 @@ test('sem estoque do domínio escolhido: avisa e não tenta outro',async()=>{
 test('o botão manual envia o domínio escolhido',async()=>{
   const {readFile}=await import('node:fs/promises');
   const tela=await readFile(new URL('../public/js/maturador-instagram.mjs',import.meta.url),'utf8');
-  assert.ok(tela.includes('comprarEmailAgora({api,dominio:dominioDe(state.config),dono:key})'));
+  assert.ok(tela.includes('comprarEmailAgora({api,dominio:dominioDe(state.config),dono:key,servidor:'));
 });
 
 test('admin (preço 0) tem Gmail disponível; sem preço fica desabilitado',()=>{

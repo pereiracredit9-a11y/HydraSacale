@@ -1,0 +1,13 @@
+SIRIUS MAIL — SERVIDORES — 4.173.0
+
+Os prints do fornecedor mostram 204 unidades no Servidor 1 a R$2,40 e outro servidor disponível a R$2,60. Isso contradiz a mensagem geral Está sem Gmail usada anteriormente. A integração traduzia OUT_OF_STOCK sem identificar o servidor, consultava apenas o campo gmail principal e deixava a compra usar o servidor padrão da API.
+
+Correção: consulta as opções de servers retornadas para Instagram, mostra preço e estoque de cada uma e permite escolher o servidor no Maturador. O POST /orders envia server: 1 ou 2 explicitamente. Referência e servidor ficam vinculados ao pedido; mudar de servidor inicia uma compra separada. Não troca automaticamente para outro servidor com preço diferente.
+
+A compra da nova interface consulta o preço/estoque do servidor selecionado e recusa iniciar se a cotação mudou ou ficou indisponível. O usuário deve atualizar e confirmar o novo preço. Pedidos já criados são consultados, sem comprar de novo. Uma resposta OUT_OF_STOCK invalida a cotação em cache e identifica a recusa naquele servidor, sem afirmar que toda a loja está sem estoque.
+
+O estoque mostrado é o informado pela API; só a compra aceita confirma a reserva. Não há números ou preços fixados no código. O servidor escolhido acompanha o rascunho salvo e a compra de cada conta.
+
+A consulta real GET /services foi tentada, sem compra, mas a conexão foi bloqueada com EACCES neste ambiente. Não foi possível verificar o JSON de produção ou confirmar compra real. As opções são lidas quando a hospedagem consegue consultar a API. O exemplo antigo sem servers continua disponível como Servidor 1.
+
+Validação local com APIs simuladas inclui servidores com estoques separados, preço por servidor, body server explícito, recusa antes de gastar em cotação alterada, referência preservada e bloqueio ao trocar servidor do mesmo pedido. Sem compras reais.
