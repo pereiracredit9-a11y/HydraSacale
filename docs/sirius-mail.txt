@@ -1,0 +1,13 @@
+SIRIUS MAIL — 4.168.0
+
+Configuração: SIRIUS_API_KEY no ambiente do servidor (Vercel em produção). A chave não pertence ao código nem à extensão. O ambiente local foi configurado no .env.local, ignorado pelo Git. Reinicie o servidor local após alterar a variável.
+
+No Maturador, escolha E-mail comprado > Gmail · Sirius Mail e clique em Comprar Gmail. A compra usa o saldo Sirius Mail do administrador. Preço, saldo e estoque são consultados pela API; a compra leva referência idempotente. Se o fornecedor ainda estiver criando o e-mail, o mesmo botão consulta o mesmo pedido.
+
+O Gmail comprado entra na lista como e-mail via API, sem senha do Gmail. Com uma sessão, o Maturador consulta e entrega o código apenas à conta atual, sem repetir códigos entregues. O modo do auxiliar local continua restrito às caixas próprias já conectadas; use uma sessão para os e-mails comprados via API.
+
+Consulta a cada 5 segundos, com respeito a Retry-After. O primeiro código segue a regra da compra. Códigos extras não são liberados automaticamente: Gerenciar novo código consulta o preço e pede confirmação antes de liberar um. Uma resposta de liberação incerta é consultada, sem repetir a cobrança.
+
+Cancelamento só é solicitado se can_cancel for verdadeiro. Não há promessa de estorno em pedido que já recebeu código. Cada pedido pertence ao usuário autenticado; usuários comuns não podem gastar o saldo da chave da plataforma.
+
+A chave de webhook não foi fornecida; esta integração usa consulta periódica. Não foram feitas compras, liberações ou consultas reais à conta Sirius durante os testes. Produção depende da variável SIRIUS_API_KEY no ambiente da hospedagem.

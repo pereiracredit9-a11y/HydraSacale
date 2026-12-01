@@ -1,3 +1,4 @@
+import {SiriusMailPedidos,rotaSirius} from './lib/sirius-mail.mjs';
 import {paginaDaCobranca} from './public/js/bio-plan-payment.mjs';
 import {UserWorkspace} from './lib/user-workspace.mjs';
 import {comExemplo} from './lib/ranking-exemplo.mjs';
@@ -74,6 +75,7 @@ const estudio = new Estudio(P);
 const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
 const userWorkspace=new UserWorkspace(integracoes);
+const siriusMail=new SiriusMailPedidos(userWorkspace);
 const emailPool=new EmailPool(integracoes);
 const notificacoesCache = new WeakMap();
 function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, contextoHTTP.getStore()?.manager || integracoes)); return notificacoesCache.get(e); }
@@ -581,6 +583,7 @@ function rotas(ref, dependencies = {}) {
           }
           if (seg[0] === "avisos" && m === "GET") return responder(res, 200, { avisos: await admin.avisosAtivos() });
           // Hydra SMS: quem não é administrador paga com o saldo pré-pago (lib/hydra-carteira.mjs). O token do fornecedor fica só no servidor.
+          if(seg[0]==='sirius-mail'){try{const [status,body]=await rotaSirius({m,seg,userId:user.id,admin:admin.ehAdmin(user.email),body:m==='POST'?await lerJSONCorpo(req):{},service:siriusMail});return responder(res,status,body);}catch(e){if(e.retryAfter)res.setHeader('Retry-After',String(e.retryAfter));return responder(res,e.status||503,{erro:e.message,code:e.code||'SERVICE_UNAVAILABLE',retryAfter:e.retryAfter||0});}}
           if (seg[0] === "hydrasms") {
             const [status, corpo] = await rotaHydra({ m, seg, userId: user.id, admin: admin.ehAdmin(user.email), body: m === "POST" ? await lerJSONCorpo(req) : {}, q: (k) => url.searchParams.get(k) || "", origin: process.env.SITE_URL || ((process.env.VERCEL === "1" ? "https://" : "http://") + req.headers.host), carteira: hydraCarteira, smsbear, registrar: (evento, dados) => admin.registrar(evento, ipDe(req), user.id, dados) });
             return responder(res, status, corpo);

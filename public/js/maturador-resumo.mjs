@@ -1,5 +1,6 @@
 // Resumo da etapa Ações e conferência antes de iniciar.
 import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco} from './maturador-hydra.mjs';
+import {SIRIUS_GMAIL} from './sirius-mail.mjs';
 import {contasParaEnvio} from './maturador-previa.mjs';
 import {listaStories} from './maturador-padroes.mjs';
 const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
@@ -40,6 +41,16 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
     return itens;
   }
   if(c.dominioCompra==='temp.tf'){item('falta','Gere um e-mail Temp.tf antes de iniciar.');return itens;}
+  if(c.dominioCompra===SIRIUS_GMAIL){
+    const f=financeiro?.sirius,preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
+    if(f?.permitido===false)item('falta','Sirius Mail está disponível apenas para o administrador');
+    else if(f?.configurado===false)item('falta','Configure a chave Sirius Mail no servidor');
+    else if(f?.disponivel===false)item('falta','Gmail indisponível no Sirius Mail agora');
+    else if(preco===null||!Number.isInteger(f?.centavos))item('aviso','Conferindo o saldo Sirius Mail…');
+    else if(f.centavos<preciso)item('falta','Saldo insuficiente no Sirius Mail: precisa de '+reais(preciso)+' e há '+reais(f.centavos));
+    else item('ok','Saldo Sirius Mail suficiente: '+reais(f.centavos)+' para '+reais(preciso));
+    return itens;
+  }
   const preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
   if(c.dominioCompra===GMAIL_COMPRA&&financeiro&&financeiro.configurado!==false&&preco===null)item('falta','Gmail indisponível agora ('+motivoSemPreco(financeiro).replace('indisponível: ','')+'): escolha mail.com ou email.com');
   else if(financeiro?.configurado===false)item('falta','O Hydra SMS ainda não está configurado');
@@ -54,14 +65,15 @@ export const vConferencia=(itens,esc)=>'<b>Antes de iniciar</b><ul>'+itens.map(x
 
 // O administrador paga direto na SMSBear; os demais, pelo saldo da carteira.
 export async function buscarFinanceiro(api){
+ const respostaSirius=await api('sirius-mail/estado').catch(()=>null),sirius=typeof respostaSirius?.permitido==='boolean'?respostaSirius:null;
   try{
-    const e=await api('hydrasms/estado');if(!e.configurado)return {configurado:false};
+    const e=await api('hydrasms/estado');if(!e.configurado)return {configurado:false,...(sirius?{sirius}:{})};
     let carteira=null,falhaCarteira='';try{carteira=await api('hydrasms/carteira');}catch(erro){if(!e.admin)throw erro;falhaCarteira='não consegui consultar a carteira: '+erro.message;}
     const centavos=e.admin?(await api('hydrasms/saldo')).centavos:carteira.saldo;
     const precos=Object.fromEntries(['precoCadastro','precoCadastroGmail'].filter(k=>Number.isInteger(carteira?.[k])).map(k=>[k,carteira[k]]));
     const motivo=falhaCarteira||carteira?.motivoGmail;
-    return {configurado:true,centavos,...precos,...(motivo?{motivoGmail:motivo}:{})};
-  }catch{return null;}
+    return {configurado:true,centavos,...(sirius?{sirius}:{}),...precos,...(motivo?{motivoGmail:motivo}:{})};
+  }catch{return sirius?{configurado:false,sirius}:null;}
 }
 export const tituloStory=(c,stories)=>listaStories(stories).find(s=>s.id===c.storyId)?.titulo||'';
 export const conferenciaDe=a=>conferencia({conectado:a.conectado,config:a.config,foto:a.foto,financeiro:a.financeiro,permissoes:{gmail:a.gmailPermitido,outlook:a.outlookPermitido},perfil:a.perfilVerificado});

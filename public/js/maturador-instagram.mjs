@@ -1,3 +1,4 @@
+import {apiComSirius,liberarCodigoSirius} from './sirius-mail.mjs';
 import {registrarFotoMaturador,acompanharFotoMaturador} from './account-photo-sync.mjs';
 import {vProgressoLocal,instalarLocal,jobDaFila} from './maturador-local.mjs';
 import {filaPorEmail,ajustarFilaEmail} from './maturador-fila.mjs';
@@ -19,7 +20,7 @@ import {validarLote,sugerirUsuario,usuarioAutomatico,canonicoEmail,provedorEmail
 import {adicionarContaHydra,codigosEnviados,conferirEmailHydra,emailHydra,emailsExpirados,entregarCodigoHydra,escolherPedido,comprarEmailDaVez,contasParaComprar,resumoCompra,temLista,vEscolhaEmail,dominioDe,textoCompra,comprarEmailAgora,semProvisorios} from './maturador-hydra.mjs';
 import {previaPerfil,contasParaEnvio,sorteioDe} from './maturador-previa.mjs';
 import {linhasResumo,vResumo,vConferencia,conferenciaDe,tituloStory,buscarFinanceiro,impedimento} from './maturador-resumo.mjs';
-const VERSION='4.166.0';
+const VERSION='4.168.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -65,6 +66,7 @@ export function vPreparacaoInstagram(S,u,esc){
   <p data-local-status role="status" hidden></p><section data-local-progress>${vProgressoLocal(a.localFila,esc)}</section>${!ocupado?vWizardInstagram(S,a,esc):''}${vHistoricoInstagram(a,esc)}</section>`;
 }
 export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
+  api=apiComSirius(api);
   const a=()=>estadoInstagram(S), get=id=>document.getElementById(id);let pending=0;
   const repo=criarRepositorioRascunhos();let saveTimer;
   function salvarAutomatico(){const state=a();if(!state)return;state.editouConfig=true;const key=owner(S),config=configPublicaMaturador(state.config),foto=state.foto||'',passo=state.passo||0;clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{await salvarConfigMaturador(key,config,foto,passo);if(owner(S)===key){state.configSalvoEm=Date.now();const label=document.querySelector('[data-mat-config-save]');if(label)label.textContent='Configuração salva às '+new Date(state.configSalvoEm).toLocaleTimeString('pt-BR');}}catch(e){if(owner(S)===key){state.erroAutosave=e.message;const label=document.querySelector('[data-mat-config-save]');if(label)label.textContent='Não foi possível salvar automaticamente. '+e.message;}}},400);}
@@ -177,7 +179,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     }
     if(acao==='preset'){const p=PRESETS.find(x=>x.id===b.dataset.preset);if(!p)return;Object.assign(state.config,p.valores);salvarAutomatico();return render();}
     if(acao==='hydra-comprar'){if((state.config.contas?.filter(c=>c.email).length||0)>=MAX_CONTAS)return aviso('A lista aceita até '+MAX_CONTAS+' contas por vez.',true);return trabalhar(async(st,key)=>{
-      let r;if(state.config.dominioCompra==='temp.tf'){r=await request('ESTUDIO_MAT_TEMP_EMAIL',{provedor:state.config.provedorTemp||'gmail'},25000);if(r.email&&st.config.contas?.some(c=>c.email&&canonicoEmail(c.email)===canonicoEmail(r.email)))throw Error('Este e-mail ou um alias dele já está na lista.');}else try{r=await comprarEmailAgora({api,dominio:dominioDe(state.config),dono:key});}catch(e){throw /saldo insuficiente/i.test(e.message)?Error('Saldo insuficiente. Abra a aba Hydra SMS, recarregue por Pix e volte aqui.'):e;}
+      let r;if(state.config.dominioCompra==='temp.tf'){r=await request('ESTUDIO_MAT_TEMP_EMAIL',{provedor:state.config.provedorTemp||'gmail'},25000);if(r.email&&st.config.contas?.some(c=>c.email&&canonicoEmail(c.email)===canonicoEmail(r.email)))throw Error('Este e-mail ou um alias dele já está na lista.');}else try{r=await comprarEmailAgora({api,dominio:dominioDe(state.config),dono:key});}catch(e){throw /saldo insuficiente/i.test(e.message)?Error(state.config.dominioCompra==='sirius-gmail'?'Saldo insuficiente no Sirius Mail. Recarregue a conta Sirius Mail e tente novamente.':'Saldo insuficiente. Abra a aba Hydra SMS, recarregue por Pix e volte aqui.'):e;}
       if(owner(S)!==key)return;if(!r.email){st.mensagem=['refund','canceled','failed','recusado'].includes(r.status)?'A compra não foi concluída e nada foi descontado. Tente de novo ou escolha outra opção.':'A compra ainda está sendo confirmada. Clique em comprar de novo em instantes: o mesmo pedido é consultado, sem cobrar outra vez.';return;}
       const usados=new Set((st.config.contas||[]).map(c=>c.username).filter(Boolean)),antes=st.config.modo==='nova'?(st.config.contas||[]).map((c,i)=>({c,senha:segredos().senhas[i]||''})).filter(x=>x.c.email):[];
       if(state.config.dominioCompra==='temp.tf'){st.config.contas=[...antes.map(x=>x.c),{email:r.email,username:usuarioAutomatico(r.email,usados),tempTf:true,pulaLogin:true}];st.config.modo='nova';}else adicionarContaHydra(st.config,r.email,usuarioAutomatico(r.email,usados));const s=segredos();s.senhas.length=0;s.senhas.push(...antes.map(x=>x.senha),'');
@@ -188,7 +190,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
     if(acao==='identificar-emails')return trabalhar(async(st,key)=>{await status(st,key);if(owner(S)!==key)return;const r=await request('ESTUDIO_MAT_CONTAS_CONECTADAS',{},30000);if(owner(S)!==key)return;st.contasConectadas=(r.contas||[]).filter(c=>['gmail','outlook'].includes(provedorEmail(c.email)));st.notaContasConectadas=r.nota||'Escolha o e-mail que receberá o código de confirmação.';});
     if(['fila-subir','fila-descer','fila-remover'].includes(acao)){mudarFila(Number(b.dataset.filaI),acao==='fila-remover'?{remover:true}:{delta:acao==='fila-subir'?-1:1});return;}
     if(acao==='usar-email-conectado'){const i=Number(b.dataset.i),conta=Number.isInteger(i)&&state.contasConectadas?.[i];if(!conta)return;try{const s=segredos(),indices=adicionarContaConectada(state.config,conta);s.senhas=[...indices.map(j=>s.senhas[j]||''),''];state.mensagem='Usando '+conta.email+'. O código será lido na sua caixa conectada, sem compra de e-mail.';salvarAutomatico();render();}catch(err){aviso(err.message,true);}return;}
-    if(acao==='hydra-novo-codigo')return trabalhar(async st=>{const email=st.job?.lote?.contas?.[st.job.lote.indice]?.email,p=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);if(!p)throw Error('Não achei a compra deste e-mail no Hydra SMS.');await api('hydrasms/email/reutilizar/'+encodeURIComponent(p.id),{metodo:'POST'});st.mensagem='Novo código pedido. No Instagram, toque em reenviar o código; ele entra aqui sozinho.';});
+    if(acao==='hydra-novo-codigo')return trabalhar(async st=>{const email=st.job?.lote?.contas?.[st.job.lote.indice]?.email,p=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);if(!p)throw Error('Não achei a compra deste e-mail no Hydra SMS.');if(p.provedor==='sirius'){const r=await liberarCodigoSirius(api,p);if(!r)return;st.mensagem='Código extra Sirius Mail liberado. O código será entregue à conta atual.';return;}await api('hydrasms/email/reutilizar/'+encodeURIComponent(p.id),{metodo:'POST'});st.mensagem='Novo código pedido. No Instagram, toque em reenviar o código; ele entra aqui sozinho.';});
     if(acao==='adicionar-conta'){const c=state.config;if((c.contas?.length||0)>=MAX_CONTAS)return;c.contas=[...(c.contas||[]),{email:'',username:''}];segredos().senhas.length=c.contas.length-1;segredos().senhas.push('');salvarAutomatico();return render();}
     if(acao==='remover-conta'){const c=state.config,i=Number(b.dataset.i);if(!Number.isInteger(i)||i<0||i>=(c.contas?.length||0))return;c.contas.splice(i,1);segredos().senhas.splice(i,1);if(!c.contas.length){c.contas=[{email:'',username:''}];segredos().senhas.length=0;}salvarAutomatico();return render();}
     if(acao==='gmail-abrir')return trabalhar(async(s,k)=>{const r=await request('ESTUDIO_MAT_GMAIL_OPEN',{jobId:s.job.id});if(owner(S)===k)s.job=r.job;});

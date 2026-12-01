@@ -1,3 +1,7 @@
+## 4.168.0 — Gmail pelo Sirius Mail
+
+Opção Gmail · Sirius Mail no Maturador, com chave apenas no servidor, preço/saldo consultados na API, pedido idempotente, código consultado a cada cinco segundos e liberação de extras com confirmação separada. A chave da plataforma é acessível somente pelo administrador. Nenhuma compra real foi feita na validação.
+
 ## 4.166.0 — Telegram Studio e remarketing
 
 Visual azul do Telegram independente do tema geral; roteiro em índice horizontal, cartões e prévias legíveis. Recebimentos por integração NxGate/SavagePay, oferta adicional após confirmação do plano e central de remarketing com mensagem, banner ou fluxo. Nenhuma campanha real é disparada pela atualização.
