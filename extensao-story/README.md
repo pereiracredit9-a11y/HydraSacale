@@ -10,6 +10,10 @@ Botões de planos com preço passam a ter Pix próprio e entrega após pagamento
 
 Opção Gmail · Sirius Mail no Maturador, com chave apenas no servidor, preço/saldo consultados na API, pedido idempotente, código consultado a cada cinco segundos e liberação de extras com confirmação separada. A chave da plataforma é acessível somente pelo administrador. Nenhuma compra real foi feita na validação.
 
+## 4.167.0 — Transferir contas entre usuários
+
+Administração ganhou a aba Transferir contas: move integrações conectadas de um usuário para outro sem reconectar, levando agendamentos, histórico e páginas ligadas. Pagamentos, bots do Telegram e saldo ficam com o dono original. Se algo não puder ser decifrado ou o destino já tiver a mesma conta, nada é movido.
+
 ## 4.166.0 — Telegram Studio e remarketing
 
 Visual azul do Telegram independente do tema geral; roteiro em índice horizontal, cartões e prévias legíveis. Recebimentos por integração NxGate/SavagePay, oferta adicional após confirmação do plano e central de remarketing com mensagem, banner ou fluxo. Nenhuma campanha real é disparada pela atualização.

@@ -11,19 +11,20 @@ const ICO = {
   avisos: I('<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>'),
   seguranca: I('<path d="M12 3 4 6v6c0 4.5 3.3 8.2 8 9 4.7-.8 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>'),
   config: I('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'),
+  transferir: I('<path d="M4 8h14l-4-4M20 16H6l4 4"/>'),
   insta: I('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor"/>'),
   alerta: I('<path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/>'),
   funcoes: I('<path d="m5 12 4.5 4.5L19 7"/>'),
 };
-const ABAS = [["geral", "Visão geral"], ["usuarios", "Usuários"], ["saude", "Saúde e tráfego"], ["extensao", "Extensão"], ["convites", "Convites e links"], ["avisos", "Avisos"], ["seguranca", "Segurança"], ["config", "Configurações"]];const STATUS = { aprovado: "Aprovado", pendente: "Aguardando", vencido: "Vencido", bloqueado: "Bloqueado", banido: "Banido" };
+const ABAS = [["geral", "Visão geral"], ["usuarios", "Usuários"], ["transferir", "Transferir contas"], ["saude", "Saúde e tráfego"], ["extensao", "Extensão"], ["convites", "Convites e links"], ["avisos", "Avisos"], ["seguranca", "Segurança"], ["config", "Configurações"]];const STATUS = { aprovado: "Aprovado", pendente: "Aguardando", vencido: "Vencido", bloqueado: "Bloqueado", banido: "Banido" };
 const EVENTOS = { "login.falha": "Falha de login", "licenca.invalida": "Chave inválida na extensão", "licenca.bloqueada": "Extensão bloqueada por excesso de tentativas", "acesso.negado": "Acesso negado (conta sem liberação)", "limite.excedido": "Limite de requisições excedido", "csrf.bloqueado": "Pedido de origem estranha bloqueado", "admin.tentativa": "Tentativa de abrir o painel admin", "usuario.cadastrado": "Novo cadastro", "captcha.falha": "Captcha falhou no cadastro", "conta.excluida": "Conta excluída pela própria pessoa" };
 const nomeEvento = (t) => EVENTOS[t] || (t.startsWith("alerta.") ? "Alerta enviado: " + t.slice(7) : "") || (t.startsWith("admin.") ? "Ação do admin: " + t.slice(6).replace(/_/g, " ") : t);
-const E = { aba: "geral", saude: null, resumo: null, usuarios: null, avisos: null, seg: null, busca: "", filtro: "todos", msg: "", erro: "", link: null, confirma: "", carregando: false, ctx: null };
+const E = { aba: "geral", saude: null, resumo: null, usuarios: null, avisos: null, seg: null, busca: "", filtro: "todos", msg: "", erro: "", link: null, confirma: "", carregando: false, ctx: null, tr: { de: "", para: "", previa: null, ids: [] } };
 const raiz = () => document.getElementById("admin");
 
 function pinta() {
   const r = raiz(); if (!r) return;
-  const corpo = { geral: vGeral, config: vConfig, saude: vSaude, usuarios: vUsuarios, extensao: vExtensao, convites: vConvites, avisos: vAvisos, seguranca: vSeguranca }[E.aba]();
+  const corpo = { geral: vGeral, config: vConfig, saude: vSaude, usuarios: vUsuarios, transferir: vTransferir, extensao: vExtensao, convites: vConvites, avisos: vAvisos, seguranca: vSeguranca }[E.aba]();
   const s = E.resumo, rf = s?.resumoFuncoes, pend = s?.usuarios?.pendente || 0;
   const pilula = !rf ? "" : rf.problema ? `<span class="adm-pill critico"><i></i>${rf.problema} função(ões) com problema</span>` : rf.atencao ? `<span class="adm-pill atencao"><i></i>${rf.atencao} em atenção</span>` : `<span class="adm-pill ok"><i></i>Tudo operando</span>`;
   const titulo = ABAS.find(([k]) => k === E.aba)?.[1] || "";
@@ -106,7 +107,16 @@ function vUsuarios() {
   ${u.admin ? "" : `<div class="adm-ops">${u.status === "pendente" ? `<button class="adm-btn pri" data-adm="usuario" data-id="${esc(u.id)}" data-acao="aprovar">Aprovar</button>` : ""}${u.status === "aprovado" ? confirmaBtn(u.id, "bloquear", "Bloquear") : ""}${u.status !== "banido" ? confirmaBtn(u.id, "banir", "Banir", "") : ""}${["bloqueado", "banido", "vencido"].includes(u.status) ? `<button class="adm-btn pri" data-adm="usuario" data-id="${esc(u.id)}" data-acao="restaurar">${u.status === "vencido" ? "Reativar" : "Restaurar acesso"}</button>` : ""}<input type="number" min="0" max="6000" value="${u.limiteMin}" id="adm-lim-${esc(u.id)}" aria-label="Limite de requisições por minuto" title="Requisições por minuto (0 = padrão)"><button class="adm-btn" data-adm="usuario" data-id="${esc(u.id)}" data-acao="limite">Travar limite</button><button class="adm-btn" data-adm="link-rapido" data-email="${esc(u.email)}" data-tipo="senha">Link de senha</button><button class="adm-btn" data-adm="link-rapido" data-email="${esc(u.email)}" data-tipo="magico">Link de acesso</button></div>
   <div class="adm-ops adm-excluir">${E.confirma === u.id + ":excluir" ? `<input class="adm-largo" id="adm-del-${esc(u.id)}" placeholder="Digite ${esc(u.email)} para confirmar" autocomplete="off" aria-label="Digite o e-mail para confirmar a exclusão"><button class="adm-btn perigo" data-adm="usuario" data-id="${esc(u.id)}" data-acao="excluir">Confirmar exclusão definitiva</button><button class="adm-btn" data-adm="confirma" data-chave="">Cancelar</button>` : `<button class="adm-btn" data-adm="confirma" data-chave="${esc(u.id)}:excluir">Excluir usuário…</button>`}</div>
   <details class="adm-mais"><summary>Validade, etiquetas e nota</summary><div class="adm-ops"><input type="number" min="0" max="3650" placeholder="dias" id="adm-val-${esc(u.id)}" aria-label="Dias de acesso a partir de hoje" title="Dias de acesso a partir de hoje (0 = sem validade)"><button class="adm-btn" data-adm="usuario" data-id="${esc(u.id)}" data-acao="validade">Definir validade</button></div><div class="adm-ops"><input class="adm-largo" id="adm-etq-${esc(u.id)}" value="${esc(u.etiquetas.join(", "))}" placeholder="etiquetas separadas por vírgula" aria-label="Etiquetas"><button class="adm-btn" data-adm="usuario" data-id="${esc(u.id)}" data-acao="etiquetas">Salvar etiquetas</button></div><div class="adm-ops"><input class="adm-largo" id="adm-not-${esc(u.id)}" value="${esc(u.nota)}" maxlength="300" placeholder="anotação interna (só você vê)" aria-label="Nota interna"><button class="adm-btn" data-adm="usuario" data-id="${esc(u.id)}" data-acao="nota">Salvar nota</button></div></details>`}</li>`).join("") : '<li class="adm-vazio">Nenhum usuário nesse filtro.</li>'}</ul>`;
-}function vExtensao() {
+}
+function vTransferir() {
+  const t = E.tr, p = t.previa;
+  const campo = (nome, rotulo) => `<label>${rotulo}<input class="adm-largo" type="email" name="${nome}" value="${esc(t[nome])}" placeholder="email@exemplo.com" autocomplete="off" required></label>`;
+  const lista = !p ? "" : !p.integracoes.length ? `<p>${esc(p.de)} não tem contas conectadas.</p>` : `<ul class="adm-usuarios">${p.integracoes.map((i) => `<li class="adm-user"><label><input type="checkbox" data-adm-tr="${esc(i.id)}"${t.ids.includes(i.id) ? " checked" : ""}> <b>${esc(i.contas.map((c) => "@" + c.usuario).join(", ") || i.nome)}</b> <small>${i.provider === "instagram" ? "Instagram · API oficial" : esc(i.nome)}</small></label></li>`).join("")}</ul>
+  <div class="adm-ops">${E.confirma === "transferir" ? `<button class="adm-btn perigo" data-adm="transferir-mover">Confirmar: mover ${t.ids.length} para ${esc(p.para)}</button><button class="adm-btn" data-adm="confirma" data-chave="">Cancelar</button>` : `<button class="adm-btn pri" data-adm="confirma" data-chave="transferir"${t.ids.length ? "" : " disabled"}>Transferir selecionadas</button>`}</div>`;
+  return `<p class="adm-desc">Move contas conectadas de um usuário para outro, sem reconectar. Vão junto agendamentos, histórico e páginas ligadas a elas. Pagamentos, bots do Telegram e saldo ficam com o dono original.</p>
+  <form class="adm-ops" data-adm-form="transferir">${campo("de", "De (origem)")}${campo("para", "Para (destino)")}<button class="adm-btn" type="submit">Ver contas</button></form>${lista}`;
+}
+function vExtensao() {
   if (!E.usuarios) return "<p>Carregando…</p>";
   const lista = E.usuarios.filter((u) => u.chave || u.status === "aprovado");
   return `<p class="adm-desc">Cada pessoa tem uma chave pessoal. Aqui você libera mais computadores, ajusta o limite ou gera uma chave nova (a antiga para de funcionar e a pessoa pega a nova no painel dela).</p>
@@ -165,12 +175,15 @@ export function montarAdmin(S, aviso, api) {
     r.dataset.pronto = "1";
     r.addEventListener("input", (e) => { if (e.target.id === "adm-busca") { E.busca = e.target.value; const pos = e.target.selectionStart; pinta(); const i = document.getElementById("adm-busca"); i?.focus(); i?.setSelectionRange(pos, pos); } });
     r.addEventListener("change", (e) => {
+      const m = e.target.closest("[data-adm-tr]");
+      if (m) { E.tr.ids = [...r.querySelectorAll("[data-adm-tr]:checked")].map((x) => x.dataset.admTr); E.confirma = ""; return pinta(); }
       const c = e.target.closest("[data-adm-cfg]"); if (!c) return;
       executar(() => api("admin/config", { metodo: "POST", corpo: { [c.dataset.admCfg]: c.checked } }), api, "Regra salva.");
     });
     r.addEventListener("submit", (e) => {
       const f = e.target.closest("[data-adm-form]"); if (!f) return; e.preventDefault();
       const d = Object.fromEntries(new FormData(f)), tipo = f.dataset.admForm;
+      if (tipo === "transferir") { E.tr = { de: d.de, para: d.para, previa: null, ids: [] }; E.confirma = ""; return executar(async () => { const p = await api("admin/transferir", { metodo: "POST", corpo: d }); E.tr = { de: p.de, para: p.para, previa: p, ids: p.integracoes.map((i) => i.id) }; }, api); }
       if (tipo === "link") return executar(async () => { const x = await api("admin/link", { metodo: "POST", corpo: d }); E.link = { ...x, email: d.email }; }, api, "Link gerado.");
       if (tipo === "aviso") return executar(() => api("admin/avisos", { metodo: "POST", corpo: { acao: "criar", ...d } }), api, "Aviso publicado.");
       if (tipo === "ip") return executar(() => api("admin/ip", { metodo: "POST", corpo: { ip: d.ip, acao: "bloquear" } }), api, "IP bloqueado.");
@@ -185,6 +198,12 @@ export function montarAdmin(S, aviso, api) {
       if (a === "confirma") { E.confirma = ds.chave; return pinta(); }
       if (a === "copiar-ig") { try { await navigator.clipboard.writeText("@" + ds.ig); E.msg = "@" + ds.ig + " copiado. Cole em Funções do app, Instagram Testers, na Meta."; } catch { E.erro = "Não consegui copiar: o @ é " + ds.ig; } return pinta(); }
       if (a === "copiar-link") { try { await navigator.clipboard.writeText(E.link.link); E.msg = "Link copiado."; } catch { E.erro = "Não consegui copiar: selecione o link e copie na mão."; } return pinta(); }
+      if (a === "transferir-mover") {
+        const { de, para, ids } = E.tr; E.confirma = "";
+        // A prévia sai da tela antes do envio: não dá para clicar duas vezes.
+        E.tr = { de, para, previa: null, ids: [] }; pinta();
+        return executar(async () => { const x = await api("admin/transferir", { metodo: "POST", corpo: { de, para, ids, acao: "mover" } }); E.msg = `${x.movidas} integração(ões) agora em ${x.para}.`; E.usuarios = null; E.resumo = null; }, api);
+      }
       if (a === "usuario") {
         const { id, acao } = ds;
         if (["bloquear", "banir"].includes(acao) && E.confirma !== id + ":" + acao) { E.confirma = id + ":" + acao; return pinta(); }
