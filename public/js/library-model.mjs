@@ -1,4 +1,6 @@
-import {organizarPerfil,abrirEntradas} from './profile-archive.mjs';
+import {organizarPerfil,organizarPerfis,abrirEntradas} from './profile-archive.mjs';
+// Várias partes ZIP viram um acervo só. O nome de cada mídia ganha o número do grupo para não colidir.
+async function juntarPartes(files){const grupos=await organizarPerfis(files),posts=[],avisos=[],origem=new Map();grupos.forEach((g,n)=>{avisos.push(...g.avisos);for(const p of g.posts)posts.push({...p,midias:p.midias.map(m=>{const chave=grupos.length>1?n+'/'+m:m;origem.set(chave,[g,m]);return chave;})});});return {avisos,posts,abrir:async chave=>{const o=origem.get(chave);if(!o)throw Error('Mídia ausente: '+chave);return o[0].abrir(o[1]);}};}
 export const rotinaPadrao=()=>({data:new Date(Date.now()+86400000).toLocaleDateString('sv-SE'),hora:'08:00',fim:'20:00',quantidade:12,intervalo:60,dias:[0,1,2,3,4,5,6]});
 const doisDigitos=n=>String(n).padStart(2,'0');
 const relogio=d=>d.getFullYear()+'-'+doisDigitos(d.getMonth()+1)+'-'+doisDigitos(d.getDate())+'T'+doisDigitos(d.getHours())+':'+doisDigitos(d.getMinutes());
@@ -16,9 +18,10 @@ export function horariosRotina(total,r,agora=new Date()){
  const out=[];while(out.length<total){if(dias.includes(base.getUTCDay()))for(let n=0;n<q&&out.length<total;n++){const t=new Date(+base+n*i*60000).toISOString().slice(0,16);if(t>=corte)out.push(t);}base.setUTCDate(base.getUTCDate()+1);}return out;
 }
 export async function importarBiblioteca(files){
- const entries=await abrirEntradas(files),manifest=entries.find(e=>/(^|\/)(posts|publicacoes|manifest)\.json$/i.test(e.nome));let d;
+ const varias=files.length>1&&Array.from(files).every(f=>/\.zip$/i.test(f.name));
+ const entries=varias?[]:await abrirEntradas(files),manifest=entries.find(e=>/(^|\/)(posts|publicacoes|manifest)\.json$/i.test(e.nome));let d;
  if(manifest){if(manifest.bytes>2*1024**2)throw Error('O índice de publicações é grande demais.');const raw=JSON.parse(await(await manifest.blob()).text()),posts=Array.isArray(raw)?raw:raw.posts||raw.publicacoes;if(!Array.isArray(posts))throw Error('O índice precisa conter uma lista de posts.');const prefix=manifest.nome.slice(0,manifest.nome.lastIndexOf('/')+1),index=new Map(entries.map(e=>[e.nome,e]));d={avisos:[],posts:posts.map((p,i)=>({...p,id:String(p.id||i+1),legenda:String(p.legenda||p.caption||''),midias:(p.midias||p.media||[]).map(n=>prefix+String(n))})),abrir:async n=>{const e=index.get(n);if(!e)throw Error('Mídia ausente: '+n);const ext=n.split('.').pop().toLowerCase(),type={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',mp4:'video/mp4',mov:'video/quicktime'}[ext];if(!type)throw Error('Formato não aceito: '+n);return new File([await e.blob()],n.split('/').pop(),{type});}};for(const p of d.posts){if(!p.midias.length||p.midias.some(n=>!index.has(n)))throw Error('Há mídias ausentes no índice de publicações.');}}
- else d=await organizarPerfil(files);if(!d.posts.length)throw Error('Nenhuma publicação encontrada. Inclua JPG, PNG, MP4 ou MOV no ZIP.');
+ else d=varias?await juntarPartes(files):await organizarPerfil(files);if(!d.posts.length)throw Error('Nenhuma publicação encontrada. Inclua JPG, PNG, MP4 ou MOV no ZIP.');
  if(d.posts.length>500)throw Error('Divida o ZIP em coleções de até 500 publicações.');
  if(d.posts.some(p=>p.incompleto||p.midias.length>20))throw Error('Há publicações incompletas ou com mais de 20 mídias. Confira os arquivos antes de importar.');
  d.posts=d.posts.map((p,i)=>({...p,id:'post-'+(i+1),tipo:p.tipo==='destaque'?'story':p.tipo,selecionado:true}));return d;

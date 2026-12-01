@@ -559,6 +559,8 @@ function rotas(ref, dependencies = {}) {
             if(m==='POST'&&seg[1]==='upload')return responder(res,200,await contentLibrary.upload(user.id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='colecoes'&&seg.length===2)return responder(res,200,await contentLibrary.salvar(user.id,await lerJSONCorpo(req,2*1024*1024)));
             if(m==='GET'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.detalhe(user.id,seg[2]));
+            if(m==='PUT'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.renomear(user.id,seg[2],await lerJSONCorpo(req)));
+            if(m==='DELETE'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.excluir(user.id,seg[2]));
             if(m==='POST'&&seg[1]==='campanhas'&&seg.length===2)return responder(res,200,await contentLibrary.campanha(user.id,await lerJSONCorpo(req,2*1024*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='resultado')return responder(res,200,await contentLibrary.resultado(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
             return responder(res,404,{erro:'Rota da biblioteca não encontrada.'});

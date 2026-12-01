@@ -96,3 +96,18 @@ test('tela aceita change no seletor, revisa sem escrever e invalida calendário 
   await change('intervalo','60');await click('confirmarLote');assert.match(html,/Revise a clonagem novamente/);assert.equal(calls.filter(c=>c.o.metodo==='POST').length,0);
   await click('revisarLote');await click('confirmarLote');assert.equal(calls.filter(c=>c.p.endsWith('/agendar')).length,1);
 });
+
+async function transporteFeed(web){
+  const chamadas=[],chrome={runtime:{id:'test'},cookies:{get:async({name})=>({value:{sessionid:'test-secret',ds_user_id:'123',csrftoken:'csrf'}[name]})},storage:{local:{get:async()=>({storyDeviceId:'fake'})}},declarativeNetRequest:{updateSessionRules:async()=>{}}};
+  const ctx={chrome,crypto:webcrypto,URL,URLSearchParams,AbortSignal,btoa,EstudioInstagramSession:{read:async(p,o)=>{chamadas.push(p);return web(p,o);}},fetch:async()=>{throw Error('signal timed out');}};
+  vm.runInNewContext(await readFile(new URL('../extensao-story/story-transport.js',import.meta.url),'utf8'),ctx);
+  return {chamadas,read:()=>ctx.EstudioStoryTransport.profileArchiveRead({username:'ana',userId:'456',section:'feed',cursor:'c1',actor:'123'})};
+}
+test('Feed usa a leitura pela aba do Instagram quando a rota direta não responde',async()=>{
+  const t=await transporteFeed(async()=>({items:[{pk:'7',image_versions2:{candidates:[{url:'foto',width:10,height:10}]}}],more_available:false}));
+  const r=await t.read();assert.equal(r.posts[0].midias[0].url,'foto');assert.match(t.chamadas[0],/^\/api\/v1\/feed\/user\/456\/\?count=50&max_id=c1$/);
+});
+test('quando os dois caminhos do Feed falham, o motivo dos dois aparece',async()=>{
+  const t=await transporteFeed(async()=>{throw Error('Abra o Instagram neste Chrome.');});
+  await assert.rejects(t.read(),/Feed.*signal timed out.*Abra o Instagram/);
+});

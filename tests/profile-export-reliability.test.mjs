@@ -79,3 +79,7 @@ test('falha de rede ou endereço expirado permite renovar, mas uma capa não pas
   await assert.rejects(baixarMidiaPerfil('https://s.cdninstagram.com/v.mp4',{fetcher:async()=>({ok:false,status:403})}),e=>e.renovar===true);
   await assert.rejects(baixarMidiaPerfil('https://s.cdninstagram.com/v.mp4',{tipo:'video',fetcher:async()=>({ok:true,headers:new Headers({'content-type':'image/jpeg'})})}),/capa/);
 });
+
+test('a nova tentativa mostra o motivo informado',async()=>{const avisos=[];let n=0;
+  const cache=criarCacheCaptura({ator:()=>1,esperar:async()=>{},progresso:m=>avisos.push(m),pedir:async()=>{if(n++<1)throw Error('Instagram (429): aguarde');return {posts:[],more:false};}});
+  await cache.listar(f,{tipo:'image'});assert.ok(avisos.some(a=>/tentando de novo \(1 de 3\).*429/.test(a)),avisos.join('|'));});

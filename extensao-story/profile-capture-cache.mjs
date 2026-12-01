@@ -6,7 +6,7 @@ export function criarCacheCaptura({pedir,ator=()=>'',parou=()=>false,progresso=(
   async function obter(f){const k=chave(f);let s=memoria.get(k);if(!s){const saved=await carregar(k).catch(()=>null);if(saved&&agora()-saved.em<ttl&&Array.isArray(saved.posts)&&saved.secoes)s={...saved,posts:new Map(saved.posts.map(p=>[p.id,p]))};}if(s&&agora()-s.em<ttl){memoria.set(k,s);return s;}return null;}
   async function salvar(f,s){s.em=agora();memoria.set(chave(f),s);await guardar(chave(f),{...s,posts:[...s.posts.values()]}).catch(()=>{});}
   // Falha momentânea do Instagram (rede, limite, paginação) não encerra a busca: tenta a mesma página de novo, com espera crescente.
-  async function pedirComRetentativa(dados){for(let t=0;;t++){try{return await pedir(dados);}catch(e){if(/conta.*mudou/i.test(e.message)||t>=3||parou())throw e;progresso('O Instagram não respondeu; tentando de novo ('+(t+1)+' de 3)…');await esperar(1500*(t+1)*(t+1));}}}
+  async function pedirComRetentativa(dados){for(let t=0;;t++){try{return await pedir(dados);}catch(e){if(/conta.*mudou/i.test(e.message)||t>=3||parou())throw e;progresso('O Instagram não respondeu; tentando de novo ('+(t+1)+' de 3)… Motivo: '+String(e.message||e).slice(0,160));await esperar(1500*(t+1)*(t+1));}}}
   async function listar(f,{reutilizar=false,limite=null,tipo='ambos'}={}){
     const secoes=tipo==='reels'?['reels']:tipo==='image'?['feed']:['feed','reels'];
     const combina=p=>tipo==='reels'?p.reel:tipo==='video'?p.midias.some(m=>m.tipo==='video'):tipo==='image'?p.midias.some(m=>m.tipo==='image'):true;

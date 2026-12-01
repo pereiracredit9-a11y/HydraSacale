@@ -226,7 +226,16 @@
         }
       } else r=await viaToken();
     }
-    else{const q=new URLSearchParams({count:'50',...(d.cursor?{max_id:String(d.cursor)}:{})});r=await request(s,`/api/v1/feed/user/${d.userId}/?${q}`);}
+    else{
+      const q=new URLSearchParams({count:'50',...(d.cursor?{max_id:String(d.cursor)}:{})}),path=`/api/v1/feed/user/${d.userId}/?${q}`;
+      try{r=await request(s,path);}
+      catch(e){
+        // A rota direta falhou: lê pela aba do Instagram já aberta, como a busca de perfil e os Reels.
+        if(e.codigo==='IG_CHECKPOINT'||!globalThis.EstudioInstagramSession)throw e;
+        try{r=await EstudioInstagramSession.read(path,{actor:s.uid});}
+        catch(e2){if(['IG_ACTOR_CHANGED','IG_CHECKPOINT'].includes(e2.codigo))throw e2;throw Error('A leitura do Feed não foi concluída. '+e.message+' / '+e2.message);}
+      }
+    }
     if(!Array.isArray(r.items))throw Error('O Instagram não retornou uma listagem reconhecida. Nenhum conteúdo indisponível será incluído como concluído.');
     const posts=[];
     for(const item of r.items||[]){let m=item.media||item;const id=String(typeof m.pk==='string'?m.pk:typeof m.id==='string'?m.id.split('_')[0]:m.pk||m.id||'');if(!id)continue;if(d.section==='media'&&m.user?.pk&&String(m.user.pk)!==String(d.userId))throw Error('A mídia retornada pertence a outro perfil.');

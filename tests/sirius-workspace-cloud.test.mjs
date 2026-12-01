@@ -5,3 +5,17 @@ test('primeira compra na nuvem confirma registro ausente e salva intenção ante
 test('404 sem mensagem amigável é registro novo, mas autorização negada não é ausência',async()=>{const novo=ambiente({status:404});await novo.service.comprar('owner','compra-123');assert.equal(novo.calls.buy,1);for(const status of [401,403,500]){const h=ambiente({status});await assert.rejects(h.service.comprar('owner','compra-123'));assert.equal(h.calls.buy,0);assert.equal(h.calls.save,0);assert.equal(h.calls.list,0);}});
 test('400 com objeto existente ou listagem que falha não vira compra nova',async()=>{for(const op of [{existing:true},{listError:true}]){const h=ambiente(op);await assert.rejects(h.service.comprar('owner','compra-123'),/ler os dados/);assert.equal(h.calls.buy,0);}});
 test('sem conseguir persistir intenção não chama Sirius nem gasta saldo',async()=>{const h=ambiente({saveError:true});await assert.rejects(h.service.comprar('owner','compra-123'),/salvar os dados/);assert.equal(h.calls.buy,0);});
+
+test('a leitura na nuvem não aceita a cópia antiga guardada pelo armazenamento',async()=>{
+  const {UserWorkspace}=await import('../lib/user-workspace.mjs'),original=globalThis.fetch,pedidos=[],envios=[];
+  const bucket={upload:async(k,v,o)=>{envios.push(o);return {};},download:async()=>({data:new Blob(['["antiga"]'])}),createSignedUrl:async k=>({data:{signedUrl:'https://s.test/'+k+'?token='+pedidos.length}})};
+  const w=new UserWorkspace({base:{dados:'.'},cloud:true,db:{storage:{getBucket:async()=>({}),from:()=>bucket}}});
+  try{
+    globalThis.fetch=async(u,o)=>{pedidos.push([u,o]);return {ok:true,status:200,text:async()=>'["nova"]'};};
+    assert.deepEqual(await w.ler('biblioteca-colecoes','alice',[]),['nova']);assert.equal(pedidos[0][1].cache,'no-store');
+    await w.salvar('biblioteca-colecoes','alice',['x']);assert.equal(envios[0].cacheControl,'0');
+    // se o link falhar, a leitura comum continua decidindo (inclusive arquivo inexistente)
+    globalThis.fetch=async()=>{throw Error('rede');};
+    assert.deepEqual(await w.ler('biblioteca-colecoes','alice',[]),['antiga']);
+  }finally{globalThis.fetch=original;}
+});

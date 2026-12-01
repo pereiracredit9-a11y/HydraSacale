@@ -1,5 +1,5 @@
-import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.184.0';
-import {mascote,cenaHeroi} from './mascote.mjs?v=4.184.0';
+import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.185.0';
+import {mascote,cenaHeroi} from './mascote.mjs?v=4.185.0';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR'));

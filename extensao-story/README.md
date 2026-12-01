@@ -1,3 +1,10 @@
+## Atualização 4.185.0
+
+- Corrigido "Coleção não encontrada" depois de importar: os dados salvos passam a ser lidos sem a cópia antiga do armazenamento.
+- Biblioteca: cartão de coleção compacto, com renomear e apagar (com confirmação).
+- Biblioteca: várias partes ZIP em uma coleção; escolher só Reels, fotos, carrosséis ou Stories; ordem alternada, embaralhada ou invertida; intervalo em um toque.
+- Captura de perfil: o Feed passa a ser lido pela aba do Instagram quando a rota direta não responde; a nova tentativa mostra o motivo.
+
 ## Atualização 4.184.0
 
 - A extensão segue o tema escolhido no painel: no Mono Bots, logo, ícone da barra, captura de perfil, e-mails e ativação vêm personalizados.

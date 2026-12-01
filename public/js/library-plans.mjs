@@ -10,3 +10,18 @@ export function gerarPublicacoesPlano(posts,rotina,raw={},indiceConta=0){const p
  return times.map((t,i)=>({...base[i%base.length],id:base[i%base.length].id+'-ocorrencia-'+i,ocorrencia:i,quando:new Date(Date.parse(t+'Z')+offset*60000).toISOString().slice(0,16)}));}
 export function legendaDoPlano(p,raw,{seed='',indiceConta=0,tentativa=0}={}){const c=normalizarPlano(raw);if(p.formato==='story')return '';const grupos=c.grupos.filter(g=>g.textos.trim()),grupo=grupos.find(g=>g.id===p.grupo)||grupos[(p.ocorrencia+indiceConta)%Math.max(1,grupos.length)],textos=grupo?.textos.split(/\n---+\n/).filter(Boolean)||[],texto=textos.length?textos[(p.ocorrencia+indiceConta+tentativa)%textos.length]:p.legenda;const out=variarLegenda(texto,{spintax:c.spintax,sinonimos:c.sinonimos,dicionarioTexto:c.dicionarioTexto,seed:seed+'/'+p.ocorrencia+'/'+tentativa});if(out.length>2200)throw Error('Uma legenda gerada ultrapassou 2.200 caracteres.');return out;}
 export function prepararPlanoContas(posts,rotina,raw,destinos,preferencias={},inicios={}){const vistos=new Map(),out=new Map();destinos.forEach((key,indice)=>{const pref=preferencias[key]||{},rawConta=pref.usarModelo&&pref.plano?pref.plano:raw,r={...rotina,...(pref.personalizar||pref.usarModelo?pref.rotina||{}:{}),data:inicios[key]||rotina.data,inicioEm:inicios[key]||''},plan=gerarPublicacoesPlano(posts.filter(p=>!Array.isArray(pref.formatos)||pref.formatos.includes(formatoPublicacao(p))),r,rawConta,indice);for(const p of plan){const used=vistos.get(p.fonteId+'/'+p.ocorrencia)||new Set();let legenda='';for(let n=0;n<64;n++){legenda=legendaDoPlano(p,rawConta,{seed:key,indiceConta:indice,tentativa:n});if(!rawConta.unicas||p.formato==='story'||!used.has(legenda))break;if(n===63)throw Error('As legendas disponíveis se repetem entre contas. Acrescente opções aos grupos ou desative a exigência de textos únicos.');}used.add(legenda);vistos.set(p.fonteId+'/'+p.ocorrencia,used);p.legenda=legenda;p.selecionado=true;}if([...out.values()].reduce((n,p)=>n+p.length,0)+plan.length>20000)throw Error('Divida o envio em campanhas de até 20.000 agendamentos.');out.set(key,plan);});return out;}
+
+// ---------- o que postar e em que ordem ----------
+export function categoriaDe(p){const f=formatoPublicacao(p);return f==='post'?(p.midias.length>1?'carrossel':'foto'):f;}
+export const selecionarCategoria=(posts,qual)=>posts.map(p=>({...p,selecionado:qual==='tudo'||categoriaDe(p)===qual}));
+export function organizarPosts(posts,modo,sorte=Math.random){
+ if(modo==='inverter')return [...posts].reverse();
+ if(modo==='embaralhar'){const l=[...posts];for(let i=l.length-1;i>0;i--){const j=Math.floor(sorte()*(i+1));[l[i],l[j]]=[l[j],l[i]];}return l;}
+ if(modo!=='alternado')return [...posts];
+ // um de cada tipo, na ordem em que os tipos aparecem; quem não está selecionado vai para o fim
+ const filas=new Map();for(const p of posts.filter(p=>p.selecionado!==false)){const k=categoriaDe(p);if(!filas.has(k))filas.set(k,[]);filas.get(k).push(p);}
+ const out=[],listas=[...filas.values()];for(let i=0;listas.some(l=>i<l.length);i++)for(const l of listas)if(i<l.length)out.push(l[i]);
+ return [...out,...posts.filter(p=>p.selecionado===false)];
+}
+// Um intervalo escolhido em um toque: quantas publicações cabem por dia dentro da janela.
+export function ritmo(rotina,intervalo){const m=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3));return {intervalo,quantidade:Math.max(1,Math.floor((m(rotina.fim||'23:59')-m(rotina.hora))/intervalo))};}
