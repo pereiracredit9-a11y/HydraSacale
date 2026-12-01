@@ -38,3 +38,20 @@ test('primeiro código não chama next-code e pedido encerrado ou código anteri
  h.o.locked_codes=1;h.advance(5000);await assert.rejects(h.service.proximoCodigo(OWNER,p.id.slice(7),{chave:'segundo-123'}),e=>e.code==='PENDING_CODE');
  h.o.locked_codes=0;h.o.status='expired';h.o.final=true;h.advance(5000);await assert.rejects(h.service.proximoCodigo(OWNER,p.id.slice(7),{chave:'terceiro-123'}),e=>e.code==='ORDER_CLOSED');
 });
+
+test('contagem por Gmail persiste, deduplica Instagram e não conta códigos como contas',async t=>{
+ const h=await montar(t),p=await h.service.comprar(OWNER,'usos-compra'),id=p.id.slice(7);h.o.codes=[{code:'123456'},{code:'654321'}];h.advance(5000);await h.service.consultar(OWNER,id);
+ assert.equal((await h.service.listar(OWNER)).pedidos[0].uso.criadas,0);
+ await Promise.all([h.service.registrarUso(OWNER,id,{username:'ana01',registro:'job:1'}),h.service.registrarUso(OWNER,id,{username:'ana01',registro:'historico:1'})]);
+ assert.equal((await h.service.listar(OWNER)).pedidos[0].uso.criadas,1);
+ for(let i=2;i<=5;i++)await h.service.registrarUso(OWNER,id,{username:'ana0'+i,registro:'job:'+i});
+ const novaInstancia=new SiriusMailPedidos(h.service.w,{client:h.c,agora:()=>100000});const uso=(await novaInstancia.listar(OWNER)).pedidos[0].uso;assert.equal(uso.criadas,5);assert.equal(uso.restantes,0);assert.equal(uso.contas.length,5);
+ await assert.rejects(novaInstancia.registrarUso(OWNER,id,{username:'sexta',registro:'job:6'}),e=>e.code==='EMAIL_LIMIT_REACHED');
+ await assert.rejects(novaInstancia.proximoCodigo(OWNER,id,{chave:'sexta-123'}),e=>e.code==='EMAIL_LIMIT_REACHED');
+ await assert.rejects(novaInstancia.registrarUso('outra-conta',id,{username:'intruso',registro:'job:1'}),e=>e.status===404);
+});
+test('a mesma caixa em pedidos diferentes e aliases compartilha o limite',async t=>{
+ const h=await montar(t),a=await h.service.comprar(OWNER,'email-um');h.o.email='c.on.ta+segundo@gmail.com';const b=await h.service.comprar(OWNER,'email-dois');
+ await h.service.registrarUso(OWNER,a.id.slice(7),{username:'teste1',registro:'r1'});await h.service.registrarUso(OWNER,b.id.slice(7),{username:'teste2',registro:'r2'});
+ assert.ok((await h.service.listar(OWNER)).pedidos.every(p=>p.uso.criadas===2));
+});

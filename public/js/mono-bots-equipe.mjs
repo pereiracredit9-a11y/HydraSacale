@@ -31,7 +31,7 @@ export const OBJETOS={
 
 // Faixa do topo: uma fala por visita à área.
 export const FALAS={
-  semana:['Sua semana cabe aqui. Qual é o próximo post?','Um horário livre é um convite.'],
+  semana:['Seus números num lugar só.','Escolha o período e compare.'],
   direct:['Tem gente do outro lado. Responda com calma.','Boa conversa começa com uma boa resposta.'],
   pauta:['Ideia solta? Anote antes que escape.','Toda boa semana começa em uma pauta.'],
   posts:['Revise com carinho antes de publicar.','Luz, legenda e o seu jeito.'],
@@ -69,7 +69,7 @@ export const CONVITES={
 
 // Carregamento real: as frases se alternam enquanto a tela espera os dados.
 export const CARGA={
-  semana:['Preparando sua semana…','Alinhando os horários…'],direct:['Buscando suas conversas…','Organizando as mensagens…'],pauta:['Abrindo sua pauta…','Juntando as ideias…'],
+  semana:['Juntando seus números…','Conferindo as contas…'],direct:['Buscando suas conversas…','Organizando as mensagens…'],pauta:['Abrindo sua pauta…','Juntando as ideias…'],
   posts:['Preparando seus posts…','Conferindo as mídias…'],storylink:['Preparando seus Stories…','Conferindo os links…'],clonador:['Lendo suas contas…','Preparando o Clonador…'],
   biblioteca:['Abrindo a biblioteca…','Separando os vídeos…'],'importar-perfil':['Lendo o material…','Preparando a importação…'],maturador:['Preparando seu espaço…','Lendo suas contas…'],
   canvas:['Montando o Canvas…','Ligando os blocos…'],telegram:['Buscando seus bots…','Preparando os fluxos…'],machine:['Arrumando a bancada…','Separando as peças…'],

@@ -6,7 +6,7 @@ export async function prepararCodigoSirius({job,pedido,api,storage=globalThis.lo
  if(salvo?.ciclo===ciclo&&salvo.pronto&&salvo.pedido===pedido.id)return salvo;
  const chave=salvo?.ciclo===ciclo&&salvo.chave||crypto.randomUUID();
  storage.setItem(nome,JSON.stringify({ciclo,chave,pedido:pedido.id}));
- const r=await api('sirius-mail/pedidos/'+pedido.id.slice(7)+'/next-code',{metodo:'POST',corpo:{chave}});
+ const r=await api('sirius-mail/pedidos/'+pedido.id.slice(7)+'/next-code',{metodo:'POST',corpo:{chave,novaConta:job.precisaEmail?.reenvio!==true}});
  if(r.email!==pedido.email||!r.preparacao?.pronto)throw Error('A Sirius ainda não confirmou a preparação deste e-mail.');
  const pronto={ciclo,chave,pedido:r.id,pronto:true,anteriores:r.preparacao.anteriores||[],precoExtraCentavos:r.preparacao.precoExtraCentavos};
  storage.setItem(nome,JSON.stringify(pronto));return pronto;

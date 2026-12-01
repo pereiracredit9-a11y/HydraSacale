@@ -166,3 +166,5 @@
 .mat-instagram .mat-bulk-head>*{min-width:0;max-width:100%}
 .mat-instagram .mat-bulk-head .btn{height:auto;white-space:normal}
 }
+
+.mat-sirius-salvos{padding:16px;border:1px solid #ffffff24;border-radius:14px;margin:16px 0}.mat-sirius-salvos small,.mat-sirius-uso{display:block;margin-top:6px}.mat-sirius-lista{display:grid;gap:12px;margin-top:12px}.mat-sirius-lista article{padding:14px;background:#ffffff08;border:1px solid #ffffff18;border-radius:10px;overflow-wrap:anywhere}.mat-sirius-uso{font-weight:700}.mat-sirius-contas{font-size:12px;opacity:.8}.mat-sirius-salvos .mat-actions{flex-wrap:wrap}

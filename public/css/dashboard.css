@@ -1,0 +1,62 @@
+/* Dashboard do início */
+.dash{display:grid;gap:16px;margin-bottom:28px;min-width:0}
+.dash>*{min-width:0}
+.dash-topo{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.dash-topo span{font-size:11px;font-weight:700;letter-spacing:.16em;color:#8a93a3}
+.dash-topo h1{margin:4px 0 0;font-size:34px;letter-spacing:-.02em}
+.dash-filtros{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.dash-periodos{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border:1px solid #ffffff22;border-radius:14px;background:#ffffff08}
+.dash button{font-family:inherit;cursor:pointer;color:#e8ecf4}
+.dash .dash-periodos button{padding:9px 14px;border:0;border-radius:10px;background:transparent;font-size:13px;font-weight:600;color:#b4bccb}
+.dash .dash-periodos button:hover{background:#ffffff12;color:#fff}
+.dash .dash-periodos button[aria-pressed="true"]{background:#fff;color:#0b0d12}
+.dash .dash-atualizar,.dash .dash-datas button,.dash .dash-bloco header button{padding:10px 16px;border:1px solid #ffffff2e;border-radius:12px;background:#ffffff0d;font-size:13px;font-weight:600}
+.dash .dash-atualizar:disabled{opacity:.45;cursor:default}
+.dash-datas{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px;padding:14px;border:1px solid #ffffff1f;border-radius:16px;background:#111318;animation:dash-surge .25s ease-out}
+.dash-datas label{display:grid;gap:6px;font-size:12px;color:#a8b1c0}
+.dash .dash-datas input{min-width:170px;padding:9px 12px;border:1px solid #ffffff2e;border-radius:10px;background:#0a0c10;color:#fff;font:inherit;color-scheme:dark}
+.dash-progresso{position:relative;overflow:hidden;padding:10px 14px;border:1px solid #ffffff1f;border-radius:12px;font-size:12px;color:#c3cbd9;margin-bottom:12px}
+.dash-progresso i{position:absolute;inset:0 auto 0 0;background:#37d6a022;transition:width .3s}
+.dash-progresso span{position:relative}
+.dash-aviso{padding:16px;border:1px solid #ffffff22;border-radius:14px;color:#c3cbd9;margin-bottom:12px}
+.dash-aviso.erro{border-color:#fb718577;color:#ffc2cb}
+.dash-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.dash-kpis article{display:grid;gap:8px;padding:18px;border:1px solid #ffffff1c;border-radius:18px;background:linear-gradient(160deg,#17191f,#0e1014);animation:dash-surge .35s ease-out backwards;transition:transform .2s,border-color .2s}
+.dash-kpis article:hover{transform:translateY(-3px);border-color:#ffffff4d}
+.dash-kpis article.destaque{border-color:#37d6a066;background:linear-gradient(160deg,#10261f,#0e1014)}
+.dash-kpis span{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8a93a3}
+.dash-kpis b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dash-bloco{margin-top:16px;padding:18px;border:1px solid #ffffff1c;border-radius:20px;background:#0e1014;min-width:0}
+.dash-bloco header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.dash-bloco h2{margin:0;font-size:18px}
+.dash-bloco small{color:#8a93a3}
+.dash-vazio{margin:0;padding:26px 0;text-align:center;color:#8a93a3}
+.dash-grafico{display:flex;align-items:stretch;gap:6px;height:190px;overflow-x:auto}
+.dash-grafico>div{flex:1 0 34px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.dash-grafico b{font-size:10px;color:#a8b1c0;font-weight:600}
+.dash-grafico i{display:block;flex:none;width:100%;max-width:46px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#37d6a0,#1b6f8f);animation:dash-sobe .6s ease-out;transform-origin:bottom}
+.dash-grafico span{font-size:10px;color:#8a93a3}
+.dash-contas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:10px}
+.dash .dash-contas button{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #ffffff1c;border-radius:14px;background:#14171d;text-align:left;transition:border-color .2s,transform .2s;min-width:0}
+.dash .dash-contas button:hover{border-color:#ffffff4d;transform:translateY(-2px)}
+.dash .dash-contas button.sel{border-color:#37d6a0;background:#10221d}
+.dash-contas img,.dash-contas em{flex:none;width:44px;height:44px;border-radius:13px;object-fit:cover}
+.dash-contas em{display:grid;place-items:center;background:linear-gradient(135deg,#7c6cf0,#d9468f);font-style:normal;font-weight:700}
+.dash-contas button>span:nth-child(2){flex:1;min-width:0;display:grid;gap:3px}
+.dash-contas button>span:nth-child(2) b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-n{display:grid;justify-items:end;min-width:56px}.dash-n b{font-size:16px;font-variant-numeric:tabular-nums}
+.dash-contas u{text-decoration:none;font-size:11px;color:#fbbf24}
+.dash-posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+.dash-post{display:flex;gap:12px;padding:10px;border:1px solid #ffffff1c;border-radius:14px;background:#14171d;color:inherit;text-decoration:none;transition:border-color .2s,transform .2s;min-width:0}
+a.dash-post:hover{border-color:#ffffff55;transform:translateY(-2px)}
+.dash-post img,.dash-post .sem-capa{flex:none;width:62px;height:82px;border-radius:10px;object-fit:cover}
+.dash-post .sem-capa{display:grid;place-items:center;background:#222732;color:#8a93a3}
+.dash-post>div{min-width:0;display:grid;align-content:center;gap:4px}
+.dash-post b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.dash-post p{margin:0;font-size:12px;color:#b4bccb}.dash-post strong{font-size:15px;color:#fff}
+.dash-nota{margin:0;font-size:12px;color:#7d8696}
+@keyframes dash-surge{from{opacity:0;translate:0 10px}to{opacity:1;translate:0 0}}
+@keyframes dash-sobe{from{transform:scaleY(0)}}
+@media(max-width:1300px){.dash-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-kpis b{font-size:24px}.dash-topo h1{font-size:28px}.dash-datas label,.dash .dash-datas input,.dash .dash-datas button{width:100%}.dash-n:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){.dash *{animation:none!important;transition:none!important}}

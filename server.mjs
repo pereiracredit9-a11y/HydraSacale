@@ -5,6 +5,7 @@ import {comExemplo} from './lib/ranking-exemplo.mjs';
 import {MaturadorZernio} from './lib/maturador-zernio.mjs';
 import {EmailPool} from './lib/email-pool.mjs';
 import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
+import {contasDashboard,dashboardConta} from './lib/dashboard.mjs';
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
 import {Maturador} from './lib/maturador.mjs';
 import {gerarConteudoMaturador} from './lib/maturador-ia.mjs';
@@ -542,6 +543,11 @@ function rotas(ref, dependencies = {}) {
             if(m==='POST'&&seg[1]==='verificar')return responder(res,200,await emailPool.verificar(user.id,(await lerJSONCorpo(req)).emails));
             if(m==='POST'&&seg[1]==='confirmar')return responder(res,200,await emailPool.confirmar(user.id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='importar'){if(!admin.ehAdmin(user.email))return responder(res,403,{erro:'Só o administrador pode abastecer o pool.'});return responder(res,200,await emailPool.importar((await lerJSONCorpo(req)).contas));}
+            return responder(res,404,{erro:'Rota não encontrada.'});
+          }
+          if(seg[0]==='dashboard'){
+            if(m==='GET'&&seg[1]==='contas')return responder(res,200,{contas:await contasDashboard(integracoes,user.id,principal)});
+            if(m==='POST'&&seg[1]==='conta')return responder(res,200,await dashboardConta(integracoes,user.id,principal,await lerJSONCorpo(req)));
             return responder(res,404,{erro:'Rota não encontrada.'});
           }
           if(seg[0]==='workspace'){

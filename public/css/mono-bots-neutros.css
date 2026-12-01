@@ -492,6 +492,7 @@
 :where(:root[data-theme="monobots"]) .mat-pool{border:1px solid #97979733;border-radius:14px;background:linear-gradient(125deg,#7d7d7d0d,transparent)}
 :where(:root[data-theme="monobots"]) .mat-pool-head .rotulo{color:#b0b0b0}
 :where(:root[data-theme="monobots"]) .mat-pool-private>summary>b{color:#b2b2b2;background:#b2b2b212}
+:where(:root[data-theme="monobots"]) .priv-abas a[aria-current="page"]{color:#0d0d0d}
 html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .hy-fundo{background:#060606}
 :where(:root[data-theme="monobots"]) .hy-fundo{--hy-tint:#656565}
@@ -686,3 +687,15 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) #tgRaiz .tg-reciclar-op input{accent-color:#aeaeae}
 :where(:root[data-theme="monobots"]) #tgRaiz .tgc-no{background:linear-gradient(180deg,#1a1a1a,#121212)!important}
 :where(:root[data-theme="monobots"]) #tgRaiz :is(.tg-bot,.tg-kpi,.tg-novo-cartao):hover{border-color:#a3a3a380!important}
+:where(:root[data-theme="monobots"]) .dash button{color:#ececec}
+:where(:root[data-theme="monobots"]) .dash .dash-periodos button{color:#bbbbbb}
+:where(:root[data-theme="monobots"]) .dash .dash-periodos button[aria-pressed="true"]{color:#0d0d0d}
+:where(:root[data-theme="monobots"]) .dash .dash-datas input{background:#0c0c0c}
+:where(:root[data-theme="monobots"]) .dash-progresso{color:#cacaca}
+:where(:root[data-theme="monobots"]) .dash-aviso{color:#cacaca}
+:where(:root[data-theme="monobots"]) .dash-grafico i{background:linear-gradient(180deg,#37d6a0,#676767)}
+:where(:root[data-theme="monobots"]) .dash .dash-contas button{background:#171717}
+:where(:root[data-theme="monobots"]) .dash-contas em{background:linear-gradient(135deg,#7f7f7f,#d9468f)}
+:where(:root[data-theme="monobots"]) .dash-post{background:#171717}
+:where(:root[data-theme="monobots"]) .dash-post .sem-capa{background:#272727}
+:where(:root[data-theme="monobots"]) .dash-post p{color:#bbbbbb}

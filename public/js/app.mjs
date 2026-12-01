@@ -3,7 +3,7 @@ import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERV
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
-import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.177.0';
+import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.178.0';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
@@ -51,7 +51,8 @@ import { lerFilaDoDom } from "./fila-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vTelegram, montarTelegram } from "./telegram.mjs?v=4.177.0";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.178.0";
+import { vTelegram, montarTelegram } from "./telegram.mjs?v=4.178.0";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
@@ -545,14 +546,6 @@ function cartaoPost(it, { arrastavel = true } = {}) {
 }
 
 // cartão com a capa grande, usado na agenda da semana
-function cartaoCapa(it) {
-  const pode = it.status !== "publicando";
-  const hora = it.quando ? it.quando.slice(11) : "";
-  return `<button class="post capa" data-acao="abrir" data-id="${it.id}" ${pode ? `draggable="true" data-arrasta="${it.id}"` : ""} title="${esc(it.titulo)}">
-    <span class="th">${miniatura(it)}${hora ? `<span class="hora-sobre hora">${hora}</span>` : ""}${it.midias.length > 1 ? `<span class="qt">${it.midias.length}</span>` : ""}</span>
-    <span class="inf"><span class="tit">${esc(it.titulo)}</span><span class="lin">${selos(it)}${redesIc(it)}</span></span>
-  </button>`;
-}
 function faltaPra(quando, agora) {
   const min = Math.round((Date.parse(`${quando}:00Z`) - Date.parse(`${agora}:00Z`)) / 60000);
   if (min <= 0) return "agora";
@@ -614,72 +607,15 @@ function blocoComeco() {
 
 // ---------- SEMANA ----------
 function vSemana() {
-  const e = S.estado;
-  const hoje = e.agora.slice(0, 10);
-  const dias = Array.from({ length: 7 }, (_, i) => somaDias(S.semanaIni, i));
-  const fim = dias[6];
-  const naSemana = (it) => it.quando && it.quando.slice(0, 10) >= S.semanaIni && it.quando.slice(0, 10) <= fim;
-  const marcados = S.itens.filter((it) => it.quando && ["agendado", "publicando", "publicado", "parcial", "erro"].includes(it.status) && (it.status !== "erro" || it.zernio?.postId));
-  const ocupados = new Set(marcados.filter((i) => i.status !== "erro" && !i.story).map((i) => i.quando)); // Story não ocupa horário
   const prontos = S.itens.filter((i) => i.origem !== "exemplo" && (i.status === "pronto" || (i.status === "erro" && !i.zernio?.postId)));
-  const atencao = S.itens.filter((i) => ["erro", "parcial"].includes(i.status) || (i.status === "pronto" && nivelConf(i) === "erro")).length;
-  const [, m1, d1] = S.semanaIni.split("-"), [, m2, d2] = fim.split("-");
-  const titulo = m1 === m2 ? `${+d1} a ${+d2} de ${MESES[+m1 - 1]}` : `${+d1} ${MESES[+m1 - 1]} a ${+d2} ${MESES[+m2 - 1]}`;
-
-  const colunas = dias.map((dia) => {
-    const ds = diaDaSemana(dia);
-    const posts = marcados.filter((i) => i.quando.slice(0, 10) === dia).sort((a, b) => a.quando.localeCompare(b.quando));
-    const slots = e.grade.filter((s) => s.dia === ds).map((s) => `${dia}T${s.hora}`).filter((q) => !ocupados.has(q)).sort();
-    const linhas = [
-      ...posts.map((p) => ({ q: p.quando, html: cartaoCapa(p) })),
-      ...slots.map((q) => {
-        const passou = q <= somaMinutos(e.agora, 15);
-        return { q, html: `<button class="slot ${passou ? "passou" : ""}" data-acao="slot" data-quando="${q}" data-solta="${q}"><span class="num">${q.slice(11)}</span><span>${passou ? "" : "livre"}</span></button>` };
-      }),
-    ].sort((a, b) => a.q.localeCompare(b.q));
-    return `<section class="dia ${dia === hoje ? "hoje" : ""}" data-solta-dia="${dia}" aria-label="${DIAS[ds]} ${dia}">
-      <div class="dia-cab"><span class="d">${DIAS_C[ds]}</span><span class="n num">${+dia.slice(8)}</span></div>
-      <div class="dia-corpo">${linhas.map((l) => l.html).join("") || `<span style="font-size:12px;color:var(--texto-3);padding:6px">sem horário na grade</span>`}</div>
-    </section>`;
-  }).join("");
-
-  const n = (rot, v, s, cls = "") => `<div class="cartao numero ${cls}"><div class="rotulo">${rot}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
-  const agendados = marcados.filter((i) => naSemana(i) && ["agendado", "publicando"].includes(i.status)).length;
-  const h = +e.agora.slice(11, 13);
-  const ola = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
-  const nome = e.marca?.nome || "";
   const encaixaveis = prontos.filter((i) => !i.story && nivelConf(i) !== "erro").length;
-  return `${blocoComeco()}
-  <div class="sem-ola">
-    <div>
-      <div class="rotulo">Semana de ${titulo}</div>
-      <h1>${ola}${nome ? `, ${esc(nome)}` : ""}. <span class="apagado">${agendados ? `${agendados} post${agendados > 1 ? "s saem" : " sai"} sozinho${agendados > 1 ? "s" : ""} essa semana.` : "Nenhum post agendado essa semana."}</span></h1>
-    </div>
-    <div class="sem-acoes">
-      <button class="btn sm" data-acao="abrirLixeira">Lixeira</button><div class="sem-nav">
-        <button class="btn sm" data-acao="semana" data-d="-7" aria-label="Semana anterior">${IC.esq}</button>
-        <button class="btn sm" data-acao="semana" data-d="0">Hoje</button>
-        <button class="btn sm" data-acao="semana" data-d="7" aria-label="Próxima semana">${IC.dir}</button>
-      </div>
-      <button class="btn prim" data-acao="encaixar" ${encaixaveis ? "" : "disabled"}>${IC.raio}${encaixaveis ? `Encaixar ${encaixaveis} pronto${encaixaveis > 1 ? "s" : ""}` : "Encaixar prontos na grade"}</button>
-    </div>
-  </div>
-  ${vPainelContas(S, esc, { agendados, atencao })}
-  <div class="hero-sem">
-    ${blocoProximo(marcados)}
-    <div class="numeros">
-      ${n("Agendados", agendados, "saem sozinhos no horário")}
-      ${n("Prontos", prontos.length, prontos.length ? "arraste pra agenda ou encaixe" : "nada esperando")}
-      ${n("No ar essa semana", marcados.filter((i) => naSemana(i) && i.status === "publicado").length, `conferidos no ${nomeLinha()}`)}
-      ${n("Precisam de atenção", atencao, atencao ? "abra em Posts pra corrigir" : "tudo em ordem", atencao ? "alerta" : "")}
-    </div>
-  </div>
-  <div class="sec-rot"><span class="rotulo">Agenda · arraste uma capa pra trocar o dia</span></div>
-  <div class="grade-sem">${colunas}</div>
-  ${prontos.length ? `<section class="cartao fila-pronta">
-    <div class="fila-pronta-cab"><div class="rotulo">Prontos pra agendar · arraste um pra um dia ou horário livre</div><button class="btn sm perigo" data-acao="limparFila" ${S.limpandoFila?'disabled':''}>${S.limpandoFila?'Limpando…':'Limpar fila'}</button></div>
-    <div class="lista-h">${prontos.map((p) => cartaoPost(p)).join("")}</div>
-  </section>` : ""}${vPanorama(S.panorama, esc)}`;
+  return `${blocoComeco()}${vDashboard()}
+  <section class="cartao fila-pronta">
+    <div class="fila-pronta-cab"><div class="rotulo">Prontos pra agendar · ${prontos.length}</div><div class="sem-acoes">
+      <button class="btn sm" data-acao="abrirLixeira">Lixeira</button>${prontos.length ? `<button class="btn sm perigo" data-acao="limparFila" ${S.limpandoFila ? "disabled" : ""}>${S.limpandoFila ? "Limpando…" : "Limpar fila"}</button>` : ""}
+      <button class="btn prim" data-acao="encaixar" ${encaixaveis ? "" : "disabled"}>${IC.raio}${encaixaveis ? `Encaixar ${encaixaveis} pronto${encaixaveis > 1 ? "s" : ""}` : "Encaixar prontos na grade"}</button></div></div>
+    ${prontos.length ? `<div class="lista-h">${prontos.map((p) => cartaoPost(p)).join("")}</div>` : ""}
+  </section>`;
 }
 
 // ---------- POSTS ----------
@@ -1895,6 +1831,7 @@ async function carregarPauta(forcar = false) {
 }
 function pintarContPauta() {
   const c = $("#contPauta");
+  if (!c) return;
   const n = (S.pauta || []).filter((i) => i.status === "ideia").length;
   c.hidden = !n; c.textContent = n;
 }
@@ -2449,16 +2386,16 @@ function render() {
   const ativoAnterior=document.activeElement;
   const restaurarTextoDm=ativoAnterior?.id==="dmTexto";
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
-  document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === S.aba)));
+  document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === (S.aba === "clientes" ? "bio-priv" : S.aba))));
   tela.setAttribute?.("data-aba", S.aba);
   pintarStatusOperacao();
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Semana", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", "priv-painel":"Painel Priv", remarketing:"Remarketing", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
+    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de vídeos", campanhas:"Campanhas", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", "priv-painel":"Painel Priv", remarketing:"Remarketing", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaVideos, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   limparPrivVisual();
@@ -2516,14 +2453,13 @@ function render() {
   if (S.aba === "direct" && REC().comentarios && S.convParte === "comentarios") { if (S.cPosts === null && !S.cCarregando) carregarComentarios(); pintarContResp(); }
   if (S.aba === "resultados" && S.res === null && !S.resCarregando) carregarRes();
   if (S.aba === "resultados") pintarGrafico();
-  if (S.aba === "semana" && !S.panorama) carregarPanorama();
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
   if (!S.restrito && S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
-  if (S.aba === "semana" && S.saude == null && !S.saudeTentou) { S.saudeTentou = true; carregarSaude().then(() => { if (S.aba === "semana") render(); }); }
   if (!S.restrito && S.aba === "ajustes" && S.testerInstagram == null) { S.testerInstagram = { carregando: true }; api("minha-conta/instagram").then((r) => { S.testerInstagram = r; if (S.aba === "ajustes") render(); }).catch(() => {}); }
   if (!S.restrito && S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if (S.aba === "clonador" && S.clonador === null) carregarClonador();
   if (S.aba === "canvas" && S.estado) montarCanvas(S, api, aviso);
+  if (S.aba === "semana" && S.estado) montarDashboard(S, api);
   if (S.aba === "telegram" && S.estado) montarTelegram(S, api, aviso);
   if (S.aba === "cofre") montarCofre(S, aviso);
   if (S.aba === "hydrasms") montarHydraSms(S, aviso, api);
@@ -2541,6 +2477,9 @@ function render() {
   if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes,S.clientesFoco);
 }
 
+// Clientes fica dentro da Hydra Priv.
+const abasPriv = (atual) => `<nav class="priv-abas" aria-label="Hydra Priv">${[["bio-priv", "Minha página"], ["clientes", "Clientes"]].map(([k, t]) => `<a href="#${k}"${atual === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+
 function irPara(hash) {
   let [aba, id] = hash.replace(/^#/, "").split("/");
   // Conversas: #comentarios e #direct (respostas automáticas) são as duas partes da mesma aba
@@ -2550,6 +2489,7 @@ function irPara(hash) {
     aba = "direct";
   }
   if (aba === "feed") aba = "posts";
+  if (["pauta", "canvas", "resultados", "ranking"].includes(aba)) aba = "semana"; // telas retiradas do menu
   if(["bio-priv","priv-painel","remarketing","clientes"].includes(aba) && !S.modoHot)aba="semana";
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
   S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "machine", "bio-priv", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "admin"].includes(aba) ? aba : "semana";

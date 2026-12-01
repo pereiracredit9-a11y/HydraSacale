@@ -1,0 +1,10 @@
+SIRIUS · E-MAILS SALVOS · 4.178.0
+
+No Maturador > Obter um e-mail > Gmail Sirius, E-mails Sirius salvos mostra contas registradas / 5, usos restantes, @Instagram vinculados, último código e prazo de recebimento. Pode selecionar o e-mail sem comprar outro endereço, verificar o pedido, pedir novo código e liberar extra pelo preço indicado.
+A contagem é persistida no armazenamento do usuário Hydra, separada dos pedidos/códigos do fornecedor. Sincroniza cadastros confirmados do Maturador, histórico local e auxiliar. O mesmo Instagram ou registro não conta de novo. Contas criadas fora podem ser adicionadas por Registrar conta já criada. Pedidos distintos/aliases da mesma caixa compartilham a contagem.
+Não é possível deduzir a quantidade de contas criadas apenas pela quantidade de códigos recebidos. Registros anteriores não detectados precisam ser informados pelo usuário.
+Usos restantes para Instagram não estendem o prazo de recebimento da Sirius. E-mail expirado continua no histórico com sua contagem, mas o uso para novo cadastro é desabilitado. Código retido exige liberação; Verificar código consulta o pedido atual sem prometer novo recebimento.
+Limite conferido antes de iniciar o lote e antes de preparar nova conta. Pedido de código para verificar conta existente continua permitido com cinco contas, enquanto fornecedor mantiver e-mail ativo.
+Sem compras/cadastros reais ou deploy nesta alteração.
+
+Validação: 386 testes aprovados, zero falhas, um teste opcional de Chrome real ignorado. Consulta real do fornecedor indisponível por falha de conexão; causa do relato de código não recebido não confirmada.

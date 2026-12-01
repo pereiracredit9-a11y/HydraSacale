@@ -10,7 +10,7 @@ const ESCOPO=':root[data-theme="monobots"]';
 test('toda área do menu real tem bonequinho próprio',async()=>{
   const html=await ler('public/index.html');
   const abas=[...html.matchAll(/<button class="aba"[^>]*data-aba="([\w-]+)"/g)].map(m=>m[1]);
-  assert.ok(abas.length>=20);
+  assert.ok(abas.length>=19); // Pauta, Canvas, Resultados, Ranking e Clientes saíram do menu
   for(const a of abas){assert.ok(AREAS[a],a);assert.ok(FORMAS[AREAS[a][0]],a);}
   assert.equal(new Set(abas.map(a=>AREAS[a][1])).size,abas.length,'cada área com sua cor');
   assert.equal(botDaArea('area-nova').length,2);
