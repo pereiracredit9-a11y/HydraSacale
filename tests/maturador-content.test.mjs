@@ -474,3 +474,12 @@ test('profissional: retoma modal com Continuar em link/span, sem clicar no botã
  x.doc.querySelectorAll=s=>s.startsWith('[role="dialog"]')?[dialog]:s.startsWith('button,')?[atras]:[];
  const r=await x.api.profissional({jobId:'job',verificar:true,config:{username:'ana',tipo:'creator'}});assert.equal(r.andamento,true);assert.equal(yes,1);assert.equal(no,0);
 });
+
+test('Sirius prepara fornecedor antes de clicar em Reenviar no Instagram',async()=>{
+ const x=await fixture();let cliques=0;const rect=()=>({width:300,height:50,top:100,bottom:150,left:0});
+ const campo={name:'email_confirmation_code',type:'text',placeholder:'',parentElement:null,getAttribute:()=>null,getBoundingClientRect:rect},opcao={innerText:'Reenviar código de confirmação',getBoundingClientRect:rect,getAttribute:()=>null,click(){cliques++;}};
+ x.doc.querySelector=q=>q.includes('email_confirmation_code')?campo:null;x.doc.querySelectorAll=q=>q.includes('role="dialog"')?[opcao]:[];
+ const m={jobId:'job',config:{username:'ana',sirius:true}};
+ const antes=await rodarComTimers(x,x.api.cadastro(m));assert.equal(antes.prepararNovoCodigo,true);assert.equal(cliques,0);
+ const depois=await rodarComTimers(x,x.api.cadastro({...m,siriusReenvioPronto:true}));assert.equal(depois.pedirNovoCodigo,true);assert.equal(cliques,1);
+});

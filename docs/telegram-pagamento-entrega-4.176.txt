@@ -1,0 +1,9 @@
+HYDRA SCALE · TELEGRAM · 4.176.0
+
+QR Code/Pix do pagamento original identificado pela legenda, nome do arquivo ou dados do Pix é excluído da captura fiel, importação por seções e lista de mídias para copiar. Grafos antigos também são limpos ao normalizar, preservando as ligações entre etapas. O motor impede o envio da mídia de pagamento identificada mesmo em um grafo antigo compilado.
+A cobrança continua sendo gerada pelo gateway vinculado à conta do dono. Nenhum QR capturado é usado como alternativa se a geração falhar. Quando não há imagem de QR disponível, o pagamento segue pelo Pix copia e cola retornado pelo gateway.
+A detecção usa informações textuais e metadados da captura; imagens sem qualquer indicação de pagamento não são decodificadas por este filtro.
+
+Entregável por link ou site: endereço somente no botão, sem duplicação no corpo. Usuário de acesso continua no texto quando configurado. Prévia abre o mesmo destino HTTPS do botão enviado pelo bot. Entrega continua condicionada ao pagamento confirmado.
+
+Testes Telegram: 212 aprovados, zero falhas, quatro cenários de navegador ignorados. Sem envio real, compra real ou deploy nesta alteração.

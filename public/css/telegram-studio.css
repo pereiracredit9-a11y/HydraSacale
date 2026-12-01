@@ -59,7 +59,7 @@
 .tgs-root .tg-editor .tg-bolha-c{min-width:90px;background:#1e3442;color:#edf4f8;border-radius:11px 11px 11px 3px;padding:9px 10px;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
 .tgs-root .tg-editor .tg-h{display:block;text-align:right;color:#91aebf;font-size:8px;margin-top:5px}
 .tgs-root .tg-editor .tg-bbtn{display:grid;gap:4px;margin-top:4px}
-.tgs-root .tg-editor .tg-bbtn span{display:block;text-align:center;border:1px solid #ffffff0a;background:#294858;color:#edf5f9;border-radius:7px;font-size:10px;line-height:1.5;padding:9px 8px;overflow-wrap:anywhere}
+.tgs-root .tg-editor .tg-bbtn :is(span,a){display:block;text-align:center;border:1px solid #ffffff0a;background:#294858;color:#edf5f9;border-radius:7px;font-size:10px;line-height:1.5;padding:9px 8px;overflow-wrap:anywhere}
 .tgs-root .tg-editor .tg-pausa,.tgs-root .tg-editor .tg-dia{align-self:center;max-width:100%;margin:4px 0;padding:4px 10px;border-radius:15px;background:#243c4b;color:#adc5d5;font-size:9px;line-height:1.5;text-align:center;flex:none}
 .tgs-root .tg-editor .tg-pausa svg{width:10px;height:10px}
 .tgs-root .tg-editor .tg-tela-in{display:flex;align-items:center;gap:9px;padding:10px 11px 15px;border-top:1px solid #ffffff0b;background:#172a36;flex:none}

@@ -1,8 +1,10 @@
+import {removerPagamentosCapturados} from './telegram-pagamento-capturado.mjs';
 import {centavosDe,diasDe} from './telegram-importar.mjs';
 
 // Acrescenta cobranças somente a grafos capturados que ainda não têm Pix.
 // Não altera um funil de pagamento já configurado nem inventa preço ausente.
 export function prepararCobrancas(config){
+  config=removerPagamentosCapturados(config);
   const g=config?.grafo;
   if(config?.versao!==3||!Array.isArray(g?.nos)||!Array.isArray(g.arestas)||g.nos.some(n=>n?.tipo==='pix'))return config;
   const ofertas=g.nos.filter(n=>n?.tipo==='botoes'&&Array.isArray(n.botoes)).flatMap(n=>n.botoes.filter(b=>b&&typeof b==='object').slice(0,12).map(b=>({n,b,centavos:centavosDe(b.texto)}))).filter(o=>o.centavos>=100&&o.centavos<=10000000&&!/pack|doaç|doac|sorteio/i.test(o.b.texto));

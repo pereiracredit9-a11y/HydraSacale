@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.174.0";
+  const VERSAO = "4.177.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -73,7 +73,7 @@
       const contas = Array.isArray(event.data.contas) && event.data.contas.length <= 20
         ? event.data.contas.map(c => ({email: typeof c?.email === "string" ? c.email.slice(0, 254) : "", username: typeof c?.username === "string" ? c.username.slice(0, 40) : "", senha: typeof c?.senha === "string" ? c.senha.slice(0, 200) : "", pulaLogin: c?.pulaLogin === true, ...(c?.hydra === true ? { hydra: true } : {}), ...(c?.tempTf === true ? { tempTf: true } : {})}))
         : undefined;
-      chrome.runtime.sendMessage({tipo,ownerKey,jobId,config,senha,codigo,tabId,confirmado,limite,acao,filaId,contas,zernioPlan,ativo,emailSeguranca,confirmarLista:confirmarLista === true,provedor:['gmail','outlook','hotmail'].includes(event.data.provedor)?event.data.provedor:'gmail'}).then(
+      chrome.runtime.sendMessage({tipo,ownerKey,jobId,config,senha,codigo,tabId,confirmado,limite,acao,filaId,indice:event.data.indice,email:typeof event.data.email==='string'?event.data.email.slice(0,254):undefined,preparado:event.data.preparado===true,pedirNovoCodigo:event.data.pedirNovoCodigo===true,respostasApi:Array.isArray(event.data.respostasApi)?event.data.respostasApi.slice(0,20):undefined,contas,zernioPlan,ativo,emailSeguranca,confirmarLista:confirmarLista === true,provedor:['gmail','outlook','hotmail'].includes(event.data.provedor)?event.data.provedor:'gmail'}).then(
         resultado => postar("ESTUDIO_MAT_RESULT", {requestId,resultado}),
         () => postar("ESTUDIO_MAT_RESULT", {requestId,resultado:{ok:false,nota:"A extensão foi desconectada. Recarregue o Estúdio e o Instagram."}})
       ); return;

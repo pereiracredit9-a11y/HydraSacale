@@ -5,7 +5,7 @@ import {FilaLocal} from './fila.mjs';
 import {executarWorker} from './worker.mjs';
 import {abrirChromium} from './chromium.mjs';
 import {validarLote,canonicoEmail} from '../../public/js/maturador-lote.mjs';
-export const VERSAO_AUXILIAR='4.174.0';
+export const VERSAO_AUXILIAR='4.177.0';
 const iguais=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100000000)),agora=Date.now,rodar=executarWorker}={}){
   let token='',origin='',pareado=false,tentativas=0,fila=null,entrada=null,browser=null,heartbeat=0,owner='',abort=new AbortController();
@@ -38,7 +38,7 @@ export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100
       if(req.url==='/iniciar'){
         if(fila&&!['concluido','concluido-com-erros','cancelado'].includes(fila.resumo().status))throw Error('Conclua ou cancele a fila atual.');
         const erros=validarLote(d.contas,{senhaPadrao:d.senha});if(erros.length)throw Error(erros[0]);
-        if(d.confirmarLista!==true||d.config?.modo!=='nova'||d.contas.some(c=>!c.pulaLogin||c.hydra||c.tempTf))throw Error('Use Gmail/Outlook próprios já conectados e confirme a lista.');
+        if(d.confirmarLista!==true||d.config?.modo!=='nova'||d.contas.some(c=>!c.pulaLogin||c.tempTf||c.hydra&&!d.config.sirius)||d.config.sirius&&d.contas.some(c=>!c.hydra||!/@gmail\.com$/.test(c.email)))throw Error('Use Gmail/Outlook próprios já conectados e confirme a lista.');
         if(!Number.isInteger(d.limite)||d.limite<1||d.limite>5)throw Error('Escolha de 1 a 5 sessões.');
         browser=browser||await abrirBrowser();abort=new AbortController();owner=d.ownerKey;entrada={config:d.config,senha:d.senha,confirmarLista:true};
         await Promise.allSettled([...handles.values()].map(h=>h.fecharContexto?.()));handles.clear();pedidos.clear();respostas.clear();

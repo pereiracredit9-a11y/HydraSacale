@@ -7,12 +7,20 @@ const COR = { "": "#7da2ff", ok: "#4ade80", tempo: "#fbbf24", pago: "#4ade80", n
 const COR_TIPO = { inicio: "#34d399", mensagem: "#60a5fa", midia: "#f472b6", pausa: "#94a3b8", digitando: "#94a3b8", resposta: "#fbbf24", botoes: "#c084fc", pix: "#4ade80", entrega: "#facc15" };
 const ROT = { inicio: "Início", mensagem: "Mensagem", midia: "Mídia", pausa: "Pausa", digitando: "Digitando", resposta: "Espera resposta", botoes: "Botões", pix: "Cobrança Pix", entrega: "Entrega VIP" };
 const ICONE = { inicio: "send", mensagem: "chat", midia: "image", pausa: "clock", digitando: "clock", resposta: "chat", botoes: "click", pix: "cash", entrega: "crown" };
+// Cada item da paleta é um atalho para um tipo que o motor já executa (ex.: "Imagem" cria um bloco de mídia do tipo foto).
 const PALETA = [
-  ["Comunicação", [["mensagem", "Mensagem", "Texto simples"], ["midia", "Mídia", "Foto, vídeo, áudio ou arquivo"], ["digitando", "Digitando", "Mostra digitando ou gravando áudio"], ["botoes", "Botões", "Cada botão segue um caminho"], ["resposta", "Esperar resposta", "Segue se responder ou se não responder"]]],
-  ["Controle", [["pausa", "Pausa", "Espera segundos, minutos, horas ou dias"]]],
-  ["Vendas", [["pix", "Cobrança Pix", "Saídas: pagou e não pagou"], ["entrega", "Entrega do grupo", "Libera o grupo VIP"]]],
+  ["Comunicação", [["mensagem", "Texto", "Mensagem de texto"], ["imagem", "Imagem", "Foto com legenda"], ["video", "Vídeo", "Vídeo com legenda"], ["voz", "Áudio", "Mensagem de voz"], ["documento", "Arquivo", "PDF ou outro documento"], ["digitando", "Digitando", "Mostra digitando ou gravando áudio"], ["botoes", "Botões", "Cada botão segue um caminho"], ["resposta", "Resposta do cliente", "Segue se responder ou se não responder"]]],
+  ["Lógica e fluxo", [["pausa", "Atraso", "Espera segundos, minutos, horas ou dias"]]],
+  ["Pagamento", [["pix", "Gerar pagamento", "Cobrança Pix: pagou e não pagou"]]],
+  ["Sequências", [["upsell", "Upsell", "Nova oferta: ligue na saída Pagou"], ["downsell", "Downsell", "Desconto: ligue na saída Não pagou"]]],
+  ["Entrega", [["entrega", "Entrega do grupo", "Libera o grupo VIP"]]],
 ];
+const VISUAL = { imagem: ["image", "#4ade80"], video: ["video", "#fb7185"], voz: ["mic", "#c084fc"], documento: ["arquivo", "#94a3b8"], upsell: ["sobe", "#34d399"], downsell: ["desce", "#fb923c"] };
+const midiaNova = (tipo) => () => ({ tipo: "midia", texto: "", midia: { tipo, url: "", fileId: "", nome: "" } });
 const NOVO = {
+  imagem: midiaNova("foto"), video: midiaNova("video"), voz: midiaNova("voz"), documento: midiaNova("documento"),
+  upsell: () => ({ tipo: "pix", nome: "Oferta extra", centavos: 2990, dias: 30, textoAntes: "Quer aproveitar esta oferta extra?", naoPagoSeg: 600 }),
+  downsell: () => ({ tipo: "pix", nome: "Oferta com desconto", centavos: 990, dias: 30, textoAntes: "Liberei um desconto para você.", naoPagoSeg: 600 }),
   mensagem: () => ({ tipo: "mensagem", texto: "" }),
   midia: () => ({ tipo: "midia", texto: "", midia: { tipo: "foto", url: "", fileId: "", nome: "" } }),
   pausa: () => ({ tipo: "pausa", segundos: 5 }),
@@ -22,7 +30,8 @@ const NOVO = {
   pix: () => ({ tipo: "pix", nome: "Acesso VIP", centavos: 1990, dias: 30, textoAntes: "", naoPagoSeg: 600 }),
   entrega: () => ({ tipo: "entrega", texto: "", botao: "Entrar no grupo" }),
 };
-const memoria = new Map(); // posição, zoom e seleção por fluxo, para sobreviver a redesenhos da tela
+const memoria = new Map();
+export const esquecerCanvas = (chave) => memoria.delete(chave); // depois de trocar o grafo inteiro // posição, zoom e seleção por fluxo, para sobreviver a redesenhos da tela
 export function focarNo(chave, id) { const e = memoria.get(chave) || { x: 0, y: 0, z: 0, sel: null, hist: [], pos: -1 }; e.sel = id; memoria.set(chave, e); }
 
 export function portasDe(n) {
@@ -40,13 +49,14 @@ export function htmlCanvas(ico) {
       ${b("duplicar", ico("copy", 16) + "<span>Duplicar</span>", "Duplicar o bloco selecionado")}
       <label class="tgc-busca">${ico("search", 15)}<input type="search" placeholder="Buscar bloco…" aria-label="Buscar bloco"><small></small></label>
       <span class="tgc-esp"></span><span class="tgc-info"></span>
-      ${b("organizar", ico("flow", 16) + "<span>Organizar</span>", "Alinhar os blocos de cima para baixo, sem sobreposição")}${b("ajustar", ico("fit", 16) + "<span>Ajustar</span>", "Enquadrar todos os blocos")}${b("tela", ico("full", 16) + "<span>Tela cheia</span>", "Tela cheia")}</div>
+      ${b("previa", ico("send", 16) + "<span>Prévia</span>", "Mostrar a conversa no celular")}${b("organizar", ico("flow", 16) + "<span>Organizar</span>", "Alinhar os blocos de cima para baixo, sem sobreposição")}${b("ajustar", ico("fit", 16) + "<span>Ajustar</span>", "Enquadrar todos os blocos")}${b("tela", ico("full", 16) + "<span>Tela cheia</span>", "Tela cheia")}</div>
     <div class="tgc-corpo">
-      <aside class="tgc-paleta"><h4>${ico("box", 16)} Blocos disponíveis</h4>${PALETA.map(([g, l]) => `<p class="tgc-grp">${g}</p>${l.map(([t, n, d]) => `<div class="tgc-item" draggable="true" data-novo="${t}" title="${d}"><span class="tgc-ib" style="--c:${COR_TIPO[t]}">${ico(ICONE[t], 17)}</span><span><b>${n}</b><small>${d}</small></span></div>`).join("")}`).join("")}
+      <aside class="tgc-paleta"><h4>${ico("box", 16)} Blocos disponíveis</h4>${PALETA.map(([g, l]) => `<p class="tgc-grp">${g}</p>${l.map(([t, n, d]) => `<div class="tgc-item" draggable="true" data-novo="${t}" title="${d}"><span class="tgc-ib" style="--c:${VISUAL[t]?.[1] || COR_TIPO[t]}">${ico(VISUAL[t]?.[0] || ICONE[t], 17)}</span><span><b>${n}</b><small>${d}</small></span></div>`).join("")}`).join("")}
         <p class="tgc-dica-p">Arraste um bloco para o plano ou clique para adicionar no centro. Para ligar, arraste da bolinha de baixo de um bloco até outro.</p></aside>
       <div class="tgc-vp" tabindex="0"><div class="tgc-mundo"><svg class="tgc-ligs" width="1" height="1" overflow="visible"></svg></div>
         <div class="tgc-zoom"><button type="button" data-c="mais" title="Aproximar">+</button><button type="button" data-c="menos" title="Afastar">−</button><button type="button" data-c="ajustar" title="Ajustar">${ico("fit", 15)}</button></div>
-        <canvas class="tgc-mini" width="190" height="124" aria-label="Minimapa"></canvas></div>
+        <canvas class="tgc-mini" width="190" height="124" aria-label="Minimapa"></canvas>
+        <nav class="tgc-passos" aria-label="Navegar pelos blocos"><button type="button" data-c="anterior">‹ Anterior</button><button type="button" class="tgc-atual" data-c="centralizar" title="Centralizar o bloco">Selecione um bloco</button><button type="button" data-c="detalhes">Detalhes</button><button type="button" data-c="proximo">Próximo ›</button></nav></div>
       <aside class="tgc-painel" hidden></aside></div></div>`;
 }
 
@@ -170,10 +180,11 @@ export function iniciarCanvas(ctx) {
   // ----- painel de edição -----
   function abrirPainel() {
     const gr = g(), ix = gr.nos.findIndex((n) => n.id === est.sel);
+    const atual = raiz.querySelector(".tgc-atual"); if (atual) atual.textContent = ix < 0 ? "Selecione um bloco" : ROT[gr.nos[ix].tipo];
     if (ix < 0) { painel.hidden = true; painel.innerHTML = ""; return; }
     const n = gr.nos[ix];
-    painel.innerHTML = `<button type="button" class="tgc-fechar" data-c="fechar" aria-label="Fechar">×</button>${ctx.painel(ix)}
-      <div class="tgc-extra">${n.tipo === "botoes" ? `<button type="button" class="btn sm" data-c="addbtn">+ Botão</button><button type="button" class="btn sm" data-c="rmbtn" ${n.botoes.length <= 1 ? "disabled" : ""}>Remover último botão</button>` : ""}${n.tipo === "inicio" ? "" : '<button type="button" class="btn sm tg-perigo" data-c="rmno">Remover bloco</button>'}</div>`;
+    painel.innerHTML = `<button type="button" class="tgc-fechar" data-c="fechar" aria-label="Fechar">×</button><header class="tgc-det"><small>Detalhes do bloco</small><b>${ROT[n.tipo]}</b><div><button type="button" data-c="centralizar">${ico("fit", 16)}<span>Centralizar</span></button><button type="button" data-c="duplicar" ${n.tipo === "inicio" ? "disabled" : ""}>${ico("copy", 16)}<span>Duplicar</span></button><button type="button" class="tgc-excluir" data-c="rmno" ${n.tipo === "inicio" ? "disabled" : ""}>×<span>Excluir</span></button></div></header>${ctx.painel(ix)}
+      <div class="tgc-extra">${n.tipo === "botoes" ? `<button type="button" class="btn sm" data-c="addbtn">+ Botão</button><button type="button" class="btn sm" data-c="rmbtn" ${n.botoes.length <= 1 ? "disabled" : ""}>Remover último botão</button>` : ""}</div>`;
     painel.hidden = false;
   }
   function selecionar(id, centrar) {
@@ -193,17 +204,31 @@ export function iniciarCanvas(ctx) {
     const gr = g(), id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     gr.nos.push({ id, x: Math.round(x - LARG / 2), y: Math.round(y), ...NOVO[tipo]() }); desenhar(); selecionar(id); mudou();
   }
+  // Abaixo do bloco selecionado (ou do último), desviando para o lado se já houver algo ali.
+  function lugarLivre() {
+    const nos = g().nos, alt = (n) => elNo(n.id)?.offsetHeight || 120, ref = nos.find((n) => n.id === est.sel) || [...nos].sort((a, b) => b.y + alt(b) - a.y - alt(a))[0];
+    if (!ref) return { x: LARG / 2, y: 0 };
+    let x = ref.x; const y = ref.y + alt(ref) + 48;
+    while (nos.some((n) => Math.abs(n.x - x) < LARG + 12 && n.y < y + 140 && n.y + alt(n) > y - 12)) x += LARG + 32;
+    return { x: x + LARG / 2, y };
+  }
   function duplicar() {
     const gr = g(), n = gr.nos.find((x) => x.id === est.sel); if (!n || n.tipo === "inicio") return;
     const c = JSON.parse(JSON.stringify(n)); c.id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); c.x += 40; c.y += 60;
     gr.nos.push(c); desenhar(); selecionar(c.id); mudou();
   }
 
+  // Anda pelos blocos na ordem do roteiro.
+  function passo(delta) {
+    const ids = [...ordem().entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id); if (!ids.length) return;
+    const i = ids.indexOf(est.sel); selecionar(ids[i < 0 ? 0 : (i + delta + ids.length) % ids.length], true);
+  }
+
   // ----- ponteiro: mover o plano, mover blocos, ligar portas -----
   let modo = null;
   const capturar = (e) => { try { vp.setPointerCapture(e.pointerId); } catch { /* sem ponteiro ativo (ex.: evento sintético) */ } };
   vp.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || e.target.closest(".tgc-x, .tgc-zoom, .tgc-mini")) return;
+    if (e.button !== 0 || e.target.closest(".tgc-x, .tgc-zoom, .tgc-mini, .tgc-passos")) return;
     const porta = e.target.closest(".tgc-porta"), no = e.target.closest(".tgc-no");
     if (porta && no) { e.preventDefault(); capturar(e); const a = ancora(no.dataset.id, porta.dataset.porta); modo = { t: "ligar", de: no.dataset.id, porta: porta.dataset.porta, a }; vp.classList.add("ligando"); svg.insertAdjacentHTML("beforeend", `<path class="tgc-lig tgc-prov" d="${curva(a, a)}" stroke="${porta.style.getPropertyValue("--c") || COR[""]}"/>`); return; }
     if (no) { capturar(e); const n = g().nos.find((q) => q.id === no.dataset.id); modo = { t: "no", id: no.dataset.id, n, ox: n.x, oy: n.y, sx: e.clientX, sy: e.clientY, moveu: false }; return; }
@@ -243,7 +268,7 @@ export function iniciarCanvas(ctx) {
   // ----- paleta: clique ou arrastar para o plano -----
   raiz.querySelectorAll(".tgc-item").forEach((it) => {
     it.addEventListener("dragstart", (e) => { e.dataTransfer.setData("text/plain", it.dataset.novo); e.dataTransfer.effectAllowed = "copy"; });
-    it.addEventListener("click", () => { const r = vp.getBoundingClientRect(); adicionar(it.dataset.novo, (r.width / 2 - est.x) / est.z, (r.height / 3 - est.y) / est.z); });
+    it.addEventListener("click", () => { const p = lugarLivre(); adicionar(it.dataset.novo, p.x, p.y); if (est.sel) centrarEm(est.sel); });
   });
   vp.addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
   vp.addEventListener("drop", (e) => { e.preventDefault(); const t = e.dataTransfer.getData("text/plain"), p = pt(e); adicionar(t, p.x, p.y); });
@@ -251,11 +276,15 @@ export function iniciarCanvas(ctx) {
   // ----- barra e painel -----
   raiz.addEventListener("click", (e) => {
     const b = e.target.closest("[data-c]"); if (!b || b.disabled) return; const c = b.dataset.c;
+    if (c === "previa") { raiz.closest(".tg-editor")?.classList.toggle("tgs-ver-fone"); return; }
     if (c === "organizar") { if (!confirm("Reorganizar a posição de todos os blocos? As ligações e os textos não mudam.")) return; organizar(g(), (n) => (elNo(n.id)?.offsetHeight || 120)); desenhar(); ajustar(); mudou(); return; }
     if (c === "mais") zoom(1.25); else if (c === "menos") zoom(1 / 1.25); else if (c === "ajustar") ajustar();
     else if (c === "tela") { if (document.fullscreenElement) document.exitFullscreen(); else raiz.requestFullscreen?.(); setTimeout(() => { ajustar(); }, 250); }
     else if (c === "desfazer") restaurar(-1); else if (c === "refazer") restaurar(1); else if (c === "duplicar") duplicar();
     else if (c === "fechar") selecionar(null);
+    else if (c === "anterior") passo(-1); else if (c === "proximo") passo(1);
+    else if (c === "centralizar") { if (est.sel) centrarEm(est.sel); else passo(1); }
+    else if (c === "detalhes") { if (!est.sel) passo(1); else if (painel.hidden) abrirPainel(); else painel.hidden = true; }
     else if (c === "rmno") { const n = g().nos.find((x) => x.id === est.sel); if (n && confirm("Remover este bloco e as ligações dele?")) remover(est.sel); }
     else if (c === "addbtn") { const n = g().nos.find((x) => x.id === est.sel); if (n?.botoes && n.botoes.length < 12) { let k = n.botoes.length + 1; while (n.botoes.some((q) => q.id === "b" + k)) k++; n.botoes.push({ id: "b" + k, texto: "Opção " + (n.botoes.length + 1), url: "" }); atualizarNo(n.id); abrirPainel(); mudou(); } }
     else if (c === "rmbtn") { const n = g().nos.find((x) => x.id === est.sel); if (n?.botoes?.length > 1) { const u = n.botoes.pop(); g().arestas = g().arestas.filter((a) => !(a.de === n.id && a.porta === u.id)); atualizarNo(n.id); abrirPainel(); mudou(); } }
@@ -277,7 +306,7 @@ export function iniciarCanvas(ctx) {
   desenhar();
   if (!est.hist.length) registrar(); else botoesHist();
   // primeira vez: se o funil é longo demais para caber, abre no começo com zoom legível (Ajustar enquadra tudo)
-  const primeiraVista = () => { ajustar(); if (est.z >= 0.3) return; const ini = elNo(g().inicio); est.z = 0.65; est.x = vp.clientWidth / 2 - ((ini ? ini.offsetLeft + ini.offsetWidth / 2 : 0)) * est.z; est.y = 24 - (ini ? ini.offsetTop : 0) * est.z; aplica(); };
+  const primeiraVista = () => { ajustar(); if (est.z >= 0.75) return; const ini = elNo(g().inicio); est.z = 0.85; est.x = vp.clientWidth / 2 - ((ini ? ini.offsetLeft + ini.offsetWidth / 2 : 0)) * est.z; est.y = 24 - (ini ? ini.offsetTop : 0) * est.z; aplica(); };
   if (!est.z) requestAnimationFrame(primeiraVista); else aplica();
   if (est.sel) selecionar(est.sel, true);
   return { selecionar, ajustar };

@@ -27,12 +27,21 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
       if(!aindaAtivo())return {andamento:true,nota:'Preparação interrompida antes de enviar o cadastro.'};
       item.esperandoCaixa=false;
       item.inicioConfirmacao=item.inicioConfirmacao||Date.now();
-      const caixa=await mailbox(item,{buscar:false,jobId:m.jobId,email:item.email,inicio:item.inicioConfirmacao});
+      const caixa=await mailbox(item,{buscar:false,jobId:m.jobId,email:item.email,inicio:item.inicioConfirmacao,ciclo:item.cicloSirius||0});
       if(!aindaAtivo())return {andamento:true,nota:'Preparação interrompida antes de enviar o cadastro.'};
       if(!caixa?.pronto)return caixa?.bloqueado?caixa:{tentarNovamente:true,nota:caixa?.nota||'Conferindo a caixa conectada antes de solicitar o código.'};
       item.envioIniciado=true;
     }
-    return pagina.dispatch(m);
+    const enviado=entrada.config.sirius?{...m,config:{...m.config,sirius:true}}:m;
+    let r=await pagina.dispatch(enviado);
+    if(r?.prepararNovoCodigo&&entrada.config.sirius){
+      item.cicloSirius=(item.cicloSirius||0)+1;
+      const preparo=await mailbox(item,{buscar:false,jobId:m.jobId,email:item.email,inicio:item.inicioConfirmacao,ciclo:item.cicloSirius});
+      if(!preparo?.pronto)return preparo?.bloqueado?preparo:{tentarNovamente:true,nota:'Aguardando a preparação Sirius para reenviar.'};
+      if(signal.aborted||fila.pausada)return {andamento:true,nota:'Reenvio pausado antes de solicitar o código.'};
+      r=await pagina.dispatch({...enviado,siriusReenvioPronto:true});
+    }
+    return r;
   }
   // All worker storage is in memory. HTTP uses this context's own cookie jar.
   const fetchSessao=async(url,o={})=>{
@@ -53,13 +62,13 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
     // Readiness must not block parallel filling, and is not a code request.
     if(!buscar)return {pronto:true,nota:'Preparando os dados desta conta em sua sessão isolada.'};
     if(!item.envioIniciado||!item.inicioConfirmacao)throw Error('O cadastro ainda não solicitou um código. Confira a guia antes de continuar.');
-    return mailbox(item,{buscar:true,jobId:j.id,email:item.email,inicio:item.inicioConfirmacao});
+    return mailbox(item,{buscar:true,jobId:j.id,email:item.email,inicio:item.inicioConfirmacao,ciclo:item.cicloSirius||0});
   };
   let last;
   try{
     pagina=await criarPagina(context,call);aoCriar?.({item,pagina,call,owner,fecharContexto,async retomar(){if(pagina.page.isClosed())throw Error('Esta sessão foi fechada. Revise a lista para abrir outro cadastro.');fechado=false;const r=await call({tipo:'ESTUDIO_MAT_RETRY_PENDING',ownerKey:owner,senha:entrada.senha});if(!r.ok)throw Error(r.nota||'Não foi possível retomar esta conta.');if(r.job)fila.atualizar(item,r.job);return r;}});
     if(signal.aborted)throw Error('Cancelado.');
-    const started=await call({...entrada,tipo:'ESTUDIO_MAT_START',ownerKey:owner,config:{...entrada.config,indiceFoto:item.indice,modo:'nova',conectarZernio:false},contas:[{email:item.email,username:item.username,pulaLogin:true}]});
+    const started=await call({...entrada,tipo:'ESTUDIO_MAT_START',ownerKey:owner,config:{...entrada.config,sirius:false,indiceFoto:item.indice,modo:'nova',conectarZernio:false},contas:[{email:item.email,username:item.username,pulaLogin:true}]});
     if(!started.ok)throw Error(started.nota||'Não foi possível iniciar a sessão.');
     while(!signal.aborted){
       const r=await call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:owner});last=r.job;

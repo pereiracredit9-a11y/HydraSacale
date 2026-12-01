@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.174.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.174.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.177.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.177.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -100,10 +100,16 @@
       const opcaoTexto=re=>[...document.querySelectorAll('[role="dialog"] *,button,[role="button"],a,[tabindex]')].filter(e=>visible(e)&&re.test(text(e))).sort((a,b)=>text(a).length-text(b).length)[0];
       const opReenviar=opcaoTexto(/^(reenviar codigo( de confirmacao)?|resend (the )?(confirmation )?code)$/);
       if(opReenviar){
+        if(c.sirius&&!m.siriusReenvioPronto)return {andamento:true,prepararNovoCodigo:true,nota:'Preparando a Sirius antes de reenviar no Instagram.'};
         state.reenvios=(state.reenvios||0)+1;
         if(state.reenvios>4)return {erro:true,nota:'O Instagram não aceitou o código após 4 reenvios.'};
         await relatar(m,'Reenviando o código de confirmação ('+state.reenvios+'/4)…');cliqueReal(opReenviar,id);state.ultimoCodigo=null;state.codigoRepetido=0;await espera(1200);
         return {andamento:true,codigoEmail:true,pedirNovoCodigo:true,nota:'Novo código solicitado ao Instagram. Consultando o e-mail…'};
+      }
+      if(m.forcarReenvio){
+        const reenviar=opcaoTexto(/^(nao recebeu o codigo\??|nao recebi o codigo\??|didn.?t (get|receive) (the |a )?code\??|resend code|reenviar codigo|enviar novo codigo)$/);
+        if(reenviar){cliqueReal(reenviar,id);await espera(900);return {andamento:true,nota:'Abrindo o reenvio do código no Instagram.'};}
+        return pendente('Sirius pronta. Toque em reenviar o código no Instagram.',{codigoEmail:true});
       }
       if(!m.codigo)return pendente('Aguardando o código enviado ao e-mail. Abra a mensagem no Gmail ou cole o código no Maturador.',{codigoEmail:true});
       // Mesmo código do ciclo anterior ainda na tela: o Instagram não aceitou. Em vez de repetir o
@@ -609,7 +615,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.174.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.177.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

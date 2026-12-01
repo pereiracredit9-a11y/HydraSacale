@@ -24,3 +24,17 @@ test('preço alterado ou estoque zero bloqueiam antes de comprar; recusa invalid
 test('cliente envia server 2 literalmente no POST oficial',async()=>{let body;const c=new SiriusMail({key:KEY,fetcher:async(u,o)=>{body=JSON.parse(o.body);return Response.json({ok:true,data:order()});}});await c.comprar('ref',{servidor:2});assert.equal(body.server,2);});
 
 test('preço geral não é atribuído ao Servidor 1 quando só o Servidor 2 foi listado',()=>{const d=doisServidores();d.services[0].servers=d.services[0].servers.slice(1);assert.deepEqual(servidoresSirius(d).map(s=>s.servidor),[2]);assert.equal(ofertaSirius(d,1).disponivel,false);assert.equal(ofertaSirius(d,2).centavos,260);});
+
+test('next-code usa endpoint oficial e NOT_APPLICABLE confirma preparação sem comprar outro endereço',async t=>{
+ let url;const client=new SiriusMail({key:KEY,fetcher:async(u)=>{url=u;return Response.json({ok:true,data:order()});}});await client.proximoCodigo('order_1');assert.equal(url,'https://siriusmail.com.br/api/v1/orders/order_1/next-code');
+ const h=await montar(t),p=await h.service.comprar(OWNER,'next-compra');h.o.codes=[{code:'123456'}];h.o.status='completed';h.advance(5000);let n=0;h.c.proximoCodigo=async()=>{n++;throw Object.assign(Error('automático'),{code:'NOT_APPLICABLE',status:409});};
+ const args={m:'POST',seg:['sirius-mail','pedidos',p.id.slice(7),'next-code'],userId:OWNER,body:{chave:'preparar-123'},service:h.service};
+ const [a,b]=await Promise.all([rotaSirius(args),rotaSirius(args)]);assert.equal(a[1].preparacao.pronto,true);assert.deepEqual(a[1].preparacao.anteriores,['123456']);assert.equal(b[0],200);assert.equal(n,1);assert.equal(h.stats().buy,1);
+ await assert.rejects(h.service.proximoCodigo('outro-owner',p.id.slice(7),{chave:'preparar-123'}),e=>e.status===404);
+});
+test('primeiro código não chama next-code e pedido encerrado ou código anterior pendente impedem nova conta',async t=>{
+ const h=await montar(t),p=await h.service.comprar(OWNER,'first-code');h.c.proximoCodigo=async()=>{throw Error('não deveria chamar');};
+ assert.equal((await h.service.proximoCodigo(OWNER,p.id.slice(7),{chave:'primeiro-123'})).preparacao.pronto,true);
+ h.o.locked_codes=1;h.advance(5000);await assert.rejects(h.service.proximoCodigo(OWNER,p.id.slice(7),{chave:'segundo-123'}),e=>e.code==='PENDING_CODE');
+ h.o.locked_codes=0;h.o.status='expired';h.o.final=true;h.advance(5000);await assert.rejects(h.service.proximoCodigo(OWNER,p.id.slice(7),{chave:'terceiro-123'}),e=>e.code==='ORDER_CLOSED');
+});

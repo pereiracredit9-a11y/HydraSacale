@@ -277,7 +277,7 @@
 :where(:root[data-theme="monobots"]) .tg-tela{background:#151515}
 :where(:root[data-theme="monobots"]) .tg-tela-topo{background:#222222}
 :where(:root[data-theme="monobots"]) .tg-bolha-c{background:#292929}
-:where(:root[data-theme="monobots"]) .tg-bbtn span{background:#353535}
+:where(:root[data-theme="monobots"]) .tg-bbtn :is(span,a){background:#353535}
 :where(:root[data-theme="monobots"]) .tg-tela-in{background:#1e1e1e}
 :where(:root[data-theme="monobots"]) .tg-bn>header .tg-svg{color:#c8c8c8}
 :where(:root[data-theme="monobots"]) .tg-num{color:#e1e1e1}
@@ -513,7 +513,7 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-chat{background:#181818!important}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-bolha-c{background:#313131;color:#f3f3f3}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-h{color:#aaaaaa}
-:where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-bbtn span{background:#444444;color:#f4f4f4}
+:where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-bbtn :is(span,a){background:#444444;color:#f4f4f4}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-pausa,:where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-dia{background:#393939;color:#c1c1c1}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-tela-in{background:#282828}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-tela-in>span{background:#1b1b1b;color:#959595}
@@ -521,3 +521,168 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-preview-media-wrap img,:where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-preview-media-wrap video{background:#121212}
 :where(:root[data-theme="monobots"]) .tgs-root .tg-editor .tg-preview-documento{color:#c3c3c3}
 :where(:root[data-theme="monobots"]) .tgs-offer-toggle input:checked{background:#737373;border-color:#9f9f9f}
+:where(:root[data-theme="monobots"]) .tg-pagina.tgs-root{--tx:#f2f2f2;--mu:#a4a4a4;--bd:#383838;--vd:#1e1e1e;--ac:#aeaeae;--a1:#ababab;--a2:#9d9d9d;--grad:linear-gradient(120deg,#939393,#bdbdbd)}
+:where(:root[data-theme="monobots"]) #tgRaiz{--texto:#f2f2f2;--texto-2:#bfbfbf;--texto-3:#a4a4a4}
+:where(:root[data-theme="monobots"]) #tgRaiz :is(h1,h2,h3,b){color:#f2f2f2}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-eyebrow,:where(:root[data-theme="monobots"]) #tgRaiz .tg-assinatura{color:#bfbfbf}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-vidro{background:linear-gradient(145deg,#222222,#1b1b1b)!important;border-color:#3a3a3a!important;box-shadow:0 10px 30px #08080825!important;border-radius:20px!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .btn{background:#2a2a2a!important;border-color:#494949!important;color:#e8e8e8!important;-webkit-text-fill-color:#e8e8e8!important;border-radius:12px!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .btn:hover:not(:disabled){background:#3c3c3c!important;border-color:#aeaeae!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .btn.prim{background:linear-gradient(110deg,#8d8d8d,#adadad)!important;border-color:#bbbbbb!important;box-shadow:0 5px 18px #8585852e!important}
+:where(:root[data-theme="monobots"]) #tgRaiz :is(input,select,textarea):not([type=checkbox]):not([type=file]){background:#171717!important;border-color:#454545!important;color:#f2f2f2!important;-webkit-text-fill-color:#f2f2f2!important}
+:where(:root[data-theme="monobots"]) #tgRaiz :is(input,select,textarea,button,a,summary):focus-visible{outline:2px solid #bebebe;outline-offset:3px}
+:where(:root[data-theme="monobots"]) #tgRaiz input::placeholder,:where(:root[data-theme="monobots"]) #tgRaiz textarea::placeholder{color:#8d8d8d!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-f,:where(:root[data-theme="monobots"]) #tgRaiz .tg-f>span,:where(:root[data-theme="monobots"]) #tgRaiz .tg-campo>span{color:#bfbfbf!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-ajuda,:where(:root[data-theme="monobots"]) #tgRaiz .tg-user{color:#acacac}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-dica{background:#2c2c2c!important;border-color:#545454!important;color:#dadada!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-hero{border:1px solid #464646!important;border-radius:24px;background:radial-gradient(ellipse at 80% 10%,#8b8b8b33,transparent 60%),linear-gradient(120deg,#262626,#1b1b1b)!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-hero h1>span{color:#bababa}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-hero p{color:#c3c3c3}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-contexto{border:1px solid #3a3a3a!important;border-radius:17px;background:#1b1b1b}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tabs button{color:#b7b7b7!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tabs button.sel{color:#cccccc!important;background:#3b3b3b!important;border-color:#666666!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-contagem{background:#252525;border-color:#616161;color:#d7d7d7}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-contexto-leg{color:#979797}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-kpi{background:linear-gradient(130deg,#2a2a2a,#1f1f1f)!important;border-color:#3f3f3f;border-radius:17px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-kpi:after{background:#b0b0b008}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-kpi small{color:#b0b0b0}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-kpi-ic{background:#94949425!important;color:#c0c0c0!important;border:1px solid #8f8f8f40!important;border-radius:13px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-kpi:nth-child(2) .tg-kpi-ic{color:#a4a4a4!important;background:#7e7e7e25!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bot{border-top:2px solid #767676!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bot:hover{border-color:#818181!important;box-shadow:0 14px 36px #0b0b0b60!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-av{background:linear-gradient(135deg,#949494,#727272)!important;border-color:#c2c2c255;box-shadow:0 6px 18px #8686862b!important;border-radius:17px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-chip{background:#333333!important;color:#bbbbbb!important;border-color:#4d4d4d!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-mini{background:#181818!important;border-color:#3c3c3c}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-mini small{color:#a4a4a4}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-novo-cartao{background:linear-gradient(135deg,#282828,#1d1d1d)!important;border-color:#626262!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-mais{background:#494949;color:#c6c6c6;border-color:#757575}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-novo-cartao small{color:#a9a9a9}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-dropdown summary{background:#181818!important;border-color:#4c4c4c!important;color:#e3e3e3}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-dropdown-lista,:where(:root[data-theme="monobots"]) #tgRaiz .tg-dropdown-lista button{background:#2a2a2a!important;color:#dedede!important;border-color:#505050!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-dropdown-lista button:hover{background:#4a4a4a!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-barra{background:linear-gradient(130deg,#2a2a2a,#202020)!important;border-color:#4b4b4b!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-editor>.tg-corpo>.tg-nav{background:#1e1e1e!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-grupo{color:#8d8d8d}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-nav button{color:#b4b4b4!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-nav button.sel{background:#3b3b3b!important;color:#cbcbcb!important;border-color:#656565!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-nav .tg-no{background:#343434!important;color:#bebebe!important;border-color:#555555!important;border-radius:8px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-nav button.sel .tg-no{background:#828282!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-editor>.tg-corpo>.tg-conteudo{background:#1c1c1c!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-identidade{background:#292929!important;border-color:#4e4e4e}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-identidade small{color:#b0b0b0}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-profile-actions{border-color:#484848}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-conteudo .tg-item{background:#252525!important;border-color:#474747!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-outline button{background:#2c2c2c;border:1px solid #464646;border-radius:9px;color:#c1c1c1}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-outline button:hover{border-color:#ababab;background:#434343;color:#ebebeb}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-outline small{color:#b6b6b6}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-overview{border-color:#3e3e3e}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-overview p{color:#a6a6a6}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-overview-stats span{background:#333333;border:1px solid #515151;border-radius:12px;color:#bababa}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-overview-stats b{color:#cacaca}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-workbar>span{color:#b8b8b8}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step{--step:#b0b0b0}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step[data-tipo=midia]{--step:#a6a6a6}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step[data-tipo=pausa]{--step:#9e9e9e}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step:before{border-color:#424242}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step-index{background:#2a2a2a}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step-card{border-color:#474747;background:#252525;border-radius:15px;border-left:3px solid var(--step)}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step-card>header{background:#2f2f2f;border-color:#484848}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step-card>header small{color:#a5a5a5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-message{color:#e5e5e5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step-card>footer,:where(:root[data-theme="monobots"]) #tgRaiz .tgs-edit{border-color:#454545}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-step-card>footer span{color:#aeaeae}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-buttons span{background:#434343;border-color:#666666;color:#ededed}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-payment{background:linear-gradient(120deg,#163e36,#2b2b2b)}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-media-empty{background:#262626;border-color:#535353}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-edit summary{color:#b7b7b7}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-device{background:linear-gradient(140deg,#434343,#272727)!important;border-color:#6f6f6f;box-shadow:0 22px 65px #0a0a0a50;border-radius:32px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-device-bar{color:#d0d0d0}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-fone{background:#161616!important;border:1px solid #141414!important;border-radius:24px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tela{background:#161616!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-device-status,:where(:root[data-theme="monobots"]) #tgRaiz .tg-tela-topo,:where(:root[data-theme="monobots"]) #tgRaiz .tg-tela-in{background:#202020!important;color:#f2f2f2!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tela-topo small{color:#979797}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tela-av{background:linear-gradient(135deg,#afafaf,#767676)!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-preview-back,:where(:root[data-theme="monobots"]) #tgRaiz .tg-preview-menu{color:#acacac}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-chat{background-color:#161616!important;background-image:radial-gradient(circle at 15px 18px,#9696960b 1px,transparent 2px),radial-gradient(circle at 52px 48px,#9696960c 1.5px,transparent 2px)!important;background-size:75px 75px!important;scrollbar-color:#545454 transparent}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bolha-c{background:#242424!important;color:#ededed!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bolha-c p{color:#ededed!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bbtn :is(span,a){background:#424242!important;border:1px solid #5f5f5f!important;color:#ececec!important;border-radius:8px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-h{color:#8f8f8f}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-pausa,:where(:root[data-theme="monobots"]) #tgRaiz .tg-dia{background:#373737bd!important;color:#c1c1c1!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tela-in>span{background:#1a1a1a;color:#909090}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tela-in>i{color:#afafaf}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-fone-leg{color:#989898}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-previa-cab p{color:#a7a7a7}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-modal>section{background:linear-gradient(140deg,#272727,#1b1b1b);border-color:#5d5d5d}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-modal header,:where(:root[data-theme="monobots"]) #tgRaiz .tgs-modal footer{border-color:#454545}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-modal p{color:#b3b3b3}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-offer-toggle{border-color:#454545}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-offer-toggle input:checked{background:#929292;border-color:#c2c2c2}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-plan-grid article{background:#2a2a2a;border-color:#545454}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-rmk-top p{color:#b3b3b3}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-rmk-modes button{border-radius:12px;border:1px solid #515151;background:#2a2a2a;color:#c0c0c0}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-rmk-modes button[aria-pressed=true]{background:#484848;color:#d2d2d2;border-color:#9f9f9f}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-rmk-stage span{border-radius:9px;color:#cccccc;background:#333333;border:1px solid #505050}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tabela{background:#212121!important;border-color:#424242!important;border-radius:12px!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tabela th{background:#2f2f2f;color:#b0b0b0}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tabela td{color:#d8d8d8;border-color:#3c3c3c}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-tabela small{color:#9a9a9a}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-st{background:#3a3a3a;color:#c2c2c2}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-check li>span{background:#3b3b3b!important;border-color:#5b5b5b!important;color:#c8c8c8!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-check small{color:#b2b2b2}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-gateway-box{border:1px solid #4f4f4f;border-radius:14px;background:#292929}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-gateway-box p{color:#b5b5b5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc{background:#1a1a1a!important;border-color:#494949}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-topo,:where(:root[data-theme="monobots"]) #tgRaiz .tgc-paleta,:where(:root[data-theme="monobots"]) #tgRaiz .tgc-painel{background:#272727!important;border-color:#464646}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-vp{background-color:#171717!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-no{border-color:#646464!important;box-shadow:0 8px 22px #08080860!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-cab{background:#3c3c3c!important;color:#d0d0d0;border-color:#595959!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-corpo-no{color:#c1c1c1}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-b{background:#333333!important;border-color:#606060!important;color:#d9d9d9!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-ops-strip{border:1px solid #4e4e4e;background:linear-gradient(100deg,#303030,#222222);border-radius:15px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-ops-strip small{color:#b1b1b1}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-cobrancas-prontas{border:1px solid #4e4e4e;border-radius:18px;background:linear-gradient(125deg,#2a2a2a,#212121)}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-cobrancas-prontas header p{color:#c2c2c2}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-cobrancas-grid article{border:1px solid #4e4e4e;border-radius:14px;background:#1b1b1b}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-cobrancas-grid strong{color:#f1f1f1}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-cobrancas-grid small{color:#b6b6b6}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-entregavel>p{color:#bebebe}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-entregavel-modos label{border:1px solid #494949;border-radius:15px;background:#1d1d1d}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-entregavel-modos label.sel{border-color:#b1b1b1;background:linear-gradient(120deg,#373737,#313131);box-shadow:0 0 0 1px #b1b1b12a}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-entregavel-modos input{accent-color:#aeaeae}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-entregavel-modos small{color:#bbbbbb}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bot-capa{background:radial-gradient(ellipse at 50% 0,#89898933,transparent 70%)}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-foto-bot{background:linear-gradient(135deg,#939393,#7f7f7f)}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bot-capa .tg-user{border:1px solid #454545;border-radius:999px;background:#171717;color:#cfcfcf}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-bot-capa a.tg-user:hover{border-color:#aeaeae}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-import-card>div:first-child{background:linear-gradient(135deg,#303030,#1b1b1b)!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-import-card>div:first-child :is(h2,p,li,a,b,span){color:#efefef!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgs-start-options details{border-top:1px solid #373737}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-editor.tgs-canvas{background:#090909}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-editor.tgs-canvas.tgs-ver-fone>.tg-corpo>.tg-fone-box{background:#101010f7}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc .tgc-vp{background-color:#090909!important;background-image:radial-gradient(#ffffff17 1px,transparent 1px)}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc :is(.tgc-topo,.tgc-paleta,.tgc-painel){background:#101010!important}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-passos{background:#121212f2}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-passos button{color:#eeeeee}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-passos button:hover{border-color:#909090}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-passos .tgc-atual{color:#afafaf}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-det small{color:#9f9f9f}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-det button{background:#181818;color:#d5d5d5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-ferramentas>summary{border:1px solid #494949}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-ferramentas>div{background:#141414}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-partilha .tg-codigo code{border:1px dashed #909090;border-radius:14px;background:#121212;color:#e9e9e9}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-funil li{border:1px solid #323232;border-radius:16px;background:#161616}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-funil li.pior{background:linear-gradient(100deg,#2a1620,#161616)}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-funil-n{background:#262626}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-funil i{background:linear-gradient(90deg,#aaaaaa,#37d6a0) 0/var(--p) 100% no-repeat,#ffffff12}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-funil small{color:#a5a5a5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-funil-vazio{color:#a5a5a5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-seq fieldset{border:1px solid #323232;border-radius:14px}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-seq legend{color:#9f9f9f}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-reciclar-par small{color:#a5a5a5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-reciclar-seta{background:#262626;color:#bebebe}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-reciclar-midias article{border:1px solid #323232;border-radius:14px;background:#161616}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-reciclar-midias :is(span,small){color:#a5a5a5}
+:where(:root[data-theme="monobots"]) #tgRaiz .tg-reciclar-op input{accent-color:#aeaeae}
+:where(:root[data-theme="monobots"]) #tgRaiz .tgc-no{background:linear-gradient(180deg,#1a1a1a,#121212)!important}
+:where(:root[data-theme="monobots"]) #tgRaiz :is(.tg-bot,.tg-kpi,.tg-novo-cartao):hover{border-color:#a3a3a380!important}

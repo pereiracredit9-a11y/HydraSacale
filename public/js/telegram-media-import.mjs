@@ -1,10 +1,11 @@
+import {ehMidiaPagamento} from './telegram-pagamento-capturado.mjs';
 // Importação em lotes pequenos; cada arquivo confirmado é salvo no fluxo.
 export async function copiarMidiasFluxo({fluxoId,rascunho,bots,api,indices,onProgress=()=>{}}){
   const ligados=bots.filter(b=>b.fluxoId===fluxoId);
   if(!ligados.length)throw Error('Vincule um bot a este fluxo em Conectar bots antes de importar as mídias.');
   const semAdmin=ligados.filter(b=>!b.adminVinculado);
   if(semAdmin.length)throw Error(`Vincule seu Telegram ao bot ${semAdmin.map(b=>'@'+(b.username||b.nome)).join(', ')} com /admin CÓDIGO, em Robôs → Configurar.`);
-  const nos=rascunho.config.grafo?.nos||[],candidatos=(indices?indices.map(i=>nos[i]):nos).filter(n=>n?.tipo==='midia');
+  const nos=rascunho.config.grafo?.nos||[],candidatos=(indices?indices.map(i=>nos[i]):nos).filter(n=>n?.tipo==='midia'&&!ehMidiaPagamento(n));
   const fila=candidatos.flatMap(n=>ligados.filter(b=>!n.midia.fileIds?.[b.id]&&(n.midia.url||n.midia.origem)).map(bot=>({no:n,bot})));
   const semLink=candidatos.filter(n=>!n.midia.url&&!n.midia.origem&&!n.midia.fileId&&!Object.keys(n.midia.fileIds||{}).length).length;
   const estado={total:fila.length,concluidas:0,falhas:[],semLink,salvamentoPendente:false,status:'copiando',atual:''};

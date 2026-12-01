@@ -188,14 +188,14 @@ test("exportar fluxo: o código leva o funil inteiro; outra conta importa só co
   const f = await svc.store.fluxo(fluxo.id), m = f.config.grafo.nos.find((n) => n.tipo === "midia");
   m.midia.origem = "https://origem.exemplo.com/video.mp4"; m.midia.url = ""; m.midia.fileId = "AgADabc123"; await svc.store.salvarFluxo(f); // já copiada para o Telegram do bot A
   const ex = await svc.exportarFluxo(UA, fluxo.id);
-  assert.match(ex.codigo, /^FOX-[A-HJ-NP-Z2-9]{10}$/); assert.equal(ex.config.grafo.nos.length, 134); assert.equal(ex.config.grafo.arestas.length, 179);
+  assert.match(ex.codigo, /^HYDRA-[A-HJ-NP-Z2-9]{10}$/); assert.equal(ex.config.grafo.nos.length, 134); assert.equal(ex.config.grafo.arestas.length, 179);
   const noEx = ex.config.grafo.nos.find((n) => n.id === m.id); assert.equal(noEx.midia.fileId, ""); assert.equal(noEx.midia.url, "https://origem.exemplo.com/video.mp4");
   await assert.rejects(svc.exportarFluxo(UB, fluxo.id), /não encontrado/i); // só o dono exporta
   const r = await svc.importarCodigo(UB, " " + ex.codigo.toLowerCase() + " ", "");
   assert.equal(r.fluxo.nome, "Hydra Scale"); assert.equal(r.fluxo.config.grafo.nos.length, 134);
   assert.equal((await svc.store.fluxos(UB)).length, 1); assert.equal((await svc.store.fluxos(UA)).length, 1);
   assert.equal((await svc.store.codigo(ex.codigo)).usos, 1);
-  await assert.rejects(svc.importarCodigo(UB, "FOX-AAAAAAAAAA"), /não encontrado/i); await assert.rejects(svc.importarCodigo(UB, "ABC"), /inválido/i);
+  await assert.rejects(svc.importarCodigo(UB, "FOX-AAAAAAAAAA"), /não encontrado/i); await assert.rejects(svc.importarCodigo(UB, "hydra-aaaaaaaaaa"), /não encontrado/i); await assert.rejects(svc.importarCodigo(UB, "ABC"), /inválido/i);
   assert.ok(!JSON.stringify(ex.config).includes("AgADabc123"), "o file_id do bot de origem não vai no código");
 });
 

@@ -1,0 +1,14 @@
+HYDRA SCALE · MATURADOR SIRIUS · 4.175.0
+
+Escolha de 1 a 5 contas com o mesmo Gmail Sirius, sem abrir várias caixas.
+Uma sessão: termina cadastro, perfil e maturação antes de sair da conta e criar a próxima.
+Duas a cinco sessões com auxiliar local: uma conta por vez confirma o código do mesmo e-mail; a anterior continua perfil e maturação em seu contexto isolado. Não precisa entrar no Gmail.
+
+Antes do primeiro cadastro em cada sessão/reenvio, prepara o pedido Sirius. Se já recebeu código, chama POST /orders/{id}/next-code. NOT_APPLICABLE significa recebimento automático ativo; os outros erros mantêm o cadastro esperando. Códigos existentes no pedido são excluídos da próxima entrega.
+Quando chega código pago, libera automaticamente até um por conta/reenvio pelo preço retornado no pedido via /unlock. Chave persistida impede repetir cobrança após falha de comunicação. Outra tentativa de reenvio prepara o fornecedor antes do clique no Instagram.
+O botão Criar mais uma conta reaproveita e-mail, senha ainda em memória e configurações atuais; gera outro @ e inicia uma rotina nova. Após recarregar o painel, pede a senha novamente. Limites de uso por e-mail continuam conferidos pela extensão.
+
+Servidor, painel, extensão e auxiliar precisam estar atualizados. Mantenha o painel aberto para chamadas à API. A chave Sirius fica somente no servidor.
+Validação automatizada com fornecedor, navegador e sessões simulados. Não foram criadas contas reais nem feitas compras reais nesta alteração. Sem deploy nesta entrega.
+
+Resultado: 379 testes aprovados, zero falhas; 1 teste com Chrome real não executado (opt-in).

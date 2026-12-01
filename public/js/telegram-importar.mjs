@@ -1,3 +1,4 @@
+import {ehMidiaPagamento} from './telegram-pagamento-capturado.mjs';
 // Converte uma conversa capturada de um bot de Telegram (pela extensão, ou exportada do Telegram Desktop)
 // numa configuração de fluxo do Hydra Scale. Sem dependências: roda no navegador e no Node (testes).
 //
@@ -74,6 +75,7 @@ export function converter(cap, opc = {}) {
 
   for (const it of itens) {
     if (it.d === "marca") { if (SECOES.includes(it.sec)) { sec = it.sec; if (["planos", "bump", "upsell", "downsell", "packs"].includes(sec)) alvo = sec; } continue; }
+    if(ehMidiaPagamento(it)){avisos.push("QR Code do pagamento original excluído; use a cobrança do seu gateway.");continue;}
     if (it.d !== "in") { houveAcao = true; continue; }
     const texto = String(it.texto || "").trim(), botoes = arrayDe(it.botoes).filter((b) => b?.texto), midia = it.midia || "", t = Number(it.t) || 0;
     if ((sec === "boas" || sec === "previas") && !viuMenu && botoes.some((b) => centavosDe(b.texto))) { sec = "planos"; alvo = "planos"; } // menu com preços: começa a seção de planos, mesmo sem marcador

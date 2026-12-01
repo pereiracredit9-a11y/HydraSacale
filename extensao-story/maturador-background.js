@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.174.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.177.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -99,7 +99,7 @@
     const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
     await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento,indiceFoto:n});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
-    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail'];
+    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail','siriusPronto','siriusReenvioPronto','siriusForcarReenvio'];
     if(!mesmoEmail)chaves.push('gmail');
     for(const key of chaves)delete j[key];
     if(mesmoEmail&&j.gmail){delete j.gmail.buscaAberta;delete j.gmail.carregandoDesde;}
@@ -215,6 +215,7 @@
       }
       // E-mail comprado na vez: o painel compra quando esta conta começa, para não expirar na fila.
       if(j.lote&&AGUARDA_EMAIL.test(j.config.email||'')){j.status='aguardando';j.precisaEmail={indice:j.lote.indice};j.nivel='info';j.nota='Comprando o e-mail desta conta. Mantenha o Seu Estúdio aberto.';await gravar(k,j);return;}
+      if(j.lote&&j.config.sirius&&!j.siriusPronto&&!j.cadastroEnviado){j.status='aguardando';j.precisaEmail={indice:j.lote.indice,reutilizar:true,ciclo:0};j.nivel='info';j.nota='Preparando o novo código na Sirius antes de continuar no Instagram.';await gravar(k,j);return;}
       if(j.lote&&j.cadastroEnviado&&!j.etapas.some(e=>e.id==='cadastro'&&C.terminada(e))&&(j.confirmacaoEmail?.estado==='enviando'||j.acesso)&&await acompanharEntrada(k,j))return;
       if(j.lote&&(j.emailPendente||j.confirmacaoEmail?.estado==='enviando'||j.acesso?.estado==='confirmado')&&await conferirCadastroManual(k,j))return;
       if(j.lote&&(!j.gmail?.pronto||j.emailPendente)){await acompanharGmail(k,j,!!j.emailPendente);return;}
@@ -303,7 +304,7 @@
       }else{
         let secret=segredos.get(j.id);if(step.id==='cadastro'&&secret?.codigo){estadoCodigo(j,'enviando');j=await gravar(k,j);if(j.status!=='ativo')return;}
         if(j.lote&&step.id==='cadastro'){const cofre=await EstudioCadastro.ler(j.id);secret={...secret,senha:cofre?.senha};}
-        r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STEP',jobId:j.id,etapa:step.id,etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status})),config:j.config,identity,verificar,perfilSeguir:alvoSeguir,cadastroEnviado:!!j.cadastroEnviado,senha:secret?.senha,codigo:secret?.codigo,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0});
+        r=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STEP',jobId:j.id,etapa:step.id,etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status})),config:j.config,identity,verificar,perfilSeguir:alvoSeguir,cadastroEnviado:!!j.cadastroEnviado,siriusReenvioPronto:!!j.siriusReenvioPronto,forcarReenvio:!!j.siriusForcarReenvio,senha:secret?.senha,codigo:secret?.codigo,tempoSegundos:j.tempoSegundos||0,roladas:j.roladas||0});
         // Guarda o código enquanto a mesma tela de confirmação ainda está pendente (o clique pode não ter avançado);
         // só libera quando a etapa terminou, mudou de tela ou já pediu um código novo ao Instagram.
         if(!(step.id==='cadastro'&&secret?.codigo&&r?.andamento&&!r?.concluido&&!r?.codigoEmail&&!r?.pedirNovoCodigo))segredos.delete(j.id);
@@ -315,6 +316,8 @@
         j.seguimentos=[...(j.seguimentos||[]).filter(i=>i.username!==alvoSeguir),{username:alvoSeguir,estado:r.concluido&&['confirmado','ja-seguia','solicitado'].includes(r.estado)?r.estado:'indefinido'}];
         atual.status='executando';j.nota=r.nota||'Perfil processado: @'+alvoSeguir;j.nivel=r.concluido?'success':'warn';j.avancos=0;await gravar(k,j);agendar(k);return;
       }
+      if(r?.prepararNovoCodigo&&j.config.sirius){j.siriusCiclo=(j.siriusCiclo||0)+1;j.status='aguardando';j.precisaEmail={indice:j.lote.indice,reutilizar:true,reenvio:true,ciclo:j.siriusCiclo};j.nota='Solicitando novo código na Sirius antes de reenviar no Instagram.';await gravar(k,j);return;}
+      if(r?.pedirNovoCodigo){delete j.siriusReenvioPronto;delete j.siriusForcarReenvio;segredos.delete(j.id);}
       if(r?.cadastroEnviado)j.cadastroEnviado=true;
       // @ trocado no cadastro (o escolhido já existia): a conta segue com o @ que o Instagram aceitou.
       if(step.id==='cadastro'&&typeof r?.usuarioCadastro==='string'&&/^[a-z0-9._]{1,30}$/.test(r.usuarioCadastro)){j.config.username=r.usuarioCadastro;j.usuarioFinal=r.usuarioCadastro;if(j.lote?.contas?.[j.lote.indice])j.lote.contas[j.lote.indice].username=r.usuarioCadastro;}
@@ -409,8 +412,13 @@
     if(m.tipo==='ESTUDIO_MAT_EMAIL'){
       const email=String(m.email||'').trim().toLowerCase(),i=j.lote?.indice,item=j.lote?.contas[i];
       if(!item||m.indice!==i||C.finalizados.includes(j.status)||(j.status!=='aguardando'&&item.email!==email)||!EMAIL_COMPRADO.test(email)||AGUARDA_EMAIL.test(email))throw Error('Este e-mail não pertence à conta que está sendo criada.');
+      if(j.status==='aguardando'&&item.email===email&&m.preparado===true&&j.config.sirius&&j.precisaEmail?.reutilizar){
+        if(j.precisaEmail.reenvio){j.siriusReenvioPronto=true;j.siriusForcarReenvio=true;delete j.emailPendente;segredos.delete(j.id);}else j.siriusPronto=true;
+        delete j.precisaEmail;j.status='ativo';j.revisao=(j.revisao||0)+1;j.nota='Sirius pronta. Continuando no Instagram.';
+        await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+      }
       if(item.email===email)return {ok:true,job:C.resumo(j)};
-      if(!AGUARDA_EMAIL.test(item.email)||j.lote.contas.some(c=>c.email===email))throw Error('Esta conta não está esperando um e-mail.');
+      if(!AGUARDA_EMAIL.test(item.email)||j.lote.contas.some(c=>c.email===email)&&!j.config.sirius)throw Error('Esta conta não está esperando um e-mail.');
       const cofre=await EstudioCadastro.ler(j.id);
       // Todo e-mail entregue aqui foi comprado no Hydra SMS: o código vem pela API, nunca por login no Gmail.
       item.hydra=true;
@@ -443,6 +451,7 @@
     }
     if(m.tipo==='ESTUDIO_MAT_AUTO'){if(C.finalizados.includes(j.status))throw Error('Esta preparação já terminou.');j.autoRetomar=!!m.ativo;await gravar(k,j);return {ok:true,job:C.resumo(j)};}
     if(m.tipo==='ESTUDIO_MAT_RESUME') {
+      if(m.indice!==undefined&&m.indice!==j.lote?.indice)throw Error('Este código pertence a outra conta da fila.');
       if(!['pausado','aguardando'].includes(j.status))throw Error('Esta preparação já está em execução.');
       if((m.codigo || (m.senha&&!j.lote)) && j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')throw Error('Código e senha são usados somente no cadastro.');
       if(m.codigo && !/^\d{6}$/.test(m.codigo))throw Error('O código deve ter seis dígitos.');
@@ -454,6 +463,7 @@
         const prev=await EstudioCadastro.ler(j.id);await EstudioCadastro.guardar(j.id,[...(prev?.contas||j.lote.contas).slice(0,j.lote.indice),...contas],m.senha,m.emailSeguranca||prev?.seguranca);delete j.precisaCredenciais;if(j.gmail){delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.loginAberto;delete j.gmail.loginTentativas;}
       }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
+      if(m.pedirNovoCodigo&&j.config.sirius&&j.emailPendente){j.siriusCiclo=(j.siriusCiclo||0)+1;j.precisaEmail={indice:j.lote.indice,reutilizar:true,reenvio:true,ciclo:j.siriusCiclo};j.status='aguardando';j.nota='Preparando novo código na Sirius.';await gravar(k,j);return {ok:true,job:C.resumo(j)};}
       if(m.codigo){guardarCodigo(j,m.codigo);delete j.emailPendente;j.tentativasGmail=0;if(j.gmail){j.gmail.pronto=true;j.gmail.codigosUsados=[...(j.gmail.codigosUsados||[]),m.codigo].slice(-20);}}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}

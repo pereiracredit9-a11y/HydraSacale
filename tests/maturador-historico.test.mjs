@@ -41,3 +41,11 @@ test('console mostra o aviso vermelho de bloqueio e o botão de refazer quando h
   const html=vConsoleInstagram({job:j},esc);assert.match(html,/mat-console-alert/);assert.match(html,/O Instagram limitou esta atividade/);assert.doesNotMatch(html,/refazer-falhas/);
   const fim=vConsoleInstagram({job:{...j,status:'concluido-com-erros',etapas:[et('dm','erro')],bloqueioInstagram:false}},esc);assert.match(fim,/data-mat-auto="refazer-falhas"/);assert.doesNotMatch(fim,/mat-console-alert/);
 });
+import {configParaMaisUma} from '../public/js/maturador-previa.mjs';
+test('criar mais uma reaproveita identidade e rotina, mantém e-mail e escolhe usuário novo',()=>{
+ const config={modo:'nova',nome:'Carol',bio:'Minha bio',usuarioBase:'carol',inicioSequencia:8,profissional:true,navegar:true,publicarStory:true,storyId:'story',fotosFeed:['imagem'],quantas:5,contas:[{email:'a@gmail.com',username:'carol08',hydra:true,pulaLogin:true}]};
+ const next=configParaMaisUma(config,'a@gmail.com',{provedor:'sirius'},new Set(['carol08','carol09']));
+ assert.equal(next.contas[0].username,'carol10');assert.equal(next.contas[0].email,'a@gmail.com');assert.equal(next.bio,config.bio);assert.equal(next.storyId,config.storyId);assert.equal(next.fotosFeed,config.fotosFeed);assert.equal(next.quantas,1);assert.equal(next.dominioCompra,'sirius-gmail');assert.equal(config.usuarioBase,'carol');
+ const reg={chave:'r',email:'a@gmail.com',username:'carol09',status:'concluido',atualizadoEm:Date.now(),etapas:[et('cadastro','concluido')],curtidas:0,salvos:0};
+ assert.match(vHistoricoInstagram({historico:[reg]},esc),/data-mat-auto="hist-mais-uma"/);assert.match(vHistoricoInstagram({historico:[reg],job:{status:'ativo'}},esc),/data-mat-auto="hist-mais-uma"[^>]*disabled/);
+});

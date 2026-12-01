@@ -1,0 +1,71 @@
+// Reciclar fluxo: o funcionamento (blocos, pausas, botões, ligações) vem do modelo; mídias, nome, foto, suporte, entrega e
+// recebimento vêm do "meu fluxo". Devolve uma configuração nova e não altera nenhuma das duas.
+const FAMILIA = { foto: 'foto', video: 'video', audio: 'audio', voz: 'audio', documento: 'documento' };
+const ROTULO = { foto: 'foto', video: 'vídeo', audio: 'áudio', documento: 'arquivo' };
+const copia = (v) => JSON.parse(JSON.stringify(v));
+const temArquivo = (m) => !!(m && (m.fileId || m.url || m.origem));
+const escapar = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Blocos na ordem em que a pessoa os encontra; os soltos vão para o fim.
+function emOrdem(g) {
+  const vistos = new Set(), fila = [g.inicio], ordem = [];
+  while (fila.length) { const id = fila.shift(), n = g.nos.find((x) => x.id === id); if (!n || vistos.has(id)) continue; vistos.add(id); ordem.push(n); for (const a of g.arestas) if (a.de === id) fila.push(a.para); }
+  return [...ordem, ...g.nos.filter((n) => !vistos.has(n.id))];
+}
+// Todas as mídias de um fluxo (canvas ou por etapas), sem repetir o mesmo arquivo.
+export function midiasDoFluxo(config) {
+  const lista = { foto: [], video: [], audio: [], documento: [] }, vistas = new Set();
+  const visitar = (v) => {
+    if (Array.isArray(v)) return v.forEach(visitar);
+    if (!v || typeof v !== 'object') return;
+    if (FAMILIA[v.tipo] && temArquivo(v)) { const chave = v.fileId || v.url || v.origem; if (!vistas.has(chave)) { vistas.add(chave); lista[FAMILIA[v.tipo]].push(v); } }
+    Object.values(v).forEach(visitar);
+  };
+  const g = config?.grafo;
+  if (g?.nos) visitar(emOrdem(g)); else { const { entregavel, identidade, ...resto } = config || {}; visitar(resto); }
+  return lista;
+}
+
+export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', manterAudio = true, meusPrecos = false } = {}) {
+  if (modelo?.versao !== 3 || !modelo.grafo?.nos) throw new Error('O modelo precisa ser um fluxo em canvas (n8n).');
+  const minhas = midiasDoFluxo(meu);
+  if (!Object.values(minhas).some((l) => l.length)) throw new Error('O seu fluxo não tem nenhuma mídia para reaproveitar.');
+  const c = copia(modelo), avisos = [], resumo = {}, usadas = {};
+  const de = nomeModelo.trim(), para = meuNome.trim();
+  const troca = de && para ? new RegExp(`(?<![\\p{L}\\p{N}_@/.+])${escapar(de)}(?![\\p{L}\\p{N}_])`, 'giu') : null;
+  const renomear = (t) => (troca && typeof t === 'string' ? t.replace(troca, para) : t);
+  const meusPix = meu?.grafo?.nos ? emOrdem(meu.grafo).filter((n) => n.tipo === 'pix') : [];
+  const meusLinks = meu?.grafo?.nos ? emOrdem(meu.grafo).flatMap((n) => n.botoes || []).map((b) => b.url).filter(Boolean) : [];
+  const gateway = meu?.pagamento?.integracaoId || meusPix.find((p) => p.integracaoId)?.integracaoId;
+  let pix = 0, link = 0, semLink = 0, comLinkNoTexto = 0;
+  const vazias = {};
+
+  for (const n of emOrdem(c.grafo)) {
+    for (const k of ['texto', 'nome', 'textoAntes', 'botao']) if (k in n) n[k] = renomear(n[k]);
+    if ([n.texto, n.textoAntes].some((t) => /https?:\/\/|t\.me\//i.test(t || ''))) comLinkNoTexto++;
+    if (n.tipo === 'midia') {
+      const familia = FAMILIA[n.midia?.tipo] || 'foto', fonte = minhas[familia];
+      resumo[familia] ||= { espacos: 0, minhas: fonte.length }; resumo[familia].espacos++;
+      if (fonte.length) { const i = usadas[familia] || 0; usadas[familia] = i + 1; n.midia = copia(fonte[i % fonte.length]); }
+      else if (familia === 'audio' && manterAudio && (n.midia.url || n.midia.origem)) n.midia = { tipo: n.midia.tipo, nome: n.midia.nome || '', url: n.midia.url || n.midia.origem, fileId: '', origem: '' };
+      else { n.midia = { tipo: n.midia.tipo, nome: '', url: '', fileId: '', origem: '' }; vazias[familia] = (vazias[familia] || 0) + 1; }
+    }
+    if (n.tipo === 'botoes') for (const b of n.botoes) { b.texto = renomear(b.texto); if (b.url) { b.url = meusLinks[link++] || ''; if (!b.url) semLink++; } }
+    if (n.tipo === 'pix') {
+      delete n.integracaoId; if (gateway) n.integracaoId = gateway;
+      const meuPix = meusPrecos ? meusPix[Math.min(pix++, meusPix.length - 1)] : null;
+      if (meuPix) { n.centavos = meuPix.centavos; n.dias = meuPix.dias; }
+    }
+  }
+  c.mensagemExpirou = renomear(c.mensagemExpirou);
+  for (const k of ['identidade', 'entregavel', 'pagamento', 'suporte']) { delete c[k]; if (meu?.[k]) c[k] = copia(meu[k]); }
+  if (c.identidade && para) c.identidade.nome = para;
+
+  for (const [f, q] of Object.entries(vazias)) avisos.push(`${q} espaço(s) de ${ROTULO[f]} ficaram vazios: o seu fluxo não tem ${ROTULO[f]}. Envie no editor.`);
+  for (const [f, r] of Object.entries(resumo)) if (r.minhas && r.minhas < r.espacos) avisos.push(`O modelo usa ${r.espacos} ${ROTULO[f]}(s) e você tem ${r.minhas}: as suas se repetem na ordem.`);
+  if (resumo.audio && !resumo.audio.minhas && manterAudio && !vazias.audio) avisos.push('Sem áudio no seu fluxo: o áudio padrão do modelo foi mantido.');
+  if (semLink) avisos.push(`${semLink} botão(ões) com link do modelo ficaram sem link. Coloque o seu antes de ativar.`);
+  if (comLinkNoTexto) avisos.push(`${comLinkNoTexto} texto(s) têm link escrito: confira se é o seu.`);
+  if (!c.entregavel) avisos.push('Configure o Entregável: o destino do modelo não foi copiado.');
+  return { config: c, avisos, resumo };
+}

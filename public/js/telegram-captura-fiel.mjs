@@ -1,9 +1,11 @@
+import {ehMidiaPagamento,contemPixCapturado} from './telegram-pagamento-capturado.mjs';
 import {prepararCobrancas} from './telegram-cobrancas-auto.mjs';
 // Preserva a sequência visitada; só conecta caminhos de botões observados na gravação.
 export function converterCapturaFiel(meta,{urls=new Map(),foto='',fotoUrl=''}={}){
   const nos=[{id:'inicio',tipo:'inicio',x:0,y:0}],arestas=[],avisos=[];let ultimo=nos[0],porta='',pendente=null,semArquivo=0;
   const add=n=>{n={...n,id:'captura_'+nos.length,x:0,y:nos.length*190};if(nos.length>=600)throw Error('Esta captura ultrapassa 600 blocos. Divida em fluxos menores; nenhum passo foi descartado.');nos.push(n);arestas.push({de:ultimo.id,para:n.id,porta});ultimo=n;porta='';return n;};
   for(const p of meta.passos||[]){
+    if(ehMidiaPagamento(p)||contemPixCapturado(p.texto)){avisos.push('QR Code/Pix do pagamento original excluído. A cobrança será gerada pelo seu gateway.');continue;}
     if(p.tipo==='marca')continue;
     if(p.tipo==='clique'){if(pendente){const b=pendente.botoes.find(b=>b.texto===p.botao&&!b.url);if(b){ultimo=pendente;porta=b.id;pendente=null;}else avisos.push('O clique “'+p.botao+'” não corresponde a um botão capturado.');}continue;}
     if(p.tipo==='voce'){if(/^\/start(?:\s|$)/i.test(p.texto||''))continue;if(pendente){const b=pendente.botoes.find(b=>b.texto===p.texto&&!b.url);if(b){ultimo=pendente;porta=b.id;pendente=null;continue;}}const n=add({tipo:'resposta',texto:'',timeoutSeg:3600});porta='ok';ultimo=n;continue;}

@@ -1,3 +1,4 @@
+import {ehMidiaPagamento} from './telegram-pagamento-capturado.mjs';
 // Clonar fluxo Telegram: lê o ZIP gerado pela extensão (Tracker > Telegram Funil) e monta a configuração do fluxo,
 // com pausas reais, mídias, entregas, cobrança e a identidade do bot (nome, @, foto e se responde na hora).
 import {converterCapturaFiel} from "./telegram-captura-fiel.mjs";
@@ -19,7 +20,7 @@ export async function abrirFunilZip(buffer) {
 // Mídias que o funil usa (arquivo dentro do ZIP + tipo), sem repetir.
 export function midiasDoFunil(meta) {
   const vistos = new Set(), lista = [];
-  for (const p of meta.passos || []) for (const a of p.arquivos || []) if (!vistos.has(a)) { vistos.add(a); lista.push({ arquivo: a, tipo: p.tipoMidia || "" }); }
+  for (const p of (meta.passos || []).filter(p=>!ehMidiaPagamento(p))) for (const a of p.arquivos || []) if (!vistos.has(a)) { vistos.add(a); lista.push({ arquivo: a, tipo: p.tipoMidia || "" }); }
   return lista;
 }
 

@@ -9,6 +9,7 @@ const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 export function linhasResumo(c,{foto='',story='',sorteio,precos}={}){
   const nova=c.modo==='nova',l=[],add=(nome,valor)=>{if(valor)l.push([nome,valor]);};
   if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+(/^comprar-\d+@mail\.com$/.test(x.email)?'E-mail Sirius comprado ao iniciar':x.email)+' → @'+x.username).join('\n'):c.dominioCompra==='temp.tf'?'Temp.tf grátis · gere os endereços antes de iniciar':resumoCompra(c.quantas,c.dominioCompra,precos,servidorSirius(c)));
+  if(nova&&c.dominioCompra===SIRIUS_GMAIL)add('Códigos Sirius','Solicitar novo código → continuar no Instagram → liberar e preencher automaticamente. Extras pelo preço do pedido.');
   if(!nova){add('Novo nome',String(c.nomePerfil||'').trim());add('Novo @',c.novoUsuario&&'@'+String(c.novoUsuario).replace(/^@/,''));}
   add('Foto de perfil',c.fotoFonte==='feed'?'Fotos do feed · uma por conta':foto&&'Nova foto selecionada');
   add('Biografia',c.bio&&(nova?'Adicionar apresentação':'Atualizar apresentação'));
@@ -38,11 +39,11 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
       if(!c.contas.some(x=>!x.pulaLogin&&re.test(x.email||'')))continue;
       item(permissoes[prov]===false?'falta':'ok',permissoes[prov]===false?'Libere o '+rotulo+' no ícone da extensão':rotulo+' liberado na extensão');
     }
-    if(!comprasPendentes(c))return itens;
+    if(!comprasPendentes(c)){if(c.dominioCompra===SIRIUS_GMAIL)item('ok','Mesmo e-mail Sirius em sequência. Próximos códigos pelo preço do pedido.');return itens;}
   }
   if(c.dominioCompra==='temp.tf'){item('falta','Gere um e-mail Temp.tf antes de iniciar.');return itens;}
   if(c.dominioCompra===SIRIUS_GMAIL){
-    const f=cotacaoSirius(financeiro,servidorSirius(c)),preco=precoEmail(c.dominioCompra,financeiro,servidorSirius(c)),preciso=(temLista(c)?comprasPendentes(c):quantidade(c.quantas))*preco;
+    const f=cotacaoSirius(financeiro,servidorSirius(c)),preco=precoEmail(c.dominioCompra,financeiro,servidorSirius(c)),preciso=(temLista(c)?comprasPendentes(c):1)*preco;
     if(f?.permitido===false)item('falta','Entre na sua conta para usar o Sirius Mail');
     else if(f?.configurado===false)item('falta','Configure a chave Sirius Mail no servidor');
     else if(f?.disponivel===false)item('falta',f.erro||'Gmail indisponível no Sirius Mail agora');
