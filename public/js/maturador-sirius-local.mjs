@@ -8,6 +8,6 @@ export async function responderSiriusLocal(p,{api,storage=globalThis.localStorag
   if(pedido?.provedor!=='sirius')throw Error('Pedido Sirius não encontrado para esta conta.');
   await prepararCodigoSirius({job,pedido,api,storage});return {pronto:true,nota:'Sirius pronta. Pode solicitar o código no Instagram.'};
  }
- let codigo;const nota=await entregarCodigoHydra({job,api,storage,enviados:new Set(),enviar:async c=>{codigo=c;}});
- return codigo?{codigo}:{esperar:true,nota:nota||'Aguardando o código Sirius desta conta.'};
+ let codigo,reenvio;const nota=await entregarCodigoHydra({job,api,storage,enviados:new Set(),reenviar:async ciclo=>{const pedido=escolherPedido((await api('hydrasms/pedidos')).pedidos,p.email);const novo={...job,precisaEmail:{...job.precisaEmail,ciclo,reenvio:true}};await prepararCodigoSirius({job:novo,pedido,api,storage});reenvio=ciclo;},enviar:async c=>{codigo=c;}});
+ return codigo?{codigo}:reenvio?{reenvio:true,ciclo:reenvio,nota:'Sirius preparada. Reenviando o código no Instagram.'}:{esperar:true,nota:nota||'Aguardando o código Sirius desta conta.'};
 }

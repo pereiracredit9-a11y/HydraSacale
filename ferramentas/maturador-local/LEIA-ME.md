@@ -3,7 +3,7 @@
 Requisitos: Windows, Google Chrome instalado e Node.js 22 ou mais recente. Não há dependências npm nem download de outro navegador.
 
 1. Extraia o ZIP inteiro para uma pasta e abra **Iniciar auxiliar do Maturador.cmd**. Mantenha essa janela aberta.
-2. No seu Chrome habitual, instale/atualize e ative o Companion 4.178.0. Entre no Hydra Scale uma vez.
+2. No seu Chrome habitual, instale/atualize e ative o Companion 4.180.0. Entre no Hydra Scale uma vez.
 3. Abra seu Gmail/Outlook nesse mesmo Chrome e permita o acesso pela extensão.
 4. No Maturador, escolha a caixa e a quantidade de contas. Em **Trabalhe em paralelo**, selecione de 2 a 5 sessões.
 5. Abra **Conectar auxiliar local** e cole o código de conexão de oito dígitos exibido na janela. Esse é um código do auxiliar, não o código recebido por e-mail.
@@ -48,5 +48,9 @@ A tentativa de testar cinco contextos no Chrome local deste ambiente falhou por 
 ### Acompanhamento em segundo plano (4.155.0)
 Após iniciar a fila, a extensão principal acompanha o auxiliar por alarme a cada 30 segundos, inclusive quando o painel está sem foco. Mantenha o Chrome principal, suas caixas de e-mail e o auxiliar abertos, com a extensão e licença ativas. Se a conexão ficar sem resposta por 2 minutos, o auxiliar pausa com esse motivo e aguarda você reconectar/continuar. Uma pausa manual não é retomada sozinha. Erros ordinários em foto e outras etapas posteriores ao cadastro ficam no relatório sem descartar todas as etapas seguintes.
 
-## Gmail Sirius (4.178.0)
+## Gmail Sirius (4.180.0)
 Escolha de 1 a 5 contas com o mesmo e-mail. Para sobrepor perfil/maturação com os próximos cadastros, use 2 a 5 sessões e pareie este auxiliar. Não é necessário abrir nem fazer login no Gmail comprado. O painel prepara a Sirius antes de cada solicitação no Instagram e libera um código pago por conta/reenvio pelo preço do pedido. Mantenha o painel aberto. Uma única sessão no Chrome principal termina toda a rotina antes de trocar a conta.
+
+## Atualização 4.180.0
+
+A abertura dos motores é organizada em sequência; depois de iniciar, cada sessão continua em paralelo. Falhas antes de solicitar um código não bloqueiam o Gmail das demais contas. O painel prepara a Sirius antes de reenviar um código atrasado (75 segundos, até duas renovações automáticas). Atualize também o Companion e recarregue o painel para usar esse fluxo.

@@ -21,7 +21,7 @@ export function contasParaEnvio(c,sorteio){
   }
   if(lista&&!usaMesmoSirius(c)&&comprasPendentes(c)){const usados=new Set(contas.map(x=>x.username));for(const x of contasParaComprar(comprasPendentes(c),base||c.nome,rnd)){let n=1,u=x.username;while(usados.has(u))u=x.username.slice(0,26)+String(n++);usados.add(u);contas.push({...x,username:u});}}
   if(!base)return contas.map(x=>({...x}));
-  if(contas.length===1)return [{...contas[0],username:base}];
+  if(contas.length===1&&!c.continuarSequencia)return [{...contas[0],username:base}];
   const inicio=Math.min(99999,Math.max(0,Math.floor(Number(c.inicioSequencia??8)||0)));
   return contas.map((x,i)=>({...x,username:base+String(inicio+i).padStart(2,'0')}));
 }
@@ -43,5 +43,5 @@ export function configParaMaisUma(c,email,pedido,usados=new Set()){
  const anterior=c.contas?.find(x=>x.email===email)||{},base=baseDigitada(c.usuarioBase);
  let username=usuarioAutomatico(email,usados);
  if(base){let n=Math.max(0,Math.floor(Number(c.inicioSequencia??8)||0));while(usados.has(base+String(n).padStart(2,'0')))n++;username=base+String(n).padStart(2,'0');}
- return {...c,modo:'nova',usuarioBase:'',quantas:1,simultaneas:1,email,username,contas:[{...anterior,email,username,pulaLogin:true,...(pedido?{hydra:true}:{})}],...(pedido?.provedor==='sirius'?{dominioCompra:'sirius-gmail',fonteEmail:'comprar'}:{fonteEmail:'proprio',dominioCompra:'mail.com'})};
+ return {...c,modo:'nova',usuarioBase:base,continuarSequencia:!!base,inicioSequencia:base?Number(username.slice(base.length)):c.inicioSequencia,quantas:1,simultaneas:1,email,username,contas:[{...anterior,email,username,pulaLogin:true,...(pedido?{hydra:true}:{})}],...(pedido?.provedor==='sirius'?{dominioCompra:'sirius-gmail',fonteEmail:'comprar'}:{fonteEmail:'proprio',dominioCompra:'mail.com'})};
 }

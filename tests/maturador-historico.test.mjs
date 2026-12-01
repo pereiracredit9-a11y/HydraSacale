@@ -49,3 +49,6 @@ test('criar mais uma reaproveita identidade e rotina, mantém e-mail e escolhe u
  const reg={chave:'r',email:'a@gmail.com',username:'carol09',status:'concluido',atualizadoEm:Date.now(),etapas:[et('cadastro','concluido')],curtidas:0,salvos:0};
  assert.match(vHistoricoInstagram({historico:[reg]},esc),/data-mat-auto="hist-mais-uma"/);assert.match(vHistoricoInstagram({historico:[reg],job:{status:'ativo'}},esc),/data-mat-auto="hist-mais-uma"[^>]*disabled/);
 });
+
+import {contasParaEnvio} from '../public/js/maturador-previa.mjs';import {configPublicaMaturador} from '../public/js/maturador-autosave.mjs';
+test('criar mais uma repetidas vezes preserva a base digitada e a numeração após salvar',()=>{let c={modo:'nova',nome:'Carol',usuarioBase:'carol_paiva.s0',inicioSequencia:8,contas:[{email:'prince@gmail.com',username:'carol_paiva.s0',hydra:true}]};const used=new Set(['carol_paiva.s0']);for(const expected of ['carol_paiva.s008','carol_paiva.s009','carol_paiva.s010','carol_paiva.s011']){c=configPublicaMaturador(configParaMaisUma(c,'prince@gmail.com',{provedor:'sirius'},used));assert.equal(c.usuarioBase,'carol_paiva.s0');assert.equal(c.username,expected);assert.equal(contasParaEnvio(c)[0].username,expected);used.add(expected);}});

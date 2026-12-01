@@ -1,3 +1,4 @@
+import {ContentLibrary} from './lib/content-library.mjs';
 import {SiriusMailPedidos,rotaSirius} from './lib/sirius-mail.mjs';
 import {paginaDaCobranca} from './public/js/bio-plan-payment.mjs';
 import {UserWorkspace} from './lib/user-workspace.mjs';
@@ -77,6 +78,7 @@ const estudio = new Estudio(P);
 const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
 const userWorkspace=new UserWorkspace(integracoes);
+const contentLibrary=new ContentLibrary(userWorkspace,videoLibrary.db);
 const siriusMail=new SiriusMailPedidos(userWorkspace);
 const emailPool=new EmailPool(integracoes);
 const notificacoesCache = new WeakMap();
@@ -547,8 +549,19 @@ function rotas(ref, dependencies = {}) {
           }
           if(seg[0]==='dashboard'){
             if(m==='GET'&&seg[1]==='contas')return responder(res,200,{contas:await contasDashboard(integracoes,user.id,principal)});
-            if(m==='POST'&&seg[1]==='conta')return responder(res,200,await dashboardConta(integracoes,user.id,principal,await lerJSONCorpo(req)));
+            if(m==='POST'&&seg[1]==='conta')return responder(res,200,await dashboardConta(integracoes,user.id,principal,await lerJSONCorpo(req),new Date(),userWorkspace));
             return responder(res,404,{erro:'Rota não encontrada.'});
+          }
+          if(seg[0]==='biblioteca'){
+            res.setHeader('Cache-Control','no-store, private');
+            if(m==='GET'&&seg.length===1)return responder(res,200,await contentLibrary.listar(user.id));
+            if(m==='PUT'&&seg[1]==='contas')return responder(res,200,await contentLibrary.salvarPreferencia(user.id,await lerJSONCorpo(req)));
+            if(m==='POST'&&seg[1]==='upload')return responder(res,200,await contentLibrary.upload(user.id,await lerJSONCorpo(req)));
+            if(m==='POST'&&seg[1]==='colecoes'&&seg.length===2)return responder(res,200,await contentLibrary.salvar(user.id,await lerJSONCorpo(req,2*1024*1024)));
+            if(m==='GET'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.detalhe(user.id,seg[2]));
+            if(m==='POST'&&seg[1]==='campanhas'&&seg.length===2)return responder(res,200,await contentLibrary.campanha(user.id,await lerJSONCorpo(req,2*1024*1024)));
+            if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='resultado')return responder(res,200,await contentLibrary.resultado(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
+            return responder(res,404,{erro:'Rota da biblioteca não encontrada.'});
           }
           if(seg[0]==='workspace'){
             if(m==='GET'&&seg.length===1)return responder(res,200,{perfil:await userWorkspace.perfil(user.id),campanhas:await userWorkspace.campanhas(user.id),metricas:await userWorkspace.minhasMetricas(user.id)});

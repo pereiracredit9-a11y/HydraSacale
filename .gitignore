@@ -15,3 +15,6 @@ companion-telegram/.venv/
 companion-telegram/__pycache__/
 *.session
 *.session-journal
+
+# Capturas e relatórios locais de QA
+/qa-library/

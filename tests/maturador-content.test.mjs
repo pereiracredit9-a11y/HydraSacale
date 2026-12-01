@@ -483,3 +483,5 @@ test('Sirius prepara fornecedor antes de clicar em Reenviar no Instagram',async(
  const antes=await rodarComTimers(x,x.api.cadastro(m));assert.equal(antes.prepararNovoCodigo,true);assert.equal(cliques,0);
  const depois=await rodarComTimers(x,x.api.cadastro({...m,siriusReenvioPronto:true}));assert.equal(depois.pedirNovoCodigo,true);assert.equal(cliques,1);
 });
+
+test('profissional reconhece título quebrado em linhas e conclui o assistente',async()=>{const x=await fixture();x.loc.pathname='/accounts/convert_to_professional_account/';let clicks=0;const fim={innerText:'Concluir',disabled:false,getBoundingClientRect:()=>({width:100,height:40}),getAttribute:()=>null,click:()=>clicks++,dispatchEvent(){}};x.doc.body={innerText:'Seu perfil de criador de conteúdo do\nInstagram está pronto\nAgora você tem mais ferramentas.'};x.doc.querySelectorAll=q=>q.startsWith('button,')?[fim]:[];const r=await x.api.profissional({jobId:'job',config:{username:'ana',tipo:'creator'}});assert.equal(r.concluido,true);assert.equal(clicks,1);});

@@ -31,10 +31,16 @@ test('conta só o que foi publicado no intervalo e recusa conta de outra pessoa'
 test('falha do provedor vira aviso na conta, sem derrubar a tela', async () => {
   const cli = { numeros: async () => { throw Error('sem acesso'); }, seguidores: async () => null };
   const r = await dashboardConta(manager(cli), 'u', null, { integracao: 'i1', conta: 'c1', periodo: '7d' }, agora);
-  assert.equal(r.erro, 'sem acesso'); assert.equal(r.totais.views, null);
+  assert.match(r.erro,/Confira a conexão/); assert.equal(r.totais.views, null);
 });
 
 test('a tela soma as contas sem contar como zero o que falhou', () => {
   const s = somarDashboard([{ totais: { posts: 2, views: 50, curtidas: 3, comentarios: 1 }, seguidores: 10, posts: [{ dia: '2026-11-30', views: 50 }] }, { erro: 'x', totais: { posts: null, views: null, curtidas: null, comentarios: null }, seguidores: null, posts: [] }]);
   assert.equal(s.views, 50); assert.equal(s.posts, 2); assert.equal(s.seguidores, 10); assert.equal(s.comErro, 1); assert.deepEqual(s.dias, [['2026-11-30', 50]]);
 });
+
+import {formatoMidia,erroDashboard} from '../lib/dashboard.mjs';
+test('views zero são preservadas e impressões não se passam por views',async()=>{const cli={numeros:async()=>({posts:[{...post('sem-view','2026-12-01T13:00:00Z',0),analytics:{views:null,impressions:999,likes:2,comments:1}},{...post('zero','2026-12-01T13:00:00Z',0),mediaProductType:'REELS'}]}),seguidores:async()=>null};const r=await dashboardConta(manager(cli),'u',null,{integracao:'i1',conta:'c1'},agora);assert.equal(r.posts.find(p=>p.id==='sem-view').views,null);assert.equal(r.posts.find(p=>p.id==='zero').views,0);assert.equal(r.posts.find(p=>p.id==='zero').formato,'reel');assert.equal(r.totais.views,0);assert.equal(r.parcial,true);assert.equal(somarDashboard([{totais:{views:null},posts:[{views:null,dia:'2026-12-01'}]}]).views,null);});
+test('formato é explícito; vídeo de feed não é classificado como Reel só pelo arquivo',()=>{assert.equal(formatoMidia({mediaType:'VIDEO',mediaProductType:'FEED'}),'post');assert.equal(formatoMidia({media_product_type:'REELS'}),'reel');assert.equal(formatoMidia({instagramPostDetails:{type:'reel'}}),'reel');assert.equal(formatoMidia({story:true}),'story');assert.deepEqual(intervalo({periodo:'hoje'},FUSO,agora),{de:'2026-12-01',ate:'2026-12-01'});});
+test('Stories guardados continuam no histórico após expirarem, isolados pelo dono',async()=>{const data=new Map(),w={ler:async(t,k,d)=>structuredClone(data.get(t+'/'+k)||d),salvar:async(t,k,v)=>data.set(t+'/'+k,structuredClone(v))};let stories=[{id:'story1',timestamp:'2026-12-01T13:00:00Z',status:'expired',analytics:{views:77},media_type:'IMAGE'}];const cli={numeros:async()=>({posts:[]}),seguidores:async()=>null,storiesPublicados:async()=>stories},m=manager(cli);const r=await dashboardConta(m,'u',null,{integracao:'i1',conta:'c1'},agora,w);assert.equal(r.posts[0].formato,'story');assert.equal(r.totais.views,77);stories=[];assert.equal((await dashboardConta(m,'u',null,{integracao:'i1',conta:'c1'},agora,w)).posts.length,1);assert.equal((await dashboardConta(m,'outro',null,{integracao:'i1',conta:'c1'},agora,w)).posts.length,0);});
+test('erros da Meta são traduzidos sem expor mensagens técnicas',()=>{assert.match(erroDashboard({status:429,message:'rate limit'}),/pausa/);assert.match(erroDashboard(Error('OAuth token 190 secret')),/Reconecte/);assert.match(erroDashboard(Error('permission denied')),/Autorize/);assert.doesNotMatch(erroDashboard(Error('internal raw provider detail secret')),/secret|provider/);});

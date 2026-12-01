@@ -32,10 +32,10 @@ export class FilaLocal {
       if(item.status!=='pendente')continue;
       item.status='ativo';item.nota='Abrindo sessão isolada…';
       const p=Promise.resolve().then(()=>this.executar(item,this));this.ativos.set(item.id,p);
-      p.then(()=>{if(!['concluido','concluido-com-erros','cancelado'].includes(item.status)){item.status='concluido';item.nota='Rotina concluída.';}},e=>{item.status=this.encerrada?'cancelado':'concluido-com-erros';item.nota=this.encerrada?'Cancelado por você.':e.message==='Este e-mail precisa de conferência: um cadastro anterior terminou com código pendente.'?e.message:'A sessão foi interrompida. Confira o navegador antes de repetir.';}).finally(()=>{
+      p.then(()=>{if(!['concluido','concluido-com-erros','cancelado'].includes(item.status)){item.status='concluido';item.nota='Rotina concluída.';}},e=>{item.status=this.encerrada?'cancelado':'concluido-com-erros';item.nota=this.encerrada?'Cancelado por você.':e.message==='Este e-mail precisa de conferência: um cadastro anterior terminou com código pendente.'?e.message:'A sessão foi interrompida: '+String(e.message||'falha no navegador').replace(/https?:\/\/[^\s]+/g,'[endereço]').slice(0,180)+'. Confira esta conta antes de repetir.';}).finally(()=>{
         // A failed registration keeps its mailbox quarantined: delayed codes
         // cannot be handed to another signup without an explicit human review.
-        if(item.job?.etapas?.some(e=>e.id==='cadastro'&&e.status==='concluido')||item.status==='concluido'||item.job&&!item.job.confirmacaoEmail&&!item.job.cadastroEnviado)this.liberar(item);
+        if(item.job?.etapas?.some(e=>e.id==='cadastro'&&e.status==='concluido')||item.status==='concluido'||item.envioIniciado===false&&!item.job?.confirmacaoEmail&&!item.job?.cadastroEnviado||item.job&&!item.job.confirmacaoEmail&&!item.job.cadastroEnviado)this.liberar(item);
         else if(item.status!=='cancelado')this.caixasBloqueadas.add(canonicoEmail(item.email));
         this.ativos.delete(item.id);this.bombear();
       });

@@ -6,8 +6,8 @@
 // escopadas no wrapper <div class="ms-pagina"> que esta tela sempre devolve (sem depender de nenhum
 // id="machine" — o contêiner real da SPA é #tela[data-aba="machine"], sem id próprio por tela).
 
-import { MOTION_CLONE_EXEMPLO } from './machine-studio-example.mjs?v=4.178.0';
-import { cartaoWan, vWan, instalarWan } from './machine-wan.mjs?v=4.178.0';
+import { MOTION_CLONE_EXEMPLO } from './machine-studio-example.mjs?v=4.180.0';
+import { cartaoWan, vWan, instalarWan } from './machine-wan.mjs?v=4.180.0';
 const chave = (S) => [S.loginUsuario?.id || "local", S.integracaoId || "local", S.contaId || "local"].join("/");
 const st = (S) => {
   if (S.machine?.chave !== chave(S)) S.machine = { chave: chave(S), cfg: null, carregando: false, erro: "", jobs: {}, arquivos: {}, admin: false, aberto: null, vista: null, cfgAberto: false };

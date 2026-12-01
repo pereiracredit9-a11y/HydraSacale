@@ -1,4 +1,4 @@
-import {prepararCodigoSirius,preparacaoSirius,liberarCodigoAutomaticoSirius} from './maturador-sirius.mjs';
+import {prepararCodigoSirius,preparacaoSirius,liberarCodigoAutomaticoSirius,renovarEsperaSirius} from './maturador-sirius.mjs';
 import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
 // Cadastro com e-mail comprado no Hydra SMS: o painel busca o código no servidor e entrega ao Companion.
 const SEM_VOLTA=new Set(['refund','canceled','failed','recusado']);
@@ -111,7 +111,7 @@ export async function comprarEmailDaVez({job,api,enviar,storage=globalThis.local
   if(domain===SIRIUS_GMAIL&&indice>0){
     const email=job.lote?.contas?.find((c,i)=>i<indice&&c.hydra&&c.email&&!/^comprar-/.test(c.email))?.email;
     if(!email)throw Error('Aguarde o e-mail da primeira conta antes de continuar.');
-    await enviar(indice,email);return 'Usando o mesmo e-mail '+email+' na próxima conta.';
+    const p=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);if(p?.provedor!=='sirius')throw Error('Não achei o pedido Sirius deste e-mail.');await prepararCodigoSirius({job,pedido:p,api,storage});await enviar(indice,email);return 'Sirius preparada. Usando o mesmo e-mail '+email+' na próxima conta.';
   }
   let r;try{r=await api(domain===SIRIUS_GMAIL?'sirius-mail/comprar':'hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',chave,...(domain===SIRIUS_GMAIL?{servidor,centavos}:{}),...(domain?{domain:domain===SIRIUS_GMAIL?'gmail.com':domain}:{})}});}catch(e){return /saldo insuficiente/i.test(e.message)?'Saldo insuficiente para a próxima conta: '+(domain===SIRIUS_GMAIL?'recarregue sua conta Sirius Mail':'recarregue na aba Hydra SMS')+'. O lote espera por aqui.':'Não consegui comprar o e-mail agora: '+e.message;}
   if(SEM_VOLTA.has(r.status)){storage.removeItem(nome);return r.provedor==='sirius'?'O pedido Sirius Mail foi encerrado. '+(r.estornado?'O valor foi estornado.':'Confira o pedido no fornecedor.'):'A compra do e-mail não foi concluída e nada foi descontado. Tentando de novo.';}
@@ -120,7 +120,7 @@ export async function comprarEmailDaVez({job,api,enviar,storage=globalThis.local
 }
 
 // Um passo da entrega do código: consulta o pedido do e-mail da conta atual e age.
-export async function entregarCodigoHydra({job,api,enviados,enviar,storage=globalThis.localStorage}){
+export async function entregarCodigoHydra({job,api,enviados,enviar,reenviar,storage=globalThis.localStorage,agora}){
   const email=job?.lote?.contas?.[job.lote.indice]?.email;
   if(!job?.codigoHydra||job.status!=='aguardando'||!email)return null;
   const achado=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);
@@ -128,9 +128,9 @@ export async function entregarCodigoHydra({job,api,enviados,enviar,storage=globa
   if(achado&&!SEM_VOLTA.has(achado.status))pedido=await api('hydrasms/email/pedido/'+encodeURIComponent(achado.id));
   if(job.sirius&&pedido?.provedor==='sirius'){
     const preparacao=preparacaoSirius(job,storage);
-    if(!preparacao?.pronto||preparacao.pedido!==pedido.id)return 'Preparando o novo código na Sirius antes de continuar.';
+    if(!preparacao?.pronto||preparacao.pedido!==pedido.id){if(reenviar)await reenviar(1);return 'Preparando o novo código na Sirius antes de continuar.';}
     if(pedido.lockedCodes>0&&!SEM_VOLTA.has(pedido.status))pedido=await liberarCodigoAutomaticoSirius({job,pedido,api,storage});
-    if((preparacao.anteriores||[]).includes(pedido.codigo))return 'Aguardando um código novo da Sirius para esta conta.';
+    if((preparacao.anteriores||[]).includes(pedido.codigo)||!pedido.codigo){if(await renovarEsperaSirius({job,pedido,reenviar,storage,agora}))return 'Preparando novamente a Sirius antes de reenviar o código no Instagram.';return 'Aguardando um código novo da Sirius para esta conta.';}
   }
   const acao=acaoHydra({pedido,enviados});
   if(acao.tipo==='enviar'){await enviar(acao.codigo);enviados.add(pedido.id+':'+acao.codigo);return 'Código do e-mail recebido e enviado ao Instagram.';}

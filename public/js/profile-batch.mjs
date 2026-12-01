@@ -139,7 +139,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
           if(!x.config.uploadDireto&&i<r.midias)continue;
           emitir('Enviando mídia',{midia:i+1,midias:p.midias.length});const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
           const item={nome:arquivo.name,arquivo,urlLocal:urlDe(arquivo),metadados:x.metadados};
-          try{await adequarFotoFeed(item).catch(()=>{}); // foto fora de 4:5 a 1,91:1 ganha margens, sem cortar, para o Instagram aceitar
+          try{if(!['story','destaque'].includes(p.tipo))await adequarFotoFeed(item).catch(()=>{}); // foto fora de 4:5 a 1,91:1 ganha margens, sem cortar, para o Instagram aceitar
             if(x.config.uploadDireto)remotas[i]=await uploadDireto(item,send,pct=>emitir('Enviando mídia',{midia:i+1,midias:p.midias.length,percentual:pct}));
             else await send(`importacao-perfil/${r.id}/midia?indice=${i}`,{metodo:'POST',bruto:await item.arquivo.arrayBuffer(),tipo:tipoArquivo(item.arquivo),cabecalhos:{'x-perfil-metadados':encodeURIComponent(JSON.stringify(x.metadados||{}))}});
           }finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}

@@ -2,9 +2,15 @@ import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 import {fonte,paginaIsolada} from './navegador.mjs';
 const clone=x=>x===undefined?undefined:structuredClone(x);
+// Serialize only creation of the CDP target and Companion startup. Once started,
+// each account continues independently; mailbox requests keep their own lock.
+const inicializacoes=new WeakMap();
+async function reservarInicio(browser){const anterior=inicializacoes.get(browser)||Promise.resolve();let liberar;const atual=new Promise(r=>liberar=r);inicializacoes.set(browser,atual);await anterior.catch(()=>{});let solto=false;return ()=>{if(solto)return;solto=true;liberar();if(inicializacoes.get(browser)===atual)inicializacoes.delete(browser);};}
+
 export async function executarWorker({browser,item,fila,entrada,mailbox,signal,aoCriar,criarPagina=paginaIsolada,temporizar=setTimeout,reterSessoes=false}){
   if(signal.aborted){item.status='cancelado';return;}
-  const context=await browser.newContext({locale:'pt-BR'}),listeners=[],timers=new Set();let pagina,fechado=false;
+  item.envioIniciado=false;
+  const liberarInicio=await reservarInicio(browser);if(signal.aborted){liberarInicio();item.status='cancelado';return;}item.nota='Preparando o navegador desta conta…';let context;try{context=await browser.newContext({locale:'pt-BR'});}catch(e){liberarInicio();throw e;}const listeners=[],timers=new Set();let pagina,fechado=false;
   let fechamento=null;
   const fecharContexto=()=>{item.sessaoMantida=false;return fechamento||(fechamento=context.close());};
   const local={},session={},sender={url:'https://hydrascale.vercel.app/painel',tab:{id:100}},owner='local/'+item.id;
@@ -54,7 +60,7 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
   const sandbox={chrome,crypto:webcrypto,URL,URLSearchParams,Map,Set,Date,Promise,Error,Number,Math,AbortSignal,Blob,TextEncoder,Uint8Array,structuredClone,btoa,atob,fetch:fetchSessao,
     setTimeout(fn,ms){if(fechado)return 0;const t=temporizar(()=>{timers.delete(t);fn();},ms);timers.add(t);return t;},clearTimeout:t=>{clearTimeout(t);timers.delete(t);}};
   const vmContext=vm.createContext(sandbox);
-  for(const f of ['maturador-core.js','maturador-outlook.js','maturador-email-usage.js','maturador-cadastro.js','instagram-session.js','story-transport.js','accountcenter-background.js','maturador-background.js'])vm.runInContext(await fonte(f),vmContext,{filename:f});
+  try{for(const f of ['maturador-core.js','maturador-outlook.js','maturador-email-usage.js','maturador-cadastro.js','instagram-session.js','story-transport.js','accountcenter-background.js','maturador-background.js'])vm.runInContext(await fonte(f),vmContext,{filename:f});}catch(e){liberarInicio();await fecharContexto().catch(()=>{});throw e;}
   const cadastro=sandbox.EstudioCadastro;
   cadastro.permitido=async()=>true;
   cadastro.passo=async(j,_cred,buscar)=>{
@@ -62,7 +68,8 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
     // Readiness must not block parallel filling, and is not a code request.
     if(!buscar)return {pronto:true,nota:'Preparando os dados desta conta em sua sessão isolada.'};
     if(!item.envioIniciado||!item.inicioConfirmacao)throw Error('O cadastro ainda não solicitou um código. Confira a guia antes de continuar.');
-    return mailbox(item,{buscar:true,jobId:j.id,email:item.email,inicio:item.inicioConfirmacao,ciclo:item.cicloSirius||0});
+    const r=await mailbox(item,{buscar:true,jobId:j.id,email:item.email,inicio:item.inicioConfirmacao,ciclo:item.cicloSirius||0});
+    if(r?.reenvio&&entrada.config.sirius){item.cicloSirius=r.ciclo;const current=Object.entries(local).find(([,v])=>v?.id===j.id);if(current&&current[1].status==='ativo'){const [key,fresh]=current;fresh.siriusReenvioPronto=true;fresh.siriusForcarReenvio=true;delete fresh.emailPendente;await chrome.storage.local.set({[key]:fresh});}return {pronto:true,nota:r.nota};}return r;
   };
   let last;
   try{
@@ -70,12 +77,13 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
     if(signal.aborted)throw Error('Cancelado.');
     const started=await call({...entrada,tipo:'ESTUDIO_MAT_START',ownerKey:owner,config:{...entrada.config,sirius:false,indiceFoto:item.indice,modo:'nova',conectarZernio:false},contas:[{email:item.email,username:item.username,pulaLogin:true}]});
     if(!started.ok)throw Error(started.nota||'Não foi possível iniciar a sessão.');
+    if(started.job)fila.atualizar(item,started.job);liberarInicio();
     while(!signal.aborted){
       const r=await call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:owner});last=r.job;
       if(last){fila.atualizar(item,last);if(['concluido','concluido-com-erros','cancelado'].includes(last.status))break;}
       await new Promise(resolve=>{const t=setTimeout(resolve,500);signal.addEventListener('abort',()=>{clearTimeout(t);resolve();},{once:true,signal:AbortSignal.timeout(600)});});
     }
     if(signal.aborted){item.status='cancelado';item.nota='Cancelado por você.';}
-  }finally{fechado=true;for(const t of timers)clearTimeout(t);timers.clear();if(!reterSessoes||signal.aborted)await fecharContexto();else item.sessaoMantida=true;for(const k of Object.keys(session))delete session[k];}
+  }finally{liberarInicio();fechado=true;for(const t of timers)clearTimeout(t);timers.clear();if(!reterSessoes||signal.aborted)await fecharContexto();else item.sessaoMantida=true;for(const k of Object.keys(session))delete session[k];}
   return last;
 }

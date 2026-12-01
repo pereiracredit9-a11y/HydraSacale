@@ -13,7 +13,7 @@ export async function abrirChromium({executablePath,headless=false,trace=()=>{}}
   if(!executablePath){for(const p of [process.env.PROGRAMFILES,process.env['PROGRAMFILES(X86)'],process.env.LOCALAPPDATA].filter(Boolean)){const f=path.join(p,'Google','Chrome','Application','chrome.exe');try{await access(f);executablePath=f;break;}catch{}}}
   if(!executablePath)throw Error('Google Chrome não encontrado. Instale o Chrome neste computador.');
   const dir=await mkdtemp(path.join(tmpdir(),'hydra-maturador-'));
-  const child=spawn(executablePath,[`--user-data-dir=${dir}`,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--no-first-run','--no-default-browser-check',...(headless?['--headless=new']:[]),'about:blank'],{windowsHide:true,stdio:'ignore'});
+  const child=spawn(executablePath,[`--user-data-dir=${dir}`,'--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--no-first-run','--no-default-browser-check',...(headless?['--headless=new','--no-sandbox','--disable-gpu','--disable-software-rasterizer','--in-process-gpu']:[]),'about:blank'],{windowsHide:true,stdio:'ignore'});
   let erro;child.on('error',e=>erro=e);let socket;
   const cleanup=async()=>{child.kill();await pausa(500);const resolved=path.resolve(dir),base=path.resolve(tmpdir());if(path.dirname(resolved)===base&&path.basename(resolved).startsWith('hydra-maturador-'))await rm(resolved,{recursive:true,force:true,maxRetries:4,retryDelay:300}).catch(()=>{});};
   try{

@@ -44,7 +44,7 @@ test('quatro motores preenchem juntos e só solicitam/recebem códigos na sua ve
   const f=new FilaLocal({intervaloConfirmacoesMs:0,limite:4,contas:contas.slice(0,4),executar:async(item,fila)=>{
     let auth=false,url='about:blank';const ctx={cookies:async()=>auth?[{name:'sessionid',value:'x',domain:'.instagram.com',path:'/'},{name:'ds_user_id',value:'123',domain:'.instagram.com',path:'/'}]:[],clearCookies:async()=>{auth=false;},close:async()=>{},request:{fetch:async()=>({ok:()=>true,status:()=>200,json:async()=>({user:{username:item.username,pk:123},status:'ok'})})}};
     const criarPagina=async()=>({page:{url:()=>url,isClosed:()=>false,goto:async u=>{url=u;navegacoes.push([item.indice,u]);},reload:async()=>{falhas++;},bringToFront:async()=>{}},script:async()=>[],dispatch:async m=>{
-      if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.178.0'};
+      if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.180.0'};
       if(m.tipo!=='ESTUDIO_MAT_STEP'||m.etapa!=='cadastro')return {concluido:true};
       if(m.prepararCadastro){preparados.add(item.indice);return {cadastroPreparado:true};}
       assert.equal(preparados.size,4,'todos os formulários preparados antes do primeiro envio');
@@ -79,7 +79,7 @@ test('motor real do Companion funciona no adaptador local sem tocar rede nem cai
   let auth=false,codigoRecebido='',closed=false,recargasInstagram=0,consultasCodigo=0;
   const context={cookies:async()=>auth?[{name:'sessionid',value:'session-test',domain:'.instagram.com',path:'/'},{name:'ds_user_id',value:'123',domain:'.instagram.com',path:'/'}]:[],clearCookies:async()=>{auth=false;},close:async()=>{closed=true;},request:{fetch:async()=>({ok:()=>true,status:()=>200,json:async()=>({user:{username:'ana0',pk:123},status:'ok'})})}};
   let url='about:blank';const criarPagina=async()=>({page:{url:()=>url,isClosed:()=>false,goto:async u=>{url=u;},reload:async()=>{recargasInstagram++;},bringToFront:async()=>{}},script:async()=>[],dispatch:async m=>{
-    if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.178.0'};
+    if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.180.0'};
     if(m.tipo==='ESTUDIO_MAT_STEP'&&m.etapa==='cadastro'){if(m.prepararCadastro)return {cadastroPreparado:true};if(!m.codigo)return {codigoEmail:true,cadastroEnviado:true};codigoRecebido=m.codigo;auth=true;return {concluido:true};}
     return {concluido:true};
   }});
@@ -109,7 +109,7 @@ test('após login, falha na foto não cancela bio e demais etapas nem bloqueia o
    return {ok:()=>true,status:()=>200,json:async()=>data};
   }}};
   const criarPagina=async()=>({page:{url:()=>state.url,isClosed:()=>false,goto:async u=>{state.url=u;},reload:async()=>{throw Error('Não deveria recarregar esta guia');},bringToFront:async()=>{}},script:async()=>[],dispatch:async m=>{
-   if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.178.0'};
+   if(m.tipo==='ESTUDIO_MAT_PING')return {ok:true,versao:'4.180.0'};
    if(m.tipo==='ESTUDIO_MAT_LOGIN'){
     if(m.consultar)return {login:state.view==='login',sessaoAtiva:state.auth};
     assert.equal(m.senha,'senha-ig-local');assert.equal(m.config.username,item.username);eventos.push(item.indice+':login');state.auth=true;state.view='home';state.url='https://www.instagram.com/';return {loginEnviado:true,andamento:true};
@@ -164,3 +164,13 @@ test('fechar janelas concluídas preserva o resultado e não fecha a sessão ain
  await post('/controle',{acao:'cancelar',filaId:r.fila.id},token);assert.deepEqual(encerradas,[0,1]);
  }finally{await app.close();}
 });
+
+// A browser may reject concurrent target/bootstrap creation under load. Only the
+// startup is serialized; running accounts still overlap.
+test('inicialização serial libera a próxima sessão mesmo quando uma abertura falha',async()=>{
+ let inicializando=0,pico=0,idx=0;const browser={newContext:async()=>({n:idx++,cookies:async()=>[],clearCookies:async()=>{},close:async()=>{}})},abort=new AbortController();
+ const f=new FilaLocal({limite:4,contas:contas.slice(0,4),executar:(item,fila)=>executarWorker({browser,item,fila,signal:abort.signal,entrada:{config:{modo:'nova',nome:'Ana',bio:'Olá',profissional:false,navegar:false},senha:'senha-teste',confirmarLista:true},mailbox:async()=>({pronto:true}),temporizar:fn=>setTimeout(fn,60000),criarPagina:async(ctx)=>{inicializando++;pico=Math.max(pico,inicializando);await pausa(5);inicializando--;if(ctx.n===1)throw Error('Falha de inicialização simulada');let url='about:blank';return {page:{url:()=>url,isClosed:()=>false,goto:async u=>{url=u;},bringToFront:async()=>{}},script:async()=>[],dispatch:async()=>({ok:true})};}})});f.bombear();
+ try{for(let n=0;n<200&&f.itens.filter(i=>i.job).length<3;n++)await pausa(5);assert.equal(pico,1);assert.equal(f.itens.filter(i=>i.job).length,3);assert.match(f.itens[1].nota,/Falha de inicialização simulada/);}finally{abort.abort();await Promise.allSettled([...f.ativos.values()]);}
+});
+
+test('falha antes de solicitar código não bloqueia o mesmo Gmail para as contas restantes',async()=>{const f=new FilaLocal({limite:1,intervaloConfirmacoesMs:0,contas:contas.slice(0,4),executar:async(item,fila)=>{item.envioIniciado=false;if(item.indice===0)throw Error('Falha ao abrir a janela');assert.equal(fila.adquirir(item),true);item.status='concluido';}});f.bombear();await concluir(f);assert.deepEqual(f.itens.map(i=>i.status),['concluido-com-erros','concluido','concluido','concluido']);assert.equal(f.caixasBloqueadas.size,0);});

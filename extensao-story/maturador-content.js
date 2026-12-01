@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.178.0')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.178.0',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.180.0')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.180.0',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -355,9 +355,9 @@
     return pendente('Nenhum dos '+lista.length+' nomes parecidos com @'+alvo+' foi aceito. Escolha outro nome base.');
   }  async function profissional(m){
     const {jobId:id,config:c}=m;const identity=await conta(c);
-    const body=normal(document.body.innerText);
+    const body=normal(document.body.innerText).replace(/\s+/g,' ');
     const pronto=/sua conta profissional esta pronta|your professional account is ready|creator profile is ready|business profile is ready|perfil de criador esta pronto|(?:teu|seu) perfil de criador(?:\/a)?(?: de conteudos?)? do instagram esta pronto|agora voce tem uma conta profissional|you now have a professional account/.test(body);
-    if(pronto){const fim=botao(/^(concluido|concluir|done|finish)$/);if(fim)cliqueReal(fim,id);return {concluido:true,nota:'O Instagram confirmou a conta profissional. Configuração concluída.'};}
+    if(pronto){const fim=botao(/^(concluido|concluir|continuar|continue|done|finish)$/);if(fim)cliqueReal(fim,id);return {concluido:true,nota:'O Instagram confirmou a conta profissional. Configuração concluída.'};}
     const wizard=/convert_to_professional_account/.test(location.pathname);
     if(!wizard&&Number(identity.accountType)===(c.tipo==='business'?2:3))return {concluido:true,nota:'A conta já é do tipo profissional selecionado.'};
     // Ao retomar, percorre a etapa visível do assistente; não repete solicitações ocultas.
@@ -523,7 +523,7 @@
       const button=icon&&(icon.closest('button,[role="button"],a[role="link"],[tabindex]')||icon.parentElement||icon);
       if(!button){const vistos=[...new Set(labels().map(e=>String(e.getAttribute('aria-label')).slice(0,18)))].slice(0,8).join(', ');await aviso('nobtn-'+acao,('Não achei o botão de '+(acao==='curtir'?'curtir':'salvar')+' no post '+postKey+'. Rótulos do post: '+(vistos||'nenhum')+'.').slice(0,235));continue;}
       const auth=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_INTENT',jobId:id,postKey,acao,info:infoPost(post,postKey)});
-      if(!auth?.permitido){if(auth?.limite)await aviso('limite-'+acao,'Limite de '+(acao==='curtir'?'curtidas':'posts salvos')+' desta rotina atingido.');continue;}
+      if(!auth?.permitido){if(auth?.limite)await aviso('limite-'+acao,'Limite de '+(acao==='curtir'?'curtidas':'posts salvos')+' desta rotina atingido. A navegação continua até completar o tempo escolhido.');continue;}
       ativo(id);if(!noEcra(icon)){icon.scrollIntoView?.({block:'center'});await espera(500);}button.click();const done=await aguardar(()=>labels().some(e=>confirmado.test(normal(e.getAttribute('aria-label')))),id,3500);
       await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_POST_RESULT',jobId:id,postKey,acao,confirmado:!!done});
     }
@@ -615,7 +615,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.178.0'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.180.0'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}
