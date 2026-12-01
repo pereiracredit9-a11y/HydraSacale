@@ -19,3 +19,12 @@ assert.match(r.url,/upload/);assert.equal(pedidos.length,2);assert.equal(pedidos
 test('arquivo recusado pelo armazenamento explica o tamanho em português',()=>{assert.match(erroDeEnvio({name:'video.mp4',size:80*1024**2},413,''),/video.mp4.*80 MB.*Supabase/);
 assert.match(erroDeEnvio({name:'v.mp4',size:60*1024**2},400,'{"message":"The object exceeded the maximum allowed size"}'),/Supabase/);
 assert.match(erroDeEnvio({name:'v.mp4',size:10},500,''),/Tente importar novamente/);});
+
+test('começar no próximo horário usa os horários fixos que ainda não passaram',()=>{const base={data:'2026-12-09',hora:'08:00',fim:'20:00',quantidade:12,intervalo:60,dias:[0,1,2,3,4,5,6],proximo:true};
+const h=horariosRotina(6,base,new Date(2026,11,1,15,30));
+assert.deepEqual(h,['2026-12-01T16:00','2026-12-01T17:00','2026-12-01T18:00','2026-12-01T19:00','2026-12-02T08:00','2026-12-02T09:00']);
+assert.equal(horariosRotina(1,base,new Date(2026,11,1,15,58))[0],'2026-12-01T17:00');
+assert.equal(horariosRotina(1,base,new Date(2026,11,1,22,0))[0],'2026-12-02T08:00');
+assert.equal(horariosRotina(1,{...base,proximo:false},new Date(2026,11,1,15,30))[0],'2026-12-09T08:00');
+// uma conta com data futura continua respeitada
+assert.equal(horariosRotina(1,{...base,inicioEm:'2026-12-05'},new Date(2026,11,1,15,30))[0],'2026-12-05T08:00');});

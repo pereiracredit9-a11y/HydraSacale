@@ -1,3 +1,9 @@
+## Atualização 4.183.0
+
+- Bot Telegram: a tradução usa a API da Anthropic (Claude), com `ANTHROPIC_API_KEY` no servidor.
+- Bot Telegram: traduzir um fluxo para inglês, espanhol, francês, italiano ou alemão, com cobrança em dólar, euro ou libra pela Revolut.
+- Biblioteca: começar no próximo horário e escolha de contas com foto, rotina e planos no padrão visual.
+
 ## Atualização 4.182.0
 
 - Biblioteca: o envio do ZIP deixou de falhar quando o armazenamento permite menos que 400 MB por arquivo; a recusa por tamanho agora explica o motivo.

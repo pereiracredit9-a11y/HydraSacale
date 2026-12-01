@@ -279,7 +279,7 @@ function rotas(ref, dependencies = {}) {
       if(caminho.startsWith('/api/webhooks/revolut/')){
         if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
         const partes=caminho.split('/').filter(Boolean);if(partes.length!==4)return responder(res,404,{erro:'Destino inválido.'});
-        try{return responder(res,200,await pagamentos.webhookRevolut(partes[3],await lerCorpo(req,32768),req.headers));}
+        try{const bruto=await lerCorpo(req,32768),r=await pagamentos.webhookRevolut(partes[3],bruto,req.headers);await telegram.webhookRevolut(partes[3],JSON.parse(bruto.toString('utf8')),process.env.SITE_URL||('https://'+req.headers.host));return responder(res,200,r);}
         catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
       }
       if(caminho.startsWith('/api/webhooks/savagepay/')){
@@ -642,6 +642,8 @@ function rotas(ref, dependencies = {}) {
             if(m==='GET'&&seg[1]==='modelo'&&seg.length===2)return responder(res,200,{config:modeloConfig()});
             if(m==='POST'&&seg[1]==='fluxos'&&seg[2]==='midia-upload')return responder(res,200,await uploadMidiaFluxo(integracoes,user.id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='fluxos'&&seg[2]==='importar-codigo'){const b=await lerJSONCorpo(req);return responder(res,201,await telegram.importarCodigo(user.id,b.codigo,b.nome));}
+            if(m==='GET'&&seg[1]==='fluxos'&&seg[3]==='precos')return responder(res,200,await telegram.precosParaTraduzir(user.id,id,url.searchParams.get('moeda')));
+            if(m==='POST'&&seg[1]==='fluxos'&&seg[3]==='traduzir')return responder(res,201,await telegram.traduzirFluxo(user.id,id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='fluxos'&&seg[3]==='exportar')return responder(res,200,await telegram.exportarFluxo(user.id,id));
             if(seg[1]==='fluxos'){
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criarFluxo(user.id,await lerJSONCorpo(req)));

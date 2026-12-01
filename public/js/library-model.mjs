@@ -1,6 +1,11 @@
 import {organizarPerfil,abrirEntradas} from './profile-archive.mjs';
 export const rotinaPadrao=()=>({data:new Date(Date.now()+86400000).toLocaleDateString('sv-SE'),hora:'08:00',fim:'20:00',quantidade:12,intervalo:60,dias:[0,1,2,3,4,5,6]});
-export function horariosRotina(total,r){
+const doisDigitos=n=>String(n).padStart(2,'0');
+const relogio=d=>d.getFullYear()+'-'+doisDigitos(d.getMonth()+1)+'-'+doisDigitos(d.getDate())+'T'+doisDigitos(d.getHours())+':'+doisDigitos(d.getMinutes());
+// "Começar no próximo horário": parte de hoje e pula os horários fixos que já passaram (com 5 minutos de folga para o envio).
+// `inicioEm` é a data escolhida para uma conta específica; só vale quando é depois de hoje.
+export function horariosRotina(total,r,agora=new Date()){
+ let corte='';if(r.proximo){corte=relogio(new Date(+agora+5*60000));const hoje=relogio(agora).slice(0,10);r={...r,data:r.inicioEm>hoje?r.inicioEm:hoje};}
  const q=Number(r.quantidade),i=Number(r.intervalo),dias=[...new Set(r.dias)];
  if(!Number.isInteger(q)||q<1||q>1440||!Number.isInteger(i)||i<1||i>1440)throw Error('Escolha uma quantidade e um intervalo válidos.');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(r.data)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.hora))throw Error('Escolha a data e o primeiro horário.');
@@ -8,7 +13,7 @@ export function horariosRotina(total,r){
  if(!dias.length||dias.some(d=>!Number.isInteger(d)||d<0||d>6))throw Error('Selecione pelo menos um dia da semana.');
  const [h,m]=r.hora.split(':').map(Number);if(h*60+m+(q-1)*i>=1440)throw Error('Os horários ultrapassam o dia. Reduza a quantidade ou o intervalo, ou comece mais cedo.');
  if(!Number.isInteger(total)||total<0||total>20000)throw Error('Quantidade de posts inválida.');
- const out=[];while(out.length<total){if(dias.includes(base.getUTCDay()))for(let n=0;n<q&&out.length<total;n++)out.push(new Date(+base+n*i*60000).toISOString().slice(0,16));base.setUTCDate(base.getUTCDate()+1);}return out;
+ const out=[];while(out.length<total){if(dias.includes(base.getUTCDay()))for(let n=0;n<q&&out.length<total;n++){const t=new Date(+base+n*i*60000).toISOString().slice(0,16);if(t>=corte)out.push(t);}base.setUTCDate(base.getUTCDate()+1);}return out;
 }
 export async function importarBiblioteca(files){
  const entries=await abrirEntradas(files),manifest=entries.find(e=>/(^|\/)(posts|publicacoes|manifest)\.json$/i.test(e.nome));let d;
