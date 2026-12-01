@@ -1,0 +1,17 @@
+ENTREGÁVEL — 4.170.0
+
+No editor de cada fluxo, Configuração > Entregável.
+
+Opções:
+- Convite pelo bot: gera convite individual para o grupo VIP vinculado. Requer que o bot administre o grupo; preserva vencimento do plano.
+- Conteúdo pelo bot: mensagem e até 10 arquivos (foto, vídeo, áudio ou documento) enviados na conversa após pagamento.
+- Usuário e site: usuário configurado, endereço HTTPS e botão de acesso. Não cria contas no site nem provisiona usuários individuais.
+- Link de acesso: endereço HTTPS fixo do grupo e texto de botão. Não requer vincular grupo ao bot; controle de acesso e revogação são gerenciados no destino.
+
+Mensagem e texto do botão são editáveis. A prévia no celular mostra o modo selecionado. Salve alterações para aplicar. Campos inválidos ou mídia sem arquivo/link impedem ativar. A opção de conteúdo não exige um grupo VIP.
+
+Funciona em grafos e fluxos por seções. Configuração acompanha salvar, importar e exportar. Grafos com cobrança e sem bloco de entrega ganham a entrega na saída paga; caminhos já configurados são preservados. Fluxos antigos sem configuração continuam usando o convite individual pelo bot.
+
+Nenhum conteúdo do entregável é enviado antes da confirmação. Webhook duplicado não repete a entrega; retentativa de arquivos usa o progresso guardado no estado do atendimento. Não há teste com contas reais ou transações.
+
+Validação: 239 testes locais aprovados; 4 ignorados; zero falhas. Inclui o editor com alteração de modo, usuário e site na prévia, pagamento, normalização de fluxo, destino sem grupo e recuperação de falha em arquivo.

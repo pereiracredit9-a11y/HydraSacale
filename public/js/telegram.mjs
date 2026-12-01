@@ -1,3 +1,4 @@
+import {vEntregavel,normalizarEntregavel,bolhasEntregavel} from './telegram-entregavel.mjs';
 import {vCobrancasProntas,cobrancasDoFluxo} from './telegram-cobrancas-auto.mjs';
 import {vRemarketing,vPreviaRemarketing,vContatosRemarketing,contatosRemarketing,publicoRemarketing} from './telegram-remarketing.mjs';
 import {lerOfertaEntrada,vEditorOfertaEntrada,vPreviaOfertaEntrada,lerFormularioOferta,adicionarOfertaEntrada} from './telegram-oferta-entrada.mjs';
@@ -67,7 +68,7 @@ const MENU_GRAFO = [
 ];
 const ANALISE = ["pagamentos", "top", "starts", "followup", "conversoes", "botoes"];
 const ehGrafo = () => tg.rasc?.config?.versao === 3;
-const menuAtual = () => [["Estúdio",[["visao","Fluxo completo","flow"]]],...(ehGrafo()?MENU_GRAFO:MENU),["Configuração",[["recebimentos","Recebimentos","cash"]]]];
+const menuAtual = () => [["Estúdio",[["visao","Fluxo completo","flow"]]],...(ehGrafo()?MENU_GRAFO:MENU),["Configuração",[["entregavel","Entregável","box"],["recebimentos","Recebimentos","cash"]]]];
 const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando escolha", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
 const tg = { gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, gateways:[], tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [], fu: { filtro: "semCompra", texto: "{nome}, vi que você começou a falar comigo e não finalizou. Ainda dá tempo de garantir o seu acesso.", botao: "Ver oferta", minHoras: 2, campanha: "", rodando: false, msg: "" } };
 const reais = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -186,7 +187,7 @@ function telaBot() {
 function telaFluxos() {
   if(tg.aviso011)return configurar(tg.aviso011,"migracao-011-telegram-fluxos.sql");
   return `<div class="tgs-library-head"><div><span class="tgs-eyebrow">SEUS FLUXOS</span><h2>O próximo passo começa aqui.</h2><p>Abra, personalize e acompanhe cada caminho do seu bot.</p></div><div><span>${tg.fluxos.length} / 20 fluxos</span><button class="btn" data-tg="novabase">＋ Base de 3 planos</button></div></div><div class="tg-grid tgs-flow-library">${tg.fluxos.map(cartaoFluxo).join('')||'<div class="tgs-empty"><span>↳</span><h3>Uma conversa cheia de possibilidades.</h3><p>Capture um fluxo no Telegram ou comece com a sua base.</p></div>'}</div>
-  <form id="tgClonar" class="tgs-import-card"><div><span class="tgs-eyebrow">DO TELEGRAM PARA O SEU ESTÚDIO</span><h2>Traga a conversa.<br>A gente monta o fluxo.</h2><p>Percorra o bot como cliente. Capture o histórico na extensão e importe o ZIP com mensagens, pausas, botões e mídias.</p><ol><li><b>01</b> Percorrer e capturar</li><li><b>02</b> Conferir os arquivos</li><li><b>03</b> Personalizar sua cópia</li></ol><a href="/api/extensao-story/download?v=4.169.0" download>Baixar Companion · v4.169.0 ↗</a></div><div class="tgs-import-form"><label class="tg-envio tgs-drop"><span>↥</span><b id="tgClonArqNome">${tg.clonArq?esc(tg.clonArq.name):'Escolher ZIP da captura'}</b><small>Inclua o pacote completo gerado pela extensão</small><input type="file" id="tgClonArq" accept=".zip,application/zip"></label><label class="tg-f">Nome do seu fluxo<input id="tgClonNome" maxlength="40" placeholder="Usar o nome do bot capturado"></label><p id="tgClonProg" role="status" aria-live="polite">${esc(tg.clonMsg||'')}</p><button class="btn prim" type="submit" ${tg.ocupado?'disabled':''}>Importar e revisar o fluxo →</button></div></form>
+  <form id="tgClonar" class="tgs-import-card"><div><span class="tgs-eyebrow">DO TELEGRAM PARA O SEU ESTÚDIO</span><h2>Traga a conversa.<br>A gente monta o fluxo.</h2><p>Percorra o bot como cliente. Capture o histórico na extensão e importe o ZIP com mensagens, pausas, botões e mídias.</p><ol><li><b>01</b> Percorrer e capturar</li><li><b>02</b> Conferir os arquivos</li><li><b>03</b> Personalizar sua cópia</li></ol><a href="/api/extensao-story/download?v=4.170.0" download>Baixar Companion · v4.170.0 ↗</a></div><div class="tgs-import-form"><label class="tg-envio tgs-drop"><span>↥</span><b id="tgClonArqNome">${tg.clonArq?esc(tg.clonArq.name):'Escolher ZIP da captura'}</b><small>Inclua o pacote completo gerado pela extensão</small><input type="file" id="tgClonArq" accept=".zip,application/zip"></label><label class="tg-f">Nome do seu fluxo<input id="tgClonNome" maxlength="40" placeholder="Usar o nome do bot capturado"></label><p id="tgClonProg" role="status" aria-live="polite">${esc(tg.clonMsg||'')}</p><button class="btn prim" type="submit" ${tg.ocupado?'disabled':''}>Importar e revisar o fluxo →</button></div></form>
   <div class="tgs-start-options"><section class="tg-vidro tg-bloco"><span class="tgs-eyebrow">COMEÇAR DO ZERO</span><h3>A sua ideia, o seu caminho.</h3><form id="tgFluxoNovo"><label class="tg-f">Nome do fluxo<input id="tgFluxoNome" maxlength="40" placeholder="Ex.: Minha jornada VIP" required></label><button class="btn" type="submit">Criar fluxo vazio →</button></form></section><section class="tg-vidro tg-bloco"><span class="tgs-eyebrow">MODELOS E IMPORTAÇÕES</span><h3>Um ponto de partida.</h3><details><summary>Usar um modelo pronto</summary><div class="tg-pilha"><button class="btn" data-tg="usarmodelo">Funil por seções</button><button class="btn" data-tg="usarfoxpriv">Roteiro completo · 133 blocos</button></div></details><details><summary>Importar código ou JSON</summary><form id="tgImportar"><label class="tg-f">Nome<input id="tgImpNome" maxlength="40" placeholder="Nome da nova cópia"></label><label class="tg-envio"><span id="tgImpArqNome">${esc(tg.impArq||'Escolher .json ou .txt')}</span><input type="file" id="tgImpArq" accept=".json,.txt"></label><textarea id="tgImpCodigo" rows="3" placeholder="Código SHK1, STG1 ou FOX…">${esc(tg.impTexto)}</textarea><button class="btn" type="submit">Importar código</button></form></details></section></div>
   ${tg.biblioteca.length?'<h3 class="tg-sub-t">Biblioteca da plataforma</h3><div class="tg-grid">'+tg.biblioteca.map(cartaoBib).join('')+'</div>':''}`;
 }
@@ -248,6 +249,7 @@ const fmtDur = formatarPausaTelegram;
 function secao(s, f) {
   const c = tg.rasc.config;
   if (s === "visao") return vFluxoStudio(c);
+  if(s==='entregavel'){c.entregavel||=normalizarEntregavel({modo:'grupo'});return vEntregavel(c)+(c.entregavel.modo==='bot'?midias('entregavel.midias','Arquivos entregues pelo bot'):'');}
   if(s==="recebimentos")return vRecebimentos();
   if (s === "bots") return secBots(f);
   if (s === "roteiro") return secRoteiro();
@@ -324,6 +326,7 @@ function secBots(f) {
 // ---------- prévia no celular ----------
 const NOME_MIDIA = { foto: "Foto", video: "Vídeo", audio: "Áudio", voz: "Mensagem de voz", documento: "Arquivo" }, ICO_MIDIA = { foto: "image", video: "video", audio: "audio", voz: "audio", documento: "file" };
 function bolhasDe(sec) {
+  if(sec==='entregavel')return bolhasEntregavel(tg.rasc.config.entregavel);
   if (ehGrafo()) return bolhasGrafo();
   const c = tg.rasc.config, o = c.oferta, b = o.bump;
   const doPasso = (l) => (l || []).map((e) => e.tipo === "mensagem" ? { x: e.texto } : e.tipo === "midia" ? { x: e.texto, midia: e.midia?.tipo || "foto", recurso:e.midia } : { pausa: e.segundos ?? e.minutos * 60 });
@@ -331,7 +334,7 @@ function bolhasDe(sec) {
   const pix = (v) => [{ x: o.textoPix || "Para liberar o acesso, pague o Pix abaixo.", pix: reais(v), botoes: ["Já paguei"] }];
   const extra = (k) => { const x = c[k]; return x.ativo ? [{ x: x.texto, valor: reais(x.centavos), botoes: [x.botaoSim || `Quero! (${reais(x.centavos)})`, x.botaoNao || "Agora não"] }, ...(x.entrega ? [{ x: x.entrega }] : []), ...(x.midias || []).map((m) => ({ midia: m.tipo, recurso:m }))] : []; };
   const bump = b.ativo ? [{ x: b.texto, valor: reais(b.centavos), botoes: [`Sim, adicionar (+${reais(b.centavos)})`, "Não, obrigado"] }, ...(b.entrega ? [{ x: b.entrega }] : [])] : [];
-  const planos = [...menu(false), ...pix(o.planos[0]?.centavos || 0), { x: o.aoPagar || "Pagamento confirmado! Seu acesso: {link}" }];
+  const planos = [...menu(false), ...pix(o.planos[0]?.centavos || 0), ...(c.entregavel?bolhasEntregavel(c.entregavel):[{ x: o.aoPagar || "Pagamento confirmado! Seu acesso: {link}" }])];
   const packs = o.packs.length ? [...menu(true), ...o.packs.slice(0, 1).flatMap((p) => [{ x: p.texto }, ...(p.midias || []).map((m) => ({ midia: m.tipo, recurso:m }))])] : [];
   const assin = c.assinatura.renovar ? [{ x: c.assinatura.texto || "Seu acesso VIP vence em breve. Renove agora:", pix: reais(o.planos[0]?.centavos || 0), botoes: ["Já paguei"] }, { x: c.mensagemExpirou }] : [];
   const mapa = { boas: doPasso(c.boasVindas), previas: doPasso(c.previas), planos, bump, upsell: extra("upsell"), downsell: extra("downsell"), packs, assinatura: assin };
@@ -401,6 +404,7 @@ function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduc
 function mudou(e, S, api, aviso, final) {
   if(tg.ocupado==='midias')return;
   const t = e.target;
+  if(t.dataset.entregavel){tg.rasc.config.entregavel||=normalizarEntregavel({modo:'grupo'});tg.rasc.config.entregavel[t.dataset.entregavel]=t.value;sujar();if(t.dataset.entregavel==='modo'&&final)desenhar(S,api,aviso);return;}
   const ofertaForm=t.closest?.("#tgOfertaForm");if(ofertaForm&&tg.ofertaEntrada){tg.ofertaEntrada=lerFormularioOferta(ofertaForm);const previa=document.getElementById("tgOfertaPreview");if(previa)previa.innerHTML=vPreviaOfertaEntrada(tg.rasc.config,tg.ofertaEntrada);return;}
   if(t.dataset.tgsVar){try{alterarVariacao(tg.variacao.config,t.dataset.tgsVar,t.value);}catch(err){if(final)aviso(err.message,true);}return;}
   if(t.id==='tgRmkOrigem'&&final){if(tg.fu.rodando)return;tg.fu.origemFluxo=t.value;tg.fu.etapa='';tg.fu.botId='';tg.analise=null;return carregarRemarketing(S,api,aviso);}
@@ -747,6 +751,7 @@ function bolhasGrafo() {
     else if (n.tipo === "resposta") { if (n.texto) out.push({ x: n.texto }); out.push({ nota: `aguarda resposta (até ${fmtDur(n.timeoutSeg)})` }); }
     else if (n.tipo === "botoes") out.push({ x: n.texto, botoes: n.botoes.map((b) => b.texto) });
     else if (n.tipo === "pix") out.push({ x: n.textoAntes || "Para liberar o acesso, pague o Pix abaixo.", pix: reais(n.centavos), botoes: ["Já paguei"] });
+    else if(n.tipo==='entrega'&&tg.rasc.config.entregavel)out.push(...bolhasEntregavel(tg.rasc.config.entregavel));
     else if (n.tipo === "entrega") out.push({ x: n.texto || "Pagamento confirmado! Toque no botão para entrar no grupo.", botoes: [n.botao] });
   }
   return out;
