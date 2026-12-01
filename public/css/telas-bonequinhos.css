@@ -1,0 +1,104 @@
+/* Dashboard e Biblioteca no padrão da plataforma: bonequinhos, títulos grandes e cartões cheios. */
+.hb{display:inline-grid;place-items:center;flex:0 0 auto;width:var(--hb-px);height:var(--hb-px);font-style:normal;line-height:0}
+.hb:empty{background:var(--hb);border-radius:44% 56% 52% 48%/52% 46% 54% 48%;transform:scale(.82)}
+.hb .mb-bot{filter:drop-shadow(0 8px 10px #0007);transition:transform .22s ease}
+.hb-cena{position:relative;width:260px;height:180px;flex:0 0 260px}
+.hb-cena .hb-grande{position:absolute;left:30px;top:0;transform:rotate(-9deg);z-index:1}
+.hb-cena .hb-par{position:absolute;right:14px;top:66px;transform:rotate(11deg);z-index:2}
+.hb-cena .hb-fala{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;color:#b9b9c2}
+#tela[data-aba="semana"]>.mb-faixa,#tela[data-aba="biblioteca"]>.mb-faixa{display:none}
+
+/* topo */
+#dashRaiz .dash-topo,#libraryStudio .lb-header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"texto cena" "acoes cena";align-items:center;column-gap:24px;row-gap:16px;padding:6px 0 18px;border-bottom:1px solid #ffffff17;margin-bottom:22px}
+#dashRaiz .dash-topo>div:first-child,#libraryStudio .lb-header>div:first-child{grid-area:texto}
+#dashRaiz .dash-top-actions,#libraryStudio .lb-header>.lb-acoes{grid-area:acoes;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start}
+#dashRaiz .dash-topo>.hb-cena,#libraryStudio .lb-header>.hb-cena{grid-area:cena;justify-self:end}
+#dashRaiz .dash-topo h1,#libraryStudio .lb-header h1{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:clamp(46px,5.6vw,72px);font-weight:800;letter-spacing:-.045em;line-height:1;margin:10px 0 12px}
+#dashRaiz .dash-topo p,#libraryStudio .lb-header p{font-size:17px;color:#b9b9c2}
+
+/* títulos e textos */
+#dashRaiz h2,#libraryStudio h2,#libraryStudio h3{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-weight:800;letter-spacing:-.025em}
+#dashRaiz .dash-bloco h2,#libraryStudio .lb-section-title h2{font-size:25px}
+#dashRaiz .dash-eyebrow,#libraryStudio .lb-eyebrow{font-size:11.5px;font-weight:700}
+#dashRaiz .dash-bloco{border-radius:22px;border:1.5px solid #ffffff1c;padding:24px}
+#dashRaiz .dash-bloco>header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#dashRaiz .dash-bloco>header>.hb+div{margin-right:auto}
+
+/* números */
+#dashRaiz .dash-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#dashRaiz .dash-kpis article{position:relative;border-radius:22px;border:1.5px solid #ffffff1c;padding:20px 22px;min-height:150px;overflow:hidden;transition:transform .2s ease,border-color .2s ease}
+#dashRaiz .dash-kpis article:hover,#libraryStudio .lb-library-stats>div:hover{transform:translateY(-3px);border-color:#ffffff55}
+#dashRaiz .dash-kpis article:hover .mb-bot,#libraryStudio .lb-library-stats>div:hover .mb-bot{transform:rotate(-10deg) scale(1.09)}
+#dashRaiz .dash-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;font-weight:700}
+#dashRaiz .dash-kpis article>b{display:block;font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:clamp(36px,3.6vw,50px);font-weight:800;line-height:1.1;margin:2px 0}
+#dashRaiz .dash-kpis article>small{font-size:13px}
+
+#libraryStudio .lb-library-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;background:none;border:0;padding:0}
+#libraryStudio .lb-library-stats>div{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:16px;background:#141417;border:1.5px solid #ffffff1c;border-radius:22px;padding:18px 20px;transition:transform .2s ease,border-color .2s ease}
+#libraryStudio .lb-library-stats .hb{grid-row:1/3}
+#libraryStudio .lb-library-stats b{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:40px;font-weight:800;line-height:1;text-align:left}
+#libraryStudio .lb-library-stats span:not(.hb){font-size:13.5px;font-weight:600;align-self:end}
+
+/* área de envio e passos */
+#libraryStudio .lb-drop{border-radius:26px;border:2px dashed #ffffff4a;transition:border-color .2s ease,transform .2s ease}
+#libraryStudio .lb-drop:hover,#libraryStudio .lb-drop:focus-visible{border-color:#fff;transform:translateY(-2px)}
+#libraryStudio .lb-drop:hover .mb-bot{transform:translateY(-6px) rotate(-7deg)}
+#libraryStudio .lb-drop h2{font-size:clamp(28px,3vw,38px)}
+#libraryStudio .lb-drop p{font-size:16px}
+#libraryStudio .lb-drop .lb-btn{font-size:15px;font-weight:700;border-radius:999px;padding:14px 28px}
+#libraryStudio .lb-intro{border-radius:26px;border:1.5px solid #ffffff1c}
+#libraryStudio .lb-flow li{display:flex;align-items:center;gap:14px}
+#libraryStudio .lb-flow li>span:not(.hb){font-size:16px;font-weight:700}
+#libraryStudio .lb-flow li small{display:block;font-size:13px;font-weight:400}
+#libraryStudio .lb-btn{font-weight:700;border-radius:13px}
+#libraryStudio .lb-empty,#libraryStudio .lb-collection{border-radius:22px;border:1.5px solid #ffffff1c}
+#libraryStudio .lb-empty{display:flex;flex-direction:column;align-items:center;text-align:center}
+#libraryStudio .lb-collection-art{display:flex;align-items:center;justify-content:center;position:relative}
+
+/* contas, formatos, vazios e mídias */
+#dashRaiz .dash-account-card,#dashRaiz .dash-format-cards>button,#dashRaiz .dash-post{border-radius:20px;border-width:1.5px}
+#dashRaiz .dash-account-name b{font-size:16px}
+#dashRaiz .dash-account-metrics b,#dashRaiz .dash-format-cards strong{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-weight:800}
+#dashRaiz .dash-format-cards strong{font-size:40px}
+#dashRaiz .dash-format-cards button>div{display:flex;align-items:center;gap:12px}
+#dashRaiz .dash-format-cards button>div>b{font-size:18px;margin-right:auto}
+#dashRaiz .dash-periodos button,#dashRaiz .dash-format-filter button{font-weight:700;border-radius:999px}
+#dashRaiz .dash-chart-empty,#dashRaiz .dash-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+#dashRaiz .dash-post .sem-capa{display:grid;place-items:center}
+
+@media (max-width:900px){
+#dashRaiz .dash-kpis,#libraryStudio .lb-library-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:620px){
+#dashRaiz .dash-topo,#libraryStudio .lb-header{grid-template-columns:minmax(0,1fr);grid-template-areas:"texto" "acoes"}
+#dashRaiz .dash-topo>.hb-cena,#libraryStudio .lb-header>.hb-cena{display:none}
+#dashRaiz .dash-kpis,#libraryStudio .lb-library-stats{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.hb .mb-bot,#dashRaiz .dash-kpis article,#libraryStudio .lb-drop{transition:none}}
+
+/* leitura: nada menor que 12,5px */
+#dashRaiz :is(.dash-eyebrow,.dash-count,.dash-account-seal),#libraryStudio .lb-eyebrow{font-size:12px}
+#dashRaiz :is(.dash-account-metrics small,.dash-account-name>small,.dash-account-status,.dash-account-card footer a,.dash-account-error,.dash-grafico b,.dash-grafico span,.dash-caption,.dash-nota,.dash-post small,.dash-post-label,.dash-post a,.dash-rank-row>div>small,.dash-rank-row>strong>small,.dash-health-stats span,.dash-highlights>a p,.dash-format-cards>button>small,.dash-format-cards footer,.dash-format-cards footer b,.dash-small-pill,.dash-updated,.dash-format-filter>span){font-size:13px;line-height:1.45}
+#dashRaiz :is(.dash-periodos button,.dash-format-filter button,.dash-top-actions>a,.dash-top-actions>button,.dash-atualizar,.dash-datas label,.dash-datas button,.dash-health-row,.dash-health-row>b,.dash-cta,.dash-post p,.dash-aviso,.dash-vazio,.dash-more,.dash-progresso,.dash-account-tools input,.dash-bloco header button,.dash-bloco header small){font-size:14px}
+#dashRaiz :is(.dash-post b,.dash-rank-row>div>b,.dash-highlights>a b){font-size:15.5px}
+#dashRaiz .dash-kpi-head span{font-size:15.5px;font-weight:700}
+#dashRaiz .dash-kpis article>small{font-size:13.5px}
+#libraryStudio :is(.lb-drop small,.lb-tags span,.lb-pill,.lb-help pre,.lb-collection p,.lb-campaigns small,.lb-field small,.lb-post-meta p,.lb-note,.lb-account small,.lb-plan-presets small,.lb-plan-presets em,.lb-plan-switches small,.lb-agenda article p){font-size:13px;line-height:1.45}
+#libraryStudio :is(.lb-btn,.lb-field,.lb-check,.lb-link,.lb-help,.lb-steps button,.lb-collection>b,.lb-empty p,.lb-flow li small,.lb-plan-switches label,.lb-account-settings){font-size:14px}
+
+/* preto e branco da plataforma, como no Maturador */
+:root[data-theme=monobots] :is(#dashRaiz,#libraryStudio){--dash-bg:#090909;--dash-card:#141414;--dash-line:#ffffff1c;--dash-muted:#a3a3a3;--lb-bg:#090909;--lb-card:#141414;--lb-line:#ffffff1c;--lb-muted:#a3a3a3}
+:root[data-theme=monobots] #dashRaiz :is(.dash-bloco,.dash-kpis article,.dash-empty),:root[data-theme=monobots] #libraryStudio :is(.lb-library-stats>div,.lb-drop,.lb-intro,.lb-empty,.lb-collection,.lb-panel,.lb-help){background:#141414}
+:root[data-theme=monobots] #dashRaiz :is(.dash-account-card,.dash-format-cards>button,.dash-post){background:#1d1d1d}
+:root[data-theme=monobots] #dashRaiz .dash-kpis article.destaque{background:#f4f4f5;color:#0b0b0b}
+:root[data-theme=monobots] #dashRaiz .dash-kpis article.destaque :is(b,span,small){color:#0b0b0b}
+:root[data-theme=monobots] :is(#dashRaiz .dash-periodos,#libraryStudio .lb-intro .lb-tags span){background:#141414}
+:root[data-theme=monobots] #dashRaiz .dash-periodos button[aria-pressed=true]{background:#f4f4f5;color:#0b0b0b}
+#libraryStudio .lb-acoes .lb-btn,#dashRaiz .dash-top-actions>*{align-self:center}
+#dashRaiz .dash-avatar{background:none}
+#dashRaiz .dash-highlights>a{display:flex;align-items:center;gap:14px}
+#dashRaiz .dash-highlights>a>div{margin-right:auto}
+#dashRaiz .dash-highlights>a>.hb{background:none;border:0;padding:0}
+#dashRaiz .dash-highlights>a>.hb:empty{background:var(--hb)}
+#libraryStudio .lb-help{border:1.5px solid #ffffff1c;border-radius:18px;padding:16px 20px;margin-top:14px}
+#libraryStudio .lb-empty h3{font-size:24px}

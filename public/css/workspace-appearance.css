@@ -1,5 +1,6 @@
 /* Identidade compartilhada do workspace */
-:root{--workspace-accent:#a5ebd0;--workspace-accent-soft:#a5ebd010;--workspace-accent-line:#a5ebd045}
+:root{--workspace-accent:#f4f4f5;--workspace-accent-soft:#f4f4f510;--workspace-accent-line:#f4f4f545}
+:root[data-hydra-accent=mint]{--workspace-accent:#a5ebd0;--workspace-accent-soft:#a5ebd010;--workspace-accent-line:#a5ebd045}
 :root[data-hydra-accent=violet]{--workspace-accent:#c6b5ff;--workspace-accent-soft:#c6b5ff10;--workspace-accent-line:#c6b5ff45}
 :root[data-hydra-accent=blue]{--workspace-accent:#a5c8ff;--workspace-accent-soft:#a5c8ff10;--workspace-accent-line:#a5c8ff45}
 :root[data-hydra-accent=amber]{--workspace-accent:#f2d394;--workspace-accent-soft:#f2d39410;--workspace-accent-line:#f2d39445}

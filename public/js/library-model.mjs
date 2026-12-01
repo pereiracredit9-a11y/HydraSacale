@@ -19,3 +19,8 @@ export async function importarBiblioteca(files){
  d.posts=d.posts.map((p,i)=>({...p,id:'post-'+(i+1),tipo:p.tipo==='destaque'?'story':p.tipo,selecionado:true}));return d;
 }
 export function validarConteudo(posts){if(!posts.length)throw Error('Selecione pelo menos uma publicação.');for(const p of posts){if(!p.midias?.length||p.midias.length>20)throw Error('Cada publicação precisa de 1 a 20 mídias.');if(String(p.legenda||'').length>2200)throw Error('A legenda de '+p.id+' ultrapassa 2.200 caracteres.');}return posts;}
+
+export function erroDeEnvio(arquivo,status,resposta=''){
+ if(status===413||/maximum allowed size|payload too large/i.test(resposta))return 'O arquivo '+arquivo.name+' tem '+Math.ceil(arquivo.size/1024**2)+' MB e passa do limite do armazenamento. Use um arquivo menor (no plano gratuito do Supabase são 50 MB) ou aumente o limite em Supabase → Storage → Settings.';
+ return 'Não foi possível guardar '+arquivo.name+'. Tente importar novamente.';
+}

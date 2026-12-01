@@ -1,3 +1,8 @@
+## Atualização 4.182.0
+
+- Biblioteca: o envio do ZIP deixou de falhar quando o armazenamento permite menos que 400 MB por arquivo; a recusa por tamanho agora explica o motivo.
+- Biblioteca e Dashboard no padrão visual da plataforma, com os bonequinhos; destaque branco por padrão.
+
 ## 4.181.0 — Códigos Sirius, lote completo e fotos do feed
 
 - Gmail comprado identificado como API: o painel busca e entrega o código da conta atual. Mantenha o painel aberto.

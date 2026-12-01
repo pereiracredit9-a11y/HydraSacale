@@ -157,6 +157,9 @@ function painel(){
       const spec=PERSONAGENS_MATURADOR[slot.dataset.maturadorBot]||PERSONAGENS_MATURADOR.conta;
       slot.textContent='';slot.append(criarBot(...spec));
     }
+    for(const slot of document.querySelectorAll('[data-mono-bot]'))if(!slot.querySelector('.mb-bot')){
+      const [forma,cor,px]=slot.dataset.monoBot.split(',');slot.textContent='';slot.append(criarBot(forma,cor,Number(px)||44));
+    }
     for(const slot of document.querySelectorAll('[data-mono-progresso]')){
       if(!document.getElementById('monoProgressoCSS')){const css=document.createElement('style');css.id='monoProgressoCSS';css.textContent=CSS_PROGRESSO;document.head.append(css);}
       let cena=slot.querySelector('.mp-cena');if(!cena){cena=criarCenaProgresso(document,criarBot);slot.append(cena);}
