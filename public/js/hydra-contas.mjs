@@ -1,3 +1,4 @@
+import {fotoConta} from './profile-account-view.mjs';
 // Painel "Suas contas": rostos com anel, saúde da operação e detalhe de cada conta.
 const REDES = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube" };
 const num = (n) => (Number.isFinite(Number(n)) && n !== null ? Number(n).toLocaleString("pt-BR") : "—");
@@ -12,13 +13,13 @@ export function estadoConta(S, c) {
   return s && s.ok === false ? "ruim" : "ok";
 }
 const letra = (c) => String(c.usuario || "?").replace(/^@/, "").slice(0, 1).toUpperCase();
-const foto = (c, esc, cls = "") => (c.foto && /^https:\/\//.test(c.foto) ? `<img class="${cls}" src="/api/foto-conta?u=${encodeURIComponent(c.foto)}" alt="" loading="lazy" decoding="async" data-hy-letra="${esc(letra(c))}">` : `<span class="hy-inicial ${cls}">${esc(letra(c))}</span>`);
+const foto = (c, esc, cls = "") => (fotoConta(c) ? `<img class="${cls}" src="${esc(c.foto.startsWith('data:')?c.foto:'/api/foto-conta?u='+encodeURIComponent(c.foto))}" alt="" loading="lazy" decoding="async" data-hy-letra="${esc(letra(c))}">` : `<span class="hy-inicial ${cls}">${esc(letra(c))}</span>`);
 // Se a foto não carregar, troca pela inicial em vez de deixar um círculo preto.
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("error", (ev) => { const i = ev.target; if (i?.tagName !== "IMG" || i.dataset?.hyLetra === undefined) return; const s = document.createElement("span"); s.className = "hy-inicial " + i.className; s.textContent = i.dataset.hyLetra; i.replaceWith(s); }, true);
 const ROTULO = { ok: "Saudável", ruim: "Com problema", off: "Pausada" };
 export function vPainelContas(S, esc, { agendados = 0, atencao = 0 } = {}) {
   // Contas com foto e conectadas primeiro; sem foto/pausadas vão para o fim.
-  const peso = (c) => (c.foto && /^https:\/\//.test(c.foto) ? 0 : 2) + (estadoConta(S, c) === "off" ? 1 : 0);
+  const peso = (c) => (fotoConta(c) ? 0 : 2) + (estadoConta(S, c) === "off" ? 1 : 0);
   const contas = contasDaOperacao(S).map((c, i) => ({ c, i })).sort((a, b) => peso(a.c) - peso(b.c) || a.i - b.i).map((x) => x.c).filter((c) => estadoConta(S, c) !== "off"); // suspensas/pausadas saem da rota e da contagem
   if (!contas.length) return "";
   const estados = contas.map((c) => estadoConta(S, c)), ruins = estados.filter((e) => e === "ruim").length, pausadas = estados.filter((e) => e === "off").length, ativas = estados.filter((e) => e === "ok").length;

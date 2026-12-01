@@ -1,3 +1,4 @@
+import {registrarFotoMaturador,acompanharFotoMaturador} from './account-photo-sync.mjs';
 import {pedirCompanion} from './story-editor.mjs';
 // Checagem rápida antes de mexer em qualquer conta: a extensão responde? Há aba do Instagram? Falha igual para as contas seguintes por 25 s
 // (em vez de cada uma esperar 60 s) e a aba encontrada ganha o selo "● Estúdio".
@@ -29,11 +30,13 @@ export async function aplicarIdentidadePerfil({username,bio,foto,novoUsuario='',
   const call=(tipo,payload={})=>pedir(tipo,'ESTUDIO_MAT_RESULT',{ownerKey,...payload},60000);
   const start=await call('ESTUDIO_MAT_START',{tabId:diag.selecionada,config:{modo:'existente',username,bio,foto,novoUsuario,nomePerfil:nome,profissional:false,navegar:false,seguir:false,dm:false,publicarStory:false}});
   if(!start?.ok||!start.job?.id)throw Error(start?.nota||'Não foi possível iniciar foto e bio de @'+username+'.');
+  registrarFotoMaturador(ownerKey,start.job.id,foto,{username});
   let statusFinal='';
   try{
   for(let i=0;i<limite;i++){
     await esperar(1000);const r=await call('ESTUDIO_MAT_STATUS'),j=r?.job;if(j?.status)statusFinal=j.status;
     if(!r?.ok||j?.id!==start.job.id)throw Error('O preparo de @'+username+' mudou. Confira no Maturador.');
+    await acompanharFotoMaturador(ownerKey,j);
     progresso('@'+username+': '+(j.nota||'Aplicando foto e bio…'));
     if(j.status==='concluido')return {...j,usuarioFinal:j.usuarioFinal||''};
     if(['aguardando','concluido-com-erros'].includes(j.status)){const resto=(j.etapas||[]).filter(e=>e.status!=='concluido');if(resto.length&&resto.every(e=>['usuario','nome'].includes(e.id)))return {...j,usuarioFinal:resto.some(e=>e.id==='usuario')?'':(j.usuarioFinal||''),avisoUsuario:resto.map(e=>(e.nome||e.id)+': '+(e.resultado||j.nota||'não alterado')).join(' · ')};}

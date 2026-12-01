@@ -1,3 +1,31 @@
+## Companion / Painel 4.162.0 — Foto das contas sincronizada
+
+- O painel Suas contas recebe a foto após a etapa Foto de perfil ser confirmada pelo Maturador ou pela aplicação de identidade de perfis importados.
+- A miniatura é salva na conexão da conta, com verificação de dono, integração, ID e usuário. Permanece após recarregar e ao atualizar as conexões Zernio/API oficial.
+- Não muda a foto exibida em etapas pendentes ou com erro. Lotes usam os usuários originais de cada destino.
+- Validação local com jobs e contas simulados; sem acesso ao Chrome. Alteração ainda não publicada.
+
+## Companion 4.161.0 — Imagens, vídeos e organização do funil
+
+- Capturar histórico agora baixa os originais; capturar tela também busca os arquivos no Web K. Corrige o caminho que antes coletava só mensagens e mídias previamente carregadas.
+- Obtém fotos e vídeos de anexos e prévias de páginas, com alternativa pela URL gerenciada do cache do Telegram e conferência do tamanho completo. Mídias identificadas sem arquivo ficam pendentes.
+- Lê os botões inline e teclados de resposta nos dados originais da mensagem; preserva emojis, preços, URLs, linhas e tipo de teclado.
+- Prévia no estilo de conversa do Telegram: balões, horários, botões em linhas, fotos e players dentro da mensagem. Pausas exibidas em minutos e segundos; tempos de execução preservados.
+- Testes locais simulados. Sem acesso ou teste no Chrome do usuário. Confirmar fotos e vídeos na conversa real.
+
+## Companion 4.160.0 — Captura completa do funil Telegram
+
+- Corrige a interrupção por noforwards antes de tentar baixar os arquivos disponíveis na sessão. Usa originais do Web K e os players da mesma mensagem como alternativa.
+- Exporta nome, @ e foto do bot, texto, mídias, álbuns, nome original dos documentos e horários do Telegram. Marca a origem dos horários e os intervalos desconhecidos.
+- ZIP inclui funil.json, mensagens.txt, indice-midias.json, foto-bot, pasta midias, código e prévia HTML. Arquivos incompletos continuam pendentes.
+- Validação local simulada; sem captura ou teste no Chrome do usuário. Limites: 150 MB por arquivo, 600 MB por captura; exporta os caminhos visitados.
+
+## Companion 4.159.0 — Originais do bot Telegram
+
+- Captura do bot de origem para importar o funil em outro bot: no Web K, consulta os dados da mensagem e baixa fotos, vídeos, áudios e documentos pelo gerenciador do Telegram, sem depender do player ou de src no HTML. Álbuns são lidos por mensagem.
+- Mantém pendências para arquivos incompletos ou protegidos. Mudanças de tipo não duplicam a etapa gravada.
+- Validação automatizada simulada; a captura na conversa real do usuário ainda precisa ser conferida.
+
 ## Companion 4.158.0 — Carregar mídias do funil Telegram
 
 - Novo botão Carregar todas as mídias: percorre o histórico, aciona controles locais de mídia e tenta iniciar vídeos e áudios sem som. Restaura players e rolagem; permite interromper e repetir pendências. Não aciona respostas do bot.

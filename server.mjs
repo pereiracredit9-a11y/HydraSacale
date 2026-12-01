@@ -665,6 +665,7 @@ function rotas(ref, dependencies = {}) {
               const b=await lerJSONCorpo(req);const origin=process.env.SITE_URL || ((process.env.VERCEL==="1"?"https://":"http://")+req.headers.host);const voltar=new URL(origin);voltar.searchParams.set("integracaoRetorno",b.id);voltar.searchParams.set("redeRetorno",b.rede);voltar.searchParams.set("voltou","1");
               return responder(res,200,await integracoes.conectar(user.id,b.id,b.rede,voltar.toString()));
             }
+            if (m === 'POST' && seg[1] === 'foto') return responder(res,200,{integracao:await integracoes.atualizarFotoConta(user.id,await lerJSONCorpo(req,600*1024))});
             if (m === "POST" && seg[1] === "atualizar") return responder(res, 200, { integracao: await integracoes.atualizar(user.id, (await lerJSONCorpo(req)).id) });
             if (m === "POST") return responder(res, 201, { integracao: await integracoes.criar(user.id, await lerJSONCorpo(req)) });
           }
