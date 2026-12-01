@@ -1,0 +1,23 @@
+/* Machine Studio › Wan 3.0. Complementa machine-studio.css. */
+.wan-capa { display: grid; place-items: center; min-height: 190px; color: var(--texto); font-size: 30px; letter-spacing: -.8px; }
+.ms-card-wan .ms-card-info h3 { margin: 0; }
+.wan-modos { display: flex; flex-wrap: wrap; gap: 8px; }
+.wan-colunas { display: grid; gap: 18px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.wan-painel { display: grid; gap: 16px; padding: 18px; border-radius: 20px; border: 1px solid var(--linha); background: var(--superficie); min-width: 0; }
+.wan-campo { display: grid; gap: 6px; }
+.wan-campo small { color: var(--texto-3); font-size: 12.5px; }
+.wan-pagina textarea, .wan-pagina select, .wan-pagina input[type="number"] { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linha-forte); background: var(--superficie-2); color: var(--texto); font: inherit; }
+.wan-pagina textarea { resize: vertical; }
+.wan-soltar { position: relative; display: block; padding: 18px; border: 1px dashed var(--linha-forte); border-radius: 14px; text-align: center; color: var(--texto-2); cursor: pointer; }
+.wan-soltar:focus-within { outline: 2px solid var(--marca); }
+.wan-soltar input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.wan-itens { display: flex; flex-wrap: wrap; gap: 10px; }
+.wan-item { display: grid; gap: 6px; width: 150px; margin: 0; }
+.wan-item img, .wan-item video { width: 100%; height: 150px; object-fit: cover; border-radius: 12px; background: var(--superficie-2); }
+.wan-item figcaption { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--texto-2); }
+.wan-ajustes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.wan-ajustes label { display: grid; gap: 4px; font-size: 13px; color: var(--texto-2); }
+.wan-chave { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.wan-preco { margin: 0; font-weight: 700; }
+.wan-resultado { width: 100%; max-height: 70vh; border-radius: 14px; background: #000; }
+@media (max-width: 800px) { .wan-colunas { grid-template-columns: minmax(0, 1fr); } }

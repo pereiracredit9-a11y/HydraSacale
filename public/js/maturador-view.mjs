@@ -1,4 +1,4 @@
-import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.162.0-r1';
+import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.165.0-r1';
 import {instalarEstudioMaturador} from './maturador-estudio.mjs';
 import {vDashboard} from './maturador-dashboard.mjs';
 import {arquivosDoRoteiro} from './maturador-media.mjs';

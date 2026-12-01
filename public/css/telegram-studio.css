@@ -10,3 +10,76 @@
 @media(max-width:850px){.tgs-root .tg-hero{padding:12px 0 20px!important;min-height:190px}.tgs-root .tg-hero h1{font-size:42px!important}.tgs-root .tg-hero>.btn{align-self:flex-end}.tgs-hero-character{width:70px;height:100px;transform:scale(1.8);margin:0 15px}.tgs-root .tg-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tgs-root .tg-corpo,.tgs-root .tgs-wide .tg-corpo{display:flex;flex-direction:column}.tgs-root .tg-nav{display:flex!important;overflow:auto;gap:15px;position:static;padding:10px!important}.tgs-root .tg-nav-secao{flex:none}.tgs-root .tg-trilha{display:flex;gap:6px}.tgs-root .tg-grupo{font-size:8px;margin:0 0 8px}.tgs-root .tg-nav button{white-space:nowrap;min-height:36px;font-size:10px}.tgs-root .tg-nav .tg-no{width:22px;height:22px}.tgs-root .tg-barra{top:0}.tgs-root .tg-nome{flex:1;max-width:none!important}.tgs-root .tg-barra .tg-espaco{display:none}.tgs-root .tg-barra .btn{font-size:10px;min-height:36px;padding:8px 10px!important}.tgs-import-card>div{padding:26px}.tgs-import-card h2{font-size:30px}.tgs-start-options{gap:14px}.tgs-root .tg-bloco{padding:22px}.tgs-root .tg-contexto-leg{display:none}.tgs-outline{display:none}.tgs-story{display:block}.tgs-plan-grid{gap:8px}.tgs-plan-grid article{padding:16px 12px}.tgs-modal{padding:20px}.tgs-modal>section{padding:24px}}
 @media(max-width:600px){.tgs-root .tg-raiz{gap:20px}.tgs-root .tg-hero{gap:14px}.tgs-root .tg-hero h1{font-size:38px!important}.tgs-root .tg-hero p{font-size:11px!important;max-width:250px}.tgs-root .tg-hero-tx{min-width:170px}.tgs-hero-character{position:absolute;right:20px;top:12px;transform:scale(1.8);width:50px;height:100px}.tgs-root .tg-hero>.btn{flex-basis:100%;max-width:100%}.tgs-root .tg-tabs{gap:18px}.tgs-root .tg-tabs button{font-size:11px;gap:7px}.tgs-root .tg-kpi{padding:14px;gap:9px}.tgs-root .tg-kpi b{font-size:23px}.tgs-root .tg-kpi small{font-size:9px}.tgs-root .tg-kpi-ic{width:30px;height:30px}.tgs-root .tg-secao-topo{align-items:flex-start;gap:14px}.tgs-root .tg-secao-topo h2{font-size:21px}.tgs-library-head{align-items:flex-start;flex-direction:column;gap:10px}.tgs-library-head h2{font-size:25px}.tgs-import-card{grid-template-columns:1fr}.tgs-import-card>div{padding:24px}.tgs-import-card h2{font-size:30px}.tgs-import-card ol{gap:10px;margin:22px 0}.tgs-start-options{grid-template-columns:1fr}.tgs-root .tg-bot{padding:20px}.tgs-root .tg-mini b{font-size:16px}.tgs-root .tg-acoes{flex-wrap:wrap}.tgs-root .tg-acoes .btn{flex:1}.tgs-root .tg-corpo{gap:12px}.tgs-root .tg-conteudo{padding:18px 12px!important}.tgs-overview{padding:0 5px 22px;gap:15px}.tgs-overview h2{font-size:28px!important}.tgs-workbar{padding:0 5px}.tgs-workbar>div{width:100%}.tgs-workbar .btn{flex:1}.tgs-step{gap:9px;margin-bottom:20px}.tgs-step-index{width:24px;height:24px;font-size:9px}.tgs-step:before{left:11px;top:24px}.tgs-step-card>header{padding:12px 14px}.tgs-step-card>header span{font-size:10px}.tgs-message{padding:17px;font-size:12px}.tgs-payment{padding:18px;flex-wrap:wrap}.tgs-payment>b{font-size:29px}.tgs-payment>small{flex-basis:100%}.tgs-buttons{padding:0 12px 12px}.tgs-buttons span{font-size:11px}.tgs-step-card>footer{padding:12px}.tgs-step-card>footer span{font-size:9px}.tgs-plan-grid{grid-template-columns:1fr}.tgs-modal{padding:10px}.tgs-modal>section{padding:22px 18px;border-radius:16px;max-height:95vh}.tgs-modal h2{font-size:29px}.tgs-modal footer{position:sticky;bottom:0;background:#141414;padding-bottom:8px}.tgs-profile-actions .btn{flex:1}.tgs-root .tg-barra{position:static}.tgs-root .tg-duas{grid-template-columns:1fr}.tgs-root .tg-novo{padding:22px}.tgs-root .tg-envio{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.tgs-root *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Editor Telegram: navegação ocupa uma linha; conteúdo e mockup têm áreas explícitas. */
+.tgs-root .tg-editor>.tg-corpo{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-areas:"nav nav" "content preview";gap:22px;align-items:start;width:100%;min-width:0}
+.tgs-root .tg-editor>.tg-corpo>.tg-nav{grid-area:nav;grid-column:1/-1;position:static;display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:14px 18px!important;min-width:0;max-width:100%}
+.tgs-root .tg-editor>.tg-corpo>.tg-conteudo{grid-area:content;display:block;width:100%;min-width:0;max-width:100%;padding:24px!important;overflow-wrap:anywhere}
+.tgs-root .tg-editor>.tg-corpo>.tg-conteudo>*+*{margin-top:20px}
+.tgs-root .tg-editor>.tg-corpo>.tg-fone-box{grid-area:preview;display:flex;flex-direction:column;align-items:center;align-self:start;position:sticky;top:96px;width:100%;min-width:0;max-width:380px;padding:20px 0 0;border:0;background:transparent;gap:16px;margin:0}
+.tgs-root .tg-editor .tg-identidade{width:100%;min-width:0;margin:0 0 22px;align-items:center}
+.tgs-root .tg-editor .tg-identidade>div:not(.tgs-profile-actions){flex:1;min-width:0}
+.tgs-root .tg-editor .tg-identidade small{display:block;overflow-wrap:anywhere;line-height:1.65}
+.tgs-root .tg-editor .tgs-profile-actions{min-width:0;max-width:100%}
+.tgs-root .tg-editor .tgs-profile-actions :is(select,input,button){min-width:0;max-width:100%}
+.tgs-root .tg-editor .tgs-import-notes{width:100%;margin:16px 0}
+.tgs-root .tg-editor .tgs-import-notes summary{color:#d8cfb9;font-size:12px;font-weight:550;line-height:1.7}
+.tgs-root .tg-editor .tgs-import-notes ul{padding-left:20px;margin:14px 0 0}
+.tgs-root .tg-editor .tgs-import-notes li+li{margin-top:9px}
+.tgs-root .tg-editor .tgs-overview{min-width:0;flex-wrap:wrap;gap:20px}
+.tgs-root .tg-editor .tgs-overview>div{min-width:0;max-width:100%}
+.tgs-root .tg-editor .tgs-story{width:100%;min-width:0;grid-template-columns:110px minmax(0,1fr);gap:18px;align-items:start}
+.tgs-root .tg-editor .tgs-sequence{min-width:0;width:100%}
+.tgs-root .tg-editor .tgs-step{min-width:0;width:100%;align-items:flex-start}
+.tgs-root .tg-editor .tgs-step-card{display:block;flex:1 1 0;min-width:0;max-width:100%;align-self:start}
+.tgs-root .tg-editor .tgs-step-card>header{flex-wrap:wrap}
+.tgs-root .tg-editor .tg-previa-cab{width:100%;padding:0 8px;border:0;background:transparent}
+.tgs-root .tg-editor .tg-previa-cab h3{font-size:19px;letter-spacing:-.035em;font-weight:500;margin:9px 0}
+.tgs-root .tg-editor .tg-previa-cab p{color:#999;font-size:11px;line-height:1.7;margin:0;max-width:280px}
+.tgs-root .tg-editor .tg-device{width:100%;max-width:350px;padding:9px;background:#191919;border:1px solid #464646;border-radius:30px;box-shadow:0 20px 55px #0005}
+.tgs-root .tg-editor .tg-device-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;height:32px;padding:0 11px;color:#999}
+.tgs-root .tg-editor .tg-device-bar i{width:6px;height:6px;border-radius:50%;background:#4bc88a}
+.tgs-root .tg-editor .tg-device-bar small{font:10px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tgs-root .tg-editor .tg-device-bar>span{font-size:12px}
+.tgs-root .tg-editor .tg-fone{position:relative;display:block;width:100%;max-width:none;height:min(700px,calc(100dvh - 205px));min-height:460px;padding:0;border:1px solid #3b3b3b!important;border-radius:23px;background:#0e1921!important;box-shadow:none!important;overflow:hidden}
+.tgs-root .tg-editor .tg-fone::before,.tgs-root .tg-editor .tg-fone::after{display:none}
+.tgs-root .tg-editor .tg-tela{display:flex;flex-direction:column;height:100%;min-height:0;border-radius:22px;overflow:hidden;background:#0e1921!important}
+.tgs-root .tg-editor .tg-device-status{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;height:29px;padding:0 17px;background:#172a36;color:#b2c1ca;font:9px system-ui}
+.tgs-root .tg-editor .tg-device-status i{height:14px;width:65px;border-radius:20px;background:#0a1118}
+.tgs-root .tg-editor .tg-tela-topo{position:relative;flex:none;display:flex;align-items:center;gap:9px;padding:12px 10px;background:#172a36!important;border-bottom:1px solid #ffffff0b}
+.tgs-root .tg-editor .tg-tela-topo>div{min-width:0;flex:1}
+.tgs-root .tg-editor .tg-tela-topo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:1.4}
+.tgs-root .tg-editor .tg-tela-topo small{color:#a0b6c5;font-size:9px}
+.tgs-root .tg-editor .tg-tela-av{width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;background:#2e6e83!important;color:#fff;display:grid;place-items:center}
+.tgs-root .tg-editor .tg-tela-av img{width:100%;height:100%;object-fit:cover}
+.tgs-root .tg-editor .tg-preview-back{font-size:27px;color:#9fc5db;line-height:1}
+.tgs-root .tg-editor .tg-preview-menu{font-size:22px;color:#9fc5db}
+.tgs-root .tg-editor .tg-chat{position:relative;display:flex;flex-direction:column;gap:9px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:15px 10px;background:#0e1921!important;scrollbar-width:thin;scrollbar-color:#506270 transparent}
+.tgs-root .tg-editor .tg-bolha{align-self:flex-start;max-width:96%;width:fit-content;border:0!important;background:none!important;padding:0;margin:0;flex:none}
+.tgs-root .tg-editor .tg-bolha-c{min-width:90px;background:#1e3442;color:#edf4f8;border-radius:11px 11px 11px 3px;padding:9px 10px;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.tgs-root .tg-editor .tg-h{display:block;text-align:right;color:#91aebf;font-size:8px;margin-top:5px}
+.tgs-root .tg-editor .tg-bbtn{display:grid;gap:4px;margin-top:4px}
+.tgs-root .tg-editor .tg-bbtn span{display:block;text-align:center;border:1px solid #ffffff0a;background:#294858;color:#edf5f9;border-radius:7px;font-size:10px;line-height:1.5;padding:9px 8px;overflow-wrap:anywhere}
+.tgs-root .tg-editor .tg-pausa,.tgs-root .tg-editor .tg-dia{align-self:center;max-width:100%;margin:4px 0;padding:4px 10px;border-radius:15px;background:#243c4b;color:#adc5d5;font-size:9px;line-height:1.5;text-align:center;flex:none}
+.tgs-root .tg-editor .tg-pausa svg{width:10px;height:10px}
+.tgs-root .tg-editor .tg-tela-in{display:flex;align-items:center;gap:9px;padding:10px 11px 15px;border-top:1px solid #ffffff0b;background:#172a36;flex:none}
+.tgs-root .tg-editor .tg-tela-in>span{flex:1;min-width:0;border-radius:20px;background:#0e1d28;color:#7e99ab;padding:9px 12px;font-size:10px}
+.tgs-root .tg-editor .tg-tela-in>i{font-style:normal;font-size:18px;color:#8bc4dd}
+.tgs-root .tg-editor .tg-fone-leg{text-align:center;line-height:1.6;font-size:9px;color:#929292;padding:0 10px}
+.tgs-root .tg-editor .tg-preview-media-wrap{max-width:100%;margin:0 0 6px;min-width:0}
+.tgs-root .tg-editor .tg-preview-media-wrap img,.tgs-root .tg-editor .tg-preview-media-wrap video{display:block;width:100%;max-width:100%;max-height:330px;min-width:150px;object-fit:contain;border-radius:7px;background:#09131a}
+.tgs-root .tg-editor .tg-preview-media-wrap audio{display:block;width:245px;max-width:100%;height:38px;margin:4px 0}
+.tgs-root .tg-editor .tg-preview-pendente,.tgs-root .tg-editor .tg-preview-erro{display:block;padding:12px 10px;border:1px dashed #8d7950;border-radius:7px;background:#b49b5910;color:#d6c9a5;font-size:10px}
+.tgs-root .tg-editor .tg-preview-pendente b,.tgs-root .tg-editor .tg-preview-pendente small{display:block;font-size:10px;line-height:1.6}
+.tgs-root .tg-editor .tg-preview-pendente small{margin-top:4px;color:#aab9c3}
+.tgs-root .tg-editor .tg-preview-documento{display:block;padding:10px 0;color:#89cce8;text-decoration:none}
+.tgs-root .tg-editor .tg-preview-media[hidden],.tgs-root .tg-editor .tg-preview-erro[hidden]{display:none}
+.tgs-root .tg-editor.tgs-canvas>.tg-corpo{grid-template-columns:minmax(0,1fr);grid-template-areas:"nav" "content" "preview"}
+.tgs-root .tg-editor.tgs-canvas>.tg-corpo>.tg-fone-box{position:static;margin-inline:auto}
+@media(max-width:1120px){.tgs-root .tg-editor>.tg-corpo{grid-template-columns:minmax(0,1fr);grid-template-areas:"nav" "content" "preview"}.tgs-root .tg-editor>.tg-corpo>.tg-fone-box{position:static;margin:0 auto;width:100%;max-width:380px}.tgs-root .tg-editor .tg-fone{height:650px;max-height:78dvh;min-height:460px}}
+@media(max-width:650px){.tgs-root .tg-editor>.tg-corpo{gap:16px}.tgs-root .tg-editor>.tg-corpo>.tg-conteudo{padding:16px 12px!important}.tgs-root .tg-editor>.tg-corpo>.tg-nav{flex-wrap:nowrap;overflow:auto;padding:12px!important;gap:14px}.tgs-root .tg-editor .tgs-story{display:block}.tgs-root .tg-editor .tgs-outline{display:none}.tgs-root .tg-editor .tgs-overview h2{font-size:27px!important}.tgs-root .tg-editor .tg-device{max-width:350px}.tgs-root .tg-editor .tg-identidade>.btn{width:100%}.tgs-root .tg-editor .tgs-profile-actions label{flex-basis:100%}.tgs-root .tg-editor .tg-barra{position:static}}
+
+/* Oferta adicional: campos do modelo e prévia no celular lado a lado. */
+.tgs-offer-modal>section{width:1160px}.tgs-offer-columns{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:32px;align-items:start;padding-top:18px}.tgs-offer-columns form{display:grid;gap:16px;min-width:0}.tgs-offer-columns form>p{margin:0;font-size:11px;line-height:1.8}.tgs-offer-columns .tg-f{display:grid;gap:8px;font-size:11px;color:#aaa}.tgs-offer-columns details .tg-f{margin-top:14px}.tgs-offer-buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tgs-offer-toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid #333;border-bottom:1px solid #333}.tgs-offer-toggle b{display:block;font-size:12px}.tgs-offer-toggle small{display:block;font-size:10px;color:#999;margin-top:4px}.tgs-offer-toggle input{appearance:none;width:38px;height:22px;flex:none;border:1px solid #5c5c5c;border-radius:20px;background:#333;position:relative;cursor:pointer}.tgs-offer-toggle input:after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#ddd;transition:transform .15s}.tgs-offer-toggle input:checked{background:#7860d6;border-color:#a491f2}.tgs-offer-toggle input:checked:after{transform:translateX(16px);background:white}.tgs-offer-preview{min-width:0}.tgs-root .tgs-offer-preview>.tg-fone-box{display:flex;flex-direction:column;position:static;align-items:center;width:100%;padding:0;border:0;background:none;max-width:350px}.tgs-offer-preview .tg-previa-cab{display:none}.tgs-root .tgs-offer-preview .tg-fone{height:600px;min-height:430px}.tgs-offer-columns form>footer{position:static;margin-top:0}@media(max-width:850px){.tgs-offer-columns{grid-template-columns:minmax(0,1fr);gap:24px}.tgs-offer-preview{max-width:350px;width:100%;margin:auto}.tgs-offer-buttons{grid-template-columns:1fr}.tgs-offer-modal>section{padding:20px 16px}}
+
+.tgs-root .tg-editor .tg-bolha:has(.tg-preview-media-wrap){width:96%}

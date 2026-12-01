@@ -6,7 +6,8 @@
 // escopadas no wrapper <div class="ms-pagina"> que esta tela sempre devolve (sem depender de nenhum
 // id="machine" — o contêiner real da SPA é #tela[data-aba="machine"], sem id próprio por tela).
 
-import { MOTION_CLONE_EXEMPLO } from './machine-studio-example.mjs?v=4.162.0';
+import { MOTION_CLONE_EXEMPLO } from './machine-studio-example.mjs?v=4.165.0';
+import { cartaoWan, vWan, instalarWan } from './machine-wan.mjs?v=4.165.0';
 const chave = (S) => [S.loginUsuario?.id || "local", S.integracaoId || "local", S.contaId || "local"].join("/");
 const st = (S) => {
   if (S.machine?.chave !== chave(S)) S.machine = { chave: chave(S), cfg: null, carregando: false, erro: "", jobs: {}, arquivos: {}, admin: false, aberto: null, vista: null, cfgAberto: false };
@@ -146,6 +147,7 @@ export function vMachine(S, esc) {
 
   const cfg = u.cfg || { configurado: false, workflows: {}, modelos: {} };
   const configurado = cfg.configurado;
+  if (u.aberto === "wan" && S.ehAdmin) return vWan(u, cfg, esc);
   if (u.aberto && cfg.workflows?.[u.aberto]) return vCanvas(S, u, cfg, u.aberto, esc);
 
   // Galeria: cada workflow é um cartão com o desenho dos nós e um botão para abrir
@@ -169,7 +171,7 @@ export function vMachine(S, esc) {
   return `<div class="ms-pagina">
     ${cabecalho('<button class="btn sm" data-ms="recarregar">Atualizar</button>')}
     ${aviso}
-    <div class="ms-grid">${cards}</div>
+    <div class="ms-grid">${S.ehAdmin ? cartaoWan(u) : ""}${cards}</div>
     ${S.ehAdmin ? vConfigAdmin(cfg, esc) : ""}
   </div>`;
 }
@@ -208,6 +210,7 @@ function vConfigAdmin(cfg, esc) {
 
 export function instalarMachine(S, api, render, aviso) {
   const get = () => st(S);
+  instalarWan(S, api, render, aviso, get);
   const lerArquivo = (file) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => no(new Error("Não consegui ler o arquivo.")); fr.readAsDataURL(file); });
 
   // Seleção de arquivos (imagem/vídeo): pelo clique no nó ou soltando o arquivo em cima dele

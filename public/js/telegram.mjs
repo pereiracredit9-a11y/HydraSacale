@@ -1,3 +1,5 @@
+import {lerOfertaEntrada,vEditorOfertaEntrada,vPreviaOfertaEntrada,lerFormularioOferta,adicionarOfertaEntrada} from './telegram-oferta-entrada.mjs';
+import {vMidiaPreviaTelegram,vMockupTelegram,formatarPausaTelegram,ligarErrosPreviaTelegram} from './telegram-preview.mjs';
 // Bot Telegram: bots, fluxos reutilizáveis e editor da jornada com prévia da conversa.
 import {vFluxoStudio,vVariacoes,vBasePlanos,alterarVariacao,blocosStudio} from "./telegram-studio.mjs";
 import {criarBaseTresPlanos} from "./telegram-base-planos.mjs";
@@ -97,11 +99,13 @@ function desenhar(S, api, aviso) {
   const t = tg.tela;
   raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "grupos" ? telaGrupos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
   ligar(raiz, S, api, aviso);
+  ligarErrosPreviaTelegram(raiz);
   const nav = raiz.querySelector(".tg-nav"), selecionada = nav?.querySelector(".sel");
   if (selecionada && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += selecionada.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - selecionada.offsetWidth) / 2;
   if (tg.codigoExport) raiz.insertAdjacentHTML("afterbegin", modalExport());
   if(tg.variacao)raiz.insertAdjacentHTML("beforeend",vVariacoes(tg));
   if(tg.basePlanos)raiz.insertAdjacentHTML("beforeend",vBasePlanos(tg));
+  if(tg.ofertaEntrada)raiz.insertAdjacentHTML("beforeend",vEditorOfertaEntrada(tg.rasc.config,tg.ofertaEntrada));
   const modal=raiz.querySelector(".tgs-modal");if(modal){for(const c of raiz.children)if(c!==modal)c.inert=true;modal.querySelector("button,input,textarea")?.focus();}
   if (t === "editor") atualizarFone();
   if (t === "editor" && ehGrafo() && tg.secao === "roteiro" && tg.visao === "canvas") montarCanvas();
@@ -179,7 +183,7 @@ function telaBot() {
 function telaFluxos() {
   if(tg.aviso011)return configurar(tg.aviso011,"migracao-011-telegram-fluxos.sql");
   return `<div class="tgs-library-head"><div><span class="tgs-eyebrow">SEUS FLUXOS</span><h2>O próximo passo começa aqui.</h2><p>Abra, personalize e acompanhe cada caminho do seu bot.</p></div><div><span>${tg.fluxos.length} / 20 fluxos</span><button class="btn" data-tg="novabase">＋ Base de 3 planos</button></div></div><div class="tg-grid tgs-flow-library">${tg.fluxos.map(cartaoFluxo).join('')||'<div class="tgs-empty"><span>↳</span><h3>Uma conversa cheia de possibilidades.</h3><p>Capture um fluxo no Telegram ou comece com a sua base.</p></div>'}</div>
-  <form id="tgClonar" class="tgs-import-card"><div><span class="tgs-eyebrow">DO TELEGRAM PARA O SEU ESTÚDIO</span><h2>Traga a conversa.<br>A gente monta o fluxo.</h2><p>Percorra o bot como cliente. Capture o histórico na extensão e importe o ZIP com mensagens, pausas, botões e mídias.</p><ol><li><b>01</b> Percorrer e capturar</li><li><b>02</b> Conferir os arquivos</li><li><b>03</b> Personalizar sua cópia</li></ol><a href="/api/extensao-story/download?v=4.162.0" download>Baixar Companion · v4.162.0 ↗</a></div><div class="tgs-import-form"><label class="tg-envio tgs-drop"><span>↥</span><b id="tgClonArqNome">${tg.clonArq?esc(tg.clonArq.name):'Escolher ZIP da captura'}</b><small>Inclua o pacote completo gerado pela extensão</small><input type="file" id="tgClonArq" accept=".zip,application/zip"></label><label class="tg-f">Nome do seu fluxo<input id="tgClonNome" maxlength="40" placeholder="Usar o nome do bot capturado"></label><p id="tgClonProg" role="status" aria-live="polite">${esc(tg.clonMsg||'')}</p><button class="btn prim" type="submit" ${tg.ocupado?'disabled':''}>Importar e revisar o fluxo →</button></div></form>
+  <form id="tgClonar" class="tgs-import-card"><div><span class="tgs-eyebrow">DO TELEGRAM PARA O SEU ESTÚDIO</span><h2>Traga a conversa.<br>A gente monta o fluxo.</h2><p>Percorra o bot como cliente. Capture o histórico na extensão e importe o ZIP com mensagens, pausas, botões e mídias.</p><ol><li><b>01</b> Percorrer e capturar</li><li><b>02</b> Conferir os arquivos</li><li><b>03</b> Personalizar sua cópia</li></ol><a href="/api/extensao-story/download?v=4.165.0" download>Baixar Companion · v4.165.0 ↗</a></div><div class="tgs-import-form"><label class="tg-envio tgs-drop"><span>↥</span><b id="tgClonArqNome">${tg.clonArq?esc(tg.clonArq.name):'Escolher ZIP da captura'}</b><small>Inclua o pacote completo gerado pela extensão</small><input type="file" id="tgClonArq" accept=".zip,application/zip"></label><label class="tg-f">Nome do seu fluxo<input id="tgClonNome" maxlength="40" placeholder="Usar o nome do bot capturado"></label><p id="tgClonProg" role="status" aria-live="polite">${esc(tg.clonMsg||'')}</p><button class="btn prim" type="submit" ${tg.ocupado?'disabled':''}>Importar e revisar o fluxo →</button></div></form>
   <div class="tgs-start-options"><section class="tg-vidro tg-bloco"><span class="tgs-eyebrow">COMEÇAR DO ZERO</span><h3>A sua ideia, o seu caminho.</h3><form id="tgFluxoNovo"><label class="tg-f">Nome do fluxo<input id="tgFluxoNome" maxlength="40" placeholder="Ex.: Minha jornada VIP" required></label><button class="btn" type="submit">Criar fluxo vazio →</button></form></section><section class="tg-vidro tg-bloco"><span class="tgs-eyebrow">MODELOS E IMPORTAÇÕES</span><h3>Um ponto de partida.</h3><details><summary>Usar um modelo pronto</summary><div class="tg-pilha"><button class="btn" data-tg="usarmodelo">Funil por seções</button><button class="btn" data-tg="usarfoxpriv">Roteiro completo · 133 blocos</button></div></details><details><summary>Importar código ou JSON</summary><form id="tgImportar"><label class="tg-f">Nome<input id="tgImpNome" maxlength="40" placeholder="Nome da nova cópia"></label><label class="tg-envio"><span id="tgImpArqNome">${esc(tg.impArq||'Escolher .json ou .txt')}</span><input type="file" id="tgImpArq" accept=".json,.txt"></label><textarea id="tgImpCodigo" rows="3" placeholder="Código SHK1, STG1 ou FOX…">${esc(tg.impTexto)}</textarea><button class="btn" type="submit">Importar código</button></form></details></section></div>
   ${tg.biblioteca.length?'<h3 class="tg-sub-t">Biblioteca da plataforma</h3><div class="tg-grid">'+tg.biblioteca.map(cartaoBib).join('')+'</div>':''}`;
 }
@@ -205,11 +209,12 @@ function telaEditor() {
   const f = fluxo(); if (!f || !tg.rasc) return "";
   const todas = menuAtual().flatMap(([, l]) => l), atual = todas.find((s) => s[0] === tg.secao) || todas[0];
   const pend = [...new Set(f.botIds.flatMap((id) => tg.bots.find((b) => b.id === id)?.problemas || []))];
-  return `<div class="tg-editor ${tg.secao==='visao'?'tgs-wide':''}">
+  return `<div class="tg-editor ${tg.secao==='visao'?'tgs-wide':''} ${ehGrafo()&&tg.secao==='roteiro'&&tg.visao==='canvas'?'tgs-canvas':''}">
     <header class="tg-vidro tg-barra"><button class="btn tg-btn-ic" data-tg="tela" data-v="fluxos">${ico("back", 15)} Fluxos</button>
       <input class="tg-nome" data-nome="1" value="${esc(tg.rasc.nome)}" maxlength="40" aria-label="Nome do fluxo"><span class="tg-estado ${tg.sujo ? "sujo" : ""}" id="tgEstado">${tg.sujo ? "Alterações não salvas" : "Tudo salvo"}</span><span class="tg-espaco"></span>
       ${tg.admin ? `<button class="btn tg-btn-ic" data-tg="publicar">${ico("box", 15)} Publicar na biblioteca</button>` : ""}
       <button class="btn tg-btn-ic" data-tg="variacoes">↻ Mudar variações</button>
+      ${ehGrafo()?`<button class="btn tg-btn-ic" data-tg="ofertaentrada">＋ Adicionar taxa de entrada</button>`:""}
       <button class="btn tg-btn-ic" data-tg="baseplanos">3 planos + downsell %</button>
       <button class="btn tg-btn-ic" data-tg="exportar">${ico("download", 15)} Exportar fluxo</button>
       <button class="btn tg-btn-ic" data-tg="modelo">${ico("spark", 15)} Carregar funil completo</button>
@@ -217,12 +222,10 @@ function telaEditor() {
     <div class="tg-corpo"><nav class="tg-vidro tg-nav" aria-label="Seções do fluxo">${menuAtual().map(([g, l]) => `<div class="tg-nav-secao"><p class="tg-grupo">${g}</p><div class="tg-trilha">${l.map(([id, nome, ic]) => { const ok = configurada(id); return `<button class="${tg.secao === id ? "sel" : ""}" data-tg="secao" data-s="${id}"><i class="tg-no">${ico(ic, 15)}</i><span>${nome}</span>${ok === true ? `<em class="on">${ico("check", 11)}</em>` : ok === false ? `<em></em>` : ""}</button>`; }).join("")}</div></div>`).join("")}</nav>
       <div class="tg-vidro tg-conteudo"><div class="tg-titulo"><h2>${atual[1]}</h2></div>
         ${tg.rasc.config.identidade ? cartaoIdentidade(tg.rasc.config.identidade) : ""}
-        ${tg.avisosImport.length ? `<div class="tg-aviso"><b>Importado. Revise:</b><ul>${tg.avisosImport.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+        ${tg.avisosImport.length ? `<details class="tg-aviso tgs-import-notes"><summary>Fluxo importado · ${tg.avisosImport.length} ponto(s) para revisar</summary><ul>${tg.avisosImport.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
         ${pend.length && !ANALISE.includes(tg.secao) ? `<div class="tg-aviso"><b>Falta resolver para ativar:</b><ul>${pend.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
         <div id="tgImportacaoMidias">${statusImportacaoMidias()}</div>${secao(tg.secao, f)}</div>
-      <aside class="tg-fone-box" aria-label="Prévia da conversa"><header class="tg-previa-cab"><span class="tg-assinatura">DO OUTRO LADO DA TELA</span><h3>Veja como chega.</h3><p>Prévia do conteúdo desta etapa</p></header><div class="tg-fone"><div class="tg-tela">
-        <div class="tg-tela-topo"><span class="tg-tela-av">${ico("bot", 16)}</span><div><b>${esc(f.botIds.map((id) => tg.bots.find((b) => b.id === id)?.nome).find(Boolean) || "Seu bot")}</b><small>bot</small></div></div>
-        <div class="tg-chat" id="tgChat"></div><div class="tg-tela-in"><span>Mensagem</span></div></div></div><p class="tg-fone-leg">Prévia ao vivo: ${esc(atual[1])}</p></aside></div></div>`;
+      ${vMockupTelegram({nome:tg.rasc.config.identidade?.nome||f.botIds.map(id=>tg.bots.find(b=>b.id===id)?.nome).find(Boolean)||'Seu bot',usuario:tg.rasc.config.identidade?.usuario||f.botIds.map(id=>tg.bots.find(b=>b.id===id)?.username).find(Boolean)||'',foto:tg.rasc.config.identidade?.fotoUrl||tg.rasc.config.identidade?.foto||'',secao:atual[1]})}</div></div>`;
 }
 
 const valor = (path) => path.split(".").reduce((o, k) => o?.[k], tg.rasc.config);
@@ -237,7 +240,7 @@ const VARS = dica("Variáveis nos textos: <code>{nome}</code> primeiro nome · <
 const UNID = [["segundos", 1], ["minutos", 60], ["horas", 3600], ["dias", 86400]];
 const melhorUnid = (s) => s && s % 86400 === 0 ? 3 : s && s % 3600 === 0 ? 2 : s && s % 60 === 0 ? 1 : 0;
 const duracao = (rot, path, o = {}) => { const s = Number(valor(path) || 0), u = melhorUnid(s); return `<label class="tg-f ${o.largo ? "tg-largo" : ""}"><span>${rot}</span><div class="tg-dur"><input type="number" min="${o.zero ? 0 : 1}" data-dur="${path}" data-zero="${o.zero ? 1 : ""}" value="${s ? s / UNID[u][1] : o.zero ? 0 : 1}"><select data-dur-u="${path}">${UNID.map(([n], i) => `<option value="${i}" ${i === u ? "selected" : ""}>${n}</option>`).join("")}</select></div></label>`; };
-const fmtDur = (s) => { s = Number(s) || 0; return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`; };
+const fmtDur = formatarPausaTelegram;
 
 function secao(s, f) {
   const c = tg.rasc.config;
@@ -319,25 +322,25 @@ const NOME_MIDIA = { foto: "Foto", video: "Vídeo", audio: "Áudio", voz: "Mensa
 function bolhasDe(sec) {
   if (ehGrafo()) return bolhasGrafo();
   const c = tg.rasc.config, o = c.oferta, b = o.bump;
-  const doPasso = (l) => (l || []).map((e) => e.tipo === "mensagem" ? { x: e.texto } : e.tipo === "midia" ? { x: e.texto, midia: e.midia?.tipo || "foto" } : { pausa: e.segundos ?? e.minutos * 60 });
+  const doPasso = (l) => (l || []).map((e) => e.tipo === "mensagem" ? { x: e.texto } : e.tipo === "midia" ? { x: e.texto, midia: e.midia?.tipo || "foto", recurso:e.midia } : { pausa: e.segundos ?? e.minutos * 60 });
   const menu = (soPacks) => [{ x: o.texto || "Escolha uma opção:", botoes: [...(soPacks ? [] : o.planos.map((p) => `${p.nome || "Plano"} — ${reais(p.centavos)}${p.dias ? ` (${p.dias} dias)` : ""}`)), ...o.packs.map((p) => `${p.nome || "Pack"} — ${reais(p.centavos)}`)] }];
   const pix = (v) => [{ x: o.textoPix || "Para liberar o acesso, pague o Pix abaixo.", pix: reais(v), botoes: ["Já paguei"] }];
-  const extra = (k) => { const x = c[k]; return x.ativo ? [{ x: x.texto, valor: reais(x.centavos), botoes: [x.botaoSim || `Quero! (${reais(x.centavos)})`, x.botaoNao || "Agora não"] }, ...(x.entrega ? [{ x: x.entrega }] : []), ...(x.midias || []).map((m) => ({ midia: m.tipo }))] : []; };
+  const extra = (k) => { const x = c[k]; return x.ativo ? [{ x: x.texto, valor: reais(x.centavos), botoes: [x.botaoSim || `Quero! (${reais(x.centavos)})`, x.botaoNao || "Agora não"] }, ...(x.entrega ? [{ x: x.entrega }] : []), ...(x.midias || []).map((m) => ({ midia: m.tipo, recurso:m }))] : []; };
   const bump = b.ativo ? [{ x: b.texto, valor: reais(b.centavos), botoes: [`Sim, adicionar (+${reais(b.centavos)})`, "Não, obrigado"] }, ...(b.entrega ? [{ x: b.entrega }] : [])] : [];
   const planos = [...menu(false), ...pix(o.planos[0]?.centavos || 0), { x: o.aoPagar || "Pagamento confirmado! Seu acesso: {link}" }];
-  const packs = o.packs.length ? [...menu(true), ...o.packs.slice(0, 1).flatMap((p) => [{ x: p.texto }, ...(p.midias || []).map((m) => ({ midia: m.tipo }))])] : [];
+  const packs = o.packs.length ? [...menu(true), ...o.packs.slice(0, 1).flatMap((p) => [{ x: p.texto }, ...(p.midias || []).map((m) => ({ midia: m.tipo, recurso:m }))])] : [];
   const assin = c.assinatura.renovar ? [{ x: c.assinatura.texto || "Seu acesso VIP vence em breve. Renove agora:", pix: reais(o.planos[0]?.centavos || 0), botoes: ["Já paguei"] }, { x: c.mensagemExpirou }] : [];
   const mapa = { boas: doPasso(c.boasVindas), previas: doPasso(c.previas), planos, bump, upsell: extra("upsell"), downsell: extra("downsell"), packs, assinatura: assin };
   if (mapa[sec]) return mapa[sec];
   return [...mapa.boas, ...mapa.previas, ...(o.planos.length ? planos : []), ...bump.slice(0, 1), ...mapa.upsell.slice(0, 1)]; // visão geral da jornada
 }
-const subst = (t, b = {}) => String(t || "").replace(/\{nome\}/g, "Maria").replace(/\{valor\}/g, b.valor || b.pix || "R$ 49,90").replace(/\{link\}/g, "t.me/+Ab12Cd").replace(/\{suporte\}/g, tg.rasc?.config.suporte || "@suporte");
+const subst = (t, b = {}) => String(t || "").replace(/\{nome\}/g, "Maria").replace(/\{valor\}/g, b.valor || b.pix || "[valor do plano]").replace(/\{link\}/g, "[link de acesso gerado após pagamento]").replace(/\{suporte\}/g, tg.rasc?.config.suporte || "@suporte");
 function atualizarFone() {
   const el = document.getElementById("tgChat"); if (!el || !tg.rasc) return;
   const rolagem = el.scrollTop;
   const lista = bolhasDe(tg.secao), hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   el.innerHTML = lista.length ? `<div class="tg-dia">Hoje</div>${lista.map((b) => b.nota ? `<div class="tg-pausa">${ico("clock", 12)} ${esc(b.nota)}</div>` : b.pausa !== undefined ? `<div class="tg-pausa">${ico("clock", 12)} ${b.acao === "record_voice" ? "gravando áudio" : b.acao ? "digitando" : "aguarda"} ${fmtDur(b.pausa)}</div>`
-    : `<div class="tg-bolha"><div class="tg-bolha-c">${b.midia ? `<div class="tg-bmidia">${ico(ICO_MIDIA[b.midia] || "image", 26)}<small>${NOME_MIDIA[b.midia] || "Mídia"}</small></div>` : ""}${b.x ? `<p>${esc(subst(b.x, b))}</p>` : ""}${b.pix ? `<p class="tg-pixv"><b>Valor:</b> ${esc(b.pix)}</p><code>00020126580014BR.GOV.BCB.PIX0136a1b2c3d4…</code>` : ""}<span class="tg-h">${hora}</span></div>${b.botoes?.length ? `<div class="tg-bbtn">${b.botoes.map((x) => `<span>${esc(subst(x, b))}</span>`).join("")}</div>` : ""}</div>`).join("")}`
+    : `<div class="tg-bolha"><div class="tg-bolha-c">${b.midia ? `${vMidiaPreviaTelegram(b.recurso||{tipo:b.midia})}` : ""}${b.x ? `<p>${esc(subst(b.x, b))}</p>` : ""}${b.pix ? `<p class="tg-pixv"><b>Valor:</b> ${esc(b.pix)}</p><small class="tg-pix-preview">O código Pix será gerado no atendimento após a escolha da oferta.</small>` : ""}<span class="tg-h">${hora}</span></div>${b.botoes?.length ? `<div class="tg-bbtn">${b.botoes.map((x) => `<span>${esc(subst(x, b))}</span>`).join("")}</div>` : ""}</div>`).join("")}`
     : `<div class="tg-fone-vazio">Nada para mostrar ainda.<br>Preencha esta seção.</div>`;
   el.scrollTop = rolagem;
 }
@@ -383,10 +386,10 @@ const tabela = (cab, linhas, vazio) => `<div class="tg-vidro tg-tabela"><table><
 // ---------- eventos ----------
 function ligar(raiz, S, api, aviso) {
   raiz.onclick = (e) => { raiz.querySelectorAll(".tg-dropdown[open]").forEach((menu) => { if (!menu.contains(e.target)) menu.open = false; }); return acao(e, S, api, aviso); };
-  raiz.onkeydown = (e) => { const modal=e.target.closest?.(".tgs-modal");if(modal&&e.key==="Escape"){tg.variacao=null;tg.basePlanos=false;desenhar(S,api,aviso);return;}if(modal&&e.key==="Tab"){const list=[...modal.querySelectorAll("button:not(:disabled),input,textarea,select,a[href],summary")];const i=list.indexOf(document.activeElement),next=e.shiftKey?i-1:i+1;if(next<0||next>=list.length){e.preventDefault();list[e.shiftKey?list.length-1:0]?.focus();}return;} if (e.key === "Escape") { const menu = e.target.closest(".tg-dropdown[open]"); if (menu) { menu.open = false; menu.querySelector("summary").focus(); e.preventDefault(); } } };
+  raiz.onkeydown = (e) => { const modal=e.target.closest?.(".tgs-modal");if(modal&&e.key==="Escape"){tg.variacao=null;tg.basePlanos=false;tg.ofertaEntrada=null;desenhar(S,api,aviso);return;}if(modal&&e.key==="Tab"){const list=[...modal.querySelectorAll("button:not(:disabled),input,textarea,select,a[href],summary")];const i=list.indexOf(document.activeElement),next=e.shiftKey?i-1:i+1;if(next<0||next>=list.length){e.preventDefault();list[e.shiftKey?list.length-1:0]?.focus();}return;} if (e.key === "Escape") { const menu = e.target.closest(".tg-dropdown[open]"); if (menu) { menu.open = false; menu.querySelector("summary").focus(); e.preventDefault(); } } };
   raiz.onchange = (e) => mudou(e, S, api, aviso, true);
   raiz.oninput = (e) => { if (e.target.id === "tgToken") return reconhecer(api); if (e.target.id === "tgNome") e.target.dataset.mexeu = "1"; mudou(e, S, api, aviso, false); };
-  raiz.onsubmit = (e) => { e.preventDefault(); const id = e.target.id; if (id === "tgForm") criarBot(S, api, aviso); if (id === "tgFluxoNovo") criarFluxo(S, api, aviso, { nome: document.getElementById("tgFluxoNome").value.trim() }); if (id === "tgImportar") importar(S, api, aviso); if (id === "tgClonar") clonarZip(S, api, aviso); if(id==="tgsBasePlanos") criarBase(S,api,aviso,e.target); };
+  raiz.onsubmit = (e) => { e.preventDefault(); const id = e.target.id; if (id === "tgForm") criarBot(S, api, aviso); if (id === "tgFluxoNovo") criarFluxo(S, api, aviso, { nome: document.getElementById("tgFluxoNome").value.trim() }); if (id === "tgImportar") importar(S, api, aviso); if (id === "tgClonar") clonarZip(S, api, aviso); if(id==="tgsBasePlanos") criarBase(S,api,aviso,e.target);if(id==="tgOfertaForm"){try{tg.rasc.config=adicionarOfertaEntrada(tg.rasc.config,lerFormularioOferta(e.target));tg.ofertaEntrada=null;tg.foco=null;tg.secao="visao";sujar();desenhar(S,api,aviso);aviso("Oferta adicionada ao rascunho. Confira a prévia e salve o fluxo.");}catch(err){aviso(err.message,true);}} };
 }
 const sujar = () => { tg.sujo = true; const el = document.getElementById("tgEstado"), b = document.getElementById("tgSalvar"); if (el) { el.textContent = "Alterações não salvas"; el.classList.add("sujo"); } if (b) b.disabled = false; atualizarFone(); };
 function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduce((o, k) => o[k], tg.rasc.config)[ult] = v; }
@@ -394,6 +397,7 @@ function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduc
 function mudou(e, S, api, aviso, final) {
   if(tg.ocupado==='midias')return;
   const t = e.target;
+  const ofertaForm=t.closest?.("#tgOfertaForm");if(ofertaForm&&tg.ofertaEntrada){tg.ofertaEntrada=lerFormularioOferta(ofertaForm);const previa=document.getElementById("tgOfertaPreview");if(previa)previa.innerHTML=vPreviaOfertaEntrada(tg.rasc.config,tg.ofertaEntrada);return;}
   if(t.dataset.tgsVar){try{alterarVariacao(tg.variacao.config,t.dataset.tgsVar,t.value);}catch(err){if(final)aviso(err.message,true);}return;}
   if(t.id==="tgsVarNome"&&tg.variacao){tg.variacao.nome=t.value;return;}
   if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
@@ -433,6 +437,8 @@ async function acao(e, S, api, aviso) {
   if(tg.ocupado==='midias')return;
   if(a==="aplicaridentidade"||a==="sincronizaridentidade"){const botId=document.getElementById("tgsIdentBot")?.value;if(!botId)return aviso("Escolha seu bot de destino.",true);const nome=document.getElementById("tgsIdentNome")?.value.trim(),foto=tg.rasc.config.identidade?.foto||"";return atualizar(S,api,aviso,async()=>{const r=await api(`telegram/bots/${botId}/identidade`,{metodo:"POST",corpo:a==="sincronizaridentidade"?{sincronizar:true}:{nome,foto}});await carregar(api);aviso((r.resultados||[]).join(" "),r.ok===false);},"");}
   if(a==="studioir"){document.getElementById("tgs-step-"+el.dataset.i)?.scrollIntoView({behavior:"smooth",block:"center"});return;}
+  if(a==="ofertaentrada"){tg.ofertaEntrada=lerOfertaEntrada(tg.rasc.config);return redesenha();}
+  if(a==="fecharoferta"){tg.ofertaEntrada=null;return redesenha();}
   if(a==="variacoes"){tg.variacao={nome:(tg.rasc.nome+" · V2").slice(0,40),config:JSON.parse(JSON.stringify(tg.rasc.config))};return redesenha();}
   if(a==="fecharvariacao"){tg.variacao=null;return redesenha();}
   if(a==="novabase")return criarFluxo(S,api,aviso,{nome:"Minha base · 3 planos",config:criarBaseTresPlanos()});
@@ -489,7 +495,7 @@ async function acao(e, S, api, aviso) {
   if (a === "rmfluxo") { const f = tg.fluxos.find((x) => x.id === id); if (!confirm(`Excluir o fluxo “${f.nome}”? Os bots ligados a ele serão desligados.`)) return; return atualizar(S, api, aviso, async () => { await api(`telegram/fluxos/${id}`, { metodo: "DELETE" }); await carregar(api); }, "Fluxo excluído."); }
 }
 function abrirEditor(S, api, aviso, id) {
-  tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = "visao"; tg.variacao=null;tg.basePlanos=false; tg.analise = null; tg.tela = "editor"; desenhar(S, api, aviso);
+  tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = "visao"; tg.variacao=null;tg.basePlanos=false;tg.ofertaEntrada=null; tg.analise = null; tg.tela = "editor"; desenhar(S, api, aviso);
 }
 
 async function atualizar(S, api, aviso, fn, ok) {
@@ -539,7 +545,7 @@ async function criarBase(S,api,aviso,form){
     await criarFluxo(S,api,aviso,{nome:(tg.rasc.nome+' · 3 planos').slice(0,40),config});
   }catch(e){aviso(e.message,true);}
 }
-function abrirEditorSilencioso(id, avisos) { tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = "visao";tg.variacao=null;tg.basePlanos=false; tg.analise = null; tg.avisosImport = avisos; tg.tela = "editor"; }
+function abrirEditorSilencioso(id, avisos) { tg.foco = null; tg.fluxoId = id; tg.rasc = JSON.parse(JSON.stringify({ nome: fluxo().nome, config: fluxo().config })); tg.sujo = false; tg.secao = "visao";tg.variacao=null;tg.basePlanos=false;tg.ofertaEntrada=null; tg.analise = null; tg.avisosImport = avisos; tg.tela = "editor"; }
 
 // Clonar fluxo Telegram a partir do ZIP da extensão: lê, sobe as mídias, monta o fluxo e abre o editor.
 async function clonarZip(S, api, aviso) {
@@ -725,11 +731,11 @@ function menorCaminho(g, alvoId) { // do início até o bloco escolhido, passand
 function bolhasGrafo() {
   const g = tg.rasc.config.grafo, por = new Map(g.nos.map((n) => [n.id, n]));
   let ids; if (tg.foco != null && g.nos[tg.foco]) ids = menorCaminho(g, g.nos[tg.foco].id);
-  else { ids = []; const sai = new Map(); for (const a of g.arestas) if (a.porta === "" || a.porta === "ok" || a.porta === "pago" || !sai.has(a.de)) sai.set(a.de, a.para); for (let id = g.inicio, i = 0; id && i < 30 && !ids.includes(id); id = sai.get(id), i++) ids.push(id); }
+  else { ids = []; const sai = new Map(); for (const a of g.arestas) if (a.porta === "" || a.porta === "ok" || a.porta === "pago" || !sai.has(a.de)) sai.set(a.de, a.para); for (let id = g.inicio, i = 0; id && i < g.nos.length && !ids.includes(id); id = sai.get(id), i++) ids.push(id); }
   const out = [];
   for (const id of ids) { const n = por.get(id); if (!n) continue;
     if (n.tipo === "mensagem") { if (n.texto) out.push({ x: n.texto }); }
-    else if (n.tipo === "midia") out.push({ midia: n.midia.tipo, x: n.texto });
+    else if (n.tipo === "midia") out.push({ midia: n.midia.tipo, recurso:n.midia, x: n.texto });
     else if (n.tipo === "pausa") { if (n.segundos) out.push({ pausa: n.segundos }); }
     else if (n.tipo === "digitando") out.push({ pausa: n.segundos, acao: n.acao });
     else if (n.tipo === "resposta") { if (n.texto) out.push({ x: n.texto }); out.push({ nota: `aguarda resposta (até ${fmtDur(n.timeoutSeg)})` }); }

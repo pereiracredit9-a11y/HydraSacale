@@ -1,3 +1,22 @@
+## Companion / Painel 4.165.0 — Wan 3.0 no Machine Studio
+
+- Cartão Wan 3.0 (só administrador): vídeo de referência, foto para vídeo (normal e Prime) e só texto.
+- Envio de vídeo, fotos e áudio direto ao fal; qualidade, formato, duração, som, descrição automática, raciocínio e seed.
+- Usa a chave do fal salva em Machine Studio > Configuração ou a variável FAL_KEY.
+
+## Companion / Painel 4.164.0 — Editor Telegram e oferta adicional
+
+- Corrige as colunas do editor: navegação no topo, conteúdo com largura disponível e mockup de celular separado. Avisos da importação recolhíveis.
+- Prévia utiliza os arquivos das mídias, players de vídeo/áudio, imagem e identidade do bot. Pausas em minutos e segundos; caminho sem corte arbitrário em 30 blocos.
+- Modelo opcional de oferta adicional nos fluxos em grafo: nome, mensagem, valor inicial R$ 8,93, mídia, aceitar/recusar e ocultar recusa, com prévia ao editar. Insere no rascunho antes da entrega ou após a etapa escolhida, aguardando salvar.
+- Pix adicional preserva o plano/duração original; entrega continua dependendo da confirmação do pagamento. O texto padrão identifica a cobrança como serviço do vendedor.
+- Validação local simulada, sem acesso ao Chrome nem cobrança real. Sem publicação nesta etapa.
+
+## Companion / Painel 4.163.0 — Atualizar conexão relê nome e foto
+
+- Nas contas da API oficial, "Atualizar conexão" consulta o Instagram, atualiza o @ e a foto e substitui a foto antiga guardada pelo Maturador.
+- Se o Instagram não responder, o painel avisa e mantém os dados anteriores.
+
 ## Companion / Painel 4.162.0 — Foto das contas sincronizada
 
 - O painel Suas contas recebe a foto após a etapa Foto de perfil ser confirmada pelo Maturador ou pela aplicação de identidade de perfis importados.

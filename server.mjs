@@ -18,6 +18,7 @@ import { TelegramBots } from "./lib/telegram-bots.mjs";
 import { LicencaExtensao } from "./lib/extensao-licenca.mjs";
 import { Admin } from "./lib/admin.mjs";
 import { FalStudio } from "./lib/fal-studio.mjs";
+import { rodarWan, prepararUpload as prepararUploadFal } from "./lib/fal-wan.mjs";
 import { uploadMidiaFluxo } from "./lib/telegram-midia-upload.mjs";
 import { verificarTurnstile, turnstileSiteKey } from "./lib/turnstile.mjs";
 import { modeloConfig } from "./lib/telegram-motor.mjs";
@@ -515,6 +516,10 @@ function rotas(ref, dependencies = {}) {
             if(m==='GET'&&seg[1]==='config')return responder(res,200,await falStudio.configPublica());
             if(m==='PUT'&&seg[1]==='config'){if(!admin.ehAdmin(user.email)){admin.registrar('admin.tentativa',ipDe(req),user.id,{caminho:'machine-studio/config'});return responder(res,403,{erro:'Só o administrador configura o Machine Studio.'});}return responder(res,200,await falStudio.salvarConfig(user.email,await lerJSONCorpo(req)));}
             if(m==='POST'&&seg[1]==='run'){const b=await lerJSONCorpo(req,48*1024*1024);return responder(res,200,await falStudio.rodar(b.workflow,b));}
+            if(m==='POST'&&(seg[1]==='wan'||seg[1]==='upload')){   // Wan 3.0 cobra por segundo na conta do fal: só o administrador envia e gera.
+              if(!admin.ehAdmin(user.email))return responder(res,403,{erro:'Só o administrador gera com a Wan 3.0.'});
+              const b=await lerJSONCorpo(req);return responder(res,200,await (seg[1]==='wan'?rodarWan:prepararUploadFal)(falStudio,b));
+            }
             if(m==='POST'&&seg[1]==='status')return responder(res,200,await falStudio.status((await lerJSONCorpo(req)).statusUrl));
             if(m==='POST'&&seg[1]==='resultado')return responder(res,200,await falStudio.resultado((await lerJSONCorpo(req)).responseUrl));
             return responder(res,404,{erro:'Rota do Machine Studio não encontrada.'});
