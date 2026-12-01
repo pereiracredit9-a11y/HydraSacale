@@ -1,3 +1,4 @@
+import * as cobrancas from '../public/js/telegram-cobrancas-auto.mjs';
 import * as preview from '../public/js/telegram-preview.mjs';
 import * as ofertas from '../public/js/telegram-oferta-entrada.mjs';
 import * as studio from '../public/js/telegram-studio.mjs';
@@ -73,7 +74,7 @@ test('arquivo percorre download, upload multipart do bot e gravação no fluxo',
 test('editor mantém falhas visíveis e sucesso não exige um segundo clique em Salvar',async()=>{
   const raiz={innerHTML:'',dataset:{},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[]},avisos=[];
   const d=draft(),t=transporte();
-  const ctx=vm.createContext({...preview,...ofertas,...studio,copiarMidiasFluxo,document:{getElementById:id=>id==='tgRaiz'?raiz:null},fixture:d,fixtureBots:[bots[0]],fixtureApi:t.api,fixtureAviso:(...a)=>avisos.push(a)});
+  const ctx=vm.createContext({...preview,...ofertas,...studio,...cobrancas,copiarMidiasFluxo,document:{getElementById:id=>id==='tgRaiz'?raiz:null},fixture:d,fixtureBots:[bots[0]],fixtureApi:t.api,fixtureAviso:(...a)=>avisos.push(a)});
   const source=(await readFile(new URL('../public/js/telegram.mjs',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');vm.runInContext(source,ctx);
   vm.runInContext("tg.fluxoId='fluxo';tg.tela='editor';tg.secao='midias';tg.rasc=fixture;tg.bots=fixtureBots;tg.fluxos=[{id:'fluxo',nome:fixture.nome,config:fixture.config,botIds:[fixtureBots[0].id]}];",ctx);
   await vm.runInContext('copiarMidias({},fixtureApi,fixtureAviso)',ctx);assert.match(raiz.innerHTML,/Mídias importadas e salvas/);assert.equal(vm.runInContext('tg.sujo',ctx),false);
@@ -84,7 +85,7 @@ test('editor completo preserva URLs na conversa do mockup e mostra o final de um
  const raiz={innerHTML:'',dataset:{},addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[]},chat={innerHTML:'',scrollTop:0};
  const nos=[{id:'s',tipo:'inicio'},...Array.from({length:101},(_,i)=>i===0?{id:'n'+i,tipo:'midia',midia:{tipo:'video',url:'https://cdn.example/v.mp4'},texto:'Vídeo real'}:i===1?{id:'n'+i,tipo:'midia',midia:{tipo:'foto',origem:'https://cdn.example/f.jpg'},texto:'Foto real'}:i===2?{id:'n'+i,tipo:'pausa',segundos:400}:{id:'n'+i,tipo:'mensagem',texto:'Etapa '+i})],arestas=nos.slice(1).map((n,i)=>({de:nos[i].id,para:n.id,porta:''}));
  const config={versao:3,identidade:{nome:'Bot capturado',usuario:'capturado_bot',foto:'https://cdn.example/avatar.jpg'},grafo:{inicio:'s',nos,arestas}};
- const ctx=vm.createContext({...preview,...ofertas,...studio,copiarMidiasFluxo,document:{getElementById:id=>id==='tgRaiz'?raiz:id==='tgChat'?chat:null},fixture:config});
+ const ctx=vm.createContext({...preview,...ofertas,...studio,...cobrancas,copiarMidiasFluxo,document:{getElementById:id=>id==='tgRaiz'?raiz:id==='tgChat'?chat:null},fixture:config});
  const source=(await readFile(new URL('../public/js/telegram.mjs',import.meta.url),'utf8')).replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');vm.runInContext(source,ctx);vm.runInContext("tg.fluxoId='fluxo';tg.tela='editor';tg.secao='visao';tg.rasc={nome:'Importado',config:fixture};tg.fluxos=[{id:'fluxo',nome:'Importado',config:fixture,botIds:[]}];desenhar({},()=>{},()=>{});",ctx);
  assert.match(raiz.innerHTML,/tg-device-bar/);assert.match(raiz.innerHTML,/Bot capturado/);assert.ok(chat.innerHTML.includes('src="https://cdn.example/v.mp4#t=0.1"'));assert.ok(chat.innerHTML.includes('src="https://cdn.example/f.jpg"'));assert.ok(chat.innerHTML.includes('6 min 40 s'));assert.ok(chat.innerHTML.includes('Etapa 100'));assert.ok(!chat.innerHTML.includes('tg-bmidia'));
 });

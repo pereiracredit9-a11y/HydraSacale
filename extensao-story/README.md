@@ -1,3 +1,7 @@
+## 4.169.0 — Cobranças automáticas do funil importado
+
+Botões de planos com preço passam a ter Pix próprio e entrega após pagamento. Capturas anteriores sem Pix são preparadas ao carregar, mantendo mídias e valores. O editor mostra cobranças, duração e prévia; um único gateway conectado pode receber automaticamente.
+
 ## 4.168.0 — Gmail pelo Sirius Mail
 
 Opção Gmail · Sirius Mail no Maturador, com chave apenas no servidor, preço/saldo consultados na API, pedido idempotente, código consultado a cada cinco segundos e liberação de extras com confirmação separada. A chave da plataforma é acessível somente pelo administrador. Nenhuma compra real foi feita na validação.

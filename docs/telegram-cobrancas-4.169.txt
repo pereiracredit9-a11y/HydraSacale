@@ -1,0 +1,13 @@
+TELEGRAM — COBRANÇAS AUTOMÁTICAS — 4.169.0
+
+Causa: a captura fiel copiava os botões dos planos, mas não criava blocos de cobrança Pix. O validador corretamente impedia ativar um funil de venda sem cobrança.
+
+Correção: grafos sem Pix identificam preços explícitos nos botões dos planos e geram cobranças separadas com nome, valor e duração. Plano Diário do exemplo: 1 dia/R$14,98; Anual: 365 dias/R$19,97; Vitalício: sem vencimento/R$30,97. A escolha passa a usar o gateway da própria conta; um link externo de checkout no botão reconhecido não é reutilizado. Nenhum Pix é emitido durante a importação ou prévia.
+
+O mesmo preparo é aplicado na leitura de capturas antigas sem Pix, sem precisar importar novamente. Repetir a leitura não duplica cobranças; fluxos que já possuem Pix mantêm a configuração existente. Mensagens, arquivos de mídia e pausas são preservados. Botões sem preço continuam dependendo dos caminhos capturados; preços ausentes e ofertas avulsas de packs não são inventados.
+
+A entrega do grupo fica ligada à confirmação da cobrança. É necessário vincular o grupo VIP ao bot para gerar convites reais. Gateways existentes da própria conta aparecem em Recebimentos; um único gateway pode ser usado automaticamente. Se houver opções, selecione e salve o destino desejado. Não são criadas contas em gateways nem grupos automaticamente.
+
+Editor: cartões com nome, valor, duração e prévia da cobrança, além de acesso à configuração dos recebimentos. A prévia usa o caminho até a cobrança selecionada.
+
+Validação local: 229 testes aprovados, 4 ignorados, zero falhas. Inclui simulação de cada botão gerar somente seu Pix, bloqueio da entrega antes da confirmação e prevenção de entrega duplicada. Nenhuma cobrança real, mensagem a cliente ou acesso às contas foi executado.

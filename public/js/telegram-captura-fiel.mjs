@@ -1,3 +1,4 @@
+import {prepararCobrancas} from './telegram-cobrancas-auto.mjs';
 // Preserva a sequência visitada; só conecta caminhos de botões observados na gravação.
 export function converterCapturaFiel(meta,{urls=new Map(),foto='',fotoUrl=''}={}){
   const nos=[{id:'inicio',tipo:'inicio',x:0,y:0}],arestas=[],avisos=[];let ultimo=nos[0],porta='',pendente=null,semArquivo=0;
@@ -19,7 +20,8 @@ export function converterCapturaFiel(meta,{urls=new Map(),foto='',fotoUrl=''}={}
   if(semArquivo)avisos.push(semArquivo+' mídia(s) ainda sem arquivo/link. Adicione-as antes de ativar o bot.');
   if(meta.mensagensSemHorario)avisos.push(meta.mensagensSemHorario+' mensagem(ns) sem horário no histórico. Para copiar pausas precisas, grave enquanto percorre o bot.');
   if(meta.historicoLimitado)avisos.push('A leitura atingiu o limite do histórico. Confira o começo e o fim da captura.');
-  const linksSemCaminho=nos.filter(n=>n.tipo==='botoes').flatMap(n=>n.botoes.filter(b=>!b.url&&!arestas.some(a=>a.de===n.id&&a.porta===b.id)));
+  const config=prepararCobrancas({versao:3,identidade:{nome:meta.bot?.nome||'',usuario:meta.bot?.usuario||'',foto,...(fotoUrl?{fotoUrl}:{}),respostaImediata:meta.respostaImediata??null},grafo:{inicio:'inicio',nos,arestas}});
+  const linksSemCaminho=config.grafo.nos.filter(n=>n.tipo==='botoes').flatMap(n=>n.botoes.filter(b=>!b.url&&!config.grafo.arestas.some(a=>a.de===n.id&&a.porta===b.id)));
   if(linksSemCaminho.length)avisos.push(linksSemCaminho.length+' botão(ões) sem caminho visitado. Ligue os destinos no canvas.');
-  return {nome:meta.bot?.nome||'Fluxo capturado',config:{versao:3,identidade:{nome:meta.bot?.nome||'',usuario:meta.bot?.usuario||'',foto,...(fotoUrl?{fotoUrl}:{}),respostaImediata:meta.respostaImediata??null},grafo:{inicio:'inicio',nos,arestas}},avisos,resumo:{passos:nos.length,planos:0,midiasSemArquivo:semArquivo}};
+  return {nome:meta.bot?.nome||'Fluxo capturado',config,avisos,resumo:{passos:nos.length,planos:config.grafo.nos.filter(n=>n.tipo==='pix').length,midiasSemArquivo:semArquivo}};
 }
