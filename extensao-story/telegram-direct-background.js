@@ -5,7 +5,7 @@
  *  - checkpoint antes de publicar: um envio sem confirmação nunca é repetido às cegas (a pessoa confere e escolhe);
  *  - velocidade escolhível (segura / normal / rápida) e a aba do Telegram fica silenciada enquanto envia. */
 (() => {
-  const marker='estudio-telegram-envio-pendente-v1',SNAP='estudio-telegram-job-v1',PAGINA='4.171.0'; // PAGINA = versao de telegram-direct-page.js
+  const marker='estudio-telegram-envio-pendente-v1',SNAP='estudio-telegram-job-v1',PAGINA='4.172.0'; // PAGINA = versao de telegram-direct-page.js
   let job=null,tarefa=null,fila=Promise.resolve();
   const serial=fn=>{const p=fila.then(fn,fn);fila=p.catch(()=>{});return p;};
   const ativo=()=>!!tarefa;

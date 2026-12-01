@@ -26,7 +26,7 @@ test('lista própria confere a permissão do e-mail e não exige saldo; maturar 
 test('o saldo conferido é o da SMSBear para o administrador e o da carteira para os demais',async()=>{
   const api=admin=>async r=>r==='hydrasms/estado'?{configurado:true,admin}:r==='hydrasms/saldo'?{centavos:900}:{saldo:40};
   assert.equal((await buscarFinanceiro(api(true))).centavos,900);assert.equal((await buscarFinanceiro(api(false))).centavos,40);
-  assert.equal(await buscarFinanceiro(async()=>{throw Error('x');}),null);
+  assert.equal((await buscarFinanceiro(async()=>{throw Error('x');})).sirius.erro,'x');
 });
 test('auto-comentário vem desligado por padrão e no preset Padrão',()=>{
   assert.equal(estadoInstagram({maturador:{},estado:{},integracoes:[]}).config.comentar,false);

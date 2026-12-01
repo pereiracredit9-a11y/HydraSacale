@@ -1,0 +1,9 @@
+SIRIUS MAIL — CORREÇÃO DE COMPRA — 4.172.0
+
+A imagem enviada mostra a cotação Sirius disponível (R$2,40) e a mensagem Não foi possível ler os dados da plataforma após tentar comprar. Essa mensagem vem de UserWorkspace.ler, no armazenamento do registro do pedido, antes da chamada de compra ao fornecedor.
+
+Tratamento corrigido: um retorno 400 genérico ao ler registro novo é confirmado por listagem exata da pasta privada. Só a ausência confirmada permite criar o registro. Um 404 também representa registro ausente. Erros de permissão, objeto existente que não pode ser lido e falha na listagem continuam bloqueando a operação; falha ao salvar a intenção impede chamar o fornecedor. A referência idempotente de compra é preservada.
+
+Consulta de preço: erros Sirius agora ficam visíveis na opção, em vez de virar Consultando indefinidamente. O botão Atualizar Sirius Mail refaz a consulta sem comprar. A seleção do fornecedor não é alterada silenciosamente.
+
+Validação: 372 testes locais aprovados, 1 ignorado, zero falhas. Inclui o caminho de primeira compra na nuvem com API/armazenamento simulados, repetição do pedido sem nova compra e bloqueio em falha de leitura/gravação. Não houve compra real, consulta à conta Sirius ou validação em produção neste trabalho. A causa exata do retorno do armazenamento em produção depende de observar o resultado após publicar a correção.

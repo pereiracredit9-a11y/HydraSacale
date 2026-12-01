@@ -1,3 +1,7 @@
+## 4.172.0 — Compra Sirius na nuvem
+
+Leitura de registro novo confirma ausência por listagem quando o Storage devolve 400 genérico. Falhas reais de permissão ou armazenamento impedem a compra. Consulta Sirius mostra erros e oferece atualização, sem permanecer em Consultando.
+
 ## 4.171.0 — Painel estável e Sirius para todos
 
 O painel de criação preserva a escolha de aberto/fechado nas atualizações de conexão e progresso. Gmail Sirius Mail disponível a todos os usuários autenticados, com pedidos separados por conta e chave somente no servidor.

@@ -20,7 +20,7 @@ import {validarLote,sugerirUsuario,usuarioAutomatico,canonicoEmail,provedorEmail
 import {adicionarContaHydra,codigosEnviados,conferirEmailHydra,emailHydra,emailsExpirados,entregarCodigoHydra,escolherPedido,comprarEmailDaVez,contasParaComprar,resumoCompra,temLista,vEscolhaEmail,dominioDe,textoCompra,comprarEmailAgora,semProvisorios} from './maturador-hydra.mjs';
 import {previaPerfil,contasParaEnvio,sorteioDe} from './maturador-previa.mjs';
 import {linhasResumo,vResumo,vConferencia,conferenciaDe,tituloStory,buscarFinanceiro,impedimento} from './maturador-resumo.mjs';
-const VERSION='4.171.0';
+const VERSION='4.172.0';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
@@ -178,6 +178,7 @@ export function instalarPreparacaoInstagram(S,renderBase,aviso,api){
       salvarAutomatico();render();return;
     }
     if(acao==='preset'){const p=PRESETS.find(x=>x.id===b.dataset.preset);if(!p)return;Object.assign(state.config,p.valores);salvarAutomatico();return render();}
+    if(acao==='sirius-atualizar')return trabalhar(async(st,key)=>{const f=await buscarFinanceiro(api);if(owner(S)!==key)return;st.financeiro=f;st.financeiroEm=Date.now();st.mensagem=f?.sirius?.erro||'Preço e disponibilidade Sirius Mail atualizados.';});
     if(acao==='hydra-comprar'){if((state.config.contas?.filter(c=>c.email).length||0)>=MAX_CONTAS)return aviso('A lista aceita até '+MAX_CONTAS+' contas por vez.',true);return trabalhar(async(st,key)=>{
       let r;if(state.config.dominioCompra==='temp.tf'){r=await request('ESTUDIO_MAT_TEMP_EMAIL',{provedor:state.config.provedorTemp||'gmail'},25000);if(r.email&&st.config.contas?.some(c=>c.email&&canonicoEmail(c.email)===canonicoEmail(r.email)))throw Error('Este e-mail ou um alias dele já está na lista.');}else try{r=await comprarEmailAgora({api,dominio:dominioDe(state.config),dono:key});}catch(e){throw /saldo insuficiente/i.test(e.message)?Error(state.config.dominioCompra==='sirius-gmail'?'Saldo insuficiente no Sirius Mail. Recarregue a conta Sirius Mail e tente novamente.':'Saldo insuficiente. Abra a aba Hydra SMS, recarregue por Pix e volte aqui.'):e;}
       if(owner(S)!==key)return;if(!r.email){st.mensagem=['refund','canceled','failed','recusado'].includes(r.status)?'A compra não foi concluída e nada foi descontado. Tente de novo ou escolha outra opção.':'A compra ainda está sendo confirmada. Clique em comprar de novo em instantes: o mesmo pedido é consultado, sem cobrar outra vez.';return;}

@@ -45,7 +45,7 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
     const f=financeiro?.sirius,preco=precoEmail(c.dominioCompra,financeiro),preciso=quantidade(c.quantas)*preco;
     if(f?.permitido===false)item('falta','Entre na sua conta para usar o Sirius Mail');
     else if(f?.configurado===false)item('falta','Configure a chave Sirius Mail no servidor');
-    else if(f?.disponivel===false)item('falta','Gmail indisponível no Sirius Mail agora');
+    else if(f?.disponivel===false)item('falta',f.erro||'Gmail indisponível no Sirius Mail agora');
     else if(preco===null||!Number.isInteger(f?.centavos))item('aviso','Conferindo o saldo Sirius Mail…');
     else if(f.centavos<preciso)item('falta','Saldo insuficiente no Sirius Mail: precisa de '+reais(preciso)+' e há '+reais(f.centavos));
     else item('ok','Saldo Sirius Mail suficiente: '+reais(f.centavos)+' para '+reais(preciso));
@@ -65,7 +65,7 @@ export const vConferencia=(itens,esc)=>'<b>Antes de iniciar</b><ul>'+itens.map(x
 
 // O administrador paga direto na SMSBear; os demais, pelo saldo da carteira.
 export async function buscarFinanceiro(api){
- const respostaSirius=await api('sirius-mail/estado').catch(()=>null),sirius=typeof respostaSirius?.permitido==='boolean'?respostaSirius:null;
+ const respostaSirius=await api('sirius-mail/estado').catch(e=>({permitido:true,configurado:true,disponivel:false,erro:e.status===404?'A integração Sirius Mail ainda não foi publicada no servidor.':e.message||'Não foi possível consultar o Sirius Mail. Atualize para tentar novamente.'})),sirius=typeof respostaSirius?.permitido==='boolean'?respostaSirius:null;
   try{
     const e=await api('hydrasms/estado');if(!e.configurado)return {configurado:false,...(sirius?{sirius}:{})};
     let carteira=null,falhaCarteira='';try{carteira=await api('hydrasms/carteira');}catch(erro){if(!e.admin)throw erro;falhaCarteira='não consegui consultar a carteira: '+erro.message;}
