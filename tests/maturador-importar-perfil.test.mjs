@@ -83,3 +83,13 @@ test('passo Perfil oferece as duas opções e mantém o formulário no HTML',()=
   const imp=vWizardInstagram({},{...base,perfilModo:'importar'},esc);
   assert.match(imp,/data-perfil-manual hidden/);assert.match(imp,/id="matPerfilArquivos"[^>]*multiple/);assert.match(imp,/name="nome"/);
 });
+
+test('opção de usar fotos do feed fica visível nos dois modos e mostra a foto escolhida',()=>{
+ const foto='data:image/jpeg;base64,YWJj';
+ for(const perfilModo of ['manual','importar']){
+ const html=vWizardInstagram({},{config:{modo:'nova',contas:[],bio:'',username:'',quantas:1,fotoFonte:'feed',fotosFeed:[foto]},passo:1,abas:[],perfilModo,fotosFeed:[{foto}],foto:'data:image/jpeg;base64,ZGVm'},esc);
+ assert.match(html,/name="usarFotosFeed" checked/);
+ assert.ok(html.indexOf('name="usarFotosFeed"')<html.indexOf('<div data-perfil-importar'));
+ assert.match(html,/src="data:image\/jpeg;base64,YWJj"/);
+ }
+});

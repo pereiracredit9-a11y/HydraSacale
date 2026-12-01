@@ -1,0 +1,16 @@
+Companion 4.174.0 — Maturador: fotos do feed, Sirius e continuação
+
+Correções
+- Campo visível no passo Perfil: Usar fotos do feed como foto de perfil. Mostra a primeira imagem na prévia e alterna as imagens entre as contas. Exige importar fotos do feed.
+- O Gmail comprado via API é reconhecido pela extensão e pelo painel. O painel consulta e entrega apenas o código associado ao e-mail da conta atual. Mantenha o painel aberto durante a rotina.
+- Ao escolher cinco contas com um Gmail Sirius já comprado na lista, a conferência prepara quatro e-mails adicionais e calcula o saldo desses quatro. Compra um e-mail por conta ao iniciar essa conta, com referência idempotente e servidor/preço selecionados; não compra os outros antecipadamente. Listas de e-mails próprios não são ampliadas.
+- Uma sessão do cadastro já confirmada no Instagram continua automaticamente. Pausas manuais, conta diferente e bloqueios de segurança não são ignorados.
+
+Atualização
+- Atualizar extensão para 4.174.0, recarregar Instagram e painel. Código antigo da extensão não recebe esta correção apenas com redeploy do site.
+- Pacotes novos disponíveis em public/ e Downloads/. Histórico preservado.
+
+Validação
+- 386 testes locais: 384 aprovados, 2 ignorados, zero falhas.
+- Cenário integrado simulado: cinco e-mails/códigos Sirius, avanço entre contas sem Continuar, fotos alternadas, compra antecipada + quatro restantes, idempotência e respeito a pausa/bloqueio.
+- Sem compras reais, sem criação de contas reais e sem testes em sites externos.

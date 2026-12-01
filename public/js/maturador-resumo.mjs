@@ -1,5 +1,5 @@
 // Resumo da etapa Ações e conferência antes de iniciar.
-import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco} from './maturador-hydra.mjs';
+import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco,comprasPendentes} from './maturador-hydra.mjs';
 import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
 import {contasParaEnvio} from './maturador-previa.mjs';
 import {listaStories} from './maturador-padroes.mjs';
@@ -8,9 +8,9 @@ const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 // Só entra no resumo o que vai mesmo acontecer.
 export function linhasResumo(c,{foto='',story='',sorteio,precos}={}){
   const nova=c.modo==='nova',l=[],add=(nome,valor)=>{if(valor)l.push([nome,valor]);};
-  if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+x.email+' → @'+x.username).join('\n'):c.dominioCompra==='temp.tf'?'Temp.tf grátis · gere os endereços antes de iniciar':resumoCompra(c.quantas,c.dominioCompra,precos,servidorSirius(c)));
+  if(nova)add('Contas',temLista(c)?contasParaEnvio(c,sorteio).map((x,i)=>(i+1)+'. '+(/^comprar-\d+@mail\.com$/.test(x.email)?'E-mail Sirius comprado ao iniciar':x.email)+' → @'+x.username).join('\n'):c.dominioCompra==='temp.tf'?'Temp.tf grátis · gere os endereços antes de iniciar':resumoCompra(c.quantas,c.dominioCompra,precos,servidorSirius(c)));
   if(!nova){add('Novo nome',String(c.nomePerfil||'').trim());add('Novo @',c.novoUsuario&&'@'+String(c.novoUsuario).replace(/^@/,''));}
-  add('Foto de perfil',foto&&'Nova foto selecionada');
+  add('Foto de perfil',c.fotoFonte==='feed'?'Fotos do feed · uma por conta':foto&&'Nova foto selecionada');
   add('Biografia',c.bio&&(nova?'Adicionar apresentação':'Atualizar apresentação'));
   add('Conta profissional',c.profissional&&(c.tipo==='business'?'Comercial':'Criador de conteúdo'));
   add('Story',c.publicarStory&&(story||'Escolha o rascunho'));
@@ -32,17 +32,17 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
     return itens;
   }
   const nome=String(c.nome||'').trim();item(nome?'ok':'falta',nome?'Nome do perfil preenchido':'Preencha o nome na etapa Perfil');
-  item(foto?'ok':'aviso',foto?'Foto escolhida':'Sem foto: as contas serão criadas sem foto');
+  if(c.fotoFonte==='feed')item(c.fotosFeed?.length?'ok':'falta',c.fotosFeed?.length?'Fotos do feed serão alternadas por conta':'Importe um perfil com fotos do feed antes de iniciar.');else item(foto?'ok':'aviso',foto?'Foto escolhida':'Sem foto: as contas serão criadas sem foto');
   if(temLista(c)){
     for(const [prov,rotulo,re]of [['gmail','Gmail',/@(?:gmail|googlemail)\.com$/i],['outlook','Outlook',/@(?:outlook|hotmail|live|msn)\./i]]){
       if(!c.contas.some(x=>!x.pulaLogin&&re.test(x.email||'')))continue;
       item(permissoes[prov]===false?'falta':'ok',permissoes[prov]===false?'Libere o '+rotulo+' no ícone da extensão':rotulo+' liberado na extensão');
     }
-    return itens;
+    if(!comprasPendentes(c))return itens;
   }
   if(c.dominioCompra==='temp.tf'){item('falta','Gere um e-mail Temp.tf antes de iniciar.');return itens;}
   if(c.dominioCompra===SIRIUS_GMAIL){
-    const f=cotacaoSirius(financeiro,servidorSirius(c)),preco=precoEmail(c.dominioCompra,financeiro,servidorSirius(c)),preciso=quantidade(c.quantas)*preco;
+    const f=cotacaoSirius(financeiro,servidorSirius(c)),preco=precoEmail(c.dominioCompra,financeiro,servidorSirius(c)),preciso=(temLista(c)?comprasPendentes(c):quantidade(c.quantas))*preco;
     if(f?.permitido===false)item('falta','Entre na sua conta para usar o Sirius Mail');
     else if(f?.configurado===false)item('falta','Configure a chave Sirius Mail no servidor');
     else if(f?.disponivel===false)item('falta',f.erro||'Gmail indisponível no Sirius Mail agora');

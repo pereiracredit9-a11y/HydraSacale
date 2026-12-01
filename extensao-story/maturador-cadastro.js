@@ -73,7 +73,7 @@
     j.gmail={...(j.gmail||{}),tabId:tab.id,pulaLogin:!!credencial?.pulaLogin};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
-    if(provedor(j.config.email)==='hydra'||j.lote?.contas?.[j.lote.indice]?.hydra===true){j.gmail=j.gmail||{};return buscarCodigo?{esperar:true,hydra:true,nota:'Aguardando o código do Hydra SMS. Mantenha esta tela do Seu Estúdio aberta.'}:{pronto:true,nota:'E-mail do Hydra SMS pronto. Abrindo o cadastro…'};}
+    if(provedor(j.config.email)==='hydra'||j.lote?.contas?.[j.lote.indice]?.hydra===true){j.gmail=j.gmail||{};return buscarCodigo?{esperar:true,hydra:true,nota:'Aguardando o código do e-mail comprado via API. Mantenha esta tela do Seu Estúdio aberta.'}:{pronto:true,nota:'E-mail comprado via API pronto. Abrindo o cadastro…'};}
     const tab=await abrir(j,credencial),g=j.gmail;
     // Gmail keeps connections open and a background tab can stay "loading"; after 15 s read it anyway.
     g.carregandoDesde=g.carregandoDesde||Date.now();

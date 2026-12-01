@@ -67,7 +67,9 @@ export function adicionarContaHydra(config,email,username){
   config.contas=[...(config.modo==='nova'?config.contas||[]:[]).filter(c=>c.email),{email,username,pulaLogin:true,...(emailHydra(email)?{}:{hydra:true})}];config.modo='nova';
 }
 
+export const loteEmailApi=j=>!!(j?.precisaEmail||j?.lote?.contas?.some(c=>compradoHydra(c)));
 export const temLista=c=>!!c.contas?.some(x=>x.email);
+export function comprasPendentes(c){const lista=(c.contas||[]).filter(x=>x.email);if(c.modo!=='nova'||c.dominioCompra!==SIRIUS_GMAIL||c.fonteEmail==='proprio'||lista.some(x=>!compradoHydra(x)))return 0;return Math.max(0,quantidade(c.quantas)-lista.length);}
 const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
 export const resumoCompra=(n,dominio='',precos,servidor=1)=>{
   const q=quantidade(n),p=precoEmail(dominio,precos,servidor),d=dominioDe(dominio),tipo=(d===SIRIUS_GMAIL?'Gmail Sirius · Servidor '+servidor:d===GMAIL_COMPRA?'Gmail':d)+': ';

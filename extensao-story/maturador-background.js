@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.173.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.174.0', locks = new Map(), segredos = new Map();
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -184,6 +184,15 @@
     await globalThis.EstudioEmailUsage?.registrar(k,{email:fresh.config.email,username:fresh.config.username,registro:fresh.id+':'+(fresh.lote?.indice||0)});
     await gravar(k,fresh);agendar(k);return true;
   }
+  async function confirmarCadastroAguardando(k,j){
+    if(j?.status!=='aguardando'||!j.lote||!j.cadastroEnviado||j.bloqueioInstagram||j.precisaSenha||j.precisaCredenciais||j.etapas.find(e=>!C.terminada(e))?.id!=='cadastro')return false;
+    if(!j.emailPendente&&!['enviando','recebido'].includes(j.confirmacaoEmail?.estado))return false;
+    const tab=await chrome.tabs.get(j.tabId).catch(()=>null);if(!tab||tab.status==='loading'||!tab.url||new URL(tab.url).origin!=='https://www.instagram.com')return false;
+    const sessao=await chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);if(!sessao?.sessionLooksActive||sessao.username!==j.config.username)return false;
+    let identity;try{identity=await identificar(j);}catch{return false;}if(identity?.username!==j.config.username)return false;
+    const f=await ler(k);if(f?.status!=='aguardando'||f.id!==j.id||(f.revisao||0)!==(j.revisao||0)||(f.lote?.indice||0)!==(j.lote?.indice||0))return false;
+    f.status='ativo';f.acesso={...f.acesso,estado:'confirmado'};f.nota='Sessão da conta criada confirmada. Continuando a rotina automaticamente…';await gravar(k,f);agendar(k);return true;
+  }
   async function tick(k) {
     if(locks.has(k))return;const trava={};locks.set(k,trava);
     try{
@@ -342,7 +351,7 @@
     if(m.tipo==='ESTUDIO_MAT_CODIGOS_OPEN'){await chrome.tabs.create({url:chrome.runtime.getURL('email-codes.html'),active:true});return {ok:true,nota:'Central de códigos aberta na extensão.'};}
     if(m.tipo==='ESTUDIO_MAT_EMAIL_ACCESS'){if(!['gmail','outlook'].includes(m.provedor))throw Error('Escolha Gmail ou Outlook.');await chrome.tabs.create({url:chrome.runtime.getURL('email-access.html')+'?provedor='+m.provedor,active:true});return {ok:true,nota:'Confirme o acesso na aba da extensão e volte para identificar suas contas.'};}
     if(m.tipo==='ESTUDIO_MAT_CONTAS_CONECTADAS')return {ok:true,...(await EstudioCadastro.contasConectadas())};
-    if(m.tipo==='ESTUDIO_MAT_STATUS')return {ok:true,versao:VERSAO,job:C.resumo(j),usosEmail:await globalThis.EstudioEmailUsage?.listar(k)||{},gmail:await Promise.resolve(globalThis.EstudioCadastro?.permitido()).catch(()=>false),outlook:await Promise.resolve(globalThis.EstudioCadastro?.permitido("conta@outlook.com")).catch(()=>false)};
+    if(m.tipo==='ESTUDIO_MAT_STATUS'){const statusJob=await confirmarCadastroAguardando(k,j)?await ler(k):j;return {ok:true,versao:VERSAO,job:C.resumo(statusJob),usosEmail:await globalThis.EstudioEmailUsage?.listar(k)||{},gmail:await Promise.resolve(globalThis.EstudioCadastro?.permitido()).catch(()=>false),outlook:await Promise.resolve(globalThis.EstudioCadastro?.permitido("conta@outlook.com")).catch(()=>false)};}
     if(m.tipo==='ESTUDIO_MAT_START') {
       if(criando)throw Error('Uma preparação já está sendo iniciada.');criando=true;
       try {

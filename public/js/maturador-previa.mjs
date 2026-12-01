@@ -1,5 +1,5 @@
 // O que a conta vai receber no envio. A prévia e o envio usam a mesma função.
-import {contasParaComprar,temLista} from './maturador-hydra.mjs';
+import {contasParaComprar,temLista,comprasPendentes} from './maturador-hydra.mjs';
 const arroba=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
 const texto=s=>String(s||'').trim();
 // @usuário base digitado pelo dono: só sai o que o Instagram não aceita.
@@ -13,7 +13,8 @@ const leitor=sorteio=>{let i=0;return ()=>i<(sorteio?.length||0)?sorteio[i++]:Ma
 // Base digitada vale sempre; ganha números só com várias contas. Sem base: @ da lista, ou o nome com números.
 export function contasParaEnvio(c,sorteio){
   const base=baseDigitada(c.usuarioBase),rnd=leitor(sorteio),lista=temLista(c);
-  const contas=lista?c.contas:contasParaComprar(c.quantas,base||c.nome,rnd);
+  const contas=lista?c.contas.map(x=>({...x})):contasParaComprar(c.quantas,base||c.nome,rnd);
+  if(lista&&comprasPendentes(c)){const usados=new Set(contas.map(x=>x.username));for(const x of contasParaComprar(comprasPendentes(c),base||c.nome,rnd)){let n=1,u=x.username;while(usados.has(u))u=x.username.slice(0,26)+String(n++);usados.add(u);contas.push({...x,username:u});}}
   if(!base)return contas.map(x=>({...x}));
   if(contas.length===1)return [{...contas[0],username:base}];
   const inicio=Math.min(99999,Math.max(0,Math.floor(Number(c.inicioSequencia??8)||0)));

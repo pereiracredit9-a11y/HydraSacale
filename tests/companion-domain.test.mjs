@@ -10,7 +10,7 @@ test('licença envia ativação ao domínio oficial e preserva recusa sem salvar
   const chrome = {
     runtime: {
       id: 'companion-test', getURL: p => 'chrome-extension://companion-test/' + p,
-      getManifest: () => ({version: '4.173.0'}),
+      getManifest: () => ({version: '4.174.0'}),
       onMessage: {addListener: f => listeners.push(f)},
     },
     storage: {local: {
@@ -34,7 +34,7 @@ test('licença envia ativação ao domínio oficial e preserva recusa sem salvar
   assert.equal(requests[0].options.method, 'POST');
   assert.equal(requests[0].options.credentials, 'omit');
   assert.equal(requests[0].options.redirect, 'error');
-  assert.equal(JSON.parse(requests[0].options.body).versao, '4.173.0');
+  assert.equal(JSON.parse(requests[0].options.body).versao, '4.174.0');
   assert.equal(result.ok, false);
   assert.equal(result.liberado, undefined);
   assert.equal(result.erro, 'Chave recusada pelo servidor.');
