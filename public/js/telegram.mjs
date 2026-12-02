@@ -452,6 +452,7 @@ function mudou(e, S, api, aviso, final) {
   if(t.dataset.fu){if(tg.fu.rodando||tg.fu.campanha)return;tg.fu[t.dataset.fu]=t.dataset.fu==='minHoras'?Math.min(720,Math.max(0,Number(t.value)||0)):t.value;if(t.dataset.fu==='busca'){const el=document.getElementById('tgRmkContatos');if(el)el.innerHTML=vContatosRemarketing(contatosRemarketing(tg.analise,tg.fu,tg.bots,{busca:true}));return;}const el=document.getElementById('tgRmkPreview');if(el)el.innerHTML=vPreviaRemarketing(tg.fu,tg.fluxos.find(x=>x.id===(tg.fu.destinoFluxoId||tg.fluxoId)));if(final&&['filtro','minHoras','botId','status','etapa','destinoFluxoId'].includes(t.dataset.fu))desenhar(S,api,aviso);return;}
   if (t.dataset?.cm) { tg.cm = { ...cmEstado(), [t.dataset.cm]: t.checked }; return; }
   if (t.dataset?.rec) { mudouReciclagem(t); if (t.tagName === "SELECT") desenhar(S, api, aviso); return; }
+  if (t.dataset?.cmarq) { lerArquivoCm(t, S, api, aviso); return; }
   if (t.id === "tgImpArq") { lerArquivoImport(t, S, api, aviso); return; }
   if (t.id === "tgClonArq") { tg.clonArq = t.files?.[0] || null; tg.clonMsg = ""; const el = document.getElementById("tgClonArqNome"); if (el) el.textContent = tg.clonArq ? `${tg.clonArq.name} (${Math.round(tg.clonArq.size / 1024)} KB)` : "Escolher o ZIP do funil"; return; }
   if (t.dataset.nome) { tg.rasc.nome = t.value; return sujar(); }
@@ -531,7 +532,8 @@ async function acao(e, S, api, aviso) {
   if (a === "abrirreciclar") { tg.reciclar = abrirReciclagem(); return redesenha(); }
   if (a === "fecharreciclar") { tg.reciclar = null; return redesenha(); }
   if (a === "reciclar") return criarReciclado(S, api, aviso);
-  if (a === "cmpick") { tg.cm = { ...cmEstado(), [el.dataset.papel === "uso" ? "usoId" : "midiasId"]: el.dataset.id }; return redesenha(); }
+  if (a === "cmpick") { const c = cmEstado(); if (el.dataset.papel === "uso") { c.usoId = el.dataset.id; c.arqUso = null; } else { c.midiasId = el.dataset.id; c.arqMidias = null; } return redesenha(); }
+  if (a === "cmlimpar") { const c = cmEstado(); if (el.dataset.papel === "uso") { c.usoId = ""; c.arqUso = null; } else { c.midiasId = ""; c.arqMidias = null; } return redesenha(); }
   if (a === "cmcriar") return criarClonado(S, api, aviso);
   if (a === "abrirtraduzir") { tg.trad = { id, idioma: "en", moeda: IDIOMAS.en.moeda, precos: null, valores: {}, erro: "" }; redesenha(); return carregarPrecos(S, api, aviso); }
   if (a === "fechartraduzir") { tg.trad = null; return redesenha(); }
@@ -913,37 +915,103 @@ async function criarReciclado(S, api, aviso) {
 }
 
 // ---------- clonar funil de mídias ----------
-const cmEstado = () => tg.cm || (tg.cm = { usoId: "", midiasId: "", soMidias: true, manterAudio: true });
+// Dois funis, cada um vindo de um arquivo (ZIP do Compartilhar fluxo, JSON n8n) ou de um fluxo já salvo. Nada é salvo até clonar.
+const cmEstado = () => tg.cm || (tg.cm = { usoId: "", midiasId: "", arqUso: null, arqMidias: null, soMidias: true, manterAudio: true, direitos: false });
 const totalMidias = (m) => m.foto.length + m.video.length + m.audio.length + m.documento.length;
+const cmFonte = (papel) => { const c = cmEstado(), arq = papel === "uso" ? c.arqUso : c.arqMidias, id = papel === "uso" ? c.usoId : c.midiasId; if (arq) return { nome: arq.nome, config: arq.config, arquivo: true, captura: arq.captura || null }; const f = tg.fluxos.find((x) => x.id === id); return f ? { nome: f.nome, config: f.config, arquivo: false } : null; };
+const resumoCm = (src) => `${src.config?.grafo?.nos?.length || 0} blocos · ${totalMidias(midiasDoFluxo(src.config))} mídias`;
 function cartaoCm(f, papel, escolhido, bloqueado) {
-  const m = midiasDoFluxo(f.config);
-  return `<button type="button" class="tg-cm-card ${escolhido ? "sel" : ""}" data-tg="cmpick" data-papel="${papel}" data-id="${esc(f.id)}" aria-pressed="${escolhido}" ${bloqueado ? "disabled" : ""}><b>${esc(f.nome)}</b><small>${f.config?.grafo?.nos?.length || 0} blocos · ${totalMidias(m)} mídias</small></button>`;
+  return `<button type="button" class="tg-cm-card ${escolhido ? "sel" : ""}" data-tg="cmpick" data-papel="${papel}" data-id="${esc(f.id)}" aria-pressed="${escolhido}" ${bloqueado ? "disabled" : ""}><b>${esc(f.nome)}</b><small>${f.config?.grafo?.nos?.length || 0} blocos · ${totalMidias(midiasDoFluxo(f.config))} mídias</small></button>`;
+}
+function passoCm(num, papel, titulo, desc) {
+  const c = cmEstado(), src = cmFonte(papel), outroId = papel === "uso" ? c.midiasId : c.usoId, meuId = papel === "uso" ? c.usoId : c.midiasId, temArq = !!(papel === "uso" ? c.arqUso : c.arqMidias);
+  const lista = papel === "uso" ? tg.fluxos.filter((f) => f.config?.versao === 3) : tg.fluxos;
+  return `<div class="tg-cm-passo"><h4><span class="tg-cm-num">${num}</span>${titulo}</h4><small>${desc}</small>
+    ${src ? `<div class="tg-cm-escolhido"><span><b>${esc(src.nome)}</b><small>${src.captura ? "Captura da extensão" : src.arquivo ? "Arquivo" : "Fluxo salvo"} · ${resumoCm(src)}</small></span><button type="button" class="btn sm" data-tg="cmlimpar" data-papel="${papel}">Trocar</button></div>` : ""}
+    <label class="tg-cm-drop ${src ? "tem" : ""}"><input type="file" accept=".zip,.json,.txt" data-cmarq="${papel}"><b>${src ? "Trocar pelo outro arquivo" : "Solte o ZIP aqui ou clique para escolher"}</b><small>ZIP da captura da extensão, ZIP do Compartilhar fluxo ou JSON n8n</small></label>
+    ${lista.length ? `<details class="tg-cm-ja" ${!src && !temArq ? "" : ""}><summary>Ou escolha um fluxo que já está aqui (${lista.length})</summary><div class="tg-cm-grade">${lista.map((f) => cartaoCm(f, papel, !temArq && f.id === meuId, f.id === outroId)).join("")}</div></details>` : ""}</div>`;
 }
 function telaClonarMidias() {
-  const c = cmEstado(), canvas = tg.fluxos.filter((f) => f.config?.versao === 3), uso = canvas.find((f) => f.id === c.usoId), fonte = tg.fluxos.find((f) => f.id === c.midiasId && f.id !== c.usoId);
+  const c = cmEstado(), uso = cmFonte("uso"), fonte = cmFonte("midias");
   const topo = `<section class="tg-vidro tg-bloco tg-cm"><span class="tgs-eyebrow">CLONAR FUNIL DE MÍDIAS</span><h3>Seu funil, com as mídias de outro.</h3>`;
-  if (tg.fluxos.length < 2 || !canvas.length) return topo + dica("Você precisa de dois fluxos em Fluxos: o funil que quer usar (em canvas n8n) e o funil que tem as mídias. Importe o que faltar em Importar código ou JSON.") + `<div><button class="btn prim" data-tg="tela" data-v="fluxos">Ir para Fluxos e importar</button></div></section>`;
   const passo3 = uso && fonte ? (() => {
-    const usa = midiasDoFluxo(uso.config), tenho = midiasDoFluxo(fonte.config);
-    return `<div class="tg-cm-passo"><h4><span class="tg-cm-num">3</span>Conferir e clonar</h4><div class="tg-reciclar-midias">${[["foto", "Fotos"], ["video", "Vídeos"], ["audio", "Áudios"], ["documento", "Arquivos"]].map(([k, n]) => `<article class="${usa[k].length && !tenho[k].length ? "falta" : ""}"><span>${n}</span><b>${tenho[k].length}</b><small>o funil usa ${usa[k].length}</small></article>`).join("")}</div>
+    const usa = midiasDoFluxo(uso.config), tenho = midiasDoFluxo(fonte.config), canvas = uso.config?.versao === 3;
+    return `<div class="tg-cm-passo"><h4><span class="tg-cm-num">3</span>Conferir e clonar</h4>${canvas ? "" : dica("O funil que você quer usar não é em canvas (n8n). Só funis em canvas servem de base.")}<div class="tg-reciclar-midias">${[["foto", "Fotos"], ["video", "Vídeos"], ["audio", "Áudios"], ["documento", "Arquivos"]].map(([k, n]) => `<article class="${usa[k].length && !tenho[k].length ? "falta" : ""}"><span>${n}</span><b>${tenho[k].length}</b><small>o funil usa ${usa[k].length}</small></article>`).join("")}</div>
       <label class="tg-reciclar-op"><input type="checkbox" data-cm="soMidias" ${c.soMidias ? "checked" : ""}> Trocar só as mídias: mantém textos, links, entrega, pagamento e suporte do funil que quero usar</label>
+      ${fonte.captura ? `<label class="tg-reciclar-op tg-cm-direitos"><input type="checkbox" data-cm="direitos" ${c.direitos ? "checked" : ""}> Confirmo que tenho direito de usar as mídias deste funil (são do meu bot ou da minha operação).</label>` : ""}
       <label class="tg-reciclar-op"><input type="checkbox" data-cm="manterAudio" ${c.manterAudio ? "checked" : ""}> Se o funil das mídias não tiver áudio, manter o áudio do funil que quero usar</label>
-      <p class="tg-dica">É criado um funil novo; os dois originais não mudam. As mídias do funil que você quer usar não entram no novo: sem mídia do mesmo tipo, o espaço fica vazio para você preencher.</p>
-      <div class="tg-seq-fim"><button class="btn prim" data-tg="cmcriar" ${tg.ocupado ? "disabled" : ""}>Clonar funil com as novas mídias</button></div></div>`;
-  })() : dica("Escolha os dois funis acima para ver o que será trocado.");
-  return topo + `<div class="tg-cm-passo"><h4><span class="tg-cm-num">1</span>Funil que quero usar</h4><small>Os blocos, textos, pausas, botões e ligações vêm daqui.</small><div class="tg-cm-grade">${canvas.map((f) => cartaoCm(f, "uso", f.id === c.usoId, false)).join("")}</div></div>
-    <div class="tg-cm-passo"><h4><span class="tg-cm-num">2</span>Funil com as mídias</h4><small>As fotos, vídeos e áudios que entram no novo funil saem daqui.</small><div class="tg-cm-grade">${tg.fluxos.map((f) => cartaoCm(f, "midias", f.id === c.midiasId, f.id === c.usoId)).join("")}</div></div>
-    ${passo3}<p class="tg-dica">Ainda não tem o funil aqui? <button type="button" class="btn sm" data-tg="tela" data-v="fluxos">Importar código ou JSON</button></p></section>`;
+      <p class="tg-dica">É criado um funil novo; nada do que você soltou aqui é alterado. As mídias do funil que você quer usar não entram no novo: sem mídia do mesmo tipo, o espaço fica vazio.</p>
+      <div class="tg-seq-fim"><button class="btn prim" data-tg="cmcriar" ${tg.ocupado || !canvas || (fonte.captura && !c.direitos) ? "disabled" : ""}>Clonar funil com as novas mídias</button></div></div>`;
+  })() : dica("Coloque os dois funis acima para ver o que será trocado.");
+  return topo + passoCm(1, "uso", "Funil que quero usar", "Os blocos, textos, pausas, botões e ligações vêm daqui.") + passoCm(2, "midias", "Funil com as mídias", "As fotos, vídeos e áudios do novo funil saem daqui.") + passo3 + "</section>";
+}
+// Lê o arquivo solto e devolve a configuração do fluxo. Capturas da extensão ficam na memória: as mídias só são enviadas ao clonar.
+const PENDENTE = "https://pendente.invalid/";
+async function configDoArquivoCm(arq) {
+  const ehZip = /\.zip$/i.test(arq.name);
+  if (arq.size > (ehZip ? 700 : 12) * 1024 * 1024) throw new Error(ehZip ? "ZIP grande demais (máximo 700 MB)." : "Arquivo grande demais (máximo 12 MB).");
+  if (ehZip) {
+    const buf = await arq.arrayBuffer();
+    if ((await lerZip(buf)).get("funil.json")) {
+      const { meta, arq: zip } = await abrirFunilZip(buf), lista = midiasDoFunil(meta);
+      const c = converterFunil(meta, { urls: new Map(lista.map((m) => [m.arquivo, PENDENTE + m.arquivo])) });
+      return { nome: String(c.nome || arq.name.replace(/\.\w+$/, "")).slice(0, 40), config: c.config, captura: { meta, zip, lista } };
+    }
+  }
+  const texto = (ehZip ? await textoDoZip(arq) : await arq.text()).trim();
+  if (/^(HYDRA|FOX)-/i.test(texto)) throw new Error("Este arquivo é só um código. Importe-o em Fluxos e depois escolha o fluxo aqui.");
+  let bruto = null;
+  if (texto.startsWith("{")) { try { bruto = JSON.parse(texto); } catch { /* formato desconhecido */ } }
+  else if (ehCodigoShark(texto) || ehCodigoInterno(texto)) bruto = await decodificarShark(texto);
+  if (bruto?.formato === "estudio-fluxo" && bruto.config) return { nome: String(bruto.nome || arq.name.replace(/\.\w+$/, "")).slice(0, 40), config: bruto.config };
+  if (bruto?.formato === "estudio-shark-pacote") throw new Error("Este arquivo tem vários fluxos. Importe em Fluxos e escolha aqui o que quiser.");
+  if (bruto && ehFluxoShark(bruto)) { const r = converterShark(bruto); return { nome: String(r.nome || arq.name.replace(/\.\w+$/, "")).slice(0, 40), config: r.config }; }
+  throw new Error("Formato não reconhecido. Use o ZIP da captura, o ZIP do Compartilhar fluxo ou o JSON do fluxo n8n.");
+}
+async function lerArquivoCm(input, S, api, aviso) {
+  const arq = input.files?.[0], papel = input.dataset.cmarq; if (!arq) return;
+  try {
+    const r = await configDoArquivoCm(arq), c = cmEstado();
+    if (papel === "uso") { c.arqUso = r; c.usoId = ""; } else { c.arqMidias = r; c.midiasId = ""; c.direitos = false; }
+    desenhar(S, api, aviso);
+  } catch (e) { aviso(e.message, true); input.value = ""; }
+}
+// Troca os endereços provisórios da captura pelos reais (ou por vazio, quando a mídia não vai ser usada).
+const trocarPendentes = (config, mapa) => JSON.parse(JSON.stringify(config), (k, v) => typeof v === "string" && v.startsWith(PENDENTE) ? (mapa.get(v.slice(PENDENTE.length)) || "") : v);
+async function enviarMidiasCm(cap, api, aviso) {
+  const urls = new Map(), avisos = []; let n = 0;
+  for (const m of cap.lista) {
+    const item = cap.zip.get(m.arquivo), mime = mimeDe(m.arquivo);
+    if (!item) { avisos.push(`${m.arquivo}: não estava no ZIP.`); continue; }
+    if (!mime) { avisos.push(`${m.arquivo}: formato não suportado.`); continue; }
+    if (item.tamanho > 50 * 1024 * 1024) { avisos.push(`${m.arquivo}: passa de 50 MB, envie esse pelo editor.`); continue; }
+    aviso(`Enviando mídias ${++n} de ${cap.lista.length}…`);
+    const bytes = await item.ler(), up = await api("telegram/fluxos/midia-upload", { metodo: "POST", corpo: { tipo: mime, bytes: bytes.length } });
+    const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mime }, body: new Blob([bytes], { type: mime }), credentials: "omit" });
+    if (!r.ok) throw new Error("O upload falhou (HTTP " + r.status + ").");
+    urls.set(m.arquivo, up.publicUrl);
+  }
+  return { urls, avisos };
 }
 async function criarClonado(S, api, aviso) {
-  const c = cmEstado(), uso = tg.fluxos.find((f) => f.id === c.usoId), fonte = tg.fluxos.find((f) => f.id === c.midiasId);
-  if (!uso || !fonte) return aviso("Escolha os dois funis.", true);
-  let saida;
-  try { saida = reciclarFluxo(uso.config, fonte.config, { soMidias: c.soMidias, manterAudio: c.manterAudio }); } catch (e) { return aviso(e.message, true); }
-  await atualizar(S, api, aviso, async () => {
+  const c = cmEstado(), uso = cmFonte("uso"), fonte = cmFonte("midias");
+  if (!uso || !fonte) return aviso("Coloque os dois funis.", true);
+  if (fonte.captura && !c.direitos) return aviso("Confirme que tem direito de usar as mídias deste funil.", true);
+  tg.ocupado = "cm"; desenhar(S, api, aviso);
+  try {
+    let modelo = uso.captura ? trocarPendentes(uso.config, new Map()) : uso.config, meu = fonte.config, extras = [];
+    if (fonte.captura) {
+      const { urls, avisos } = await enviarMidiasCm(fonte.captura, api, aviso); extras = avisos;
+      if (!urls.size) throw new Error("Nenhuma mídia deste ZIP pôde ser enviada.");
+      meu = converterFunil(fonte.captura.meta, { urls }).config;
+    }
+    const saida = reciclarFluxo(modelo, meu, { soMidias: c.soMidias, manterAudio: c.manterAudio });
+    saida.avisos.unshift(...extras);
+    if (fonte.captura) saida.avisos.push("As mídias foram guardadas com link próprio. Em Mídias, use Copiar mídias para o Telegram depois de vincular o seu bot.");
     const novo = await api("telegram/fluxos", { metodo: "POST", corpo: { nome: `${uso.nome} (mídias novas)`.slice(0, 40), config: saida.config } });
-    await carregar(api); abrirEditorSilencioso(novo.fluxo.id, saida.avisos); tg.secao = "roteiro"; tg.visao = "canvas";
-  }, "Funil clonado com as novas mídias. Revise os avisos antes de ativar.");
+    tg.ocupado = ""; await carregar(api); abrirEditorSilencioso(novo.fluxo.id, saida.avisos); tg.secao = "roteiro"; tg.visao = "canvas"; desenhar(S, api, aviso);
+    aviso("Funil clonado com as novas mídias. Revise os avisos antes de ativar.");
+  } catch (e) { tg.ocupado = ""; desenhar(S, api, aviso); aviso(e.message || "Não consegui clonar o funil.", true); }
 }
 
 // ---------- tradução ----------

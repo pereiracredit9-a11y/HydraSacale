@@ -4,8 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {createClient} from '@supabase/supabase-js';
-import {parseEnv,sourceSettings,tools,run} from './03-BACKUP-BANCO.mjs';
-import {targetSettings} from './04-IMPORTAR-DADOS.mjs';
+import {parseEnv} from './03-BACKUP-BANCO.mjs';
 const dir=path.dirname(fileURLToPath(import.meta.url)),root=path.resolve(dir,'../..');
 const privateDir=path.join(root,'.env.migracao-pacote');
 const SOURCE='jholpqvnsobwghsbhwrt',TARGET='eanjhddndyumninadcbt';
@@ -21,12 +20,13 @@ export async function copyObject(source,target,obj,backupFile){
  const original=check(await source.storage.from(obj.bucket_id).download(obj.name),'Download da origem');
  const bytes=Buffer.from(await original.arrayBuffer()),hash=sha(bytes);
  await writeFile(backupFile+'.partial',bytes);await rename(backupFile+'.partial',backupFile);
- const existing=await target.storage.from(obj.bucket_id).download(obj.name);
- if(!existing.error){
-  if(sha(Buffer.from(await existing.data.arrayBuffer()))!==hash)throw Error('Arquivo diferente no destino. Copia interrompida sem sobrescrever.');
+ const partes=obj.name.split('/'),base=partes.pop(),pasta=partes.join('/');
+ const achado=check(await target.storage.from(obj.bucket_id).list(pasta,{limit:100,search:base}),'Verificacao do destino').some(x=>x.name===base&&x.id);
+ if(achado){
+  const existing=check(await target.storage.from(obj.bucket_id).download(obj.name),'Leitura do arquivo existente no destino');
+  if(sha(Buffer.from(await existing.arrayBuffer()))!==hash)throw Error('Arquivo diferente no destino. Copia interrompida sem sobrescrever.');
   return {hash,bytes:bytes.length,reused:true};
  }
- if(!['404','400'].includes(String(existing.error.statusCode||existing.error.status)))throw Error('Nao foi possivel verificar o destino.');
  // Storage pode responder 400 quando o objeto nao existe. upload com upsert false protege contra sobrescrita.
  const options={upsert:false,contentType:obj.metadata?.mimetype||original.type||'application/octet-stream',cacheControl:String(String(obj.metadata?.cacheControl||'3600').match(/(?:^|\bmax-age=)(\d+)/)?.[1]||'3600'),...(obj.user_metadata?{metadata:obj.user_metadata}:{})};
  check(await target.storage.from(obj.bucket_id).upload(obj.name,bytes,options),'Upload no destino');
@@ -34,25 +34,35 @@ export async function copyObject(source,target,obj,backupFile){
  if(sha(Buffer.from(await copied.arrayBuffer()))!==hash)throw Error('Conteudo do destino nao confere.');
  return {hash,bytes:bytes.length,reused:false};
 }
-async function inventory(pg,settings){
- const env={...process.env,PGHOST:settings.host,PGPORT:settings.port,PGDATABASE:'postgres',PGUSER:settings.username,PGPASSWORD:settings.password,PGSSLMODE:'require',PGCONNECT_TIMEOUT:'15',PGOPTIONS:'-c default_transaction_read_only=on',PGAPPNAME:'HydraScale-storage-inventario'};
- delete env.PGHOSTADDR;delete env.PGSERVICE;delete env.PGSERVICEFILE;
- try{return JSON.parse((await run(pg.psql,['-X','-w','-At','-v','ON_ERROR_STOP=1','-c',"select json_build_object('buckets',(select coalesce(json_agg(b order by b.id),'[]') from storage.buckets b),'objects',(select coalesce(json_agg(o order by o.bucket_id,o.name),'[]') from storage.objects o));"],env)).trim());}finally{delete env.PGPASSWORD;}
+// Inventario pela API do Storage (so leitura): usa apenas as chaves, sem senha do banco.
+async function listarPasta(client,bucket,prefix,out){
+ for(let offset=0;;offset+=100){
+  const page=check(await client.storage.from(bucket).list(prefix,{limit:100,offset,sortBy:{column:'name',order:'asc'}}),'Listagem de '+bucket);
+  for(const it of page){
+   if(it.id)out.push({id:it.id,bucket_id:bucket,name:prefix?prefix+'/'+it.name:it.name,version:it.version||null,updated_at:it.updated_at,metadata:it.metadata||null,user_metadata:it.user_metadata||null,owner:it.owner||null,owner_id:it.owner_id||null});
+   else await listarPasta(client,bucket,prefix?prefix+'/'+it.name:it.name,out);
+  }
+  if(page.length<100)break;
+ }
+}
+async function inventory(client){
+ const buckets=check(await client.storage.listBuckets(),'Listagem de buckets').map(b=>({id:b.id,name:b.name,public:b.public,file_size_limit:b.file_size_limit,allowed_mime_types:b.allowed_mime_types})).sort((a,b)=>a.id.localeCompare(b.id));
+ const objects=[];for(const b of buckets)await listarPasta(client,b.id,'',objects);
+ return{buckets,objects};
 }
 const fingerprint=i=>sha(JSON.stringify({buckets:i.buckets.map(b=>({id:b.id,public:b.public,file_size_limit:b.file_size_limit,allowed_mime_types:b.allowed_mime_types})),objects:i.objects.map(o=>({id:o.id,bucket_id:o.bucket_id,name:o.name,version:o.version,updated_at:o.updated_at,metadata:o.metadata,user_metadata:o.user_metadata,owner:o.owner,owner_id:o.owner_id}))}));
 export async function migrateStorage(){
- const db=parseEnv(await readFile(path.join(root,'.env.migracao.local'),'utf8'));
  const keys=parseEnv(await readFile(path.join(root,'.env.migracao-storage.local'),'utf8'));
  validateKey(keys.SOURCE_STORAGE_KEY,SOURCE);validateKey(keys.TARGET_STORAGE_KEY,TARGET);
  const imported=JSON.parse(await readFile(path.join(privateDir,'resultado-importacao.json'),'utf8'));
  if(imported.source!==SOURCE||imported.target!==TARGET||!imported.countsChecked||!imported.foreignKeysChecked)throw Error('Relatorio da importacao nao confere.');
- const sourceDb=sourceSettings(db),targetDb=targetSettings(db),pg=await tools();
+ 
  const source=createClient('https://'+SOURCE+'.supabase.co',keys.SOURCE_STORAGE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  const target=createClient('https://'+TARGET+'.supabase.co',keys.TARGET_STORAGE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  console.log('Origem: '+SOURCE+' | Destino: '+TARGET);
  console.log('Conferindo inventario atual e permissoes de servidor...');
  check(await source.storage.listBuckets(),'Acesso a origem');check(await target.storage.listBuckets(),'Acesso ao destino');
- const before=await inventory(pg,sourceDb);
+ const before=await inventory(source);
  const backupDir=path.join(imported.backupDir,'storage-arquivos');await mkdir(backupDir,{recursive:true});
  await writeFile(path.join(backupDir,'inventario-'+Date.now()+'.json'),JSON.stringify(before,null,2));
  console.log(before.objects.length+' arquivos em '+before.buckets.length+' buckets.');
@@ -76,9 +86,9 @@ export async function migrateStorage(){
   await writeFile(path.join(privateDir,'progresso-storage.json'),JSON.stringify({source:SOURCE,target:TARGET,backupDir,completed:total,files},null,2));
   console.log('Conferidos: '+total+'/'+before.objects.length);
  }
- const after=await inventory(pg,sourceDb);
+ const after=await inventory(source);
  if(fingerprint(before)!==fingerprint(after))throw Error('Storage antigo mudou durante a copia. Execute novamente para reconciliar antes do corte.');
- const destination=await inventory(pg,targetDb);
+ const destination=await inventory(target);
  const targetSet=new Set(destination.objects.map(o=>JSON.stringify([o.bucket_id,o.name])));
  if(before.objects.some(o=>!targetSet.has(JSON.stringify([o.bucket_id,o.name]))))throw Error('Inventario final do destino incompleto.');
  const report={source:SOURCE,target:TARGET,completedAt:new Date().toISOString(),filesVerified:total,reused,backupDir,sourceStable:true,sha256Checked:true,ownershipReviewPending:before.objects.some(o=>o.owner_id||o.owner),siteCredentialsChanged:false,files};
