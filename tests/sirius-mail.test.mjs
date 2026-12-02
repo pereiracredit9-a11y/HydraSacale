@@ -55,3 +55,32 @@ test('a mesma caixa em pedidos diferentes e aliases compartilha o limite',async 
  await h.service.registrarUso(OWNER,a.id.slice(7),{username:'teste1',registro:'r1'});await h.service.registrarUso(OWNER,b.id.slice(7),{username:'teste2',registro:'r2'});
  assert.ok((await h.service.listar(OWNER)).pedidos.every(p=>p.uso.criadas===2));
 });
+
+test('excluir da lista persiste, remove pedidos duplicados do Gmail e preserva histórico e uso',async t=>{
+ const h=await montar(t),a=await h.service.comprar(OWNER,'excluir-um'),id=a.id.slice(7);
+ await h.service.registrarUso(OWNER,id,{username:'conta_criada',registro:'manual:conta_criada'});
+ h.o.email='c.on.ta+alias@gmail.com';const b=await h.service.comprar(OWNER,'excluir-dois');
+ h.o.email='preservar@gmail.com';const outro=await h.service.comprar(OWNER,'preservar-pedido');
+ await assert.rejects(h.service.excluir('intruso',id),e=>e.status===404);
+ assert.equal((await h.service.listar(OWNER)).pedidos.length,3);
+ const [status,r]=await rotaSirius({m:'DELETE',seg:['sirius-mail','pedidos',id],userId:OWNER,service:h.service});
+ assert.equal(status,200);assert.deepEqual(new Set(r.ids),new Set([a.id,b.id]));
+ const reiniciado=new SiriusMailPedidos(h.service.w,{client:h.c});
+ assert.deepEqual((await reiniciado.listar(OWNER)).pedidos.map(p=>p.id),[outro.id]);
+ assert.equal((await reiniciado.ler(OWNER,id)).pedido.id,'order_1');
+ assert.equal(reiniciado.resumoUso(await reiniciado.lerUsos(OWNER),'conta@gmail.com').criadas,1);
+ assert.equal(h.stats().buy,3);
+});
+test('recusa de estoque persiste por servidor, atualiza cotação e não repete compra durante um minuto',async t=>{
+ const h=await montar(t);h.c.services=async()=>doisServidores();let compras=0;
+ h.c.comprar=async()=>{compras++;throw Object.assign(Error('out'),{status:409,code:'OUT_OF_STOCK'});};
+ await assert.rejects(h.service.comprar(OWNER,'estoque-recusado',{servidor:2,centavos:260}),e=>e.code==='OUT_OF_STOCK');
+ const outraInstancia=new SiriusMailPedidos(h.service.w,{client:h.c,agora:()=>100000});
+ const estado=await outraInstancia.estado(OWNER);
+ assert.equal(estado.servidores.find(s=>s.servidor===2).disponivel,false);
+ assert.equal(estado.servidores.find(s=>s.servidor===1).disponivel,true);
+ assert.equal((await outraInstancia.estado('outro')).servidores.find(s=>s.servidor===2).disponivel,true);
+ await assert.rejects(h.service.comprar(OWNER,'estoque-recusado',{servidor:2,centavos:260}),e=>e.code==='OUT_OF_STOCK');
+ assert.equal(compras,1);h.advance(60001);
+ assert.equal((await h.service.estado(OWNER)).servidores.find(s=>s.servidor===2).disponivel,true);
+});

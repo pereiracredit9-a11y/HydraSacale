@@ -19,3 +19,23 @@ test('registros confirmados são enviados uma vez e separados por contexto; sem 
 test('HTML não executa nomes informados e histórico local não duplica o total remoto',()=>{
  const html=vEmailsSirius({pedidosSirius:[p({uso:{criadas:1,contas:[{username:'<img>'}]}})],usosEmail:{'gmail:conta':{contas:[{username:'<img>'}]}}},esc);assert.ok(!html.includes('<img>'));assert.match(html,/1\/5 contas criadas/);
 });
+
+test('exclusão está disponível para Gmail expirado e para Gmail com cinco contas',()=>{
+ for(const item of [p({expirado:true}),p({uso:{criadas:5,contas:[]}})]){
+  const html=vEmailsSirius({pedidosSirius:[item]},esc);
+  assert.match(html,/data-mat-auto="sirius-email-excluir"/);
+  assert.match(html,/Excluir e-mail/);assert.doesNotMatch(html,/sirius-email-excluir[^>]*disabled/);
+ }
+});
+import {apiComSirius} from '../public/js/sirius-mail.mjs';
+test('excluir invalida a lista unificada em cache para o e-mail não reaparecer',async()=>{
+ let pedidos=[p()],leituras=0;
+ const api=apiComSirius(async(path,o)=>{
+  if(path==='hydrasms/pedidos')return {pedidos:[]};
+  if(o?.metodo==='DELETE'){pedidos=[];return {ok:true,ids:[id]};}
+  if(path==='sirius-mail/pedidos'){leituras++;return {pedidos};}
+ });
+ assert.equal((await api('hydrasms/pedidos')).pedidos.length,1);
+ await api('sirius-mail/pedidos/'+id.slice(7),{metodo:'DELETE'});
+ assert.equal((await api('hydrasms/pedidos')).pedidos.length,0);assert.equal(leituras,2);
+});

@@ -7,6 +7,7 @@
 
 # Versões das atualizações
 
-- Por solicitação do usuário, toda atualização entregue deve aumentar a versão do Companion em uma unidade: 4.5, 4.6, 4.7 e assim por diante. No manifesto Chrome, usar três componentes: 4.5.0, 4.6.0, 4.7.0.
-- Não reutilizar a mesma versão em uma nova entrega, inclusive para correções pequenas.
-- Sincronizar manifesto, identificadores da extensão, versões exigidas pelo painel, links de download, rotas, cache do PWA e testes. Gerar novamente o ZIP antes da entrega e preservar os pacotes históricos.
+- Atualizar a versão do Companion somente quando houver mudança na extensão ou no protocolo de comunicação que exija uma versão nova.
+- Alterações apenas no painel ou servidor não exigem nova versão, ZIP ou reinstalação da extensão.
+- Quando a extensão mudar, aumentar a versão em uma unidade (4.189.0, 4.190.0 etc.), sincronizar manifesto, identificadores, requisitos do painel, links e testes, gerar novo ZIP e preservar os pacotes históricos.
+- Atualizar o cache do painel/PWA quando necessário, independentemente da versão da extensão.
