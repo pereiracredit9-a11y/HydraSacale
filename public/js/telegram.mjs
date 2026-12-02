@@ -115,7 +115,7 @@ function desenhar(S, api, aviso) {
   if (tg.erro) { raiz.innerHTML = configurar(tg.erro, "migracao-010-telegram.sql"); return ligar(raiz, S, api, aviso); }
   const t = tg.tela, vista = t === "editor" ? `editor-${tg.secao}-${tg.visao}` : t;
   if (raiz.classList && raiz.dataset) { raiz.classList.toggle("tg-entrando", vista !== raiz.dataset.vista); raiz.dataset.vista = vista; }
-  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "remarketing" ? vRemarketing(tg,{global:true}) : t === "grupos" ? telaGrupos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
+  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "remarketing" ? vRemarketing(tg,{global:true}) : t === "grupos" ? telaGrupos() : t === "clonar" ? telaClonarMidias() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
   ligar(raiz, S, api, aviso);
   ligarErrosPreviaTelegram(raiz);
   carregarFotos(raiz, api);
@@ -137,10 +137,10 @@ const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg
   <button class="btn prim" data-tg="recarregar">Tentar de novo</button></div>`;
 
 function hero() {
-  const t = ["fluxos", "grupos", "remarketing"].includes(tg.tela) ? tg.tela : "robos";
+  const t = ["fluxos", "grupos", "clonar", "remarketing"].includes(tg.tela) ? tg.tela : "robos";
   return `<header class="tg-hero"><div class="tg-hero-tx"><span class="tgs-eyebrow">HYDRA SCALE / SEU ESTÚDIO DE BOTS</span><h1>Conversas que <br>ganham vida<span>.</span></h1><p>Seus bots, seus caminhos. Cada detalhe do fluxo no seu lugar.</p></div>
     <div class="tgs-hero-character" data-maturador-bot="outlook" aria-hidden="true"></div><button class="btn prim tg-btn-ic" data-tg="novobot">${ico("plus", 17)} Conectar bot</button></header>
-    <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button><button class="${t === "grupos" ? "sel" : ""}" aria-current="${t === "grupos" ? "page" : "false"}" data-tg="grupos">${ico("copy", 17)} Grupos</button><button class="${t === "remarketing" ? "sel" : ""}" aria-current="${t === "remarketing" ? "page" : "false"}" data-tg="tela" data-v="remarketing">${ico("send",17)} Remarketing</button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
+    <div class="tg-contexto"><nav class="tg-tabs" aria-label="Seções do Telegram"><button class="${t === "robos" ? "sel" : ""}" aria-current="${t === "robos" ? "page" : "false"}" data-tg="tela" data-v="robos">${ico("bot", 17)} Meus bots <span class="tg-contagem">${tg.bots.length}</span></button><button class="${t === "fluxos" ? "sel" : ""}" aria-current="${t === "fluxos" ? "page" : "false"}" data-tg="tela" data-v="fluxos">${ico("flow", 17)} Fluxos <span class="tg-contagem">${tg.fluxos.length}</span></button><button class="${t === "grupos" ? "sel" : ""}" aria-current="${t === "grupos" ? "page" : "false"}" data-tg="grupos">${ico("copy", 17)} Grupos</button><button class="${t === "clonar" ? "sel" : ""}" aria-current="${t === "clonar" ? "page" : "false"}" data-tg="tela" data-v="clonar">${ico("copy", 17)} Clonar mídias</button><button class="${t === "remarketing" ? "sel" : ""}" aria-current="${t === "remarketing" ? "page" : "false"}" data-tg="tela" data-v="remarketing">${ico("send",17)} Remarketing</button></nav><p class="tg-contexto-leg">Da primeira mensagem à renovação.</p></div>`;
 }
 
 // ---------- Robôs ----------
@@ -450,6 +450,7 @@ function mudou(e, S, api, aviso, final) {
   if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
   if (t.id === "tgGrBot" && final) { tg.gr.botId = t.value; tg.gr.msg = ""; carregarGrupos(S, api, aviso); return; }
   if(t.dataset.fu){if(tg.fu.rodando||tg.fu.campanha)return;tg.fu[t.dataset.fu]=t.dataset.fu==='minHoras'?Math.min(720,Math.max(0,Number(t.value)||0)):t.value;if(t.dataset.fu==='busca'){const el=document.getElementById('tgRmkContatos');if(el)el.innerHTML=vContatosRemarketing(contatosRemarketing(tg.analise,tg.fu,tg.bots,{busca:true}));return;}const el=document.getElementById('tgRmkPreview');if(el)el.innerHTML=vPreviaRemarketing(tg.fu,tg.fluxos.find(x=>x.id===(tg.fu.destinoFluxoId||tg.fluxoId)));if(final&&['filtro','minHoras','botId','status','etapa','destinoFluxoId'].includes(t.dataset.fu))desenhar(S,api,aviso);return;}
+  if (t.dataset?.cm) { tg.cm = { ...cmEstado(), [t.dataset.cm]: t.checked }; return; }
   if (t.dataset?.rec) { mudouReciclagem(t); if (t.tagName === "SELECT") desenhar(S, api, aviso); return; }
   if (t.id === "tgImpArq") { lerArquivoImport(t, S, api, aviso); return; }
   if (t.id === "tgClonArq") { tg.clonArq = t.files?.[0] || null; tg.clonMsg = ""; const el = document.getElementById("tgClonArqNome"); if (el) el.textContent = tg.clonArq ? `${tg.clonArq.name} (${Math.round(tg.clonArq.size / 1024)} KB)` : "Escolher o ZIP do funil"; return; }
@@ -530,6 +531,8 @@ async function acao(e, S, api, aviso) {
   if (a === "abrirreciclar") { tg.reciclar = abrirReciclagem(); return redesenha(); }
   if (a === "fecharreciclar") { tg.reciclar = null; return redesenha(); }
   if (a === "reciclar") return criarReciclado(S, api, aviso);
+  if (a === "cmpick") { tg.cm = { ...cmEstado(), [el.dataset.papel === "uso" ? "usoId" : "midiasId"]: el.dataset.id }; return redesenha(); }
+  if (a === "cmcriar") return criarClonado(S, api, aviso);
   if (a === "abrirtraduzir") { tg.trad = { id, idioma: "en", moeda: IDIOMAS.en.moeda, precos: null, valores: {}, erro: "" }; redesenha(); return carregarPrecos(S, api, aviso); }
   if (a === "fechartraduzir") { tg.trad = null; return redesenha(); }
   if (a === "tradidioma" || a === "tradmoeda") {
@@ -907,6 +910,40 @@ async function criarReciclado(S, api, aviso) {
     const novo = await api("telegram/fluxos", { metodo: "POST", corpo: { nome: `${r.meuNome || meu.nome} (reciclado)`.slice(0, 40), config: saida.config } });
     await carregar(api); abrirEditorSilencioso(novo.fluxo.id, saida.avisos); tg.secao = "roteiro"; tg.visao = "canvas";
   }, "Fluxo reciclado criado. Revise os avisos antes de ativar.");
+}
+
+// ---------- clonar funil de mídias ----------
+const cmEstado = () => tg.cm || (tg.cm = { usoId: "", midiasId: "", soMidias: true, manterAudio: true });
+const totalMidias = (m) => m.foto.length + m.video.length + m.audio.length + m.documento.length;
+function cartaoCm(f, papel, escolhido, bloqueado) {
+  const m = midiasDoFluxo(f.config);
+  return `<button type="button" class="tg-cm-card ${escolhido ? "sel" : ""}" data-tg="cmpick" data-papel="${papel}" data-id="${esc(f.id)}" aria-pressed="${escolhido}" ${bloqueado ? "disabled" : ""}><b>${esc(f.nome)}</b><small>${f.config?.grafo?.nos?.length || 0} blocos · ${totalMidias(m)} mídias</small></button>`;
+}
+function telaClonarMidias() {
+  const c = cmEstado(), canvas = tg.fluxos.filter((f) => f.config?.versao === 3), uso = canvas.find((f) => f.id === c.usoId), fonte = tg.fluxos.find((f) => f.id === c.midiasId && f.id !== c.usoId);
+  const topo = `<section class="tg-vidro tg-bloco tg-cm"><span class="tgs-eyebrow">CLONAR FUNIL DE MÍDIAS</span><h3>Seu funil, com as mídias de outro.</h3>`;
+  if (tg.fluxos.length < 2 || !canvas.length) return topo + dica("Você precisa de dois fluxos em Fluxos: o funil que quer usar (em canvas n8n) e o funil que tem as mídias. Importe o que faltar em Importar código ou JSON.") + `<div><button class="btn prim" data-tg="tela" data-v="fluxos">Ir para Fluxos e importar</button></div></section>`;
+  const passo3 = uso && fonte ? (() => {
+    const usa = midiasDoFluxo(uso.config), tenho = midiasDoFluxo(fonte.config);
+    return `<div class="tg-cm-passo"><h4><span class="tg-cm-num">3</span>Conferir e clonar</h4><div class="tg-reciclar-midias">${[["foto", "Fotos"], ["video", "Vídeos"], ["audio", "Áudios"], ["documento", "Arquivos"]].map(([k, n]) => `<article class="${usa[k].length && !tenho[k].length ? "falta" : ""}"><span>${n}</span><b>${tenho[k].length}</b><small>o funil usa ${usa[k].length}</small></article>`).join("")}</div>
+      <label class="tg-reciclar-op"><input type="checkbox" data-cm="soMidias" ${c.soMidias ? "checked" : ""}> Trocar só as mídias: mantém textos, links, entrega, pagamento e suporte do funil que quero usar</label>
+      <label class="tg-reciclar-op"><input type="checkbox" data-cm="manterAudio" ${c.manterAudio ? "checked" : ""}> Se o funil das mídias não tiver áudio, manter o áudio do funil que quero usar</label>
+      <p class="tg-dica">É criado um funil novo; os dois originais não mudam. As mídias do funil que você quer usar não entram no novo: sem mídia do mesmo tipo, o espaço fica vazio para você preencher.</p>
+      <div class="tg-seq-fim"><button class="btn prim" data-tg="cmcriar" ${tg.ocupado ? "disabled" : ""}>Clonar funil com as novas mídias</button></div></div>`;
+  })() : dica("Escolha os dois funis acima para ver o que será trocado.");
+  return topo + `<div class="tg-cm-passo"><h4><span class="tg-cm-num">1</span>Funil que quero usar</h4><small>Os blocos, textos, pausas, botões e ligações vêm daqui.</small><div class="tg-cm-grade">${canvas.map((f) => cartaoCm(f, "uso", f.id === c.usoId, false)).join("")}</div></div>
+    <div class="tg-cm-passo"><h4><span class="tg-cm-num">2</span>Funil com as mídias</h4><small>As fotos, vídeos e áudios que entram no novo funil saem daqui.</small><div class="tg-cm-grade">${tg.fluxos.map((f) => cartaoCm(f, "midias", f.id === c.midiasId, f.id === c.usoId)).join("")}</div></div>
+    ${passo3}<p class="tg-dica">Ainda não tem o funil aqui? <button type="button" class="btn sm" data-tg="tela" data-v="fluxos">Importar código ou JSON</button></p></section>`;
+}
+async function criarClonado(S, api, aviso) {
+  const c = cmEstado(), uso = tg.fluxos.find((f) => f.id === c.usoId), fonte = tg.fluxos.find((f) => f.id === c.midiasId);
+  if (!uso || !fonte) return aviso("Escolha os dois funis.", true);
+  let saida;
+  try { saida = reciclarFluxo(uso.config, fonte.config, { soMidias: c.soMidias, manterAudio: c.manterAudio }); } catch (e) { return aviso(e.message, true); }
+  await atualizar(S, api, aviso, async () => {
+    const novo = await api("telegram/fluxos", { metodo: "POST", corpo: { nome: `${uso.nome} (mídias novas)`.slice(0, 40), config: saida.config } });
+    await carregar(api); abrirEditorSilencioso(novo.fluxo.id, saida.avisos); tg.secao = "roteiro"; tg.visao = "canvas";
+  }, "Funil clonado com as novas mídias. Revise os avisos antes de ativar.");
 }
 
 // ---------- tradução ----------

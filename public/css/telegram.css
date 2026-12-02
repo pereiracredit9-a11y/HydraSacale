@@ -535,3 +535,12 @@
 .tg-barras-v small{font-size:10px;color:#8ea0c8;height:14px;line-height:14px}
 
 .tg-bbtn a{text-decoration:none;display:block;cursor:pointer}
+
+/* Clonar funil de mídias */
+.tg-cm{display:grid;gap:24px}.tg-cm h4{display:flex;align-items:center;margin:0 0 2px;font-size:16px}.tg-cm-passo{display:grid;gap:10px}.tg-cm-passo>small{opacity:.7}
+.tg-cm-num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.35);margin-right:10px;font-size:13px}
+.tg-cm-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tg-cm-card{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}
+.tg-cm-card small{opacity:.7}.tg-cm-card:hover:not(:disabled){border-color:rgba(255,255,255,.4)}
+.tg-cm-card.sel{border-color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px #fff}
+.tg-cm-card:disabled{opacity:.35;cursor:not-allowed}
