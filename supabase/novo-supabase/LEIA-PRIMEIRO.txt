@@ -1,0 +1,66 @@
+HYDRA SCALE — PREPARAR O NOVO SUPABASE
+
+Destino: eanjhddndyumninadcbt
+Origem atual: jholpqvnsobwghsbhwrt
+
+1. No projeto NOVO, abra SQL Editor > New query.
+2. Abra 01-CRIAR-ESTRUTURA.sql no computador, copie todo o conteúdo e cole na consulta.
+3. Confira o projeto no topo e execute a consulta INTEIRA, sem selecionar só um trecho.
+4. Execute 02-VERIFICAR.sql. Nas 52 tabelas, existe, rls e acesso_servidor devem aparecer como true.
+
+O QUE O ARQUIVO 01 FAZ
+Instala o schema.sql e as migrações de estrutura até a 025, na ordem das dependências.
+A migração 002 já está dentro de schema.sql e não é repetida.
+Cria 52 tabelas, índices, funções, triggers, permissões e seis buckets.
+Preserva as regras de isolamento por usuário; tabelas de tokens ficam reservadas ao servidor.
+Executa tudo numa transação. Se ocorrer erro, as alterações dessa execução são revertidas.
+Recusa destino que já contenha tabelas Hydra. Não apague tabelas para forçar a execução.
+Não agenda nem chama endpoints de produção.
+
+LIMITES DESTA ENTREGA
+Este pacote representa as migrações disponíveis no repositório, não um dump do banco antigo.
+Mudanças feitas somente no banco antigo precisam ser exportadas e comparadas.
+O arquivo não transporta registros, senhas dos usuários ou arquivos de Storage.
+Não configura provedores de login, SMTP, URLs de autenticação, chaves de API,
+segredos no Vault, Edge Functions nem configurações de Realtime do painel.
+Os buckets são criados vazios, com a visibilidade usada pelo aplicativo.
+O limite global de upload do projeto continua valendo.
+As consultas de tamanho em 02 ajudam a acompanhar espaço, mas não medem a cota de tráfego.
+Não é possível garantir por SQL que a cota de tráfego nunca será ultrapassada.
+
+ANTES DE TROCAR AS CREDENCIAIS DO SITE
+- Faça backup do antigo e copie Auth preservando UUIDs e credenciais dos usuários.
+- Copie os registros das tabelas e os objetos do Storage preservando os caminhos.
+  Parte importante do app (perfis, biblioteca e pedidos Sirius) está em arquivos JSON
+  no bucket privado estudio-workspace: copiar só as tabelas não basta.
+- Esse caminho instala estrutura para posterior cópia de dados. Um restore completo
+  de schema do banco antigo é outro caminho: não aplique os dois schemas por cima um do outro.
+- Faça a conferência final com escritas controladas, para não perder registros criados durante a cópia.
+- Preserve as chaves existentes de criptografia, especialmente ZERNIO_TOKEN_ENCRYPTION_KEY
+  e INSTAGRAM_TOKEN_ENCRYPTION_KEY. Mudar essas chaves impede ler os tokens já cifrados.
+- Preserve os demais segredos de integração e pagamentos do servidor.
+- Reconfigure Auth (Site URL, redirects, provedores e SMTP) e confira os endpoints externos.
+- Confira links antigos de mídia. URLs públicas/assinadas podem continuar apontando ao projeto antigo;
+  os arquivos e referências precisam ser migrados e as URLs assinadas regeneradas onde necessário.
+- Só depois altere NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  e ESTUDIO_SUPABASE_SERVICE_ROLE_KEY para os valores corretos do projeto novo.
+  Valores independentes de dados Instagram também precisam ser conferidos na configuração do servidor.
+- Ative os crons no novo somente no corte, após configurar os segredos necessários;
+  desative os correspondentes no antigo para não duplicar tarefas.
+- Teste login, páginas Bio, uploads, contas conectadas e leitura das integrações.
+  Verifique a consulta final antes de desligar ou excluir o banco antigo.
+
+Nenhuma credencial ou senha foi incluída neste pacote.
+A extensão Companion não foi alterada e nenhum deploy foi feito.
+
+VALIDAÇÃO REALIZADA
+Conferência estática de dependências, RLS, transações e arquivos de origem.
+O SQL ainda não foi executado em PostgreSQL; a validação final é no novo projeto.
+
+COMO REGERAR O ARQUIVO 01
+Na pasta do projeto: node scripts/gerar-instalacao-supabase.mjs
+O manifesto registra as fontes e seus hashes para rastrear a composição.
+
+Referências oficiais:
+https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+https://supabase.com/docs/guides/storage/buckets/creating-buckets

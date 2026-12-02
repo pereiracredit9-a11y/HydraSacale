@@ -1,0 +1,73 @@
+TRANSFERENCIA AO CLAUDE — MIGRACAO SUPABASE HYDRASCALE / SEUESTUDIO
+O usuario pediu explicitamente para Claude assumir e concluir todo o processo desta migracao.
+
+PASTA OFICIAL (ler AGENTS.md antes de trabalhar):
+C:\Users\devzxx\Documents\SEUESTUDIO-novo
+Nao trabalhar nas outras copias do SEUESTUDIO. Repo: https://github.com/Kali69fxh/HydraSacale.git
+Site oficial: https://hydrascale.vercel.app
+Ha .codegraph na raiz: usar CodeGraph antes de localizar/entender codigo.
+
+ORIGEM: jholpqvnsobwghsbhwrt
+DESTINO: eanjhddndyumninadcbt
+Origem pooler aws-0-us-east-1.pooler.supabase.com:5432, usuario postgres.jholpqvnsobwghsbhwrt.
+Destino pooler aws-1-us-west-2.pooler.supabase.com:5432, usuario postgres.eanjhddndyumninadcbt.
+Senhas locais em .env.migracao.local. Nao exibir nem copiar segredos para chats/commits.
+
+ESTADO CONFIRMADO:
+1. Estrutura criada no destino usando supabase/novo-supabase/01-CRIAR-ESTRUTURA.sql.
+2. Backup antigo concluido e conferido:
+C:\Users\devzxx\HydraBackups\2026-12-02T16-05-19-306Z-da3bc8c2
+Dump: public-auth-storage.dump; inclui metadados Storage, nao os bytes dos arquivos.
+SHA256: 52a55f7a323d0e1cf74ad33d0a2e878eb56dcd4c98f2b1d2e234a4534e29e2f3
+3. IMPORTACAO DE DADOS CONCLUIDA, usuario confirmou e relatorio local foi lido:
+.env.migracao-pacote/resultado-importacao.json, completedAt 2026-12-02T16:15:07.445Z.
+Importou public e Auth, incluindo 12 usuarios; contagens e FKs validadas antes de COMMIT.
+Nao executar 04-IMPORTAR-DADOS novamente. Recusa destino preenchido.
+Destino tem tres tabelas adicionais de migracoes mais recentes. Seed _estudio_ping e historico Auth preservados.
+4. Storage ainda NAO copiado. Inventario do BACKUP registra 356 objetos em 5 buckets. Conferir contagem atual ao executar.
+5. Credenciais do site NAO foram trocadas por este agente. Verificar estado real antes de qualquer corte.
+
+PONTO EXATO EM QUE PARAMOS:
+Preparei supabase/novo-supabase/05-COPIAR-STORAGE.mjs e 05-COPIAR-STORAGE.cmd.
+Criei .env.migracao-storage.local com SOURCE_STORAGE_KEY e TARGET_STORAGE_KEY.
+Usuario disse que preencheu, mas a ultima validacao identificou formato NAO RECONHECIDO nos dois valores (nao exibidos).
+Expliquei que deve usar secret sb_secret_... ou Legacy API Keys > service_role (JWT eyJ...), e nunca senha de banco/anon/publishable.
+Ultima instrucao forneceu links:
+https://supabase.com/dashboard/project/jholpqvnsobwghsbhwrt/settings/api-keys
+https://supabase.com/dashboard/project/eanjhddndyumninadcbt/settings/api-keys
+Usuario agora pediu transferencia ao Claude. Verificar se corrigiu chaves; nao presumir que estao validas.
+
+UTILITARIO 05:
+Usa @supabase/supabase-js 2.79.0 ja instalado no projeto.
+SQL so para inventario read-only; copia bytes pela API oficial, sem apagar origem, sem upsert.
+Guarda bytes em HydraBackups/<backup acima>/storage-arquivos com nomes SHA256 e inventario para mapear caminhos.
+Confere SHA256 baixando origem e destino; se arquivo destino igual, retoma; se diferente, interrompe sem sobrescrever.
+Grava progresso em .env.migracao-pacote/progresso-storage.json e resultado em resultado-storage.json.
+Recusa visibilidade de bucket diferente; nao eleva limites do destino automaticamente.
+Confere estabilidade do inventario de origem ao final.
+Ownership de objetos pode precisar revisao (report ownershipReviewPending). Nao declarar migracao completa so pelo log de copia.
+Sintaxe passou e testes simulados passaram para chave errada, copia/backup, hash, retomada, conflito e acesso negado.
+Ainda nao foi validado contra API real. Revisar implementacao antes de rodar.
+Ferramentas psql/pg_dump em:
+C:\Users\devzxx\AppData\Local\HydraScale-tools\postgresql-17.12-2\pgsql\bin
+PowerShell bloqueou .ps1 anteriormente; utilitarios atuais sao Node.js (.cmd chama .mjs), sem alterar politica do Windows.
+
+RESTANTE DO TRABALHO A ASSUMIR:
+- Corrigir/validar chaves localmente, copiar e conferir todos os arquivos Storage (incluindo privados e pastas).
+- Revisar buckets, limites, politicas de acesso e ownership, sem tornar arquivos privados publicos.
+- Conferir referencias/URLs antigas e URLs assinadas: bytes copiados nao corrigem referencias armazenadas automaticamente.
+- Revisar Auth: Site URL, redirects, provedores OAuth, SMTP, configuracoes e login no novo projeto.
+- Conferir Edge Functions, crons, Vault/segredos e callbacks/integracoes realmente usados.
+- Preservar segredos de criptografia existentes; trocar banco nao deve invalidar tokens/chaves criptografados.
+- O banco antigo continua recebendo escritas: a copia e do momento do backup. Planejar conciliacao/delta e controlar escritas antes de corte para evitar perda de dados recentes.
+- Preparar e realizar troca das variaveis/credenciais corretas do site, validar login, painel, arquivos e fluxos importantes, com plano de retorno.
+- Nunca apagar banco antigo/backup como parte automatica desta transferencia.
+- Concluir com evidencias claras do que foi validado e o que falta. Assuma a conducao e explique passos curtos ao usuario.
+
+LIMITACOES DA SESSAO CODEX:
+exec_command falha na criacao do helper. Node REPL le/escreve arquivos e consegue iniciar subprocessos locais.
+Consultas diretas psql deram Permission denied 10013 por bloqueio de rede deste ambiente; nao significa falha do Supabase.
+CLI maestri list e maestri debug retornaram MAESTRI_PIPE not set nesta sessao, apesar de usuario mostrar Maestri aberto.
+Historico original:
+C:\Users\devzxx\.codex\sessions\2026\12\01\rollout-2026-12-01T21-44-05-01a23435-6a71-7c93-a1e4-1401ad0001f9.jsonl
+Nao expor saidas de historico que possam conter segredos.

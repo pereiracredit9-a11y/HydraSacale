@@ -20,3 +20,11 @@ test("painel da Hydra Priv: telas, clientes ativos, Pix e taxa de aprovação",a
   assert.ok(d.serie.length>=7&&d.serie.length<=8);assert.equal(d.telas.lista[0].nome,"Minha bio");
   assert.equal(d.clientes.profundidadeMedia,27);
 });
+
+test('resumo de páginas solicita somente nomes e flag de captura, sem configuração pesada',async()=>{
+ let selecao,filtro;
+ const g=new BioGrowth({cloud:true,base:{dados:'.'},db:{from:t=>{assert.equal(t,'estudio_bio_paginas');return {select:s=>{selecao=s;return {eq:async(...args)=>{filtro=args;return {data:[{id:'p',slug:'pagina',ativa:true,nome:'Minha bio',titulo:'Título',brindeAtivo:'true'}]};}};}};}}});
+ const [r]=await g.paginasResumo('dono');assert.deepEqual(filtro,['usuario_id','dono']);
+ assert.ok(selecao.includes('config->>nome'));assert.ok(!selecao.split(',').includes('config'));
+ assert.deepEqual(r.config,{nome:'Minha bio',titulo:'Título',brinde:{ativo:true}});
+});

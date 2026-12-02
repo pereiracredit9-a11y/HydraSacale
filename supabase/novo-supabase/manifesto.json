@@ -1,0 +1,159 @@
+{
+  "fontes": [
+    {
+      "arquivo": "schema.sql",
+      "sha256": "6c779b5b659a4ffdafbddcad52a545194caa6056296dcc795e70f00da86faa97"
+    },
+    {
+      "arquivo": "migracao-003-instagram-oauth.sql",
+      "sha256": "be82e4b25f9b138d1cdbac079953546bf34a7e34587f0cc932329b53fcf3699c"
+    },
+    {
+      "arquivo": "migracao-004-integracoes.sql",
+      "sha256": "d37afce1244a44fba2586c64474223446bc7bbf45ca7a4bf14ca9552853c0b8d"
+    },
+    {
+      "arquivo": "migracao-005-alertas.sql",
+      "sha256": "3f3a70a0e72e037e2ec756616d47e11f3ae7bf20794fe0da1d440bb5975c05e0"
+    },
+    {
+      "arquivo": "migracao-006-bio-priv.sql",
+      "sha256": "6dc4697723981fb00e33963efe03575f3fedde6a8b673dd0a9e6d780764ca0e0"
+    },
+    {
+      "arquivo": "migracao-007-bio-clientes.sql",
+      "sha256": "df6f554d6e273d1e3d3f23d13e3cbfd4b36175c1bbb6613c016a8cf48baf4728"
+    },
+    {
+      "arquivo": "migracao-008-pagamentos.sql",
+      "sha256": "c80a3bbcbf308f6e708cf3373d2bb6b35bcd2f95281f47dea18926361c6612dd"
+    },
+    {
+      "arquivo": "migracao-009-revolut.sql",
+      "sha256": "8abb38b6d98edf036133f74ae47c9638c19fb7c4f57e8f8a04b260e9d0fba2ea"
+    },
+    {
+      "arquivo": "migracao-010-telegram.sql",
+      "sha256": "67c20ff5347225a8e444cc8b8a3e3f0ca0ec3c02132c778f117afd07b5839239"
+    },
+    {
+      "arquivo": "migracao-011-telegram-fluxos.sql",
+      "sha256": "7cdb98474c0c6984acc95de0750f22ef96cb552cc2b290898c12d29c8e230816"
+    },
+    {
+      "arquivo": "migracao-012-telegram-codigos.sql",
+      "sha256": "dacc8d7536d5124eebd2f9ea5b3d3c90ac0b90eee86fedec1c62a9507c796fe4"
+    },
+    {
+      "arquivo": "migracao-013-telegram-grupos.sql",
+      "sha256": "373fbf55f73679b30071ce1e472e373e5910e21ed037d468df3d8d98c895c127"
+    },
+    {
+      "arquivo": "migracao-014-bio-mimos.sql",
+      "sha256": "61b6e6c842461e39a2e2967057794a1390995a8d5ec5f8fa4b08fb4f626f8f98"
+    },
+    {
+      "arquivo": "migracao-014-extensao-licenca.sql",
+      "sha256": "a8131404b5f4b2c6ae53bf76e0ced37c429581cc92fbac42741ba954c6c7bbf8"
+    },
+    {
+      "arquivo": "migracao-015-admin.sql",
+      "sha256": "6ae0f1de808ac2480c3bb5ba3c7a14f5b863a81db2b89f7028dcd9cec91fb20b"
+    },
+    {
+      "arquivo": "migracao-016-email-pool.sql",
+      "sha256": "6738f96915ac5019548f5492246544d8ba08247c8208f444ff64cfda1e696d6e"
+    },
+    {
+      "arquivo": "migracao-017-maturador-zernio.sql",
+      "sha256": "43b63ed273dbc9be368c0b3dfd313f1805dc21de734732205be5205acb84bf4f"
+    },
+    {
+      "arquivo": "migracao-018-admin-tester.sql",
+      "sha256": "f7f7373bdd7a85122f861e00700a81d76be85b4bd930820b224a696890d74c7b"
+    },
+    {
+      "arquivo": "migracao-019-bio-rascunhos.sql",
+      "sha256": "0dc71137cc08b86674da56e29a79efcc20bd9126e3193e5b0634e3e73b7bfb7c"
+    },
+    {
+      "arquivo": "migracao-020-bio-regioes.sql",
+      "sha256": "6ab9574b72016a0d6ef69db64509e442e532f2ca76181556995b79ed54c36e9b"
+    },
+    {
+      "arquivo": "migracao-020-email-pool-excluir.sql",
+      "sha256": "7c55fe758182454dfe27aa72b43bbcc2f68e57145f452f01ff2d4c612eabf768"
+    },
+    {
+      "arquivo": "migracao-020-machine-studio.sql",
+      "sha256": "0944f8bff7cedc6de8c5e119f77e72545637017cbc33a590bdc8e4f1efa3b461"
+    },
+    {
+      "arquivo": "migracao-021-vendas-push.sql",
+      "sha256": "2c3d2c52c7676f647ed57f57c043a50f69a6c3fc4d9659230235983cd7e3ddb1"
+    },
+    {
+      "arquivo": "migracao-023-hydrasms-saldo.sql",
+      "sha256": "da4dc8e0387c91e2097ab8b080e0619a822b807ff65890a5bc2d88c65e08aecb"
+    },
+    {
+      "arquivo": "migracao-025-orion.sql",
+      "sha256": "4f65dbb4a00e6c0ff403db10a79e32d3256f0a76bd9b9fd24c14f86c9af8ddfc"
+    }
+  ],
+  "tabelas": [
+    "usuarios",
+    "marcas",
+    "posts",
+    "midias",
+    "pauta",
+    "automacoes",
+    "configuracoes",
+    "assinaturas",
+    "_estudio_ping",
+    "eventos",
+    "conexao_zernio",
+    "sessoes",
+    "instagram_oauth_states",
+    "instagram_connections",
+    "estudio_integracoes",
+    "estudio_contextos",
+    "estudio_push_identity",
+    "estudio_alerta_entregas",
+    "estudio_bio_paginas",
+    "estudio_bio_leads",
+    "estudio_bio_eventos",
+    "estudio_pagamento_integracoes",
+    "estudio_pagamento_pedidos",
+    "estudio_pagamento_eventos",
+    "estudio_telegram_bots",
+    "estudio_telegram_leads",
+    "estudio_telegram_pedidos",
+    "estudio_telegram_fluxos",
+    "estudio_telegram_codigos",
+    "estudio_telegram_biblioteca",
+    "estudio_bio_mimos",
+    "estudio_extensao_chaves",
+    "estudio_extensao_dispositivos",
+    "estudio_admin_controle",
+    "estudio_admin_config",
+    "estudio_admin_avisos",
+    "estudio_admin_seguranca",
+    "estudio_admin_trafego",
+    "estudio_email_pool",
+    "estudio_maturador_zernio",
+    "estudio_bio_rascunhos",
+    "estudio_bio_regioes",
+    "estudio_plataforma_config",
+    "estudio_venda_push_config",
+    "estudio_venda_push_dispositivos",
+    "estudio_venda_push_eventos",
+    "estudio_venda_push_entregas",
+    "estudio_hydra_movimentos",
+    "estudio_hydra_recargas",
+    "estudio_hydra_pedidos",
+    "estudio_hydra_config",
+    "estudio_orion_chaves"
+  ],
+  "agendamentosAtivos": false
+}

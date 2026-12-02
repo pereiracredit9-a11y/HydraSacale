@@ -14,7 +14,6 @@
           "demo/**",
           "public/js/**",
           "public/*.html",
-          "public/maturador/kit/**",
           "companion/**",
           "companion-perfil/**",
           "ferramentas/**",
@@ -22,7 +21,7 @@
           "extensao-story/**",
           "package.json"
         ],
-        "excludeFiles": "public/{landing-v2,landing-mono,landing,machine-media,img,css}/**"
+        "excludeFiles": "public/{landing-v2,landing-mono,landing,machine-media,img,css,maturador/kit}/**"
       }
     }
   ],

@@ -10,7 +10,9 @@
   "scripts": {
     "extension:package": "node ferramentas/empacotar-extensao-story.mjs",
     "start": "node server.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "kit:manifest": "node scripts/gerar-manifesto-kit.mjs",
+    "kit:check": "node scripts/gerar-manifesto-kit.mjs --check"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
