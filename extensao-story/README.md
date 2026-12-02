@@ -1,4 +1,4 @@
-## Atualização 4.186.0
+## Atualização 4.187.0
 
 - Biblioteca: ao escolher Reels, fotos, carrosséis ou Stories, a tela mostra somente esse tipo.
 - Biblioteca: campanha interrompida (aba fechada ou computador desligado) fica pausada e o botão Continuar retoma no próximo horário, sem repetir o que já foi agendado.

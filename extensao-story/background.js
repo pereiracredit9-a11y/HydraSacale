@@ -3,7 +3,7 @@ importScripts("companion-reconnect.js", "temp-email.js");
 importScripts("email-reader.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js", "telegram-funil-originais.js");
 importScripts("maturador-local.js");
-const VERSAO = "4.186.0";
+const VERSAO = "4.187.0";
 importScripts('profile-capture-background.js', 'instagram-workspace.js');
 // Ícone da barra no tema do painel.
 const vestirIcone = (tema) => { const icone = (tema || "monobots") === "monobots" ? "mono-icone.png" : "logo.png"; globalThis.chrome?.action?.setIcon?.({ path: { 128: icone } })?.catch?.(() => {}); };

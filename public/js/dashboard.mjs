@@ -1,6 +1,6 @@
-import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.186.0';
-import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.186.0';
-import {mascote,cenaHeroi} from './mascote.mjs?v=4.186.0';
+import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.187.0';
+import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.187.0';
+import {mascote,cenaHeroi} from './mascote.mjs?v=4.187.0';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR'));
@@ -9,6 +9,12 @@ const quando = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-d
 const PERIODOS = [['hoje','Hoje'],['24h', 'Últimas 24h'], ['ontem', 'Ontem'], ['7d', '7 dias'], ['30d', '30 dias'], ['datas', 'Escolher datas']];
 const estado = { periodo: '7d', de: '', ate: '', contas: null, dados: [], carregando: false, erro: '', filtro: '', chave: '', rodada: 0,formato:'',busca:'',selos:{},expandido:false,atualizadoEm:null,campanhas:[] };
 let apiAtual = null;
+let desconectando = false;
+export function seloContaDashboard(d) {
+  if (!d?.erro) return null;
+  const confirmada = /suspend|suspens|disabled|desativad/i.test(d.erro);
+  return { titulo: confirmada ? "Suspensa" : "Possível suspensão", dica: confirmada ? d.erro : "Leitura indisponível. A conta pode estar suspensa ou precisar de reconexão. Confira no Instagram.", confirmada };
+}
 
 export function somarDashboard(dados) {
   const soma=f=>{const valores=dados.map(f).filter(v=>typeof v==='number'&&Number.isFinite(v));return valores.length?valores.reduce((n,v)=>n+v,0):dados.length?null:0;},dias=new Map();
@@ -38,7 +44,7 @@ function corpo() {
  '<div class="dash-format-filter" role="group" aria-label="Formato de conteúdo">'+[['','Todos os formatos'],...Object.entries(FORMATO)].map(([k,n])=>'<button type="button" data-dash="formato" data-v="'+k+'" aria-pressed="'+(estado.formato===k)+'">'+n+'</button>').join('')+'<span>'+(estado.filtro?'Uma conta selecionada':num(total)+' contas conectadas')+'</span></div>'+
  vCampanhas()+'<div class="dash-kpis">'+metricas.map(([n,x,icon,sub],i)=>'<article class="'+(!i?'destaque':'')+'"><div class="dash-kpi-head"><span>'+n+'</span>'+mascote(icon,52)+'</div><b>'+v(x)+'</b><small>'+sub+'</small></article>').join('')+'</div>'+
  (s.comErro||s.parcial?'<div class="dash-aviso"><b>'+(s.comErro?num(s.comErro)+' conta(s) com leitura pendente. ':'')+'</b>'+(s.parcial?'Parte das métricas ainda não está disponível. Os totais mostram apenas os valores recebidos.':'')+'</div>':'')+
- '<section class="dash-bloco"><header>'+mascote('contas',50)+'<div><span class="dash-eyebrow">SEUS PERFIS, NO MESMO LUGAR</span><h2>Contas <span class="dash-count">'+total+'</span></h2></div><div class="dash-account-tools"><input type="search" data-dash-search placeholder="Buscar @ da conta" value="'+esc(estado.busca)+'" aria-label="Buscar conta">'+(estado.filtro?'<button data-dash="conta" data-v="">Ver todas</button>':'')+'</div></header><div class="dash-contas">'+contasBuscadas.map(c=>{const key=keyConta(c),d=dadosFiltrados(true).find(x=>keyConta(x)===key),selo=numeroConta(c),selected=estado.filtro===key;return '<article class="dash-account-card '+(selected?'sel':'')+'"><button type="button" class="dash-account-select" data-dash="conta" data-v="'+esc(key)+'" aria-pressed="'+selected+'"><div class="dash-avatar">'+(c.foto?'<img src="'+esc(c.foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':mascote(['contas','posts','seguidores','curtidas','comentarios','media'][(selo-1)%6],48))+'<i class="dash-account-seal" title="Conta '+selo+'" aria-label="Conta '+selo+'">'+String(selo).padStart(2,'0')+'</i></div><span class="dash-account-name"><b>@'+esc(c.usuario)+'</b><small>'+esc(c.rede)+' · '+num(d?.seguidores)+' seguidores</small></span><span class="dash-select-dot" aria-hidden="true">'+(selected?'✓':'')+'</span></button><div class="dash-account-metrics"><div><b>'+num(d?.totais?.views)+'</b><small>views</small></div><div><b>'+num(d?.totais?.posts)+'</b><small>publicações</small></div><div><b>'+num(d?.posts?.some(p=>p.views!=null)?Math.round(d.posts.reduce((n,p)=>n+(p.views||0),0)/d.posts.filter(p=>p.views!=null).length):null)+'</b><small>média / mídia</small></div></div><footer><span class="dash-account-status '+(d?.erro?'warn':'')+'">'+(d?d.erro?'Leitura pendente':d.totais.posts?'Com publicações':'Sem posts no período':'Consultando…')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(c.usuario||'')+'/" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de '+esc(c.usuario)+'">Ver perfil ↗</a></footer>'+(d?.erro?'<p class="dash-account-error">'+esc(d.erro)+'</p>':'')+'</article>';}).join('')+'</div>'+(!contasBuscadas.length?'<p class="dash-vazio">Nenhuma conta corresponde à busca.</p>':'')+'</section>'+
+ '<section class="dash-bloco"><header>'+mascote('contas',50)+'<div><span class="dash-eyebrow">SEUS PERFIS, NO MESMO LUGAR</span><h2>Contas <span class="dash-count">'+total+'</span></h2></div><div class="dash-account-tools"><input type="search" data-dash-search placeholder="Buscar @ da conta" value="'+esc(estado.busca)+'" aria-label="Buscar conta">'+(estado.filtro?'<button data-dash="conta" data-v="">Ver todas</button>':'')+'</div></header><div class="dash-contas">'+contasBuscadas.map(c=>{const key=keyConta(c),d=dadosFiltrados(true).find(x=>keyConta(x)===key),selo=numeroConta(c),selected=estado.filtro===key,alerta=seloContaDashboard(d);return '<article class="dash-account-card '+(selected?'sel':'')+'"><button type="button" class="dash-account-select" data-dash="conta" data-v="'+esc(key)+'" aria-pressed="'+selected+'"><div class="dash-avatar">'+(c.foto?'<img src="'+esc(c.foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':mascote(['contas','posts','seguidores','curtidas','comentarios','media'][(selo-1)%6],48))+'<i class="dash-account-seal" title="Conta '+selo+'" aria-label="Conta '+selo+'">'+String(selo).padStart(2,'0')+'</i></div><span class="dash-account-name"><b>@'+esc(c.usuario)+'</b><small>'+esc(c.rede)+' · '+num(d?.seguidores)+' seguidores</small></span><span class="dash-select-dot" aria-hidden="true">'+(selected?'✓':'')+'</span></button><div class="dash-account-metrics"><div><b>'+num(d?.totais?.views)+'</b><small>views</small></div><div><b>'+num(d?.totais?.posts)+'</b><small>publicações</small></div><div><b>'+num(d?.posts?.some(p=>p.views!=null)?Math.round(d.posts.reduce((n,p)=>n+(p.views||0),0)/d.posts.filter(p=>p.views!=null).length):null)+'</b><small>média / mídia</small></div></div><footer><span title="'+esc(alerta?.dica||'')+'" class="dash-account-status '+(alerta?'warn dash-suspension-badge':'')+'">'+(d?d.erro?alerta.titulo:d.totais.posts?'Com publicações':'Sem posts no período':'Consultando…')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(c.usuario||'')+'/" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de '+esc(c.usuario)+'">Ver perfil ↗</a>'+(alerta?'<button type="button" class="dash-disconnect" data-dash="desconectar" data-v="'+esc(key)+'" '+(desconectando?'disabled':'')+' aria-label="Desconectar @'+esc(c.usuario)+'">Desconectar</button>':'')+'</footer>'+(d?.erro?'<p class="dash-account-error">'+esc(alerta.dica)+'</p>':'')+'</article>';}).join('')+'</div>'+(!contasBuscadas.length?'<p class="dash-vazio">Nenhuma conta corresponde à busca.</p>':'')+'</section>'+
  '<div class="dash-overview-grid"><section class="dash-bloco dash-chart"><header>'+mascote('views',50)+'<div><span class="dash-eyebrow">ALCANCE DO CONTEÚDO</span><h2>Views por dia de publicação</h2></div><span class="dash-small-pill">'+v(s.views)+' views</span></header>'+
  (s.dias.length?'<div class="dash-grafico">'+s.dias.map(([d,n])=>'<div title="'+diaCurto(d)+': '+num(n)+' views"><b>'+num(n)+'</b><i style="height:'+Math.max(2,Math.round(n/maior*62))+'%"></i><span>'+diaCurto(d)+'</span></div>').join('')+'</div>':'<div class="dash-chart-empty">'+mascote('views',84)+'<b>'+(vazio?'Buscando os primeiros resultados…':'Seu próximo resultado começa com um post.')+'</b><p>Os conteúdos publicados no período aparecem aqui.</p></div>')+
  '<p class="dash-caption">Views acumuladas das mídias, agrupadas pela data em que foram publicadas.</p></section>'+
@@ -102,9 +108,24 @@ export function montarDashboard(S, api) {
 // datas digitadas sobrevivem a um redesenho da tela
 globalThis.document?.addEventListener('change', (ev) => { if (ev.target.id === 'dashDe') estado.de = ev.target.value; if (ev.target.id === 'dashAte') estado.ate = ev.target.value; });
 
-globalThis.document?.addEventListener('click', (ev) => {
+globalThis.document?.addEventListener('click', async (ev) => {
   const el = ev.target.closest?.('[data-dash]'); if (!el || !apiAtual) return;
   const a = el.dataset.dash;
+  if (a === 'desconectar') {
+    if (desconectando) return;
+    const c = estado.contas?.find(c => keyConta(c) === el.dataset.v);
+    if (!c || !globalThis.confirm('Desconectar @' + c.usuario + '? Esta conta deixará de publicar e atualizar dados pela integração. As outras contas continuam conectadas. Para voltar, será necessário reconectar.')) return;
+    const dono = estado.chave, api = apiAtual;
+    desconectando = true; pintar();
+    try {
+      await api('integracoes/conta', { metodo: 'DELETE', corpo: { id: c.integracao, conta: c.conta } });
+      if (dono !== estado.chave) return;
+      if (estado.filtro === keyConta(c)) estado.filtro = '';
+      await carregar();
+    } catch (e) { if (dono === estado.chave) globalThis.alert('Não foi possível desconectar @' + c.usuario + ': ' + e.message); }
+    finally { desconectando = false; pintar(); }
+    return;
+  }
   if(a==='formato'){estado.formato=estado.formato===el.dataset.v?'':el.dataset.v;return pintar();}
   if(a==='mais'){estado.expandido=!estado.expandido;return pintar();}
   if (a === 'conta') { estado.filtro = estado.filtro === el.dataset.v ? '' : el.dataset.v; return pintar(); }

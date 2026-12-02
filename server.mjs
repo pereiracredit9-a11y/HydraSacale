@@ -698,6 +698,7 @@ function rotas(ref, dependencies = {}) {
           if(seg[0]==="bio-priv")exigirHot(user);
           if (seg[0] === "integracoes") {
             if (m === "GET") return responder(res, 200, { integracoes: await integracoes.listar(user.id, principal) });
+            if (m === "DELETE" && seg[1] === "conta" && seg.length === 2) return responder(res, 200, await integracoes.desconectarConta(user.id, await lerJSONCorpo(req)));
             if (m === "DELETE" && !seg[1]) return responder(res, 200, await integracoes.remover(user.id, (await lerJSONCorpo(req)).id, principal));
             if (m === "POST" && seg[1] === "conectar") {
               const b=await lerJSONCorpo(req);const origin=process.env.SITE_URL || ((process.env.VERCEL==="1"?"https://":"http://")+req.headers.host);const voltar=new URL(origin);voltar.searchParams.set("integracaoRetorno",b.id);voltar.searchParams.set("redeRetorno",b.rede);voltar.searchParams.set("voltou","1");

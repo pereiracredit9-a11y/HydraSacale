@@ -1,9 +1,9 @@
-import {mascote,cenaHeroi} from './mascote.mjs?v=4.186.0';
-import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.186.0';
-import {planoPadrao,normalizarPlano,prepararPlanoContas,formatoPublicacao,categoriaDe,selecionarCategoria,organizarPosts,ritmo,indicesVisiveis,resumoPlano,replanejar} from './library-plans.mjs?v=4.186.0';
-import {vPlanos,vGruposLegendas,vPreferenciaConta,vFormatoEditor} from './library-plan-view.mjs?v=4.186.0';
-import {casarDesempenho,escolherMelhores,aplicarMelhores} from './library-repost.mjs?v=4.186.0';
-import {importarBiblioteca,rotinaPadrao,horariosRotina,validarConteudo,erroDeEnvio} from './library-model.mjs?v=4.186.0';
+import {mascote,cenaHeroi} from './mascote.mjs?v=4.187.0';
+import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.187.0';
+import {planoPadrao,normalizarPlano,prepararPlanoContas,formatoPublicacao,categoriaDe,selecionarCategoria,organizarPosts,ritmo,indicesVisiveis,resumoPlano,replanejar} from './library-plans.mjs?v=4.187.0';
+import {vPlanos,vGruposLegendas,vPreferenciaConta,vFormatoEditor} from './library-plan-view.mjs?v=4.187.0';
+import {casarDesempenho,escolherMelhores,aplicarMelhores} from './library-repost.mjs?v=4.187.0';
+import {importarBiblioteca,rotinaPadrao,horariosRotina,validarConteudo,erroDeEnvio} from './library-model.mjs?v=4.187.0';
 import {montarPlano,executarPlano,chaveDestino} from './profile-batch.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROSTOS=['contas','posts','seguidores','curtidas','comentarios','media','upload','story'];
