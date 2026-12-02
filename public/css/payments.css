@@ -13,3 +13,6 @@
 .hub-grupos{display:grid;gap:38px;margin-top:6px}.hub-grupo>header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 4px 16px}.hub-grupo>header h2{font-size:19px;letter-spacing:-.5px;margin:0}.hub-grupo>header p{margin:0;font-size:12px;color:var(--texto-3)}
 .hub-logo-foto{padding:0;overflow:hidden;background:var(--superficie-2)}.hub-logo-foto img{width:100%;height:100%;object-fit:cover;display:block}.hub-logo-savagepay{background:linear-gradient(135deg,#1f1f2b,#3b2d4f);color:#f2a65a}
 .hub-card{transition:transform .2s,border-color .2s,box-shadow .2s}.hub-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--marca) 45%,var(--linha));box-shadow:0 18px 40px #0004}.hub-conexao{transition:border-color .15s,transform .15s}.hub-conexao:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--marca) 40%,var(--linha))}
+.hub-logo.hub-logo-orion{width:auto;min-width:92px;padding:0 14px;border-radius:14px;background:linear-gradient(145deg,#1b1b24,#0b0b10);color:#fff;border-color:#ffffff22}
+.hub-logo-orion i{display:block;width:64px;height:12px;background:currentColor;-webkit-mask:url(/img/orion-logo.svg) center/contain no-repeat;mask:url(/img/orion-logo.svg) center/contain no-repeat}
+.orion-var{display:block;margin-top:2px;font-size:11px;opacity:.85}.orion-var.up{color:#4cc38a}.orion-var.down{color:#ff7b72}

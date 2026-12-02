@@ -49,6 +49,7 @@ import {ehRestrito,rotaPermitida,MENSAGEM_RESTRITO} from "./lib/acesso-restrito.
 import {BioRegions,regiaoRequisicao} from "./lib/bio-regions.mjs";
 import {BioGrowth,janelaPainel,paginaPublica,limparPaginasPublicas} from "./lib/bio-growth.mjs";
 import {GatewayPayments as Payments} from "./lib/savagepay-payments.mjs";
+import {OrionService} from "./lib/orion.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
@@ -91,6 +92,7 @@ const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map(),bioCache=criarCacheBio({buscar:(slug)=>BioPriv.publicada(integracoes,slug)});
 const bioRegions=new BioRegions(integracoes);
 const pagamentos=new Payments(integracoes);
+const orion=new OrionService(integracoes);
 const vendasPush=new SalePush(integracoes);
 const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
 const telegram=new TelegramBots(integracoes,pagamentos);
@@ -676,6 +678,14 @@ function rotas(ref, dependencies = {}) {
               if(m==='POST'&&seg[3]==='midia')return responder(res,200,await telegram.subirMidia(user.id,id,{tipo:url.searchParams.get('tipo'),nome:nomeSeguro(url.searchParams.get('nome')||'arquivo'),mime:req.headers['content-type'],bytes:await lerCorpo(req,48*1024*1024)}));
             }
             return responder(res,404,{erro:'Rota do Telegram não encontrada.'});
+          }
+          if(seg[0]==='orion'){
+            if(m==='GET'&&!seg[1])return responder(res,200,await orion.status(user.id));
+            if(m==='PUT'&&!seg[1])return responder(res,200,await orion.conectar(user.id,await lerJSONCorpo(req)));
+            if(m==='DELETE'&&!seg[1])return responder(res,200,await orion.desconectar(user.id));
+            // Leitura: /api/orion/dados/<rota da Orion, ex.: metrics/summary>?period=7d
+            if(m==='GET'&&seg[1]==='dados'&&seg.length>2)return responder(res,200,await orion.consultar(user.id,'/'+seg.slice(2).join('/'),Object.fromEntries(url.searchParams)));
+            return responder(res,405,{erro:'Ação da Orion inválida.'});
           }
           if(seg[0]==='pagamentos'){
             if(m==='GET'&&!seg[1])return responder(res,200,await pagamentos.listar(user.id,origemPagamentos(req)));

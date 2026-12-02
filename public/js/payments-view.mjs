@@ -1,4 +1,5 @@
 import {vHub,registros,selecionada} from './integrations-hub.mjs';
+import {carregarOrion,instalarOrion} from './orion-view.mjs';
 const owner=S=>S.loginUsuario?.id||'local';
 const init=S=>S.pagamentos||(S.pagamentos={owner:owner(S),filtros:{ambiente:'producao',dias:1,status:'todos',busca:'',pagina:1},live:true,seq:0,provedor:null,conexao:null,aba:'config',categoria:'todas',pesquisa:''});
 export async function carregarPagamentos(S,api,render){
@@ -7,7 +8,7 @@ export async function carregarPagamentos(S,api,render){
  try{
   const cfg=await api('pagamentos');
   if(S.pagamentos!==p||p.seq!==seq||p.owner!==owner(S))return;
-  p.integracoes=cfg.integracoes;
+  p.integracoes=cfg.integracoes;await carregarOrion(p,api,{dados:provider==='orion'&&p.aba==='painel'});
   if(selection&&provider!=='zernio'){
    const r=selecionada(p);
    if(r){const q=new URLSearchParams({...p.filtros,integracao:r.id,provedor:provider});
@@ -22,6 +23,7 @@ export function vPainelPagamentos(S,esc){if(S.pagamentos&&S.pagamentos.owner!==o
 export function instalarPainelPagamentos(S,api,render,aviso){
  const refresh=()=>carregarPagamentos(S,api,render),get=id=>document.getElementById(id);
  const escolher=(p,id)=>{p.seq++;p.conexao=id||null;const r=selecionada(p);if(r)p.filtros.ambiente=r.ambiente;p.filtros.pagina=1;p.filtros.busca='';p.painel=null;p.pedidos=[];p.checkoutRequest=null;};
+ instalarOrion(S,{api,render,aviso,estado:()=>init(S)});
  document.addEventListener('input',e=>{const form=e.target.closest('.pagamentos-form,.integracao-form');if(form)form.dataset.dirty='true';});
  document.addEventListener('change',e=>{if(e.target.id!=='pagConexao')return;const p=init(S);escolher(p,e.target.value);refresh();});
  document.addEventListener('click',async e=>{
@@ -30,7 +32,7 @@ export function instalarPainelPagamentos(S,api,render,aviso){
    if(acao==='voltar'){p.seq++;p.carregando=false;p.provedor=null;p.conexao=null;p.erro=null;return render();}
    if(acao==='categoria'){p.categoria=b.dataset.categoria;return render();}
    if(acao==='buscar'){p.pesquisa=get('hubBusca').value.trim().slice(0,100);return render();}
-   if(acao==='abrir'){p.provedor=b.dataset.provedor;p.aba='config';const rs=registros(S,p,p.provedor);escolher(p,b.dataset.id||rs.find(r=>r.ambiente==='producao')?.id||rs[0]?.id);render();return refresh();}
+   if(acao==='abrir'){p.provedor=b.dataset.provedor;p.aba=p.provedor==='orion'&&p.orion?.status?.conectada?'painel':'config';const rs=registros(S,p,p.provedor);escolher(p,b.dataset.id||rs.find(r=>r.ambiente==='producao')?.id||rs[0]?.id);render();return refresh();}
    if(acao==='aba'){p.aba=b.dataset.aba;render();return;}
    if(acao==='ambiente'){p.filtros.ambiente=b.dataset.ambiente;escolher(p,registros(S,p,p.provedor).find(r=>r.ambiente===p.filtros.ambiente)?.id);render();return refresh();}
    if(acao==='live'){p.live=!p.live;return render();}
