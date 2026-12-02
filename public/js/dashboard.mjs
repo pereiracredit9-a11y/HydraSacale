@@ -1,12 +1,13 @@
-import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.185.0';
-import {mascote,cenaHeroi} from './mascote.mjs?v=4.185.0';
+import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.186.0';
+import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.186.0';
+import {mascote,cenaHeroi} from './mascote.mjs?v=4.186.0';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR'));
 const diaCurto = (d) => (d ? `${d.slice(8)}/${d.slice(5, 7)}` : '');
 const quando = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 const PERIODOS = [['hoje','Hoje'],['24h', 'Últimas 24h'], ['ontem', 'Ontem'], ['7d', '7 dias'], ['30d', '30 dias'], ['datas', 'Escolher datas']];
-const estado = { periodo: '7d', de: '', ate: '', contas: null, dados: [], carregando: false, erro: '', filtro: '', chave: '', rodada: 0,formato:'',busca:'',selos:{},expandido:false,atualizadoEm:null };
+const estado = { periodo: '7d', de: '', ate: '', contas: null, dados: [], carregando: false, erro: '', filtro: '', chave: '', rodada: 0,formato:'',busca:'',selos:{},expandido:false,atualizadoEm:null,campanhas:[] };
 let apiAtual = null;
 
 export function somarDashboard(dados) {
@@ -35,7 +36,7 @@ function corpo() {
  return (estado.carregando?'<div class="dash-progresso" role="status"><i style="width:'+Math.round(atualizadas/total*100)+'%"></i><span>Atualizando sua operação · '+atualizadas+' de '+total+' contas</span></div>':'')+
  (dados.some(d=>d.demo)?'<div class="dash-aviso">Demonstração: estes números são exemplos.</div>':'')+
  '<div class="dash-format-filter" role="group" aria-label="Formato de conteúdo">'+[['','Todos os formatos'],...Object.entries(FORMATO)].map(([k,n])=>'<button type="button" data-dash="formato" data-v="'+k+'" aria-pressed="'+(estado.formato===k)+'">'+n+'</button>').join('')+'<span>'+(estado.filtro?'Uma conta selecionada':num(total)+' contas conectadas')+'</span></div>'+
- '<div class="dash-kpis">'+metricas.map(([n,x,icon,sub],i)=>'<article class="'+(!i?'destaque':'')+'"><div class="dash-kpi-head"><span>'+n+'</span>'+mascote(icon,52)+'</div><b>'+v(x)+'</b><small>'+sub+'</small></article>').join('')+'</div>'+
+ vCampanhas()+'<div class="dash-kpis">'+metricas.map(([n,x,icon,sub],i)=>'<article class="'+(!i?'destaque':'')+'"><div class="dash-kpi-head"><span>'+n+'</span>'+mascote(icon,52)+'</div><b>'+v(x)+'</b><small>'+sub+'</small></article>').join('')+'</div>'+
  (s.comErro||s.parcial?'<div class="dash-aviso"><b>'+(s.comErro?num(s.comErro)+' conta(s) com leitura pendente. ':'')+'</b>'+(s.parcial?'Parte das métricas ainda não está disponível. Os totais mostram apenas os valores recebidos.':'')+'</div>':'')+
  '<section class="dash-bloco"><header>'+mascote('contas',50)+'<div><span class="dash-eyebrow">SEUS PERFIS, NO MESMO LUGAR</span><h2>Contas <span class="dash-count">'+total+'</span></h2></div><div class="dash-account-tools"><input type="search" data-dash-search placeholder="Buscar @ da conta" value="'+esc(estado.busca)+'" aria-label="Buscar conta">'+(estado.filtro?'<button data-dash="conta" data-v="">Ver todas</button>':'')+'</div></header><div class="dash-contas">'+contasBuscadas.map(c=>{const key=keyConta(c),d=dadosFiltrados(true).find(x=>keyConta(x)===key),selo=numeroConta(c),selected=estado.filtro===key;return '<article class="dash-account-card '+(selected?'sel':'')+'"><button type="button" class="dash-account-select" data-dash="conta" data-v="'+esc(key)+'" aria-pressed="'+selected+'"><div class="dash-avatar">'+(c.foto?'<img src="'+esc(c.foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':mascote(['contas','posts','seguidores','curtidas','comentarios','media'][(selo-1)%6],48))+'<i class="dash-account-seal" title="Conta '+selo+'" aria-label="Conta '+selo+'">'+String(selo).padStart(2,'0')+'</i></div><span class="dash-account-name"><b>@'+esc(c.usuario)+'</b><small>'+esc(c.rede)+' · '+num(d?.seguidores)+' seguidores</small></span><span class="dash-select-dot" aria-hidden="true">'+(selected?'✓':'')+'</span></button><div class="dash-account-metrics"><div><b>'+num(d?.totais?.views)+'</b><small>views</small></div><div><b>'+num(d?.totais?.posts)+'</b><small>publicações</small></div><div><b>'+num(d?.posts?.some(p=>p.views!=null)?Math.round(d.posts.reduce((n,p)=>n+(p.views||0),0)/d.posts.filter(p=>p.views!=null).length):null)+'</b><small>média / mídia</small></div></div><footer><span class="dash-account-status '+(d?.erro?'warn':'')+'">'+(d?d.erro?'Leitura pendente':d.totais.posts?'Com publicações':'Sem posts no período':'Consultando…')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(c.usuario||'')+'/" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de '+esc(c.usuario)+'">Ver perfil ↗</a></footer>'+(d?.erro?'<p class="dash-account-error">'+esc(d.erro)+'</p>':'')+'</article>';}).join('')+'</div>'+(!contasBuscadas.length?'<p class="dash-vazio">Nenhuma conta corresponde à busca.</p>':'')+'</section>'+
  '<div class="dash-overview-grid"><section class="dash-bloco dash-chart"><header>'+mascote('views',50)+'<div><span class="dash-eyebrow">ALCANCE DO CONTEÚDO</span><h2>Views por dia de publicação</h2></div><span class="dash-small-pill">'+v(s.views)+' views</span></header>'+
@@ -57,9 +58,20 @@ function pintar(tudo = false) {
   if (tudo) raiz.outerHTML = vDashboard(); else raiz.querySelector('#dashCorpo').innerHTML = corpo();
 }
 
+// Campanhas da Biblioteca: o que já saiu, o que falta e quanto tempo resta.
+const CORES_CAMPANHA={postadas:'linear-gradient(135deg,#1f9d4c,#0f6b33)',restantes:'linear-gradient(135deg,#f07a1a,#b34d00)',tempo:'linear-gradient(135deg,#d63a86,#8f1d57)'};
+function vCampanhas(){const agora=new Date(),lista=(estado.campanhas||[]).map(c=>({c,p:progressoCampanha(c,agora)})).filter(x=>x.p).sort((a,b)=>(b.p.restantes>0)-(a.p.restantes>0)||b.p.fim.localeCompare(a.p.fim));
+ if(!lista.length)return '';
+ const ativas=lista.filter(x=>x.p.restantes),base=ativas.length?ativas:lista.slice(0,1),soma=k=>base.reduce((n,x)=>n+x.p[k],0),fim=base.map(x=>x.p.fim).sort().at(-1),data=t=>t.slice(8,10)+'/'+t.slice(5,7)+' às '+t.slice(11);
+ const cartao=(cor,quem,titulo,valor,sub)=>'<article style="background:'+CORES_CAMPANHA[cor]+'"><div class="dash-kpi-head"><span>'+titulo+'</span>'+mascote(quem,52)+'</div>'+valor+'<small>'+sub+'</small></article>';
+ return '<section class="dash-campanhas" aria-label="Campanhas em andamento"><div class="dash-camp-numeros">'+cartao('postadas','ideia','Já postadas','<b>'+num(soma('postadas'))+'</b>','de '+num(soma('total'))+' publicações')+cartao('restantes','views','Faltam postar','<b>'+num(soma('restantes'))+'</b>',ativas.length+(ativas.length===1?' campanha em andamento':' campanhas em andamento'))+cartao('tempo','media','Tempo para acabar','<b data-dash-fim="'+esc(fim)+'">'+tempoRestante(Date.parse(fim)-agora)+'</b>','horas : minutos : segundos · termina '+data(fim))+'</div>'+
+ '<div class="dash-camp-lista">'+lista.slice(0,6).map(({c,p})=>'<div class="dash-camp-linha"><div><b>'+esc(c.nome)+'</b><small>'+(p.restantes?'Próximo post '+data(p.proximo):'Concluída em '+data(p.fim))+(c.status==='parcial'?' · '+num((c.total||0)-(c.agendados||0))+' não foram agendadas':'')+(c.status==='agendando'&&Date.now()-Date.parse(c.atualizadoEm)>600000?' · pausada: abra a Biblioteca e toque em Continuar':'')+'</small><div class="dash-camp-barra"><i style="width:'+Math.round(p.postadas/p.total*100)+'%"></i></div></div><span><b>'+num(p.postadas)+'</b><small>postadas</small></span><span><b>'+num(p.restantes)+'</b><small>faltam</small></span><span class="dash-camp-tempo"><b data-dash-fim="'+esc(p.fim)+'">'+tempoRestante(p.faltaMs)+'</b><small>para acabar</small></span></div>').join('')+'</div><p class="dash-caption">Contado pelo horário marcado de cada publicação. Confira em Posts se alguma falhou.</p></section>';
+}
+async function carregarCampanhas(){const dono=estado.chave;try{const r=await apiAtual('biblioteca');if(dono!==estado.chave)return;estado.campanhas=r?.campanhas||[];pintar();}catch{}}
+globalThis.document&&setInterval(()=>{const agora=Date.now();let acabou=false;for(const el of document.querySelectorAll('[data-dash-fim]')){const falta=Date.parse(el.dataset.dashFim)-agora,texto=tempoRestante(falta);if(el.textContent!==texto){el.textContent=texto;acabou||=falta<=0;}}if(acabou)pintar();},1000);
 async function carregar() {
   const rodada = ++estado.rodada, api = apiAtual;
-  Object.assign(estado, { carregando: true, erro: '', dados: [] }); pintar(true);
+  Object.assign(estado, { carregando: true, erro: '', dados: [] }); pintar(true); carregarCampanhas();
   try {
     const { contas } = await api('dashboard/contas'); if (rodada !== estado.rodada) return;
     estado.contas = contas || []; pintar();
@@ -84,7 +96,7 @@ export function montarDashboard(S, api) {
   const chave = S.loginUsuario?.id || 'local';
   appearanceOwner(chave);
   if (estado.chave === chave) return;
-  let selos={};try{const salvo=JSON.parse(localStorage.getItem('hydra-dashboard-selos:'+chave)||'{}');if(salvo&&typeof salvo==='object'&&!Array.isArray(salvo))selos=Object.fromEntries(Object.entries(salvo).filter(([k,v])=>k.includes('/')&&Number.isSafeInteger(v)&&v>0));}catch{}Object.assign(estado,{chave,contas:null,dados:[],filtro:'',formato:'',busca:'',selos,expandido:false,atualizadoEm:null});carregar();
+  let selos={};try{const salvo=JSON.parse(localStorage.getItem('hydra-dashboard-selos:'+chave)||'{}');if(salvo&&typeof salvo==='object'&&!Array.isArray(salvo))selos=Object.fromEntries(Object.entries(salvo).filter(([k,v])=>k.includes('/')&&Number.isSafeInteger(v)&&v>0));}catch{}Object.assign(estado,{chave,contas:null,dados:[],filtro:'',formato:'',busca:'',selos,expandido:false,atualizadoEm:null,campanhas:[]});carregar();
 }
 
 // datas digitadas sobrevivem a um redesenho da tela

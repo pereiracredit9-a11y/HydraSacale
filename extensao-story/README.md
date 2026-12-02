@@ -1,3 +1,11 @@
+## Atualização 4.186.0
+
+- Biblioteca: ao escolher Reels, fotos, carrosséis ou Stories, a tela mostra somente esse tipo.
+- Biblioteca: campanha interrompida (aba fechada ou computador desligado) fica pausada e o botão Continuar retoma no próximo horário, sem repetir o que já foi agendado.
+- Dashboard: campanhas com publicações postadas, restantes e contagem regressiva até o fim.
+- Biblioteca: resumo na revisão (por dia, por conta e em 7 dias) e área de legendas simplificada.
+- Biblioteca: repostar o que está dando bom (views dos últimos 30 dias), com versões levemente diferentes da legenda pelo Claude, e novo visual para "Quando o conteúdo acabar".
+
 ## Atualização 4.185.0
 
 - Corrigido "Coleção não encontrada" depois de importar: os dados salvos passam a ser lidos sem a cópia antiga do armazenamento.

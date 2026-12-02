@@ -1,4 +1,5 @@
 import {ContentLibrary} from './lib/content-library.mjs';
+import {variarLegendasIA} from './lib/legendas-ia.mjs';
 import {SiriusMailPedidos,rotaSirius} from './lib/sirius-mail.mjs';
 import {paginaDaCobranca} from './public/js/bio-plan-payment.mjs';
 import {UserWorkspace} from './lib/user-workspace.mjs';
@@ -556,12 +557,15 @@ function rotas(ref, dependencies = {}) {
             res.setHeader('Cache-Control','no-store, private');
             if(m==='GET'&&seg.length===1)return responder(res,200,await contentLibrary.listar(user.id));
             if(m==='PUT'&&seg[1]==='contas')return responder(res,200,await contentLibrary.salvarPreferencia(user.id,await lerJSONCorpo(req)));
+            if(m==='POST'&&seg[1]==='legendas')return responder(res,200,{variacoes:await variarLegendasIA((await lerJSONCorpo(req,200*1024)).textos)});
             if(m==='POST'&&seg[1]==='upload')return responder(res,200,await contentLibrary.upload(user.id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='colecoes'&&seg.length===2)return responder(res,200,await contentLibrary.salvar(user.id,await lerJSONCorpo(req,2*1024*1024)));
             if(m==='GET'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.detalhe(user.id,seg[2]));
             if(m==='PUT'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.renomear(user.id,seg[2],await lerJSONCorpo(req)));
             if(m==='DELETE'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.excluir(user.id,seg[2]));
             if(m==='POST'&&seg[1]==='campanhas'&&seg.length===2)return responder(res,200,await contentLibrary.campanha(user.id,await lerJSONCorpo(req,2*1024*1024)));
+            if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='progresso')return responder(res,200,await contentLibrary.progresso(user.id,seg[2],await lerJSONCorpo(req,256*1024)));
+            if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='continuar')return responder(res,200,await contentLibrary.continuar(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='resultado')return responder(res,200,await contentLibrary.resultado(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
             return responder(res,404,{erro:'Rota da biblioteca não encontrada.'});
           }

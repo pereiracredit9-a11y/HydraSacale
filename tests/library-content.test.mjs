@@ -1,6 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {horariosRotina,importarBiblioteca,validarConteudo,erroDeEnvio} from '../public/js/library-model.mjs';import {ContentLibrary} from '../lib/content-library.mjs';
-import {categoriaDe,selecionarCategoria,organizarPosts,ritmo} from '../public/js/library-plans.mjs';
+import {categoriaDe,selecionarCategoria,organizarPosts,ritmo,indicesVisiveis} from '../public/js/library-plans.mjs';
 import {zipArquivos} from '../lib/zip.mjs';
+import {casarDesempenho,escolherMelhores,aplicarMelhores} from '../public/js/library-repost.mjs';
+import {legendaDoPlano,resumoPlano,progressoCampanha,tempoRestante,replanejar} from '../public/js/library-plans.mjs';
+import {variarLegendasIA} from '../lib/legendas-ia.mjs';
 const r={data:'2026-12-07',hora:'08:00',quantidade:12,intervalo:60,dias:[0,1,2,3,4,5,6]};
 test('12 posts horários por dia; décimo terceiro começa no dia seguinte',()=>{const h=horariosRotina(25,r);assert.equal(h[0],'2026-12-07T08:00');assert.equal(h[11],'2026-12-07T19:00');assert.equal(h[12],'2026-12-08T08:00');assert.equal(h[24],'2026-12-09T08:00');});
 test('dias, intervalo e início são livres e não atravessam o dia',()=>{assert.deepEqual(horariosRotina(3,{...r,quantidade:2,intervalo:90,dias:[1]}),['2026-12-07T08:00','2026-12-07T09:30','2026-12-14T08:00']);assert.throws(()=>horariosRotina(1,{...r,hora:'20:00'}),/ultrapassam/);assert.throws(()=>horariosRotina(1,{...r,dias:[]}),/dia da semana/);assert.throws(()=>horariosRotina(1,{...r,data:'2026-02-30'}),/Data inválida/);});
@@ -66,3 +69,62 @@ objects.push({path:t.path,bytes:4});await lib.salvar('alice',{id:'col',nome:'Ant
 await assert.rejects(lib.renomear('bob','col',{nome:'x'}),/não encontrada/);await assert.rejects(lib.renomear('alice','col',{nome:'   '}),/nome/);
 const r2=await lib.renomear('alice','col',{nome:'  Carol feed  '});assert.equal(r2.nome,'Carol feed');assert.equal((await lib.listar('alice')).colecoes[0].nome,'Carol feed');
 assert.equal((await lib.renomear('alice','col',{nome:'a'.repeat(150)})).nome.length,100);});
+
+test('o filtro mostra só o tipo escolhido e as setas andam entre os visíveis',()=>{const posts=[pub('r1',['v']),pub('f1',['f']),pub('c1',['f','f']),pub('f2',['f'])];
+assert.deepEqual(indicesVisiveis(posts,'tudo'),[0,1,2,3]);assert.deepEqual(indicesVisiveis(posts,undefined),[0,1,2,3]);
+assert.deepEqual(indicesVisiveis(posts,'foto'),[1,3]);assert.deepEqual(indicesVisiveis(posts,'carrossel'),[2]);assert.deepEqual(indicesVisiveis(posts,'story'),[]);});
+
+test('repostar: liga pela legenda, escolhe as melhores e deixa só elas marcadas',()=>{const itens=[{id:'a',legenda:'Praia hoje ✨\nvem'},{id:'b',legenda:'Treino da manhã'},{id:'c',legenda:'Look novo da semana'},{id:'d',legenda:'oi'}];
+const pubs=[{titulo:'Praia hoje ✨',views:900},{titulo:'praia hoje',views:1100},{titulo:'Treino da manhã',views:5000},{titulo:'Look novo da semana',views:200},{titulo:'oi',views:99999},{titulo:'Treino da manhã',views:null}];
+const l=casarDesempenho(itens,pubs);assert.deepEqual(l.map(x=>[x.id,x.media,x.vezes]),[['b',5000,1],['a',1000,2],['c',200,1]]);
+assert.deepEqual(escolherMelhores(l,'top',2).map(x=>x.id),['b','a']);assert.deepEqual(escolherMelhores(l,'media').map(x=>x.id),['b']);assert.deepEqual(escolherMelhores(l,'minimo',900).map(x=>x.id),['b','a']);
+const p=aplicarMelhores(itens,escolherMelhores(l,'top',2));assert.deepEqual(p.map(x=>[x.id,x.selecionado]),[['b',true],['a',true],['c',false],['d',false]]);});
+
+test('versões de legenda revezam em cada repostagem e conta',()=>{const p={legenda:'Original da praia',variacoes:['Versão um da praia','Versão dois da praia'],formato:'reel',ocorrencia:0};
+const usados=[0,1,2].map(o=>legendaDoPlano({...p,ocorrencia:o},{}));assert.deepEqual(usados,['Original da praia','Versão um da praia','Versão dois da praia']);
+assert.equal(legendaDoPlano(p,{},{indiceConta:1}),'Versão um da praia');assert.equal(legendaDoPlano({...p,variacoes:[]},{}),'Original da praia');});
+
+test('legendas por IA: descarta versão sem a menção e valida a entrada',async()=>{const pedidos=[],claude={beta:{messages:{stream:p=>{pedidos.push(p);return {finalMessage:async()=>({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify({legendas:[['Nova @loja aqui','sem a menção','Oi @loja',' Oi @loja ']]})}]})};}}}};
+const r2=await variarLegendasIA(['Oi @loja'],{cliente:claude});assert.deepEqual(r2,[['Nova @loja aqui']]);assert.equal(pedidos[0].model,'claude-opus-5-5');
+await assert.rejects(variarLegendasIA([],{cliente:claude}),/1 a 60/);await assert.rejects(variarLegendasIA(['x'],{key:''}),/ANTHROPIC_API_KEY/);});
+
+test('a campanha guarda as versões de legenda',async()=>{const {lib,objects}=fixture(),m={nome:'a.jpg',bytes:4,tipo:'image/jpeg'},t=await lib.upload('alice',{...m,colecao:'col'});
+objects.push({path:t.path,bytes:4});await lib.salvar('alice',{id:'col',posts:[{id:'p',midias:[{...m,path:t.path}]}]});
+const c=await lib.campanha('alice',{id:'k',colecao:'col',posts:[{id:'p',legenda:'a',variacoes:['b','c',7,'x'.repeat(3000)]}],rotina:r,destinos:[],status:'rascunho'});
+assert.deepEqual(c.campanha.posts[0].variacoes,['b','c']);});
+
+test('resumo do plano: por dia, por conta e em 7 dias',()=>{const dia=(n,h)=>({quando:'2026-12-'+String(n).padStart(2,'0')+'T'+String(h).padStart(2,'0')+':00'});
+const a=[],b=[];for(let d=1;d<=9;d++){a.push(dia(d,8),dia(d,9));b.push(dia(d,8));}
+const r2=resumoPlano(new Map([['i/a',a],['i/b',b]]));
+assert.equal(r2.total,27);assert.equal(r2.contas.length,2);assert.equal(r2.dias,9);assert.equal(r2.seteDias,21);assert.equal(r2.porDia,3);
+assert.deepEqual(r2.contas.map(c=>[c.key,c.porDia,c.seteDias,c.total]),[['i/a',2,14,18],['i/b',1,7,9]]);
+assert.deepEqual(r2.semana[0],{dia:'2026-12-01',total:3});assert.equal(r2.semana.length,7);
+assert.equal(resumoPlano(new Map()).total,0);});
+
+test('progresso da campanha: postadas, restantes e tempo até o fim',()=>{const c={agenda:{'i/a':['2026-12-01T08:00','2026-12-01T09:00','2026-12-01T12:00'],'i/b':['2026-12-02T08:00']},status:'agendada',total:4,agendados:4};
+const p=progressoCampanha(c,new Date(2026,11,1,10,0,0));assert.deepEqual([p.total,p.postadas,p.restantes,p.proximo],[4,2,2,'2026-12-01T12:00']);assert.equal(tempoRestante(p.faltaMs),'22:00:00');
+const fim=progressoCampanha(c,new Date(2026,11,3));assert.deepEqual([fim.postadas,fim.restantes,fim.faltaMs],[4,0,0]);
+assert.equal(tempoRestante(((6*24+1)*3600+62)*1000),'145:01:02');assert.equal(progressoCampanha({status:'rascunho'}),null);});
+
+test('a campanha guarda a agenda válida e a antiga é recalculada na listagem',async()=>{const {lib,objects}=fixture(),m={nome:'a.jpg',bytes:4,tipo:'image/jpeg'},t=await lib.upload('alice',{...m,colecao:'col'});
+objects.push({path:t.path,bytes:4});await lib.salvar('alice',{id:'col',posts:[{id:'p',midias:[{...m,path:t.path}]}]});
+const base={colecao:'col',posts:[{id:'p',legenda:'a'}],rotina:r,destinos:['i/a'],status:'agendando'};
+await lib.campanha('alice',{...base,id:'com',agenda:{'i/a':['2026-12-07T08:00','lixo'],'i/outra':['2026-12-07T08:00']}});await lib.campanha('alice',{...base,id:'sem'});
+const l=(await lib.listar('alice')).campanhas;assert.deepEqual(l.find(c=>c.id==='com').agenda,{'i/a':['2026-12-07T08:00']});assert.deepEqual(l.find(c=>c.id==='sem').agenda,{'i/a':['2026-12-07T08:00']});});
+
+test('continuar: refaz só o que falta a partir do próximo horário fixo',()=>{const antes=new Map([['i/a',[0,1,2,3].map(n=>({id:'p'+n,quando:'2026-12-01T0'+(8+n)+':00'}))],['i/b',[0,1].map(n=>({id:'p'+n,quando:'2026-12-01T0'+(8+n)+':00'}))]]);
+const feitos=new Set(['i/a|p0','i/a|p1','i/b|p0','i/b|p1']);const rotina={data:'2026-12-01',hora:'08:00',fim:'20:00',quantidade:12,intervalo:60,dias:[0,1,2,3,4,5,6]};
+const r2=replanejar(antes,feitos,rotina,{deslocamento:0},new Date(2026,11,1,15,30));
+assert.deepEqual([...r2.keys()],['i/a']);assert.deepEqual(r2.get('i/a').map(p=>[p.id,p.quando]),[['p2','2026-12-01T16:00'],['p3','2026-12-01T17:00']]);
+assert.equal(replanejar(antes,new Set(),rotina,{deslocamento:3},new Date(2026,11,1,15,30)).get('i/b')[0].quando,'2026-12-01T16:03');});
+
+test('andamento da campanha: guarda o que foi feito e continua depois de pausar',async()=>{const {lib,objects}=fixture(),m={nome:'a.jpg',bytes:4,tipo:'image/jpeg'},t=await lib.upload('alice',{...m,colecao:'col'});
+objects.push({path:t.path,bytes:4});await lib.salvar('alice',{id:'col',posts:[{id:'p',midias:[{...m,path:t.path}]}]});
+const base={colecao:'col',posts:[{id:'p',legenda:'a'}],rotina:r,destinos:['i/a'],status:'agendando'};await lib.campanha('alice',{...base,id:'k'});
+await lib.progresso('alice','k',{feitos:['i/a|p-ocorrencia-0','lixo']});await lib.progresso('alice','k',{feitos:['i/a|p-ocorrencia-1','i/a|p-ocorrencia-0']});
+let c=(await lib.listar('alice')).campanhas[0];assert.deepEqual(c.feitos,['i/a|p-ocorrencia-0','i/a|p-ocorrencia-1']);
+await assert.rejects(lib.progresso('bob','k',{feitos:[]}),/não encontrada/);
+await lib.resultado('alice','k',{agendados:1,resultados:['x']});assert.equal((await lib.listar('alice')).campanhas[0].status,'agendada');
+await assert.rejects(lib.continuar('alice','k',{agenda:{}}),/não precisa/);
+await lib.campanha('alice',{...base,id:'k2'});await lib.resultado('alice','k2',{agendados:0,resultados:[]});
+const cont=await lib.continuar('alice','k2',{agenda:{'i/a':['2026-12-07T08:00']}});assert.equal(cont.campanha.status,'agendando');assert.deepEqual(cont.campanha.agenda,{'i/a':['2026-12-07T08:00']});});
