@@ -55,3 +55,15 @@ test('usa meus preços quando pedido e recusa modelo sem canvas ou fluxo meu sem
   assert.throws(() => reciclarFluxo({ versao: 2 }, meu(), opcoes), /canvas/);
   assert.throws(() => reciclarFluxo(modelo(), { versao: 3, grafo: { inicio: 'inicio', nos: [], arestas: [] } }, opcoes), /mídia/);
 });
+test('trocar só as mídias: usa as mídias do outro fluxo e mantém textos, links, entrega, pagamento e suporte do fluxo escolhido', () => {
+  const base = modelo(), { config, avisos } = reciclarFluxo(base, meu(), { ...opcoes, soMidias: true });
+  assert.equal(por(config, 'f1').midia.fileId, 'ID_CAROL');
+  assert.equal(por(config, 'v').midia.url, 'https://a.test/carol.mp4');
+  assert.equal(por(config, 'f1').texto, 'Oi, sou a Luana'); assert.equal(por(config, 'bt').texto, 'LUANA te chama');
+  assert.equal(por(config, 'bt').botoes[1].url, 'https://t.me/canaldaluana');
+  assert.equal(por(config, 'pix').integracaoId, 'gw-luana'); assert.equal(por(config, 'pix').centavos, 3000); assert.equal(por(config, 'pix').nome, 'VIP da Luana');
+  assert.equal(config.identidade.nome, 'Luana'); assert.equal(config.suporte, '@luana'); assert.equal(config.entregavel.link, 'https://t.me/+luana');
+  assert.doesNotMatch(JSON.stringify(config), /ID_BOT_LUANA|luana\d?\.(jpg|mp4)/, 'mídias do fluxo 1 não ficam');
+  assert.ok(!avisos.some((a) => /link|Entregável/i.test(a)));
+  assert.equal(por(base, 'f1').midia.nome, 'luana1.jpg', 'não altera o original');
+});

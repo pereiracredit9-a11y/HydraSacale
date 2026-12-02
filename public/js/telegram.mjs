@@ -876,7 +876,7 @@ const nomeSugerido = (f) => String(f?.config?.identidade?.nome || f?.nome || "")
 function abrirReciclagem(modeloId, meuId) {
   const modelos = tg.fluxos.filter((f) => f.config?.versao === 3);
   const modelo = modelos.find((f) => f.id === modeloId) || modelos[0], meu = tg.fluxos.find((f) => f.id === meuId) || tg.fluxos.find((f) => f.id !== modelo?.id);
-  return { modeloId: modelo?.id || "", meuId: meu?.id || "", nomeModelo: nomeSugerido(modelo), meuNome: nomeSugerido(meu), manterAudio: true, meusPrecos: false };
+  return { modeloId: modelo?.id || "", meuId: meu?.id || "", nomeModelo: nomeSugerido(modelo), meuNome: nomeSugerido(meu), manterAudio: true, meusPrecos: false, soMidias: true };
 }
 function vReciclar() {
   const r = tg.reciclar, modelos = tg.fluxos.filter((f) => f.config?.versao === 3), modelo = modelos.find((f) => f.id === r.modeloId), meu = tg.fluxos.find((f) => f.id === r.meuId);
@@ -884,9 +884,10 @@ function vReciclar() {
   if (!modelos.length || tg.fluxos.length < 2) return topo + dica("Você precisa de dois fluxos: o modelo em canvas (n8n) e o seu, com as suas mídias. Importe o modelo pelo código HYDRA em Importar código ou JSON.") + "</div></div>";
   const opcoes = (lista, sel) => lista.map((f) => `<option value="${esc(f.id)}" ${f.id === sel ? "selected" : ""}>${esc(f.nome)}</option>`).join("");
   const usa = midiasDoFluxo(modelo?.config), tenho = midiasDoFluxo(meu?.config), igual = r.modeloId === r.meuId;
-  return topo + `<div class="tg-reciclar-par"><label class="tg-f"><span>1. Modelo (funcionamento)</span><select data-rec="modeloId">${opcoes(modelos, r.modeloId)}</select><small>Blocos, pausas, botões e ligações</small></label><span class="tg-reciclar-seta" aria-hidden="true">+</span><label class="tg-f"><span>2. Meu fluxo (identidade)</span><select data-rec="meuId">${opcoes(tg.fluxos, r.meuId)}</select><small>Fotos, vídeos, áudios, nome e foto</small></label></div>
+  return topo + `<div class="tg-reciclar-par"><label class="tg-f"><span>1. Fluxo que quero usar</span><select data-rec="modeloId">${opcoes(modelos, r.modeloId)}</select><small>Blocos, textos, pausas, botões e ligações</small></label><span class="tg-reciclar-seta" aria-hidden="true">+</span><label class="tg-f"><span>2. Fluxo com as mídias</span><select data-rec="meuId">${opcoes(tg.fluxos, r.meuId)}</select><small>De onde saem as fotos, vídeos e áudios</small></label></div>
     <div class="tg-reciclar-midias">${[["foto", "Fotos"], ["video", "Vídeos"], ["audio", "Áudios"], ["documento", "Arquivos"]].map(([k, n]) => `<article class="${usa[k].length && !tenho[k].length ? "falta" : ""}"><span>${n}</span><b>${tenho[k].length}</b><small>modelo usa ${usa[k].length}</small></article>`).join("")}</div>
     <div class="tg-reciclar-par"><label class="tg-f"><span>Nome que aparece no modelo</span><input data-rec="nomeModelo" maxlength="40" value="${esc(r.nomeModelo)}"></label><span class="tg-reciclar-seta" aria-hidden="true">→</span><label class="tg-f"><span>Meu nome</span><input data-rec="meuNome" maxlength="40" value="${esc(r.meuNome)}"></label></div>
+    <label class="tg-reciclar-op"><input type="checkbox" data-rec="soMidias" ${r.soMidias ? "checked" : ""}> Trocar só as mídias: mantém nome, links, entrega, pagamento e suporte do fluxo 1</label>
     <label class="tg-reciclar-op"><input type="checkbox" data-rec="manterAudio" ${r.manterAudio ? "checked" : ""}> Se o meu fluxo não tiver áudio, manter o áudio padrão do modelo</label>
     <label class="tg-reciclar-op"><input type="checkbox" data-rec="meusPrecos" ${r.meusPrecos ? "checked" : ""}> Usar os preços do meu fluxo (desmarcado: preços do modelo)</label>
     <p class="tg-dica">É criado um fluxo novo; os dois originais não mudam. Foto e vídeo do modelo nunca vão para o seu: faltando, o espaço fica vazio.</p>

@@ -26,13 +26,13 @@ export function midiasDoFluxo(config) {
   return lista;
 }
 
-export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', manterAudio = true, meusPrecos = false } = {}) {
+export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', manterAudio = true, meusPrecos = false, soMidias = false } = {}) {
   if (modelo?.versao !== 3 || !modelo.grafo?.nos) throw new Error('O modelo precisa ser um fluxo em canvas (n8n).');
   const minhas = midiasDoFluxo(meu);
   if (!Object.values(minhas).some((l) => l.length)) throw new Error('O seu fluxo não tem nenhuma mídia para reaproveitar.');
   const c = copia(modelo), avisos = [], resumo = {}, usadas = {};
   const de = nomeModelo.trim(), para = meuNome.trim();
-  const troca = de && para ? new RegExp(`(?<![\\p{L}\\p{N}_@/.+])${escapar(de)}(?![\\p{L}\\p{N}_])`, 'giu') : null;
+  const troca = !soMidias && de && para ? new RegExp(`(?<![\\p{L}\\p{N}_@/.+])${escapar(de)}(?![\\p{L}\\p{N}_])`, 'giu') : null;
   const renomear = (t) => (troca && typeof t === 'string' ? t.replace(troca, para) : t);
   const meusPix = meu?.grafo?.nos ? emOrdem(meu.grafo).filter((n) => n.tipo === 'pix') : [];
   const meusLinks = meu?.grafo?.nos ? emOrdem(meu.grafo).flatMap((n) => n.botoes || []).map((b) => b.url).filter(Boolean) : [];
@@ -50,22 +50,22 @@ export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', mant
       else if (familia === 'audio' && manterAudio && (n.midia.url || n.midia.origem)) n.midia = { tipo: n.midia.tipo, nome: n.midia.nome || '', url: n.midia.url || n.midia.origem, fileId: '', origem: '' };
       else { n.midia = { tipo: n.midia.tipo, nome: '', url: '', fileId: '', origem: '' }; vazias[familia] = (vazias[familia] || 0) + 1; }
     }
-    if (n.tipo === 'botoes') for (const b of n.botoes) { b.texto = renomear(b.texto); if (b.url) { b.url = meusLinks[link++] || ''; if (!b.url) semLink++; } }
+    if (n.tipo === 'botoes') for (const b of n.botoes) { b.texto = renomear(b.texto); if (b.url && !soMidias) { b.url = meusLinks[link++] || ''; if (!b.url) semLink++; } }
     if (n.tipo === 'pix') {
-      delete n.integracaoId; if (gateway) n.integracaoId = gateway;
-      const meuPix = meusPrecos ? meusPix[Math.min(pix++, meusPix.length - 1)] : null;
+      if (!soMidias) { delete n.integracaoId; if (gateway) n.integracaoId = gateway; }
+      const meuPix = meusPrecos && !soMidias ? meusPix[Math.min(pix++, meusPix.length - 1)] : null;
       if (meuPix) { n.centavos = meuPix.centavos; n.dias = meuPix.dias; }
     }
   }
   c.mensagemExpirou = renomear(c.mensagemExpirou);
-  for (const k of ['identidade', 'entregavel', 'pagamento', 'suporte']) { delete c[k]; if (meu?.[k]) c[k] = copia(meu[k]); }
-  if (c.identidade && para) c.identidade.nome = para;
+  if (!soMidias) for (const k of ['identidade', 'entregavel', 'pagamento', 'suporte']) { delete c[k]; if (meu?.[k]) c[k] = copia(meu[k]); }
+  if (!soMidias && c.identidade && para) c.identidade.nome = para;
 
   for (const [f, q] of Object.entries(vazias)) avisos.push(`${q} espaço(s) de ${ROTULO[f]} ficaram vazios: o seu fluxo não tem ${ROTULO[f]}. Envie no editor.`);
   for (const [f, r] of Object.entries(resumo)) if (r.minhas && r.minhas < r.espacos) avisos.push(`O modelo usa ${r.espacos} ${ROTULO[f]}(s) e você tem ${r.minhas}: as suas se repetem na ordem.`);
   if (resumo.audio && !resumo.audio.minhas && manterAudio && !vazias.audio) avisos.push('Sem áudio no seu fluxo: o áudio padrão do modelo foi mantido.');
-  if (semLink) avisos.push(`${semLink} botão(ões) com link do modelo ficaram sem link. Coloque o seu antes de ativar.`);
-  if (comLinkNoTexto) avisos.push(`${comLinkNoTexto} texto(s) têm link escrito: confira se é o seu.`);
-  if (!c.entregavel) avisos.push('Configure o Entregável: o destino do modelo não foi copiado.');
+  if (!soMidias && semLink) avisos.push(`${semLink} botão(ões) com link do modelo ficaram sem link. Coloque o seu antes de ativar.`);
+  if (!soMidias && comLinkNoTexto) avisos.push(`${comLinkNoTexto} texto(s) têm link escrito: confira se é o seu.`);
+  if (!soMidias && !c.entregavel) avisos.push('Configure o Entregável: o destino do modelo não foi copiado.');
   return { config: c, avisos, resumo };
 }
