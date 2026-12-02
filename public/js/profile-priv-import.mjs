@@ -22,7 +22,7 @@ export async function criarBioPrivAcervo(d,api,{paginaId='',importadas=new Map()
       if(f.type.startsWith('video/'))f=await limpar(f);verificar();
       const up=await api('bio-priv/midia',{metodo:'POST',corpo:{tipo:f.type,bytes:f.size}});verificar();let url;
       if(up.local)url=(await api('bio-priv/midia-local',{metodo:'POST',bruto:await f.arrayBuffer(),tipo:f.type})).publicUrl;
-      else{const response=await fetcher(up.uploadUrl,{method:'PUT',headers:{'Content-Type':f.type},body:f,credentials:'omit'});if(!response.ok)throw Error('O upload da prévia falhou.');url=up.publicUrl;}
+      else{const response=await fetcher(up.uploadUrl,{method:'PUT',headers:{'Content-Type':f.type,'Cache-Control':'max-age=31536000'},body:f,credentials:'omit'});if(!response.ok)throw Error('O upload da prévia falhou.');url=up.publicUrl;}
       verificar();if(!url)throw Error('O upload não retornou o endereço da prévia.');
       const previa={id:crypto.randomUUID(),url,tipo:f.type.startsWith('video/')?'video':'imagem',ofuscacao:0,processada:true};
       cfg=await salvar({...cfg.rascunho,previas:[...cfg.rascunho.previas,previa]});importadas.set(nome,previa.id);

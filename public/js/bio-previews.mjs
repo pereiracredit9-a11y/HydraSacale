@@ -13,7 +13,7 @@ export function instalarPreviasBio(get,api,atualizar,render){
     try{adicionar.disabled=true;status("Preparando cópia ofuscada. Mantenha esta aba visível; vídeos são processados em tempo real.");let f=await prepararPrevia(p.file,p.nivel,n=>status(`Preparando vídeo: ${n}%`));if(f.type.startsWith("video/"))f=await limparMetadadosVideo(f);if(get()!==state)throw Error("A conta mudou. A prévia não foi adicionada.");
       status("Enviando somente a cópia preparada…");const upload=await api("bio-priv/midia",{metodo:"POST",corpo:{tipo:f.type,bytes:f.size}});if(get()!==state)throw Error("A conta mudou.");let url;
       if(upload.local)url=(await api("bio-priv/midia-local",{metodo:"POST",bruto:await f.arrayBuffer(),tipo:f.type})).publicUrl;
-      else{const r=await fetch(upload.uploadUrl,{method:"PUT",headers:{"Content-Type":f.type},body:f,credentials:"omit"});if(!r.ok)throw Error("O upload da prévia falhou.");url=upload.publicUrl;}
+      else{const r=await fetch(upload.uploadUrl,{method:"PUT",headers:{"Content-Type":f.type,"Cache-Control":"max-age=31536000"},body:f,credentials:"omit"});if(!r.ok)throw Error("O upload da prévia falhou.");url=upload.publicUrl;}
       if(get()!==state)throw Error("A conta mudou.");c.previas||=[];c.previas.push({id:crypto.randomUUID(),url,tipo:f.type.startsWith("video/")?"video":"imagem",ofuscacao:p.nivel,processada:true});URL.revokeObjectURL(p.url);pendentes.delete(c);atualizar();render();
     }catch(e){status(e.message);}finally{p.busy=false;if(adicionar.isConnected)adicionar.disabled=false;}
   });

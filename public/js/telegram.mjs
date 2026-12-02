@@ -656,7 +656,7 @@ async function clonarZip(S, api, aviso) {
       const orig = await fotoZip.ler(), mimeFoto = mimeDe(meta.bot.foto) || "image/jpeg"; foto = await fotoPequena(orig, mimeFoto);
       try { // a foto original (qualidade total) fica guardada para você baixar e enviar ao BotFather
         const up = await api("telegram/fluxos/midia-upload", { metodo: "POST", corpo: { tipo: mimeFoto, bytes: orig.length } });
-        const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mimeFoto }, body: new Blob([orig], { type: mimeFoto }), credentials: "omit" }); if (r.ok) fotoUrl = up.publicUrl;
+        const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mimeFoto, "Cache-Control": "max-age=31536000" }, body: new Blob([orig], { type: mimeFoto }), credentials: "omit" }); if (r.ok) fotoUrl = up.publicUrl;
       } catch { /* sem nuvem: fica só a miniatura */ }
     }
     const urls = new Map(), lista = midiasDoFunil(meta); let feitas = 0, semNuvem = false;
@@ -669,7 +669,7 @@ async function clonarZip(S, api, aviso) {
       prog(`Enviando mídias ${feitas + 1} de ${lista.length}…`);
       try {
         const bytes = await item.ler(), up = await api("telegram/fluxos/midia-upload", { metodo: "POST", corpo: { tipo: mime, bytes: bytes.length } });
-        const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mime }, body: new Blob([bytes], { type: mime }), credentials: "omit" });
+        const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mime, "Cache-Control": "max-age=31536000" }, body: new Blob([bytes], { type: mime }), credentials: "omit" });
         if (!r.ok) throw new Error("O upload falhou (HTTP " + r.status + ").");
         urls.set(m.arquivo, up.publicUrl);
       } catch (e) { if (e.status === 501) { semNuvem = true; avisos.push("Subir as mídias só funciona na versão publicada. Envie-as depois pelo editor."); } else avisos.push(`${m.arquivo}: ${e.message}`); }
@@ -987,7 +987,7 @@ async function enviarMidiasCm(cap, api, aviso) {
     if (item.tamanho > 50 * 1024 * 1024) { avisos.push(`${m.arquivo}: passa de 50 MB, envie esse pelo editor.`); continue; }
     aviso(`Enviando mídias ${++n} de ${cap.lista.length}…`);
     const bytes = await item.ler(), up = await api("telegram/fluxos/midia-upload", { metodo: "POST", corpo: { tipo: mime, bytes: bytes.length } });
-    const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mime }, body: new Blob([bytes], { type: mime }), credentials: "omit" });
+    const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mime, "Cache-Control": "max-age=31536000" }, body: new Blob([bytes], { type: mime }), credentials: "omit" });
     if (!r.ok) throw new Error("O upload falhou (HTTP " + r.status + ").");
     urls.set(m.arquivo, up.publicUrl);
   }

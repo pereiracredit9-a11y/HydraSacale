@@ -20,6 +20,6 @@ export function iniciarProvaSocial(d){
  function parar(){parado=true;clearTimeout(cicloTimer);clearInterval(refreshTimer);fechar();}
  function ciclo(){if(parado)return;mostrar();cicloTimer=setTimeout(ciclo,intervalo);}
  carregar().then(()=>{if(!parado)cicloTimer=setTimeout(ciclo,(d.preview||d.teste)?1200:4000);});
- if(!d.preview&&!d.teste)refreshTimer=setInterval(carregar,120000);
+ if(!d.preview&&!d.teste)refreshTimer=setInterval(()=>{if(!document.hidden)carregar();},300000);
  return {parar};
 }
