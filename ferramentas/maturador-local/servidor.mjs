@@ -5,7 +5,7 @@ import {FilaLocal} from './fila.mjs';
 import {executarWorker} from './worker.mjs';
 import {abrirChromium} from './chromium.mjs';
 import {validarLote,canonicoEmail} from '../../public/js/maturador-lote.mjs';
-export const VERSAO_AUXILIAR='4.187.0';
+export const VERSAO_AUXILIAR='4.189.0';
 const iguais=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100000000)),agora=Date.now,rodar=executarWorker}={}){
   let token='',origin='',pareado=false,tentativas=0,fila=null,entrada=null,browser=null,heartbeat=0,owner='',abort=new AbortController();

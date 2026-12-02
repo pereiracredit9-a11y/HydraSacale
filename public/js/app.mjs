@@ -1,10 +1,11 @@
+import {escolherContextoConta} from './account-switcher.mjs';
 import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
-import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.187.0';
+import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.189.0';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
@@ -52,8 +53,8 @@ import { lerFilaDoDom } from "./fila-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.187.0";
-import { vTelegram, montarTelegram } from "./telegram.mjs?v=4.187.0";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.189.0";
+import { vTelegram, montarTelegram } from "./telegram.mjs?v=4.189.0";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
@@ -287,7 +288,12 @@ function limparDadosDaConta(draft = {}) {
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
 }
 async function carregarIntegracoes() {
-  try { const r=await api("integracoes"); S.integracoesErro=null; S.integracoes=r.integracoes || []; const owner=S.loginUsuario?.id || "local"; const salvo=lerLocal("estudio-contexto-"+owner)?.split("/") || []; const i=S.integracoes.find(i=>i.id===(S.integracaoId || salvo[0])) || S.integracoes.find(i=>i.contas.some(c=>c.ativa)); const c=i?.contas.find(c=>c.id===(S.contaId || salvo[1]) && c.ativa) || i?.contas.find(c=>c.ativa); S.integracaoId=i?.id || null; S.contaId=c?.id || null; }
+  try {
+    const r=await api("integracoes"); S.integracoesErro=null; S.integracoes=r.integracoes || [];
+    const owner=S.loginUsuario?.id || "local", chave="estudio-contexto-"+owner;
+    Object.assign(S,escolherContextoConta(S.integracoes,S,lerLocal(chave)?.split("/") || []));
+    gravarLocal(chave,S.integracaoId && S.contaId ? S.integracaoId+"/"+S.contaId : "");
+  }
   catch(e) { S.integracoes=[]; S.integracoesErro=e.message; }
 }
 async function trocarContexto(integracao,conta) {
@@ -3603,6 +3609,7 @@ async function iniciar() {
   if(q.get("integracaoRetorno")){try{const atualizado=await api("integracoes/atualizar",{metodo:"POST",corpo:{id:q.get("integracaoRetorno")}});const conta=atualizado.integracao?.contas.find(c=>c.rede===q.get("redeRetorno")&&c.ativa);if(conta){S.integracaoId=atualizado.integracao.id;S.contaId=conta.id;}q.delete("redeRetorno");q.delete("integracaoRetorno");q.delete("voltou");history.replaceState(null,"",location.pathname+"#ajustes");}catch(e){aviso(e.message,true);}}
   try {
     await carregarIntegracoes();
+    if (S.integracoesErro) throw new Error(S.integracoesErro);
     Object.assign(S.storyLink,lerStoryPublicationState());
     if (S.integracaoId && S.contaId) gravarLocal("estudio-contexto-"+(S.loginUsuario?.id || "local"),S.integracaoId+"/"+S.contaId);
     if (sc.has("integracao")) { sc.delete("integracao");sc.delete("conta");history.replaceState(null,"",location.pathname+(sc.size?"?"+sc:"")+location.hash); }

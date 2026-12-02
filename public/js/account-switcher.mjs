@@ -10,3 +10,12 @@ export function vContaAtiva(S,esc){
   if(!lista.some(i=>i.contas.some(c=>c.ativa)))return `<div class="conta-card conta-legada">${cab}</div>`;
   return `<details class="conta-seletor"><summary class="conta-card" aria-label="Trocar conta em gerenciamento. Atual: @${esc(atual.usuario)}">${cab}<svg class="conta-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></summary><div class="conta-lista-popup"><div class="conta-popup-cab"><b>Trocar conta</b><small>Escolha o perfil para gerenciar</small></div>${lista.map(i=>`<div class="conta-grupo"><span>${esc(i.nome)}</span>${i.contas.filter(c=>c.ativa).map(c=>{const ativo=i.id===S.integracaoId&&c.id===S.contaId;return `<button type="button" class="conta-opcao ${ativo?"atual":""} ${i.id+"/"+c.id===maeId(S)?"mae":""}" data-acao="trocarIntegracao" data-integracao="${esc(i.id)}" data-conta="${esc(c.id)}" aria-label="Gerenciar @${esc(c.usuario)} no ${esc(redes[c.rede] || c.rede)}" ${ativo?'aria-current="true"':""}><span class="conta-marca-rede ${esc(c.rede)}" aria-hidden="true">${icone(c.rede)}</span><span><b>@${esc(c.usuario)}</b><small>${esc(redes[c.rede] || c.rede)}${i.id+"/"+c.id===maeId(S)?" · Conta mãe":""}</small></span>${i.id+"/"+c.id===maeId(S)?coroa:""}${ativo?'<i aria-hidden="true">✓</i>':""}</button>`;}).join("")}</div>`).join("")}</div></details>`;
 }
+
+// Uma escolha salva só vale enquanto o perfil continuar ativo.
+export function escolherContextoConta(integracoes, atual = {}, salvo = []) {
+  const ativas = (integracoes || []).flatMap(i => (i.contas || []).filter(c => c.ativa).map(c => ({integracaoId:i.id,contaId:c.id,em:c.conectadaEm || i.criadoEm})));
+  const encontrar = (i,c) => ativas.find(a => a.integracaoId === i && a.contaId === c);
+  const data = a => { const t=Date.parse(a.em); return Number.isFinite(t)?t:Infinity; };
+  const escolha = encontrar(atual.integracaoId,atual.contaId) || encontrar(salvo[0],salvo[1]) || ativas.sort((a,b)=>data(a)-data(b))[0];
+  return {integracaoId:escolha?.integracaoId || null,contaId:escolha?.contaId || null};
+}

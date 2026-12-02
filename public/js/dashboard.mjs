@@ -1,13 +1,13 @@
-import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.187.0';
-import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.187.0';
-import {mascote,cenaHeroi} from './mascote.mjs?v=4.187.0';
+import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.189.0';
+import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.189.0';
+import {mascote,cenaHeroi} from './mascote.mjs?v=4.189.0';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR'));
 const diaCurto = (d) => (d ? `${d.slice(8)}/${d.slice(5, 7)}` : '');
 const quando = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '');
 const PERIODOS = [['hoje','Hoje'],['24h', 'Últimas 24h'], ['ontem', 'Ontem'], ['7d', '7 dias'], ['30d', '30 dias'], ['datas', 'Escolher datas']];
-const estado = { periodo: '7d', de: '', ate: '', contas: null, dados: [], carregando: false, erro: '', filtro: '', chave: '', rodada: 0,formato:'',busca:'',selos:{},expandido:false,atualizadoEm:null,campanhas:[] };
+const estado = { periodo: '7d', de: '', ate: '', contas: null, dados: [], carregando: false, erro: '', filtro: '', chave: '', rodada: 0,formato:'',busca:'',expandido:false,atualizadoEm:null,campanhas:[] };
 let apiAtual = null;
 let desconectando = false;
 export function seloContaDashboard(d) {
@@ -25,13 +25,13 @@ export function somarDashboard(dados) {
 const FORMATO={reel:'Reels',post:'Feed',story:'Stories'},ELENCO_FORMATO=k=>k==='reel'||k==='story'?k:'post';
 const percentual=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
 const keyConta=c=>c.integracao+'/'+c.conta;
-function numeroConta(c){const key=keyConta(c);if(!estado.selos[key]){estado.selos[key]=Math.max(0,...Object.values(estado.selos).filter(Number.isSafeInteger))+1;try{localStorage.setItem('hydra-dashboard-selos:'+estado.chave,JSON.stringify(estado.selos));}catch{}}return estado.selos[key];}
+// O selo acompanha a posição na lista completa, inclusive após remover contas.
+function numeroConta(c){return (estado.contas || []).findIndex(x=>keyConta(x)===keyConta(c))+1;}
 function dadosFiltrados(todas=false){return estado.dados.filter(d=>todas||!estado.filtro||keyConta(d)===estado.filtro).map(d=>{if(!estado.formato)return d;if(estado.formato==='story'&&d.disponibilidade?.stories===false)return {...d,posts:[],totais:{posts:null,views:null,curtidas:null,comentarios:null},parcial:true};const posts=(d.posts||[]).filter(p=>(p.formato||'post')===estado.formato),soma=k=>!posts.length?0:posts.some(p=>p[k]!=null)?posts.reduce((s,p)=>s+(p[k]||0),0):null;return {...d,posts,totais:d.erro?d.totais:{posts:posts.length,views:soma('views'),curtidas:soma('curtidas'),comentarios:soma('comentarios')}};});}
 function corpo() {
  if(estado.erro)return '<div class="dash-aviso erro" role="alert">'+esc(estado.erro)+'</div>';
  if(!estado.contas)return '<div class="dash-aviso">Carregando suas contas…</div>';
  if(!estado.contas.length)return '<section class="dash-empty">'+mascote('contas',96)+'<h2>Sua operação começa com uma conta.</h2><p>Conecte seus perfis para acompanhar conteúdo, resultados e campanhas em um só lugar.</p><a href="#ajustes">Conectar primeira conta ↗</a></section>';
- estado.contas.forEach(numeroConta);
  const dados=dadosFiltrados(),s=somarDashboard(dados),posts=dados.flatMap(d=>(d.posts||[]).map(p=>({...p,usuario:d.usuario,selo:numeroConta(d)}))).sort((a,b)=>(b.views??-1)-(a.views??-1)),vazio=estado.carregando&&!estado.dados.length;
  const known=posts.filter(p=>p.views!=null),totalViews=known.reduce((n,p)=>n+p.views,0),media=known.length?Math.round(totalViews/known.length):null,temDados=dados.some(d=>!d.erro),v=n=>vazio?'…':!temDados?'—':num(n);
  const metricas=[['Views',s.views,'views','Visualizações das mídias'],['Publicações',s.posts,'posts','Conteúdos no período'],['Média por mídia',media,'media','Só mídias com views disponíveis'],['Curtidas',s.curtidas,'curtidas','Interações no conteúdo'],['Comentários',s.comentarios,'comentarios','Conversas geradas'],['Seguidores',s.seguidores,'seguidores','Total atual das contas']];
@@ -102,7 +102,7 @@ export function montarDashboard(S, api) {
   const chave = S.loginUsuario?.id || 'local';
   appearanceOwner(chave);
   if (estado.chave === chave) return;
-  let selos={};try{const salvo=JSON.parse(localStorage.getItem('hydra-dashboard-selos:'+chave)||'{}');if(salvo&&typeof salvo==='object'&&!Array.isArray(salvo))selos=Object.fromEntries(Object.entries(salvo).filter(([k,v])=>k.includes('/')&&Number.isSafeInteger(v)&&v>0));}catch{}Object.assign(estado,{chave,contas:null,dados:[],filtro:'',formato:'',busca:'',selos,expandido:false,atualizadoEm:null,campanhas:[]});carregar();
+  Object.assign(estado,{chave,contas:null,dados:[],filtro:'',formato:'',busca:'',expandido:false,atualizadoEm:null,campanhas:[]});carregar();
 }
 
 // datas digitadas sobrevivem a um redesenho da tela
