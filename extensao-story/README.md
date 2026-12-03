@@ -1,3 +1,7 @@
+## Atualização 4.190.0
+
+Corrige o fim da paginação de Reels quando a última resposta vem vazia. O fim só é aceito na conexão que já entregou mídia do perfil, com indicação explícita de que não há próxima página. Falhas, respostas desconhecidas e dados de outras conexões continuam preservando a lista e permitindo retomar.
+
 ## Atualização 4.189.0
 
 - Biblioteca: ao escolher Reels, fotos, carrosséis ou Stories, a tela mostra somente esse tipo.

@@ -110,7 +110,7 @@
   async function readReelsPage({username,userId,actor,cursor=''}){
     username=clean(username);if(!/^[a-z0-9._]{1,30}$/.test(username)||!/^\d+$/.test(userId||''))throw Error('Perfil de origem inválido.');
     const offset=cursor.startsWith('web:')?Number(cursor.slice(4)):0;if(!Number.isSafeInteger(offset)||offset<0)throw Error('Continuação de Reels inválida.');
-    const key='reels-web-v2-'+actor+'-'+username,scriptId='estudio-reels-'+username.replace(/[^a-z0-9]/g,'-'),base='https://www.instagram.com/'+username+'/reels/',url=base+'?__estudio_uid='+userId;
+    const key='reels-web-v3-'+actor+'-'+username,scriptId='estudio-reels-'+username.replace(/[^a-z0-9]/g,'-'),base='https://www.instagram.com/'+username+'/reels/',url=base+'?__estudio_uid='+userId;
     let saved=(await chrome.storage.session.get(key))[key],tab;
     if(saved)try{tab=await chrome.tabs.get(saved.tabId);if(tab.url!==url)tab=null;}catch{}
     if(!tab){
@@ -146,7 +146,7 @@
   }
   async function readReelFile({username,userId,actor,mediaId,code}){
     username=clean(username);if(!/^[a-z0-9._]{1,30}$/.test(username)||!/^\d+$/.test(userId||'')||!/^\d+(?:_\d+)?$/.test(mediaId||'')||!/^[a-zA-Z0-9_-]{3,30}$/.test(code||''))throw Error('Identificação do Reel inválida.');
-    const scriptId='estudio-reels-'+username.replace(/[^a-z0-9]/g,'-'),key='reels-file-v2-'+actor+'-'+username,url='https://www.instagram.com/reel/'+code+'/?__estudio_target='+username+'&__estudio_uid='+userId;
+    const scriptId='estudio-reels-'+username.replace(/[^a-z0-9]/g,'-'),key='reels-file-v3-'+actor+'-'+username,url='https://www.instagram.com/reel/'+code+'/?__estudio_target='+username+'&__estudio_uid='+userId;
     if(!(await chrome.scripting.getRegisteredContentScripts({ids:[scriptId]})).length)await chrome.scripting.registerContentScripts([{id:scriptId,matches:['https://www.instagram.com/'+username+'/reels/*','https://www.instagram.com/reel/*','https://www.instagram.com/*/reel/*'],js:['instagram-reels-page.js'],runAt:'document_start',world:'MAIN',persistAcrossSessions:false}]);
     let tab,saved=(await chrome.storage.session.get(key))[key];if(saved)try{tab=await chrome.tabs.get(saved.tabId);}catch{}
     if(tab)await chrome.tabs.update(tab.id,{url});else{tab=await criarAbaReservada(url);await chrome.storage.session.set({[key]:{tabId:tab.id}});}
@@ -167,6 +167,6 @@
     throw Error('O Instagram não forneceu o vídeo completo do Reel '+code+'. O arquivo não foi substituído por uma capa.');
 
   }
-  async function closeReelsPages({username,actor}){username=clean(username);for(const kind of ['reels-web-','reels-file-','reels-web-v2-','reels-file-v2-']){const key=kind+actor+'-'+username,saved=(await chrome.storage.session.get(key))[key];if(saved?.tabId)try{await chrome.tabs.remove(saved.tabId);}catch{}await chrome.storage.session.remove(key);}try{await chrome.scripting.unregisterContentScripts({ids:['estudio-reels-'+username.replace(/[^a-z0-9]/g,'-')]});}catch{}}
+  async function closeReelsPages({username,actor}){username=clean(username);for(const kind of ['reels-web-','reels-file-','reels-web-v2-','reels-file-v2-','reels-web-v3-','reels-file-v3-']){const key=kind+actor+'-'+username,saved=(await chrome.storage.session.get(key))[key];if(saved?.tabId)try{await chrome.tabs.remove(saved.tabId);}catch{}await chrome.storage.session.remove(key);}try{await chrome.scripting.unregisterContentScripts({ids:['estudio-reels-'+username.replace(/[^a-z0-9]/g,'-')]});}catch{}}
   globalThis.EstudioInstagramSession={read,ensure,readReelsPage,readReelFile,closeReelsPages};
 })();

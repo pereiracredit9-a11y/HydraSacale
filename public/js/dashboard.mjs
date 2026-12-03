@@ -1,6 +1,6 @@
-import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.189.0';
-import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.189.0';
-import {mascote,cenaHeroi} from './mascote.mjs?v=4.189.0';
+import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.190.0';
+import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.190.0';
+import {mascote,cenaHeroi} from './mascote.mjs?v=4.190.0';
 import {pararCampanha,resumoParada} from './campaign-control.mjs';
 import {vLimitesDiarios,decidirLimiteDiario} from './campaign-daily-view.mjs?v=1';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
