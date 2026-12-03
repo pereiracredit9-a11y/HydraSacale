@@ -1,6 +1,8 @@
+import {segundosPreviaX} from './bio-x-config.mjs';
 // Prévia curta do X. Abrir planos nunca escolhe nem paga um plano automaticamente.
-export const SEGUNDOS_PREVIA_X=5;
+export const SEGUNDOS_PREVIA_X=3;
 export function observarPreviaX(video,{limite=SEGUNDOS_PREVIA_X,aoBloquear=()=>{}}={}){
+  limite=segundosPreviaX(limite);
   let bloqueado=false;
   const bloquear=()=>{if(bloqueado)return;bloqueado=true;video.pause();aoBloquear();};
   video.loop=false;video.muted=true;
@@ -8,13 +10,20 @@ export function observarPreviaX(video,{limite=SEGUNDOS_PREVIA_X,aoBloquear=()=>{
   video.addEventListener('ended',bloquear);
   return {bloquear,get bloqueado(){return bloqueado;}};
 }
+export function observarImagemX({limite=3,aoBloquear=()=>{},agora=()=>Date.now(),agendar=setTimeout,cancelar=clearTimeout}={}){
+  let restante=segundosPreviaX(limite)*1000,timer=null,inicio=0,bloqueado=false;
+  const pausar=()=>{if(timer!==null){cancelar(timer);timer=null;restante=Math.max(0,restante-(agora()-inicio));}};
+  const bloquear=()=>{if(bloqueado)return;pausar();bloqueado=true;aoBloquear();};
+  const tocar=()=>{if(bloqueado||timer!==null)return;inicio=agora();timer=agendar(bloquear,restante);};
+  return {tocar,pausar,bloquear,get bloqueado(){return bloqueado;}};
+}
 export function iniciarPreviaX(doc=document){
   const pagina=doc.querySelector('.bio-x'),dialog=doc.getElementById('bioXUnlock');if(!pagina||!dialog)return;
-  const abrir=()=>{for(const v of pagina.querySelectorAll('.bio-x-midia video'))v.pause();if(!dialog.open)dialog.showModal();};
+  const abrir=()=>{for(const v of pagina.querySelectorAll('.bio-x-midia video'))v.pause();for(const c of controles)c.estado.pausar?.();if(!dialog.open)dialog.showModal();};
   const controles=[];
   for(const video of pagina.querySelectorAll('.bio-x-midia video')){
     const box=video.closest('.bio-x-midia');let visivel=false;
-    const estado=observarPreviaX(video,{aoBloquear:()=>{box.classList.remove('bio-x-preview-playing');abrir();}});
+    const estado=observarPreviaX(video,{limite:box.dataset.bioXSegundos,aoBloquear:()=>{box.classList.remove('bio-x-preview-playing');box.classList.add('bio-x-video-trancado');box.setAttribute('aria-label','Vídeo trancado. Liberar conteúdo e ver planos');}});
     const tocar=()=>{if(estado.bloqueado||!visivel||doc.hidden||pagina.classList.contains('bio-x-pending')||dialog.open)return;const p=video.play();p?.catch?.(()=>{});};
     video.addEventListener('playing',()=>{if(!estado.bloqueado)box.classList.add('bio-x-preview-playing');});
     video.addEventListener('loadeddata',tocar);video.addEventListener('canplay',tocar);
@@ -24,6 +33,17 @@ export function iniciarPreviaX(doc=document){
     else {visivel=true;tocar();}
     doc.addEventListener('bio-x-aprovado',tocar);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)video.pause();else tocar();});
     controles.push({video,estado,box,tocar});
+  }
+  for(const box of pagina.querySelectorAll('.bio-x-midia[data-bio-x-segundos]')){
+    const img=box.querySelector?.('img');if(!img||box.querySelector('video'))continue;
+    let visivel=false;
+    const estado=observarImagemX({limite:box.dataset.bioXSegundos,aoBloquear:()=>{box.classList.remove('bio-x-preview-playing');box.classList.add('bio-x-video-trancado');box.setAttribute('aria-label','Conteúdo trancado. Liberar conteúdo e ver planos');}});
+    const tocar=()=>{if(estado.bloqueado||!visivel||doc.hidden||pagina.classList.contains('bio-x-pending')||dialog.open||!img.complete||!img.naturalWidth){estado.pausar();return;}box.classList.add('bio-x-preview-playing');estado.tocar();};
+    img.addEventListener('load',tocar);
+    if(typeof IntersectionObserver!=='undefined')new IntersectionObserver(entries=>{visivel=entries[0].isIntersecting;if(visivel)tocar();else estado.pausar();},{threshold:.35}).observe(box);
+    else{visivel=true;tocar();}
+    doc.addEventListener('bio-x-aprovado',tocar);doc.addEventListener('visibilitychange',tocar);
+    controles.push({estado,box,tocar});
   }
   doc.addEventListener('click',e=>{
     if(e.target.closest?.('[data-bio-x-close]')){dialog.close();return;}

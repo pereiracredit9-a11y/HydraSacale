@@ -27,12 +27,12 @@ test('planos e benefícios ficam somente no modal, depois do toque na prévia',(
   assert.match(h,/data-bio-x-unlock/);assert.match(h,/data-bio-x-aba="midias"/);
 });
 
-test('campos do perfil X são salvos, limitados e podem desligar o borrão',()=>{
+test('campos do perfil X são salvos e todas as prévias recebem o bloqueio final',()=>{
   const c=base({x:{seguidores:'9'.repeat(40),legenda:'Vem ver',fixado:'Tudo aqui',botaoSeguir:'Assinar',bloquearMidia:false,link:'meu.link/kauana'}});
   assert.equal(c.x.seguidores.length,14);
   const h=renderBio(c,{preview:true});
   assert.match(h,/Vem ver/);assert.match(h,/Tudo aqui/);assert.match(h,/>Assinar</);assert.match(h,/meu\.link\/kauana/);
-  assert.doesNotMatch(h,/bio-x-mostrar/);
+  assert.equal((h.match(/class="bio-x-mostrar"/g)||[]).length,2,'foto e vídeo oferecem Liberar após a prévia');
 });
 
 test('sem números configurados não inventa seguidores; escapa texto do usuário',()=>{
@@ -75,7 +75,7 @@ test('abas alternam seleção e estados vazios sem misturar conteúdo de respost
   selecionarAbaX(pagina,'respostas');assert.equal(feed.dataset.filtro,'respostas');assert.equal(msgs[0].hidden,false);assert.equal(msgs[1].hidden,true);assert.equal(buttons[1].selected,'true');
   selecionarAbaX(pagina,'midias');assert.equal(feed.dataset.filtro,'midias');assert.ok(msgs.every(m=>m.hidden));assert.equal(buttons[1].selected,'false');assert.equal(buttons[3].selected,'true');
 });
-test('vídeo tem prévia curta, Mostrar abre os planos e o post usa o autor do perfil',()=>{
+test('vídeo tem prévia curta, Liberar abre os planos e o post usa o autor do perfil',()=>{
   const h=renderBio(base({x:{nivel:'adult'}}),{preview:true});
   assert.match(h,/<video[^>]*autoplay muted playsinline/);
   assert.match(h,/Conteúdo adulto com restrição de idade/);
@@ -85,12 +85,45 @@ test('vídeo tem prévia curta, Mostrar abre os planos e o post usa o autor do p
 import {observarPreviaX} from '../public/js/bio-x-preview.mjs';
 test('prévia só bloqueia ao atingir 5 segundos reproduzidos ou ao terminar',()=>{
   const listeners={},v={currentTime:0,paused:0,addEventListener:(k,fn)=>listeners[k]=fn,pause(){this.paused++;}};let aberturas=0;
-  const c=observarPreviaX(v,{aoBloquear:()=>aberturas++});
+  const c=observarPreviaX(v,{limite:5,aoBloquear:()=>aberturas++});
   v.currentTime=4.9;listeners.timeupdate();assert.equal(aberturas,0);
   v.currentTime=5;listeners.timeupdate();assert.equal(aberturas,1);assert.equal(v.paused,1);assert.equal(c.bloqueado,true);
   listeners.ended();c.bloquear();assert.equal(aberturas,1);
   const curto={...v,addEventListener:(k,fn)=>listeners[k]=fn};observarPreviaX(curto,{aoBloquear:()=>aberturas++});listeners.ended();assert.equal(aberturas,2);
 });
 test('sem mídia enviada ainda há post protegido e acesso aos planos, sem inventar vídeo',()=>{
-  const h=renderBio(base({previas:[]}),{preview:true});assert.match(h,/bio-x-sem-previa/);assert.match(h,/Mostrar/);assert.match(h,/Envie uma prévia de vídeo/);assert.doesNotMatch(h,/<video/);
+  const h=renderBio(base({previas:[]}),{preview:true});assert.match(h,/bio-x-sem-previa/);assert.match(h,/Liberar/);assert.match(h,/Envie uma prévia de vídeo/);assert.doesNotMatch(h,/<video/);
+});
+
+import {iniciarPreviaX} from '../public/js/bio-x-preview.mjs';
+test('tempo de prévia persiste em 3, 5 ou 10 segundos e recusa outros valores',()=>{
+  for(const n of [3,5,10]){const c=base({x:{previaSegundos:String(n)}});assert.equal(c.x.previaSegundos,n);assert.match(renderBio(c),new RegExp('data-bio-x-segundos="'+n+'"'));}
+  for(const n of [undefined,0,-3,100,'abc'])assert.equal(base({x:{previaSegundos:n}}).x.previaSegundos,3);
+});
+test('após tempo escolhido, vídeo tranca sem abrir planos; Liberar abre a janela',()=>{
+  const listeners={},mediaEvents={},classes=new Set(),box={dataset:{bioXSegundos:'3'},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},setAttribute(){}};
+  const video={currentTime:0,addEventListener:(k,fn)=>mediaEvents[k]=fn,pause(){this.paused=true;},play(){this.paused=false;return Promise.resolve();},closest:()=>box};
+  const pagina={querySelectorAll:()=>[video],classList:{contains:()=>false}};
+  const dialog={open:false,aberturas:0,showModal(){this.open=true;this.aberturas++;},close(){this.open=false;},addEventListener(){}};
+  const doc={querySelector:()=>pagina,getElementById:()=>dialog,addEventListener:(k,fn)=>listeners[k]=fn,hidden:false};
+  iniciarPreviaX(doc);video.currentTime=3;mediaEvents.timeupdate();
+  assert.equal(video.paused,true);assert.equal(classes.has('bio-x-video-trancado'),true);assert.equal(dialog.aberturas,0);
+  const alvo={closest:()=>box};listeners.click({target:{closest:s=>s.includes('[data-bio-x-unlock]')?alvo:null},preventDefault(){}});
+  assert.equal(dialog.aberturas,1);
+});
+
+import {conteudoCompartilhadoX} from '../public/js/bio-x-content.mjs';
+import {observarImagemX} from '../public/js/bio-x-preview.mjs';
+test('X herda fotos, vídeos, curtidas, bloqueados e totais da configuração Privacy',()=>{
+  const c=base({midias:{ativo:true,fotos:123,videos:45,bloqueados:6,curtidas:'9.8K'},abas:{vinculado:true},avatar:'https://example.com/avatar.jpg',capa:'https://example.com/capa.jpg'});
+  assert.deepEqual(conteudoCompartilhadoX(c),{fotos:123,videos:45,bloqueados:6,curtidas:'9.8K',postagens:174,midias:168,ativo:true});
+  const h=renderBio(c);for(const n of ['123','45','6','9.8K','174','168'])assert.ok(h.includes('>'+n+'</'),n);
+  assert.ok(h.includes('src="https://example.com/avatar.jpg"'));assert.ok(h.includes('src="https://example.com/capa.jpg"'));
+  const direto=conteudoCompartilhadoX({previas:c.previas});assert.equal(direto.fotos,1);assert.equal(direto.videos,1);assert.equal(direto.curtidas,'');
+});
+test('imagem tem três segundos de exposição visível e pausa fora da tela',()=>{
+  let agora=0,atraso,fn,bloqueios=0,cancelados=0;
+  const c=observarImagemX({aoBloquear:()=>bloqueios++,agora:()=>agora,agendar:(f,t)=>{fn=f;atraso=t;return 1;},cancelar:()=>cancelados++});
+  c.tocar();assert.equal(atraso,3000);agora=1000;c.pausar();assert.equal(cancelados,1);
+  agora=10000;c.tocar();assert.equal(atraso,2000);fn();assert.equal(c.bloqueado,true);assert.equal(bloqueios,1);c.tocar();c.bloquear();assert.equal(bloqueios,1);
 });
