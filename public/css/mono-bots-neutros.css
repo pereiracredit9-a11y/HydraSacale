@@ -195,6 +195,7 @@
 :where(:root[data-theme="monobots"]) .story-mention-overlay:focus-visible{outline:2px solid #a8a8a8;outline-offset:4px}
 :where(:root[data-theme="monobots"]) .np-item-media{background:#0c0c0c}
 :where(:root[data-theme="monobots"]) .np-trial-badge{border:1px solid #91919144;border-radius:20px;background:#7b7b7b15;color:#a3a3a3}
+:where(:root[data-theme="monobots"]) .bio-x-editor{border:1px solid color-mix(in srgb,var(--borda,#dcdcdc) 70%,transparent);border-radius:18px;background:color-mix(in srgb,var(--cartao,#fff) 92%,#959595 8%)}
 :where(:root[data-theme="monobots"]) .pv-barra{background:#a7a7a733}
 :where(:root[data-theme="monobots"]) .pv-calor-previa i{background:radial-gradient(circle,#ff3b30cc,#ff9d3366 40%,#85858533 70%,transparent 72%)}
 :where(:root[data-theme="monobots"]) .pv-datepicker{background:linear-gradient(145deg,#2a202bfa,#161616fb 70%)}
@@ -719,3 +720,4 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .lb-review-summary p{color:#acacac}
 :where(:root[data-theme="monobots"]) .lb-review-account{background:#1a1a1a}
 :where(:root[data-theme="monobots"]) .lb-footer{background:#1f1f1fee}
+:where(:root[data-theme="monobots"]) .lb-review-media img,:where(:root[data-theme="monobots"]) .lb-review-media video{background:#0a0a0a}

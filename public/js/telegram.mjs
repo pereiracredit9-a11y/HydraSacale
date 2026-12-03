@@ -181,6 +181,12 @@ function avatarBot(b) {
   const foto = fotosBots.get(b.id), inicial = (String(b.nome || b.username || "").match(/[\p{L}\p{N}]/u)?.[0] || "B").toUpperCase();
   return `<span class="tg-foto-bot" data-foto-bot="${esc(b.id)}">${foto ? `<img src="${esc(foto)}" alt="Foto de ${esc(b.nome)}">` : `<b aria-hidden="true">${esc(inicial)}</b>`}</span>`;
 }
+// Foto do bot: quadrada, JPEG, cabendo no limite do servidor (90 mil caracteres).
+async function fotoJpegBot(arq){
+  try{const bmp=await createImageBitmap(arq),lado=Math.min(bmp.width,bmp.height);
+    for(const [L,q] of [[640,.85],[512,.8],[400,.75],[320,.7]]){const c=document.createElement("canvas");c.width=c.height=Math.min(L,lado);c.getContext("2d").drawImage(bmp,(bmp.width-lado)/2,(bmp.height-lado)/2,lado,lado,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",q);if(u.length<=88000)return u;}
+  }catch{}return "";
+}
 function carregarFotos(raiz, api) {
   for (const id of new Set([...raiz.querySelectorAll("[data-foto-bot]")].map((el) => el.dataset.fotoBot))) {
     if (fotosBots.has(id)) continue;
@@ -235,6 +241,10 @@ function telaBot() {
       <button class="btn ${b.ativo ? "" : "prim"}" data-tg="ligar" data-id="${b.id}" ${tg.ocupado ? "disabled" : ""}>${b.ativo ? "Desligar bot" : "Ativar bot"}</button>
       <button class="btn" data-tg="codigo" data-id="${b.id}">Gerar novo código</button><button class="btn tg-perigo" data-tg="excluir" data-id="${b.id}">Excluir bot</button></div>
       ${b.problemas.length ? `<div class="tg-aviso"><b>Antes de ativar:</b><ul>${b.problemas.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}</section></div>
+    <section class="tg-vidro tg-bloco tg-ident-bot"><h3>Nome e foto do bot</h3><p class="tg-ajuda">Muda como o bot aparece no Telegram para os clientes. Foto quadrada fica melhor.</p>
+      <div class="tg-ident-linha">${avatarBot(b)}<div class="tg-pilha"><label class="tg-f">Nome de exibição<input id="tgBotIdentNome" maxlength="64" value="${esc(b.nome)}"></label>
+      <label class="tg-f">Nova foto (opcional)<input id="tgBotIdentFoto" type="file" accept="image/*"></label>
+      <button class="btn prim" data-tg="identbot" data-id="${esc(b.id)}" ${tg.ocupado ? "disabled" : ""}>Salvar nome e foto</button></div></div></section>
     <section class="tg-vidro tg-bloco"><h3>Follow-up e renovação automáticos</h3><p class="tg-ajuda">Para lembretes, downsell por tempo, renovação e expiração do VIP saírem na hora certa, chame <code>/api/telegram/cron</code> a cada minuto com o cabeçalho <code>Authorization: Bearer SEU_CRON_SECRET</code> (ex.: cron-job.org). Sem isso, essas ações só rodam uma vez por dia. Tempos abaixo de 1 minuto dependem desse relógio, exceto pausas de até 8 segundos, que são imediatas.</p></section>`;
 }
 
@@ -464,6 +474,7 @@ function mudou(e, S, api, aviso, final) {
   const ofertaForm=t.closest?.("#tgOfertaForm");if(ofertaForm&&tg.ofertaEntrada){tg.ofertaEntrada=lerFormularioOferta(ofertaForm);const previa=document.getElementById("tgOfertaPreview");if(previa)previa.innerHTML=vPreviaOfertaEntrada(tg.rasc.config,tg.ofertaEntrada);return;}
   if(t.dataset.tgsVar){try{alterarVariacao(tg.variacao.config,t.dataset.tgsVar,t.value);}catch(err){if(final)aviso(err.message,true);}return;}
   if(t.id==='tgRmkOrigem'&&final){if(tg.fu.rodando)return;tg.fu.origemFluxo=t.value;tg.fu.etapa='';tg.fu.botId='';tg.analise=null;return carregarRemarketing(S,api,aviso);}
+  if(t.dataset.tgAuto){if(final){if(t.checked)delete tg.rasc.config[t.dataset.tgAuto];else tg.rasc.config[t.dataset.tgAuto]=false;sujar();}return;}
   if(t.dataset.tgreceber!==undefined){if(final){tg.rasc.config.pagamento={integracaoId:t.value};sujar();}return;}
   if(t.id==="tgsVarNome"&&tg.variacao){tg.variacao.nome=t.value;return;}
   if (t.matches("[data-tg-fluxo]") && final) return ligarFluxo(S, api, aviso, t.dataset.tgFluxo, t.value || null);
@@ -504,6 +515,9 @@ async function acao(e, S, api, aviso) {
   const el = e.target.closest("[data-tg]"); if (!el) return;
   const a = el.dataset.tg, id = el.dataset.id, redesenha = () => desenhar(S, api, aviso);
   if(tg.ocupado==='midias')return;
+  if(a==="identbot"){const nome=document.getElementById("tgBotIdentNome")?.value.trim(),arq=document.getElementById("tgBotIdentFoto")?.files?.[0];if(!nome)return aviso("Escreva um nome para o bot.",true);
+    return atualizar(S,api,aviso,async()=>{let foto="";if(arq){foto=await fotoJpegBot(arq);if(!foto)throw Error("Não consegui ler essa imagem. Tente um JPG ou PNG.");}
+      const r=await api(`telegram/bots/${id}/identidade`,{metodo:"POST",corpo:foto?{nome,foto}:{nome}});if(foto){fotosBots.delete(id);}await carregar(api);aviso((r.resultados||[]).join(" ")||"Salvo.",r.ok===false);},"");}
   if(a==="aplicaridentidade"||a==="sincronizaridentidade"){const botId=document.getElementById("tgsIdentBot")?.value;if(!botId)return aviso("Escolha seu bot de destino.",true);const nome=document.getElementById("tgsIdentNome")?.value.trim(),foto=tg.rasc.config.identidade?.foto||"";return atualizar(S,api,aviso,async()=>{const r=await api(`telegram/bots/${botId}/identidade`,{metodo:"POST",corpo:a==="sincronizaridentidade"?{sincronizar:true}:{nome,foto}});await carregar(api);aviso((r.resultados||[]).join(" "),r.ok===false);},"");}
   if(a==='previacobranca'){const n=tg.rasc.config.grafo?.nos.findIndex(n=>n.id===id);if(n>=0){tg.foco=n;atualizarFone();}else{tg.secao='planos';redesenha();}return;}
   if(a==="studioir"){document.getElementById("tgs-step-"+el.dataset.i)?.scrollIntoView({behavior:"smooth",block:"center"});return;}
@@ -817,10 +831,13 @@ function secRoteiro() {
   const cont = (t) => g.nos.filter((n) => n.tipo === t).length, externas = g.nos.filter((n) => n.tipo === "midia" && (n.midia.url||n.midia.origem) && !midiaPronta(n.midia)).length;
   const alternar = `<div class="tg-alternar"><button class="${tg.visao === "canvas" ? "sel" : ""}" data-tg="visao" data-v="canvas">${ico("flow", 15)} Canvas</button><button class="${tg.visao === "lista" ? "sel" : ""}" data-tg="visao" data-v="lista">${ico("chat", 15)} Lista</button></div>`;
   const avisoMidias = externas ? `<div class="tg-aviso tg-aviso-acao"><div><b>${externas} mídia${externas > 1 ? "s" : ""} ainda no servidor de origem.</b> Copie para o seu bot para o funil não depender de outro serviço (precisa do seu Telegram vinculado com /admin).</div><button class="btn prim" data-tg="copiarmidias">Copiar mídias para o Telegram</button></div>` : "";
-  if (tg.visao === "canvas") return `${alternar}${avisoMidias}${htmlCanvas(ico)}`;
+  const cfgA = tg.rasc.config, auto = `<div class="tg-auto-funil"><b>${ico("bolt", 14)} Automático em todo funil</b>
+    <label title="Lembretes com o código do Pix aos 5, 10, 15, 30 e 60 min, depois 2 h, 4 h, 8 h e 16 h; com 1 dia sem pagar, Pix novo com 50% de desconto. O 2º lembrete leva a prévia em vídeo do funil e o 4º o áudio. Não roda se o bloco Pix tiver o caminho 'não pagou'."><input type="checkbox" data-tg-auto="followupAuto" ${cfgA.followupAuto !== false ? "checked" : ""}> Follow-up do Pix + downsell 50% em 1 dia</label>
+    <label title="15 min depois da compra de um plano com prazo, oferece deixar o acesso vitalício pelo mesmo preço (com 1 lembrete em 3 h). Não roda se o funil já tiver outro Pix depois do pago."><input type="checkbox" data-tg-auto="upsellAuto" ${cfgA.upsellAuto !== false ? "checked" : ""}> Upsell vitalício após a compra</label></div>`;
+  if (tg.visao === "canvas") return `${alternar}${auto}${avisoMidias}${htmlCanvas(ico)}`;
   return `${alternar}${dica("Roteiro importado bloco por bloco: cada cartão é um passo do funil, com as ligações para o que acontece depois. Edite textos, tempos, preços e mídias. Use Ver no celular para ver a conversa até aquele ponto.")}
     <div class="tg-kpis">${kpi("chat", "Mensagens", cont("mensagem") + cont("botoes"))}${kpi("image", "Mídias", cont("midia"))}${kpi("clock", "Esperas e pausas", cont("pausa") + cont("digitando") + cont("resposta"))}${kpi("cash", "Cobranças Pix", cont("pix"))}</div>
-    ${avisoMidias}
+    ${auto}${avisoMidias}
     <div class="tg-lista tg-roteiro">${ord.map((ix) => cartaoNo(g, ix, pos)).join("")}</div>`;
 }
 function rotuloPorta(n, porta) {

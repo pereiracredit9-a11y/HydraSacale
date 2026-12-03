@@ -380,3 +380,13 @@ html[data-theme] #tgRaiz.tg .tg-trad>button.btn.prim:not(:disabled){background:#
 :root[data-theme="monobots"] #tgRaiz .tg-bot-card .tg-bot-capa{background:radial-gradient(ellipse 70% 80% at 50% 35%,#ffffff12,transparent 75%)}
 :root[data-theme="monobots"] #tgRaiz :is(.tgd-bloco,.tg-bot-card){background:#161616!important;border-color:#333!important}
 :root[data-theme="monobots"] #tgRaiz .tg-tabs button.sel{background:#2f2f31!important;border-color:#6a6a6e!important;color:#fff!important}
+
+/* nome e foto do bot (tela do bot) */
+.tg-ident-linha{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.tg-ident-linha>.tg-foto-bot{width:72px;height:72px;flex:none;font-size:26px}
+.tg-ident-linha>.tg-pilha{flex:1;min-width:220px}
+
+/* automações padrão do funil (follow-up do Pix, downsell e upsell) */
+.tg-auto-funil{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0;padding:10px 14px;border:1px solid var(--borda,rgba(255,255,255,.1));border-radius:12px;background:var(--superficie,rgba(255,255,255,.03));font-size:13px}
+.tg-auto-funil b{display:inline-flex;gap:6px;align-items:center}
+.tg-auto-funil label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}

@@ -288,3 +288,47 @@ test("follow-up automático: atrasado manda só um lembrete; funil com 'não pag
   const e = falsos(g(base, [A("s", "px")])), le = lead(); await e.motor().iniciar(le); e.andar(30 * 3600); await e.motor().tempo(le);
   assert.equal(e.pedidos.length, 2, "passou de 1 dia: vai direto ao desconto"); assert.equal(e.textos().length, 2);
 });
+
+test("lembretes usam a prévia e o áudio do próprio funil; comprovante de pagamento não entra", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "v", tipo: "midia", midia: { tipo: "video", url: "https://cdn.x/previa.mp4" }, texto: "olha" }, { id: "a", tipo: "midia", midia: { tipo: "voz", url: "https://cdn.x/oi.ogg" } },
+    { id: "px", tipo: "pix", nome: "VIP", centavos: 2000, dias: 30 }], [A("s", "v"), A("v", "a"), A("a", "px")]);
+  const a = falsos(cfg), l = lead(); await a.motor().iniciar(l);
+  const midias = () => a.envios.filter((e) => e.t === "midia");
+  assert.equal(midias().length, 2);
+  for (let i = 0; i < 10; i++) { a.andar(60); await a.motor().tempo(l); }
+  assert.equal(midias().length, 3, "2º lembrete (10 min) leva a prévia em vídeo");
+  assert.equal(midias()[2].tipo, "video"); assert.match(midias()[2].leg, /^Ainda está aí, Maria/);
+  for (let i = 0; i < 20; i++) { a.andar(60); await a.motor().tempo(l); }
+  assert.equal(midias().at(-1).tipo, "voz", "4º lembrete (30 min) leva o áudio");
+  assert.ok(a.envios.some((e) => e.t === "acao" && e.acao === "record_voice"), "mostra 'gravando áudio'");
+});
+
+test("upsell automático: 15 min depois da compra oferece vitalício; pagar tira a expiração sem repetir o funil", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "px", tipo: "pix", nome: "VIP mensal", centavos: 2990, dias: 30 }, { id: "ent", tipo: "entrega", texto: "", botao: "Entrar" }, { id: "ob", tipo: "mensagem", texto: "Obrigada!" }],
+    [A("s", "px"), A("px", "ent", "pago"), A("ent", "ob")]);
+  const a = falsos(cfg), l = lead(); await a.motor().iniciar(l);
+  await a.motor().pago(l, { id: "ped-1" });
+  assert.equal(l.estado.status, "fim"); assert.ok(l.estado.vipExpiraEm); assert.ok(l.proximo_em, "upsell agendado");
+  const n = a.textos().length;
+  for (let i = 0; i < 14; i++) { a.andar(60); await a.motor().tempo(l); } assert.equal(a.textos().length, n);
+  a.andar(60); await a.motor().tempo(l);
+  assert.equal(a.pedidos.length, 2); assert.equal(a.pedidos[1].centavos, 2990); assert.match(a.pedidos[1].descricao, /Vitalício/);
+  assert.match(a.textos().at(-1), /VITALÍCIO[\s\S]*PIX2/); assert.equal(l.estado.status, "fim", "não vira cobrança pendente do funil");
+  a.andar(181 * 60); await a.motor().tempo(l); assert.match(a.textos().at(-1), /ainda está aberta[\s\S]*PIX2/);
+  a.andar(600 * 60); await a.motor().tempo(l); const tot = a.textos().length;
+  await a.motor().pago(l, { id: "ped-2" });
+  assert.equal(l.estado.vipExpiraEm, null); assert.equal(l.estado.dias, 0); assert.match(a.textos().at(-1), /vitalício/);
+  assert.equal(a.textos().length, tot + 1, "não reenvia o caminho do funil (Obrigada!)");
+  a.andar(40 * 86400); await a.motor().tempo(l); assert.ok(!a.envios.some((e) => e.t === "remover"), "vitalício não expira");
+});
+
+test("upsell automático não aparece: funil com Pix próprio depois do pago, plano vitalício ou desligado", async () => {
+  const com = g([{ id: "s", tipo: "inicio" }, { id: "px", tipo: "pix", nome: "VIP", centavos: 1000, dias: 30 }, { id: "ent", tipo: "entrega", texto: "", botao: "Entrar" }, { id: "up", tipo: "pix", nome: "Premium", centavos: 5000, dias: 0 }],
+    [A("s", "px"), A("px", "ent", "pago"), A("ent", "up")]);
+  const a = falsos(com), l = lead(); await a.motor().iniciar(l); await a.motor().pago(l, { id: "ped-1" });
+  assert.equal(l.estado.upAuto, undefined);
+  const vit = g([{ id: "s", tipo: "inicio" }, { id: "px", tipo: "pix", nome: "VIP", centavos: 1000, dias: 0 }, { id: "ent", tipo: "entrega", texto: "", botao: "Entrar" }], [A("s", "px"), A("px", "ent", "pago")]);
+  const b = falsos(vit), lb = lead(); await b.motor().iniciar(lb); await b.motor().pago(lb, { id: "ped-1" }); assert.equal(lb.estado.upAuto, undefined);
+  const off = g([{ id: "s", tipo: "inicio" }, { id: "px", tipo: "pix", nome: "VIP", centavos: 1000, dias: 30 }, { id: "ent", tipo: "entrega", texto: "", botao: "Entrar" }], [A("s", "px"), A("px", "ent", "pago")], { upsellAuto: false });
+  const c = falsos(off), lc = lead(); await c.motor().iniciar(lc); await c.motor().pago(lc, { id: "ped-1" }); assert.equal(lc.estado.upAuto, undefined);
+});

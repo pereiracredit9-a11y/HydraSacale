@@ -122,3 +122,18 @@ test('já postadas conta o que o Instagram mostra, não só o relógio',async()=
   assert.equal(semB.postadas,4,'conta sem leitura usa o horário');assert.equal(semB.real,false);
   assert.equal(postadasReais(c.agenda['i/a'],{erro:'x'},agora),null);
 });
+
+test('já postadas: agenda refeita depois de pausa não esconde o que já saiu; rodada nova conta só depois da parada',async()=>{
+  const {progressoReal,inicioCampanha}=await import('../public/js/dashboard.mjs');
+  const {progressoCampanha}=await import('../public/js/library-plans.mjs');
+  const agora=new Date('2026-12-03T06:45:00Z'),post=h=>({publicadoEm:'2026-12-03T'+h+':00Z'});
+  // a agenda guardada começa às 06:40 (refeita ao continuar), mas a campanha saiu também às 05:40 em cada conta
+  const agenda={'i/a':['2026-12-03T06:40:00Z','2026-12-03T07:40:00Z','2026-12-03T08:40:00Z'],'i/b':['2026-12-03T06:40:00Z','2026-12-03T07:40:00Z','2026-12-03T08:40:00Z']};
+  const c={status:'agendada',criadoEm:'2026-12-03T05:20:00Z',agenda};
+  const dados=[{integracao:'i',conta:'a',posts:[post('05:40'),post('06:40'),post('04:00')]},{integracao:'i',conta:'b',posts:[post('05:45'),post('06:41')]}];
+  assert.equal(progressoReal(c,progressoCampanha(c,agora),dados,agora).postadas,4,'2 em cada conta');
+  const r2={...c,rodada:2,historico:[{rodada:1,paradaEm:'2026-12-03T06:00:00Z'}]};
+  assert.equal(inicioCampanha(r2),Date.parse('2026-12-03T06:00:00Z'));
+  assert.equal(progressoReal(r2,progressoCampanha(r2,agora),dados,agora).postadas,2,'rodada nova: só o que saiu depois da parada');
+  assert.equal(inicioCampanha({...c,historico:[{rodada:1,paradaEm:'2026-12-03T06:00:00Z'}]}),Date.parse(c.criadoEm),'retomar de onde parou conta desde a criação');
+});

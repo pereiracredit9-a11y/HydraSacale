@@ -54,8 +54,8 @@ export function agruparConteudos(posts){
   const t=Date.parse(p.publicadoEm),k=(p.formato||'post')+'|'+norm(p.titulo);
   const g=grupos.find(g=>g.k===k&&t-g.inicio<=35*60000&&!g.contas.some(c=>c.usuario===p.usuario));
   const conta={usuario:p.usuario,selo:p.selo,publicadoEm:p.publicadoEm,link:p.link,views:p.views,curtidas:p.curtidas};
-  if(g){g.contas.push(conta);g.fim=t;if(!g.capa&&p.capa)g.capa=p.capa;}
-  else grupos.push({k,formato:p.formato||'post',titulo:p.titulo,capa:p.capa||null,inicio:t,fim:t,contas:[conta]});
+  if(g){g.contas.push(conta);g.fim=t;if(!g.capa&&p.capa)g.capa=p.capa;if(!g.video&&p.video)g.video=p.video;}
+  else grupos.push({k,formato:p.formato||'post',titulo:p.titulo,capa:p.capa||null,video:p.video||null,inicio:t,fim:t,contas:[conta]});
  }
  for(const g of grupos){const v=g.contas.filter(c=>c.views!=null);g.views=v.length?v.reduce((n,c)=>n+c.views,0):null;g.curtidas=g.contas.reduce((n,c)=>n+(c.curtidas||0),0);}
  return grupos;
@@ -65,7 +65,7 @@ function vDestaques(posts,dados){
  if(!grupos.length)return '<section class="dash-bloco dash-destaques"><header>'+mascote('media',50)+'<div><span class="dash-eyebrow">DESEMPENHO POR MÍDIA</span><h2>Conteúdos em destaque</h2></div></header><p class="dash-vazio">Nenhuma mídia publicada neste período.</p></section>';
  const ultimo=grupos.reduce((a,b)=>b.fim>a.fim?b:a),contas=(estado.filtro?dados:estado.dados).filter(d=>!d.erro).map(d=>d.usuario);
  const faltam=contas.filter(u=>!ultimo.contas.some(c=>c.usuario===u)),hora=iso=>new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
- const previa=(g,grande)=>'<div class="dash-dq-previa'+(grande?' grande':'')+'">'+(g.capa?'<img src="'+esc(g.capa)+'" alt="Prévia do conteúdo" loading="lazy" referrerpolicy="no-referrer">':'<span class="sem-capa">'+mascote(ELENCO_FORMATO(g.formato),grande?96:56)+'</span>')+(g.formato==='reel'||g.formato==='story'?'<i class="dash-dq-play" aria-hidden="true">▶</i>':'')+'<span class="dash-dq-tipo">'+(FORMATO[g.formato]||'Feed')+'</span></div>';
+ const previa=(g,grande)=>g.video&&/^https:\/\//.test(g.video)?'<div class="dash-dq-previa video'+(grande?' grande':'')+'"><video src="'+esc(g.video)+'"'+(g.capa?' poster="'+esc(g.capa)+'"':'')+' controls playsinline preload="'+(g.capa?'none':'metadata')+'" aria-label="Vídeo: '+esc(g.titulo)+'"></video><span class="dash-dq-tipo">'+(FORMATO[g.formato]||'Vídeo')+'</span></div>':'<div class="dash-dq-previa'+(grande?' grande':'')+'">'+(g.capa?'<img src="'+esc(g.capa)+'" alt="Prévia do conteúdo" loading="lazy" referrerpolicy="no-referrer">':'<span class="sem-capa">'+mascote(ELENCO_FORMATO(g.formato),grande?96:56)+'</span>')+(g.formato==='reel'||g.formato==='story'?'<i class="dash-dq-play" aria-hidden="true">▶</i>':'')+'<span class="dash-dq-tipo">'+(FORMATO[g.formato]||'Feed')+'</span></div>';
  const chip=c=>'<a class="dash-dq-conta" '+(c.link?'href="'+esc(c.link)+'" target="_blank" rel="noopener noreferrer"':'')+' title="Abrir em @'+esc(c.usuario)+'"><i>'+String(c.selo||0).padStart(2,'0')+'</i><b>@'+esc(c.usuario)+'</b><small>'+hora(c.publicadoEm)+' · '+num(c.views)+' views</small>'+(c.link?'<em>↗</em>':'')+'</a>';
  const outros=grupos.filter(g=>g!==ultimo).sort((a,b)=>(b.views??-1)-(a.views??-1)||b.fim-a.fim),lim=estado.expandido?48:6;
  return '<section class="dash-bloco dash-destaques"><header>'+mascote('media',50)+'<div><span class="dash-eyebrow">DESEMPENHO POR MÍDIA</span><h2>Conteúdos em destaque</h2></div><small>'+grupos.length+' conteúdos · '+posts.length+' publicações</small></header>'+
@@ -121,20 +121,23 @@ function vCampanhas(){const agora=new Date(),lista=(estado.campanhas||[]).map(c=
 // Onde e quando: por conta, os horários que já passaram (postadas pela agenda), o próximo e o que o Instagram confirmou no período.
 // Já postadas de verdade: por conta, quantas publicações o Instagram mostra desde o 1º horário da campanha
 // (limitado ao que já devia ter saído). Conta sem leitura ainda usa o horário marcado.
-export function postadasReais(lista,d,agora=new Date()){
- const horas=[...(lista||[])].sort(),inicio=Date.parse(horas[0])-5*60000,devidas=horas.filter(t=>Date.parse(t)<=+agora).length;
+// Início da campanha (ou da rodada nova, quando foi reprocessada do início). A agenda guardada pode ter horários
+// refeitos depois de uma pausa, então ela sozinha não diz desde quando contar.
+export function inicioCampanha(c){let t=Date.parse(c?.criadoEm);const r=Number(c?.rodada)||1;for(const h of c?.historico||[])if((Number(h?.rodada)||1)<r){const p=Date.parse(h.paradaEm);if(Number.isFinite(p)&&!(p<=t))t=p;}return Number.isFinite(t)?t:NaN;}
+export function postadasReais(lista,d,agora=new Date(),desde=NaN){
+ const horas=[...(lista||[])].sort(),primeiro=Date.parse(horas[0])-5*60000,inicio=Number.isFinite(desde)?Math.min(desde,primeiro):primeiro;
  if(!d||d.erro||!Array.isArray(d.posts)||!Number.isFinite(inicio))return null;
  const vistos=d.posts.filter(p=>Date.parse(p.publicadoEm)>=inicio&&Date.parse(p.publicadoEm)<=+agora+60000).length;
- return Math.min(horas.length,Math.max(0,vistos),devidas+1);
+ return Math.min(horas.length,Math.max(0,vistos));
 }
 export function progressoReal(c,p,dados=[],agora=new Date()){
  if(!p)return p;let postadas=0,todas=true;
- for(const [key,lista]of Object.entries(c.agenda||{})){const r=postadasReais(lista,dados.find(x=>keyConta(x)===key),agora);if(r==null){todas=false;postadas+=(lista||[]).filter(t=>Date.parse(t)<=+agora).length;}else postadas+=r;}
+ const desde=inicioCampanha(c);for(const [key,lista]of Object.entries(c.agenda||{})){const r=postadasReais(lista,dados.find(x=>keyConta(x)===key),agora,desde);if(r==null){todas=false;postadas+=(lista||[]).filter(t=>Date.parse(t)<=+agora).length;}else postadas+=r;}
  return {...p,postadas,restantes:Math.max(0,p.total-postadas),real:todas};
 }
 export function porContaCampanha(c,agora=new Date(),contas=[],dados=[]){
  return Object.entries(c?.agenda||{}).map(([key,lista])=>{const horas=[...(lista||[])].sort(),feitas=horas.filter(t=>Date.parse(t)<=+agora),conta=contas.find(x=>keyConta(x)===key),d=dados.find(x=>keyConta(x)===key);
-  const reais=postadasReais(lista,d,agora);return {key,reais,usuario:conta?.usuario||d?.usuario||key.split('/').pop(),total:horas.length,postadas:reais??feitas.length,ultimos:feitas.slice(-5).reverse(),proximo:horas.find(t=>Date.parse(t)>+agora)||'',confirmadas:d&&!d.erro?d.totais?.posts??null:null,erro:d?.erro?true:false};}).sort((a,b)=>b.postadas-a.postadas||a.usuario.localeCompare(b.usuario));
+  const reais=postadasReais(lista,d,agora,inicioCampanha(c));return {key,reais,usuario:conta?.usuario||d?.usuario||key.split('/').pop(),total:horas.length,postadas:reais??feitas.length,ultimos:feitas.slice(-5).reverse(),proximo:horas.find(t=>Date.parse(t)>+agora)||'',confirmadas:d&&!d.erro?d.totais?.posts??null:null,erro:d?.erro?true:false};}).sort((a,b)=>b.postadas-a.postadas||a.usuario.localeCompare(b.usuario));
 }
 function detalheCampanha(c,agora){
  const linhas=porContaCampanha(c,agora,estado.contas||[],estado.dados||[]);if(!linhas.length)return '';
