@@ -48,7 +48,7 @@ import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
 import {ehRestrito,rotaPermitida,MENSAGEM_RESTRITO} from "./lib/acesso-restrito.mjs";
 import {BioRegions,regiaoRequisicao} from "./lib/bio-regions.mjs";
 import {BioGrowth,janelaPainel,paginaPublica,limparPaginasPublicas} from "./lib/bio-growth.mjs";
-import {GatewayPayments as Payments} from "./lib/savagepay-payments.mjs";
+import {StripePayments as Payments} from "./lib/stripe-payments.mjs";
 import {OrionService} from "./lib/orion.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
@@ -284,6 +284,13 @@ function rotas(ref, dependencies = {}) {
         const partes=caminho.split('/').filter(Boolean);if(partes.length!==4)return responder(res,404,{erro:'Destino inválido.'});
         try{const bruto=await lerCorpo(req,32768),r=await pagamentos.webhookRevolut(partes[3],bruto,req.headers);await telegram.webhookRevolut(partes[3],JSON.parse(bruto.toString('utf8')),process.env.SITE_URL||('https://'+req.headers.host));return responder(res,200,r);}
         catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
+      }
+      if(caminho.startsWith('/api/webhooks/stripe/')){
+        if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
+        const partes=caminho.split('/').filter(Boolean);if(partes.length!==4)return responder(res,404,{erro:'Destino inválido.'});
+        // Corpo bruto: a assinatura Stripe-Signature é calculada sobre os bytes exatos recebidos.
+        try{return responder(res,200,await pagamentos.webhookStripe(partes[3],await lerCorpo(req,512*1024),req.headers));}
+        catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.status?e.message:'Evento não processado.'});}
       }
       if(caminho.startsWith('/api/webhooks/savagepay/')){
         if(req.method!=='POST')return responder(res,405,{erro:'Use POST.'});
@@ -694,6 +701,13 @@ function rotas(ref, dependencies = {}) {
             if(m==='PUT'&&seg[1]==='savagepay'&&!seg[2])return responder(res,200,await pagamentos.salvarSavage(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
             if(m==='POST'&&seg[1]==='savagepay'&&seg[2]==='testar')return responder(res,200,await pagamentos.testar(user.id,(await lerJSONCorpo(req)).id));
             if(m==='POST'&&seg[1]==='nxgate'&&seg[2]==='testar')return responder(res,200,await pagamentos.testar(user.id,(await lerJSONCorpo(req)).id));
+            if(seg[1]==='stripe'){
+              if(m==='PUT'&&!seg[2])return responder(res,200,await pagamentos.salvarStripe(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
+              if(m==='POST'&&seg[2]==='testar')return responder(res,200,await pagamentos.testar(user.id,(await lerJSONCorpo(req)).id));
+              if(m==='POST'&&seg[2]==='checkout')return responder(res,200,await pagamentos.criarCheckout(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
+              if(m==='GET'&&seg[2]==='pedidos')return responder(res,200,await pagamentos.pedidosDoPainel(user.id,url.searchParams.get('id')));
+              if(m==='POST'&&seg[2]==='consultar'){const b=await lerJSONCorpo(req);return responder(res,200,await pagamentos.consultarDoPainel(user.id,b.id,b.pedido));}
+            }
             if(seg[1]==='revolut'){
               if(m==='PUT'&&!seg[2])return responder(res,200,await pagamentos.salvarRevolut(user.id,await lerJSONCorpo(req),origemPagamentos(req)));
               if(m==='POST'&&seg[2]==='testar')return responder(res,200,await pagamentos.testar(user.id,(await lerJSONCorpo(req)).id));

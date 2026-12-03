@@ -37,6 +37,14 @@ Veredito: **não ligar o Zap lendo o grupo** como está. Ligar depois de Z1+Z2 (
 
 Não testado: nada foi executado no Instagram, na BTZap nem com o Zap ligado; nenhum teste de injeção real.
 
+## Integração Stripe (02/12, entrega da Sentinela)
+- `lib/stripe-payments.mjs`: `StripePayments` estende a cadeia NxGate → Revolut → SavagePay; `server.mjs` instancia essa classe. Rotas: `PUT/POST /api/pagamentos/stripe/*` (painel, com CSRF) e `POST /api/webhooks/stripe/<integração>`.
+- Chave `sk_`/`rk_` e `whsec_` ficam só em `token_ciphertext` (cifra dos pagamentos). A API pública devolve máscara + `webhookConfigurado`. Erros do Stripe nunca são repassados; a chave não é enumerável no objeto cliente. Prefixo test/live precisa bater com o ambiente.
+- Webhook: HMAC-SHA256 de `t.corpo_bruto`, aceita qualquer `v1` (rotação), tolerância de 300 s, `timingSafeEqual`. Depois a sessão é consultada na API com a chave do dono (id, valor, `brl`, `client_reference_id`, `livemode`). Pago só com `complete/paid`, em UPDATE condicional (`neq paid` + `select`), e o aviso de venda sai uma vez. `async_payment_failed`/`expired` → `error`. Evento repetido → cache por instância; a idempotência real é o estado do pedido.
+- Isolamento: uma sessão de outro dono não é achada (`pedidoTransacao` por integração, e a API com outra chave devolve 404). O vínculo por `client_reference_id` (timeout na criação) só acontece depois de a API confirmar.
+- Testes: `tests/stripe.test.mjs` (13). Não testado: API real do Stripe, Supabase em nuvem (`confirmarUmaVez` com `.select`), checkout em domínio personalizado (recusado: só `checkout.stripe.com`).
+- Fora do escopo: o Stripe ainda não aparece nos planos do Telegram nem na bio (veja o relatório).
+
 ## Ainda não auditado
 RLS por tabela, assinatura de webhooks, pagamentos, SSRF, XSS, dependências.
 

@@ -12,7 +12,7 @@ export async function carregarPagamentos(S,api,render){
   if(selection&&provider!=='zernio'){
    const r=selecionada(p);
    if(r){const q=new URLSearchParams({...p.filtros,integracao:r.id,provedor:provider});
-    const [painel,pedidos]=await Promise.all([api('pagamentos/entregas?'+q),provider==='revolut'?api('pagamentos/revolut/pedidos?id='+encodeURIComponent(r.id)):Promise.resolve(null)]);
+    const [painel,pedidos]=await Promise.all([api('pagamentos/entregas?'+q),['revolut','stripe'].includes(provider)?api('pagamentos/'+provider+'/pedidos?id='+encodeURIComponent(r.id)):Promise.resolve(null)]);
     if(S.pagamentos===p&&p.seq===seq){p.painel=painel;p.pedidos=pedidos?.pedidos||[];}
    }else{p.conexao=null;p.painel=null;p.pedidos=[];}
   }
@@ -43,22 +43,24 @@ export function instalarPainelPagamentos(S,api,render,aviso){
    if(acao==='copy-checkout'){const j=p.pedidos.find(j=>j.pedido===b.dataset.pedido);if(j?.checkoutUrl){await navigator.clipboard.writeText(j.checkoutUrl);aviso('Link de pagamento copiado.');}return;}
    b.disabled=true;const id=p.conexao,provider=p.provedor;
    if(acao==='save'){
-    const key=get('pagChave'),pem=get('pagPrivateKey'),result=await api('pagamentos/'+provider,{metodo:'PUT',corpo:{ambiente:p.filtros.ambiente,nome:get('pagNome').value,chave:key.value,ativa:get('pagAtiva').checked,...(provider==='revolut'?{privateKey:pem.value,removerAssinatura:get('pagRemoverAssinatura').checked}:{}),...(provider==='savagepay'?{segredo:get('pagSegredo').value}:{})}});
-    key.value='';if(pem)pem.value='';const seg=get('pagSegredo');if(seg)seg.value='';if(S.pagamentos===p&&p.provedor===provider)p.conexao=result.integracao.id;aviso('Conexão salva. Credenciais protegidas no servidor.');
+    const key=get('pagChave'),pem=get('pagPrivateKey'),result=await api('pagamentos/'+provider,{metodo:'PUT',corpo:{ambiente:p.filtros.ambiente,nome:get('pagNome').value,chave:key.value,ativa:get('pagAtiva').checked,...(provider==='revolut'?{privateKey:pem.value,removerAssinatura:get('pagRemoverAssinatura').checked}:{}),...(provider==='savagepay'?{segredo:get('pagSegredo').value}:{}),...(provider==='stripe'?{segredoWebhook:get('pagSegredoWebhook').value}:{})}});
+    key.value='';if(pem)pem.value='';const seg=get('pagSegredo');if(seg)seg.value='';const wh=get('pagSegredoWebhook');if(wh)wh.value='';if(S.pagamentos===p&&p.provedor===provider)p.conexao=result.integracao.id;aviso('Conexão salva. Credenciais protegidas no servidor.');
    }
    if(acao==='test'||acao==='webhook'){const r=await api('pagamentos/'+provider+'/'+(acao==='test'?'testar':'webhook'),{metodo:'POST',corpo:{id}});aviso(r.mensagem);}
    if(acao==='reconcile'){const r=await api('pagamentos/reconciliar',{metodo:'POST',corpo:{ambiente:p.filtros.ambiente,id}});aviso(`${r.consultadas} cobrança(s) consultada(s), ${r.confirmadas} confirmada(s), ${r.falhas} com falha.`);}
    if(acao==='checkout'){
     const value=get('pagValor').value.trim();if(!/^\d{1,6}([,.]\d{1,2})?$/.test(value))throw Error('Informe um valor como 19,90, sem separador de milhar.');
-    const body={id,titulo:get('pagDescricao').value.trim()||'Pagamento',moeda:get('pagMoeda').value,centavos:Math.round(Number(value.replace(',','.'))*100)},fingerprint=JSON.stringify(body);
+    const body={id,titulo:get('pagDescricao').value.trim()||'Pagamento',moeda:provider==='stripe'?'BRL':get('pagMoeda').value,centavos:Math.round(Number(value.replace(',','.'))*100),...(provider==='stripe'&&get('pagRetorno')?.value.trim()?{retorno:get('pagRetorno').value.trim()}:{})},fingerprint=JSON.stringify(body);
     const storage='estudio-checkout/'+p.owner+'/'+id;
     if(!p.checkoutRequest){try{const saved=JSON.parse(sessionStorage.getItem(storage));if(saved?.fingerprint===fingerprint&&/^[a-f0-9-]{36}$/i.test(saved.id))p.checkoutRequest=saved;}catch{}}
     if(!p.checkoutRequest||p.checkoutRequest.fingerprint!==fingerprint)p.checkoutRequest={fingerprint,id:crypto.randomUUID()};
     try{sessionStorage.setItem(storage,JSON.stringify(p.checkoutRequest));}catch{}
-    const j=await api('pagamentos/revolut/checkout',{metodo:'POST',corpo:{...body,requestId:p.checkoutRequest.id}});
-    aviso(j.checkoutUrl?'Link criado. Copie ou abra o checkout na lista de cobranças.':'Pedido reservado. Confira no Merchant antes de criar outro.');
+    const j=await api('pagamentos/'+(provider==='stripe'?'stripe':'revolut')+'/checkout',{metodo:'POST',corpo:{...body,requestId:p.checkoutRequest.id}});
+    // Stripe: cada link vale para um pagamento; depois de confirmado o link, o próximo clique cria outro. Em erro, o mesmo id é reaproveitado (sem duplicar).
+    if(provider==='stripe'&&j.checkoutUrl){p.checkoutRequest=null;try{sessionStorage.removeItem(storage);}catch{}}
+    aviso(j.checkoutUrl?'Link criado. Copie ou abra o checkout na lista de cobranças.':provider==='stripe'?'Pedido reservado. Repita com os mesmos dados para recuperar o link.':'Pedido reservado. Confira no Merchant antes de criar outro.');
    }
-   if(acao==='consultar'){await api('pagamentos/revolut/consultar',{metodo:'POST',corpo:{id,pedido:b.dataset.pedido}});aviso('Status consultado na Revolut.');}
+   if(acao==='consultar'){await api('pagamentos/'+(provider==='stripe'?'stripe':'revolut')+'/consultar',{metodo:'POST',corpo:{id,pedido:b.dataset.pedido}});aviso(provider==='stripe'?'Status consultado no Stripe.':'Status consultado na Revolut.');}
    if(S.pagamentos===p&&p.owner===owner(S))await refresh();
   }catch(err){if(S.pagamentos===p)aviso(err.message,true);}finally{if(b.isConnected)b.disabled=false;}
  });
