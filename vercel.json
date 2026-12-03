@@ -27,6 +27,18 @@
   ],
   "routes": [
     {
+      "src": "/(?!api(?:/|$))(.*)",
+      "has": [{ "type": "host", "value": "hydrascale.vercel.app" }],
+      "headers": { "Location": "https://www.hydrascale.com.br/$1" },
+      "status": 307
+    },
+    {
+      "src": "/(?!api(?:/|$))(.*)",
+      "has": [{ "type": "host", "value": "hydra-sacale.vercel.app" }],
+      "headers": { "Location": "https://www.hydrascale.com.br/$1" },
+      "status": 307
+    },
+    {
       "src": "/convite/?",
       "dest": "/public/convite.html"
     },

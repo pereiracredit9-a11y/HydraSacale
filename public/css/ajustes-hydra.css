@@ -15,3 +15,28 @@
 @keyframes ajt-entra { from { opacity: 0; transform: translateY(10px); } }
 @media (max-width: 800px) { .ajustes-organizados .ajustes-cab { padding: 14px; border-radius: 20px; top: 0; } .ajt-titulo h1 { font-size: 21px; } .ajt-tab span { font-size: 11.5px; } .ajustes-organizados .secao { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .ajustes-organizados .ajt-g { animation: none !important; } .ajt-tab { transition: none; } }
+
+/* Ajustes em telas estreitas: a grade encolhe com o viewport e os controles se reorganizam. */
+@media (max-width: 760px) {
+  .ajustes-organizados { width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ajustes-organizados > *, .ajustes-organizados .ajt-g, .ajustes-organizados .secao, .ajustes-organizados .secao > *, .ajustes-organizados .integracoes-lista, .ajustes-organizados .integracoes-lista article { min-width: 0; max-width: 100%; }
+  .ajustes-organizados .ajt-g { width: 100%; grid-template-columns: minmax(0, 1fr); }
+  .ajustes-organizados .ajustes-cab { width: 100%; min-width: 0; gap: 10px; margin-bottom: 8px; padding: 14px; }
+  .ajustes-organizados .ajt-tabs { width: 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-bottom: 8px; scroll-snap-type: x proximity; }
+  .ajustes-organizados .ajt-tab { min-height: 44px; scroll-snap-align: start; white-space: nowrap; }
+  .ajustes-organizados .secao { width: 100%; padding: 18px; overflow-wrap: anywhere; }
+  .ajustes-organizados .integracoes-card > div:first-child { min-width: 0; justify-items: stretch; }
+  .ajustes-organizados .integracao-destaque { box-sizing: border-box; width: 100%; min-width: 0; }
+  .ajustes-organizados .integracao-destaque b { overflow-wrap: anywhere; word-break: break-word; }
+  .ajustes-organizados .integracoes-lista { grid-template-columns: minmax(0, 1fr); }
+  .ajustes-organizados .integracoes-lista article { grid-template-columns: minmax(0, 1fr); }
+  .ajustes-organizados .integracao-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .ajustes-organizados .integracao-acoes .btn { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; white-space: normal; text-align: center; justify-content: center; }
+  .ajustes-organizados .integracao-acoes .btn.perigo { grid-column: 1 / -1; }
+  .ajustes-organizados .tester-linha input { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .ajustes-organizados .tester-linha .btn { width: 100%; }
+}
+@media (max-width: 390px) {
+  .ajustes-organizados .secao { padding: 15px; }
+  .ajustes-organizados .integracao-acoes { grid-template-columns: minmax(0, 1fr); }
+}

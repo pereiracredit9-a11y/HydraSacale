@@ -176,10 +176,10 @@ async function servirArquivo(req, res, arquivo, cache = "no-cache") {
 
 // Só aceita pedidos vindos da própria tela: outro site aberto no navegador não consegue mexer no estúdio.
 function origemOk(req, ref) {
-  const porta = ref.porta;
-  const host = String(req.headers.host || "");
+  const host = String(req.headers.host || "").toLowerCase();
   let siteHost = ""; try { siteHost = new URL(process.env.SITE_URL).host; } catch {}
-  const vercel = process.env.VERCEL === "1" && (/\.vercel\.app(:\d+)?$/.test(host) || (siteHost && host === siteHost));
+  const dominiosProprios = new Set(["hydrascale.com.br", "www.hydrascale.com.br"]);
+  const vercel = process.env.VERCEL === "1" && (/\.vercel\.app(:\d+)?$/.test(host) || dominiosProprios.has(host) || (siteHost && host === siteHost));
   if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host) && !vercel) return false;
   if (req.method === "GET" || req.method === "HEAD") return true;
   const origem = req.headers.origin;
