@@ -635,6 +635,7 @@ function rotas(ref, dependencies = {}) {
             if (m === "POST" && seg[1] === "alerta-teste") return responder(res, 200, await admin.alertaTeste(e));
             if (m === "GET" && seg[1] === "usuarios") return responder(res, 200, { usuarios: await admin.usuarios(e) });
             if (m === "POST" && seg[1] === "usuario") return responder(res, 200, await admin.acaoUsuario(e, b.id, b.acao, b));
+            if (m === "POST" && seg[1] === "conta") return responder(res, 200, await admin.criarConta(e, b.email, b.senha, new URL("/", origemPagamentos(req)).href, b.modo === "convite" ? "convite" : "senha"));
             if (m === "POST" && seg[1] === "transferir") { const r = await rotaTransferencia(admin, integracoes, b); if (b.acao === "mover") admin.registrar("admin.transferir_contas", ipDe(req), user.id, { de: r.de, para: r.para, quantidade: r.movidas }); return responder(res, 200, r); }
             if (m === "POST" && seg[1] === "chave") return responder(res, 200, await admin.acaoChave(e, b.usuarioId, b.acao, b.valor));
             if (m === "POST" && seg[1] === "link") return responder(res, 200, await admin.link(e, b.tipo, b.email, new URL("/", origemPagamentos(req)).href));

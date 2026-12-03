@@ -1,4 +1,4 @@
-import {vHub,registros,selecionada} from './integrations-hub.mjs';
+import {vHub,registros,selecionada,compararPix} from './integrations-hub.mjs';
 import {carregarOrion,instalarOrion} from './orion-view.mjs';
 const owner=S=>S.loginUsuario?.id||'local';
 const init=S=>S.pagamentos||(S.pagamentos={owner:owner(S),filtros:{ambiente:'producao',dias:1,status:'todos',busca:'',pagina:1},live:true,seq:0,provedor:null,conexao:null,aba:'config',categoria:'todas',pesquisa:''});
@@ -24,7 +24,10 @@ export function instalarPainelPagamentos(S,api,render,aviso){
  const refresh=()=>carregarPagamentos(S,api,render),get=id=>document.getElementById(id);
  const escolher=(p,id)=>{p.seq++;p.conexao=id||null;const r=selecionada(p);if(r)p.filtros.ambiente=r.ambiente;p.filtros.pagina=1;p.filtros.busca='';p.painel=null;p.pedidos=[];p.checkoutRequest=null;};
  instalarOrion(S,{api,render,aviso,estado:()=>init(S)});
- document.addEventListener('input',e=>{const form=e.target.closest('.pagamentos-form,.integracao-form');if(form)form.dataset.dirty='true';});
+ document.addEventListener('input',e=>{
+  // Comparador de taxas: atualiza só o resultado, sem redesenhar a tela (o foco fica no campo).
+  if(e.target.id==='hubTaxaValor'){const p=init(S);p.taxaValor=e.target.value.slice(0,14);const out=get('hubTaxaResultado');if(out)out.innerHTML=compararPix(p.taxaValor);return;}
+  const form=e.target.closest('.pagamentos-form,.integracao-form');if(form)form.dataset.dirty='true';});
  document.addEventListener('change',e=>{if(e.target.id!=='pagConexao')return;const p=init(S);escolher(p,e.target.value);refresh();});
  document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-pag-action]');if(!b)return;const p=init(S),acao=b.dataset.pagAction;

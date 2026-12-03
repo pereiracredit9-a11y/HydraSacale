@@ -1,0 +1,32 @@
+CORRECOES LOCAIS — PUBLICACAO, BOT E STRIPE
+Pasta: C:\Users\devzxx\Documents\SEUESTUDIO-novo
+
+FEITO E VERIFICADO LOCALMENTE
+- Biblioteca: qualquer minuto, janela noturna/24h, fuso por conta, duração limitada ao período escolhido.
+- Revisão: todas as publicações em todas as contas, todas as mídias e legenda completa acessíveis. Cenário testado: 15 contas x 84 = 1.260 prévias.
+- Retomada: agenda congelada e IDs preservados; rascunho com mídias prontas é agendado sem reenviar os arquivos; agendamento existente não é repetido.
+- Captura Telegram: recuperação dos caminhos de não pagamento e timeout de menus a partir das pausas e mensagens observadas. Ligações manuais têm prioridade.
+- Teste com o ZIP original da Luana: 15 cobranças, 13 ligações de não pagamento recuperadas, sequência automática avançou por 7 etapas; nenhuma entrega sem pagamento. Tudo simulado, sem enviar mensagens reais.
+- Relógio: contato reservado por atualização condicional no banco; bot pausado excluído; esperas no cron são persistidas em vez de dormir dentro da função.
+- Stripe: commit de5b04c já contém Checkout e webhook verificado. Corrigida corrida em que consulta antiga podia sobrescrever pagamento confirmado.
+- Cache do painel atualizado sem mudar a versão da extensão.
+- 43 arquivos de testes: 371 casos, 367 passaram, 4 ignorados, zero falhas.
+
+AINDA NAO PUBLICADO / NAO ATIVADO
+- Alterações estão na pasta local, sem commit/push/deploy feito por esta sessão.
+- Aplicar supabase/operacao-ativar-relogio-telegram.sql DEPOIS do deploy, somente no banco realmente usado pela Vercel. Script depende de pg_cron, pg_net e Vault; não contém valores secretos.
+- Conferir estudio_site_url e estudio_cron_secret no Vault, endpoint HTTP 200 e chegada de uma mensagem a um contato de teste. O teste real ainda não ocorreu.
+- Conferir cron do Instagram oficial: o antigo está inativo e migração 024 contém URL de Edge Function do projeto antigo; não executar essa migração cegamente no banco novo.
+- Preservar banco antigo/backup e coordenação com o Cérebro antes de qualquer mudança da migração.
+- Não executar 04-IMPORTAR-DADOS novamente, nem alterar chaves de criptografia existentes.
+
+LIMITACOES CONCRETAS
+- Conector Supabase só acessa jholpqvnsobwghsbhwrt; destino eanjhddndyumninadcbt retornou falta de permissão.
+- Rede de subprocessos bloqueada (EACCES / psql 10013); gh sem sessão autenticada.
+- Maestri CLI list/debug retornam MAESTRI_PIPE not set; nenhum agente foi notificado.
+- Computer Use bloqueou as tentativas porque não conseguiu validar a URL da janela. Nenhuma configuração Vercel/Superdomínios foi alterada.
+- Captura Vercel: hydrascale.com.br e www.hydrascale.com.br em Invalid Configuration; hydra-sacale.vercel.app válido. Aguardando os valores exatos de A/CNAME solicitados na Vercel e registros atuais na Superdomínios. Não adivinhar os alvos nem alterar MX/TXT.
+
+ALTERACOES PREEXISTENTES PRESERVADAS
+public/css/payments.css, public/js/integrations-hub.mjs, public/js/payments-view.mjs, partes de public/index.html e CONTINUAR-COM-CLAUDE.txt já estavam modificadas antes desta tarefa.
+Não adicionar arquivos .env, backups, dados de clientes ou chaves em commit/log/chat.

@@ -181,3 +181,10 @@ test('validações: ambiente x prefixo da chave, whsec, link de checkout e pági
  const rq=randomUUID(),x=await p.criarCheckout('dono-a',{id:a.id,requestId:rq,titulo:'T',centavos:1990},'https://example.com'),y=await p.criarCheckout('dono-a',{id:a.id,requestId:rq,titulo:'T',centavos:1990},'https://example.com');
  assert.equal(x.pedido,y.pedido);assert.equal(x.checkoutUrl,y.checkoutUrl);
 });
+
+test('consulta antiga de sessão expirada não sobrescreve pagamento confirmado por outra chamada',{timeout:5000},async t=>{
+ const {p,a,criar,sessoes,pagos}=await fixture(t),dto=await criar('dono-a',a),pedido=await p.store.pedido(dto.pedido),row=await p.store.integracao(a.id),original=p.makeStripe;
+ let liberar,capturada;const espera=new Promise(r=>liberar=r),entrou=new Promise(r=>capturada=r);let primeira=true;
+ p.makeStripe=k=>{const c=original(k);return {...c,consultarSessao:async id=>{if(primeira){primeira=false;const antigo={...await c.consultarSessao(id),status:'expired',payment_status:'unpaid'};capturada();await espera;return antigo;}return c.consultarSessao(id);}};};
+ const atrasada=p.consultarPedido({...pedido},row);await entrou;Object.assign(sessoes.get(pedido.transaction_id),{status:'complete',payment_status:'paid'});await p.consultarPedido({...pedido},row);liberar();await atrasada;assert.equal((await p.store.pedido(pedido.id)).status,'paid');assert.deepEqual(pagos,[pedido.id]);
+});

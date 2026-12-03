@@ -133,8 +133,8 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       emitir('Preparando postagem');let agendando=false;
       try{
         const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,...(x.repetir?{repetir:true}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})}});
-        if(r.duplicado){if(apenasPreparar)await preparado(x,{id:r.id,duplicado:true});resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);continue;}
-        const remotas=new Array(p.midias.length);
+        if(r.duplicado&&(apenasPreparar||!(x.quando||x.agora)||r.agendado!==false)){if(apenasPreparar)await preparado(x,{id:r.id,duplicado:true});resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);continue;}
+        if(!r.duplicado){const remotas=new Array(p.midias.length);
         for(const [i,nome] of p.midias.entries()){ // uma mídia por vez: a mesma conta não aceita gravações simultâneas
           if(!x.config.uploadDireto&&i<r.midias)continue;
           emitir('Enviando mídia',{midia:i+1,midias:p.midias.length});const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
@@ -144,7 +144,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
             else await send(`importacao-perfil/${r.id}/midia?indice=${i}`,{metodo:'POST',bruto:await item.arquivo.arrayBuffer(),tipo:tipoArquivo(item.arquivo),cabecalhos:{'x-perfil-metadados':encodeURIComponent(JSON.stringify(x.metadados||{}))}});
           }finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}
         }
-        await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:Array.from(remotas)}:{}});
+        await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:Array.from(remotas)}:{}});}
         if(apenasPreparar){await preparado(x,{id:r.id,duplicado:false});emitir('Mídia pronta para a rodada',{resultado:'preparado'});await concluido(x);resultados[n]=prefix+': mídia preparada.';continue;}
         if(x.quando||x.agora){emitir(x.agora?'Solicitando publicação':'Agendando postagem');agendando=true;
           const corpoAgendar=x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false};

@@ -130,3 +130,4 @@
   .bio-device{width:330px;margin:0 auto}
   .bio-device iframe{height:540px;min-height:420px;max-height:calc(100dvh - 310px)}
 }
+.bio-x-editor{margin:0 0 22px;padding:18px;border:1px solid color-mix(in srgb,var(--borda,#d9dce5) 70%,transparent);border-radius:18px;background:color-mix(in srgb,var(--cartao,#fff) 92%,#1d9bf0 8%)}.bio-x-editor-fields{display:grid;gap:10px;margin-top:14px}.bio-x-editor textarea{resize:vertical}.bio-x-editor .bio-modo-opcoes{display:flex;gap:8px}.bio-x-editor .bio-modo-op{flex:1}.bio-x-editor select,.bio-x-editor input,.bio-x-editor textarea{width:100%}

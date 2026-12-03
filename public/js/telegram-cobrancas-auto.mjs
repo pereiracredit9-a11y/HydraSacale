@@ -1,3 +1,4 @@
+import {prepararRemarketingCapturado} from './telegram-remarketing-auto.mjs';
 import {removerPagamentosCapturados} from './telegram-pagamento-capturado.mjs';
 import {centavosDe,diasDe} from './telegram-importar.mjs';
 
@@ -6,7 +7,7 @@ import {centavosDe,diasDe} from './telegram-importar.mjs';
 export function prepararCobrancas(config){
   config=removerPagamentosCapturados(config);
   const g=config?.grafo;
-  if(config?.versao!==3||!Array.isArray(g?.nos)||!Array.isArray(g.arestas)||g.nos.some(n=>n?.tipo==='pix'))return config;
+  if(config?.versao!==3||!Array.isArray(g?.nos)||!Array.isArray(g.arestas)||g.nos.some(n=>n?.tipo==='pix'))return prepararRemarketingCapturado(config);
   const ofertas=g.nos.filter(n=>n?.tipo==='botoes'&&Array.isArray(n.botoes)).flatMap(n=>n.botoes.filter(b=>b&&typeof b==='object').slice(0,12).map(b=>({n,b,centavos:centavosDe(b.texto)}))).filter(o=>o.centavos>=100&&o.centavos<=10000000&&!/pack|doaç|doac|sorteio/i.test(o.b.texto));
   if(!ofertas.length)return config;
   if(g.nos.length+ofertas.length+1>600)throw Error('O fluxo não tem espaço para montar as cobranças. Divida a captura em fluxos menores.');
@@ -22,7 +23,7 @@ export function prepararCobrancas(config){
     gr.nos.push({id,tipo:'pix',nome:b.texto.replace(/R\$\s*[\d.,]+/g,'').replace(/[\p{Extended_Pictographic}️]/gu,'').replace(/^[\s—–-]+|[\s—–-]+$/g,'').trim().slice(0,80)||'Acesso VIP',centavos,dias:/di[aá]rio/i.test(b.texto)?1:diasDe(b.texto),textoAntes:'Confira o plano escolhido e pague o Pix abaixo. O acesso será liberado após a confirmação do pagamento.',naoPagoSeg:0,x:320,y:i*200});
     gr.arestas.push({de:n.id,porta:b.id,para:id},{de:id,porta:'pago',para:entrega.id});
   }
-  return c;
+  return prepararRemarketingCapturado(c);
 }
 
 export const cobrancasDoFluxo=c=>c?.versao===3?(c.grafo?.nos||[]).filter(n=>n.tipo==='pix'):(c?.oferta?.planos||[]).map(p=>({...p,tipo:'pix'}));

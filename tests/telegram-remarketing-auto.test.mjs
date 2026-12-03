@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {converterCapturaFiel} from '../public/js/telegram-captura-fiel.mjs';
+import {prepararRemarketingCapturado} from '../public/js/telegram-remarketing-auto.mjs';
+import {normalizarFluxo,normalizarConfig} from '../lib/telegram-motor.mjs';
+import {MotorGrafo} from '../lib/telegram-grafo.mjs';
+const captura=()=>converterCapturaFiel({modo:'fiel',passos:[
+ {texto:'Escolha seu plano',botoes:[{texto:'Plano de 7 dias R$ 10,00'}]},
+ {texto:'Após efetuar o pagamento, verifique aqui',pausaSegundos:10,botoes:[{texto:'Verificar Status'}]},
+ {texto:'Confira este detalhe',pausaSegundos:2},
+ {texto:'Ainda está por aí?',pausaSegundos:1180,botoes:[{texto:'Plano de 7 dias R$ 9,00'}]},
+ {texto:'Sua oferta ainda está aqui',pausaSegundos:3600,botoes:[{texto:'Plano de 7 dias R$ 8,00'}]}
+]}).config;
+function montar(){let agora=Date.parse('2026-12-02T12:00:00Z'),pedidos=0,entregas=0;const mensagens=[],f=normalizarFluxo(captura()),api={enviarTexto:async(c,t)=>mensagens.push(t),criarConvite:async()=>{entregas++;return {invite_link:'https://t.me/+teste'};}},motor=()=>new MotorGrafo({bot:{fluxo:f,vip_chat_id:'-1'},api,pix:{criar:async()=>({pedidoId:'p'+(++pedidos),codigo:'PIX_SINTETICO'})},agora:()=>new Date(agora),orcamentoMs:0}),lead={id:'l',chat_id:'1',estado:{}};return {f,lead,mensagens,motor,andar:s=>agora+=s*1000,entregas:()=>entregas};}
+test('importação liga cobranças e ausência de clique ao caminho observado, com pausas preservadas',()=>{const c=captura(),pix=c.grafo.nos.filter(n=>n.tipo==='pix');assert.equal(pix[0].naoPagoSeg,12);assert.equal(pix[1].naoPagoSeg,3600);assert.equal(pix[2].naoPagoSeg,0);assert.ok(c.grafo.arestas.some(a=>a.de===pix[0].id&&a.porta==='naopago'));assert.equal(c.grafo.nos.find(n=>n.id==='captura_1').timeoutSeg,12);assert.deepEqual(normalizarConfig(c),normalizarConfig(normalizarConfig(c)));});
+test('gerou e não pagou: segue sozinho pelo depoimento e pelas ofertas, sem novo clique',async()=>{const x=montar(),m=x.motor();await m.iniciar(x.lead);await m.clicarNo(x.lead,x.f.grafo.nos.findIndex(n=>n.id==='captura_1'),0);assert.equal(x.lead.estado.status,'pix');x.andar(12);await x.motor().tempo(x.lead);assert.equal(x.mensagens.at(-1),'Confira este detalhe');assert.equal(x.lead.estado.status,'espera');x.andar(1180);await x.motor().tempo(x.lead);assert.equal(x.mensagens.at(-1),'Ainda está por aí?');x.andar(3600);await x.motor().tempo(x.lead);assert.equal(x.mensagens.at(-1),'Sua oferta ainda está aqui');assert.equal(x.entregas(),0);});
+test('não escolheu o plano: o relógio retoma o caminho da captura',async()=>{const x=montar();await x.motor().iniciar(x.lead);assert.ok(x.lead.proximo_em);x.andar(12);await x.motor().tempo(x.lead);assert.equal(x.mensagens.at(-1),'Confira este detalhe');});
+test('pagamento confirmado encerra o remarketing e entrega uma única vez',async()=>{const x=montar();await x.motor().iniciar(x.lead);await x.motor().clicarNo(x.lead,x.f.grafo.nos.findIndex(n=>n.id==='captura_1'),0);await x.motor().pago(x.lead,{id:'p1'});assert.equal(x.entregas(),1);assert.equal(x.lead.estado.status,'fim');assert.equal(x.lead.proximo_em,x.lead.estado.vipExpiraEm);x.andar(7200);await x.motor().tempo(x.lead);await x.motor().pago(x.lead,{id:'p1'});assert.equal(x.entregas(),1);assert.ok(!x.mensagens.includes('Ainda está por aí?'));});
+test('quem já aguardava Pix antes da correção recupera seu prazo original',async()=>{const x=montar();await x.motor().iniciar(x.lead);await x.motor().clicarNo(x.lead,x.f.grafo.nos.findIndex(n=>n.id==='captura_1'),0);delete x.lead.estado.naoPagoEm;x.andar(13);await x.motor().tempo(x.lead);assert.equal(x.mensagens.at(-1),'Confira este detalhe');});
+test('caminhos de não pagamento configurados à mão são preservados',()=>{const c=captura(),p=c.grafo.nos.find(n=>n.tipo==='pix');p.naoPagoSeg=999;const a=c.grafo.arestas.find(a=>a.de===p.id&&a.porta==='naopago');a.para='inicio';const n=prepararRemarketingCapturado(c);assert.equal(n.grafo.nos.find(n=>n.id===p.id).naoPagoSeg,999);assert.equal(n.grafo.arestas.find(a=>a.de===p.id&&a.porta==='naopago').para,'inicio');});

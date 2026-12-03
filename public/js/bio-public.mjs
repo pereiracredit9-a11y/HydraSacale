@@ -14,6 +14,7 @@ import {iniciarIdiomasBio} from "./bio-language-public.mjs";
 import {iniciarDescricaoBio} from "./bio-profile-public.mjs";
 iniciarSeloConfianca();
 iniciarDescricaoBio();
+document.addEventListener("click",e=>{const b=e.target.closest?.("[data-bio-x-enter]");if(!b)return;const p=b.closest(".bio-modelo-x");if(!p)return;p.classList.remove("bio-x-pending");p.classList.add("bio-x-approved");document.dispatchEvent(new CustomEvent("bio-x-aprovado"));});
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 iniciarIdiomasBio(dados);

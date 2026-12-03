@@ -167,3 +167,9 @@ test("/vincular em grupo cheio: o dono vincula sem digitar o código, estranho �
   assert.equal((await t.svc.listar(OWNER)).bots[0].vipVinculado, true, "o código continua valendo");
   assert.deepEqual(t.chamadas.find((c) => c[0] === "apagarMensagem").slice(1), [-1009, 9], "o código digitado no grupo é apagado");
 });
+
+test('cron concorrente reserva o contato uma vez; bot pausado não envia follow-up',async()=>{
+ const {svc,envios,andar}=montar(),O='https://example.com',{bot}=await svc.criar(OWNER,{token:TOKEN},O),row=await svc.store.bot(bot.id);row.ativo=true;row.fluxo={etapas:[{tipo:'pix',centavos:1990,followups:[{minutos:5,texto:'Pagamento pendente'}]}]};await svc.store.salvarBot(row);await svc.webhook(row.id,row.segredo,row.segredo,upd('/start'),O);andar(6);
+ const outro=new TelegramBots(svc.m,svc.pg,{store:svc.store,makeApi:svc.makeApi,agora:svc.agora});await Promise.all([svc.processarPendentes(O),outro.processarPendentes(O)]);assert.equal(envios.filter(e=>e.texto==='Pagamento pendente').length,1);
+ row.ativo=false;await svc.store.salvarBot(row);const lead=await svc.store.lead(row.id,900);lead.estado.feitos=0;lead.proximo_em=new Date(+svc.agora()-1000).toISOString();await svc.store.salvarLead(lead);await svc.processarPendentes(O);assert.equal(envios.filter(e=>e.texto==='Pagamento pendente').length,1);
+});

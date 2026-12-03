@@ -71,3 +71,7 @@ CLI maestri list e maestri debug retornaram MAESTRI_PIPE not set nesta sessao, a
 Historico original:
 C:\Users\devzxx\.codex\sessions\2026\12\01\rollout-2026-12-01T21-44-05-01a23435-6a71-7c93-a1e4-1401ad0001f9.jsonl
 Nao expor saidas de historico que possam conter segredos.
+
+ATUALIZACAO VERCEL: 15 variaveis cadastradas em Production no projeto pereiracredit9-5151s-projects/hydra-sacale: 11 Secret e 4 Config. Falta ANTHROPIC_API_KEY. Relatorio em .env.migracao-pacote/resultado-vercel.json. Origem Vercel preservada. Nao houve redeploy nem troca de Supabase; referencias antigas foram preservadas na copia. Usuario pode preencher .env.migracao-anthropic.local com chave original para concluir.
+
+LEVANTAMENTO AUTH/FUNCOES CONCLUIDO: ver .env.migracao-pacote/levantamento-auth-funcoes.json. Novo Site URL e redirect hydrascale/** persistidos e conferidos apos recarga. Facebook habilitado so na origem; Email nos dois; Google desabilitado nos dois. SMTP/templates padrao nos dois. Origem tem 3 funcoes e 3 crons, apenas escallehot-instagram-refresh ativo. Vault nomes escallehot_instagram_refresh_secret, estudio_cron_secret, estudio_site_url. Anthropic incluida como Secret em Production no Vercel NOVO; total16 variaveis. Sem redeploy e sem trocar Supabase da Vercel.
