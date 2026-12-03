@@ -437,3 +437,31 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-x .bio-x-feed[data-filtro="midias"]>.bio-x-fixado{display:none}
 .bio-x-abas button{padding-inline:4px;font-size:14px}
 @media(max-width:380px){.bio-x-midia-aviso{padding:16px}.bio-x-midia-aviso p{font-size:14px}}
+
+.bio-x-sem-previa{background:linear-gradient(145deg,#53696d,#65523a 65%,#282b30)}.bio-x-configurar-previa{font-size:13px;line-height:1.4;color:var(--x-cinza);margin:10px 0}.bio-x .bio-x-sem-previa>img{filter:blur(32px);transform:scale(1.2)}
+
+/* Prévia curta e escolha de acesso do modelo X. */
+.bio-x .bio-x-midia{width:100%;aspect-ratio:4/5;max-height:480px;cursor:pointer}
+.bio-x-preview-playing.bio-x-midia-bloqueada video{filter:blur(4px);transform:scale(1.04)}
+.bio-x-preview-playing .bio-x-midia-aviso{opacity:0;pointer-events:none}
+.bio-x-midia-aviso{transition:opacity .2s}
+.bio-x-unlock{box-sizing:border-box;width:min(94vw,520px);max-height:88dvh;margin:auto;padding:30px 22px;border:1px solid #303940;border-radius:24px;background:linear-gradient(160deg,#162431,#080d12 55%);color:#e7e9ea;overflow:auto;box-shadow:0 25px 90px #000a;font-family:inherit}
+.bio-x-unlock::backdrop{background:#000b;backdrop-filter:blur(8px)}
+.bio-x-unlock h2{font-size:25px;line-height:1.15;margin:12px 32px 10px 0;color:#fff}
+.bio-x-unlock>p{font-size:15px;line-height:1.5;color:#9aa9b7;margin:0 0 22px}
+.bio-x-unlock-kicker{color:#57b8fb;font-size:12px;font-weight:700;letter-spacing:.12em}
+.bio-x-unlock-fechar{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff22;background:#ffffff0a;color:#fff;font-size:24px;cursor:pointer}
+.bio-x-unlock .bio-planos-lista{gap:12px}
+.bio-x-opcao-plano{margin:0;border:0;background:none}
+.bio-x-opcao-plano .bio-plano-link{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:18px;border:1px solid #344756;border-radius:16px;background:linear-gradient(120deg,#203140,#14212c);color:#fff;text-decoration:none;box-shadow:0 3px 12px #0003;transition:transform .15s,border-color .15s,background .15s}
+.bio-x-opcao-plano .bio-plano-link:hover{transform:translateY(-2px);border-color:#1d9bf0;background:#213d52}
+.bio-x-opcao-plano .bio-plano-link:active{transform:scale(.98)}
+.bio-x-opcao-plano .bio-plano-link:focus-visible,.bio-x-unlock-fechar:focus-visible{outline:2px solid #79c9ff;outline-offset:3px}
+.bio-x-plano-info{display:grid;gap:9px;min-width:0;text-align:left}
+.bio-x-plano-info .bio-plano-nome{font-size:16px;font-weight:750;line-height:1.35}
+.bio-x-beneficios{font-size:14px;line-height:1.45;color:#bdcbd5;white-space:pre-line;font-weight:400}
+.bio-x-plano-cta{font-size:13px;font-weight:700;color:#6dc7ff}
+.bio-x-opcao-plano .bio-plano-preco strong{font-size:18px;white-space:nowrap;color:#fff}
+@media(prefers-reduced-motion:reduce){.bio-x-opcao-plano .bio-plano-link,.bio-x-midia-aviso{transition:none}}
+
+.bio-x-preview-badge{display:none;position:absolute;left:12px;bottom:12px;padding:6px 10px;border-radius:999px;background:#0009;color:#fff;font-size:13px}.bio-x-preview-playing .bio-x-preview-badge{display:block}

@@ -1,3 +1,5 @@
+import {iniciarPreviaX} from "./bio-x-preview.mjs";
+iniciarPreviaX();
 import {iniciarAbasX} from "./bio-x-tabs.mjs";
 iniciarAbasX();
 import {pagamentoDoPlano} from './bio-plan-payment.mjs';
@@ -20,7 +22,6 @@ iniciarDescricaoBio();
 const liberarX=()=>{let ok=false;try{ok=sessionStorage.getItem("bio-x-ok")==="1";}catch{}if(!ok)return;for(const p of document.querySelectorAll(".bio-modelo-x.bio-x-pending")){p.classList.remove("bio-x-pending");p.classList.add("bio-x-approved");}};
 liberarX();if(typeof MutationObserver!=="undefined"&&document.body)new MutationObserver(liberarX).observe(document.body,{childList:true,subtree:true});
 // Modelo X: "Seguir", mensagem e o link do perfil levam ao plano principal (o link do plano já registra o clique).
-document.addEventListener("click",e=>{const b=e.target.closest?.("[data-bio-x-seguir]");if(!b)return;const plano=document.querySelector(".bio-planos .bio-plano-link:not([disabled])");if(!plano)return;e.preventDefault();if(plano!==b)setTimeout(()=>plano.click(),0);});
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-bio-x-enter]");if(!b)return;const p=b.closest(".bio-modelo-x");if(!p)return;p.classList.remove("bio-x-pending");p.classList.add("bio-x-approved");try{sessionStorage.setItem("bio-x-ok","1");}catch{}document.dispatchEvent(new CustomEvent("bio-x-aprovado"));});
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
@@ -49,7 +50,7 @@ if(dados.provaSocial?.ativa)import("./bio-prova-social-public.mjs?v=4.39.0").the
 if(dados.mimo?.ativo)import("./bio-mimo-public.mjs").then(m=>m.iniciarMimoBio(dados)).catch(()=>{});
 
 // Vídeos de prévia: todos em loop, mudos e sempre em movimento. Um vigia retoma qualquer vídeo que o navegador pausar ou travar.
-(()=>{const videos=[...document.querySelectorAll(".bio-post-midia video")];if(!videos.length)return;
+(()=>{const videos=[...document.querySelectorAll(".bio-post-midia video")].filter(v=>!v.closest(".bio-x"));if(!videos.length)return;
   const tocar=v=>{if(document.hidden)return;const p=v.play();if(p&&p.catch)p.catch(()=>{});};
   for(const v of videos){v.muted=true;v.defaultMuted=true;v.loop=true;v.autoplay=true;v.setAttribute("playsinline","");v.preload="auto";
     for(const ev of ["pause","stalled","waiting","suspend","ended"])v.addEventListener(ev,()=>setTimeout(()=>{if(v.paused||v.ended)tocar(v);},250));
@@ -64,5 +65,5 @@ if(dados.mimo?.ativo)import("./bio-mimo-public.mjs").then(m=>m.iniciarMimoBio(da
 document.addEventListener("click",e=>{const b=e.target.closest("[data-bio-aba]");if(!b)return;const nav=b.closest(".bio-abas"),feed=document.querySelector(".bio-feed-previas");nav?.querySelectorAll("[data-bio-aba]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-selected",String(on));});if(feed)feed.dataset.filtro=b.dataset.bioAba==="midias"&&feed.querySelector('[data-tipo="video"]')?"midias":"todas";});
 
 // Prévias recebem a maioria dos toques: tocar numa prévia abre o plano principal (o rastreamento do toque continua).
-document.addEventListener("click",e=>{if(!e.target.closest("[data-bio-previa]")||e.target.closest("a,button,summary,video[controls]"))return;const plano=document.querySelector(".bio-planos .bio-plano-link:not([disabled])");if(plano)setTimeout(()=>plano.click(),0);});
+document.addEventListener("click",e=>{if(e.target.closest(".bio-x"))return;if(!e.target.closest("[data-bio-previa]")||e.target.closest("a,button,summary,video[controls]"))return;const plano=document.querySelector(".bio-planos .bio-plano-link:not([disabled])");if(plano)setTimeout(()=>plano.click(),0);});
 document.addEventListener("keydown",e=>{const alvo=e.target.closest('.bio-post-midia[role="button"]');if(alvo&&(e.key==="Enter"||e.key===" ")){e.preventDefault();alvo.click();}});

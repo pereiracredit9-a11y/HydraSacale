@@ -23,7 +23,7 @@ export function instalarBioInline(get,onAlterado=()=>{}){
       if(title)editable(firstText(title),'nome do plano',()=>b.titulo,v=>{b.titulo=v;onAlterado();},80);
     }
     doc.addEventListener('click',ev=>{
-      if(ev.target.closest('[data-bio-x-aba],.bio-x-acesso>summary,[data-bio-x-enter],[data-bio-ler-mais],.bio-idiomas,[data-bio-conf],[data-bio-conf-fechar]'))return;
+      if(ev.target.closest('[data-bio-x-unlock],[data-bio-x-seguir],[data-bio-x-close],[data-bio-x-aba],.bio-x-acesso>summary,[data-bio-x-enter],[data-bio-ler-mais],.bio-idiomas,[data-bio-conf],[data-bio-conf-fechar]'))return;
       ev.stopImmediatePropagation();const target=ev.target.closest('[data-bio-alvo]');
       if(target){abrirPainelBio(get,'ofertas');const index=c.botoes.findIndex(b=>b.id===target.dataset.bioAlvo);for(const [i,card]of [...document.querySelectorAll('.bio-oferta-card')].entries())card.open=i===index;}
       if(ev.target.closest('[contenteditable=true]'))return;

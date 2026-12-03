@@ -16,16 +16,15 @@ test('modelo X mostra o aviso e, por baixo, o perfil no formato do X (não a pá
   for(const t of ['bio-x-topo','bio-x-capa','bio-x-avatar','data-bio-x-seguir','>Seguir<','@kauanaruan','185.4K','Seguidores','<b>3</b> Seguindo','Entrou em','maio de 2025','São Paulo','privacy.com.br/profile/kauanaruan','Fixado','bio-x-selo'])assert.ok(h.includes(t),t);
 });
 
-test('planos ficam no post fixado com o mesmo link/pix da Priv e as prévias abrem o plano',()=>{
-  const h=renderBio(base(),{preview:true});
-  const fixado=h.slice(h.indexOf('bio-x-post-fixado'),h.indexOf('</details>',h.indexOf('bio-x-post-fixado')));
-  assert.ok(fixado.indexOf('bio-x-midia')<fixado.indexOf('bio-x-planos'),'mídia antes dos planos');
-  assert.match(fixado,/Kauana Ruan/);
-  assert.match(fixado,/class="bio-planos bio-x-planos"/);
-  assert.match(fixado,/data-bio-alvo="mensal"/);assert.match(fixado,/data-bio-alvo="pack"/);
+test('planos e benefícios ficam somente no modal, depois do toque na prévia',()=>{
+  const h=renderBio(base({mimo:{ativo:true},botoes:[{id:'mensal',titulo:'Mensal',subtitulo:'Vídeos exclusivos e grupo VIP',tipo:'link',url:'https://example.com/plano',centavos:1990}]}),{preview:true});
+  const modal=h.slice(h.indexOf('<dialog id="bioXUnlock"'),h.indexOf('</dialog>',h.indexOf('<dialog id="bioXUnlock"')));
+  const feed=h.slice(h.indexOf('class="bio-feed-previas bio-x-feed"'),h.indexOf('<dialog id="bioXUnlock"'));
+  assert.match(modal,/Para liberar este vídeo/);assert.match(modal,/Vídeos exclusivos e grupo VIP/);
+  assert.match(modal,/data-bio-alvo="mensal"/);assert.doesNotMatch(feed,/data-bio-alvo=|bio-plano-link/);
+  assert.doesNotMatch(h,/class="bio-mimo-card"/);
   assert.equal((h.match(/data-bio-previa=/g)||[]).length,2);
-  assert.equal((h.match(/bio-x-mostrar/g)||[]).length,2);
-  assert.match(h,/data-bio-x-aba="midias"/,'tem vídeo: aba Mídia aparece');
+  assert.match(h,/data-bio-x-unlock/);assert.match(h,/data-bio-x-aba="midias"/);
 });
 
 test('campos do perfil X são salvos, limitados e podem desligar o borrão',()=>{
@@ -76,9 +75,22 @@ test('abas alternam seleção e estados vazios sem misturar conteúdo de respost
   selecionarAbaX(pagina,'respostas');assert.equal(feed.dataset.filtro,'respostas');assert.equal(msgs[0].hidden,false);assert.equal(msgs[1].hidden,true);assert.equal(buttons[1].selected,'true');
   selecionarAbaX(pagina,'midias');assert.equal(feed.dataset.filtro,'midias');assert.ok(msgs.every(m=>m.hidden));assert.equal(buttons[1].selected,'false');assert.equal(buttons[3].selected,'true');
 });
-test('vídeo roda mudo em loop sob o aviso, Mostrar é botão e o post usa o autor do perfil',()=>{
+test('vídeo tem prévia curta, Mostrar abre os planos e o post usa o autor do perfil',()=>{
   const h=renderBio(base({x:{nivel:'adult'}}),{preview:true});
-  assert.match(h,/<video[^>]*autoplay muted loop playsinline/);
+  assert.match(h,/<video[^>]*autoplay muted playsinline/);
   assert.match(h,/Conteúdo adulto com restrição de idade/);
-  assert.match(h,/<button[^>]*class="bio-x-mostrar"[^>]*data-bio-x-seguir/);
+  assert.match(h,/<button[^>]*class="bio-x-mostrar"[^>]*data-bio-x-unlock/);
+});
+
+import {observarPreviaX} from '../public/js/bio-x-preview.mjs';
+test('prévia só bloqueia ao atingir 5 segundos reproduzidos ou ao terminar',()=>{
+  const listeners={},v={currentTime:0,paused:0,addEventListener:(k,fn)=>listeners[k]=fn,pause(){this.paused++;}};let aberturas=0;
+  const c=observarPreviaX(v,{aoBloquear:()=>aberturas++});
+  v.currentTime=4.9;listeners.timeupdate();assert.equal(aberturas,0);
+  v.currentTime=5;listeners.timeupdate();assert.equal(aberturas,1);assert.equal(v.paused,1);assert.equal(c.bloqueado,true);
+  listeners.ended();c.bloquear();assert.equal(aberturas,1);
+  const curto={...v,addEventListener:(k,fn)=>listeners[k]=fn};observarPreviaX(curto,{aoBloquear:()=>aberturas++});listeners.ended();assert.equal(aberturas,2);
+});
+test('sem mídia enviada ainda há post protegido e acesso aos planos, sem inventar vídeo',()=>{
+  const h=renderBio(base({previas:[]}),{preview:true});assert.match(h,/bio-x-sem-previa/);assert.match(h,/Mostrar/);assert.match(h,/Envie uma prévia de vídeo/);assert.doesNotMatch(h,/<video/);
 });
