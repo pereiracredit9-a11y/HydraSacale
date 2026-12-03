@@ -253,3 +253,38 @@ test("se o Telegram recusar o álbum, as mídias saem uma por uma", async () => 
   await m.iniciar(lead());
   assert.deepEqual(f.envios.filter((e) => e.t === "midia").map((e) => e.m), ["https://a.test/a.jpg", "https://a.test/b.jpg"]);
 });
+
+test("follow-up automático do Pix: 5/10/15/30/60 min, depois dobrando; 1 dia sem pagar = downsell de 50%", async () => {
+  const cfg = g([{ id: "s", tipo: "inicio" }, { id: "px", tipo: "pix", nome: "VIP mensal", centavos: 2990, dias: 30, textoAntes: "Pague:" }, { id: "ent", tipo: "entrega", texto: "", botao: "Acessar" }],
+    [A("s", "px"), A("px", "ent", "pago")]);
+  const a = falsos(cfg), l = lead();
+  await a.motor().iniciar(l);
+  const tick = async (seg) => { a.andar(seg); await a.motor().tempo(l); };
+  const minutos = []; let t = 0;
+  for (let i = 0; i < 1500; i++) { const antes = a.textos().length; await tick(60); t += 1; if (a.textos().length > antes) minutos.push(t); }
+  assert.deepEqual(minutos.slice(0, 10), [5, 10, 15, 30, 60, 120, 240, 480, 960, 1440]);
+  assert.match(a.textos()[1], /^Maria, seu Pix já está gerado[\s\S]*PIX1/);
+  assert.equal(a.pedidos.length, 2); assert.equal(a.pedidos[1].centavos, 1495); assert.match(a.pedidos[1].descricao, /50% OFF/);
+  assert.match(a.textos()[10], /50% de desconto[\s\S]*PIX2/);
+  assert.ok(l.proximo_em, "segue agendado para os lembretes do desconto");
+  for (let i = 0; i < 400; i++) await tick(60);
+  assert.equal(a.textos().length, 13, "2 lembretes depois do desconto e para");
+  await a.motor().pago(l, { id: "ped-2", etapa: 1 });
+  assert.equal(a.envios.at(-1).extra.reply_markup.inline_keyboard[0][0].text, "Acessar", "pagar o desconto entrega pelo caminho normal");
+});
+
+test("follow-up automático: atrasado manda só um lembrete; funil com 'não pagou' ou desligado não recebe; Pix antigo não", async () => {
+  const base = [{ id: "s", tipo: "inicio" }, { id: "px", tipo: "pix", nome: "VIP", centavos: 1000, dias: 0 }];
+  const a = falsos(g(base, [A("s", "px")])), l = lead(); await a.motor().iniciar(l);
+  a.andar(5.5 * 3600); await a.motor().tempo(l); a.andar(60); await a.motor().tempo(l);
+  assert.equal(a.textos().length, 2, "relógio parado 5 h: um lembrete só, não seis seguidos");
+  const b = falsos(g([...base, { id: "dn", tipo: "mensagem", texto: "Ainda quer?" }], [A("s", "px"), A("px", "dn", "naopago")])), lb = lead(); await b.motor().iniciar(lb);
+  for (let i = 0; i < 70; i++) { b.andar(60); await b.motor().tempo(lb); } assert.equal(b.textos().length, 1, "o funil já cuida do 'não pagou'");
+  const c = falsos(g(base, [A("s", "px")], { followupAuto: false })), lc = lead(); await c.motor().iniciar(lc);
+  for (let i = 0; i < 70; i++) { c.andar(60); await c.motor().tempo(lc); }
+  assert.equal(c.textos().length, 1, "desligado no funil: sem follow-up automático");
+  const d = falsos(g(base, [A("s", "px")])), ld = lead(); await d.motor().iniciar(ld); d.andar(4 * 86400); await d.motor().tempo(ld); d.andar(60); await d.motor().tempo(ld);
+  assert.equal(d.textos().length, 1, "Pix de 4 dias atrás: não incomoda"); assert.equal(d.pedidos.length, 1);
+  const e = falsos(g(base, [A("s", "px")])), le = lead(); await e.motor().iniciar(le); e.andar(30 * 3600); await e.motor().tempo(le);
+  assert.equal(e.pedidos.length, 2, "passou de 1 dia: vai direto ao desconto"); assert.equal(e.textos().length, 2);
+});
