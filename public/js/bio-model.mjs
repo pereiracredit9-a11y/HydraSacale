@@ -5,7 +5,7 @@ export const EXTRAS_PADRAO=()=>[
 ];
 export function modeloBioPriv(perfil={}) {
   return {...perfil,modelo:perfil.modelo==="x"?"x":"priv",cor:COR_PRIV,fundo:"#000000",texto:"#f5f5f5",tema:"escuro",protecao:true,arredondado:true,
-    x:{ativo:perfil.modelo==="x",titulo:"Caution: This profile may include potentially sensitive content",texto:"You’re seeing this warning because the posts may contain sensitive images or language. Do you still want to view it?",botao:"Yes, view profile",nivel:"sensitive",posicao:"antes"},
+    x:{ativo:perfil.modelo==="x",titulo:"Atenção: este perfil pode incluir conteúdo sensível",texto:"Você está vendo este aviso porque as publicações podem conter imagens ou linguagem sensível. Deseja continuar e ver o perfil?",botao:"Sim, ver perfil",nivel:"sensitive",posicao:"antes"},
     chamada:"Assinaturas",destaqueTitulo:"Seu acesso",destaqueEnfase:"exclusivo.",destaqueTexto:"Vem acompanhar meus conteúdos de perto. Te espero por aqui!",descricao:perfil.descricao || "Um espaço exclusivo para acompanhar meus conteúdos. Escolha seu plano e venha fazer parte.",
     saida:{ativa:true,titulo:"Antes de ir, tenho uma oferta para você",texto:"Aproveite 50% de desconto no plano mensal e venha conhecer meus conteúdos de perto.",desconto:50,botaoId:"plano-mensal",minutos:15},
     transicao:{ativa:true,segundos:5,titulo:"Falta pouco para o seu acesso",texto:"Confira o destino do seu plano. Você pode continuar agora ou cancelar."},
