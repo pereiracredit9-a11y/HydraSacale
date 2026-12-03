@@ -327,6 +327,11 @@
 :where(:root[data-theme="monobots"]) .tg-identidade small{color:#a4a4a4}
 :where(:root[data-theme="monobots"]) .tg-barras-v i{background:linear-gradient(180deg,#c1c1c1,#838383)}
 :where(:root[data-theme="monobots"]) .tg-barras-v small{color:#a0a0a0}
+:where(:root[data-theme="monobots"]) .tg-cm-bot{background:linear-gradient(135deg,rgba(174,174,174,.12),rgba(255,255,255,.03))}
+:where(:root[data-theme="monobots"]) .tg-cm-bot>div span{color:#c8c8c8}
+:where(:root[data-theme="monobots"]) .tg-cm-tipo.aviso{border-color:rgba(174,174,174,.4)}
+:where(:root[data-theme="monobots"]) .tg-cm-tipo.aviso em{background:rgba(174,174,174,.15);color:#c8c8c8}
+:where(:root[data-theme="monobots"]) .tg-cm-switch[aria-checked="true"] i,:where(:root[data-theme="monobots"]) .tg-cm-op input:checked{background:#aeaeae}
 :where(:root[data-theme="monobots"]) .mat-v2{--mat-blue:#adadad}
 :where(:root[data-theme="monobots"]) .mat-v2 .btn.prim{background:#7a7a7a;border-color:#919191;box-shadow:0 5px 20px #5e5e5e18}
 :where(:root[data-theme="monobots"]) .mat-welcome{background:radial-gradient(ellipse at 95% 20%,#56565622,transparent 60%),var(--mat-bg)}
