@@ -17,7 +17,7 @@ select cron.schedule('estudio-instagram-official-vencidos', '* * * * *', $job$
      where (a.usuario_id, a.integracao_id, a.conta_id) in (
        select usuario_id, integracao_id, conta_id from public.estudio_contexto_agenda
         where oficial and proximo_oficial <= now()
-          and (tentado_em is null or tentado_em < now() - interval '2 minutes')
+          and (tentado_em is null or tentado_em < now() - interval '50 seconds')
         order by proximo_oficial limit 20)
     returning a.usuario_id, a.integracao_id, a.conta_id
   )

@@ -96,3 +96,29 @@ test('relógio: aceita CRON_SECRET ou PGCRON_SECRET, nada mais',()=>{
   assert.equal(cronAutorizado(r('Bearer um'),env),true);assert.equal(cronAutorizado(r('Bearer dois'),env),true);
   assert.equal(cronAutorizado(r('Bearer tres'),env),false);assert.equal(cronAutorizado(r('Bearer '),{}),false);assert.equal(cronAutorizado({headers:{}},{}),false);
 });
+
+test('destaques: o mesmo conteúdo em várias contas vira um cartão, com atraso de rede no mesmo grupo',async()=>{
+  const {agruparConteudos}=await import('../public/js/dashboard.mjs');
+  const p=(usuario,hora,formato,titulo,views=0)=>({usuario,selo:1,publicadoEm:'2026-12-03T'+hora+':00-03:00',formato,titulo,views,curtidas:0,link:'https://ig/'+usuario+hora});
+  const g=agruparConteudos([p('s4','01:40','post','(sem legenda)',3),p('s09','02:07','post','(sem legenda)'),p('ss','02:07','post','(sem legenda)'),p('008','02:07','post','(sem legenda)'),
+    p('s4','02:40','reel','Aff #viral'),p('008','02:45','reel','Aff #viral'),p('ss','02:45','reel','Aff #viral'),p('s09','02:48','reel','Aff #viral'),p('s4','03:40','post','(sem legenda)')]);
+  assert.equal(g.length,3);
+  assert.deepEqual(g.map(x=>x.contas.length),[4,4,1]);
+  assert.equal(g[0].views,3);
+  assert.deepEqual(g[1].contas.map(c=>c.usuario),['s4','008','ss','s09']);
+  assert.equal(agruparConteudos([p('a','01:00','post','x'),p('a','01:05','post','x')]).length,2,'a mesma conta não entra duas vezes no mesmo grupo');
+});
+
+test('já postadas conta o que o Instagram mostra, não só o relógio',async()=>{
+  const {progressoReal,postadasReais}=await import('../public/js/dashboard.mjs');
+  const {progressoCampanha}=await import('../public/js/library-plans.mjs');
+  const agora=new Date('2026-12-03T06:50:00Z');
+  const c={status:'agendada',agenda:{'i/a':['2026-12-03T05:40:00Z','2026-12-03T06:40:00Z','2026-12-03T07:40:00Z'],'i/b':['2026-12-03T05:40:00Z','2026-12-03T06:40:00Z','2026-12-03T07:40:00Z']}};
+  const post=h=>({publicadoEm:'2026-12-03T'+h+':00Z'});
+  const dados=[{integracao:'i',conta:'a',posts:[post('05:40'),post('06:41'),post('04:00')]},{integracao:'i',conta:'b',posts:[post('05:45')]}];
+  const p=progressoReal(c,progressoCampanha(c,agora),dados,agora);
+  assert.equal(p.postadas,3,'a: 2 reais; b: 1 real (o das 06:40 não saiu)');assert.equal(p.restantes,3);assert.equal(p.real,true);
+  const semB=progressoReal(c,progressoCampanha(c,agora),[dados[0]],agora);
+  assert.equal(semB.postadas,4,'conta sem leitura usa o horário');assert.equal(semB.real,false);
+  assert.equal(postadasReais(c.agenda['i/a'],{erro:'x'},agora),null);
+});
