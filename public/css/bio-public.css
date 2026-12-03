@@ -422,3 +422,18 @@ html.bio-entrada-aberta{overflow:hidden}.bio-entrada{position:fixed;inset:0;z-in
 .bio-x .bio-x-post.bio-post-previa{margin:0;padding:12px 16px;border:0;border-bottom:1px solid var(--x-borda);border-radius:0;background:transparent;box-shadow:none;color:#e7e9ea;overflow:visible}
 .bio-x .bio-x-post.bio-post-previa>*{margin:0}
 .bio-x .bio-x-abas,.bio-x .bio-x-perfil{border-radius:0}
+
+/* Perfil X: a mídia do post fixado aparece antes dos planos. */
+.bio-x-capa{margin-inline:-16px}
+.bio-x-midia{width:min(100%,300px);min-height:240px;aspect-ratio:5/4}
+.bio-x .bio-x-mostrar{border:0;font-family:inherit;cursor:pointer;line-height:1.2}
+.bio-x .bio-x-mostrar:focus-visible,.bio-x-abas button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.bio-x-acesso{margin-top:12px;color:var(--x-azul);font-size:14px}
+.bio-x-acesso>summary{cursor:pointer;padding:8px 0}
+.bio-x .bio-x-acesso .bio-planos{margin-top:4px}
+.bio-x-vazio{padding:28px 16px;color:var(--x-cinza);text-align:center;font-size:15px}
+.bio-x .bio-x-feed[data-filtro="respostas"]>.bio-x-post,.bio-x .bio-x-feed[data-filtro="reposts"]>.bio-x-post{display:none}
+.bio-x .bio-x-feed[data-filtro="midias"]>.bio-x-post[data-tipo="imagem"]{display:block}
+.bio-x .bio-x-feed[data-filtro="midias"]>.bio-x-fixado{display:none}
+.bio-x-abas button{padding-inline:4px;font-size:14px}
+@media(max-width:380px){.bio-x-midia-aviso{padding:16px}.bio-x-midia-aviso p{font-size:14px}}

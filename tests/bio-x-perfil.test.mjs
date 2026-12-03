@@ -18,12 +18,14 @@ test('modelo X mostra o aviso e, por baixo, o perfil no formato do X (não a pá
 
 test('planos ficam no post fixado com o mesmo link/pix da Priv e as prévias abrem o plano',()=>{
   const h=renderBio(base(),{preview:true});
-  const fixado=h.slice(h.indexOf('bio-x-fixado'),h.indexOf('bio-x-feed'));
+  const fixado=h.slice(h.indexOf('bio-x-post-fixado'),h.indexOf('</details>',h.indexOf('bio-x-post-fixado')));
+  assert.ok(fixado.indexOf('bio-x-midia')<fixado.indexOf('bio-x-planos'),'mídia antes dos planos');
+  assert.match(fixado,/Kauana Ruan/);
   assert.match(fixado,/class="bio-planos bio-x-planos"/);
   assert.match(fixado,/data-bio-alvo="mensal"/);assert.match(fixado,/data-bio-alvo="pack"/);
   assert.equal((h.match(/data-bio-previa=/g)||[]).length,2);
   assert.equal((h.match(/bio-x-mostrar/g)||[]).length,2);
-  assert.match(h,/data-bio-aba="midias"/,'tem vídeo: aba Mídia aparece');
+  assert.match(h,/data-bio-x-aba="midias"/,'tem vídeo: aba Mídia aparece');
 });
 
 test('campos do perfil X são salvos, limitados e podem desligar o borrão',()=>{
@@ -53,4 +55,30 @@ test('link visível e traduções do perfil X',()=>{
   assert.equal(traduzirTextoBio(' Seguindo','en'),' Following');
   assert.equal(traduzirTextoBio('Mostrar','en'),'Show');
   assert.equal(traduzirTextoBio('Entrou em','es'),'Se unió en');
+});
+
+import {selecionarAbaX} from '../public/js/bio-x-tabs.mjs';
+test('quatro abas em português, toggles persistidos e mídia sem vídeo',()=>{
+  const c=base({x:{abas:{respostas:false,reposts:false}},previas:[{id:'foto-1',url:'https://cdn.exemplo/foto.jpg',tipo:'imagem',processada:true}]});
+  assert.deepEqual(c.x.abas,{posts:true,respostas:false,reposts:false,midias:true});
+  const h=renderBio(c,{preview:true});
+  assert.match(h,/data-bio-x-aba="posts"/);assert.match(h,/data-bio-x-aba="midias"/);
+  assert.doesNotMatch(h,/data-bio-x-aba="respostas"|data-bio-x-aba="reposts"/);
+  const todos=renderBio(base(),{preview:true});
+  for(const t of ['Posts','Respostas','Reposts','Mídias'])assert.ok(todos.includes('>'+t+'</span>'));
+  const semAbas=renderBio(base({x:{abas:{posts:false,respostas:false,reposts:false,midias:false}}}),{preview:true});
+  assert.doesNotMatch(semAbas,/role="tablist"/);
+});
+test('abas alternam seleção e estados vazios sem misturar conteúdo de respostas e reposts',()=>{
+  const buttons=['posts','respostas','reposts','midias'].map(k=>({dataset:{bioXAba:k},classList:{toggle(_k,v){this.on=v;}},setAttribute(_k,v){this.selected=v;}}));
+  const msgs=['respostas','reposts'].map(k=>({hidden:true,classList:{contains:c=>c==='bio-x-vazio-'+k}}));
+  const feed={dataset:{},querySelectorAll:()=>msgs},pagina={querySelector:()=>feed,querySelectorAll:()=>buttons};
+  selecionarAbaX(pagina,'respostas');assert.equal(feed.dataset.filtro,'respostas');assert.equal(msgs[0].hidden,false);assert.equal(msgs[1].hidden,true);assert.equal(buttons[1].selected,'true');
+  selecionarAbaX(pagina,'midias');assert.equal(feed.dataset.filtro,'midias');assert.ok(msgs.every(m=>m.hidden));assert.equal(buttons[1].selected,'false');assert.equal(buttons[3].selected,'true');
+});
+test('vídeo roda mudo em loop sob o aviso, Mostrar é botão e o post usa o autor do perfil',()=>{
+  const h=renderBio(base({x:{nivel:'adult'}}),{preview:true});
+  assert.match(h,/<video[^>]*autoplay muted loop playsinline/);
+  assert.match(h,/Conteúdo adulto com restrição de idade/);
+  assert.match(h,/<button[^>]*class="bio-x-mostrar"[^>]*data-bio-x-seguir/);
 });
