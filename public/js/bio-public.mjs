@@ -1,5 +1,7 @@
 import {iniciarPreviaX} from "./bio-x-preview.mjs";
 iniciarPreviaX();
+import {iniciarReacoesX} from "./bio-x-reactions.mjs";
+iniciarReacoesX();
 import {iniciarAbasX} from "./bio-x-tabs.mjs";
 iniciarAbasX();
 import {pagamentoDoPlano} from './bio-plan-payment.mjs';
