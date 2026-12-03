@@ -14,7 +14,12 @@ import {iniciarIdiomasBio} from "./bio-language-public.mjs";
 import {iniciarDescricaoBio} from "./bio-profile-public.mjs";
 iniciarSeloConfianca();
 iniciarDescricaoBio();
-document.addEventListener("click",e=>{const b=e.target.closest?.("[data-bio-x-enter]");if(!b)return;const p=b.closest(".bio-modelo-x");if(!p)return;p.classList.remove("bio-x-pending");p.classList.add("bio-x-approved");document.dispatchEvent(new CustomEvent("bio-x-aprovado"));});
+// Modelo X: quem já confirmou o aviso nesta sessão (ou na prévia do editor, que redesenha a cada edição) não vê de novo.
+const liberarX=()=>{let ok=false;try{ok=sessionStorage.getItem("bio-x-ok")==="1";}catch{}if(!ok)return;for(const p of document.querySelectorAll(".bio-modelo-x.bio-x-pending")){p.classList.remove("bio-x-pending");p.classList.add("bio-x-approved");}};
+liberarX();if(typeof MutationObserver!=="undefined"&&document.body)new MutationObserver(liberarX).observe(document.body,{childList:true,subtree:true});
+// Modelo X: "Seguir", mensagem e o link do perfil levam ao plano principal (o link do plano já registra o clique).
+document.addEventListener("click",e=>{const b=e.target.closest?.("[data-bio-x-seguir]");if(!b)return;const plano=document.querySelector(".bio-planos .bio-plano-link:not([disabled])");if(!plano)return;e.preventDefault();if(plano!==b)setTimeout(()=>plano.click(),0);});
+document.addEventListener("click",e=>{const b=e.target.closest?.("[data-bio-x-enter]");if(!b)return;const p=b.closest(".bio-modelo-x");if(!p)return;p.classList.remove("bio-x-pending");p.classList.add("bio-x-approved");try{sessionStorage.setItem("bio-x-ok","1");}catch{}document.dispatchEvent(new CustomEvent("bio-x-aprovado"));});
 let planoAtivo=null;
 const dados=JSON.parse(document.getElementById("bioDados").textContent),dialog=document.getElementById("bioPixDialog");
 iniciarIdiomasBio(dados);
