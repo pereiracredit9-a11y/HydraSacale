@@ -141,3 +141,14 @@ test('alternar automático: Reels primeiro e cada tipo espalhado pela campanha t
   assert.equal(categoriaDe(organizarPosts([mk('carrossel',0),mk('foto',0),mk('reel',0)],'alternado')[0]),'reel','um de cada tipo começa pelo Reels');
   const desmarcado={...mk('reel',9),selecionado:false};assert.equal(organizarPosts([desmarcado,...posts.slice(0,3)],'misturar').at(-1),desmarcado);
 });
+
+test('tempo restante do envio: só estima com ritmo real e formata em min/h',async()=>{
+  const {estimarFalta}=await import('../public/js/library-studio.mjs');
+  const t0=0;
+  assert.equal(estimarFalta(3,328,t0,0,60000),'','poucos posts ainda');
+  assert.equal(estimarFalta(90,328,t0,0,10000),'','pouco tempo ainda');
+  assert.equal(estimarFalta(90,328,t0,0,30*60000),'~1h19');
+  assert.equal(estimarFalta(300,328,t0,0,30*60000),'~3 min');
+  assert.equal(estimarFalta(100,328,t0,90,60000),'~23 min','continuação conta só o ritmo desta rodada');
+  assert.equal(estimarFalta(328,328,t0,0,60000),'');
+});
