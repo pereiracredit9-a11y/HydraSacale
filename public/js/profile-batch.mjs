@@ -169,6 +169,10 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
   };
   const emLote=x=>lote>0&&!apenasPreparar&&!!x.config?.uploadDireto&&!!x.quando&&!x.agora;
   const rotulo=x=>`@${x.d.perfil.usuario} → @${x.conta.usuario} · ${x.p.id}`;
+  // Cada mídia sobe UMA vez por linha de publicação e é reaproveitada por todas as contas da campanha
+  // (antes cada conta baixava, preparava e subia a mesma foto de novo). Se a primeira subida falhar, a conta sobe a sua.
+  const compartilhadas=new Map();
+  const chaveMidia=(x,nome)=>typeof nome==='string'?(x.config?.linha||'')+'|'+(['story','destaque'].includes(x.p.tipo)?'s':'f')+'|'+nome:null;
   const rodarBloco=async bloco=>{
     const x0=bloco[0][0],cabecalhos={'x-estudio-integracao':x0.conta.integracao,'x-estudio-conta':x0.conta.conta};
     const send=(path,o={})=>api(path,{...o,cabecalhos:{...o.cabecalhos,...cabecalhos}});
@@ -180,31 +184,38 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       ativos.push([x,n]);
     }
     if(!ativos.length)return;
-    let respostas=null;const midias=new Map(ativos.map(([x])=>[x,[]]));
+    let respostas=null,minhasDoBloco=[];const midias=new Map(ativos.map(([x])=>[x,[]]));
     try{
       // 1. prepara as mídias do bloco no navegador
-      const arquivos=[];
+      const arquivos=[],minhas=minhasDoBloco,esperas=[];
       for(const [x,n]of ativos)for(const [i,nome]of x.p.midias.entries()){
         if(!confere())throw Error('A conta mudou.');
+        const k=chaveMidia(x,nome),ja=k&&compartilhadas.get(k);
+        if(ja){esperas.push({x,n,i,ja});continue;}
+        let pronta=null;if(k){let ok,erro;const pr=new Promise((a,b)=>{ok=a;erro=b;});pr.catch(()=>{});compartilhadas.set(k,pr);pronta={ok,erro,k};minhas.push(pronta);}
         emitir(x,n,'Preparando mídia',{midia:i+1,midias:x.p.midias.length});
         const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
         const item={nome:arquivo.name,arquivo,urlLocal:urlDe(arquivo),metadados:x.metadados};
         try{if(!['story','destaque'].includes(x.p.tipo))await adequarFotoFeed(item).catch(()=>{});
-          arquivos.push({x,n,i,item,pronto:await prepararArquivoEnvio(item,x.config.linha)});}
+          arquivos.push({x,n,i,item,pronta,pronto:await prepararArquivoEnvio(item,x.config.linha)});}
         finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}
       }
       // 2. um pedido de endereços para o bloco todo; envio direto ao armazenamento, 4 arquivos por vez
-      const r=await send('publicacao-upload-lote',{metodo:'POST',corpo:{arquivos:arquivos.map(a=>({nome:a.item.nome,tipo:a.pronto.tipo,bytes:a.pronto.f.size}))}});
+      const r=arquivos.length?await send('publicacao-upload-lote',{metodo:'POST',corpo:{arquivos:arquivos.map(a=>({nome:a.item.nome,tipo:a.pronto.tipo,bytes:a.pronto.f.size}))}}):{slots:[]};
       if(!Array.isArray(r?.slots)||r.slots.length!==arquivos.length)throw Error('O servidor não devolveu os endereços de envio.');
       let k=0;await Promise.all(Array.from({length:Math.min(4,arquivos.length)},async()=>{while(k<arquivos.length){const j=k++,a=arquivos[j],slot=r.slots[j];
         emitir(a.x,a.n,'Enviando mídia',{midia:a.i+1,midias:a.x.p.midias.length});
         await enviarParaEndereco(slot.uploadUrl,a.pronto.f,a.pronto.tipo);
-        midias.get(a.x)[a.i]={...descreverEnvio(a.item,a.pronto),...(slot.provider==='instagram'&&slot.mediaPath?{mediaPath:slot.mediaPath}:{url:slot.publicUrl})};}}));
+        const v={...descreverEnvio(a.item,a.pronto),...(slot.provider==='instagram'&&slot.mediaPath?{mediaPath:slot.mediaPath}:{url:slot.publicUrl})};
+        midias.get(a.x)[a.i]=v;a.pronta?.ok(v);}}));
+      // só depois de entregar as suas, a conta espera as que outra conta está subindo (assim ninguém espera ninguém em círculo)
+      for(const w of esperas){const v=await w.ja.catch(()=>null);if(!v)throw Error('A mídia compartilhada não subiu; esta conta envia a sua.');midias.get(w.x)[w.i]=v;emitir(w.x,w.n,'Mídia reaproveitada de outra conta',{midia:w.i+1,midias:w.x.p.midias.length});}
       // 3. agenda o bloco inteiro numa chamada
       for(const [x,n]of ativos)emitir(x,n,'Agendando postagem');
       const posts=ativos.map(([x])=>{const p=x.p;return {fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,quando:x.quando,midias:midias.get(x),...(x.repetir?{repetir:true}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})};});
       respostas=(await send('importacao-perfil/lote',{metodo:'POST',corpo:{posts}})).resultados;
     }catch(e){
+      for(const m of minhasDoBloco)if(compartilhadas.get(m.k)){compartilhadas.delete(m.k);m.erro(e);}
       if(RESTRICAO.test(e?.message||'')||e?.status===429||e?.code==='media_storage_unavailable'){for(const [x,n]of ativos){emitir(x,n,'Fila interrompida por restrição',{resultado:'erro',mensagem:e.message+' A fila foi interrompida. Confira a conta antes de retomar.'});resultados[n]=rotulo(x)+': '+e.message;}parar=true;return;}
       if(!confere())throw e;
       respostas=null; // o bloco volta para o caminho de um post por vez (idempotente pela chave do rascunho)

@@ -49,13 +49,13 @@ test('lote recusa lista vazia, grande demais e horário inválido',async()=>{
 });
 
 // Fila do painel: contas em paralelo, blocos de até 6 posts; o que o lote não confirmar refaz pelo caminho de um post.
-function cenario(nContas,nPosts,{falharLote=null}={}){
-  const estudios=new Map(),chamadas={lote:0,slots:0,rascunho:0,agendarUm:0},emAndamento={agora:0,max:0};
+function cenario(nContas,nPosts,{falharLote=null,falharSlots=null}={}){
+  const estudios=new Map(),chamadas={lote:0,slots:0,arquivos:0,abertos:0,rascunho:0,agendarUm:0},emAndamento={agora:0,max:0};
   const contas=Array.from({length:nContas},(_,i)=>({integracao:'i',conta:'c'+i,usuario:'conta'+i,rede:'instagram'}));
   const estudioDe=o=>{const k=o.cabecalhos['x-estudio-conta'];if(!estudios.has(k))estudios.set(k,estudioFalso());return estudios.get(k);};
   const api=async(path,o)=>{
     const e=estudioDe(o);emAndamento.agora++;emAndamento.max=Math.max(emAndamento.max,emAndamento.agora);await new Promise(r=>setTimeout(r,2));emAndamento.agora--;
-    if(path==='publicacao-upload-lote'){chamadas.slots++;return {linha:'zernio',slots:o.corpo.arquivos.map((a,i)=>({uploadUrl:'https://up/'+i,publicUrl:'https://cdn/'+a.nome}))};}
+    if(path==='publicacao-upload-lote'){chamadas.slots++;chamadas.arquivos+=o.corpo.arquivos.length;if(falharSlots?.(o))throw Object.assign(Error('Falha temporária'),{status:503});return {linha:'zernio',slots:o.corpo.arquivos.map((a,i)=>({uploadUrl:'https://up/'+i,publicUrl:'https://cdn/'+a.nome}))};}
     if(path==='importacao-perfil/lote'){chamadas.lote++;if(falharLote)return falharLote(e,o);return agendarLoteImportado(e,o.corpo);}
     if(path==='importacao-perfil/rascunho'){chamadas.rascunho++;return criarRascunhoImportado(e,o.corpo);}
     if(path==='publicacao-upload')return {uploadUrl:'https://up/x',publicUrl:'https://cdn/x.jpg'};
@@ -63,7 +63,7 @@ function cenario(nContas,nPosts,{falharLote=null}={}){
     const a=path.match(/^itens\/(\w+)\/agendar$/);if(a){chamadas.agendarUm++;await e.agendar(a[1],o.corpo);return {ok:true};}
     throw Error('rota inesperada '+path);
   };
-  const origem={perfil:{usuario:'campanha_x'},posts:Array.from({length:nPosts},(_,i)=>({id:'p-ocorrencia-'+i,tipo:'post',selecionado:true,legenda:'Post '+i,midias:['m'+i+'.jpg']})),abrir:async n=>new File(['x'],n,{type:'image/jpeg'})};
+  const origem={perfil:{usuario:'campanha_x'},posts:Array.from({length:nPosts},(_,i)=>({id:'p-ocorrencia-'+i,tipo:'post',selecionado:true,legenda:'Post '+i,midias:['m'+i+'.jpg']})),abrir:async n=>{chamadas.abertos++;return new File(['x'],n,{type:'image/jpeg'});}};
   const mapa={0:contas.map(c=>c.integracao+'/'+c.conta)};
   const plano=montarPlano([origem],contas,mapa,{modo:'agendar',inicio:'2026-12-20T10:00',intervalo:60,limpar:false}).map(x=>({...x,config:{uploadDireto:true,linha:'zernio'}}));
   return {api,plano,chamadas,estudios,emAndamento};
@@ -73,7 +73,7 @@ test('campanha em lote: todas as contas andam juntas e cada bloco é uma chamada
   const c=cenario(4,13);
   const r=await executarPlano(c.plano,c.api,{paralelo:4,lote:6});
   assert.equal(r.filter(x=>/programado/.test(x)).length,52);
-  assert.equal(c.chamadas.lote,4*3);assert.equal(c.chamadas.slots,4*3);
+  assert.equal(c.chamadas.lote,4*3);assert.ok(c.chamadas.slots<4*3,'conta que só reaproveita mídia nem pede endereço');assert.equal(c.chamadas.arquivos,13);
   assert.equal(c.chamadas.rascunho,0);assert.equal(c.chamadas.agendarUm,0);
   assert.ok(c.emAndamento.max>=3,'contas deveriam rodar em paralelo');
   for(const e of c.estudios.values())assert.equal(e.agendados.length,13);
@@ -122,4 +122,42 @@ test('servidor HTTP: rota de lote agenda pela linha da conta e a de endereços r
   const slots=await chamar('/api/publicacao-upload-lote',{arquivos:[{nome:'a.jpg',tipo:'image/jpeg',bytes:10}]});
   assert.ok([200,409].includes(slots.status),JSON.stringify(slots.json));
   assert.equal((await chamar('/api/publicacao-upload-lote',{arquivos:[{nome:'a.exe',tipo:'application/x-msdownload',bytes:10}]})).status,400);
+});
+
+test('mídia sobe uma vez e serve todas as contas (4 contas × 13 posts = 13 envios, não 52)',async()=>{
+  const c=cenario(4,13);
+  const r=await executarPlano(c.plano,c.api,{paralelo:4,lote:6});
+  assert.equal(r.filter(x=>/programado/.test(x)).length,52);
+  assert.equal(c.chamadas.arquivos,13,'cada mídia enviada uma única vez');
+  assert.equal(c.chamadas.abertos,13,'cada mídia aberta uma única vez');
+  for(const e of c.estudios.values()){assert.equal(e.agendados.length,13);
+    for(const it of await e.itens.listar())assert.match(it.midias[0].url,/^https:\/\/cdn\/m\d+\.jpg$/);}
+});
+
+test('se a subida compartilhada falha, as outras contas sobem a delas e nada se perde',async()=>{
+  let primeira=true;
+  const c=cenario(3,4,{falharSlots:()=>{if(primeira){primeira=false;return true;}return false;}});
+  const r=await executarPlano(c.plano,c.api,{paralelo:3,lote:6});
+  assert.equal(r.filter(x=>/programado/.test(x)).length,12);
+  for(const e of c.estudios.values())assert.equal(e.agendados.length,4);
+});
+
+test('contas com ordens diferentes não travam esperando umas às outras',async()=>{
+  const c=cenario(2,6);
+  const contas=[...new Set(c.plano.map(x=>x.conta.conta))];
+  const plano=[...c.plano.filter(x=>x.conta.conta===contas[0]),...c.plano.filter(x=>x.conta.conta===contas[1]).reverse()];
+  const r=await Promise.race([executarPlano(plano,c.api,{paralelo:2,lote:3}),new Promise((_,f)=>setTimeout(()=>f(Error('travou')),5000))]);
+  assert.equal(r.filter(x=>/programado/.test(x)).length,12);
+  assert.ok(c.chamadas.arquivos<12,'reaproveitou parte das mídias: '+c.chamadas.arquivos);
+});
+
+test('API oficial: confirmar aceita mídia de outra conta do mesmo dono e recusa a de outro dono',async()=>{
+  const {InstagramProvider}=await import('../lib/instagram-provider.mjs').catch(()=>({}));
+  const mod=await import('../lib/instagram-provider.mjs');const Cls=InstagramProvider||Object.values(mod).find(v=>typeof v==='function'&&v.prototype?.confirmarUpload);
+  const p=Object.create(Cls.prototype);p.owner='dono1';p.connectionId='conexA';
+  p.bucket=async()=>({createSignedUrl:async path=>({data:{signedUrl:'https://assinado/'+path}})});
+  assert.equal((await p.confirmarUpload('dono1/conexB/x.jpg')).publicUrl,'https://assinado/dono1/conexB/x.jpg');
+  assert.equal((await p.confirmarUpload('dono1/conexA/x.jpg')).publicUrl,'https://assinado/dono1/conexA/x.jpg');
+  for(const ruim of ['dono2/conexA/x.jpg','dono1/../dono2/x.jpg','dono1/conexA/sub/x.jpg','dono1/x.jpg','dono1/conexA/..',null])
+    await assert.rejects(p.confirmarUpload(ruim),/não pertence/,String(ruim));
 });
