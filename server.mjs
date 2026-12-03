@@ -209,8 +209,7 @@ function rotas(ref, dependencies = {}) {
     if (caminho.startsWith("/api/")) { const t0 = Date.now(); res.on?.("finish", () => admin.contar(res.statusCode, Date.now() - t0)); }
     try {
       if (caminho === '/api/instagram/cron') {
-        const supplied = String(req.headers.authorization || ''), expected = process.env.CRON_SECRET ? `Bearer ${process.env.CRON_SECRET}` : '';
-        if (req.method !== 'POST' || !expected || Buffer.byteLength(supplied) !== Buffer.byteLength(expected) || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) return responder(res, 401, { erro: 'Não autorizado.' });
+        if (req.method !== 'POST' || !cronAutorizado(req)) return responder(res, 401, { erro: 'Não autorizado.' });
         const body = await lerJSONCorpo(req);
         if (![body.owner, body.integration].every(x => /^[0-9a-f-]{36}$/i.test(x || '')) || !/^[a-zA-Z0-9_-]{1,120}$/.test(body.account || '')) return responder(res, 400, { erro: 'Contexto inválido.' });
         const ctx = await integracoes.contexto(body.owner, body.integration, body.account);
@@ -321,8 +320,7 @@ function rotas(ref, dependencies = {}) {
         catch(e){return responder(res,e.status>=400&&e.status<600?e.status:503,{erro:e.message||'Evento não processado.'});}
       }
       if(caminho==='/api/telegram/cron'){
-        const chave=process.env.CRON_SECRET,recebido=String(req.headers.authorization||''),esperado=chave?`Bearer ${chave}`:'';
-        if(!esperado||Buffer.byteLength(recebido)!==Buffer.byteLength(esperado)||!timingSafeEqual(Buffer.from(recebido),Buffer.from(esperado)))return responder(res,401,{erro:'Não autorizado.'});
+        if(!cronAutorizado(req))return responder(res,401,{erro:'Não autorizado.'});
         try{return responder(res,200,await telegram.processarPendentes(origemPagamentos(req)));}catch(e){return responder(res,e.status||503,{erro:e.message});}
       }
       if (caminho.startsWith("/api/") && await admin.ipBloqueado(ipDe(req))) return responder(res, 403, { erro: "Acesso bloqueado pelo administrador." });
@@ -380,14 +378,11 @@ function rotas(ref, dependencies = {}) {
       }
       if(caminho==="/api/notificacoes/vendas/cron"){
         if(req.method!=="GET"&&req.method!=="POST")return responder(res,405,{erro:"Método inválido."});
-        const esperado=process.env.CRON_SECRET?"Bearer "+process.env.CRON_SECRET:"",recebido=String(req.headers.authorization||"");
-        if(!esperado||Buffer.byteLength(esperado)!==Buffer.byteLength(recebido)||!timingSafeEqual(Buffer.from(esperado),Buffer.from(recebido)))return responder(res,401,{erro:"Não autorizado."});
+        if(!cronAutorizado(req))return responder(res,401,{erro:"Não autorizado."});
         return responder(res,200,await vendasPush.cron());
       }
       if (caminho === "/api/cron") {
-        const chave = process.env.CRON_SECRET, recebido = String(req.headers.authorization || "");
-        const esperado = chave ? `Bearer ${chave}` : "";
-        if (!esperado || Buffer.byteLength(recebido) !== Buffer.byteLength(esperado) || !timingSafeEqual(Buffer.from(recebido), Buffer.from(esperado))) return responder(res, 401, { erro: "Não autorizado." });
+        if (!cronAutorizado(req)) return responder(res, 401, { erro: "Não autorizado." });
         // ?pendentes=1 (GitHub Actions, de hora em hora): só contas com pendência no índice; o cron diário da Vercel confere todas.
         const resultado = await atualizarContextos({ soPendentes: url.searchParams.get("pendentes") === "1" }); resultado.admin = await admin.verificarAlertas().catch((e) => ({ erro: e.message })); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } return responder(res, 200, resultado);
       }
@@ -1265,6 +1260,11 @@ function sincronizarSempre() {
 }
 
 let atualizandoContextos;
+// Agendadores: CRON_SECRET (Vercel e GitHub Actions) ou PGCRON_SECRET (pg_cron do Supabase, guardado no Vault).
+export function cronAutorizado(req,env=process.env){
+  const recebido=Buffer.from(String(req.headers?.authorization||''));
+  return [env.CRON_SECRET,env.PGCRON_SECRET].filter(Boolean).some(chave=>{const esperado=Buffer.from('Bearer '+chave);return esperado.length===recebido.length&&timingSafeEqual(esperado,recebido);});
+}
 async function atualizarContextos({ soPendentes = false } = {}) {
   if (atualizandoContextos) return atualizandoContextos;
   atualizandoContextos = (async () => {
