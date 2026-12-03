@@ -232,3 +232,24 @@ test("fluxo real: ao importar, os 134 blocos saem alinhados, sem sobreposição 
   const descem = g.arestas.filter((a) => por.get(a.para).y > por.get(a.de).y).length; assert.ok(descem >= g.arestas.length - 25, `ligações que descem: ${descem} de ${g.arestas.length}`); // o resto são laços de lembrete
   const xs = g.nos.map((n) => n.x); assert.ok(Math.max(...xs) - Math.min(...xs) < 20 * LARG_NO, "largura razoável");
 });
+test("mídias seguidas, sem pausa entre elas, saem juntas num álbum (lado a lado)", async () => {
+  const M = (id, tipo, url, texto = "") => ({ id, tipo: "midia", texto, midia: { tipo, url, fileId: "" } });
+  const cfg = g([{ id: "s", tipo: "inicio" }, M("f1", "foto", "https://a.test/1.jpg", "Oi {nome}"), M("f2", "video", "https://a.test/2.mp4"), { id: "p", tipo: "pausa", segundos: 5 }, M("f3", "foto", "https://a.test/3.jpg"), M("v", "voz", "https://a.test/v.ogg"), { id: "fim", tipo: "mensagem", texto: "Tchau" }],
+    [A("s", "f1"), A("f1", "f2"), A("f2", "p"), A("p", "f3"), A("f3", "v"), A("v", "fim")]);
+  const f = falsos(cfg), albuns = [];
+  const m = f.motor(); m.api.enviarAlbum = async (chat, itens) => { albuns.push(itens); };
+  const l = lead(); await m.iniciar(l);
+  assert.equal(albuns.length, 1, "só as duas primeiras viram álbum: a pausa separa, e voz sai sozinha");
+  assert.deepEqual(albuns[0].map((i) => i.midia), ["https://a.test/1.jpg", "https://a.test/2.mp4"]);
+  assert.equal(albuns[0][0].legenda, "Oi Maria");
+  assert.deepEqual(f.envios.filter((e) => e.t === "midia").map((e) => e.m), ["https://a.test/3.jpg", "https://a.test/v.ogg"]);
+  assert.deepEqual(f.textos(), ["Tchau"]);
+});
+
+test("se o Telegram recusar o álbum, as mídias saem uma por uma", async () => {
+  const M = (id, url) => ({ id, tipo: "midia", texto: "", midia: { tipo: "foto", url, fileId: "" } });
+  const cfg = g([{ id: "s", tipo: "inicio" }, M("a", "https://a.test/a.jpg"), M("b", "https://a.test/b.jpg")], [A("s", "a"), A("a", "b")]);
+  const f = falsos(cfg), m = f.motor(); m.api.enviarAlbum = async () => { throw Object.assign(new Error("recusado"), { codigo: 400 }); };
+  await m.iniciar(lead());
+  assert.deepEqual(f.envios.filter((e) => e.t === "midia").map((e) => e.m), ["https://a.test/a.jpg", "https://a.test/b.jpg"]);
+});
