@@ -2,13 +2,13 @@
 // capability. Nothing from the helper may choose a mailbox outside its reviewed list.
 (()=>{
   const BASE='http://127.0.0.1:4777',KEY='hydra-auxiliar-local',caixas=new Map();let ocupado=false;
-  const VERSION='4.190.0';
+  const VERSION='4.191.0';
   let iniciando=false;
   const terminou=status=>['concluido','concluido-com-erros','cancelado'].includes(status);
   globalThis.EstudioMaturadorAuxiliar={temFilaAtiva:async()=>iniciando||!!(await chrome.storage.session.get(KEY))[KEY]?.filaAtiva};
   const caixa=email=>{const s=String(email).toLowerCase(),[nome,dominio]=s.split('@');return /^(gmail|googlemail)\.com$/.test(dominio)?'gmail:'+nome.split('+')[0].replaceAll('.',''):nome.split('+')[0]+'@'+dominio;};
   const origem=s=>{try{return new URL(s.url||s.tab?.url).origin;}catch{return '';}};
-  const permitido=s=>{try{const u=new URL(s.url||s.tab?.url);return ['https://hydrascale.vercel.app','https://escallehot.vercel.app'].includes(u.origin)||u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname);}catch{return false;}};
+  const permitido=s=>{try{const u=new URL(s.url||s.tab?.url);return ['https://hydrascale.vercel.app','https://hydra-sacale.vercel.app','https://escallehot.vercel.app'].includes(u.origin)||u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname);}catch{return false;}};
   async function pedir(rota,d,token){
     let r;try{r=await fetch(BASE+rota,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(d),redirect:'error',signal:AbortSignal.timeout(20000)});}catch{throw Error('Abra “Iniciar auxiliar do Maturador.cmd” no computador e conecte o auxiliar.');}
     const v=await r.json();if(!r.ok)throw Error(v.erro||'O auxiliar não respondeu.');if(v.versao!==VERSION)throw Error('Auxiliar '+(v.versao||'antigo')+' detectado. Baixe o auxiliar '+VERSION+', encerre o anterior e conecte o novo código.');return v;

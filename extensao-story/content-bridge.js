@@ -1,7 +1,7 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "4.190.0";
-  const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app"].includes(location.origin) ||
+  const VERSAO = "4.191.0";
+  const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app", "https://hydra-sacale.vercel.app"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
   window.__ESTUDIO_COMPANION__ = { instalada: true, versao: VERSAO };

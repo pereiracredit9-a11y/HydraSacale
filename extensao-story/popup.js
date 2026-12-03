@@ -38,7 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("abrirInstagram").addEventListener("click", () => abrir("https://www.instagram.com/"));
   document.getElementById("verificar").addEventListener("click", verificarSessao);
   document.getElementById("instagramTab").addEventListener("change", verificarSessao);
-  document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://hydrascale.vercel.app/#storylink"));
+  document.getElementById("abrirEstudio").addEventListener("click", () => abrir("https://hydra-sacale.vercel.app/#storylink"));
   verificarSessao();
 });
 
@@ -118,12 +118,12 @@ agir("tgCopiar", async () => { const r = await pedir("telegram", "codigo"); if (
 agir("shCopiar", async () => { const r = await pedir("shark", "codigo"); if (r?.erro) throw new Error(r.erro); await copiarTexto(r.codigo); status2(`Código copiado: ${r.blocos} blocos. Cole em Fluxos > Importar de outro bot.`); });
 agir("shTodos", async () => { const r = await pedir("shark", "todos"); status2(r?.mensagem || "Baixando o arquivo com todos os fluxos…"); });
 agir("abrirTelegram", () => abrir("https://web.telegram.org/k/")); agir("abrirShark", () => abrir("https://sharkbot.com.br/fluxos"));
-agir("abrirImportar", () => abrir("https://hydrascale.vercel.app/painel#telegram"));
+agir("abrirImportar", () => abrir("https://hydra-sacale.vercel.app/painel#telegram"));
 
 $("importarPerfil").addEventListener("click", () => abrir(chrome.runtime.getURL("importar.html")));
 $("trackerPerfil").addEventListener("click", async () => { const t = await abaAtiva(), win = await EstudioPopupBrowserWindowId(); const u = new URL(chrome.runtime.getURL("importar.html")); u.searchParams.set("origem", win); if (t?.id) u.searchParams.set("tab", t.id); await abrir(u.href); });
 $("abrirCodigos").addEventListener("click",()=>abrir(chrome.runtime.getURL("email-codes.html")));
-$("abrirMaturador").addEventListener("click", () => abrir("https://hydrascale.vercel.app/painel#maturador"));
+$("abrirMaturador").addEventListener("click", () => abrir("https://hydra-sacale.vercel.app/painel#maturador"));
 $("permitirGmail").addEventListener("click",()=>abrir(chrome.runtime.getURL('email-access.html')+'?provedor=gmail'));
 $("permitirZernio").addEventListener("click",async()=>{try{const ok=await chrome.permissions.request({origins:['https://zernio.com/*']});mostrarStatus(ok?'Zernio permitida: cadastro, chave privada e conexão da dupla.':'Permissão Zernio não concedida.');}catch{mostrarStatus('Não foi possível habilitar a Zernio.',true);}});
 $("permitirOutlook").addEventListener("click",()=>abrir(chrome.runtime.getURL('email-access.html')+'?provedor=outlook'));

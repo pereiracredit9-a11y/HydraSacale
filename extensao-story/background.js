@@ -3,7 +3,7 @@ importScripts("companion-reconnect.js", "temp-email.js");
 importScripts("email-reader.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js", "telegram-funil-originais.js");
 importScripts("maturador-local.js");
-const VERSAO = "4.190.0";
+const VERSAO = "4.191.0";
 importScripts('profile-capture-background.js', 'instagram-workspace.js');
 // Ícone da barra no tema do painel.
 const vestirIcone = (tema) => { const icone = (tema || "monobots") === "monobots" ? "mono-icone.png" : "logo.png"; globalThis.chrome?.action?.setIcon?.({ path: { 128: icone } })?.catch?.(() => {}); };
@@ -17,7 +17,7 @@ const prazo = (p, ms = 5000) => new Promise((resolve,reject) => { const t=setTim
 async function guardar(k,v) { memoria.set(k,v); if(chrome.storage?.session) await chrome.storage.session.set({[k]:v}); }
 async function ler(k) { return chrome.storage?.session ? (await chrome.storage.session.get(k))[k] : memoria.get(k); }
 function remetentePermitido(sender) {
-  try { const u=new URL(sender.url || sender.tab?.url); return u.protocol==="chrome-extension:" || ["https://hydrascale.vercel.app","https://escallehot.vercel.app"].includes(u.origin) || u.protocol==="http:" && ["localhost","127.0.0.1"].includes(u.hostname); } catch { return false; }
+  try { const u=new URL(sender.url || sender.tab?.url); return u.protocol==="chrome-extension:" || ["https://hydrascale.vercel.app", "https://hydra-sacale.vercel.app","https://escallehot.vercel.app"].includes(u.origin) || u.protocol==="http:" && ["localhost","127.0.0.1"].includes(u.hostname); } catch { return false; }
 }
 async function verificarAba(tab) {
   try {

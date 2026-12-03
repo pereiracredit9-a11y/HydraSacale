@@ -5,7 +5,7 @@ import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERV
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs?v=2';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
-import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.190.0';
+import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.191.0';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
@@ -53,7 +53,7 @@ import { lerFilaDoDom } from "./fila-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.190.0-r9";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.191.0-r9";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261203-auto";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";

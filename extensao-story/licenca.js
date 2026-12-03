@@ -6,7 +6,7 @@
  * nesse sentido e oriente a pedir uma chave ao administrador do Hydra Scale. Só o administrador remove licenças.
  */
 (() => {
-  const BASE = "https://hydrascale.vercel.app", CHAVE = "estudio-licenca", DEVICE = "estudio-device", ALARME = "estudio-licenca";
+  const BASE = "https://hydra-sacale.vercel.app", CHAVE = "estudio-licenca", DEVICE = "estudio-device", ALARME = "estudio-licenca";
   const VERSAO = () => chrome.runtime.getManifest().version;
   const deIntern = (s) => s.id === chrome.runtime.id && String(s.url || "").startsWith(chrome.runtime.getURL(""));
   async function deviceId() {

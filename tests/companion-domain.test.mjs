@@ -10,7 +10,7 @@ test('licença envia ativação ao domínio oficial e preserva recusa sem salvar
   const chrome = {
     runtime: {
       id: 'companion-test', getURL: p => 'chrome-extension://companion-test/' + p,
-      getManifest: () => ({version: '4.190.0'}),
+      getManifest: () => ({version: '4.191.0'}),
       onMessage: {addListener: f => listeners.push(f)},
     },
     storage: {local: {
@@ -30,11 +30,11 @@ test('licença envia ativação ao domínio oficial e preserva recusa sem salvar
     {tipo: 'ESTUDIO_LICENCA_ATIVAR', chave: 'SEU-AAAA-AAAA-AAAA-AAAA'},
     {id: chrome.runtime.id, url: chrome.runtime.getURL('popup.html')}, resolve,
   ));
-  assert.equal(requests[0].url, 'https://hydrascale.vercel.app/api/extensao-licenca/ativar');
+  assert.equal(requests[0].url, 'https://hydra-sacale.vercel.app/api/extensao-licenca/ativar');
   assert.equal(requests[0].options.method, 'POST');
   assert.equal(requests[0].options.credentials, 'omit');
   assert.equal(requests[0].options.redirect, 'error');
-  assert.equal(JSON.parse(requests[0].options.body).versao, '4.190.0');
+  assert.equal(JSON.parse(requests[0].options.body).versao, '4.191.0');
   assert.equal(result.ok, false);
   assert.equal(result.liberado, undefined);
   assert.equal(result.erro, 'Chave recusada pelo servidor.');
@@ -45,6 +45,8 @@ test('a ponte aceita o domínio oficial e recusa domínio antigo ou semelhante',
   const code = await source('content-bridge.js');
   for (const [origin, expected] of [
     ['https://hydrascale.vercel.app', true],
+    ['https://hydra-sacale.vercel.app', true],
+    ['https://hydra-sacale.vercel.app.evil.example', false],
     ['https://seuestudio.vercel.app', false],
     ['https://hydrascale.vercel.app.evil.example', false],
   ]) {

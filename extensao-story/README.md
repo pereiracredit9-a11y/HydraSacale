@@ -1,3 +1,7 @@
+## v4.191.0 — conexão com o domínio atual
+
+O Companion agora reconhece `https://hydra-sacale.vercel.app` no painel, na ponte, no serviço e na reconexão automática. Os links e a ativação da licença usam esse endereço; os domínios anteriores continuam aceitos para a ponte.
+
 ## Atualização 4.190.0
 
 Corrige o fim da paginação de Reels quando a última resposta vem vazia. O fim só é aceito na conexão que já entregou mídia do perfil, com indicação explícita de que não há próxima página. Falhas, respostas desconhecidas e dados de outras conexões continuam preservando a lista e permitindo retomar.
