@@ -277,6 +277,19 @@
 #dashRaiz .dash-camp-item{border-bottom:1px solid #ffffff12;padding-bottom:10px}
 #dashRaiz .dash-camp-item:last-child{border-bottom:0}
 #dashRaiz .dash-camp-item .dash-camp-linha{border-bottom:0}
+#dashRaiz .dash-camp-titulo{display:flex;align-items:center;gap:8px;min-width:0}
+#dashRaiz .dash-camp-titulo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#dashRaiz .dash-camp-editar{border:1px solid #ffffff24;background:#ffffff0a;color:#d8d8d8;border-radius:9px;width:29px;height:29px;display:grid;place-items:center;flex:none;cursor:pointer;font-size:17px;transition:background .2s,border-color .2s}
+#dashRaiz .dash-camp-editar:hover,#dashRaiz .dash-camp-editar:focus-visible{background:#ffffff1c;border-color:#ffffff65}
+#dashRaiz .dash-camp-edicao{display:grid;grid-template-columns:minmax(180px,1fr) minmax(210px,1fr);gap:10px 14px;align-items:end;margin:0 0 12px;padding:16px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff08}
+#dashRaiz .dash-camp-edicao label{display:grid;gap:6px;color:#bdbdbd;font-size:12px;font-weight:650}
+#dashRaiz .dash-camp-edicao input{width:100%;box-sizing:border-box;background:#101010;border:1px solid #ffffff32;border-radius:10px;padding:10px 12px;color:#fff;font:inherit;font-size:14px;color-scheme:dark}
+#dashRaiz .dash-camp-edicao input:focus{outline:2px solid #38bdf8;outline-offset:1px}
+#dashRaiz .dash-camp-edicao p{margin:0;color:#a7a7a7;font-size:12px;line-height:1.5}
+#dashRaiz .dash-camp-edicao>div{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#dashRaiz .dash-camp-edicao button{border:1px solid #ffffff32;border-radius:999px;background:#ffffff0b;color:#fff;padding:9px 15px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+#dashRaiz .dash-camp-edicao button[type=submit]{background:#f4f4f4;color:#111;border-color:#f4f4f4}
+#dashRaiz .dash-camp-edicao button:disabled,#dashRaiz .dash-camp-editar:disabled{opacity:.5;cursor:wait}
 #dashRaiz .dash-camp-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:2px 0 8px}
 #dashRaiz .dash-camp-acoes a{color:inherit;opacity:.75;font-size:13px}
 #dashRaiz .dash-camp-acoes small{flex-basis:100%;opacity:.8;font-size:12.5px;line-height:1.45}
@@ -289,7 +302,7 @@
 #dashRaiz .dash-camp-conta-topo span{opacity:.75;font-size:12.5px}
 #dashRaiz .dash-camp-conta-topo a{margin-left:auto;font-size:12.5px;color:inherit;opacity:.75}
 #dashRaiz .dash-camp-conta small{opacity:.75;font-size:12.5px;line-height:1.45}
-@media(max-width:700px){#dashRaiz .dash-camp-contas{grid-template-columns:1fr}}
+@media(max-width:700px){#dashRaiz .dash-camp-contas,#dashRaiz .dash-camp-edicao{grid-template-columns:1fr}#dashRaiz .dash-camp-edicao>div{justify-content:flex-start}}
 
 /* Conteúdos em destaque: o mesmo conteúdo em várias contas num cartão só */
 #dashRaiz .dash-dq-ultimo{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr);gap:16px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#ffffff0d,#ffffff04);border:1px solid #ffffff17;margin-bottom:22px}
