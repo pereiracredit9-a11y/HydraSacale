@@ -67,3 +67,11 @@ test('trocar só as mídias: usa as mídias do outro fluxo e mantém textos, lin
   assert.ok(!avisos.some((a) => /link|Entregável/i.test(a)));
   assert.equal(por(base, 'f1').midia.nome, 'luana1.jpg', 'não altera o original');
 });
+
+test('repetir desligado num tipo: quando as mídias acabam, os espaços extras ficam vazios', () => {
+  const { config, avisos } = reciclarFluxo(modelo(), meu(), { ...opcoes, soMidias: true, repetir: { foto: false } });
+  assert.equal(por(config, 'f1').midia.fileId, 'ID_CAROL');
+  assert.equal(por(config, 'f2').midia.url, ''); assert.equal(por(config, 'f2').midia.fileId, '');
+  assert.equal(por(config, 'v').midia.url, 'https://a.test/carol.mp4', 'os outros tipos continuam normais');
+  assert.ok(avisos.some((a) => /1 espaço\(s\) ficaram vazios \(repetir desligado\)/.test(a)));
+});

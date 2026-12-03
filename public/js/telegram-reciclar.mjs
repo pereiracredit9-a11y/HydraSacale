@@ -26,7 +26,7 @@ export function midiasDoFluxo(config) {
   return lista;
 }
 
-export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', manterAudio = true, meusPrecos = false, soMidias = false } = {}) {
+export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', manterAudio = true, meusPrecos = false, soMidias = false, repetir = {} } = {}) {
   if (modelo?.versao !== 3 || !modelo.grafo?.nos) throw new Error('O modelo precisa ser um fluxo em canvas (n8n).');
   const minhas = midiasDoFluxo(meu);
   if (!Object.values(minhas).some((l) => l.length)) throw new Error('O seu fluxo não tem nenhuma mídia para reaproveitar.');
@@ -46,7 +46,9 @@ export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', mant
     if (n.tipo === 'midia') {
       const familia = FAMILIA[n.midia?.tipo] || 'foto', fonte = minhas[familia];
       resumo[familia] ||= { espacos: 0, minhas: fonte.length }; resumo[familia].espacos++;
-      if (fonte.length) { const i = usadas[familia] || 0; usadas[familia] = i + 1; n.midia = copia(fonte[i % fonte.length]); }
+      const i = usadas[familia] || 0, repete = repetir[familia] !== false; // repetir[tipo] === false: quando acabam, os espaços extras ficam vazios
+      if (fonte.length && (repete || i < fonte.length)) { usadas[familia] = i + 1; n.midia = copia(fonte[i % fonte.length]); }
+      else if (fonte.length) { n.midia = { tipo: n.midia.tipo, nome: '', url: '', fileId: '', origem: '' }; resumo[familia].semRepetir = (resumo[familia].semRepetir || 0) + 1; }
       else if (familia === 'audio' && manterAudio && (n.midia.url || n.midia.origem)) n.midia = { tipo: n.midia.tipo, nome: n.midia.nome || '', url: n.midia.url || n.midia.origem, fileId: '', origem: '' };
       else { n.midia = { tipo: n.midia.tipo, nome: '', url: '', fileId: '', origem: '' }; vazias[familia] = (vazias[familia] || 0) + 1; }
     }
@@ -62,7 +64,7 @@ export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', mant
   if (!soMidias && c.identidade && para) c.identidade.nome = para;
 
   for (const [f, q] of Object.entries(vazias)) avisos.push(`${q} espaço(s) de ${ROTULO[f]} ficaram vazios: o seu fluxo não tem ${ROTULO[f]}. Envie no editor.`);
-  for (const [f, r] of Object.entries(resumo)) if (r.minhas && r.minhas < r.espacos) avisos.push(`O modelo usa ${r.espacos} ${ROTULO[f]}(s) e você tem ${r.minhas}: as suas se repetem na ordem.`);
+  for (const [f, r] of Object.entries(resumo)) if (r.minhas && r.minhas < r.espacos) avisos.push(r.semRepetir ? `O modelo usa ${r.espacos} ${ROTULO[f]}(s) e você tem ${r.minhas}: ${r.semRepetir} espaço(s) ficaram vazios (repetir desligado). Envie no editor.` : `O modelo usa ${r.espacos} ${ROTULO[f]}(s) e você tem ${r.minhas}: as suas se repetem na ordem.`);
   if (resumo.audio && !resumo.audio.minhas && manterAudio && !vazias.audio) avisos.push('Sem áudio no seu fluxo: o áudio padrão do modelo foi mantido.');
   if (!soMidias && semLink) avisos.push(`${semLink} botão(ões) com link do modelo ficaram sem link. Coloque o seu antes de ativar.`);
   if (!soMidias && comLinkNoTexto) avisos.push(`${comLinkNoTexto} texto(s) têm link escrito: confira se é o seu.`);
