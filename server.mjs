@@ -1,4 +1,6 @@
 import {ContentLibrary} from './lib/content-library.mjs';
+import {resumoLimiteDiario,ajustarLimiteDiario} from './lib/campaign-daily.mjs';
+import os from 'node:os';
 import {variarLegendasIA} from './lib/legendas-ia.mjs';
 import {SiriusMailPedidos,rotaSirius} from './lib/sirius-mail.mjs';
 import {paginaDaCobranca} from './public/js/bio-plan-payment.mjs';
@@ -581,6 +583,19 @@ function rotas(ref, dependencies = {}) {
               finally{if(ctx.cloud&&ctx.raiz)await fs.rm(ctx.raiz,{recursive:true,force:true});}
             }
             res.setHeader('Cache-Control','no-store, private');
+            if(seg[1]==='campanhas'&&seg[3]==='limite-diario'&&seg.length===4&&['GET','POST'].includes(m)){
+              const b=m==='POST'?await lerJSONCorpo(req,4096):null;
+              const r=await contentLibrary.diario(user.id,seg[2],b,async(c,destino,salvar)=>{
+                const [integracao,conta]=destino.split('/'),ctx=await integracoes.contexto(user.id,integracao,conta,estudio);
+                try{
+                  if(!b){const cfg=await ctx.estudio.config();return resumoLimiteDiario(c,destino,await ctx.estudio.itens.listar(),{fuso:cfg.fuso});}
+                  return await ajustarLimiteDiario(ctx.estudio,c,destino,b,{salvar,checkpoint:()=>integracoes.commit(ctx,{agenda:true})});
+                }finally{
+                  // O contexto cloud é uma pasta temporária criada pelo IntegrationManager.
+                  if(ctx.cloud&&ctx.raiz){const alvo=path.resolve(ctx.raiz),temp=path.resolve(os.tmpdir());if(path.dirname(alvo)===temp&&path.basename(alvo).startsWith('estudio-contexto-'))await fs.rm(alvo,{recursive:true,force:true});}
+                }
+              });return responder(res,200,r);
+            }
             if(m==='GET'&&seg.length===1)return responder(res,200,await contentLibrary.listar(user.id));
             if(m==='PUT'&&seg[1]==='contas')return responder(res,200,await contentLibrary.salvarPreferencia(user.id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='legendas')return responder(res,200,{variacoes:await variarLegendasIA((await lerJSONCorpo(req,200*1024)).textos)});

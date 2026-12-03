@@ -97,7 +97,7 @@ export function estadoDe(el){
 
 export const FAVICON='/img/mono-bots-favicon.svg?v=1';
 export const ICONE_TOQUE='/img/mono-bots-180.png?v=1';
-const NEUTROS='/css/mono-bots-neutros.css?v=1';
+const NEUTROS='/css/mono-bots-neutros.css?v=2';
 // Troca o ícone da aba e o da tela de início (iPhone) no tema e devolve o original ao sair.
 export function trocarFavicon(doc,ativo){
   for(const link of doc.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')){

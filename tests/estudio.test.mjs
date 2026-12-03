@@ -1079,3 +1079,15 @@ test("servidor v1.3: comentários, saúde, Story e proteção", async (t) => {
   assert.equal(sd.contas.length, 1);
   assert.equal(sd.contas[0].ok, true);
 });
+
+
+test('reagendamento do limite diário nunca recria post se o provedor devolver 404',async(t)=>{
+ const {Estudio}=await import('../lib/estudio.mjs');
+ const base=await pastaTemp();t.after(async()=>{const alvo=path.resolve(base),temp=path.resolve(os.tmpdir());if(path.dirname(alvo)===temp&&path.basename(alvo).startsWith('estudio-teste-'))await fs.rm(alvo,{recursive:true,force:true});});
+ const e=new Estudio(pastasDe(base));await e.primeiraVez();
+ const it=await e.itens.ler('exemplo-carrossel-3-erros');it.origem='claude';it.status='agendado';it.redes={instagram:true,tiktok:false};it.zernio={postId:'postantigo',linha:'zernio'};
+ for(const m of it.midias){m.url='https://media.zernio.com/perm/foto.png';m.urlDe='zernio';}
+ await e.itens.salvar(it);let criados=0,atualizados=0;e.cliente=()=>({atualizarPost:async()=>{atualizados++;throw Object.assign(Error('Post não encontrado'),{status:404});},criarPost:async()=>{criados++;return {};}});e.contasAtuais=async()=>[{_id:'ig1',platform:'instagram',isActive:true}];
+ const quando=somaMinutos(agoraNoFuso('America/Sao_Paulo'),60);
+ await assert.rejects(e.agendar(it.id,{quando,somenteAtualizar:true}),/não encontrado/);assert.equal(criados,0);assert.equal(atualizados,1);assert.equal((await e.itens.ler(it.id)).zernio.postId,'postantigo');
+});
