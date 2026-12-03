@@ -40,10 +40,10 @@ $job$);
 
 -- Avisos de venda.
 select cron.schedule('estudio-vendas-push', '* * * * *', $job$
-  select net.http_post(
+  select net.http_get(
     url := rtrim((select decrypted_secret from vault.decrypted_secrets where name = 'estudio_site_url'), '/') || '/api/notificacoes/vendas/cron',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'estudio_cron_secret')),
-    body := '{}'::jsonb, timeout_milliseconds := 55000
+    headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'estudio_cron_secret')),
+    timeout_milliseconds := 55000
   )
   where exists (select 1 from public.estudio_venda_push_entregas where estado = 'pendente' and proxima_em <= now())
      or to_char(now() at time zone 'America/Sao_Paulo', 'HH24:MI') between '20:00' and '20:02';
@@ -63,7 +63,7 @@ $job$);
 
 -- Agora: preenche o índice de todas as contas (as atrasadas publicam no minuto seguinte).
 select net.http_get(
-  url := rtrim((select decrypted_secret from vault.decrypted_secrets where name = 'estudio_site_url'), '/') || '/api/cron',
+  url := rtrim((select decrypted_secret from vault.decrypted_secrets where name = 'estudio_site_url'), '/') || '/api/cron?indice=1',
   headers := jsonb_build_object('Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'estudio_cron_secret')),
   timeout_milliseconds := 60000
 ) as disparo;

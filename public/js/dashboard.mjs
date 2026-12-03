@@ -1,6 +1,7 @@
 import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.189.0';
 import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.189.0';
 import {mascote,cenaHeroi} from './mascote.mjs?v=4.189.0';
+import {pararCampanha,resumoParada} from './campaign-control.mjs';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR'));
@@ -87,10 +88,42 @@ function vCampanhas(){const agora=new Date(),lista=(estado.campanhas||[]).map(c=
  const ativas=lista.filter(x=>x.p.restantes),base=ativas.length?ativas:lista.slice(0,1),soma=k=>base.reduce((n,x)=>n+x.p[k],0),fim=base.map(x=>x.p.fim).sort().at(-1),data=t=>t.slice(8,10)+'/'+t.slice(5,7)+' às '+t.slice(11);
  const cartao=(cor,quem,titulo,valor,sub)=>'<article style="background:'+CORES_CAMPANHA[cor]+'"><div class="dash-kpi-head"><span>'+titulo+'</span>'+mascote(quem,52)+'</div>'+valor+'<small>'+sub+'</small></article>';
  return '<section class="dash-campanhas" aria-label="Campanhas em andamento"><div class="dash-camp-numeros">'+cartao('postadas','ideia','Já postadas','<b>'+num(soma('postadas'))+'</b>','de '+num(soma('total'))+' publicações')+cartao('restantes','views','Faltam postar','<b>'+num(soma('restantes'))+'</b>',ativas.length+(ativas.length===1?' campanha em andamento':' campanhas em andamento'))+cartao('tempo','media','Tempo para acabar','<b data-dash-fim="'+esc(fim)+'">'+tempoRestante(Date.parse(fim)-agora)+'</b>','horas : minutos : segundos · termina '+data(fim))+'</div>'+
- '<div class="dash-camp-lista">'+lista.slice(0,6).map(({c,p})=>'<div class="dash-camp-linha"><div><b>'+esc(c.nome)+'</b><small>'+(p.restantes?'Próximo post '+data(p.proximo):'Concluída em '+data(p.fim))+(c.status==='parcial'?' · '+num((c.total||0)-(c.agendados||0))+' não foram agendadas':'')+(c.status==='agendando'&&Date.now()-Date.parse(c.atualizadoEm)>600000?' · pausada: abra a Biblioteca e toque em Continuar':'')+'</small><div class="dash-camp-barra"><i style="width:'+Math.round(p.postadas/p.total*100)+'%"></i></div></div><span><b>'+num(p.postadas)+'</b><small>postadas</small></span><span><b>'+num(p.restantes)+'</b><small>faltam</small></span><span class="dash-camp-tempo"><b data-dash-fim="'+esc(p.fim)+'">'+tempoRestante(p.faltaMs)+'</b><small>para acabar</small></span></div>').join('')+'</div><p class="dash-caption">Contado pelo horário marcado de cada publicação. Confira em Posts se alguma falhou.</p></section>';
+ '<div class="dash-camp-lista">'+lista.slice(0,6).map(({c,p})=>'<div class="dash-camp-item"><div class="dash-camp-linha"><div><b>'+esc(c.nome)+'</b><small>'+(p.restantes?'Próximo post '+data(p.proximo):'Concluída em '+data(p.fim))+(c.status==='parcial'?' · '+num((c.total||0)-(c.agendados||0))+' não foram agendadas':'')+(c.status==='agendando'&&Date.now()-Date.parse(c.atualizadoEm)>600000?' · pausada: abra a Biblioteca e toque em Continuar':'')+'</small><div class="dash-camp-barra"><i style="width:'+Math.round(p.postadas/p.total*100)+'%"></i></div></div><span><b>'+num(p.postadas)+'</b><small>postadas</small></span><span><b>'+num(p.restantes)+'</b><small>faltam</small></span><span class="dash-camp-tempo"><b data-dash-fim="'+esc(p.fim)+'">'+tempoRestante(p.faltaMs)+'</b><small>para acabar</small></span></div>'+detalheCampanha(c,agora)+'</div>').join('')+'</div><p class="dash-caption">Contado pelo horário marcado de cada publicação. Confira em Posts se alguma falhou.</p></section>';
+}
+// Onde e quando: por conta, os horários que já passaram (postadas pela agenda), o próximo e o que o Instagram confirmou no período.
+export function porContaCampanha(c,agora=new Date(),contas=[],dados=[]){
+ return Object.entries(c?.agenda||{}).map(([key,lista])=>{const horas=[...(lista||[])].sort(),feitas=horas.filter(t=>Date.parse(t)<=+agora),conta=contas.find(x=>keyConta(x)===key),d=dados.find(x=>keyConta(x)===key);
+  return {key,usuario:conta?.usuario||d?.usuario||key.split('/').pop(),total:horas.length,postadas:feitas.length,ultimos:feitas.slice(-5).reverse(),proximo:horas.find(t=>Date.parse(t)>+agora)||'',confirmadas:d&&!d.erro?d.totais?.posts??null:null,erro:d?.erro?true:false};}).sort((a,b)=>b.postadas-a.postadas||a.usuario.localeCompare(b.usuario));
+}
+function detalheCampanha(c,agora){
+ const linhas=porContaCampanha(c,agora,estado.contas||[],estado.dados||[]);if(!linhas.length)return '';
+ const data=t=>t.slice(8,10)+'/'+t.slice(5,7)+' às '+t.slice(11,16);
+ const acoes='<div class="dash-camp-acoes">'+(estado.parando===c.id?'<span>Parando em todas as contas…</span>':'<button type="button" class="dash-camp-parar" data-dash-parar="'+esc(c.id)+'">Parar campanha</button><a href="#biblioteca">Retomar ou reprocessar na Biblioteca →</a>')+(estado.avisoCampanha?.[c.id]?'<small>'+esc(estado.avisoCampanha[c.id])+'</small>':'')+'</div>';
+ return acoes+'<details class="dash-camp-detalhe"><summary>Ver onde e quando foi postado</summary><div class="dash-camp-contas">'+linhas.map(l=>'<div class="dash-camp-conta"><div class="dash-camp-conta-topo"><b>@'+esc(l.usuario)+'</b><span>'+num(l.postadas)+' de '+num(l.total)+' pelo horário</span><a href="https://www.instagram.com/'+encodeURIComponent(l.usuario)+'/" target="_blank" rel="noopener noreferrer">Ver perfil ↗</a></div>'+
+  '<small>'+(l.ultimos.length?'Saíram: '+l.ultimos.map(data).join(' · ')+(l.postadas>l.ultimos.length?' · e mais '+num(l.postadas-l.ultimos.length):''):'Nenhum horário passou ainda')+'</small>'+
+  '<small>'+(l.proximo?'Próximo: '+data(l.proximo):'Sem próximos horários')+' · '+(l.erro?'leitura do Instagram pendente':l.confirmadas==null?'conferindo no Instagram…':'Instagram mostra '+num(l.confirmadas)+' publicação(ões) no período')+'</small></div>').join('')+'</div><p class="dash-caption">“Pelo horário” conta os posts cuja hora marcada já passou. O número do Instagram vem da própria conta, no período escolhido acima. Se ficar menor, confira o post em Posts.</p></details>';
 }
 async function carregarCampanhas(){const dono=estado.chave;try{const r=await apiAtual('biblioteca');if(dono!==estado.chave)return;estado.campanhas=r?.campanhas||[];pintar();}catch{}}
+globalThis.document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-dash-parar]');if(!b||!b.closest('#dashRaiz'))return;const c=(estado.campanhas||[]).find(x=>x.id===b.dataset.dashParar);if(!c||estado.parando)return;
+ if(!confirm('Parar "'+c.nome+'"? Os posts que ainda não saíram serão cancelados em todas as contas. O que já foi publicado continua no ar.'))return;
+ estado.parando=c.id;estado.avisoCampanha={...(estado.avisoCampanha||{})};pintar();
+ try{const r=await pararCampanha(c,apiAtual);estado.avisoCampanha[c.id]='Parada: '+resumoParada(r)+' Para relançar, abra a Biblioteca.';}catch(x){estado.avisoCampanha[c.id]='Não deu para parar: '+(x.message||x);}
+ finally{estado.parando=null;await carregarCampanhas();pintar();}});
 globalThis.document&&setInterval(()=>{const agora=Date.now();let acabou=false;for(const el of document.querySelectorAll('[data-dash-fim]')){const falta=Date.parse(el.dataset.dashFim)-agora,texto=tempoRestante(falta);if(el.textContent!==texto){el.textContent=texto;acabou||=falta<=0;}}if(acabou)pintar();},1000);
+// Atualiza campanhas e contas sem limpar a tela: ~2 min depois de cada horário de post e, com campanha ativa, a cada 5 min.
+async function atualizarSilencioso(){
+ if(estado.carregando||estado.silencioso||!estado.contas?.length)return;estado.silencioso=true;const rodada=estado.rodada,api=apiAtual;
+ try{await carregarCampanhas();for(const c of [...estado.contas]){let d;try{d=await api('dashboard/conta',{metodo:'POST',corpo:{integracao:c.integracao,conta:c.conta,periodo:estado.periodo,de:estado.de,ate:estado.ate}});}catch{continue;}
+  if(rodada!==estado.rodada)return;const i=estado.dados.findIndex(x=>keyConta(x)===keyConta(c));if(i>=0)estado.dados[i]=d;else estado.dados.push(d);pintar();}
+  estado.atualizadoEm=new Date().toISOString();const r=globalThis.document?.querySelector('#dashRaiz .dash-updated');if(r)r.textContent='Atualizado às '+new Date(estado.atualizadoEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+ finally{estado.silencioso=false;}
+}
+export function precisaAtualizar(campanhas,ultima,agora=Date.now()){
+ const horas=(campanhas||[]).filter(c=>c.status!=='rascunho').flatMap(c=>Object.values(c.agenda||{}).flat()).map(t=>Date.parse(t)+120000).filter(Number.isFinite);
+ if(horas.some(t=>t>ultima&&t<=agora))return true;
+ return horas.some(t=>t>agora)&&agora-ultima>=300000;
+}
+globalThis.document&&setInterval(()=>{if(!document.getElementById('dashRaiz')||document.visibilityState==='hidden'||!estado.atualizadoEm)return;if(precisaAtualizar(estado.campanhas,Date.parse(estado.atualizadoEm)))atualizarSilencioso();},30000);
 async function carregar() {
   const rodada = ++estado.rodada, api = apiAtual;
   Object.assign(estado, { carregando: true, erro: '', dados: [] }); pintar(true); carregarCampanhas();

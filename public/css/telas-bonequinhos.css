@@ -272,3 +272,21 @@
 #libraryStudio .lb-resumo{margin-bottom:14px}
 #libraryStudio .lb-semana i[style="height:0%"]{background:#333}
 #libraryStudio .lb-pausada{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:#e8ad00;color:#0b0b0b;font-size:12px}
+
+/* Campanha: onde e quando por conta + parar */
+#dashRaiz .dash-camp-item{border-bottom:1px solid #ffffff12;padding-bottom:10px}
+#dashRaiz .dash-camp-item:last-child{border-bottom:0}
+#dashRaiz .dash-camp-item .dash-camp-linha{border-bottom:0}
+#dashRaiz .dash-camp-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:2px 0 8px}
+#dashRaiz .dash-camp-acoes a{color:inherit;opacity:.75;font-size:13px}
+#dashRaiz .dash-camp-acoes small{flex-basis:100%;opacity:.8;font-size:12.5px;line-height:1.45}
+#dashRaiz .dash-camp-parar{border:1px solid #ff6b6b66;background:#ff6b6b14;color:#ff9b9b;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#dashRaiz .dash-camp-parar:hover{background:#ff6b6b26}
+#dashRaiz .dash-camp-detalhe summary{cursor:pointer;font-size:13px;opacity:.85;padding:4px 0}
+#dashRaiz .dash-camp-contas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:8px}
+#dashRaiz .dash-camp-conta{border:1px solid #ffffff14;border-radius:14px;padding:12px 14px;display:grid;gap:5px;background:#ffffff06}
+#dashRaiz .dash-camp-conta-topo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#dashRaiz .dash-camp-conta-topo span{opacity:.75;font-size:12.5px}
+#dashRaiz .dash-camp-conta-topo a{margin-left:auto;font-size:12.5px;color:inherit;opacity:.75}
+#dashRaiz .dash-camp-conta small{opacity:.75;font-size:12.5px;line-height:1.45}
+@media(max-width:700px){#dashRaiz .dash-camp-contas{grid-template-columns:1fr}}
