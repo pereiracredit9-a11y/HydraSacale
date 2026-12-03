@@ -182,6 +182,34 @@
 :root[data-theme="monobots"] .tema-card[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
 :root[data-theme="monobots"] .tema-card[aria-pressed="true"]::after { background-color: #63636d; }
 
+/* ---------- mascotes temáticos: o acessório de cada área (mono-temas.mjs) ---------- */
+/* "rotate" é propriedade própria: gira a engrenagem sem disputar com o "transform: none" das camadas */
+:root[data-theme="monobots"] .mb-gira { animation: mb-gira 16s linear infinite; }
+:root[data-theme="monobots"] .mb-a { transform-box: fill-box; transform-origin: center; animation: mb-a-boia 2.4s ease-in-out infinite alternate; }
+:root[data-theme="monobots"] .mb-a-contra { animation: mb-gira 6s linear infinite reverse; }
+:root[data-theme="monobots"] .mb-a-moeda { animation: mb-a-moeda 3.4s ease-in-out infinite; }
+:root[data-theme="monobots"] .mb-a-pinga { animation: mb-a-pinga 2.2s ease-in infinite; }
+:root[data-theme="monobots"] .mb-a-voa { animation: mb-a-voa 2.8s ease-in-out infinite; }
+:root[data-theme="monobots"] :is(.mb-a-grita, .mb-a-chave, .mb-a-escreve) { transform-origin: 10% 90%; animation: mb-a-balanca 1.8s ease-in-out infinite alternate; }
+:root[data-theme="monobots"] :is(.mb-a-som, .mb-a-flash, .mb-a-faisca, .mb-a-sms) { animation: mb-a-pisca 2.6s ease-in-out infinite; }
+:root[data-theme="monobots"] :is(.mb-a-pulsa, .mb-a-elo) { animation: mb-a-pulsa 2.2s ease-in-out infinite; }
+:root[data-theme="monobots"] .mb-a-segredo { animation: mb-a-segredo 4s ease-in-out infinite; }
+:root[data-theme="monobots"] :is(.mb-a-barra1, .mb-a-barra2, .mb-a-barra3) { transform-origin: 50% 100%; animation: mb-a-barra 2.4s ease-in-out infinite; }
+:root[data-theme="monobots"] :is(.mb-a-folha, .mb-a-ponteiro, .mb-a-dardo) { transform-origin: 50% 100%; animation: mb-a-balanca 2.2s ease-in-out infinite alternate; }
+:root[data-theme="monobots"] :is(.mb-a-ponto1, .mb-a-ponto2, .mb-a-ponto3) { animation: mb-fila 1.4s ease-in-out infinite; }
+:root[data-theme="monobots"] :is(.mb-a-barra2, .mb-a-ponto2) { animation-delay: .2s; }
+:root[data-theme="monobots"] :is(.mb-a-barra3, .mb-a-ponto3) { animation-delay: .4s; }
+@keyframes mb-gira { to { rotate: 360deg; } }
+@keyframes mb-a-boia { from { transform: translateY(.8px); } to { transform: translateY(-1.4px); } }
+@keyframes mb-a-moeda { 0%, 60%, 100% { transform: scaleX(1); } 70% { transform: scaleX(.1); } 80% { transform: scaleX(-1); } 90% { transform: scaleX(.1); } }
+@keyframes mb-a-pinga { 0% { transform: translateY(-12px); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translateY(5px); opacity: 0; } }
+@keyframes mb-a-voa { 0%, 100% { transform: translate(0, 0) rotate(0); } 45% { transform: translate(2px, -5px) rotate(-8deg); } 70% { transform: translate(-1px, -1px) rotate(5deg); } }
+@keyframes mb-a-balanca { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@keyframes mb-a-pisca { 0%, 55%, 100% { opacity: 1; transform: scale(1); } 70% { opacity: .15; transform: scale(.8); } 85% { opacity: 1; transform: scale(1.18); } }
+@keyframes mb-a-pulsa { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes mb-a-segredo { 0%, 15%, 100% { transform: rotate(0); } 40%, 55% { transform: rotate(135deg); } 75% { transform: rotate(-60deg); } }
+@keyframes mb-a-barra { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.45); } }
+
 @media (prefers-reduced-motion: reduce) {
   .mb-bot *, :root[data-theme="monobots"] .mb-bot * { animation: none !important; transition: none !important; }
   :root[data-theme="monobots"] .mb-objeto, :root[data-theme="monobots"] #tela.mb-entrando > * { animation: none !important; }

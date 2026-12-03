@@ -43,3 +43,9 @@ Voltar: [[Início]] · Junto com: [[Mobile]]
 - Corrigido: abertura (sem brilho vermelho), login (botão branco sumia no cartão claro; polvo e vermelho), ícone de toque no iPhone, Admin cortado em 390 px (`admin.css:146`) e vermelho do Admin.
 - Testes: `node --test` 1329, 1324 ok, 0 falhas, 5 pulados. Sem commit, push ou deploy.
 - Pendências: `docs/mono-bots/design.md`.
+
+## Telegram: cards, abas, Dados e Financeiro (02/12) - feito
+- Cards com ícones no topo (pausar/ativar, excluir, editar, pasta=fluxo), selo Online/Offline, foto redonda central. Abas em uma linha (grade 3x2 no celular) + aba Financeiro.
+- Novo public/js/telegram-dados-view.mjs (GET /api/telegram/dados): carregando, erro, 404 "Dados indisponíveis", vazio; gráfico SVG próprio com tabela alternativa. CSS no fim de telegram-painel.css.
+- Testes: node --test 1703, 1693 ok, 4 falhas (CSS neutro: falta rodar o gerador; 2 integration-removal; vercel-peso), 6 pulados. Prévia foxpriv, dark, monobots e 390 px (iframe). Sem commit.
+- Pendente: subir versão/?v= e rodar o gerador; testar em celular real; Bolso conferir toque.

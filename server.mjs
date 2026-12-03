@@ -641,6 +641,7 @@ function rotas(ref, dependencies = {}) {
           if(seg[0]==='telegram'){
             const id=seg[2],origin=origemPagamentos(req);
             if(m==='GET'&&seg.length===1)return responder(res,200,{...await telegram.listar(user.id),integracaoPix:!!await telegram.integracaoPix(user.id),cron:'/api/telegram/cron',admin:telegram.ehAdmin(user.email),biblioteca:await telegram.biblioteca().catch(()=>[])});
+            if(m==='GET'&&seg[1]==='dados'&&seg.length===2)return responder(res,200,await telegram.dados(user.id,url.searchParams.get('periodo')));
             if(m==='POST'&&seg[1]==='verificar'&&seg.length===2)return responder(res,200,await telegram.verificar(user.id,await lerJSONCorpo(req)));
             if(seg[1]==='biblioteca'){
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.publicar(user.id,user.email,await lerJSONCorpo(req)));

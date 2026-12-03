@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {AREAS,estadoDe,trocarFavicon} from '../public/js/mono-bots.mjs';
 import {OBJETOS,FALAS,CARGA,CONVITES} from '../public/js/mono-bots-equipe.mjs';
+import {TEMAS,dentes} from '../public/js/mono-temas.mjs';
 import {neutralizar,cinza,gerar} from '../ferramentas/gerar-mono-bots-neutros.mjs';
 
 const ler=async f=>(await readFile(new URL('../'+f,import.meta.url),'utf8')).replace(/\r/g,'');
@@ -105,4 +106,30 @@ test('movimento reduzido para tudo o que é novo: entrada, objeto e confete',asy
   const css=await ler('public/css/mono-bots.css'),bloco=css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
   assert.match(bloco,/\.mb-objeto/);assert.match(bloco,/#tela\.mb-entrando > \*/);
   assert.match(bloco,/\.mb-faixa\.mb-festa::after\s*\{[^}]*content:\s*none/);
+});
+
+test('cada área tem mascote temático próprio, inclusive o Financeiro',()=>{
+  assert.deepEqual(Object.keys(TEMAS).sort(),Object.keys(AREAS).sort());
+  assert.ok(AREAS.financeiro);
+  assert.equal(new Set(Object.values(TEMAS).map(t=>t.acessorio)).size,Object.keys(TEMAS).length,'nenhum acessório repetido');
+  for(const [area,t] of Object.entries(TEMAS)){
+    assert.match(t.acessorio,/<(path|circle|g) /,area);
+    assert.doesNotMatch(t.acessorio,/undefined|NaN|<script|href=/,area);
+  }
+});
+
+test('ajustes é engrenagem que gira; financeiro, integrações e posts têm forma própria',()=>{
+  for(const a of ['ajustes','financeiro','integracoes','posts']){assert.ok(TEMAS[a].corpo,a);assert.equal(TEMAS[a].olhos.length,2,a);}
+  assert.equal(TEMAS.ajustes.gira,true);
+  assert.equal(dentes(8,25,20).match(/[ML]/g).length,32,'8 dentes de 4 pontos');
+  assert.ok(TEMAS.integracoes.pinos,'tomada com pinos');
+});
+
+test('o painel veste os bonequinhos e o movimento reduzido para os acessórios',async()=>{
+  const js=await ler('public/js/mono-bots.mjs'),css=await ler('public/css/mono-bots.css');
+  assert.match(js,/mascote\(aba\.dataset\.aba,28\)/);assert.match(js,/el\.append\(mascote\(area,56\)/);
+  // a engrenagem usa "rotate": o "transform" das camadas é travado pelo tema
+  assert.match(css,/\.mb-a \{[^}]*animation:/);assert.match(css,/@keyframes mb-gira \{ to \{ rotate: 360deg; \} \}/);
+  for(const [,nome] of css.matchAll(/animation(?:-name)?:\s*(mb-[\w-]+)/g))assert.ok(css.includes('@keyframes '+nome+' '),nome);
+  assert.match(css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)')),/\.mb-bot \*[^{]*\{ animation: none !important/);
 });

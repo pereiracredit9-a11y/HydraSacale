@@ -26,7 +26,8 @@ export const OBJETOS={
   integracoes:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   ajustes:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   hydrasms:'<rect x="4" y="5" width="16" height="12" rx="3"/><path d="M8 17v4l4-4M8 11h8"/>',
-  admin:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'
+  admin:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  financeiro:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-1.5-2-6-1.5-5.5 1s5.5 1.5 5 4.5-4.5 2.5-6 .5M12 6v12"/>'
 };
 
 // Faixa do topo: uma fala por visita à área.
@@ -54,7 +55,8 @@ export const FALAS={
   integracoes:['Conecte só o que você vai usar.','Cada conexão no seu lugar.'],
   ajustes:['Deixe o estúdio do seu jeito.','Pequenos ajustes, rotina mais leve.'],
   hydrasms:['Escolha o país e o serviço com atenção.','Confira o preço antes de pedir.'],
-  admin:['Visão de quem cuida da casa.','Revise antes de mudar o acesso de alguém.']
+  admin:['Visão de quem cuida da casa.','Revise antes de mudar o acesso de alguém.'],
+  financeiro:['Cada centavo no seu lugar.','Confira entradas e saídas com calma.']
 };
 
 // Tela vazia: convite para o próximo passo.
@@ -64,7 +66,8 @@ export const CONVITES={
   'importar-perfil':'Escolha um perfil para importar.',maturador:'Adicione uma conta para começar.',canvas:'Crie um fluxo no Canvas.',telegram:'Conecte um bot e monte um fluxo.',
   machine:'Solte um material na bancada.',resultados:'Publique e volte para conferir os números.',ranking:'As posições aparecem quando houver dados.',campanhas:'Crie uma campanha.',
   'priv-painel':'Comece pela sua página.','bio-priv':'Monte uma página.',remarketing:'Prepare o terreno com uma boa oferta.',clientes:'Os clientes aparecem depois de uma compra.',
-  cofre:'Guarde um item no Cofre.',integracoes:'Conecte uma conta.',ajustes:'Escolha o que quer configurar.',hydrasms:'Escolha um serviço para começar.',admin:'Nada para revisar nesta lista.'
+  cofre:'Guarde um item no Cofre.',integracoes:'Conecte uma conta.',ajustes:'Escolha o que quer configurar.',hydrasms:'Escolha um serviço para começar.',admin:'Nada para revisar nesta lista.',
+  financeiro:'As movimentações aparecem depois de uma venda.'
 };
 
 // Carregamento real: as frases se alternam enquanto a tela espera os dados.
@@ -76,5 +79,6 @@ export const CARGA={
   resultados:['Somando os números…','Desenhando os gráficos…'],ranking:['Contando as posições…','Montando o pódio…'],campanhas:['Abrindo suas campanhas…','Conferindo os dados…'],
   'priv-painel':['Montando seu painel…','Conferindo os dados…'],'bio-priv':['Abrindo suas páginas…','Montando a prévia…'],remarketing:['Reunindo seus contatos…','Conferindo as ofertas…'],
   clientes:['Buscando seus clientes…','Organizando a lista…'],cofre:['Abrindo o Cofre…','Conferindo a fechadura…'],integracoes:['Conferindo as conexões…','Lendo as integrações…'],
-  ajustes:['Abrindo os ajustes…','Lendo suas preferências…'],hydrasms:['Buscando os serviços…','Conferindo os preços…'],admin:['Reunindo os dados…','Montando a visão geral…']
+  ajustes:['Abrindo os ajustes…','Lendo suas preferências…'],hydrasms:['Buscando os serviços…','Conferindo os preços…'],admin:['Reunindo os dados…','Montando a visão geral…'],
+  financeiro:['Contando as moedas…','Conferindo o saldo…']
 };

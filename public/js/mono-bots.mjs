@@ -2,6 +2,7 @@
 // O trecho entre <desenho> é copiado igual na prévia (docs/mono-bots/previa.html).
 import {OBJETOS,FALAS,CARGA,CONVITES} from './mono-bots-equipe.mjs?v=1';
 import {CSS_PROGRESSO,PERSONAGENS_PROGRESSO,criarCenaProgresso,atualizarCenaProgresso} from './mono-progresso.mjs?v=1';
+import {vestir} from './mono-temas.mjs?v=1';
 // <desenho>
 // Polígono de cantos arredondados em uma grade 48x48.
 export function arredondado(pontos,raio){
@@ -70,8 +71,13 @@ export function soltar(alvo){for(const b of alvo.querySelectorAll('.mb-bot')){b.
 
 // ---------- painel ----------
 // aba do menu: [forma, cor]
-export const AREAS={semana:['circulo','#2f8cff'],direct:['nuvem','#12b5a5'],pauta:['macio','#f29100'],posts:['quadrado','#8b5cf6'],storylink:['gota','#e547c4'],clonador:['trevo','#22b455'],biblioteca:['pilula','#5b6cff'],'importar-perfil':['triangulo','#00a8e8'],maturador:['bolha','#4fbf26'],canvas:['losango','#b44cf0'],telegram:['pentagono','#1d9bf0'],machine:['hexagono','#ff7a1a'],resultados:['macio','#00b878'],ranking:['triangulo','#e0a800'],campanhas:['trevo','#d95bf5'],'priv-painel':['hexagono','#7c7cff'],'bio-priv':['circulo','#f05bb5'],remarketing:['gota','#00bcd4'],clientes:['bolha','#8fb800'],cofre:['quadrado','#c99a2e'],integracoes:['losango','#26c6a0'],ajustes:['pilula','#8d99ae'],hydrasms:['nuvem','#3d7bff'],admin:['pentagono','#a78bfa']};
+export const AREAS={semana:['circulo','#2f8cff'],direct:['nuvem','#12b5a5'],pauta:['macio','#f29100'],posts:['quadrado','#8b5cf6'],storylink:['gota','#e547c4'],clonador:['trevo','#22b455'],biblioteca:['pilula','#5b6cff'],'importar-perfil':['triangulo','#00a8e8'],maturador:['bolha','#4fbf26'],canvas:['losango','#b44cf0'],telegram:['pentagono','#1d9bf0'],machine:['hexagono','#ff7a1a'],resultados:['macio','#00b878'],ranking:['triangulo','#e0a800'],campanhas:['trevo','#d95bf5'],'priv-painel':['hexagono','#7c7cff'],'bio-priv':['circulo','#f05bb5'],remarketing:['gota','#00bcd4'],clientes:['bolha','#8fb800'],cofre:['quadrado','#c99a2e'],integracoes:['losango','#26c6a0'],ajustes:['pilula','#8d99ae'],hydrasms:['nuvem','#3d7bff'],admin:['pentagono','#a78bfa'],financeiro:['circulo','#14925a']};
 export const botDaArea=aba=>AREAS[aba]||AREAS.semana;
+// Mascote da área: o bonequinho dela já vestido com o acessório do tema.
+export function mascote(area,tam){
+  const [forma,cor]=botDaArea(area);
+  return vestir(criarBot(forma,cor,tam),area,cor,FORMAS[forma].slice(2));
+}
 export const PERSONAGENS_MATURADOR={
   hero:['bolha','#4fbf26',126],sombra:['macio','#9a55e8',76],
   conta:['macio','#f29100',42],perfil:['gota','#9a55e8',42],rotina:['bolha','#4fbf26',42],
@@ -120,7 +126,7 @@ function painel(){
   // Faixa do topo: bonequinho da área, uma fala e o objeto dele.
   function faixa(area){
     let el=faixas.get(area);
-    if(!el){el=caixa('mb-faixa');el.append(criarBot(...botDaArea(area),56),texto('mb-fala',''));objeto(el,area);faixas.set(area,el);}
+    if(!el){el=caixa('mb-faixa');el.append(mascote(area,56),texto('mb-fala',''));objeto(el,area);faixas.set(area,el);}
     const fala=el.querySelector('.mb-fala'),nova=FALAS[area][Math.max(0,visita)%FALAS[area].length];
     if(fala.textContent!==nova)fala.textContent=nova;
     return el;
@@ -130,7 +136,7 @@ function painel(){
     const repetida=estado==='vazio'&&document.querySelector('.mb-deco[data-estado="vazio"]:not([data-mini])');
     const mini=!!repetida||(el.clientWidth||999)<360||el.classList.contains('ajuda');
     const deco=caixa('mb-deco',el.tagName==='P'?'span':'div');deco.dataset.estado=estado;if(mini)deco.dataset.mini='';
-    deco.append(criarBot(...botDaArea(area),mini?40:76));
+    deco.append(mascote(area,mini?40:76));
     if(!mini)objeto(deco,area);
     if(estado==='carga'){const f=texto('mb-fala',CARGA[area][0]);f.dataset.area=area;deco.append(f);}
     else if(estado==='vazio'&&!mini)deco.append(texto('mb-fala',CONVITES[area]));
@@ -145,7 +151,7 @@ function painel(){
   // Aviso de sucesso comemora; aviso de erro lamenta.
   function reagir(aviso,area){
     aviso.dataset.mb='';const ruim=aviso.classList.contains('fx-ruim'),ic=aviso.querySelector('.fx-ic');
-    ic?.prepend(criarBot(...(ruim?['gota','#ffa94d']:botDaArea(area)),30));
+    ic?.prepend(ruim?criarBot('gota','#ffa94d',30):mascote(area,30));
     if(aviso.classList.contains('fx-dica'))return;
     const f=faixas.get(area);if(!f)return;
     const classe=ruim?'mb-ops':'mb-festa';f.classList.remove('mb-festa','mb-ops');f.classList.add(classe);setTimeout(()=>f.classList.remove(classe),1800);
@@ -169,12 +175,12 @@ function painel(){
     for(const slot of document.querySelectorAll('[data-mono-mini]'))if(!slot.querySelector('.mp-mini')){
       const spec=PERSONAGENS_PROGRESSO[slot.dataset.monoMini]||PERSONAGENS_PROGRESSO.cadastro,mini=caixa('mp-mini','span');mini.dataset.estado=slot.dataset.monoAtivo==='true'?'ativo':'pendente';mini.append(criarBot(spec[0],spec[1],22));slot.prepend(mini);
     }
-    for(const aba of document.querySelectorAll('.topo .aba[data-aba]'))if(!aba.querySelector(':scope>.mb-bot'))aba.prepend(criarBot(...botDaArea(aba.dataset.aba),28));
+    for(const aba of document.querySelectorAll('.topo .aba[data-aba]'))if(!aba.querySelector(':scope>.mb-bot'))aba.prepend(mascote(aba.dataset.aba,28));
     const logo=document.querySelector('.topo .marca-logo');if(logo&&!logo.querySelector('.mb-bot'))logo.append(criarBot('macio','#e9e9ee',40,true));
     const marca=document.querySelector('.rkp-marca');if(marca&&!marca.querySelector('.mb-bot'))marca.prepend(criarBot('macio','#e9e9ee',40,true));
     const entrada=document.querySelector('.login-mobile-brand');if(entrada&&!entrada.querySelector('.mb-bot'))entrada.prepend(criarBot('macio','#e9e9ee',44,true));
     const login=document.querySelector('.login-visual-corpo');
-    if(login&&!login.querySelector(':scope>.mb-turma')){const t=caixa('mb-turma');for(const a of ['posts','semana','direct','storylink','resultados'])t.append(criarBot(...botDaArea(a),64));login.append(t);}
+    if(login&&!login.querySelector(':scope>.mb-turma')){const t=caixa('mb-turma');for(const a of ['posts','semana','direct','storylink','resultados'])t.append(mascote(a,64));login.append(t);}
     const tela=document.getElementById('tela')||document.querySelector('.rkp-wrap'),aba=tela&&(tela.getAttribute('data-aba')||(tela.id?null:'ranking')),area=FALAS[aba]?aba:'semana';
     if(tela&&[...tela.children].some(c=>!c.classList.contains('mb-faixa'))){
       if(aba!==ultimaAba){ultimaAba=aba;visita++;tela.classList.add('mb-entrando');clearTimeout(fimEntrada);fimEntrada=setTimeout(()=>tela.classList.remove('mb-entrando'),800);}
