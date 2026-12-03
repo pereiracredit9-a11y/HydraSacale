@@ -569,6 +569,11 @@ function rotas(ref, dependencies = {}) {
             return responder(res,404,{erro:'Rota não encontrada.'});
           }
           if(seg[0]==='biblioteca'){
+            if(m==='GET'&&seg[1]==='armazenamento'){
+              const ctx=await integracoes.contexto(user.id,url.searchParams.get('integracao'),url.searchParams.get('conta'),estudio);
+              try{const cfg=await ctx.estudio.config(),cli=ctx.estudio.cliente(cfg);if(cfg.linha!=='instagram')return responder(res,200,{ok:true,provedor:cfg.linha});await cli.credentials('instagram_business_content_publish');await cli.bucket();return responder(res,200,{ok:true,provedor:'instagram',armazenamento:'pronto'});}
+              finally{if(ctx.cloud&&ctx.raiz)await fs.rm(ctx.raiz,{recursive:true,force:true});}
+            }
             res.setHeader('Cache-Control','no-store, private');
             if(m==='GET'&&seg.length===1)return responder(res,200,await contentLibrary.listar(user.id));
             if(m==='PUT'&&seg[1]==='contas')return responder(res,200,await contentLibrary.salvarPreferencia(user.id,await lerJSONCorpo(req)));
@@ -923,6 +928,11 @@ function rotas(ref, dependencies = {}) {
         }
         if (m === "POST" && seg[0] === "postar") return responder(res, 200, { novos: await puxarPostar() });
         // Nova publicação (feed): upload bruto da mídia + legenda + horário + redes, um post por chamada
+        if (m === 'POST' && seg[0] === 'publicacao-upload-confirmar') {
+          const b = await lerJSONCorpo(req), cfg = await estudio.config();
+          if (cfg.linha !== 'instagram') return responder(res, 400, { erro: 'Confirmação disponível para mídia do Instagram oficial.' });
+          return responder(res, 200, await estudio.cliente(cfg).confirmarUpload(b.path));
+        }
         if (m === "POST" && seg[0] === "publicacao-upload") {
           const b = await lerJSONCorpo(req);
           if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(b.tipo) || !Number.isFinite(b.bytes) || b.bytes <= 0 || b.bytes > LIMITE_ENVIO) throw Object.assign(new Error("Arquivo inválido. Use JPG, PNG, MP4 ou MOV até 400 MB."), { status: 400 });

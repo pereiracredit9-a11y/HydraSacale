@@ -68,7 +68,8 @@ export async function uploadDireto(item, api, progresso = () => {}) {
   if(tipo.startsWith("video/")){progresso(0);f=await prepararMetadadosVideo(f,item.metadados);item.metadadosLimpos=item.metadados?.limpar!==false;}
   if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(tipo)) throw Error("Formato não aceito. Escolha uma foto JPG/PNG ou um vídeo MP4/MOV. Para fotos HEIC do iPhone, exporte uma cópia em JPG.");
   let medidas = await medirArquivoBrowser(f, item.urlLocal);
-  const { uploadUrl, publicUrl, contentType, provider } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false } });
+  const { uploadUrl, mediaPath, publicUrl: initialUrl, contentType, provider } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false } });
+  let publicUrl = initialUrl;
   if (provider === 'instagram' && tipo.startsWith('image/')) {
     const image = new Image(); image.src = item.urlLocal; await image.decode();
     const scale = Math.min(1, 1440 / image.naturalWidth, 4096 / image.naturalHeight);
@@ -108,5 +109,6 @@ export async function uploadDireto(item, api, progresso = () => {}) {
     clearTimeout(timer);
   }
   }
+  if (provider === 'instagram' && mediaPath) publicUrl = (await api('publicacao-upload-confirmar', { metodo: 'POST', corpo: { path: mediaPath } })).publicUrl;
   return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false, ...(tipo.startsWith("video/")?{metadados:opcoesMetadados(item.metadados)}:{}), ...medidas };
 }

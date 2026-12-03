@@ -162,7 +162,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
         resultados[n]=prefix+(x.agora?': envio imediato solicitado; acompanhe em Posts.':x.quando?': programado para '+x.quando.replace('T',' ')+'.':': rascunho criado.');
       }catch(e){
         // Recusa clara do servidor (4xx) não deixa dúvida sobre o envio: o post conta como falha e a fila segue. Só a falta de resposta é incerta e interrompe.
-        const restricao=/feedback_required|checkpoint|challenge_required|spam|action.?blocked|temporariamente bloquead|atividade suspeita|too many requests/i.test(e?.message||'')||e?.status===429;
+        const restricao=/feedback_required|checkpoint|challenge_required|spam|action.?blocked|temporariamente bloquead|atividade suspeita|too many requests|preparar o armazenamento de mídia|consultar o armazenamento de mídia/i.test(e?.message||'')||e?.status===429||e?.code==='media_storage_unavailable';
         const duvida=agendando&&!(e?.status>=400&&e?.status<500);
         emitir(restricao?'Fila interrompida por restrição':'Falha na postagem',{resultado:duvida?'incerto':'erro',mensagem:e.message+(restricao?' A fila foi interrompida. Confira a conta antes de retomar.':'')});resultados[n]=prefix+': '+e.message+(duvida?' Confira o status em Posts antes de tentar programar novamente.':'');if(restricao||duvida||!confere()){parar=true;return;}}
     }
