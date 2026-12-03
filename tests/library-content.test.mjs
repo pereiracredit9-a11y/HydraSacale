@@ -128,3 +128,16 @@ await lib.resultado('alice','k',{agendados:1,resultados:['x']});assert.equal((aw
 await assert.rejects(lib.continuar('alice','k',{agenda:{}}),/não precisa/);
 await lib.campanha('alice',{...base,id:'k2'});await lib.resultado('alice','k2',{agendados:0,resultados:[]});
 const cont=await lib.continuar('alice','k2',{agenda:{'i/a':['2026-12-07T08:00']}});assert.equal(cont.campanha.status,'agendando');assert.deepEqual(cont.campanha.agenda,{'i/a':['2026-12-07T08:00']});});
+
+test('alternar automático: Reels primeiro e cada tipo espalhado pela campanha toda',()=>{
+  const mk=(t,i)=>({id:t[0]+i,formato:t==='reel'?'reel':'post',midias:t==='carrossel'?[{tipo:'image'},{tipo:'image'}]:[{tipo:t==='reel'?'video':'image'}]});
+  const posts=[...Array.from({length:99},(_,i)=>mk('carrossel',i)),...Array.from({length:16},(_,i)=>mk('foto',i)),...Array.from({length:29},(_,i)=>mk('reel',i))];
+  const o=organizarPosts(posts,'misturar');
+  assert.equal(o.length,144);assert.equal(new Set(o.map(p=>p.id)).size,144);
+  assert.deepEqual(o.slice(0,3).map(categoriaDe),['reel','foto','carrossel']);
+  let maior=0,c=1;for(let i=1;i<o.length;i++){c=categoriaDe(o[i])===categoriaDe(o[i-1])?c+1:1;maior=Math.max(maior,c);}
+  assert.ok(maior<=4,'sem blocos longos do mesmo tipo: '+maior);
+  assert.ok(o.slice(-30).some(p=>categoriaDe(p)==='reel'),'Reels também no fim');
+  assert.equal(categoriaDe(organizarPosts([mk('carrossel',0),mk('foto',0),mk('reel',0)],'alternado')[0]),'reel','um de cada tipo começa pelo Reels');
+  const desmarcado={...mk('reel',9),selecionado:false};assert.equal(organizarPosts([desmarcado,...posts.slice(0,3)],'misturar').at(-1),desmarcado);
+});

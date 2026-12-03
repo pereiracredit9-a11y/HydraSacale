@@ -19,14 +19,25 @@ export function categoriaDe(p){const f=formatoPublicacao(p);return f==='post'?(p
 export const selecionarCategoria=(posts,qual)=>posts.map(p=>({...p,selecionado:qual==='tudo'||categoriaDe(p)===qual}));
 // Posições (na lista completa) das publicações que o filtro mostra.
 export const indicesVisiveis=(posts,qual)=>posts.map((p,i)=>i).filter(i=>!qual||qual==='tudo'||categoriaDe(posts[i])===qual);
+// Reels sempre na frente quando os tipos se alternam; depois foto, carrossel e Story.
+const PRIORIDADE_TIPO=['reel','foto','carrossel','story'];
+const ordemTipo=k=>{const i=PRIORIDADE_TIPO.indexOf(k);return i<0?PRIORIDADE_TIPO.length:i;};
 export function organizarPosts(posts,modo,sorte=Math.random){
  if(modo==='inverter')return [...posts].reverse();
  if(modo==='embaralhar'){const l=[...posts];for(let i=l.length-1;i>0;i--){const j=Math.floor(sorte()*(i+1));[l[i],l[j]]=[l[j],l[i]];}return l;}
- if(modo!=='alternado')return [...posts];
- // um de cada tipo, na ordem em que os tipos aparecem; quem não está selecionado vai para o fim
+ if(modo!=='alternado'&&modo!=='misturar')return [...posts];
  const filas=new Map();for(const p of posts.filter(p=>p.selecionado!==false)){const k=categoriaDe(p);if(!filas.has(k))filas.set(k,[]);filas.get(k).push(p);}
- const out=[],listas=[...filas.values()];for(let i=0;listas.some(l=>i<l.length);i++)for(const l of listas)if(i<l.length)out.push(l[i]);
- return [...out,...posts.filter(p=>p.selecionado===false)];
+ const tipos=[...filas.keys()].sort((a,b)=>ordemTipo(a)-ordemTipo(b)),resto=posts.filter(p=>p.selecionado===false);
+ if(modo==='misturar'){
+  // alternar automático: cada tipo se espalha pela campanha inteira (o tipo que tem pouco não acaba no começo
+  // deixando o fim só com um formato). Empate de posição: Reels primeiro.
+  const marcados=tipos.flatMap((k,t)=>filas.get(k).map((p,i)=>({p,pos:i/filas.get(k).length,t})));
+  marcados.sort((a,b)=>a.pos-b.pos||a.t-b.t);
+  return [...marcados.map(x=>x.p),...resto];
+ }
+ // um de cada tipo: Reels, foto, carrossel… em rodadas até cada tipo acabar; quem não está selecionado vai para o fim
+ const out=[],listas=tipos.map(k=>filas.get(k));for(let i=0;listas.some(l=>i<l.length);i++)for(const l of listas)if(i<l.length)out.push(l[i]);
+ return [...out,...resto];
 }
 // Um intervalo escolhido em um toque: quantas publicações cabem por dia dentro da janela.
 export function ritmo(rotina,intervalo){return {intervalo,quantidade:Math.max(1,Math.ceil(janelaRotina(rotina).duracao/intervalo))};}
