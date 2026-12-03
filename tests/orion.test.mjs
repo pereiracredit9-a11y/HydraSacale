@@ -68,3 +68,27 @@ test("chave revogada desconecta sozinha e desconectar apaga o registro", async (
   assert.deepEqual(await s.desconectar("u1"), { conectada: false });
   assert.equal((await s.status("u1")).conectada, false);
 });
+
+
+test('chaves longas e tokens opacos são validados pela Orion sem truncar nem exigir prefixo local',async()=>{
+ const fake=fakeOrion(),{s,m}=await novo(fake);
+ for(const chave of ['orion_rt_'+ 'a'.repeat(512),'eyJhbGciOiJIUzI1NiJ9.'+'b'.repeat(400)+'.'+'c'.repeat(64),'nova_chave_'+ 'd'.repeat(1200)]){
+  const st=await s.conectar('u1',{chave:'  '+chave+'\n'});assert.equal(st.conectada,true);
+  const pedido=fake.chamadas.filter(x=>x.rota==='/auth/token').at(-1);assert.equal(JSON.parse(pedido.corpo).refresh_token,chave);
+  const salvo=await readFile(path.join(m.base.dados,'orion-chaves.json'),'utf8');assert.equal(salvo.includes(chave),false);assert.equal(JSON.stringify(st).includes(chave),false);
+ }
+});
+
+test('entrada vazia, controles, espaços internos e tamanho excessivo falham antes de chamar a Orion',async()=>{
+ const fake=fakeOrion(),{s}=await novo(fake);
+ for(const chave of ['',null,{},'abc','orion_rt_abc defgh','orion_rt_abc\ndefgh','orion_rt_abc\u200bdefgh','a'.repeat(8193)])await assert.rejects(s.conectar('u1',{chave}),e=>e.status===422);
+ assert.equal(fake.chamadas.length,0);
+});
+
+test('chave recusada pela Orion não substitui a conexão válida já salva',async()=>{
+ const fake=fakeOrion(),{s,m}=await novo(fake);await s.conectar('u1',{chave:CHAVE});
+ const antes=await readFile(path.join(m.base.dados,'orion-chaves.json'),'utf8'),rejeitada='novo_formato_'+ 'x'.repeat(400),ruim=fakeOrion({falhaToken:'revoked'});
+ const outra=new OrionService(m,{makeClient:c=>new OrionClient(c,{fetchFn:ruim.f})});
+ await assert.rejects(outra.conectar('u1',{chave:rejeitada}),e=>e.status===401&&e.codigo==='invalid_grant'&&!e.message.includes(rejeitada));
+ assert.equal(ruim.chamadas.length,1,'a recusa vem da Orion, não do formato local');assert.equal(await readFile(path.join(m.base.dados,'orion-chaves.json'),'utf8'),antes);assert.equal((await outra.status('u1')).conectada,true);
+});

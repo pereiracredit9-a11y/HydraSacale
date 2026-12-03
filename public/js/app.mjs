@@ -3,7 +3,7 @@ import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.m
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
-import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs';
+import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs?v=2';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
 import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.190.0';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';

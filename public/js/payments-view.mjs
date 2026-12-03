@@ -1,5 +1,5 @@
-import {vHub,registros,selecionada,compararPix} from './integrations-hub.mjs';
-import {carregarOrion,instalarOrion} from './orion-view.mjs';
+import {vHub,registros,selecionada,compararPix} from './integrations-hub.mjs?v=2';
+import {carregarOrion,instalarOrion} from './orion-view.mjs?v=2';
 const owner=S=>S.loginUsuario?.id||'local';
 const init=S=>S.pagamentos||(S.pagamentos={owner:owner(S),filtros:{ambiente:'producao',dias:1,status:'todos',busca:'',pagina:1},live:true,seq:0,provedor:null,conexao:null,aba:'config',categoria:'todas',pesquisa:''});
 export async function carregarPagamentos(S,api,render){

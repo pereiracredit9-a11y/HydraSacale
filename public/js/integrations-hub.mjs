@@ -1,6 +1,6 @@
 import {vIntegracoes} from './integrations-view.mjs';
 import {vNxGateConfig} from './payments-nxgate-view.mjs';
-import {vOrion,orionRegistros} from './orion-view.mjs';
+import {vOrion,orionRegistros} from './orion-view.mjs?v=2';
 export const provedores=[
  {id:'nxgate',nome:'NxGate',tipo:'pagamentos',sigla:'NX',titulo:'Pix que acompanha sua operação.',desc:'Gere cobranças Pix na Hydra Priv e acompanhe a confirmação de cada pagamento.',tags:['Pix','Hydra Priv','Webhooks'],doc:'https://nxgate.com.br/doc#webhooks'},
  {id:'savagepay',nome:'SavagePay',tipo:'pagamentos',sigla:'SP',titulo:'Pix direto, com confirmação em tempo real.',desc:'Gere cobranças Pix na Hydra Priv com a sua conta SavagePay e acompanhe cada pagamento.',tags:['Pix','Live View','Webhooks'],doc:'https://api.savagepays.com.br/api/v1'},
