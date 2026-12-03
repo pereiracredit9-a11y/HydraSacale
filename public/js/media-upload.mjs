@@ -62,15 +62,14 @@ export async function adequarFotoFeed(item) {
   item.adequadaFeed = true;
 }
 
-export async function uploadDireto(item, api, progresso = () => {}) {
+// Prepara o arquivo no navegador (metadados do vídeo, formato, medidas e JPEG para o Instagram oficial).
+export async function prepararArquivoEnvio(item, linha, progresso = () => {}, videoPronto = null) {
   let f = item.arquivo;
-  let tipo = tipoArquivo(f);
-  if(tipo.startsWith("video/")){progresso(0);f=await prepararMetadadosVideo(f,item.metadados);item.metadadosLimpos=item.metadados?.limpar!==false;}
+  let tipo = tipoArquivo(f); // o tipo vem do arquivo original (MOV continua MOV depois de limpar os metadados)
+  if(tipo.startsWith("video/")){progresso(0);f=videoPronto||await prepararMetadadosVideo(f,item.metadados);item.metadadosLimpos=item.metadados?.limpar!==false;}
   if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(tipo)) throw Error("Formato não aceito. Escolha uma foto JPG/PNG ou um vídeo MP4/MOV. Para fotos HEIC do iPhone, exporte uma cópia em JPG.");
   let medidas = await medirArquivoBrowser(f, item.urlLocal);
-  const { uploadUrl, mediaPath, publicUrl: initialUrl, contentType, provider } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false } });
-  let publicUrl = initialUrl;
-  if (provider === 'instagram' && tipo.startsWith('image/')) {
+  if (linha === 'instagram' && tipo.startsWith('image/')) {
     const image = new Image(); image.src = item.urlLocal; await image.decode();
     const scale = Math.min(1, 1440 / image.naturalWidth, 4096 / image.naturalHeight);
     const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -81,7 +80,13 @@ export async function uploadDireto(item, api, progresso = () => {}) {
     f = new File([blob], item.nome, { type: 'image/jpeg' }); tipo = 'image/jpeg';
     medidas = { w: canvas.width, h: canvas.height };
   }
-  // XHR exposes real byte progress on Safari as well as desktop browsers.
+  return { f, tipo, medidas };
+}
+export function descreverEnvio(item, { f, tipo, medidas }) {
+  return { tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false, ...(tipo.startsWith("video/")?{metadados:opcoesMetadados(item.metadados)}:{}), ...medidas };
+}
+// PUT do arquivo no endereço assinado. XHR exposes real byte progress on Safari as well as desktop browsers.
+export async function enviarParaEndereco(uploadUrl, f, tipo, progresso = () => {}) {
   if (typeof XMLHttpRequest !== "undefined") {
     await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -95,9 +100,10 @@ export async function uploadDireto(item, api, progresso = () => {}) {
       xhr.onabort = () => reject(Error("O upload foi interrompido."));
       xhr.send(f);
     });
-  } else {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15 * 60_000);
+    return;
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15 * 60_000);
   try {
     const r = await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": tipo }, body: f, credentials: "omit", signal: controller.signal });
     if (!r.ok) throw Error(`O armazenamento recusou o upload (HTTP ${r.status}). Tente enviar novamente.`);
@@ -108,7 +114,17 @@ export async function uploadDireto(item, api, progresso = () => {}) {
   } finally {
     clearTimeout(timer);
   }
-  }
-  if (provider === 'instagram' && mediaPath) publicUrl = (await api('publicacao-upload-confirmar', { metodo: 'POST', corpo: { path: mediaPath } })).publicUrl;
-  return { url: publicUrl, tipo: tipo.startsWith("video/") ? "video" : "image", bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false, ...(tipo.startsWith("video/")?{metadados:opcoesMetadados(item.metadados)}:{}), ...medidas };
+}
+
+export async function uploadDireto(item, api, progresso = () => {}) {
+  let f = item.arquivo;
+  let tipo = tipoArquivo(f);
+  if(tipo.startsWith("video/")){progresso(0);f=await prepararMetadadosVideo(f,item.metadados);item.metadadosLimpos=item.metadados?.limpar!==false;}
+  if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(tipo)) throw Error("Formato não aceito. Escolha uma foto JPG/PNG ou um vídeo MP4/MOV. Para fotos HEIC do iPhone, exporte uma cópia em JPG.");
+  const { uploadUrl, mediaPath, publicUrl: initialUrl, provider } = await api("publicacao-upload", { metodo: "POST", corpo: { nome: item.nome, tipo, bytes: f.size,metadadosLimpos:tipo.startsWith("video/") && item.metadados?.limpar!==false } });
+  // O vídeo já teve os metadados preparados acima; a conversão para JPEG depende da linha devolvida pelo servidor.
+  const pronto = await prepararArquivoEnvio(item, provider, () => {}, tipo.startsWith("video/") ? f : null);
+  await enviarParaEndereco(uploadUrl, pronto.f, pronto.tipo, progresso);
+  const publicUrl = provider === 'instagram' && mediaPath ? (await api('publicacao-upload-confirmar', { metodo: 'POST', corpo: { path: mediaPath } })).publicUrl : initialUrl;
+  return { url: publicUrl, ...descreverEnvio(item, pronto) };
 }

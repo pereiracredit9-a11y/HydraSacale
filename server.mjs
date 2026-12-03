@@ -43,7 +43,7 @@ import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
 import {gerarKitPerfil} from "./lib/profile-kit.mjs";
-import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao} from "./lib/profile-import.mjs";
+import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao,agendarLoteImportado} from "./lib/profile-import.mjs";
 import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
 import {ehRestrito,rotaPermitida,MENSAGEM_RESTRITO} from "./lib/acesso-restrito.mjs";
 import {BioRegions,regiaoRequisicao} from "./lib/bio-regions.mjs";
@@ -852,6 +852,14 @@ function rotas(ref, dependencies = {}) {
         if (m === "GET" && seg[0] === "tiktok-criador") return responder(res,200,await estudio.infoCriadorTikTok(url.searchParams.get("tipo")));
         if(seg[0]==="importacao-perfil"){
           if(m==="POST" && seg[1]==="rascunho")return responder(res,200,await estudio.emFila(async()=>criarRascunhoImportado(estudio,await lerJSONCorpo(req))));
+          // Lote: abre e grava a conta uma vez para várias publicações (a API oficial só grava no fim; Zernio/GHL gravam a cada post, porque o post já existe lá fora).
+          if(m==="POST" && seg[1]==="lote"){
+            const corpo=await lerJSONCorpo(req,1024*1024),cfg=await estudio.config(),oficial=cfg.linha==="instagram"&&estudio.officialClient;
+            const confirmar=async midia=>{if(midia?.mediaPath){if(!oficial)throw Object.assign(Error("Mídia enviada para outra linha de publicação."),{status:400});return (await estudio.officialClient.confirmarUpload(midia.mediaPath)).publicUrl;}return midia?.url;};
+            const original=oficial?estudio.officialClient.checkpoint:null;if(oficial)estudio.officialClient.checkpoint=async()=>{};
+            try{return responder(res,200,await agendarLoteImportado(estudio,corpo,{confirmar,salvarParcial:async()=>{const loja=contextoHTTP.getStore(),atual=loja?.ctx;if(!oficial&&atual)await (loja.manager||integracoes).commit(atual);}}));}
+            finally{if(oficial)estudio.officialClient.checkpoint=original;}
+          }
           const id=seg[1];if(!ID_SEGURO.test(id||""))return responder(res,400,{erro:"Rascunho inválido."});
           if(m==="POST" && seg[2]==="midia"){if(integracoes.cloud)throw Object.assign(Error("Use upload direto na nuvem."),{status:400});const corpo=await lerCorpo(req,LIMITE_ENVIO);return responder(res,200,await midiaImportadaLocal(estudio,id,Number(url.searchParams.get("indice")),String(req.headers["content-type"]||"").split(";")[0],corpo,JSON.parse(decodeURIComponent(String(req.headers["x-perfil-metadados"]||"{}")))));}
           if(m==="POST" && seg[2]==="finalizar")return responder(res,200,await finalizarImportacao(estudio,id,await lerJSONCorpo(req)));
@@ -932,6 +940,17 @@ function rotas(ref, dependencies = {}) {
           const b = await lerJSONCorpo(req), cfg = await estudio.config();
           if (cfg.linha !== 'instagram') return responder(res, 400, { erro: 'Confirmação disponível para mídia do Instagram oficial.' });
           return responder(res, 200, await estudio.cliente(cfg).confirmarUpload(b.path));
+        }
+        // Vários endereços de envio numa chamada só (campanhas): evita abrir a conta uma vez por mídia.
+        if (m === "POST" && seg[0] === "publicacao-upload-lote") {
+          const b = await lerJSONCorpo(req), arquivos = Array.isArray(b.arquivos) ? b.arquivos : [];
+          if (!arquivos.length || arquivos.length > 40) throw Object.assign(new Error("Envie de 1 a 40 arquivos por lote."), { status: 400 });
+          for (const a of arquivos) if (!["image/jpeg", "image/png", "video/mp4", "video/quicktime"].includes(a?.tipo) || !Number.isFinite(a.bytes) || a.bytes <= 0 || a.bytes > LIMITE_ENVIO) throw Object.assign(new Error("Arquivo inválido. Use JPG, PNG, MP4 ou MOV até 400 MB."), { status: 400 });
+          const cfg = await estudio.config();
+          if (!cfg.chave || !['zernio', 'instagram'].includes(cfg.linha)) throw Object.assign(new Error("Conecte uma conta antes de enviar."), { status: 409 });
+          const cli = estudio.cliente(cfg), slots = new Array(arquivos.length);let i = 0;
+          await Promise.all(Array.from({ length: Math.min(4, arquivos.length) }, async () => { while (i < arquivos.length) { const n = i++; slots[n] = await cli.prepararUpload(nomeSeguro(arquivos[n].nome), arquivos[n].tipo, arquivos[n].bytes); } }));
+          return responder(res, 200, { linha: cfg.linha, slots });
         }
         if (m === "POST" && seg[0] === "publicacao-upload") {
           const b = await lerJSONCorpo(req);

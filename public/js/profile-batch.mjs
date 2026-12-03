@@ -2,7 +2,7 @@ import {vAvatarConta} from './profile-account-view.mjs';
 import {variarLegenda,vVariacoesLegenda} from './caption-variations.mjs';
 import {vProgressoClonagem} from './profile-clone-progress.mjs';
 import {opcoesMetadados,vMetadadosVideo} from './video-metadata-options.mjs';
-import {uploadDireto,tipoArquivo,adequarFotoFeed} from './media-upload.mjs';
+import {uploadDireto,tipoArquivo,adequarFotoFeed,prepararArquivoEnvio,enviarParaEndereco,descreverEnvio} from './media-upload.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TEXTO_REPETIDO=/mesmo texto já foi agendado/i;
 // Só reescreve com sinônimos (variação de legenda legítima). Sem marcas invisíveis: se o texto continuar igual, o post falha com o aviso do Zernio.
@@ -114,12 +114,13 @@ export function vLotePerfil(s){
 }
 // Cada conta de destino é uma fila em ordem (os posts e as mídias dela saem na sequência); contas diferentes andam em
 // paralelo (até `paralelo`), com a conta mãe na frente.
-export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{},andamento=()=>{},pular=()=>false,concluido=async()=>{},paralelo=3,apenasPreparar=false,preparado=async()=>{}}={}){
+// Com `lote` > 0 (campanhas agendadas com envio direto), cada conta envia blocos de até `lote` posts numa chamada só:
+// a conta é aberta e gravada uma vez por bloco. O que o bloco não confirmar refaz pelo caminho de um post por vez.
+const RESTRICAO=/feedback_required|checkpoint|challenge_required|spam|action.?blocked|temporariamente bloquead|atividade suspeita|too many requests|preparar o armazenamento de mídia|consultar o armazenamento de mídia/i;
+export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{},andamento=()=>{},pular=()=>false,concluido=async()=>{},paralelo=3,apenasPreparar=false,preparado=async()=>{},lote=0,midiasPorLote=24}={}){
   const resultados=new Array(plano.length);let parar=false,feitos=0;
   const grupos=new Map();plano.forEach((x,n)=>{const k=chaveDestino(x.conta);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push([x,n]);});
-  const rodarGrupo=async itens=>{
-    for(const [x,n]of itens){
-      if(parar)return;
+  const umItem=async(x,n,contado=false)=>{
       if(!confere())throw Error('A conta mudou. Operação interrompida.');
       const cabecalhos={'x-estudio-integracao':x.conta.integracao,'x-estudio-conta':x.conta.conta};
       const send=async(path,o={})=>{
@@ -127,13 +128,13 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
         for(let tentativa=0;;tentativa++){if(!confere())throw Error('A conta mudou.');try{return await api(path,{...o,cabecalhos:{...o.cabecalhos,...cabecalhos}});}catch(e){if(tentativa>=4||!/atualizada em outra janela/i.test(e?.message||''))throw e;await new Promise(r=>setTimeout(r,400*(tentativa+1)+Math.random()*300));}}
       };
       const prefix=`@${x.d.perfil.usuario} → @${x.conta.usuario} · ${x.p.id}`;
-      progresso(`${++feitos}/${plano.length}: ${prefix}`);
+      if(!contado)progresso(`${++feitos}/${plano.length}: ${prefix}`);
       const emitir=(etapa,extra={})=>andamento({etapa,indice:n+1,total:plano.length,conta:x.conta.usuario,destino:chaveDestino(x.conta),chave:chaveDestino(x.conta)+'/'+x.d.perfil.usuario+'/'+x.p.tipo,postId:x.p.id,...extra});
-      if(pular(x)){emitir('Já enviado antes de recarregar',{resultado:'enviado',mensagem:'Post '+x.p.id+' já tinha sido enviado; não repetido.'});resultados[n]=prefix+': já enviado antes do recarregamento.';continue;}
+      if(pular(x)){emitir('Já enviado antes de recarregar',{resultado:'enviado',mensagem:'Post '+x.p.id+' já tinha sido enviado; não repetido.'});resultados[n]=prefix+': já enviado antes do recarregamento.';return;}
       emitir('Preparando postagem');let agendando=false;
       try{
         const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,...(x.repetir?{repetir:true}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})}});
-        if(r.duplicado&&(apenasPreparar||!(x.quando||x.agora)||r.agendado!==false)){if(apenasPreparar)await preparado(x,{id:r.id,duplicado:true});resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);continue;}
+        if(r.duplicado&&(apenasPreparar||!(x.quando||x.agora)||r.agendado!==false)){if(apenasPreparar)await preparado(x,{id:r.id,duplicado:true});resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);return;}
         if(!r.duplicado){const remotas=new Array(p.midias.length);
         for(const [i,nome] of p.midias.entries()){ // uma mídia por vez: a mesma conta não aceita gravações simultâneas
           if(!x.config.uploadDireto&&i<r.midias)continue;
@@ -145,7 +146,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
           }finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}
         }
         await send(`importacao-perfil/${r.id}/finalizar`,{metodo:'POST',corpo:x.config.uploadDireto?{midias:Array.from(remotas)}:{}});}
-        if(apenasPreparar){await preparado(x,{id:r.id,duplicado:false});emitir('Mídia pronta para a rodada',{resultado:'preparado'});await concluido(x);resultados[n]=prefix+': mídia preparada.';continue;}
+        if(apenasPreparar){await preparado(x,{id:r.id,duplicado:false});emitir('Mídia pronta para a rodada',{resultado:'preparado'});await concluido(x);resultados[n]=prefix+': mídia preparada.';return;}
         if(x.quando||x.agora){emitir(x.agora?'Solicitando publicação':'Agendando postagem');agendando=true;
           const corpoAgendar=x.agora?{agora:true,clonar:false}:{quando:x.quando,agora:false,clonar:false};
           // Só tenta uma variação textual real; não acrescenta marcas invisíveis.
@@ -165,7 +166,73 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
         const restricao=/feedback_required|checkpoint|challenge_required|spam|action.?blocked|temporariamente bloquead|atividade suspeita|too many requests|preparar o armazenamento de mídia|consultar o armazenamento de mídia/i.test(e?.message||'')||e?.status===429||e?.code==='media_storage_unavailable';
         const duvida=agendando&&!(e?.status>=400&&e?.status<500);
         emitir(restricao?'Fila interrompida por restrição':'Falha na postagem',{resultado:duvida?'incerto':'erro',mensagem:e.message+(restricao?' A fila foi interrompida. Confira a conta antes de retomar.':'')});resultados[n]=prefix+': '+e.message+(duvida?' Confira o status em Posts antes de tentar programar novamente.':'');if(restricao||duvida||!confere()){parar=true;return;}}
+  };
+  const emLote=x=>lote>0&&!apenasPreparar&&!!x.config?.uploadDireto&&!!x.quando&&!x.agora;
+  const rotulo=x=>`@${x.d.perfil.usuario} → @${x.conta.usuario} · ${x.p.id}`;
+  const rodarBloco=async bloco=>{
+    const x0=bloco[0][0],cabecalhos={'x-estudio-integracao':x0.conta.integracao,'x-estudio-conta':x0.conta.conta};
+    const send=(path,o={})=>api(path,{...o,cabecalhos:{...o.cabecalhos,...cabecalhos}});
+    const emitir=(x,n,etapa,extra={})=>andamento({etapa,indice:n+1,total:plano.length,conta:x.conta.usuario,destino:chaveDestino(x.conta),chave:chaveDestino(x.conta)+'/'+x.d.perfil.usuario+'/'+x.p.tipo,postId:x.p.id,...extra});
+    const ativos=[];
+    for(const [x,n]of bloco){
+      progresso(`${++feitos}/${plano.length}: ${rotulo(x)}`);
+      if(pular(x)){emitir(x,n,'Já enviado antes de recarregar',{resultado:'enviado',mensagem:'Post '+x.p.id+' já tinha sido enviado; não repetido.'});resultados[n]=rotulo(x)+': já enviado antes do recarregamento.';continue;}
+      ativos.push([x,n]);
     }
+    if(!ativos.length)return;
+    let respostas=null;const midias=new Map(ativos.map(([x])=>[x,[]]));
+    try{
+      // 1. prepara as mídias do bloco no navegador
+      const arquivos=[];
+      for(const [x,n]of ativos)for(const [i,nome]of x.p.midias.entries()){
+        if(!confere())throw Error('A conta mudou.');
+        emitir(x,n,'Preparando mídia',{midia:i+1,midias:x.p.midias.length});
+        const arquivo=await x.d.abrir(nome);if(arquivo.size>400*1024**2)throw Error('Mídia acima de 400 MB.');
+        const item={nome:arquivo.name,arquivo,urlLocal:urlDe(arquivo),metadados:x.metadados};
+        try{if(!['story','destaque'].includes(x.p.tipo))await adequarFotoFeed(item).catch(()=>{});
+          arquivos.push({x,n,i,item,pronto:await prepararArquivoEnvio(item,x.config.linha)});}
+        finally{try{URL.revokeObjectURL(item.urlLocal);}catch{}}
+      }
+      // 2. um pedido de endereços para o bloco todo; envio direto ao armazenamento, 4 arquivos por vez
+      const r=await send('publicacao-upload-lote',{metodo:'POST',corpo:{arquivos:arquivos.map(a=>({nome:a.item.nome,tipo:a.pronto.tipo,bytes:a.pronto.f.size}))}});
+      if(!Array.isArray(r?.slots)||r.slots.length!==arquivos.length)throw Error('O servidor não devolveu os endereços de envio.');
+      let k=0;await Promise.all(Array.from({length:Math.min(4,arquivos.length)},async()=>{while(k<arquivos.length){const j=k++,a=arquivos[j],slot=r.slots[j];
+        emitir(a.x,a.n,'Enviando mídia',{midia:a.i+1,midias:a.x.p.midias.length});
+        await enviarParaEndereco(slot.uploadUrl,a.pronto.f,a.pronto.tipo);
+        midias.get(a.x)[a.i]={...descreverEnvio(a.item,a.pronto),...(slot.provider==='instagram'&&slot.mediaPath?{mediaPath:slot.mediaPath}:{url:slot.publicUrl})};}}));
+      // 3. agenda o bloco inteiro numa chamada
+      for(const [x,n]of ativos)emitir(x,n,'Agendando postagem');
+      const posts=ativos.map(([x])=>{const p=x.p;return {fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,quando:x.quando,midias:midias.get(x),...(x.repetir?{repetir:true}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})};});
+      respostas=(await send('importacao-perfil/lote',{metodo:'POST',corpo:{posts}})).resultados;
+    }catch(e){
+      if(RESTRICAO.test(e?.message||'')||e?.status===429||e?.code==='media_storage_unavailable'){for(const [x,n]of ativos){emitir(x,n,'Fila interrompida por restrição',{resultado:'erro',mensagem:e.message+' A fila foi interrompida. Confira a conta antes de retomar.'});resultados[n]=rotulo(x)+': '+e.message;}parar=true;return;}
+      if(!confere())throw e;
+      respostas=null; // o bloco volta para o caminho de um post por vez (idempotente pela chave do rascunho)
+    }
+    for(const [i,[x,n]]of ativos.entries()){
+      if(parar)return;
+      const r=respostas?.[i];
+      if(r&&r.origemId===x.p.id&&r.resultado==='enviado'){emitir(x,n,'Postagem processada',{resultado:'enviado',mensagem:'Post '+x.p.id+' agendado para '+x.quando+'.'});await concluido(x);resultados[n]=rotulo(x)+': programado para '+x.quando.replace('T',' ')+'.';continue;}
+      if(r&&r.origemId===x.p.id&&r.resultado==='existente'){emitir(x,n,'Já existente',{resultado:'existente',mensagem:'Post '+x.p.id+' já existe; não foi reenviado.'});await concluido(x);resultados[n]=rotulo(x)+': já existente; preservado.';continue;}
+      if(r?.resultado==='erro'&&(RESTRICAO.test(r.erro||'')||r.status===429||r.code==='media_storage_unavailable')){emitir(x,n,'Fila interrompida por restrição',{resultado:'erro',mensagem:r.erro+' A fila foi interrompida. Confira a conta antes de retomar.'});resultados[n]=rotulo(x)+': '+r.erro;parar=true;return;}
+      await umItem(x,n,true);
+    }
+  };
+  const rodarGrupo=async itens=>{
+    let bloco=[],qtd=0;
+    const descarregar=async()=>{if(bloco.length){const b=bloco;bloco=[];qtd=0;await rodarBloco(b);}};
+    for(const [x,n]of itens){
+      if(parar)return;
+      if(!confere())throw Error('A conta mudou. Operação interrompida.');
+      if(emLote(x)){
+        if(bloco.length&&(bloco.length>=lote||qtd+x.p.midias.length>midiasPorLote))await descarregar();
+        if(parar)return;
+        bloco.push([x,n]);qtd+=x.p.midias.length;continue;
+      }
+      await descarregar();if(parar)return;
+      await umItem(x,n);
+    }
+    if(!parar)await descarregar();
   };
   const fila=[...grupos.values()];
   await Promise.all(Array.from({length:Math.max(1,Math.min(paralelo,fila.length))},async()=>{while(fila.length&&!parar)await rodarGrupo(fila.shift());}));
