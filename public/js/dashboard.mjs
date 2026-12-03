@@ -16,6 +16,22 @@ export function seloContaDashboard(d) {
   return { titulo: confirmada ? "Suspensa" : "Possível suspensão", dica: confirmada ? d.erro : "Leitura indisponível. A conta pode estar suspensa ou precisar de reconexão. Confira no Instagram.", confirmada };
 }
 
+export function contasComSuspensao(contas = [], dados = []) {
+  const alertas = new Set(dados.filter(d => seloContaDashboard(d)).map(keyConta));
+  const vistas = new Set();
+  return contas.filter(c => { const key = keyConta(c); if (!alertas.has(key) || vistas.has(key)) return false; vistas.add(key); return true; });
+}
+
+export async function desconectarContasEmLote(contas, api, vigente = () => true) {
+  const removidas = [], falhas = [];
+  for (const c of contas) {
+    if (!vigente()) break;
+    try { await api('integracoes/conta', { metodo: 'DELETE', corpo: { id: c.integracao, conta: c.conta } }); removidas.push(c); }
+    catch (e) { falhas.push({ conta: c, erro: e.message }); }
+  }
+  return { removidas, falhas };
+}
+
 export function somarDashboard(dados) {
   const soma=f=>{const valores=dados.map(f).filter(v=>typeof v==='number'&&Number.isFinite(v));return valores.length?valores.reduce((n,v)=>n+v,0):dados.length?null:0;},dias=new Map();
   for(const d of dados)for(const p of d.posts||[])if(p.views!=null)dias.set(p.dia,(dias.get(p.dia)||0)+p.views);
@@ -44,7 +60,7 @@ function corpo() {
  '<div class="dash-format-filter" role="group" aria-label="Formato de conteúdo">'+[['','Todos os formatos'],...Object.entries(FORMATO)].map(([k,n])=>'<button type="button" data-dash="formato" data-v="'+k+'" aria-pressed="'+(estado.formato===k)+'">'+n+'</button>').join('')+'<span>'+(estado.filtro?'Uma conta selecionada':num(total)+' contas conectadas')+'</span></div>'+
  vCampanhas()+'<div class="dash-kpis">'+metricas.map(([n,x,icon,sub],i)=>'<article class="'+(!i?'destaque':'')+'"><div class="dash-kpi-head"><span>'+n+'</span>'+mascote(icon,52)+'</div><b>'+v(x)+'</b><small>'+sub+'</small></article>').join('')+'</div>'+
  (s.comErro||s.parcial?'<div class="dash-aviso"><b>'+(s.comErro?num(s.comErro)+' conta(s) com leitura pendente. ':'')+'</b>'+(s.parcial?'Parte das métricas ainda não está disponível. Os totais mostram apenas os valores recebidos.':'')+'</div>':'')+
- '<section class="dash-bloco"><header>'+mascote('contas',50)+'<div><span class="dash-eyebrow">SEUS PERFIS, NO MESMO LUGAR</span><h2>Contas <span class="dash-count">'+total+'</span></h2></div><div class="dash-account-tools"><input type="search" data-dash-search placeholder="Buscar @ da conta" value="'+esc(estado.busca)+'" aria-label="Buscar conta">'+(estado.filtro?'<button data-dash="conta" data-v="">Ver todas</button>':'')+'</div></header><div class="dash-contas">'+contasBuscadas.map(c=>{const key=keyConta(c),d=dadosFiltrados(true).find(x=>keyConta(x)===key),selo=numeroConta(c),selected=estado.filtro===key,alerta=seloContaDashboard(d);return '<article class="dash-account-card '+(selected?'sel':'')+'"><button type="button" class="dash-account-select" data-dash="conta" data-v="'+esc(key)+'" aria-pressed="'+selected+'"><div class="dash-avatar">'+(c.foto?'<img src="'+esc(c.foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':mascote(['contas','posts','seguidores','curtidas','comentarios','media'][(selo-1)%6],48))+'<i class="dash-account-seal" title="Conta '+selo+'" aria-label="Conta '+selo+'">'+String(selo).padStart(2,'0')+'</i></div><span class="dash-account-name"><b>@'+esc(c.usuario)+'</b><small>'+esc(c.rede)+' · '+num(d?.seguidores)+' seguidores</small></span><span class="dash-select-dot" aria-hidden="true">'+(selected?'✓':'')+'</span></button><div class="dash-account-metrics"><div><b>'+num(d?.totais?.views)+'</b><small>views</small></div><div><b>'+num(d?.totais?.posts)+'</b><small>publicações</small></div><div><b>'+num(d?.posts?.some(p=>p.views!=null)?Math.round(d.posts.reduce((n,p)=>n+(p.views||0),0)/d.posts.filter(p=>p.views!=null).length):null)+'</b><small>média / mídia</small></div></div><footer><span title="'+esc(alerta?.dica||'')+'" class="dash-account-status '+(alerta?'warn dash-suspension-badge':'')+'">'+(d?d.erro?alerta.titulo:d.totais.posts?'Com publicações':'Sem posts no período':'Consultando…')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(c.usuario||'')+'/" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de '+esc(c.usuario)+'">Ver perfil ↗</a>'+(alerta?'<button type="button" class="dash-disconnect" data-dash="desconectar" data-v="'+esc(key)+'" '+(desconectando?'disabled':'')+' aria-label="Desconectar @'+esc(c.usuario)+'">Desconectar</button>':'')+'</footer>'+(d?.erro?'<p class="dash-account-error">'+esc(alerta.dica)+'</p>':'')+'</article>';}).join('')+'</div>'+(!contasBuscadas.length?'<p class="dash-vazio">Nenhuma conta corresponde à busca.</p>':'')+'</section>'+
+ '<section class="dash-bloco"><header>'+mascote('contas',50)+'<div><span class="dash-eyebrow">SEUS PERFIS, NO MESMO LUGAR</span><h2>Contas <span class="dash-count">'+total+'</span></h2></div><div class="dash-account-tools">'+(contasComSuspensao(estado.contas,estado.dados).length?'<button type="button" class="dash-disconnect" data-dash="desconectar-suspensas" '+(desconectando||estado.carregando?'disabled':'')+'>'+(desconectando?'Desconectando…':'Desconectar com suspensão ('+contasComSuspensao(estado.contas,estado.dados).length+')')+'</button>':'')+'<input type="search" data-dash-search placeholder="Buscar @ da conta" value="'+esc(estado.busca)+'" aria-label="Buscar conta">'+(estado.filtro?'<button data-dash="conta" data-v="">Ver todas</button>':'')+'</div></header><div class="dash-contas">'+contasBuscadas.map(c=>{const key=keyConta(c),d=dadosFiltrados(true).find(x=>keyConta(x)===key),selo=numeroConta(c),selected=estado.filtro===key,alerta=seloContaDashboard(d);return '<article class="dash-account-card '+(selected?'sel':'')+'"><button type="button" class="dash-account-select" data-dash="conta" data-v="'+esc(key)+'" aria-pressed="'+selected+'"><div class="dash-avatar">'+(c.foto?'<img src="'+esc(c.foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':mascote(['contas','posts','seguidores','curtidas','comentarios','media'][(selo-1)%6],48))+'<i class="dash-account-seal" title="Conta '+selo+'" aria-label="Conta '+selo+'">'+String(selo).padStart(2,'0')+'</i></div><span class="dash-account-name"><b>@'+esc(c.usuario)+'</b><small>'+esc(c.rede)+' · '+num(d?.seguidores)+' seguidores</small></span><span class="dash-select-dot" aria-hidden="true">'+(selected?'✓':'')+'</span></button><div class="dash-account-metrics"><div><b>'+num(d?.totais?.views)+'</b><small>views</small></div><div><b>'+num(d?.totais?.posts)+'</b><small>publicações</small></div><div><b>'+num(d?.posts?.some(p=>p.views!=null)?Math.round(d.posts.reduce((n,p)=>n+(p.views||0),0)/d.posts.filter(p=>p.views!=null).length):null)+'</b><small>média / mídia</small></div></div><footer><span title="'+esc(alerta?.dica||'')+'" class="dash-account-status '+(alerta?'warn dash-suspension-badge':'')+'">'+(d?d.erro?alerta.titulo:d.totais.posts?'Com publicações':'Sem posts no período':'Consultando…')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(c.usuario||'')+'/" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de '+esc(c.usuario)+'">Ver perfil ↗</a>'+(alerta?'<button type="button" class="dash-disconnect" data-dash="desconectar" data-v="'+esc(key)+'" '+(desconectando?'disabled':'')+' aria-label="Desconectar @'+esc(c.usuario)+'">Desconectar</button>':'')+'</footer>'+(d?.erro?'<p class="dash-account-error">'+esc(alerta.dica)+'</p>':'')+'</article>';}).join('')+'</div>'+(!contasBuscadas.length?'<p class="dash-vazio">Nenhuma conta corresponde à busca.</p>':'')+'</section>'+
  '<div class="dash-overview-grid"><section class="dash-bloco dash-chart"><header>'+mascote('views',50)+'<div><span class="dash-eyebrow">ALCANCE DO CONTEÚDO</span><h2>Views por dia de publicação</h2></div><span class="dash-small-pill">'+v(s.views)+' views</span></header>'+
  (s.dias.length?'<div class="dash-grafico">'+s.dias.map(([d,n])=>'<div title="'+diaCurto(d)+': '+num(n)+' views"><b>'+num(n)+'</b><i style="height:'+Math.max(2,Math.round(n/maior*62))+'%"></i><span>'+diaCurto(d)+'</span></div>').join('')+'</div>':'<div class="dash-chart-empty">'+mascote('views',84)+'<b>'+(vazio?'Buscando os primeiros resultados…':'Seu próximo resultado começa com um post.')+'</b><p>Os conteúdos publicados no período aparecem aqui.</p></div>')+
  '<p class="dash-caption">Views acumuladas das mídias, agrupadas pela data em que foram publicadas.</p></section>'+
@@ -111,6 +127,23 @@ globalThis.document?.addEventListener('change', (ev) => { if (ev.target.id === '
 globalThis.document?.addEventListener('click', async (ev) => {
   const el = ev.target.closest?.('[data-dash]'); if (!el || !apiAtual) return;
   const a = el.dataset.dash;
+  if (a === 'desconectar-suspensas') {
+    if (desconectando || estado.carregando) return;
+    const contas = contasComSuspensao(estado.contas || [], estado.dados);
+    if (!contas.length) return;
+    const lista = contas.map(c => '@' + c.usuario).join(', ');
+    if (!globalThis.confirm('Desconectar ' + contas.length + ' conta(s) marcadas como Suspensa ou Possível suspensão?\n\n' + lista + '\n\nUma leitura indisponível também pode indicar falha de conexão, sem suspensão confirmada. Essas contas deixarão de publicar e atualizar dados pela integração. Para voltar, será necessário reconectar.')) return;
+    const dono = estado.chave, api = apiAtual;
+    desconectando = true; pintar();
+    try {
+      const resultado = await desconectarContasEmLote(contas, api, () => dono === estado.chave);
+      if (dono !== estado.chave) return;
+      if (resultado.removidas.some(c => keyConta(c) === estado.filtro)) estado.filtro = '';
+      await carregar();
+      if (dono === estado.chave) globalThis.alert(resultado.removidas.length + ' conta(s) desconectada(s).' + (resultado.falhas.length ? '\n\nNão foi possível desconectar:\n' + resultado.falhas.map(f => '@' + f.conta.usuario + ': ' + f.erro).join('\n') : ''));
+    } finally { desconectando = false; pintar(); }
+    return;
+  }
   if (a === 'desconectar') {
     if (desconectando) return;
     const c = estado.contas?.find(c => keyConta(c) === el.dataset.v);
