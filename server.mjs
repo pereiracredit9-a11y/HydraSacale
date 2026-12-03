@@ -63,7 +63,7 @@ import { carregarEnv } from "./lib/env.mjs";
 import { criarSupabase } from "./lib/supabase.mjs";
 import { urlLoginMeta, planoSessaoMeta } from "./lib/meta-login.mjs";
 import {
-  cadastrarUsuario, entrarUsuario, sairUsuario, usuarioDaRequisicao, usuarioDoToken, tokenDaRequisicao,
+  cadastrarUsuario, entrarUsuario, finalizarConvite, sairUsuario, usuarioDaRequisicao, usuarioDoToken, tokenDaRequisicao,
   cookiesAoEntrar, cookiesAoSair, supabaseDisponivel,
   registrarEvento, listarEventos, salvarConexaoZernio, lerConexaoZernio,
 } from "./lib/auth.mjs";
@@ -460,6 +460,12 @@ function rotas(ref, dependencies = {}) {
               res.setHeader("Set-Cookie", cookiesAoEntrar(req, r.token, r.refresh, b.manterConectado === true));
             }
             return responder(res, 200, { ok: true, id: r.id, email: r.email, precisaConfirmar: false });
+          }
+          if (m === "POST" && seg[1] === "convite") {
+            const b = await lerJSONCorpo(req);
+            const r = await finalizarConvite({ tokenHash: b.token_hash, tipo: b.tipo, senha: b.senha, nome: b.nome });
+            res.setHeader("Set-Cookie", cookiesAoEntrar(req, r.token, r.refresh, true));
+            return responder(res, 200, { ok: true, id: r.id, email: r.email });
           }
           if (m === "GET" && seg[1] === "meta" && seg.length === 2) {
             if (!supabaseDisponivel() || process.env.ESTUDIO_META_LOGIN !== "1") return responder(res, 503, { erro: "O login com Meta ainda não está ativado neste estúdio." });
