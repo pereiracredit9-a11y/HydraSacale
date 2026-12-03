@@ -2,7 +2,7 @@ import {vBotaoPreviaTelegram} from './telegram-preview.mjs';
 import {organizar} from './grafo-layout.mjs';
 import {escreverZip} from './zip-escrever.mjs';
 import {montarSequencia,funilDoFluxo,PADRAO as SEQ_PADRAO} from './telegram-sequencia.mjs';
-import {reciclarFluxo,midiasDoFluxo} from './telegram-reciclar.mjs';
+import {reciclarFluxo,midiasDoFluxo,arrobaSemelhante} from './telegram-reciclar.mjs';
 import {IDIOMAS,MOEDAS,dinheiro,localeDe} from './telegram-idiomas.mjs?v=4.189.0';
 import {mascote} from './mascote.mjs?v=4.189.0';
 import {lerZip} from './zip-leitor.mjs';
@@ -937,13 +937,17 @@ function telaClonarMidias() {
   const topo = `<section class="tg-vidro tg-bloco tg-cm"><span class="tgs-eyebrow">CLONAR FUNIL DE MÍDIAS</span><h3>Seu funil, com as mídias de outro.</h3>`;
   const passo3 = uso && fonte ? (() => {
     const usa = midiasDoFluxo(uso.config), tenho = midiasDoFluxo(fonte.config), canvas = uso.config?.versao === 3;
-    return `<div class="tg-cm-passo"><h4><span class="tg-cm-num">3</span>Conferir e clonar</h4>${canvas ? "" : dica("O funil que você quer usar não é em canvas (n8n). Só funis em canvas servem de base.")}<div class="tg-reciclar-midias">${[["foto", "Fotos"], ["video", "Vídeos"], ["audio", "Áudios"], ["documento", "Arquivos"]].map(([k, n]) => { const u = usa[k].length, t = tenho[k].length, extra = u > t && t > 0, rep = c.repetir?.[k] !== false;
-        const nota = extra ? (rep ? `<small>${t} se repetem nos ${u} espaços</small>` : `<small>${u - t} espaço(s) ficam vazios</small>`) : t > u && u ? `<small>${t - u} sobram (não entram)</small>` : "";
-        return `<article class="${u && !t ? "falta" : ""}"><span>${n}</span><b>${t}</b><small>o funil usa ${u}</small>${nota}${extra ? `<button type="button" class="btn sm ${rep ? "prim" : ""}" data-tg="cmrepetir" data-k="${k}" aria-pressed="${rep}">${rep ? "Repetir mídias: ligado" : "Repetir mídias: desligado"}</button>` : ""}</article>`; }).join("")}</div>
-      <label class="tg-reciclar-op"><input type="checkbox" data-cm="soMidias" ${c.soMidias ? "checked" : ""}> Trocar só as mídias: mantém textos, links, entrega, pagamento e suporte do funil que quero usar</label>
-      ${fonte.captura ? `<label class="tg-reciclar-op tg-cm-direitos"><input type="checkbox" data-cm="direitos" ${c.direitos ? "checked" : ""}> Confirmo que tenho direito de usar as mídias deste funil (são do meu bot ou da minha operação).</label>` : ""}
-      <label class="tg-reciclar-op"><input type="checkbox" data-cm="manterAudio" ${c.manterAudio ? "checked" : ""}> Se o funil das mídias não tiver áudio, manter o áudio do funil que quero usar</label>
-      <p class="tg-dica">É criado um funil novo; nada do que você soltou aqui é alterado. As mídias do funil que você quer usar não entram no novo: sem mídia do mesmo tipo, o espaço fica vazio. Se faltar mídia de um tipo, use Repetir mídias no quadro dele.</p>
+    const id = identidadeCm(uso.config.identidade, fonte.config), foto = id.foto || id.fotoUrl, deFonte = !!(fonte.config.identidade?.foto || fonte.config.identidade?.fotoUrl);
+    const bot = `<div class="tg-cm-bot">${foto ? `<img src="${esc(foto)}" alt="Foto do novo bot">` : `<span class="tg-cm-bot-vazio">${ico("bot", 22)}</span>`}<div><small>Bot do novo funil</small><b>${esc(id.nome || uso.nome)}</b><span>${id.usuario ? "@" + esc(id.usuario) : "sem @"}</span></div><p>${deFonte ? `Foto do bot de <b>${esc(fonte.nome)}</b>` : "O funil das mídias não tem foto do bot"}${id.usuario ? " · @ parecido, para criar no BotFather" : ""}</p></div>`;
+    const cards = [["foto", "Fotos", "image"], ["video", "Vídeos", "video"], ["audio", "Áudios", "audio"], ["documento", "Arquivos", "file"]].map(([k, n, icone]) => {
+      const u = usa[k].length, t = tenho[k].length, extra = u > t && t > 0, rep = c.repetir?.[k] !== false;
+      const [estado, texto] = !u ? ["neutro", t ? `Não usa · ${t} sobram` : "Não usa"] : !t ? (k === "audio" && c.manterAudio ? ["aviso", "Mantém o original"] : ["falta", "Sem mídia nova"]) : extra ? (rep ? ["aviso", `${t} se repetem nos ${u}`] : ["falta", `${u - t} ficam vazios`]) : ["ok", t > u ? `Troca completa · ${t - u} sobram` : "Troca completa"];
+      return `<article class="tg-cm-tipo ${estado}"><header>${ico(icone, 16)}<span>${n}</span></header><div class="tg-cm-conta"><div><b>${u}</b><small>no funil</small></div><i aria-hidden="true">→</i><div><b>${t}</b><small>novas</small></div></div><em>${texto}</em>${extra ? `<button type="button" class="tg-cm-switch" role="switch" aria-checked="${rep}" data-tg="cmrepetir" data-k="${k}"><i></i>Repetir mídias</button>` : ""}</article>`;
+    }).join("");
+    const op = (k, titulo, desc, cls = "") => `<label class="tg-cm-op ${cls}"><input type="checkbox" data-cm="${k}" ${c[k] ? "checked" : ""}><span><b>${titulo}</b><small>${desc}</small></span></label>`;
+    return `<div class="tg-cm-passo"><h4><span class="tg-cm-num">3</span>Conferir e clonar</h4>${canvas ? "" : dica("O funil que você quer usar não é em canvas (n8n). Só funis em canvas servem de base.")}${bot}<div class="tg-cm-tipos">${cards}</div>
+      <div class="tg-cm-ops">${op("soMidias", "Trocar só as mídias", "Mantém textos, links, entrega, pagamento e suporte do funil que quero usar.")}${op("manterAudio", "Manter o áudio original", "Se o funil das mídias não tiver áudio, fica o áudio do funil que quero usar.")}${fonte.captura ? op("direitos", "Tenho direito de usar estas mídias", "São do meu bot ou da minha operação.", "tg-cm-direitos" + (c.direitos ? "" : " pendente")) : ""}</div>
+      <p class="tg-cm-rodape">É criado um funil novo; nada do que você colocou aqui é alterado. As mídias do funil que você quer usar não entram no novo.</p>
       <div class="tg-seq-fim"><button class="btn prim" data-tg="cmcriar" ${tg.ocupado || !canvas || (fonte.captura && !c.direitos) ? "disabled" : ""}>Clonar funil com as novas mídias</button></div></div>`;
   })() : dica("Coloque os dois funis acima para ver o que será trocado.");
   return topo + passoCm(1, "uso", "Funil que quero usar", "Os blocos, textos, pausas, botões e ligações vêm daqui.") + passoCm(2, "midias", "Funil com as mídias", "As fotos, vídeos e áudios do novo funil saem daqui.") + passo3 + "</section>";
@@ -956,8 +960,9 @@ async function configDoArquivoCm(arq) {
   if (ehZip) {
     const buf = await arq.arrayBuffer();
     if ((await lerZip(buf)).get("funil.json")) {
-      const { meta, arq: zip } = await abrirFunilZip(buf), lista = midiasDoFunil(meta);
-      const c = converterFunil(meta, { urls: new Map(lista.map((m) => [m.arquivo, PENDENTE + m.arquivo])) });
+      const { meta, arq: zip } = await abrirFunilZip(buf), lista = midiasDoFunil(meta), fz = meta.bot?.foto && zip.get(meta.bot.foto);
+      let foto = ""; if (fz) { try { foto = await fotoPequena(await fz.ler(), mimeDe(meta.bot.foto) || "image/jpeg"); } catch { /* sem miniatura */ } }
+      const c = converterFunil(meta, { urls: new Map(lista.map((m) => [m.arquivo, PENDENTE + m.arquivo])), foto });
       return { nome: String(c.nome || arq.name.replace(/\.\w+$/, "")).slice(0, 40), config: c.config, captura: { meta, zip, lista } };
     }
   }
@@ -996,6 +1001,23 @@ async function enviarMidiasCm(cap, api, aviso) {
   }
   return { urls, avisos };
 }
+// Foto original do bot da captura (qualidade total, para baixar e enviar ao BotFather). Sem nuvem fica só a miniatura.
+async function fotoOriginalCm(cap, api) {
+  const fz = cap.meta.bot?.foto && cap.zip.get(cap.meta.bot.foto); if (!fz) return "";
+  try {
+    const orig = await fz.ler(), mime = mimeDe(cap.meta.bot.foto) || "image/jpeg";
+    const up = await api("telegram/fluxos/midia-upload", { metodo: "POST", corpo: { tipo: mime, bytes: orig.length } });
+    const r = await fetch(up.uploadUrl, { method: "PUT", headers: { "Content-Type": mime, "Cache-Control": "max-age=31536000" }, body: new Blob([orig], { type: mime }), credentials: "omit" });
+    return r.ok ? up.publicUrl : "";
+  } catch { return ""; }
+}
+// O bot do novo funil: foto do bot do funil das mídias e um @ parecido com o dele (ou com o do funil base, se ele não tiver @).
+function identidadeCm(base, fonte) {
+  const de = fonte?.identidade || {}, id = { ...(base || {}) };
+  if (de.foto || de.fotoUrl) { delete id.foto; delete id.fotoUrl; if (de.foto) id.foto = de.foto; if (de.fotoUrl) id.fotoUrl = de.fotoUrl; }
+  const arroba = arrobaSemelhante(de.usuario || id.usuario); if (arroba) id.usuario = arroba;
+  return id;
+}
 async function criarClonado(S, api, aviso) {
   const c = cmEstado(), uso = cmFonte("uso"), fonte = cmFonte("midias");
   if (!uso || !fonte) return aviso("Coloque os dois funis.", true);
@@ -1006,10 +1028,15 @@ async function criarClonado(S, api, aviso) {
     if (fonte.captura) {
       const { urls, avisos } = await enviarMidiasCm(fonte.captura, api, aviso); extras = avisos;
       if (!urls.size) throw new Error("Nenhuma mídia deste ZIP pôde ser enviada.");
-      meu = converterFunil(fonte.captura.meta, { urls }).config;
+      const fotoUrl = await fotoOriginalCm(fonte.captura, api);
+      meu = converterFunil(fonte.captura.meta, { urls, foto: fonte.config.identidade?.foto || "", fotoUrl }).config;
     }
     const saida = reciclarFluxo(modelo, meu, { soMidias: c.soMidias, manterAudio: c.manterAudio, repetir: c.repetir || {} });
     saida.avisos.unshift(...extras);
+    saida.config.identidade = identidadeCm(saida.config.identidade, meu);
+    const idNovo = saida.config.identidade;
+    if (idNovo.foto || idNovo.fotoUrl) saida.avisos.push(`A foto do bot veio de ${fonte.nome}. Baixe no topo do editor e envie pelo @BotFather (/setuserpic).`);
+    if (idNovo.usuario) saida.avisos.push(`@ sugerido para o novo bot: @${idNovo.usuario}. Crie no @BotFather; se estiver ocupado, troque uma letra.`);
     if (fonte.captura) saida.avisos.push("As mídias foram guardadas com link próprio. Em Mídias, use Copiar mídias para o Telegram depois de vincular o seu bot.");
     const novo = await api("telegram/fluxos", { metodo: "POST", corpo: { nome: `${uso.nome} (mídias novas)`.slice(0, 40), config: saida.config } });
     tg.ocupado = ""; await carregar(api); abrirEditorSilencioso(novo.fluxo.id, saida.avisos); tg.secao = "roteiro"; tg.visao = "canvas"; desenhar(S, api, aviso);

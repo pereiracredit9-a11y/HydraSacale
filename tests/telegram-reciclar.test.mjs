@@ -75,3 +75,12 @@ test('repetir desligado num tipo: quando as mídias acabam, os espaços extras f
   assert.equal(por(config, 'v').midia.url, 'https://a.test/carol.mp4', 'os outros tipos continuam normais');
   assert.ok(avisos.some((a) => /1 espaço\(s\) ficaram vazios \(repetir desligado\)/.test(a)));
 });
+
+test('arrobaSemelhante: sugere um @ parecido, válido para o Telegram e sempre igual para o mesmo @', async () => {
+  const { arrobaSemelhante } = await import('../public/js/telegram-reciclar.mjs');
+  const a = arrobaSemelhante('@CarolPaiva_bot');
+  assert.match(a, /^carolpaiva_[a-z]+bot$/); assert.notEqual(a, 'carolpaiva_bot'); assert.equal(arrobaSemelhante('carolpaivabot'), a);
+  assert.ok(arrobaSemelhante('x'.repeat(40) + 'bot').length <= 32);
+  assert.match(arrobaSemelhante('123luana'), /^luana_/);
+  assert.equal(arrobaSemelhante(''), '');
+});

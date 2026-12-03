@@ -26,6 +26,18 @@ export function midiasDoFluxo(config) {
   return lista;
 }
 
+// Sugere um @ parecido (o original já tem dono): mesma base + um complemento, terminando em "bot" como o Telegram exige.
+// O complemento sai sempre igual para o mesmo @, então a sugestão não muda a cada clique.
+const COMPLEMENTOS = ['vip', 'oficial', 'real', 'on', 'top', 'hot'];
+export function arrobaSemelhante(usuario) {
+  let base = String(usuario || '').replace(/^@/, '').toLowerCase().replace(/[^a-z0-9_]/g, '').replace(/_?bot$/, '').replace(/^[^a-z]+|_+$/g, '');
+  if (!base) return '';
+  let h = 0; for (const ch of base) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const extra = COMPLEMENTOS[h % COMPLEMENTOS.length];
+  base = base.slice(0, 32 - extra.length - 4).replace(/_+$/, '');
+  return `${base}_${extra}bot`;
+}
+
 export function reciclarFluxo(modelo, meu, { nomeModelo = '', meuNome = '', manterAudio = true, meusPrecos = false, soMidias = false, repetir = {} } = {}) {
   if (modelo?.versao !== 3 || !modelo.grafo?.nos) throw new Error('O modelo precisa ser um fluxo em canvas (n8n).');
   const minhas = midiasDoFluxo(meu);
