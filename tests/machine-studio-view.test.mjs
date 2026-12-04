@@ -15,19 +15,19 @@ test("Machine Studio: galeria mostra os 3 workflows para todos, com o desenho do
   assert.match(h,/Você já pode ver todos os workflows/);
   assert.doesNotMatch(h,/migracao-020|chave do fal|ms-config/);
 });
-test("Machine Studio: workflow aberto é uma tela em nós (entradas → resultado) com Gerar travado até configurar",()=>{
+test("Machine Studio: workflow aberto é um estúdio (passos → resultado) com Gerar travado até configurar",()=>{
   const h=tela(false,{},{aberto:"motion-clone"});
-  assert.match(h,/ms-pagina-canvas/);assert.equal((h.match(/class="ms-no ms-no-in /g)||[]).length,2);assert.doesNotMatch(h,/ms-no-proc/);assert.match(h,/ms-no-out/);
-  assert.equal(linhas(h),2);                        // cada entrada liga direto no resultado
+  assert.match(h,/ms-pagina-canvas/);assert.match(h,/ms-studio/);assert.equal((h.match(/class="ms-no ms-no-in /g)||[]).length,2);assert.match(h,/ms-no-out/);
+  assert.equal((h.match(/class="ms-passo-card/g)||[]).length,3);assert.match(h,/class="ms-fluxo/);   // um cartão por mídia + ajustes; o fluxo mostra entradas → IA → vídeo
   assert.equal((h.match(/data-ms-file=/g)||[]).length,2);
-  assert.match(h,/ms-compositor/);assert.match(h,/class="ms-passos"/);assert.match(h,/data-ms-res="motion-clone"/);   // painel central com passos e qualidade
-  assert.match(tela(false,{},{aberto:"motion-clone",opcoesAberto:true}),/ms-opcoes[\s\S]*data-ms-res="motion-clone"/);   // resolução fica na gaveta de opções
-  assert.match(h,/data-ms="rodar"[^>]*disabled/);assert.match(h,/Gerar \(em breve\)/);assert.match(h,/data-ms="voltar"/);assert.match(h,/data-ms="zoom"/);
-  assert.match(h,/data-ms-vista/);assert.match(h,/translate\(0px,0px\) scale\(1\)/);assert.match(h,/ms-grupo plum/);assert.match(h,/ms-minimapa/);   // tela cheia, grupo colorido e minimapa
-  assert.match(h,/src="\/machine-media\/motion-clone\/personagem\.png"/);assert.match(h,/Workflow de exemplo/);assert.doesNotMatch(h,/Solte a imagem aqui/);   // Motion Clone abre com as mídias de exemplo
+  assert.match(h,/ms-compositor/);assert.match(h,/data-ms-workflow/);assert.match(h,/data-ms-res="motion-clone"/);   // seletor real e qualidade no único painel
+  assert.doesNotMatch(tela(false,{},{aberto:"motion-clone",opcoesAberto:true}),/class="ms-gaveta ms-opcoes"|data-ms="compartilhar"|class="ms-passos"/);
+  assert.match(h,/data-ms="rodar"[^>]*disabled/);assert.match(h,/Gerar \(em breve\)/);assert.match(h,/data-ms="voltar"/);
+  assert.doesNotMatch(h,/data-ms-vista|ms-minimapa|data-ms="zoom"/);assert.match(h,/--wf:#c026d3/);   // sem pan/zoom: página comum com a cor do workflow
+  assert.match(h,/src="\/machine-media\/motion-clone\/personagem\.png"/);assert.match(h,/Exemplo de resultado/);assert.doesNotMatch(h,/Solte a imagem aqui/);   // Motion Clone abre com as mídias de exemplo
   assert.match(tela(false,{},{aberto:"motion-transfer"}),/Solte a imagem aqui[\s\S]*Solte o vídeo aqui/);   // sem exemplo: áreas de soltar
   const up=tela(false,{},{aberto:"upscale"});
-  assert.equal((up.match(/class="ms-no ms-no-in /g)||[]).length,1);assert.equal(linhas(up),1);assert.doesNotMatch(tela(false,{},{aberto:"upscale",opcoesAberto:true}),/data-ms-res=/);
+  assert.equal((up.match(/class="ms-no ms-no-in /g)||[]).length,1);assert.match(up,/Solte o vídeo aqui/);assert.doesNotMatch(tela(false,{},{aberto:"upscale",opcoesAberto:true}),/data-ms-res=/);
 });
 test("Machine Studio: administrador vê o aviso do SQL e a configuração; configurado libera o Gerar; resultado aparece com download",()=>{
   const a=tela(true,{erro:"Aplique supabase/migracao-020-machine-studio.sql no Supabase."});
@@ -35,7 +35,7 @@ test("Machine Studio: administrador vê o aviso do SQL e a configuração; confi
   const ok=tela(false,{configurado:true},{aberto:"motion-clone",jobs:{"motion-clone":{status:"COMPLETED",video:"https://exemplo.com/v.mp4"}}});
   assert.doesNotMatch(ok,/data-ms="rodar"[^>]*disabled/);assert.doesNotMatch(ok,/em breve/);assert.match(ok,/Baixar vídeo/);assert.match(ok,/src="https:\/\/exemplo\.com\/v\.mp4"/);
   const gerando=tela(false,{configurado:true},{aberto:"motion-clone",jobs:{"motion-clone":{status:"IN_PROGRESS"}},opcoesAberto:true});
-  assert.match(gerando,/role="status"><span class="ms-dot"><\/span>Gerando o vídeo…/);assert.match(gerando,/data-ms="rodar"[^>]*disabled>[\s\S]*?Processando…/);   // status e botão travado enquanto gera
+  assert.match(gerando,/class="ms-dica"><span class="ms-dot"><\/span>Gerando o vídeo…/);assert.match(gerando,/data-ms="rodar"[^>]*disabled>[\s\S]*?Gerando…/);   // status e botão travado enquanto gera
 });
 
 test("Machine Studio: mídia enviada vira o nó (imagem grande com legenda e dimensões) e o admin abre a configuração numa gaveta",()=>{

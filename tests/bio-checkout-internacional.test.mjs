@@ -52,42 +52,69 @@ test('avatar só aceita https, /bio-img/ ou imagem embutida', () => {
 
 function ambiente(botoes,dados={}){
   const els={};const doc_ouvintes=[];
-  const el=()=>({textContent:'',href:'',ouvintes:{},addEventListener(t,f){(this.ouvintes[t]??=[]).push(f);},querySelectorAll:()=>[]});
-  for(const id of ['bioCheckoutValor','bioCheckoutMoeda','bioCheckoutPlano','bioCheckoutBeneficios','bioCheckoutPreco','bioCheckoutTotal','bioCheckoutMobileTotal','bioCheckoutMobilePlano','bioCheckoutGateway','bioCheckoutContinuar','bioCheckoutAviso'])els[id]=el();
+  const el=()=>({textContent:'',href:'',value:'',hidden:false,ouvintes:{},addEventListener(t,f){(this.ouvintes[t]??=[]).push(f);},querySelectorAll:()=>[],replaceChildren(){}});
+  for(const id of ['bioCheckoutValor','bioCheckoutMoeda','bioCheckoutPlano','bioCheckoutItemTitulo','bioCheckoutBeneficios','bioCheckoutPreco','bioCheckoutSubtotal','bioCheckoutTotal','bioCheckoutMobileTotal','bioCheckoutMobilePlano','bioCheckoutGateway','bioCheckoutContinuar','bioCheckoutAviso','bioCheckoutMetodo','bioCheckoutBandeiras','bioCheckoutInstrucao','bioCheckoutPix','bioCheckoutPixCodigo','bioCheckoutPixQR','bioCheckoutPixCopiar'])els[id]=el();
   const dialog={open:false,ouvintes:{},addEventListener(t,f){(this.ouvintes[t]??=[]).push(f);},querySelectorAll:()=>[],showModal(){this.open=true;},close(){this.open=false;}};
-  const doc={getElementById:id=>id==='bioCheckoutInternacional'?dialog:els[id],addEventListener:(t,f)=>doc_ouvintes.push(f)};
-  const navegou=[];
-  iniciarCheckoutInternacional({botoes,...dados},{doc,win:{},navegar:u=>navegou.push(u)});
+  const doc={getElementById:id=>id==='bioCheckoutInternacional'?dialog:els[id],addEventListener:(t,f)=>{if(t==='click')doc_ouvintes.push(f)}};
+  const navegou=[],pedidos=[],sessao=new Map();
+  const win={crypto:{randomUUID:()=> '11111111-1111-4111-8111-111111111111'},sessionStorage:{getItem:k=>sessao.get(k),setItem:(k,v)=>sessao.set(k,v)}};
+  iniciarCheckoutInternacional({slug:'teste',botoes,...dados},{doc,win,navegar:u=>navegou.push(u),agendar:()=>0,post:async(acao,body)=>{pedidos.push({acao,body});return dados.resposta||{metodo:'redirect',url:'https://buy.stripe.com/abc'};}});
   const clicar=(href,alvo='p1',extra={})=>{
     let impedido=false;
-    const e={defaultPrevented:false,button:0,preventDefault(){impedido=true;},stopImmediatePropagation(){},target:{closest:()=>({href,dataset:{bioAlvo:alvo}})},...extra};
+    const e={defaultPrevented:false,button:0,preventDefault(){impedido=true;},stopImmediatePropagation(){},target:{closest:()=>({href,dataset:extra.pix?{bioPix:alvo}:{bioAlvo:alvo,...(extra.revolut?{bioCobranca:'revolut'}:{})}})},...extra};
     for(const f of doc_ouvintes)f(e);return impedido;
   };
-  return{els,dialog,navegou,clicar};
+  return{els,dialog,navegou,pedidos,clicar};
 }
 
-test('clique em plano estrangeiro abre o resumo e só navega ao continuar', () => {
+test('clique em plano estrangeiro abre o resumo e solicita destino ao servidor antes de navegar', async() => {
   const a=ambiente([plano()]);
   assert.equal(a.clicar('https://buy.stripe.com/abc'),true);
   assert.equal(a.dialog.open,true);
   assert.match(a.els.bioCheckoutValor.textContent,/19\.90/);
   assert.equal(a.els.bioCheckoutPlano.textContent,'Plano VIP');
+  assert.equal(a.els.bioCheckoutItemTitulo.textContent,'Plano VIP');
+  assert.equal(a.els.bioCheckoutSubtotal.textContent,a.els.bioCheckoutTotal.textContent);
   assert.equal(a.els.bioCheckoutGateway.textContent,'buy.stripe.com');
   assert.equal(a.els.bioCheckoutContinuar.href,'https://buy.stripe.com/abc');
   assert.deepEqual(a.navegou,[]);
   let impedido=false;
-  a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){impedido=true;}});
+  await a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){impedido=true;}});
   assert.equal(impedido,true);
+  assert.equal(a.pedidos[0].acao,'checkout');
+  assert.equal(a.pedidos[0].body.plano,'p1');
   assert.deepEqual(a.navegou,['https://buy.stripe.com/abc']);
   assert.equal(a.dialog.open,false);
 });
 
-test('na prévia o pagamento não é aberto', () => {
+test('na prévia o pagamento não é aberto', async() => {
   const a=ambiente([plano()],{preview:true});
   a.clicar('https://buy.stripe.com/abc');
   assert.match(a.els.bioCheckoutAviso.textContent,/Prévia/);
-  a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){}});
+  await a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){}});
   assert.deepEqual(a.navegou,[]);
+  assert.deepEqual(a.pedidos,[]);
+});
+
+test('Pix automático cria cobrança pela rota pública e mostra o código sem abrir outro checkout',async()=>{
+ const a=ambiente([{...plano({tipo:'pix',moeda:'BRL',url:''}),pagamento:{provedor:'nxgate',gateway:'nxgate'}}],{resposta:{metodo:'pix',codigo:'000201pix',pedido:'ped',acesso:'acesso',status:'waiting',centavos:1990}});
+ assert.equal(a.clicar(undefined,'p1',{pix:true}),true);
+ assert.equal(a.els.bioCheckoutMetodo.textContent,'Pix');
+ await a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){}});
+ assert.equal(a.pedidos[0].acao,'checkout');
+ assert.equal(a.pedidos[0].body.plano,'p1');
+ assert.equal(a.els.bioCheckoutPixCodigo.value,'000201pix');
+ assert.equal(a.els.bioCheckoutPix.hidden,false);
+ assert.deepEqual(a.navegou,[]);
+});
+
+test('Revolut internacional cria pedido pela API mesmo sem link fixo',async()=>{
+ const a=ambiente([plano({url:'',cobranca:'revolut'})],{resposta:{metodo:'revolut',url:'https://checkout.revolut.com/pay/abc',pedido:'ped-revolut',acesso:'acesso',status:'waiting'}});
+ assert.equal(a.clicar('https://hydrascale.com.br/bio/teste#assinar-p1','p1',{revolut:true}),true);
+ assert.equal(a.els.bioCheckoutGateway.textContent,'Revolut');
+ await a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){}});
+ assert.equal(a.pedidos[0].body.plano,'p1');
+ assert.deepEqual(a.navegou,['https://checkout.revolut.com/pay/abc']);
 });
 
 test('não intercepta plano em reais, link http, credenciais na URL nem clique com modificador', () => {

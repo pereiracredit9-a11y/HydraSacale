@@ -41,6 +41,8 @@ function vPromocao(c,b,foto){return `<aside class="bio-destaque bio-promocao"><d
 function acao(b,conteudo){
   const label=esc(`${b.rotulo||"Assinar"}: ${b.titulo}${preco(b)?", "+preco(b):""}`),attrs=`class="bio-plano-link" data-bio-alvo="${esc(b.id)}" aria-label="${label}"`;
   if(b.tipo==="pix")return `<button type="button" ${attrs} data-bio-pix="${esc(b.id)}">${conteudo}</button>`;
+  // Cobrança internacional pela API (Revolut): o checkout da página pede o pedido ao servidor; o link fixo é opcional.
+  if(b.cobranca==="revolut")return `<a ${attrs} href="${esc(url(b.url)||"#assinar-"+b.id)}" data-bio-cobranca="revolut" rel="noopener noreferrer">${conteudo}</a>`;
   const link=url(b.url);return link?`<a ${attrs} href="${esc(link)}" target="_blank" rel="noopener noreferrer">${conteudo}</a>`:`<button ${attrs} disabled>${conteudo}</button>`;
 }
 // Abas "Postagens / Mídias" acima das prévias. Números editáveis em Ajustes; "Mídias" mostra só os vídeos.

@@ -5,6 +5,7 @@ import os from 'node:os';
 import {variarLegendasIA} from './lib/legendas-ia.mjs';
 import {SiriusMailPedidos,rotaSirius} from './lib/sirius-mail.mjs';
 import {paginaDaCobranca} from './public/js/bio-plan-payment.mjs';
+import {sessaoCheckout} from './lib/bio-checkout.mjs';
 import {UserWorkspace} from './lib/user-workspace.mjs';
 import {comExemplo} from './lib/ranking-exemplo.mjs';
 import {MaturadorZernio} from './lib/maturador-zernio.mjs';
@@ -370,6 +371,8 @@ function rotas(ref, dependencies = {}) {
         if(partes[3]==="oferta"){const corpo={...b,oferta:true},pagina=paginaDaCobranca(row,corpo);if(pagina.config.pagamento?.provedor==='nxgate')return responder(res,200,await pagamentos.criarNaPagina(pagina,corpo,origemPagamentos(req)));}
         if(partes[3]==="pagamento")return responder(res,200,await pagamentos.criarNaPagina(paginaDaCobranca(row,b),b,origemPagamentos(req)));
         if(partes[3]==="pagamento-status")return responder(res,200,await pagamentos.statusNaPagina(row,b));
+        // Checkout: o servidor decide pelo plano publicado (Pix real no gateway do plano ou redirecionamento HTTPS); nunca recebe cartão.
+        if(partes[3]==="checkout")return responder(res,200,await sessaoCheckout({pagina:row,corpo:b,pagamentos,origem:origemPagamentos(req)}));
         if(partes[3]==="oferta")return responder(res,200,bioGrowth.cupom(row));
         return responder(res,404,{erro:"Ação não encontrada."});
       }
