@@ -12,7 +12,7 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
   e.preventDefault();e.stopImmediatePropagation();destino=url.href;
   const valor=precoCheckout(plano.centavos,plano.moeda);
   by('bioCheckoutValor').textContent=valor;by('bioCheckoutMoeda').textContent=plano.moeda;
-  by('bioCheckoutPlano').textContent=plano.titulo;by('bioCheckoutBeneficios').textContent=plano.subtitulo||'Acesso ao conteúdo do plano';
+  by('bioCheckoutPlano').textContent=plano.titulo;by('bioCheckoutMobilePlano').textContent=plano.titulo;by('bioCheckoutBeneficios').textContent=plano.subtitulo||'Acesso ao conteúdo do plano';
   by('bioCheckoutPreco').textContent=valor;by('bioCheckoutTotal').textContent=valor;by('bioCheckoutMobileTotal').textContent=valor;
   by('bioCheckoutGateway').textContent=url.hostname;by('bioCheckoutContinuar').href=destino;
   by('bioCheckoutAviso').textContent=d.preview||d.teste?'Prévia: o pagamento não será aberto.':'';

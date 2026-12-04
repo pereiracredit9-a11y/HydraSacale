@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {moedaCheckout,temaCheckout,precoCheckout,vCheckoutInternacional} from '../public/js/bio-checkout-view.mjs';
 import {iniciarCheckoutInternacional} from '../public/js/bio-checkout-public.mjs';
+import {validarBio} from '../lib/bio-priv.mjs';
+import {renderBio} from '../public/js/bio-template.mjs';
 
 const plano=(extra={})=>({id:'p1',ativo:true,tipo:'link',moeda:'USD',centavos:1990,titulo:'Plano VIP',subtitulo:'Acesso total',url:'https://buy.stripe.com/abc',...extra});
 
@@ -51,7 +53,7 @@ test('avatar só aceita https, /bio-img/ ou imagem embutida', () => {
 function ambiente(botoes,dados={}){
   const els={};const doc_ouvintes=[];
   const el=()=>({textContent:'',href:'',ouvintes:{},addEventListener(t,f){(this.ouvintes[t]??=[]).push(f);},querySelectorAll:()=>[]});
-  for(const id of ['bioCheckoutValor','bioCheckoutMoeda','bioCheckoutPlano','bioCheckoutBeneficios','bioCheckoutPreco','bioCheckoutTotal','bioCheckoutMobileTotal','bioCheckoutGateway','bioCheckoutContinuar','bioCheckoutAviso'])els[id]=el();
+  for(const id of ['bioCheckoutValor','bioCheckoutMoeda','bioCheckoutPlano','bioCheckoutBeneficios','bioCheckoutPreco','bioCheckoutTotal','bioCheckoutMobileTotal','bioCheckoutMobilePlano','bioCheckoutGateway','bioCheckoutContinuar','bioCheckoutAviso'])els[id]=el();
   const dialog={open:false,ouvintes:{},addEventListener(t,f){(this.ouvintes[t]??=[]).push(f);},querySelectorAll:()=>[],showModal(){this.open=true;},close(){this.open=false;}};
   const doc={getElementById:id=>id==='bioCheckoutInternacional'?dialog:els[id],addEventListener:(t,f)=>doc_ouvintes.push(f)};
   const navegou=[];
@@ -96,4 +98,10 @@ test('não intercepta plano em reais, link http, credenciais na URL nem clique c
   assert.equal(a.clicar('https://buy.stripe.com/abc','p1',{ctrlKey:true}),false);
   assert.equal(a.clicar('https://buy.stripe.com/abc','inexistente'),false);
   assert.equal(a.dialog.open,false);
+});
+
+test('configuração salva moeda, tema e não anuncia cartão no HydraPriv',()=>{
+ const c=validarBio({checkoutTema:'x',botoes:[plano(),{...plano({id:'pix'}),tipo:'pix',moeda:'EUR'}]});
+ assert.equal(c.checkoutTema,'x');assert.equal(c.botoes[0].moeda,'USD');assert.equal(c.botoes[1].moeda,'BRL');
+ const html=renderBio(c,{preview:true});assert.match(html,/bio-checkout-tema-x/);assert.doesNotMatch(html,/autocomplete="cc-number"/);
 });

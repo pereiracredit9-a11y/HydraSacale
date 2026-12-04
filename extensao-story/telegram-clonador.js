@@ -283,12 +283,13 @@
   }
   async function percorrerFunil(){
     if(est.explorando)throw Error('O funil já está sendo percorrido.');
-    const bot=identificarBot(),chat=bot.chat,geracao=est.geracao,feitos=new Set(est.ramos.filter(r=>!['pendente','não concluído'].includes(r.estado)).map(r=>explorador.chave(r.caminho))),fila=[];
+    const bot=identificarBot(),chat=bot.chat,geracao=est.geracao,feitos=new Set(est.ramos.filter(r=>!['pendente','não concluído'].includes(r.estado)).map(r=>explorador.chave(r.caminho))),fila=[],midiasTentadas=new Set();
     est.explorando=true;est.pararExploracao=false;est.gravando=false;
     try{
       est.progresso='Iniciando @'+(bot.usuario||bot.nome)+' e lendo as primeiras opções…';
       const antes=assinaturaEstado(await guardarEstado());await enviarInicio(chat,geracao);
       let raiz=await esperarResposta(antes,chat,geracao);if(!raiz.length)raiz=await guardarEstado();
+      await carregarVisiveis(midiasTentadas,()=>conferirExploracao(chat,geracao));await est.fila;
       est.raiz=raiz.map(m=>({texto:m.texto,midia:m.midia,botoes:m.botoes,id:m.id}));salvar();
       fila.push(...explorador.acoes(raiz));
       if(!fila.length)throw Error('O bot não mostrou botões após /start. O que apareceu foi guardado; confira se ele exige uma resposta escrita.');
@@ -300,7 +301,7 @@
         try{
           est.progresso='Percorrendo '+est.ramos.length+' caminhos · '+acao.caminho.map(p=>p.texto).join(' → ');
           const inicio=assinaturaEstado(await guardarEstado());await enviarInicio(chat,geracao);await esperarResposta(inicio,chat,geracao);
-          let resposta=[];for(const passo of acao.caminho)resposta=await clicarPasso(passo,chat,geracao);
+          let resposta=[];for(const passo of acao.caminho){resposta=await clicarPasso(passo,chat,geracao);await carregarVisiveis(midiasTentadas,()=>conferirExploracao(chat,geracao));await est.fila;}
           ramo.respostas=resposta.map(m=>({texto:m.texto,midia:m.midia,botoes:m.botoes,id:m.id}));ramo.estado=resposta.length?'coletado':'sem resposta visível';
           fila.push(...explorador.acoes(resposta,acao.caminho));salvar();
         }catch(e){if(est.pararExploracao||chatAtual()!==chat)throw e;ramo.estado='não concluído';ramo.erro=e.message;salvar();}
