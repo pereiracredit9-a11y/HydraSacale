@@ -45,3 +45,8 @@
 @media (prefers-reduced-motion: reduce) {
   .login-fundo::before, .login-fundo::after, .login-card, .login-card::after, .login-form-lado > *, .login-visual::before, .login-visual::after { animation: none !important; }
 }
+
+/* Sem sessão: só o login, em tela cheia, sem a barra lateral do painel. */
+body:has(.login-fundo) > .topo, body:has(.login-fundo) > .sidebar-recolher { display: none !important; }
+body:has(.login-fundo) { padding-left: 0 !important; margin-left: 0 !important; }
+body:has(.login-fundo) .login-fundo { position: fixed; inset: 0; z-index: 50; margin: 0; width: auto; min-height: 100dvh; overflow: auto; }

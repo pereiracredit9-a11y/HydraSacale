@@ -181,11 +181,12 @@ globalThis.document?.addEventListener('submit',async e=>{
    const escolhido=alvo||(ativo?c.reagendamentoGeral.alvo:''),de=ativo?c.reagendamentoGeral.de:proximo;
    const inicio=await comLimite(apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/horario/iniciar',{metodo:'POST',corpo:{alvo:escolhido,de}}));c=inicio.campanha;estado.campanhas=estado.campanhas.map(x=>x.id===c.id?c:x);
    for(const plano of inicio.plano){if(c.reagendamentos?.[plano.destino]?.estado==='concluido')continue;
-    let r;for(let n=0;n<100;n++){
+    let r,parados=0,falhas=0;for(let n=0;n<300;n++){
      if(dono!==estado.chave)throw Error('A sessão mudou. Atualize o painel para continuar.');
      estado.avisoCampanha[c.id]='Ajustando próximos horários: '+plano.destino.split('/').pop()+(r?.pendentes?' — faltam '+r.pendentes+' posts':'…');pintar();
-     r=await comLimite(apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/horario',{metodo:'POST',corpo:{destino:plano.destino}}));
-     c=r.campanha;estado.campanhas=estado.campanhas.map(x=>x.id===c.id?c:x);if(r.erro)throw Error(r.erro);if(!r.pendentes)break;
+     try{r=await comLimite(apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/horario',{metodo:'POST',corpo:{destino:plano.destino}}),70000);falhas=0;}
+     catch(x){if(dono!==estado.chave||++falhas>=4)throw x;estado.avisoCampanha[c.id]='Servidor lento, tentando de novo ('+falhas+'/3)…';pintar();continue;}
+     c=r.campanha;estado.campanhas=estado.campanhas.map(x=>x.id===c.id?c:x);if(r.erro)throw Error(r.erro);if(!r.pendentes)break;parados=r.alterados?0:parados+1;if(parados>=3)throw Error(r.motivo||'O ajuste não avançou. Toque em Cancelar e tente de novo.');
     }
     if(r?.pendentes)throw Error('O ajuste foi salvo, mas ainda há posts pendentes. Toque em Concluir ajuste.');
    }
