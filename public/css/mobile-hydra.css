@@ -1,0 +1,222 @@
+/* Hydra Scale no celular (360–412 px) e no tablet.
+   Carregado por último no index.html: só age em telas até 800 px (gaveta, dashboard, Ajustes)
+   e, no dashboard, em 2 colunas entre 600 e 1023 px. O desktop não muda. */
+
+/* faixa compacta de contas e botão de lista: só existem no celular */
+.dash-contas-mini, .dash-contas-expandir { display: none; }
+.dash-kpi-prog { height: 6px; margin: 8px 0 2px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / .22); }
+.dash-kpi-prog i { display: block; height: 100%; border-radius: inherit; background: #fff; }
+
+@media (max-width: 800px) {
+  /* ---------- gaveta do menu ---------- */
+  .topo { --altura-conta-menu: 74px; }
+  .menu-lateral-fundo { background: rgb(0 0 0 / .86) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html body .topo .abas, html body .topo .topo-dir { background: #0e0e10 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-color: #2a2a2f !important; box-shadow: 0 20px 60px rgb(0 0 0 / .6) !important; }
+  html body .topo .abas { padding: 6px 8px 10px !important; border: 1px solid #2a2a2f !important; border-bottom: 0 !important; border-radius: 16px 16px 0 0 !important; }
+  html body .topo .abas .aba { min-height: 38px; padding: 7px 10px; gap: 10px; border-radius: 10px; }
+  html body .topo .abas .aba .hb { zoom: .8; }
+  html body .topo .nav-grupo { min-height: 30px; padding-top: 10px; padding-bottom: 2px; }
+  html body .topo .topo-dir { min-height: 0; padding: 8px; gap: 6px; border-radius: 0 0 16px 16px !important; }
+  html body .topo .topo-dir .conta-card { padding: 6px 10px; gap: 8px; border-radius: 12px; }
+  html body .topo .topo-dir .conta-card :is(small, .conta-sub, .conta-rede-nome) { font-size: 11px; line-height: 1.25; }
+  html body .topo .topo-dir .conta-card .btn { min-height: 34px; padding: 6px 12px; }
+
+  /* ---------- geral: nada vaza da largura da tela ---------- */
+  main#tela { overflow-x: clip; }
+  #dashRaiz, #dashRaiz * { min-width: 0; }
+  #dashRaiz :is(b, small, span, strong, p, h2, h3) { overflow-wrap: anywhere; }
+
+  /* ---------- Visão geral: topo ---------- */
+  #dashRaiz .dash-topo h1 { font-size: clamp(38px, 11vw, 46px); line-height: 1.02; }
+  #dashRaiz .dash-topo p { font-size: 15px; }
+  #dashRaiz .dash-top-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 14px; }
+  #dashRaiz .dash-top-actions > a { grid-column: 1 / -1; order: -1; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; font-size: 15px; }
+  #dashRaiz .dash-top-actions > .workspace-personalize, #dashRaiz .dash-top-actions > .dash-atualizar { width: 100%; margin: 0; }
+  #dashRaiz .dash-top-actions > .workspace-personalize > summary, #dashRaiz .dash-top-actions > .dash-atualizar { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 42px; padding: 8px 12px; font-size: 14px; }
+  #dashRaiz .dash-top-actions > .workspace-personalize[open] { grid-column: 1 / -1; }
+
+  /* períodos: 2 linhas de 3, iguais */
+  #dashRaiz .dash-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  #dashRaiz .dash-periodos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; padding: 4px; }
+  #dashRaiz .dash-periodos button { width: 100%; min-width: 0; min-height: 38px; padding: 6px 4px; font-size: 13px; white-space: nowrap; }
+  #dashRaiz .dash-datas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #dashRaiz .dash-datas button { grid-column: 1 / -1; }
+
+  /* formatos: uma linha só, rolando se precisar */
+  #dashRaiz .dash-format-filter { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #dashRaiz .dash-format-filter::-webkit-scrollbar { display: none; }
+  #dashRaiz .dash-format-filter button { flex: none; min-height: 36px; padding: 6px 12px; font-size: 13.5px; }
+  #dashRaiz .dash-format-filter > span { flex: none; align-self: center; margin-left: 4px; font-size: 12.5px; white-space: nowrap; }
+
+  /* ---------- tela de cards: a ordem do celular ---------- */
+  #dashCorpo { display: flex; flex-direction: column; gap: 14px; }
+  #dashCorpo > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+  #dashCorpo > .dash-progresso, #dashCorpo > .dash-aviso { order: 0; }
+  #dashCorpo > .dash-format-filter { order: 1; }
+  #dashCorpo > .dash-contas-bloco { order: 2; }
+  #dashCorpo > .dash-campanhas { order: 3; }
+  #dashCorpo > .dash-destaques { order: 4; }
+  #dashCorpo > .dash-bloco:has(.dash-format-cards) { order: 5; }
+  #dashCorpo > .dash-kpis { order: 6; }
+  #dashCorpo > .dash-overview-grid { order: 7; }
+  #dashCorpo > details.dash-aviso { order: 9; }
+
+  /* blocos: menos respiro, cabeçalho em linha */
+  #dashRaiz .dash-bloco { padding: 16px; border-radius: 18px; }
+  #dashRaiz .dash-bloco > header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  #dashRaiz .dash-bloco > header > .hb { zoom: .66; flex: none; }
+  #dashRaiz .dash-bloco > header h2 { font-size: 20px; line-height: 1.2; }
+  #dashRaiz .dash-bloco > header .dash-eyebrow { font-size: 10.5px; letter-spacing: .12em; }
+  #dashRaiz .dash-bloco > header > small { flex-basis: 100%; font-size: 12.5px; }
+
+  /* ---------- contas: faixa de avatares + lista recolhida ---------- */
+  #dashRaiz .dash-contas-mini { display: flex; gap: 10px; margin: 0 -4px 10px; padding: 2px 4px 6px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+  #dashRaiz .dash-contas-mini::-webkit-scrollbar { display: none; }
+  #dashRaiz .dash-mini-conta { display: flex; flex: none; flex-direction: column; align-items: center; gap: 5px; width: 68px; padding: 6px 2px; border: 1px solid transparent; border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; scroll-snap-align: start; }
+  #dashRaiz .dash-mini-conta.sel { border-color: var(--linha-forte, #48484f); background: var(--superficie-2, #18181b); }
+  #dashRaiz .dash-mini-av { position: relative; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--superficie-2, #18181b); box-shadow: 0 0 0 2px var(--linha, #2a2a2f); }
+  #dashRaiz .dash-mini-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  #dashRaiz .dash-mini-st { position: absolute; right: 0; bottom: 1px; width: 13px; height: 13px; border-radius: 50%; background: #71717a; box-shadow: 0 0 0 2.5px var(--superficie, #0e0e10); }
+  #dashRaiz .dash-mini-st.ativa { background: #4ade80; }
+  #dashRaiz .dash-mini-st.erro { background: #f59e0b; }
+  #dashRaiz .dash-mini-st.carregando { background: #a1a1aa; animation: hydraPulso 1.2s ease-in-out infinite; }
+  #dashRaiz .dash-mini-conta small { width: 100%; overflow: hidden; color: var(--texto-2, #c2c2c9); font-size: 11px; text-align: center; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+  #dashRaiz .dash-contas-expandir { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; border: 1px solid var(--linha, #2a2a2f); border-radius: 12px; background: var(--superficie-2, #18181b); color: var(--texto, #fff); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  #dashRaiz .dash-contas-bloco:not(.aberto) :is(.dash-contas, .dash-account-tools input[type=search], .dash-vazio) { display: none; }
+  #dashRaiz .dash-contas-bloco.aberto .dash-contas-expandir { margin-bottom: 10px; }
+  #dashRaiz .dash-account-tools { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+  #dashRaiz .dash-account-tools input[type=search] { width: 100%; min-height: 40px; }
+  #dashRaiz .dash-account-tools:empty { display: none; }
+
+  /* lista completa: linhas compactas, sem sobreposição */
+  #dashRaiz .dash-contas { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  #dashRaiz .dash-account-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-radius: 14px; }
+  #dashRaiz .dash-account-select { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; padding: 0; text-align: left; }
+  #dashRaiz .dash-account-card .dash-avatar { width: 40px; height: 40px; }
+  #dashRaiz .dash-account-card .dash-avatar img { width: 40px; height: 40px; }
+  #dashRaiz .dash-account-name { min-width: 0; }
+  #dashRaiz .dash-account-name b, #dashRaiz .dash-account-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+  #dashRaiz .dash-account-name b { font-size: 14.5px; }
+  #dashRaiz .dash-account-name small { font-size: 12px; }
+  #dashRaiz .dash-account-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+  #dashRaiz .dash-account-metrics > div { display: flex; flex-direction: column; min-width: 0; }
+  #dashRaiz .dash-account-metrics b { font-size: 14px; }
+  #dashRaiz .dash-account-metrics small { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+  #dashRaiz .dash-account-card footer { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--linha, #2a2a2f); }
+  #dashRaiz .dash-account-card footer > * { position: static; margin: 0; }
+  #dashRaiz .dash-account-status { font-size: 12px; white-space: nowrap; overflow-wrap: normal; }
+  #dashRaiz .dash-account-card footer a { padding: 4px 10px; font-size: 12.5px; white-space: nowrap; }
+
+  /* ---------- campanha: números ---------- */
+  #dashRaiz .dash-camp-numeros { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #dashRaiz .dash-camp-numeros > article { min-height: 0; padding: 14px; border-radius: 16px; }
+  #dashRaiz .dash-camp-numeros > article:nth-child(3) { grid-column: 1 / -1; }
+  #dashRaiz .dash-camp-numeros .dash-kpi-head { align-items: center; margin-bottom: 6px; }
+  #dashRaiz .dash-camp-numeros .dash-kpi-head span { font-size: 13.5px; }
+  #dashRaiz .dash-camp-numeros .dash-kpi-head .hb { zoom: .6; }
+  #dashRaiz .dash-camp-numeros > article > b { display: block; font-size: 30px; line-height: 1.1; letter-spacing: -.01em; }
+  #dashRaiz .dash-camp-numeros > article:nth-child(3) > b { font-size: clamp(24px, 8.4vw, 32px); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  #dashRaiz .dash-camp-numeros > article > small { display: block; margin-top: 4px; font-size: 12px; line-height: 1.35; }
+
+  /* campanha em andamento */
+  #dashRaiz .dash-camp-item { padding: 14px; border-radius: 16px; }
+  #dashRaiz .dash-camp-linha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 6px; }
+  #dashRaiz .dash-camp-linha > div:first-child { grid-column: 1 / -1; }
+  #dashRaiz .dash-camp-titulo { display: flex; align-items: center; gap: 8px; }
+  #dashRaiz .dash-camp-titulo b { min-width: 0; overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+  #dashRaiz .dash-camp-editar { flex: none; width: 32px; height: 32px; }
+  #dashRaiz .dash-camp-linha small { font-size: 12px; line-height: 1.4; }
+  #dashRaiz .dash-camp-linha > span { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 8px 4px; border-radius: 12px; background: var(--superficie-2, #18181b); text-align: center; }
+  #dashRaiz .dash-camp-linha > span b { font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; overflow-wrap: normal; }
+  #dashRaiz .dash-camp-linha > span.dash-camp-tempo b { font-size: clamp(14px, 4.4vw, 17px); }
+  #dashRaiz .dash-camp-linha > span small { font-size: 11px; }
+  #dashRaiz .dash-camp-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+  #dashRaiz .dash-camp-acoes a { font-size: 13px; }
+  #dashRaiz .dash-camp-parar { min-height: 38px; padding: 6px 14px; font-size: 13.5px; }
+  #dashRaiz .dash-camp-detalhe summary { font-size: 13.5px; }
+  #dashRaiz .dash-camp-conta-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  #dashRaiz .dash-caption { font-size: 12px; line-height: 1.45; }
+
+  /* ---------- métricas: 2 por linha, compactas ---------- */
+  #dashRaiz .dash-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #dashRaiz .dash-kpis > article { min-height: 0; padding: 12px 14px; border-radius: 16px; }
+  #dashRaiz .dash-kpis .dash-kpi-head { align-items: center; margin-bottom: 4px; }
+  #dashRaiz .dash-kpis .dash-kpi-head span { font-size: 12.5px; }
+  #dashRaiz .dash-kpis .dash-kpi-head .hb { zoom: .52; }
+  #dashRaiz .dash-kpis > article > b { display: block; font-size: 24px; line-height: 1.15; }
+  #dashRaiz .dash-kpis > article > small { display: block; font-size: 11.5px; line-height: 1.3; }
+
+  /* ---------- Reels, Feed e Stories: linhas compactas ---------- */
+  #dashRaiz .dash-format-cards { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  #dashRaiz .dash-format-cards > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome num" "rodape rodape"; align-items: center; gap: 6px 10px; min-height: 0; padding: 12px 14px; border-radius: 14px; text-align: left; }
+  #dashRaiz .dash-format-cards > button > div { grid-area: nome; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #dashRaiz .dash-format-cards > button > div .hb { zoom: .62; flex: none; }
+  #dashRaiz .dash-format-cards > button > div b { font-size: 16px; }
+  #dashRaiz .dash-format-cards > button > div .dash-small-pill { flex: none; padding: 2px 8px; font-size: 11.5px; white-space: nowrap; }
+  #dashRaiz .dash-format-cards > button > strong { grid-area: num; font-size: 24px; line-height: 1; text-align: right; }
+  #dashRaiz .dash-format-cards > button > small { display: none; }
+  #dashRaiz .dash-format-cards > button > footer { grid-area: rodape; display: flex; justify-content: space-between; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--linha, #2a2a2f); font-size: 12px; }
+  #dashRaiz .dash-format-cards > button > footer span { white-space: nowrap; overflow-wrap: normal; }
+  #dashRaiz .dash-format-cards > button > strong::after { content: " views"; display: block; margin-top: 2px; color: var(--texto-3, #9a9aa3); font-size: 11px; font-weight: 500; }
+
+  /* ---------- posts recentes ---------- */
+  #dashRaiz .dash-dq-ultimo { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  #dashRaiz .dash-dq-previa.grande { max-height: 320px; }
+  #dashRaiz .dash-dq-ultimo h3 { font-size: 16px; }
+  #dashRaiz .dash-dq-contas { display: flex; flex-wrap: wrap; gap: 6px; }
+  #dashRaiz .dash-dq-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* demais blocos lado a lado viram coluna */
+  #dashRaiz .dash-overview-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+  /* ---------- Ajustes: abas em grade, sem corte ---------- */
+  .ajustes-cab .ajt-tabs, .ajustes-atalhos.ajt-tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  .ajustes-atalhos.ajt-tabs .ajt-tab { width: 100%; min-width: 0; min-height: 44px; justify-content: flex-start; padding: 8px 12px; font-size: 13.5px; white-space: normal; text-align: left; line-height: 1.2; }
+  .ajustes-atalhos.ajt-tabs .ajt-tab svg { flex: none; }
+}
+
+/* tablet: cards do dashboard em 2 colunas */
+@media (min-width: 600px) and (max-width: 1023px) {
+  #dashCorpo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  #dashCorpo > :is(.dash-progresso, .dash-aviso, .dash-format-filter, .dash-campanhas, .dash-destaques, .dash-kpis, details.dash-aviso) { grid-column: 1 / -1; }
+  #dashCorpo > .dash-overview-grid { display: contents; }
+  #dashRaiz .dash-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #dashRaiz .dash-camp-numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #dashRaiz .dash-camp-numeros > article:nth-child(3) { grid-column: auto; }
+}
+
+/* telas bem estreitas (360 px) */
+@media (max-width: 380px) {
+  #dashRaiz .dash-periodos button { font-size: 12.5px; }
+  #dashRaiz .dash-camp-numeros > article > b { font-size: 26px; }
+  #dashRaiz .dash-kpis > article > b { font-size: 21px; }
+  .ajustes-atalhos.ajt-tabs .ajt-tab { font-size: 12.5px; padding: 8px 10px; }
+}
+
+@keyframes hydraPulso { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #dashRaiz .dash-mini-st.carregando { animation: none; } }
+@media (max-width: 800px) {
+  /* o desenho do mascote acompanha o tamanho menor */
+}
+@media (max-width: 800px) {
+  /* lista completa de contas: uma coluna (a grade de 2 colunas do desktop sobrepunha os textos) */
+  #dashRaiz .dash-contas .dash-account-card { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: none !important; grid-template-rows: auto !important; }
+  #dashRaiz .dash-contas .dash-account-card > * { grid-column: 1 / -1 !important; grid-row: auto !important; grid-area: auto !important; width: auto !important; }
+  #dashRaiz .dash-contas .dash-account-select { grid-template-columns: 40px minmax(0, 1fr) auto !important; }
+  #dashRaiz .dash-contas .dash-account-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  #dashRaiz .dash-contas .dash-account-metrics > div { flex-direction: column !important; align-items: flex-start; }
+}
+@media (max-width: 800px) {
+  #dashRaiz .dash-contas .dash-account-metrics { margin: 0 !important; padding: 0 !important; }
+  #dashRaiz .dash-contas .dash-account-metrics small { white-space: nowrap; }
+  #dashRaiz .dash-contas .dash-account-card footer { flex-direction: row !important; flex-wrap: wrap; justify-content: space-between !important; align-items: center !important; text-align: left; }
+  #dashRaiz .dash-contas .dash-account-status { max-width: none !important; overflow: visible !important; text-overflow: clip !important; white-space: nowrap; }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  #dashCorpo > :is(.dash-contas-bloco, .dash-bloco:has(.dash-format-cards)) { grid-column: 1 / -1; }
+  #dashRaiz .dash-format-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 600px) and (max-width: 1023px) {
+  #dashCorpo > .dash-overview-grid > * { order: 7; }
+  #dashRaiz .dash-format-cards > button > div { flex-wrap: wrap; }
+}

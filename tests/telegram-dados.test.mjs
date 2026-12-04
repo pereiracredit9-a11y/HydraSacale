@@ -5,7 +5,7 @@ import path from "node:path";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { TelegramBots } from "../lib/telegram-bots.mjs";
 import { TelegramStore } from "../lib/telegram-store.mjs";
-import { janela, agregarDados, registrarFollowup, nomePlano, diaBR } from "../lib/telegram-dados.mjs";
+import { janela, agregarDados, registrarFollowup, nomePlano, diaBR, LIM_ULTIMAS } from "../lib/telegram-dados.mjs";
 
 const EU = "11111111-1111-4111-8111-111111111111", OUTRO = "99999999-9999-4999-8999-999999999999";
 const B1 = "b1000000-0000-4000-8000-000000000001", B2 = "b2000000-0000-4000-8000-000000000002", BX = "bx000000-0000-4000-8000-00000000000x";
@@ -148,7 +148,7 @@ test("mais de 1000 linhas: a leitura na nuvem pagina e não perde dados", async 
   assert.equal(r.totais.followups, 2500);
   assert.equal(r.totais.abandono, 1300);
   assert.equal(r.totais.pendentes, 500);
-  assert.equal(r.financeiro.ultimas.length, 20);
+  assert.equal(r.financeiro.ultimas.length, LIM_ULTIMAS);
   assert.equal(r.incompleto, undefined);
 });
 

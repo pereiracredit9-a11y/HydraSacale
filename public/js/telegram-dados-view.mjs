@@ -100,7 +100,7 @@ function corpoDados(est) {
 }
 
 export function vPainelDados(est) {
-  return `<section id="tgDados" class="tgd" aria-labelledby="tgdTitulo" aria-busy="${est.buscando}">${cabecalho(est, "Dados", "Do primeiro start ao Pix pago, no período escolhido.")}${est.fase === "ok" ? corpoDados(est) : estadoSemDados(est)}</section>`;
+  return `<section id="tgDados" class="tgd" aria-labelledby="tgdTitulo" aria-busy="${est.buscando}">${cabecalho(est, "Dashboard", "Do primeiro start ao pagamento, no período escolhido.")}${est.fase === "ok" ? corpoDados(est) : estadoSemDados(est)}</section>`;
 }
 
 function situacao(s) {
@@ -122,4 +122,27 @@ function corpoFinanceiro(d) {
 
 export function vFinanceiro(est) {
   return `<section id="tgDados" class="tgd" aria-labelledby="tgdTitulo" aria-busy="${est.buscando}">${cabecalho(est, "Financeiro", "Receita, pendências e o que cada plano está trazendo.")}${est.fase === "ok" ? corpoFinanceiro(est.dados) : estadoSemDados(est)}</section>`;
+}
+
+const valorMoeda = (centavos, moeda) => (num(centavos) / 100).toLocaleString("pt-BR", { style: "currency", currency: ["BRL", "USD", "EUR", "GBP"].includes(moeda) ? moeda : "BRL" });
+
+// As vendas internacionais têm moeda própria. O total em reais vem da API e não mistura câmbio.
+export function vVendas(est) {
+  const d = est.dados, vendas = d?.financeiro?.ultimas || [];
+  const bots = [...new Set(vendas.map((v) => v.botNome).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const filtros = `<div class="tgh-filtros" role="group" aria-label="Filtrar vendas"><label>Buscar<input type="search" data-vendas-filtro="busca" placeholder="Comprador, @ ou plano"></label><label>Bot<select data-vendas-filtro="bot"><option value="">Todos os bots</option>${bots.map((b) => `<option value="${esc(b)}">${esc(b)}</option>`).join("")}</select></label><label>Situação<select data-vendas-filtro="status"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option><option value="expirado">Expiradas</option></select></label><label>Moeda<select data-vendas-filtro="moeda"><option value="">Todas</option>${["BRL", "USD", "EUR", "GBP"].map((m) => `<option value="${m}">${m}</option>`).join("")}</select></label></div>`;
+  const linhas = vendas.map((v) => { const [tom, status] = situacao(v.status), filtroStatus = tom === "bom" ? "pago" : tom === "espera" ? "pendente" : "expirado", busca = `${v.comprador || ""} ${v.username || ""} ${v.plano || ""} ${v.botNome || ""}`.toLocaleLowerCase("pt-BR"); return `<tr data-venda-row data-venda-bot="${esc(v.botNome)}" data-venda-status="${filtroStatus}" data-venda-moeda="${esc(v.moeda)}" data-venda-busca="${esc(busca)}"><td data-label="Data">${esc(quando(v.data))}</td><td data-label="Comprador"><strong>${esc(v.comprador || "Comprador")}</strong>${v.username ? `<small>@${esc(v.username)}</small>` : ""}</td><td data-label="Bot">${esc(v.botNome || "Bot")}</td><td data-label="Plano">${esc(v.plano || "Plano")}</td><td data-label="Status"><span class="tgd-status ${tom}">${esc(status)}</span></td><td data-label="Pagamento">${v.moeda === "BRL" ? "Pix" : "Checkout internacional"}</td><td data-label="Valor" class="tgh-valor">${esc(valorMoeda(v.centavos, v.moeda))}</td><td data-label="Acesso">${v.acesso ? "Ativo" : filtroStatus === "pago" ? "A conferir" : "—"}</td></tr>`; }).join("");
+  return `<section id="tgDados" class="tgd tgh-vendas" aria-labelledby="tgdTitulo" aria-busy="${est.buscando}">${cabecalho(est, "Minhas vendas", "Transações dos bots, planos e acessos no período escolhido.")}${est.fase === "ok" ? `<div class="tgh-resumo"><article><span>Transações</span><b>${inteiro(d.totais.transacoes ?? vendas.length)}</b><small>No período selecionado</small></article><article><span>Receita em reais</span><b>${dinheiroBR(d.totais.receitaCentavos)}</b><small>Vendas em outras moedas aparecem na tabela</small></article></div><section class="tg-vidro tgh-tabela"><div class="tgh-tabela-topo"><div><h3>Vendas</h3><p>Dados reais dos pagamentos registrados pelos bots.</p></div><span>${inteiro(vendas.length)} registros recentes</span></div>${filtros}<div class="tgh-scroll"><table><thead><tr><th>Data</th><th>Comprador</th><th>Bot</th><th>Plano</th><th>Status</th><th>Pagamento</th><th>Valor</th><th>Acesso</th></tr></thead><tbody>${linhas}</tbody></table></div><p class="tgh-sem-filtro" hidden>Nenhuma venda corresponde aos filtros.</p>${!vendas.length ? '<p class="tgd-nada">Nenhuma transação registrada neste período.</p>' : ""}</section>` : estadoSemDados(est)}</section>`;
+}
+
+export function filtrarVendas(raiz) {
+  const caixa = raiz.querySelector(".tgh-vendas"); if (!caixa) return;
+  const valor = (campo) => caixa.querySelector(`[data-vendas-filtro="${campo}"]`)?.value || "";
+  const busca = valor("busca").trim().toLocaleLowerCase("pt-BR"), bot = valor("bot"), status = valor("status"), moeda = valor("moeda");
+  let visiveis = 0;
+  for (const linha of caixa.querySelectorAll("[data-venda-row]")) {
+    const ok = (!busca || linha.dataset.vendaBusca.includes(busca)) && (!bot || linha.dataset.vendaBot === bot) && (!status || linha.dataset.vendaStatus === status) && (!moeda || linha.dataset.vendaMoeda === moeda);
+    linha.hidden = !ok; if (ok) visiveis++;
+  }
+  const vazio = caixa.querySelector(".tgh-sem-filtro"); if (vazio) vazio.hidden = !!visiveis || !caixa.querySelector("[data-venda-row]");
 }

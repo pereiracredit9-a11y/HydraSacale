@@ -122,6 +122,8 @@
 :where(:root[data-theme="monobots"]) .adm-func.inativo>i{background:#6d6d6d}
 :where(:root[data-theme="monobots"]) .adm-chip.inativo{color:#a1a1a1}
 @media(max-width:860px){:where(:root[data-theme="monobots"]) .adm-nav button[aria-selected=true]{background:#616161}}
+:where(:root[data-theme="monobots"]) .adm-senha-nova{border-radius:12px;background:#1b1b1b;border:1px solid #89898966}
+:where(:root[data-theme="monobots"]) .adm-senha-nova code{background:#0e0e0e}
 :where(:root[data-theme="monobots"]) .cln2{--ln:#a5a5a524;--mut:#9b9b9b}
 :where(:root[data-theme="monobots"]) .cln-av{border-radius:50%;background:linear-gradient(135deg,#434343,#212121);border:1px solid #a5a5a540}
 :where(:root[data-theme="monobots"]) .cln-mae{background:radial-gradient(120% 140% at 0 0,#f5c4532e,transparent 55%),linear-gradient(160deg,#1a1608,#101010)}
@@ -155,6 +157,8 @@
 :where(:root[data-theme="monobots"]) .ms-grupo.petroleo{background:#25252590}
 :where(:root[data-theme="monobots"]) .ms-grupo.petroleo .ms-grupo-rotulo{background:#3b3b3b}
 :where(:root[data-theme="monobots"]) .ms-minimapa-svg rect:first-of-type{fill:#737373}
+:where(:root[data-theme="monobots"]) .ms-studio{--wf:#9d9d9d}
+:where(:root[data-theme="monobots"]) .ms-studio .ms-avatar{background:linear-gradient(145deg, var(--wf), #585858)}
 :where(:root[data-theme="monobots"]) .lic-chave{border:1px solid #a5a5a526;border-radius:22px;background:radial-gradient(120% 140% at 0 0,#7979791f,transparent 55%),linear-gradient(160deg,#1b1b1b,#101010)}
 :where(:root[data-theme="monobots"]) .lic-topo p{color:#afafaf}
 :where(:root[data-theme="monobots"]) .lic-selo{background:linear-gradient(135deg,#797979,#797979);box-shadow:0 8px 22px #79797955}
@@ -392,6 +396,7 @@
 :where(:root[data-theme="monobots"]) body:has(.mat-v2){scrollbar-color:#3a4251 #101010}
 :where(:root[data-theme="monobots"]) body:has(.mat-v2)::-webkit-scrollbar-track{background:#101010}
 :where(:root[data-theme="monobots"]) .mat-avatar{background:conic-gradient(from 200deg,#f9ce34,#ee2a7b,#555555,#f9ce34)}
+:where(:root[data-theme="monobots"]) .mat-region-choice{background:color-mix(in srgb,var(--mp-card) 88%,#858585 12%)}
 :where(:root[data-theme="monobots"]) .mat-console-log>div p{color:#bfbfbf}
 :where(:root[data-theme="monobots"]) .mat-console-log>div.info>span{color:#999999}
 :where(:root[data-theme="monobots"]) .mat-console-log>div.key{background:linear-gradient(90deg,#7979791f,transparent);border-left:2px solid #797979;border-radius:4px}
