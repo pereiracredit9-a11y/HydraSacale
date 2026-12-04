@@ -28,7 +28,7 @@ const wf=Object.fromEntries(Object.entries(WORKFLOWS).map(([id,w])=>[id,{nome:w.
 const tela=(aberto,extra={})=>vMachine({loginUsuario:{id:'u'},integracaoId:'i',contaId:'c',ehAdmin:false,machine:{chave:'u/i/c',carregando:false,erro:'',jobs:{},arquivos:{},aberto,vista:{x:0,y:0,z:1},prompt:{},dur:{},prop:{},cfg:{configurado:true,modelos:{},workflows:wf},...extra}},esc);
 test('galeria lista 5 workflows em categorias e sem Wan 3.0',()=>{const h=tela(null);assert.equal((h.match(/class="ms-card ms-card2"/g)||[]).length,5);for(const n of ['Movimento','Criar do zero','Melhorar'])assert.match(h,new RegExp(n));assert.doesNotMatch(h,/Wan 3\.0/);});
 test('painel central trava o Gerar até a descrição ter 5 letras e mostra o motivo',()=>{
-  let h=tela('texto-para-video');assert.match(h,/ms-flow-board/);assert.match(h,/data-ms-prompt="texto-para-video"/);assert.match(h,/Escreva a descrição/);assert.match(h,/data-ms="rodar"[^>]*disabled/);assert.match(h,/data-ms-prop=/);assert.match(h,/data-ms-dur=/);
-  h=tela('texto-para-video',{prompt:{'texto-para-video':'praia ao amanhecer'}});assert.doesNotMatch(h,/data-ms="rodar"[^>]*disabled/);assert.doesNotMatch(h,/class="ms-dica"/);
+  let h=tela('texto-para-video');assert.match(h,/msc-area/);assert.match(h,/data-ms-prompt="texto-para-video"/);assert.match(h,/Escreva a descrição/);assert.match(h,/data-ms="rodar"[^>]*disabled/);assert.match(h,/data-ms-prop=/);assert.match(h,/data-ms-dur=/);
+  h=tela('texto-para-video',{prompt:{'texto-para-video':'praia ao amanhecer'}});assert.doesNotMatch(h,/data-ms="rodar"[^>]*disabled/);assert.doesNotMatch(h,/msc-estado falta/);
   h=tela('imagem-para-video',{prompt:{'imagem-para-video':'ela sorri e acena'}});assert.match(h,/Envie a foto/);assert.match(h,/data-ms="rodar"[^>]*disabled/);
 });

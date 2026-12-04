@@ -298,16 +298,12 @@ export function instalarMachine(S, api, render, aviso) {
   document.addEventListener("input", (e) => {
     const campo = e.target.closest?.("[data-ms-prompt]"); if (!campo) return;
     const u = get(), id = campo.dataset.msPrompt; (u.prompt ||= {})[id] = campo.value;
-    const ok = campo.value.trim().length >= 5, btn = document.querySelector(".ms-gerar"), dica = document.querySelector(".ms-flow-action .ms-dica");
-    const arq = u.arquivos[id] || (id === 'motion-clone' ? MOTION_CLONE_EXEMPLO : {}), w = u.cfg?.workflows?.[id];
+    const ok = campo.value.trim().length >= 5, btn = document.querySelector(".msc-gerar"), estado = document.querySelector(".msc-estado");
+    const arq = u.arquivos[id] || (id === 'motion-clone' ? MOTION_CLONE_EXEMPLO : {}), w = u.cfg?.workflows?.[id], rodando = !!u.jobs[id]?.status?.match(/IN_QUEUE|IN_PROGRESS|ENVIANDO/);
     const entradasOk = (w?.precisa || []).every(c => c === 'imagem' ? !!arq.imagem : c === 'video' ? !!arq.video : true);
-    if (btn) btn.disabled = !(ok && entradasOk && u.cfg?.configurado && !u.jobs[id]?.status?.match(/IN_QUEUE|IN_PROGRESS|ENVIANDO/));
-    if (dica && ok && entradasOk) dica.remove();
-    else if (!ok && entradasOk) {
-      const avisoPrompt = dica || document.createElement('small');
-      avisoPrompt.className = 'ms-dica'; avisoPrompt.textContent = 'Escreva a descrição';
-      if (!dica) document.querySelector('.ms-flow-action')?.prepend(avisoPrompt);
-    }
+    if (btn) btn.disabled = !(ok && entradasOk && u.cfg?.configurado && !rodando);
+    // o estado da barra acompanha a digitação (sem redesenhar: o cursor fica onde está)
+    if (estado && entradasOk && !rodando) { const [cls, txt] = !ok ? ["falta", "Escreva a descrição"] : u.cfg?.configurado ? ["ok", "Tudo pronto"] : ["", "Geração em breve"]; estado.className = "msc-estado" + (cls ? " " + cls : ""); estado.textContent = txt; }
   });
 
   document.addEventListener("click", async (e) => {

@@ -5,7 +5,7 @@ import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERV
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs?v=2';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
-import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.192.0-r8';
+import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.192.0-r9';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
@@ -53,7 +53,7 @@ import { lerFilaDoDom } from "./fila-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r16";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r18";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261204-hopper2";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
@@ -762,7 +762,8 @@ function vEditor() {
     </div>
     <div class="ed-rodape">
       ${bloqueado ? `<span class="salvo">${it.status === "publicado" ? "Publicado. Pra mudar, edite direto no Instagram ou TikTok." : "Publicando agora…"}</span>` : agendado ? `
-        <button class="btn prim" data-acao="agendar">${IC.relogio}Salvar no agendamento</button>
+        ${it.status === "erro" ? `<button class="btn prim" data-acao="agora">${IC.aviao}Publicar agora</button>` : ""}
+        <button class="btn ${it.status === "erro" ? "" : "prim"}" data-acao="agendar">${IC.relogio}Salvar no agendamento</button>
         <button class="btn" data-acao="cancelar">Cancelar agendamento</button>` : `
         <button class="btn prim" data-acao="agendar">${IC.relogio}Agendar</button>
         <button class="btn" data-acao="agora">${IC.aviao}Publicar agora</button>`}
