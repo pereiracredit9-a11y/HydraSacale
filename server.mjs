@@ -34,6 +34,7 @@ import { modeloConfig } from "./lib/telegram-motor.mjs";
 import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-fluxo.mjs";
 import { agoraNoFuso } from "./public/js/agenda.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
+import { resumoCampanhas } from "./lib/campaign-push.mjs";
 import { gerarExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
 import {SalePush} from "./lib/sale-push.mjs";
@@ -224,7 +225,8 @@ function rotas(ref, dependencies = {}) {
           if (!ctx.estudio.officialClient) return responder(res, 409, { erro: 'A conta não usa Instagram oficial.' });
           // Orçamento total < 60s da Vercel: um job pendente (reserva CAS evita duplicar) e sincronização limitada pelo prazo.
           const prazo = Date.now() + 35_000;
-          await ctx.estudio.officialClient.processarPendentes(); marca('publicar'); await ctx.estudio.sincronizar({ prazo }); marca('sincronizar');
+          // Se abrir a conta já levou muito tempo, não começa a publicar agora (seria cortado no meio): fica para o próximo minuto.
+          if (Date.now() - t0 < 20_000) { await ctx.estudio.officialClient.processarPendentes(); marca('publicar'); } else marca('publicar-adiado'); await ctx.estudio.sincronizar({ prazo }); marca('sincronizar');
           if (Date.now() < prazo) await ctx.estudio.officialClient.observar().catch(() => {}); // observação real, no máx. 1x/hora
           // O commit estava dentro do comentário acima: o que o tick sincronizava se perdia e era refeito no minuto seguinte.
           // Grava só se mudou e sempre atualiza o índice que o pg_cron consulta (migração 024).
@@ -1335,10 +1337,22 @@ async function atualizarContextos({ soPendentes = false } = {}) {
   if (atualizandoContextos) return atualizandoContextos;
   atualizandoContextos = (async () => {
     let atualizados = 0, falhas = 0;
+    const consolidados = new Map(), donosComFalha = new Set();
     try{await vendasPush.cron();}catch(e){console.error("[vendas-push]",e.message);falhas++;}
     for await (const ctx of integracoes.todosContextos({ soPendentes })) {
       try {
-        await ctx.estudio.sincronizar(); await notificacoes(ctx.estudio).conferir();
+        await ctx.estudio.sincronizar();
+        const avisos = notificacoes(ctx.estudio);
+        const conferencia = await avisos.conferir({ resumoCampanhas: !soPendentes });
+        if (!soPendentes && !conferencia.demo) {
+          let resumo = consolidados.get(ctx.owner);
+          if (!resumo) { resumo = { relatorios: [], destino: null, fuso: 'America/Sao_Paulo' }; consolidados.set(ctx.owner, resumo); }
+          resumo.relatorios.push({ conta: ctx.integracao + '/' + ctx.accountId, itens: conferencia.itens || [] });
+          if (!resumo.destino) {
+            const cfg = await avisos.config();
+            if (cfg.subscriptions.length) { resumo.destino = { integracao: ctx.integracao, conta: ctx.accountId }; resumo.fuso = (await ctx.estudio.config()).fuso || resumo.fuso; }
+          }
+        }
         const mat=new Maturador(ctx.estudio,{checkpoint:()=>integracoes.commit(ctx)});
         for(const f of (await mat.dados()).fluxos)if(f.execucao?.modo==='automatico'&&['ativo','preparando-dia'].includes(f.status)){try{await mat.processarDia(f.id);}catch{falhas++;}}
         await integracoes.commit(ctx);
@@ -1346,8 +1360,23 @@ async function atualizarContextos({ soPendentes = false } = {}) {
         await notificacoes(ctx.estudio).entregar(); await integracoes.commit(ctx, { agenda: true });
         atualizados++;
       }
-      catch { falhas++; }
+      catch { falhas++; donosComFalha.add(ctx.owner); }
       finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
+    }
+    if (!soPendentes) for (const [owner, resumo] of consolidados) {
+      if (!resumo.destino || donosComFalha.has(owner)) continue;
+      try {
+        const esperadas = (await integracoes.listar(owner)).flatMap(i => i.contas.filter(c => c.ativa).map(c => i.id + '/' + c.id));
+        if (esperadas.some(key => !resumo.relatorios.some(r => r.conta === key))) continue;
+        const evento = resumoCampanhas(resumo.relatorios, Date.now(), resumo.fuso);
+        if (!evento?.publicacoes) continue;
+        const ctx = await integracoes.contexto(owner, resumo.destino.integracao, resumo.destino.conta);
+        try {
+          const avisos = notificacoes(ctx.estudio);
+          await avisos.avisarCampanhas(evento); await integracoes.commit(ctx);
+          await avisos.entregar(); await integracoes.commit(ctx);
+        } finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
+      } catch (e) { console.error('[campanhas-push]', e.message); falhas++; }
     }
     if (!integracoes.cloud) {
       try { await estudio.sincronizar();const mat=new Maturador(estudio);for(const f of (await mat.dados()).fluxos)if(f.execucao?.modo==='automatico'&&['ativo','preparando-dia'].includes(f.status))await mat.processarDia(f.id); await notificacoes(estudio).conferir(); await notificacoes(estudio).entregar(); }

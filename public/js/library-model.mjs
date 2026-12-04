@@ -1,7 +1,7 @@
 import {organizarPerfil,organizarPerfis,abrirEntradas} from './profile-archive.mjs';
 // Várias partes ZIP viram um acervo só. O nome de cada mídia ganha o número do grupo para não colidir.
 async function juntarPartes(files){const grupos=await organizarPerfis(files),posts=[],avisos=[],origem=new Map();grupos.forEach((g,n)=>{avisos.push(...g.avisos);for(const p of g.posts)posts.push({...p,midias:p.midias.map(m=>{const chave=grupos.length>1?n+'/'+m:m;origem.set(chave,[g,m]);return chave;})});});return {avisos,posts,abrir:async chave=>{const o=origem.get(chave);if(!o)throw Error('Mídia ausente: '+chave);return o[0].abrir(o[1]);}};}
-export const rotinaPadrao=()=>({data:new Date().toLocaleDateString('sv-SE'),proximo:true,hora:'08:00',fim:'20:00',quantidade:12,intervalo:60,dias:[0,1,2,3,4,5,6]});
+export const rotinaPadrao=()=>({data:new Date().toLocaleDateString('sv-SE'),proximo:true,hora:'08:00',fim:'20:00',ultimoFixo:true,quantidade:13,intervalo:60,dias:[0,1,2,3,4,5,6]});
 const doisDigitos=n=>String(n).padStart(2,'0');
 const relogio=(d,fuso)=>{if(!fuso)return d.getFullYear()+'-'+doisDigitos(d.getMonth()+1)+'-'+doisDigitos(d.getDate())+'T'+doisDigitos(d.getHours())+':'+doisDigitos(d.getMinutes());const p=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:fuso,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;};
 const minutos=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
@@ -11,20 +11,29 @@ export function janelaRotina(r){
  const inicio=minutos(r.hora),final=minutos(fim),duracao=final-inicio+(final<=inicio?1440:0);
  return {inicio,duracao,noturna:final<=inicio};
 }
+// Minutos de cada post depois do primeiro horário do dia.
+// Com "último post do dia" (ultimoFixo): do primeiro ao último a cada intervalo, e o último é sempre o horário escolhido
+// (08:00 a 21:00 a cada 2 h → 08, 10, …, 20 e 21:00). Sem ele (campanhas antigas): quantidade × intervalo.
+export function minutosDoDia(r){
+ const i=Number(r.intervalo);if(!Number.isInteger(i)||i<1||i>1440)throw Error('Escolha um intervalo válido.');
+ if(!r.ultimoFixo){const q=Number(r.quantidade);if(!Number.isInteger(q)||q<1||q>1440)throw Error('Escolha uma quantidade e um intervalo válidos.');return Array.from({length:q},(_,n)=>n*i);}
+ const janela=janelaRotina(r),dur=minutos(r.hora)===minutos(r.fim||'23:59')?0:janela.duracao,out=[];
+ for(let t=0;t<dur;t+=i)out.push(t);out.push(dur);return out;
+}
+export const postsPorDia=r=>minutosDoDia(r).length;
 // A janela pode passar da meia-noite. Os dias da semana indicam o dia em que ela começa.
 export function horariosRotina(total,r,agora=new Date(),limiteDias=0){
- const q=Number(r.quantidade),i=Number(r.intervalo),dias=[...new Set(r.dias||[])],janela=janelaRotina(r);
- if(!Number.isInteger(q)||q<1||q>1440||!Number.isInteger(i)||i<1||i>1440)throw Error('Escolha uma quantidade e um intervalo válidos.');
+ const offs=minutosDoDia(r),q=offs.length,i=Number(r.intervalo),dias=[...new Set(r.dias||[])],janela=janelaRotina(r);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(r.data))throw Error('Escolha a data e o primeiro horário.');
  const validar=new Date(r.data+'T12:00:00Z');if(!Number.isFinite(+validar)||validar.toISOString().slice(0,10)!==r.data)throw Error('Data inválida.');
  if(!dias.length||dias.some(d=>!Number.isInteger(d)||d<0||d>6))throw Error('Selecione pelo menos um dia da semana.');
- if((q-1)*i>janela.duracao||(q-1)*i>=1440)throw Error('Os horários ultrapassam a janela. Reduza a quantidade ou o intervalo, ou ajuste o fim da janela.');
+ if(!r.ultimoFixo&&((q-1)*i>janela.duracao||(q-1)*i>=1440))throw Error('Os horários ultrapassam a janela. Reduza a quantidade ou o intervalo, ou ajuste o fim da janela.');
  if(!Number.isInteger(total)||total<0||total>20000)throw Error('Quantidade de posts inválida.');
  let data=r.data,corte='';if(r.proximo){const hoje=relogio(agora,r.fuso).slice(0,10);corte=relogio(new Date(+agora+5*60000),r.fuso);data=r.inicioEm>hoje?r.inicioEm:hoje;
   if(data===hoje&&janela.noturna&&minutos(relogio(agora,r.fuso).slice(11))<minutos(r.fim||'23:59'))data=new Date(Date.parse(hoje+'T12:00:00Z')-86400000).toISOString().slice(0,10);
  }
  const base=new Date(data+'T'+r.hora+':00Z'),out=[];let dia=0;
- while(out.length<total&&(!limiteDias||dia<limiteDias)){if(dias.includes(base.getUTCDay()))for(let n=0;n<q&&out.length<total;n++){const t=new Date(+base+n*i*60000).toISOString().slice(0,16);if(t>=corte)out.push(t);}base.setUTCDate(base.getUTCDate()+1);dia++;}return out;
+ while(out.length<total&&(!limiteDias||dia<limiteDias)){if(dias.includes(base.getUTCDay()))for(let n=0;n<q&&out.length<total;n++){const t=new Date(+base+offs[n]*60000).toISOString().slice(0,16);if(t>=corte)out.push(t);}base.setUTCDate(base.getUTCDate()+1);dia++;}return out;
 }
 export async function importarBiblioteca(files){
  const varias=files.length>1&&Array.from(files).every(f=>/\.zip$/i.test(f.name));

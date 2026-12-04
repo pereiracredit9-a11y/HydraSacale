@@ -75,3 +75,57 @@ test('forçar a campanha numa conta: liga a chave e publica de novo só os posts
   assert.equal(cfg.forcarFalhas, true); assert.deepEqual(agendados, [['a', true]]);
   assert.equal(r.forcados, 1); assert.equal(r.erros.length, 1); assert.match(r.erros[0].erro, /pode ter chegado/);
 });
+
+test('vídeo preso no processamento da Meta por mais de 30 min vira nova tentativa (sem envio final, sem duplicar)', async t => {
+  const f = await fixture(t, { processing: true }); await ligar(f);
+  let agora = Date.now(); f.adapter.now = () => agora;
+  const body = postBody(connection.instagram_user_id); body.mediaItems[0] = { type: 'video', url: 'https://cdn.test/reel.mp4' };
+  const { post } = await f.adapter.criarPost(body, 'p6'); assert.equal(post.status, 'publishing');
+  agora += 31 * 60000; const r = await f.adapter.lerPost(post._id);
+  assert.equal(r.post.status, 'scheduled'); assert.match(r.post.platforms[0].errorMessage, /30 minutos/);
+  assert.equal(contar(f, '/media_publish'), 0);
+});
+
+test('post que sumiu da fila: se o Instagram já mostra um post depois do horário, marca publicado e não duplica', async t => {
+  const pad = n => String(n).padStart(2, '0'), local = ms => { const d = new Date(ms - 3 * 3600000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+  const quandoMs = Date.now() - 30 * 60000, publicadoEm = new Date(quandoMs + 3 * 60000).toISOString();
+  const f = await fixture(t, { respond: (u, init) => u.pathname.endsWith('/media') && (init.method || 'GET') === 'GET' ? { data: [{ id: 'm1', media_type: 'VIDEO', media_product_type: 'REELS', timestamp: publicadoEm, owner: { id: connection.instagram_user_id } }] } : undefined });
+  await f.ctx.estudio.gravarConfig({ ...await f.ctx.estudio.config(), forcarFalhas: true, fuso: 'America/Sao_Paulo' });
+  await f.ctx.estudio.itens.salvar({ id: 'item-sumiu', status: 'agendado', quando: local(quandoMs), midias: [], redes: { instagram: true }, legenda: {}, importacao: { chave: 'a'.repeat(64), fonte: 'campanha_x', origemId: 'o1' }, zernio: { postId: 'ig-nao-existe', linha: 'instagram' } });
+  await f.ctx.estudio.sincronizar();
+  assert.equal((await f.ctx.estudio.itens.ler('item-sumiu')).status, 'publicado');
+  assert.equal(contar(f, '/media_publish'), 0);
+});
+
+test('post de campanha que ficou "apagado" (pronto com aviso) é recuperado pelo forçar, sem repetir o que já saiu', async () => {
+  const { forcarFonteImportada } = await import('../lib/profile-import.mjs');
+  const pad = n => String(n).padStart(2, '0'), local = ms => { const d = new Date(ms - 3 * 3600000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+  const quando = local(Date.now() - 60 * 60000), feitos = [];
+  const e = { config: async () => ({ fuso: 'America/Sao_Paulo' }), gravarConfig: async () => {},
+    itens: { listar: async () => [
+      { id: 'a', status: 'pronto', quando, erro: 'Esse post foi apagado no Instagram. Agende de novo se quiser.', importacao: { fonte: 'campanha_x' } },
+      { id: 'b', status: 'pronto', quando, erro: null, importacao: { fonte: 'campanha_x' } },   // cancelado de propósito: não volta
+      { id: 'c', status: 'pronto', quando, erro: 'Esse post foi apagado no Instagram.', importacao: { fonte: 'campanha_x' } }] },
+    republicarPerdido: async (id) => { feitos.push(id); return { jaSaiu: id === 'c' }; }, agendar: async () => { throw Error('não deveria'); } };
+  const r = await forcarFonteImportada(e, { fonte: 'campanha_x', agora: true });
+  assert.deepEqual(feitos, ['a', 'c']); assert.equal(r.perdidos, 2); assert.equal(r.forcados, 1); assert.equal(r.jaSaiu, 1); assert.equal(r.atrasados, 0);
+});
+
+test('com a chave ligada, a sincronização do cron recupera sozinha o post de campanha que ficou "apagado"', async t => {
+  const pad = n => String(n).padStart(2, '0'), local = ms => { const d = new Date(ms - 3 * 3600000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+  const f = await fixture(t, {});
+  await f.ctx.estudio.gravarConfig({ ...await f.ctx.estudio.config(), forcarFalhas: true, fuso: 'America/Sao_Paulo' });
+  await f.ctx.estudio.itens.salvar({ id: 'item-perdido', status: 'pronto', quando: local(Date.now() - 40 * 60000), erro: 'Esse post foi apagado no Instagram. Agende de novo se quiser.', midias: [{ url: 'https://cdn.test/a.jpg', tipo: 'imagem' }], redes: { instagram: true }, legenda: { instagram: 'oi' }, importacao: { chave: 'b'.repeat(64), fonte: 'campanha_x', origemId: 'o2' }, zernio: null });
+  await f.ctx.estudio.sincronizar();
+  assert.notEqual((await f.ctx.estudio.itens.ler('item-perdido')).status, 'pronto');
+});
+
+test('índice da agenda: post de campanha perdido faz o cron abrir a conta 11 min depois do horário (sem esperar o próximo post)', async () => {
+  const { linhaAgenda } = await import('../lib/contexto-agenda.mjs');
+  const pad = n => String(n).padStart(2, '0'), local = ms => { const d = new Date(ms - 3 * 3600000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+  const quandoMs = Math.floor((Date.now() - 60 * 60000) / 60000) * 60000;
+  const estado = (ligado) => ({ config: { forcarFalhas: ligado, fuso: 'America/Sao_Paulo', officialState: { posts: { p: { status: 'scheduled', body: { scheduledFor: local(Date.now() + 12 * 3600000), timezone: 'America/Sao_Paulo' } } } } },
+    itens: [{ id: 'a', status: 'pronto', quando: local(quandoMs), erro: 'Esse post foi apagado no Instagram.', importacao: { fonte: 'campanha_x' } }] });
+  assert.equal(linhaAgenda({ officialConnectionId: 'c' }, estado(true)).proximo_oficial, new Date(quandoMs + 11 * 60000).toISOString());
+  assert.ok(Date.parse(linhaAgenda({ officialConnectionId: 'c' }, estado(false)).proximo_oficial) > Date.now());   // chave desligada: nada muda
+});

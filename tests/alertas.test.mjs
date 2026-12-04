@@ -230,3 +230,17 @@ test("venda paga: o mesmo aparelho assinado em duas contas recebe um aviso só",
   assert.equal((await a.config()).entregas.length, 1);
   assert.equal((await b.config()).entregas.length, 0);                                               // a 2ª conta pulou o aparelho já avisado
 });
+test("resumo consolidado entra uma vez na fila push e respeita a preferência", async t => {
+  const { n, sub } = await servico(t, async () => {});
+  await n.assinar(sub);
+  const evento = { dia: "2026-12-04", publicacoes: 10, contas: 10, proximo: "2026-12-05T10:00" };
+  assert.equal((await n.avisarCampanhas(evento)).aviso, true);
+  assert.equal((await n.avisarCampanhas(evento)).aviso, false);
+  let cfg = await n.config();
+  assert.equal(cfg.entregas.length, 1);
+  assert.match(cfg.historico.at(-1).title, /10 publicações em 10 contas/);
+  assert.match(cfg.historico.at(-1).body, /05\/12 às 10:00/);
+  await n.preferencias({ disparo: false });
+  assert.equal((await n.avisarCampanhas({ ...evento, dia: "2026-12-05" })).aviso, false);
+  cfg = await n.config(); assert.equal(cfg.entregas.length, 1);
+});

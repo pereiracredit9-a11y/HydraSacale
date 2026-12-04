@@ -1,4 +1,4 @@
-import {horariosRotina} from './library-model.mjs';
+import {horariosRotina} from './library-model.mjs?v=ultimo1';
 
 // Horários do Estúdio são datas locais sem sufixo UTC, no fuso de cada conta.
 export function aposAgendamentos(lista, itens, rotina, agora = new Date()) {

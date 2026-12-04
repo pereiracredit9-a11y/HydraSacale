@@ -91,3 +91,29 @@
 #dashRaiz .dash-account-card footer a:hover{border-color:#ffffff55;background:#ffffff0d}
 #dashRaiz .dash-account-card footer{flex-direction:row!important;flex-wrap:nowrap!important;text-align:left!important}
 #dashRaiz .dash-account-card footer>*{margin:0!important;width:auto!important}
+
+/* ranking enxuto: uma linha por conta, top 3 em destaque */
+#dashRaiz .dash-rank-lista{display:grid;gap:6px;margin:4px 0 0;padding:0;list-style:none}
+#dashRaiz .dash-rank-linha{display:grid;grid-template-columns:26px 34px minmax(0,1fr) minmax(60px,22%) auto;align-items:center;gap:10px;padding:8px 10px;border:1px solid #ffffff0d;border-radius:12px;background:#ffffff05}
+#dashRaiz .dash-rank-linha:hover{border-color:#ffffff22;background:#ffffff0a}
+#dashRaiz .dash-rank-pos{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffffff12;color:#a1a1aa;font-size:12px;font-weight:800}
+#dashRaiz .top1 .dash-rank-pos{background:linear-gradient(135deg,#fde68a,#d4a017);color:#3b2a00}
+#dashRaiz .top2 .dash-rank-pos{background:linear-gradient(135deg,#f4f4f5,#a1a1aa);color:#18181b}
+#dashRaiz .top3 .dash-rank-pos{background:linear-gradient(135deg,#fdba74,#b45309);color:#2b1300}
+#dashRaiz .dash-rank-av{display:grid;place-items:center;width:34px;height:34px;overflow:hidden;border-radius:50%;background:#ffffff10}
+#dashRaiz .dash-rank-av img{width:100%;height:100%;object-fit:cover}
+#dashRaiz .dash-rank-av .hb{zoom:.9}
+#dashRaiz .dash-rank-quem{display:flex;flex-direction:column;min-width:0}
+#dashRaiz .dash-rank-quem b{overflow:hidden;font-size:13.5px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+#dashRaiz .dash-rank-quem small{color:#8b8b93;font-size:11.5px}
+#dashRaiz .dash-rank-barra{height:6px;overflow:hidden;border-radius:99px;background:#ffffff10}
+#dashRaiz .dash-rank-barra i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d4d4d8,#fff)}
+#dashRaiz .top1 .dash-rank-barra i{background:linear-gradient(90deg,#d4a017,#fde68a)}
+#dashRaiz .dash-rank-linha>strong{font-size:15px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#dashRaiz .dash-rank-linha>strong small{color:#8b8b93;font-size:11px;font-weight:600}
+#dashRaiz .dash-rank-mais{width:100%;margin-top:8px;padding:8px;border:1px solid #ffffff1a;border-radius:10px;background:none;color:#d4d4d8;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#dashRaiz .dash-rank-mais:hover{border-color:#ffffff44;color:#fff}
+@media(max-width:600px){#dashRaiz .dash-rank-linha{grid-template-columns:24px 30px minmax(0,1fr) auto}#dashRaiz .dash-rank-barra{display:none}}
+
+/* Bandeiras no nome da campanha */
+.hy-nome-band{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}.hy-nome-band-txt{min-width:0;overflow-wrap:anywhere}.hy-band-ficha{display:inline-flex;align-items:center;gap:5px;padding:2px 7px 2px 3px;border:1px solid rgb(255 255 255 / .14);border-radius:999px;background:rgb(255 255 255 / .06);line-height:1}.hy-band-ficha:not(:has(em)){padding:2px 3px}.hy-band-ficha em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;color:#d4d4d8}.hy-bandeira{display:block;border-radius:3px;box-shadow:0 0 0 1px rgb(0 0 0 / .35);overflow:hidden;flex:none}

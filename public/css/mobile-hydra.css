@@ -164,7 +164,7 @@
   #dashRaiz .dash-dq-previa.grande { max-height: 320px; }
   #dashRaiz .dash-dq-ultimo h3 { font-size: 16px; }
   #dashRaiz .dash-dq-contas { display: flex; flex-wrap: wrap; gap: 6px; }
-  #dashRaiz .dash-dq-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #dashRaiz .dash-dq-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 
   /* demais blocos lado a lado viram coluna */
   #dashRaiz .dash-overview-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
@@ -205,6 +205,9 @@
 #dashRaiz .dash-mini-st.atencao { background: #e9ad56; }
 
 @media (max-width: 599px) {
+  #dashRaiz .dash-dq-card { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; width: 100%; max-width: 100%; }
+  #dashRaiz .dash-dq-card > div { min-width: 0; }
+  #dashRaiz .dash-dq-card :is(b, p, small) { overflow-wrap: normal; word-break: normal; }
   #dashCorpo > .dash-kpis { order: 2; }
   #dashCorpo > .dash-overview-grid:has(.dash-chart) { order: 3; }
   #dashCorpo > .dash-campanhas { order: 4; }

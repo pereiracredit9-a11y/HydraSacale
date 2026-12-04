@@ -1,4 +1,4 @@
-import {horariosRotina,janelaRotina} from './library-model.mjs';
+import {horariosRotina,janelaRotina,postsPorDia} from './library-model.mjs?v=ultimo1';
 import {variarLegenda} from './caption-variations.mjs';
 export const planoPadrao=()=>({duracao:7,preencher:false,deslocamento:0,spintax:true,sinonimos:false,dicionarioTexto:'',unicas:false,grupos:[]});
 export function normalizarPlano(raw={}){const d=Number(raw.duracao??0),deslocamento=Number(raw.deslocamento??0);if(!Number.isInteger(d)||d<0||d>365)throw Error('Escolha uma duração de 1 a 365 dias.');if(!Number.isInteger(deslocamento)||deslocamento<0||deslocamento>1440)throw Error('Escolha um deslocamento entre contas de 0 a 1.440 minutos.');const grupos=(raw.grupos||[]);if(!Array.isArray(grupos)||grupos.length>20)throw Error('Use até 20 grupos de legenda.');return {duracao:d,deslocamento,preencher:raw.preencher===true,spintax:raw.spintax===true,sinonimos:raw.sinonimos===true,unicas:raw.unicas===true,dicionarioTexto:String(raw.dicionarioTexto||'').slice(0,5000),grupos:grupos.map((g,i)=>{const textos=String(g.textos||'').split(/\n---+\n/).map(t=>t.trim()).filter(Boolean);if(textos.length>100||textos.some(t=>t.length>22000))throw Error('Grupo de legenda grande demais.');return {id:String(g.id||'grupo-'+i).slice(0,80),nome:String(g.nome||'Grupo '+(i+1)).slice(0,80),textos:textos.join('\n---\n')};})};}
@@ -47,7 +47,7 @@ export function organizarPosts(posts,modo,sorte=Math.random){
  return [...out,...resto];
 }
 // Um intervalo escolhido em um toque: quantas publicações cabem por dia dentro da janela.
-export function ritmo(rotina,intervalo){return {intervalo,quantidade:Math.max(1,Math.ceil(janelaRotina(rotina).duracao/intervalo))};}
+export function ritmo(rotina,intervalo){return {intervalo,quantidade:rotina.ultimoFixo?postsPorDia({...rotina,intervalo}):Math.max(1,Math.ceil(janelaRotina(rotina).duracao/intervalo))};}
 
 // Quantas publicações saem: por dia, por conta e nos 7 primeiros dias do plano.
 export function resumoPlano(mapa){

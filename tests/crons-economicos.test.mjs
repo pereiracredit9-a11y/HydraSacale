@@ -149,7 +149,7 @@ test("servidor: commit do tick oficial fora do comentário, cron com ?pendentes=
 });
 test("workflow de alertas de hora em hora e só contas com pendência", async () => {
   const y = await ler(".github/workflows/alertas.yml");
-  assert.match(y, /cron: '23 \* \* \* \*'/); assert.doesNotMatch(y, /\*\/5/); assert.match(y, /\/api\/cron\?pendentes=1"/);
+  assert.match(y, /cron: '23 \* \* \* \*'/); assert.doesNotMatch(y, /\*\/5/); assert.match(y, /caminho='\/api\/cron\?pendentes=1'/); assert.match(y, /date -u \+%H[\s\S]*caminho='\/api\/cron'/);
 });
 test("migração 024: Instagram só com post vencido (ou de hora em hora), vendas só com fila ou às 20h, URL no Vault", async () => {
   const sql = await ler("supabase/migracao-024-crons-economicos.sql");
