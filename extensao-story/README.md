@@ -1,4 +1,4 @@
-## v4.192.0 — exploração de funis do Telegram
+## v4.192.1 — exploração de funis do Telegram
 
 Identifique o bot, percorra os botões do funil e revise os caminhos antes de baixar o ZIP. A importação preserva ramificações, links externos e mídias que foram carregadas no Telegram Web. Respostas que exigem texto ou pagamento precisam de revisão manual.
 
