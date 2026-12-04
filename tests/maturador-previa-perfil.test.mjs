@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {previaPerfil,contasParaEnvio,novoSorteio} from '../public/js/maturador-previa.mjs';
+import {previaPerfil,contasParaEnvio,novoSorteio,configParaMaisUma} from '../public/js/maturador-previa.mjs';
 import {linhasResumo} from '../public/js/maturador-resumo.mjs';
 import {vWizardInstagram} from '../public/js/maturador-instagram-wizard.mjs';
 
@@ -25,7 +25,7 @@ test('a base é limpa sem perder ponto nem sublinhado válidos',()=>{
   assert.equal(u('abcdefghijklmnopqrs.tuv'),'abcdefghijklmnopqrs');
 });
 
-test('várias contas: base com sequência 08, 09, 10, e a prévia mostra os mesmos que serão enviados',()=>{
+test('várias contas: base com sequência padrão 08, 09, 10, e a prévia mostra os mesmos que serão enviados',()=>{
   for(const c of [{...nova,quantas:3},{...nova,contas:lista(3)}]){
     const enviados=contasParaEnvio(c,sorteio).map(x=>x.username);
     assert.deepEqual(enviados,['kauanaruanindio08','kauanaruanindio09','kauanaruanindio10']);
@@ -88,4 +88,17 @@ test('Criar conta avisa, antes de iniciar, que a conta aberta será desconectada
   const rotulo=tela('nova').match(/<label[^>]*data-lista-confirm>.*?<\/label>/s)[0];
   assert.match(rotulo,aviso);assert.match(rotulo,/name="confirmarLista"[^>]*required/);
   assert.doesNotMatch(tela('existente'),aviso);
+});
+
+test('sequência livre: a pessoa escolhe o início e só o final muda',()=>{
+  const nomes=inicio=>contasParaEnvio({...nova,usuarioBase:'valdirsamuca',inicioSequencia:inicio,contas:lista(4)},sorteio).map(x=>x.username.slice('valdirsamuca'.length));
+  assert.deepEqual(nomes('7'),['7','8','9','10']);
+  assert.deepEqual(nomes('08'),['08','09','10','11']);
+  assert.deepEqual(nomes('pvd'),['pvd','pve','pvf','pvg']);
+  assert.deepEqual(nomes('pvz'),['pvz','pwa','pwb','pwc']);
+  assert.deepEqual(nomes(''),['08','09','10','11']);
+  assert.deepEqual(nomes(' PV D!'),['pvd','pve','pvf','pvg']);   // só caracteres aceitos pelo Instagram
+  const prox=configParaMaisUma({...nova,usuarioBase:'ana',inicioSequencia:'pvd'},'a@gmail.com',null,new Set(['anapvd','anapve']));
+  assert.equal(prox.username,'anapvf');assert.equal(prox.inicioSequencia,'pvf');
+  assert.match(vWizardInstagram({},{config:{...nova,inicioSequencia:'pvd'},passo:0,abas:[]},String),/name="inicioSequencia"[^>]*value="pvd"|value="pvd"[^>]*name="inicioSequencia"/);
 });

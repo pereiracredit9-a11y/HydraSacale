@@ -4,7 +4,9 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {webcrypto} from 'node:crypto';
 import {vMaturador} from '../public/js/maturador-view.mjs';
-import {selecionarAbaInstagram,estadoInstagram} from '../public/js/maturador-instagram.mjs';
+import {selecionarAbaInstagram,estadoInstagram,reservarFotosFeed} from '../public/js/maturador-instagram.mjs';
+import {vRotinaInstagram} from '../public/js/maturador-rotina.mjs';
+import {perfisDaRegiao} from '../public/js/maturador-regioes.mjs';
 const source=async f=>readFile(new URL('../extensao-story/'+f,import.meta.url),'utf8');
 const base={modo:'existente',username:'ana',bio:'Minha bio',profissional:false,navegar:false};
 const sender={url:'https://hydrascale.vercel.app/painel',tab:{id:100}};
@@ -76,6 +78,25 @@ test('curtidas e salvos exigem opção ativa, respeitam limite concorrente e nã
 });
 test('rotas de navegação não roubam o foco e a aba fica protegida do descarte automático',async()=>{
   const x=await fixture({retorno:{andamento:true}});await x.start({...base,bio:'',navegar:true});await x.drain(2);assert.equal(x.tabs[0].autoDiscardable,false);assert.notEqual(x.tabs[0].active,true);
+});
+test('Explorar por região abre somente a rota correspondente e preserva os limites de interação',async()=>{
+  for(const [regiao,rota] of [['br','/explore/tags/brasil/'],['us','/explore/tags/unitedstates/'],['global','/explore/']]){
+    const x=await fixture({retorno:{andamento:true}});
+    const r=await x.start({...base,bio:'',navegar:true,destino:'explorar',regiao,curtir:true,limiteCurtidas:2});
+    assert.equal(r.ok,true);assert.equal(r.job.minutos,5);
+    await x.drain(1);
+    assert.equal(new URL(x.tabs[0].url).pathname,rota);
+    assert.equal(Object.values(x.dados).find(j=>j?.id===r.job.id)?.config.limiteCurtidas,2);
+  }
+  const x=await fixture();
+  assert.equal(x.core.validar({...base,destino:'explorar',regiao:'desconhecida'}).config.regiao,'global');
+});
+test('opções de país mostram bandeiras e só sugerem perfis após escolha explícita',()=>{
+  const config={...estadoInstagram({loginUsuario:{id:'teste'},maturador:{}}).config,destino:'explorar',regiao:'br'};
+  const html=vRotinaInstagram({config,stories:[]},s=>String(s));
+  assert.match(html,/🇧🇷 Brasil/);assert.match(html,/🇺🇸 Estados Unidos/);
+  assert.match(html,/data-mat-auto="perfis-regiao"/);
+  assert.equal(perfisDaRegiao('br').split('\n').length,3);
 });
 const storyConfig=()=>({...base,bio:'',publicarStory:true,confirmarStory:true,story:{imageDataUrl:'data:image/jpeg;base64,dGVzdA==',link:'https://example.com',buttonText:'Ver oferta',style:{}}});
 
@@ -205,4 +226,22 @@ test('lote com e-mail na vez: pausa pedindo o e-mail, aceita só o da conta atua
   assert.equal((await dar()).ok,true);j=await ver();assert.equal(j.status,'ativo');assert.equal(j.precisaEmail,null);assert.equal(j.email,'zeca@email.com');assert.equal(j.lote.contas[0].email,'zeca@email.com');
   assert.equal((await dar()).ok,true);assert.equal((await dar({email:'outro@mail.com'})).ok,false);
   await x.drain(4);assert.equal(x.enviados.find(m=>m.tipo==='ESTUDIO_MAT_STEP').config.email,'zeca@email.com');
+});
+
+test('fotos do feed: cada lote continua a sequência, sem repetir a primeira foto',async()=>{
+ const mem=new Map(),store={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v))};
+ assert.equal(reservarFotosFeed('dono',3,store),0);   // contas 0,1,2
+ assert.equal(reservarFotosFeed('dono',2,store),3);   // próximo lote começa na 4ª foto
+ assert.equal(reservarFotosFeed('outro',1,store),0);  // cada usuário tem sua contagem
+ assert.equal(reservarFotosFeed('dono',0,store),5);   // conta única avança 1
+ assert.equal(reservarFotosFeed('dono',1,null),0);    // sem armazenamento não quebra
+ const bg=await source('maturador-background.js');assert.match(bg,/indiceFoto:\(Number\(j\.lote\.modelo\.indiceFoto\)\|\|0\)\+n/);
+ const worker=await readFile(new URL('../ferramentas/maturador-local/worker.mjs',import.meta.url),'utf8');assert.match(worker,/indiceFoto:\(Number\(entrada\.config\?\.indiceFoto\)\|\|0\)\+item\.indice/);
+});
+
+test('Explorar por região: o país aparece só com destino Explorar e tem bandeira',()=>{
+ const html=d=>vRotinaInstagram({config:{...base,navegar:true,destino:d,regiao:'br'},stories:[]},s=>String(s));
+ assert.match(html('explorar'),/data-region-fields >|data-region-fields>/);assert.match(html('explorar'),/🇧🇷 Brasil/);assert.match(html('explorar'),/🇺🇸 Estados Unidos/);assert.match(html('explorar'),/🌐 Global/);
+ assert.match(html('feed'),/data-region-fields hidden/);
+ assert.equal(perfisDaRegiao('xx'),perfisDaRegiao('global'));
 });

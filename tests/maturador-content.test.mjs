@@ -48,6 +48,14 @@ test('a bio é confirmada pela sessão mesmo com a barra lateral compacta e DOM 
 test('a navegação conta tempo e avança em aba oculta quando o segundo plano está habilitado',async()=>{
   const x=await fixture();await x.api.navegar({jobId:'job',config:{username:'ana',minutos:1,intervalo:2,segundoPlano:true}});await x.flush();x.advance(5000);await x.api.state.navegacao.pump();assert.ok(x.api.state.navegacao.segundos>=5);assert.ok(x.scrolls.length>=2);assert.ok(x.messages.some(m=>m.tipo==='ESTUDIO_MAT_PROGRESS'&&m.segundos>=5));
 });
+test('Explorar por região abre um post da grade sem repetir o mesmo link',async()=>{
+  const x=await fixture();x.loc.pathname='/explore/tags/brasil/';let cliques=0;
+  const link={href:'https://www.instagram.com/p/PostABC123/',getBoundingClientRect:()=>({width:200,height:200,top:120,bottom:320}),click(){cliques++;}};
+  x.doc.querySelectorAll=q=>q==='main a[href]'?[link]:[];
+  await x.api.navegar({jobId:'job',config:{username:'ana',destino:'explorar',regiao:'br',minutos:1,intervalo:2,segundoPlano:true}});
+  await x.flush();assert.equal(cliques,1);
+  x.advance(5000);await x.api.state.navegacao.pump();assert.equal(cliques,1);
+});
 test('modo em primeiro plano é respeitado e a pausa impede novos avanços',async()=>{
   const x=await fixture();await x.api.navegar({jobId:'job',config:{username:'ana',minutos:1,intervalo:2,segundoPlano:false}});await x.flush();x.advance(5000);await x.api.state.navegacao.pump();assert.equal(x.api.state.navegacao.segundos,0);assert.equal(x.scrolls.length,0);x.api.state.parado=true;await x.api.state.navegacao.pump();assert.equal(x.scrolls.length,0);
 });

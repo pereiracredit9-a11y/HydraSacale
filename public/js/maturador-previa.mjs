@@ -22,8 +22,20 @@ export function contasParaEnvio(c,sorteio){
   if(lista&&!usaMesmoSirius(c)&&comprasPendentes(c)){const usados=new Set(contas.map(x=>x.username));for(const x of contasParaComprar(comprasPendentes(c),base||c.nome,rnd)){let n=1,u=x.username;while(usados.has(u))u=x.username.slice(0,26)+String(n++);usados.add(u);contas.push({...x,username:u});}}
   if(!base)return contas.map(x=>({...x}));
   if(contas.length===1&&!c.continuarSequencia)return [{...contas[0],username:base}];
-  const inicio=Math.min(99999,Math.max(0,Math.floor(Number(c.inicioSequencia??8)||0)));
-  return contas.map((x,i)=>({...x,username:base+String(inicio+i).padStart(2,'0')}));
+  let seq=sequenciaInicial(c.inicioSequencia);
+  return contas.map(x=>{const username=base+seq;seq=proximaSequencia(seq);return {...x,username};});
+}
+
+// Sequência livre: a pessoa digita o início (08, 7, pvd…) e cada conta seguinte muda só o fim.
+// Número: soma 1 mantendo os zeros digitados (08 → 09 → 10). Letras: avança a última (pvd → pve; pvz → pwa).
+export function sequenciaInicial(v){const s=String(v??'').trim().toLowerCase().replace(/[^a-z0-9._]/g,'').slice(0,12);return s||'08';}
+export function proximaSequencia(s){
+ const m=String(s).match(/^(.*?)([0-9]+)$/);
+ if(m)return m[1]+String(Number(m[2])+1).padStart(m[2].length,'0');
+ const c=[...String(s)];let i=c.length-1;
+ while(i>=0&&c[i]==='z'){c[i]='a';i--;}
+ if(i>=0&&c[i]>='a'&&c[i]<'z'){c[i]=String.fromCharCode(c[i].charCodeAt(0)+1);return c.join('');}
+ return c.slice(0,i+1).join('')+'a'+c.slice(i+1).join('');
 }
 
 export function previaPerfil(c,verificado,sorteio){
@@ -42,6 +54,6 @@ export function previaPerfil(c,verificado,sorteio){
 export function configParaMaisUma(c,email,pedido,usados=new Set()){
  const anterior=c.contas?.find(x=>x.email===email)||{},base=baseDigitada(c.usuarioBase);
  let username=usuarioAutomatico(email,usados);
- if(base){let n=Math.max(0,Math.floor(Number(c.inicioSequencia??8)||0));while(usados.has(base+String(n).padStart(2,'0')))n++;username=base+String(n).padStart(2,'0');}
- return {...c,modo:'nova',usuarioBase:base,continuarSequencia:!!base,inicioSequencia:base?Number(username.slice(base.length)):c.inicioSequencia,quantas:1,simultaneas:1,email,username,contas:[{...anterior,email,username,pulaLogin:true,...(pedido?{hydra:true}:{})}],...(pedido?.provedor==='sirius'?{dominioCompra:'sirius-gmail',fonteEmail:'comprar'}:{fonteEmail:'proprio',dominioCompra:'mail.com'})};
+ if(base){let s=sequenciaInicial(c.inicioSequencia);while(usados.has(base+s))s=proximaSequencia(s);username=base+s;}
+ return {...c,modo:'nova',usuarioBase:base,continuarSequencia:!!base,inicioSequencia:base?username.slice(base.length):c.inicioSequencia,quantas:1,simultaneas:1,email,username,contas:[{...anterior,email,username,pulaLogin:true,...(pedido?{hydra:true}:{})}],...(pedido?.provedor==='sirius'?{dominioCompra:'sirius-gmail',fonteEmail:'comprar'}:{fonteEmail:'proprio',dominioCompra:'mail.com'})};
 }

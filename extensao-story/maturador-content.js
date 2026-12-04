@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.192.1')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.192.1',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='4.192.2')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'4.192.2',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -530,11 +530,23 @@
     if(c.comentar)await comentarPost(m,post,postKey);
     visitados().add(postKey);salvarVisitados();
     // Num post aberto a partir do Explorar, volta para a grade e escolhe o próximo.
-    if(/^\/(?:[a-z0-9._]+\/)?(p|reels?)\/[a-z0-9_-]{5,}/i.test(location.pathname)&&state.navegacao?.abriuPost){state.navegacao.abriuPost=false;fecharPost();}
+    if((c.destino==='explorar'||state.navegacao?.abriuPost)&&/^\/(?:[a-z0-9._]+\/)?(p|reels?)\/[a-z0-9_-]{5,}/i.test(location.pathname)){if(state.navegacao)state.navegacao.abriuPost=false;fecharPost();}
   }
   function visitados(){if(!state.visitados){let l=[];try{l=JSON.parse(sessionStorage.getItem('estudio-mat-visitados')||'[]');}catch{}state.visitados=new Set(Array.isArray(l)?l.slice(-300):[]);}return state.visitados;}
   function salvarVisitados(){try{sessionStorage.setItem('estudio-mat-visitados',JSON.stringify([...visitados()].slice(-300)));}catch{}}
   function fecharPost(){const fechar=[...document.querySelectorAll('[aria-label]')].filter(visible).find(e=>/^(fechar|close)$/.test(normal(e.getAttribute('aria-label'))));const b=fechar&&(fechar.closest('button,[role="button"]')||fechar.parentElement);if(b){b.click();return;}if(history.length>1)history.back();else location.assign('/explore/');}
+  function abrirPostExplorar(id){
+    const abertos=state.navegacao?.abertos||(state.navegacao.abertos=new Set());
+    const links=[...document.querySelectorAll('main a[href]')].filter(e=>{const r=e.getBoundingClientRect();return visible(e)&&r.top<innerHeight&&r.bottom>0;});
+    for(const link of links){
+      let path;try{path=new URL(link.href,location.origin).pathname;}catch{continue;}
+      const match=path.match(/^\/(p|reel)\/([a-z0-9_-]{5,})\/?$/i);
+      const chave=match&&(match[1].toLowerCase()==='reel'?'reel':'p')+':'+match[2];
+      if(!match||visitados().has(chave)||abertos.has(chave))continue;
+      ativo(id);abertos.add(chave);link.click();state.navegacao.abriuPost=true;return true;
+    }
+    return false;
+  }
   async function navegar(m){
     const {jobId:id,config:c}=m;await conta(c);
     if(state.navegacao?.jobId===id&&!state.navegacao.parada){state.navegacao.pump();return {andamento:true,nota:c.segundoPlano===false?'Navegação em execução.':'Navegação em execução, inclusive em outras abas.'};}
@@ -548,10 +560,22 @@
         if(c.segundoPlano!==false||document.visibilityState==='visible'){
           n.segundos=Math.min(c.minutos*60,n.segundos+delta);
           if(n.segundos>=n.proximo&&n.segundos<c.minutos*60){
-            await interagir(m);ativo(id);
-            if(c.destino==='reels'){
+            if(c.destino==='explorar'&&/^\/explore\//.test(location.pathname)){
+              if(!abrirPostExplorar(id)){
+                n.semGrade=(n.semGrade||0)+1;
+                if(n.semGrade===3)await relatar(m,'Nenhum post novo apareceu no Explorar desta região. A rotina vai continuar procurando sem curtir ou salvar conteúdo de outra região.');
+                window.scrollBy({top:Math.round(innerHeight*rolagem(c,.85)),behavior:'instant'});
+              }else n.semGrade=0;
+            }else{
+              await interagir(m);ativo(id);
+              if(c.destino==='explorar'){
+                if(/^\/(p|reel)\/[a-z0-9_-]{5,}/i.test(location.pathname))fecharPost();
+                else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.45)),behavior:'instant'});
+              }
+              else if(c.destino==='reels'){
               const next=botao(/^(proximo|seguinte|next|proximo reel|next reel)$/);if(next)clicar(next,id);else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.9)),behavior:'instant'});
-            }else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.85)),behavior:'instant'});
+              }else window.scrollBy({top:Math.round(innerHeight*rolagem(c,.85)),behavior:'instant'});
+            }
             n.roladas++;n.proximo=n.segundos+ritmo(c,c.intervalo);
           }
         }
@@ -615,7 +639,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.192.1'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'4.192.2'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

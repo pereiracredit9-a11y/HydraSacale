@@ -29,7 +29,8 @@ test('o preço do Gmail enviado pelo servidor é o mostrado na tela (usuário, a
   const resumo=(admin,oferta)=>HydraCarteira.prototype.resumo.call({reconciliar:async()=>{},analisarGmail:async()=>({oferta,falta:oferta?'':'sem-estoque'}),store:{saldo:async()=>0,recargasPendentes:async()=>[]}},'u',admin);
   const opcao=h=>h.match(/<input[^>]*value="gmail\.com"[^>]*>/)[0];
   const usuario=await resumo(false,{centavos:80});
-  assert.equal(usuario.precoCadastroGmail,180);assert.match(vEscolhaEmail({},usuario),/R\$ 1,80/);assert.match(vEscolhaEmail({},usuario),/R\$ 0,50/);
+  // Sem margem: o usuário paga o custo da Sirius (carteira pública).
+  assert.equal(usuario.precoCadastroGmail,80);assert.match(vEscolhaEmail({},usuario),/R\$\s0,80/);assert.match(vEscolhaEmail({},usuario),/R\$ 0,50/);
   const admin=await resumo(true,{centavos:80});
   assert.equal(admin.precoCadastroGmail,0);assert.doesNotMatch(opcao(vEscolhaEmail({},admin)),/disabled/);
   const sem=await resumo(false,null);

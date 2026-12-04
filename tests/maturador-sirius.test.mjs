@@ -20,8 +20,8 @@ test('seleção do Servidor 2 mostra R$2,60 e usa referência separada do Servid
 import {contasParaEnvio} from '../public/js/maturador-previa.mjs';
 import {comprasPendentes,comprarEmailDaVez} from '../public/js/maturador-hydra.mjs';
 test('cinco contas reutilizam um único e-mail Sirius com usuários diferentes',()=>{
- const c={modo:'nova',fonteEmail:'comprar',dominioCompra:'sirius-gmail',quantas:5,nome:'Ana',usuarioBase:'ana',inicioSequencia:8,contas:[{email:'primeira@gmail.com',username:'ana08',hydra:true,pulaLogin:true}]},lista=contasParaEnvio(c,[.1,.2,.3,.4]);
- assert.equal(comprasPendentes(c),0);assert.equal(lista.length,5);assert.equal(new Set(lista.map(x=>x.email)).size,1);assert.deepEqual(lista.map(x=>x.username),['ana08','ana09','ana10','ana11','ana12']);
+ const c={modo:'nova',fonteEmail:'comprar',dominioCompra:'sirius-gmail',quantas:5,nome:'Ana',usuarioBase:'ana',inicioSequencia:8,contas:[{email:'primeira@gmail.com',username:'ana8',hydra:true,pulaLogin:true}]},lista=contasParaEnvio(c,[.1,.2,.3,.4]);
+ assert.equal(comprasPendentes(c),0);assert.equal(lista.length,5);assert.equal(new Set(lista.map(x=>x.email)).size,1);assert.deepEqual(lista.map(x=>x.username),['ana8','ana9','ana10','ana11','ana12']);
  assert.equal(contasParaEnvio({...c,fonteEmail:'proprio'}).length,1);
 });
 

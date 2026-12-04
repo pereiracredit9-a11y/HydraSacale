@@ -1,6 +1,9 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.192.1', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.192.2', locks = new Map(), segredos = new Map();
+  const rotaNavegacao = c => c.destino==='explorar'
+    ? ({br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
+    : c.destino==='reels'?'/reels/':'/';
   let criando = false;
   const origem = s => {try{return new URL(s.url || s.tab?.url).origin;}catch{return '';}};
   const permitido = s => {try{const u=new URL(s.url || s.tab?.url);return ['https://hydrascale.com.br','https://www.hydrascale.com.br','https://hydrascale.vercel.app','https://hydra-sacale.vercel.app','https://escallehot.vercel.app'].includes(u.origin) || u.protocol==='http:' && ['localhost','127.0.0.1'].includes(u.hostname);}catch{return false;}};
@@ -97,7 +100,7 @@
     await stop(j);segredos.delete(j.id);codigosDock.delete(j.id);const n=++j.lote.indice,item=j.lote.contas[n];
     // Mesmo e-mail da conta anterior: o Outlook já está logado nesta aba, não mexe nele de novo.
     const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
-    await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento,indiceFoto:n});
+    await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento,indiceFoto:(Number(j.lote.modelo.indiceFoto)||0)+n});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
     const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail','siriusPronto','siriusReenvioPronto','siriusForcarReenvio'];
     if(!mesmoEmail)chaves.push('gmail');
@@ -247,7 +250,7 @@
       // @ e nome são trocados na Central de Contas e o Direct vai pela sessão: nenhum precisa abrir tela antes.
       const semRota=['usuario','nome','dm'].includes(step.id),caminho=new URL(tab.url).pathname;
       if(!semRota&&(j.rota!==rotaEtapa||(rotaEtapa==='editar-perfil'&&!caminho.startsWith('/accounts/edit')))){
-        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',nome:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:j.config.destino==='reels'?'/reels/':'/',seguir:'/'+alvoSeguir+'/'};
+        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',nome:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:rotaNavegacao(j.config),seguir:'/'+alvoSeguir+'/'};
         // Já na tela certa (ex.: cadastro aberto pela troca de contas), não carrega o endereço de novo.
         const destino=(routes[step.id]||'/'),peloMenu=['/','/reels/','/accounts/edit/'].includes(destino),trocou=j.rota!==rotaEtapa,chegou=trocou&&caminho===destino;
         j.acaoEtapa=step.id;

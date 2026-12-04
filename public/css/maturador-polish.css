@@ -108,6 +108,13 @@
 .mat-routine-option:has(input[type=checkbox]:checked){border-color:rgb(34 197 94/45%)}
 .mat-routine-option .mat-instagram-grid{gap:12px}.mat-routine-option>div{gap:12px}
 .mat-routine-interactions{gap:12px;padding-top:12px}
+.mat-region-choice{padding:14px;border:1px solid var(--mp-line2);border-radius:var(--mp-r);background:color-mix(in srgb,var(--mp-card) 88%,#3b82f6 12%)}
+.mat-region-choice[hidden]{display:none}
+.mat-region-choice:not([hidden])+.mat-routine-toggle{display:none!important}
+.mat-region-choice label{display:grid;gap:8px;font-weight:600}
+.mat-region-choice select{width:100%}
+.mat-region-choice .mat-ig-hint{margin:0;line-height:1.55}
+.mat-region-choice .btn{justify-self:start}
 .mat-routine-story-preview{display:flex;gap:12px;align-items:center;padding:8px;border-radius:10px;border:1px solid var(--mp-line)}
 .mat-routine-story-preview img{width:40px;height:72px;object-fit:cover;border-radius:7px;background:#000}
 
