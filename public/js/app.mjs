@@ -21,7 +21,7 @@ const nomesUsadosPorPerfil=new WeakMap();   // por perfil de origem: cada conta 
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import { vCofre, montarCofre } from "./cofre.mjs";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius8";
-import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs";
+import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha1";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';

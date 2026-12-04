@@ -200,3 +200,15 @@ test("cadastro guarda o @ do Instagram como pedido de testador; a pessoa atualiz
   await assert.rejects(adm.definirInstagram({ id: U2, email: "sem@exemplo.com" }, "<x>"), /Informe só o @/);
   assert.deepEqual(await adm.definirInstagram({ id: U2, email: "sem@exemplo.com" }, "@sem.arroba"), { instagram: "sem.arroba", tester: "pedido" });
 }));
+
+test("admin gera nova senha: 12 caracteres legíveis, trocada no Supabase, só o admin pode e a senha não vai para o registro", async () => comAdmin(async () => {
+  const trocas = [], usuarios = { [U1]: "ana@exemplo.com" };
+  const { adm } = montar();
+  adm.m.db = { auth: { admin: { getUserById: async (id) => ({ data: { user: { id, email: usuarios[id] } } }), updateUserById: async (id, d) => (trocas.push([id, d.password]), { error: null }) } } };
+  const a = await adm.acaoUsuario(ADMIN, U1, "nova-senha", {}), b = await adm.acaoUsuario(ADMIN, U1, "nova-senha", {});
+  assert.match(a.senha, /^[A-HJ-NP-Za-km-z2-9]{12}$/); assert.notEqual(a.senha, b.senha);
+  assert.deepEqual(trocas[0], [U1, a.senha]);
+  await assert.rejects(adm.acaoUsuario("outro@exemplo.com", U1, "nova-senha", {}), (e) => e.status === 403);
+  assert.equal(trocas.length, 2);
+  assert.ok(!JSON.stringify(await adm.auditoria?.(ADMIN) ?? "").includes(a.senha));
+}));
