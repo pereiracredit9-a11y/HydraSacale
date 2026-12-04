@@ -118,77 +118,36 @@ const ICO_FOTO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
 const ICO_SUBIR = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 
 function vCanvas(S, u, cfg, id, esc) {
-  const w = cfg.workflows[id], inf = INFO[id] || { entra: [], tempo: "", cor: "#a78bfa", cat: "" }, job = u.jobs[id] || {}, exemplo = id === 'motion-clone' && !u.arquivos[id];
-  const arq = u.arquivos[id] || (exemplo ? MOTION_CLONE_EXEMPLO : {}), configurado = cfg.configurado;
-  const rodando = job.status && job.status !== 'COMPLETED' && job.status !== 'ERRO';
-  const entradas = w.precisa.filter(x => x === 'imagem' || x === 'video');
-  const faltaImg = w.precisa.includes('imagem') && !arq.imagem, faltaVid = w.precisa.includes('video') && !arq.video, textoPrompt = u.prompt?.[id] || '', faltaPrompt = !!w.prompt && textoPrompt.trim().length < 5;
-  const faltando = faltaImg ? 'Envie a imagem do personagem' : faltaVid ? 'Envie o vídeo' : faltaPrompt ? 'Descreva o que deve acontecer' : '';
-  const statusTxt = job.erro ? `<span class="ms-no-erro">${esc(job.erro)}</span>` : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}` : job.video ? '<span class="ms-ok">Pronto</span>' : faltando ? esc(faltando) : exemplo ? 'Workflow de exemplo' : 'Tudo pronto';
-  const desabilita = rodando || !configurado ? 'disabled' : '';
-  const res = w.resolucoes?.length ? `<select class="ms-res" data-ms-res="${id}" aria-label="Resolução">${w.resolucoes.map(r => `<option ${((u.res?.[id] || w.resolucaoPadrao) === r) ? 'selected' : ''}>${r}</option>`).join('')}</select>` : '';
-  const resultado = job.video || (!job.status && exemplo ? MOTION_CLONE_EXEMPLO.resultado : '');
-  const prop = u.prop?.[id] || w.proporcaoPadrao || '9:16', formato = prop === '16:9' ? 'larga' : prop === '1:1' ? 'quadrada' : 'alta';
-
-  // Palco: fluxo (o que entra → IA → vídeo) e a moldura do resultado
-  const fluxoEntra = [...entradas.map(c => `<span class="ms-fx-no ${(c === 'imagem' ? !faltaImg : !faltaVid) ? 'ok' : ''}">${c === 'imagem' ? ICO_FOTO : ICONE_VIDEO}${c === 'imagem' ? 'Foto' : 'Vídeo'}</span>`), ...(w.prompt ? [`<span class="ms-fx-no ${!faltaPrompt ? 'ok' : ''}">${ICO_TEXTO}Descrição</span>`] : [])].join('<em class="ms-fx-mais">+</em>');
-  const fluxo = `<div class="ms-fluxo ${rodando ? 'ativo' : ''}" aria-label="Como o workflow funciona"><div class="ms-fx-col">${fluxoEntra}</div><span class="ms-fx-linha" aria-hidden="true"></span><span class="ms-fx-ia">${ICO_IA}<b>IA</b><small>${esc(MODELO[id] || 'fal.ai')}</small></span><span class="ms-fx-linha" aria-hidden="true"></span><span class="ms-fx-no sai ${resultado ? 'ok' : ''}">${ICONE_VIDEO}Vídeo</span></div>`;
-  const saida = resultado
-    ? `<video class="ms-no-midia" src="${esc(resultado)}" controls loop muted playsinline preload="metadata" aria-label="${job.video ? 'Vídeo gerado' : 'Resultado de exemplo fornecido'}"></video>`
-    : `<div class="ms-vazio ms-vazio-saida ${rodando ? 'gerando' : ''}"><span class="ms-ico">${ICONE[id] || ''}</span><b>${rodando ? 'Gerando seu vídeo…' : 'Seu vídeo aparece aqui'}</b><small>${rodando ? esc(rotuloStatus(job.status, job.fila)) + ' · leva ' + esc(inf.tempo) : 'Complete os passos e toque em Gerar.'}</small>${rodando ? '<span class="ms-barra" aria-hidden="true"><i></i></span>' : ''}</div>`;
-  const palco = `<section class="ms-st-palco" aria-label="Resultado"><div class="ms-preview-head"><span>PRÉVIA</span><strong>${job.video ? 'Vídeo finalizado' : rodando ? 'Gerando vídeo' : 'Resultado'}</strong></div>
-    ${fluxo}
-    <div class="ms-no ms-no-out ms-moldura ${formato} ${rodando ? 'gerando' : ''}"><div class="ms-no-palco">${saida}</div></div>
-    ${resultado ? `<div class="ms-result-actions"><span>${job.video ? 'Vídeo gerado' : 'Exemplo de resultado'}</span><a class="ms-trocar" href="${esc(resultado)}" download="${id}.mp4" target="_blank" rel="noopener" aria-label="Baixar vídeo" title="Baixar vídeo">${ICO_BAIXAR}<span>Baixar</span></a></div>` : ''}
-  </section>`;
-
-  return `<div class="ms-imersivo ms-studio ms-pagina-canvas" style="--wf:${inf.cor}">
-    <header class="ms-st-topo">
-      <button class="ms-st-voltar" data-ms="voltar" aria-label="Voltar para todos os workflows">${ICO_VOLTAR}<span>Workflows</span></button>
-      <label class="ms-st-seletor"><span>WORKFLOW</span><span class="ms-st-seletor-ativo"><i>${ICONE[id] || ''}</i><select data-ms-workflow aria-label="Selecionar workflow">${WF_ORDEM.filter(x => cfg.workflows?.[x]).map(x => `<option value="${x}" ${x === id ? 'selected' : ''}>${esc(cfg.workflows[x].nome)}</option>`).join('')}</select></span></label>
-      <div class="ms-st-acoes">${S.ehAdmin ? `<button class="ms-p-btn" data-ms="cfg" aria-label="Configuração do administrador" title="Configuração do administrador">${ICO_ENGRENAGEM}</button>` : ''}</div>
-    </header>
-    <div class="ms-st-corpo">
-      ${compositor(u, w, id, { faltaImg, faltaVid, faltaPrompt, faltando, rodando, configurado, res, textoPrompt, job, esc, arq, entradas, inf, exemplo })}
-      ${palco}
-    </div>
-    ${S.ehAdmin && u.cfgAberto ? `<aside class="ms-gaveta" aria-label="Configuração do Machine Studio"><button class="ms-p-btn ms-gaveta-fechar" data-ms="cfg" aria-label="Fechar">×</button>${vConfigAdmin(cfg, esc)}</aside>` : ''}
+  const w = cfg.workflows[id], inf = INFO[id] || { cor:'#a78bfa', tempo:'' }, job = u.jobs[id] || {};
+  const exemplo = id === 'motion-clone' && !u.arquivos[id], arq = u.arquivos[id] || (exemplo ? MOTION_CLONE_EXEMPLO : {});
+  const rodando = !!job.status && !['COMPLETED','ERRO'].includes(job.status);
+  const entradas = w.precisa.filter(c => c === 'imagem' || c === 'video');
+  const prompt = u.prompt?.[id] || '';
+  const falta = w.precisa.includes('imagem') && !arq.imagem ? 'Envie a foto' : w.precisa.includes('video') && !arq.video ? 'Envie o vídeo' : w.prompt && prompt.trim().length < 5 ? 'Escreva a descrição' : '';
+  const resultado = job.video || (exemplo && !job.status ? MOTION_CLONE_EXEMPLO.resultado : '');
+  const formato = (u.prop?.[id] || w.proporcaoPadrao) === '16:9' ? 'larga' : (u.prop?.[id] || w.proporcaoPadrao) === '1:1' ? 'quadrada' : 'alta';
+  const entrada = campo => {
+    const img = campo === 'imagem', tem = !!arq[campo], nome = img ? 'Foto' : id === 'upscale' ? 'Vídeo para melhorar' : 'Vídeo de referência';
+    const accept = img ? 'image/png,image/jpeg,image/webp' : 'video/mp4,video/quicktime,video/webm';
+    const midia = img ? (arq.imagemPreview ? `<img src="${esc(arq.imagemPreview)}" alt="${esc(nome)}">` : '') : (arq.videoUrl ? `<video src="${esc(arq.videoUrl)}" controls muted playsinline loop></video>` : '');
+    return `<article class="ms-flow-node ms-flow-input ${tem ? 'tem-midia' : ''}" data-ms-drop="${id}:${campo}">
+      <div class="ms-flow-node-head"><span>${img ? ICO_FOTO : ICONE_VIDEO}</span><div><small>ENTRADA</small><h2>${nome}</h2></div>${tem ? '<b class="ms-flow-ready">Pronto</b>' : ''}</div>
+      <div class="ms-flow-media">${midia || `<label class="ms-flow-empty">${ICO_SUBIR}<strong>${img ? 'Adicionar foto' : 'Adicionar vídeo'}</strong><small>Arraste aqui ou escolha um arquivo</small><input type="file" accept="${accept}" data-ms-file="${id}:${campo}"></label>`}</div>
+      ${tem ? `<div class="ms-flow-file"><span>${esc((img ? arq.nomeImagem : arq.nomeVideo) || nome)}<small>${esc((img ? arq.dim : arq.tam) || '')}</small></span><label class="ms-flow-replace" aria-label="Trocar ${nome}">${ICO_TROCAR}<input type="file" accept="${accept}" data-ms-file="${id}:${campo}"></label></div>` : ''}
+    </article>`;
+  };
+  const dur = w.duracoes?.length ? `<label>Duração<select data-ms-dur="${id}">${w.duracoes.map(x => `<option value="${x}" ${(u.dur?.[id] || w.duracaoPadrao) === x ? 'selected' : ''}>${x} s</option>`).join('')}</select></label>` : '';
+  const prop = w.proporcoes?.length ? `<label>Formato<select data-ms-prop="${id}">${w.proporcoes.map(x => `<option value="${x}" ${(u.prop?.[id] || w.proporcaoPadrao) === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : '';
+  const res = w.resolucoes?.length ? `<label>Qualidade<select data-ms-res="${id}">${w.resolucoes.map(x => `<option value="${x}" ${(u.res?.[id] || w.resolucaoPadrao) === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : '';
+  const promptNode = w.prompt ? `<article class="ms-flow-node ms-flow-prompt"><div class="ms-flow-node-head"><span>${ICO_TEXTO}</span><div><small>ENTRADA</small><h2>Descrição</h2></div></div><textarea data-ms-prompt="${id}" maxlength="1500" placeholder="Descreva o movimento e a cena…">${esc(prompt)}</textarea></article>` : '';
+  const saida = resultado ? `<video src="${esc(resultado)}" controls loop muted playsinline preload="metadata" aria-label="${job.video ? 'Vídeo gerado' : 'Resultado de exemplo'}"></video>` : `<div class="ms-flow-wait">${ICONE_VIDEO}<strong>${rodando ? 'Gerando seu vídeo…' : 'Seu vídeo aparece aqui'}</strong><small>${rodando ? esc(rotuloStatus(job.status,job.fila)) : 'Prepare as entradas e clique em Gerar'}</small></div>`;
+  return `<div class="ms-imersivo ms-flow-studio ms-pagina-canvas" style="--wf:${inf.cor}">
+    <header class="ms-st-topo"><button class="ms-st-voltar" data-ms="voltar" aria-label="Voltar para todos os workflows">${ICO_VOLTAR}</button><label class="ms-st-seletor"><span>WORKFLOW</span><span class="ms-st-seletor-ativo"><i>${ICONE[id] || ''}</i><select data-ms-workflow aria-label="Selecionar workflow">${WF_ORDEM.filter(x => cfg.workflows?.[x]).map(x => `<option value="${x}" ${x === id ? 'selected' : ''}>${esc(cfg.workflows[x].nome)}</option>`).join('')}</select></span></label>${S.ehAdmin ? `<button class="ms-p-btn" data-ms="cfg" aria-label="Configuração do administrador">${ICO_ENGRENAGEM}</button>` : ''}</header>
+    <main class="ms-flow-space"><div class="ms-flow-title"><div><span>CANVAS DE GERAÇÃO</span><h1>${esc(w.nome)}</h1><p>${esc(w.descricao)}</p></div><small>${esc(inf.tempo)}</small></div>
+      <div class="ms-flow-board"><div class="ms-flow-column ms-flow-entries">${entradas.map(entrada).join('')}${promptNode}</div><div class="ms-flow-connector" aria-hidden="true"></div><div class="ms-flow-process"><div class="ms-flow-process-icon">${ICO_IA}</div><small>PROCESSAMENTO</small><h2>${esc(MODELO[id] || 'IA de vídeo')}</h2><p>Suas entradas viram um novo vídeo</p></div><div class="ms-flow-connector" aria-hidden="true"></div><div class="ms-flow-node ms-flow-output ${formato}"><div class="ms-flow-node-head"><span>${ICONE_VIDEO}</span><div><small>SAÍDA</small><h2>Resultado</h2></div></div><div class="ms-flow-media">${saida}</div>${resultado ? `<div class="ms-flow-file"><span>${job.video ? 'Vídeo gerado' : 'Exemplo de resultado'}</span><a href="${esc(resultado)}" download="${id}.mp4" target="_blank" rel="noopener" aria-label="Baixar vídeo">${ICO_BAIXAR} Baixar</a></div>` : ''}</div></div>
+      <div class="ms-flow-controls">${dur || prop || res ? `<div class="ms-flow-settings">${dur}${prop}${res}</div>` : ''}<div class="ms-flow-action">${falta || rodando || job.erro || !cfg.configurado ? `<small class="ms-dica">${esc(job.erro || (rodando ? rotuloStatus(job.status,job.fila) : falta || 'Geração em breve'))}</small>` : ''}<button class="ms-gerar" data-ms="rodar" data-wf="${id}" ${rodando || falta || !cfg.configurado ? 'disabled' : ''}>${ICO_PLAY}${rodando ? 'Gerando…' : cfg.configurado ? 'Gerar vídeo' : 'Gerar (em breve)'}</button></div></div>
+    </main>${S.ehAdmin && u.cfgAberto ? `<aside class="ms-gaveta" aria-label="Configuração do Machine Studio"><button class="ms-p-btn ms-gaveta-fechar" data-ms="cfg" aria-label="Fechar">×</button>${vConfigAdmin(cfg,esc)}</aside>` : ''}
   </div>`;
-}
-
-// Painel de passos: cada passo é um cartão numerado; o Gerar só libera quando tudo está certo e diz o que falta.
-function compositor(u, w, id, { faltaImg, faltaVid, faltaPrompt, faltando, rodando, configurado, res, textoPrompt, job, esc, arq, entradas, inf, exemplo }) {
-  const passos = [];
-  if (w.precisa.includes("imagem")) passos.push(["Foto", !faltaImg]);
-  if (w.precisa.includes("video")) passos.push(["Vídeo", !faltaVid]);
-  if (w.prompt) passos.push(["Descrição", !faltaPrompt]);
-  const pronto = !faltando;
-  let n = 0;
-  const cartao = (titulo, ajuda, corpo, ok) => { n++; return `<div class="ms-passo-card ${ok ? "ok" : ""}"><div class="ms-passo-cab"><span class="ms-passo-n">${ok ? "✓" : n}</span><div><b>${titulo}</b><small>${ajuda}</small></div></div>${corpo}</div>`; };
-  const midias = entradas.map((campo) => {
-    const ehImg = campo === "imagem", tem = !!arq[campo], aceita = ehImg ? "image/png,image/jpeg,image/webp" : "video/mp4,video/quicktime,video/webm";
-    const titulo = ehImg ? "Imagem do personagem" : (id === "upscale" ? "Vídeo para melhorar" : "Vídeo de referência");
-    const midia = ehImg ? (arq.imagemPreview ? `<img class="ms-no-midia" src="${arq.imagemPreview}" alt="${esc(titulo)}" draggable="false">` : "") : (arq.videoUrl ? `<video class="ms-no-midia" src="${arq.videoUrl}" controls muted playsinline loop></video>` : "");
-    const legenda = tem ? `${esc((ehImg ? arq.nomeImagem : arq.nomeVideo) || "arquivo")}<small>${ehImg ? "IMAGEM" : "VÍDEO"} · ${esc((ehImg ? arq.dim : arq.tam) || "pronto")}</small>` : "";
-    const zona = `<div class="ms-no ms-no-in ${tem ? "cheio" : "vazio"}" data-ms-drop="${id}:${campo}">
-      <div class="ms-no-palco">${midia || `<label class="ms-vazio"><span class="ms-ico">${ICO_SUBIR}</span><b>${ehImg ? "Solte a imagem aqui" : "Solte o vídeo aqui"}</b><small>ou clique para escolher · ${ehImg ? "PNG, JPG ou WEBP até 25 MB" : "MP4, MOV ou WEBM até 90 MB"}</small><input type="file" accept="${aceita}" data-ms-file="${id}:${campo}"></label>`}</div>
-      ${tem ? `<div class="ms-no-legenda"><span>${legenda}</span><label class="ms-trocar" title="Trocar arquivo" aria-label="Trocar arquivo">${ICO_TROCAR}<input type="file" accept="${aceita}" data-ms-file="${id}:${campo}"></label></div>` : ""}
-    </div>`;
-    return cartao(ehImg ? "Foto" : "Vídeo", ehImg ? "Quem aparece no vídeo" : (id === "upscale" ? "O vídeo que vai ganhar qualidade" : "O movimento que será copiado"), zona, tem);
-  }).join("");
-  const exemplos = (EXEMPLOS[id] || []).map((t) => `<button type="button" class="ms-ex" data-ms="exemplo" data-wf="${id}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
-  const campoPrompt = w.prompt ? cartao("Descrição", "O que deve acontecer no vídeo", `<div class="ms-prompt"><textarea id="msPrompt" data-ms-prompt="${id}" rows="4" maxlength="1500" aria-label="O que deve acontecer no vídeo?" placeholder="Ex.: ela sorri, acena e a câmera se aproxima devagar…" ${rodando ? "disabled" : ""}>${esc(textoPrompt)}</textarea><div class="ms-ex-linha"><span>Ideias:</span>${exemplos}</div></div>`, !faltaPrompt) : "";
-  const duracao = w.duracoes?.length ? `<label class="ms-opt">Duração<select data-ms-dur="${id}">${w.duracoes.map((d) => `<option value="${d}" ${((u.dur?.[id] || w.duracaoPadrao) === d) ? "selected" : ""}>${d} segundos</option>`).join("")}</select></label>` : "";
-  const prop = w.proporcoes?.length ? `<label class="ms-opt">Formato<select data-ms-prop="${id}">${w.proporcoes.map((d) => `<option value="${d}" ${((u.prop?.[id] || w.proporcaoPadrao) === d) ? "selected" : ""}>${d === "9:16" ? "9:16 · Reels e Stories" : d === "16:9" ? "16:9 · Horizontal" : "1:1 · Quadrado"}</option>`).join("")}</select></label>` : "";
-  const resol = res ? `<label class="ms-opt">Qualidade${res}</label>` : "";
-  const ajustes = duracao || prop || resol ? `<div class="ms-opcoes-linha">${duracao}${prop}${resol}</div>` : "";
-  const dica = faltando ? `<span class="ms-falta">${esc(faltando)}</span>` : rodando ? `<span class="ms-dot"></span>${esc(rotuloStatus(job.status, job.fila))}` : configurado ? "Tudo certo. É só gerar." : "Geração em breve.";
-  return `<section class="ms-compositor" aria-label="Preparar e gerar">
-    <div class="ms-compositor-intro"><span class="ms-eyebrow">PREPARE SEU VÍDEO</span><h1>${esc(w.nome)}</h1><p class="ms-st-desc">${esc(w.descricao)}</p><small>${esc(inf.tempo)} para gerar</small></div>
-    ${midias}${campoPrompt}
-    ${ajustes ? `<div class="ms-passo-card ms-ajustes"><div class="ms-passo-cab"><span class="ms-passo-n">⚙</span><div><b>Ajustes</b><small>Já vêm no melhor padrão</small></div></div>${ajustes}</div>` : ""}
-    <div class="ms-comp-acao"><button type="button" class="ms-gerar" data-ms="rodar" data-wf="${id}" ${rodando || !configurado || !pronto ? "disabled" : ""}>${ICO_PLAY}${rodando ? "Gerando…" : configurado ? "Gerar vídeo" : "Gerar (em breve)"}</button>${faltando || rodando || !configurado ? `<small class="ms-dica">${dica}</small>` : ''}</div>
-  </section>`;
 }
 
 export function vMachine(S, esc) {
@@ -306,12 +265,16 @@ export function instalarMachine(S, api, render, aviso) {
   document.addEventListener("input", (e) => {
     const campo = e.target.closest?.("[data-ms-prompt]"); if (!campo) return;
     const u = get(), id = campo.dataset.msPrompt; (u.prompt ||= {})[id] = campo.value;
-    const ok = campo.value.trim().length >= 5, btn = document.querySelector(".ms-gerar"), dica = document.querySelector(".ms-comp-acao .ms-dica");
+    const ok = campo.value.trim().length >= 5, btn = document.querySelector(".ms-gerar"), dica = document.querySelector(".ms-flow-action .ms-dica");
     const arq = u.arquivos[id] || (id === 'motion-clone' ? MOTION_CLONE_EXEMPLO : {}), w = u.cfg?.workflows?.[id];
     const entradasOk = (w?.precisa || []).every(c => c === 'imagem' ? !!arq.imagem : c === 'video' ? !!arq.video : true);
-    campo.closest(".ms-passo-card")?.classList.toggle("ok", ok);
     if (btn) btn.disabled = !(ok && entradasOk && u.cfg?.configurado && !u.jobs[id]?.status?.match(/IN_QUEUE|IN_PROGRESS|ENVIANDO/));
     if (dica && ok && entradasOk) dica.remove();
+    else if (!ok && entradasOk) {
+      const avisoPrompt = dica || document.createElement('small');
+      avisoPrompt.className = 'ms-dica'; avisoPrompt.textContent = 'Escreva a descrição';
+      if (!dica) document.querySelector('.ms-flow-action')?.prepend(avisoPrompt);
+    }
   });
 
   document.addEventListener("click", async (e) => {

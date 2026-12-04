@@ -5,7 +5,7 @@ import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERV
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs?v=2';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
-import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.192.0-r3';
+import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.192.0-r4';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
