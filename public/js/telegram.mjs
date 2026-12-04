@@ -128,7 +128,7 @@ function desenhar(S, api, aviso) {
   carregarFotos(raiz, api);
   const abas = raiz.querySelector(".tg-tabs"), aba = abas?.querySelector(".sel");
   if (aba && abas.scrollWidth > abas.clientWidth) abas.scrollLeft += aba.getBoundingClientRect().left - abas.getBoundingClientRect().left - (abas.clientWidth - aba.offsetWidth) / 2;
-  if (t === "financeiro" || (t === "robos" && tg.bots.length)) carregarDados(tg.dados, api, redesenharDados);
+  if (t === "financeiro") carregarDados(tg.dados, api, redesenharDados);
   const nav = raiz.querySelector(".tg-nav"), selecionada = nav?.querySelector(".sel");
   if (selecionada && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += selecionada.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - selecionada.offsetWidth) / 2;
   if (tg.codigoExport) raiz.insertAdjacentHTML("afterbegin", modalExport());
@@ -155,26 +155,27 @@ const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg
   <button class="btn prim" data-tg="recarregar">Tentar de novo</button></div>`;
 
 const TITULOS = { robos: ["Meus Bots", "Gerencie seus bots de atendimento"], fluxos: ["Fluxos", "Monte e personalize as conversas dos seus bots"], grupos: ["Grupos", "Copie e organize os grupos dos seus bots"], clonar: ["Clonar mídias", "Leve as mídias de um fluxo para outro"], remarketing: ["Remarketing", "Volte a falar com quem ainda não comprou"], financeiro: ["Financeiro", "Vendas e receita dos seus bots"] };
+// Cabeçalho das telas do Telegram: abas das seções e, fora da página do bot, título + "Criar bot".
 function hero() {
   const t = ["fluxos", "grupos", "clonar", "remarketing", "financeiro"].includes(tg.tela) ? tg.tela : "robos", [titulo, sub] = TITULOS[t];
-  const aba = (v, ic, rot, extra = "", attrs = `data-tg="tela" data-v="${v}"`) => `<button class="${t === v ? "sel" : ""}" aria-current="${t === v ? "page" : "false"}" ${attrs}>${ico(ic, 16)} ${rot}${extra}</button>`;
-  return `<header class="tg-mb-topo"><div><h1>${titulo}</h1><p>${sub}</p></div><button class="btn prim tg-btn-ic" data-tg="novobot">${ico("plus", 16)} Conectar bot</button></header>
-    <nav class="tg-tabs tg-mb-nav" aria-label="Seções do Telegram">${aba("robos", "bot", "Meus bots", ` <span class="tg-contagem">${tg.bots.length}</span>`)}${aba("fluxos", "flow", "Fluxos", ` <span class="tg-contagem">${tg.fluxos.length}</span>`)}${aba("grupos", "users", "Grupos", "", 'data-tg="grupos"')}${aba("clonar", "copy", "Clonar mídias")}${aba("remarketing", "send", "Remarketing")}${aba("financeiro", "cash", "Financeiro")}</nav>`;
+  const aba = (v, rot, attrs = `data-tg="tela" data-v="${v}"`) => `<button type="button" class="${t === v ? "sel" : ""}" aria-current="${t === v ? "page" : "false"}" ${attrs}>${rot}</button>`;
+  const nav = `<nav class="tgx-tabs tgx-secoes" aria-label="Seções do Telegram">${aba("robos", "Meus bots")}${aba("fluxos", "Fluxos")}${aba("grupos", "Grupos", 'data-tg="grupos"')}${aba("clonar", "Clonar mídias")}${aba("remarketing", "Remarketing")}${aba("financeiro", "Financeiro")}</nav>`;
+  if (tg.tela === "bot") return `<div class="tgx tgx-estreito">${nav}</div>`;
+  return `<div class="tgx">${nav}<header class="tgx-topo"><div><h1 class="tgx-grad">${titulo}</h1><p class="tgx-mut">${sub}</p></div><button type="button" class="tgx-btn tgx-prim" data-tg="novobot">${ico("plus", 16)}Criar bot</button></header></div>`;
 }
 
 // ---------- Robôs ----------
 const kpi = (ic, rot, v) => `<div class="tg-kpi"><span class="tg-kpi-ic">${ico(ic, 20)}</span><div><small>${rot}</small><b>${v ?? "—"}</b></div></div>`;
 function telaRobos() {
-  if (!tg.bots.length) return `<section class="tg-mb-vazio"><span class="tg-mb-vazio-ic">${ico("bot", 30)}</span><h2>Conecte seu primeiro bot</h2>
-    <p>Crie um bot no @BotFather, cole o token e monte o funil de vendas: planos, Pix, upsell e acesso ao grupo VIP.</p>
-    <ol class="tg-passos"><li>Abra o <b>@BotFather</b> no Telegram e envie <code>/newbot</code></li><li>Copie o token que ele enviar</li><li>Cole o token aqui: o nome do bot aparece sozinho</li></ol>
-    <button class="btn prim tg-btn-ic" data-tg="novobot">${ico("plus", 16)} Conectar bot</button></section>`;
+  if (!tg.bots.length) return `<div class="tgx"><section class="tgx-card tgx-vazio"><span class="tgx-vazio-ic">${ico("bot", 28)}</span><h2>Conecte seu primeiro bot</h2>
+    <p class="tgx-mut">Crie um bot no @BotFather, cole o token e monte o funil de vendas: planos, Pix, upsell e acesso ao grupo VIP.</p>
+    <ol class="tgx-passos"><li>Abra o <b>@BotFather</b> no Telegram e envie <code>/newbot</code></li><li>Copie o token que ele enviar</li><li>Cole o token aqui: o nome do bot aparece sozinho</li></ol>
+    <button type="button" class="tgx-btn tgx-prim" data-tg="novobot">${ico("plus", 16)}Criar bot</button></section></div>`;
   const grupos = { ativos: tg.bots.filter((b) => b.ativo), inativos: tg.bots.filter((b) => !b.ativo), pendentes: tg.bots.filter((b) => b.problemas.length), todos: tg.bots };
   const filtro = grupos[tg.filtroBots] ? tg.filtroBots : (grupos.ativos.length ? "ativos" : "todos"), lista = grupos[filtro];
   const aba = (v, rot) => `<button type="button" class="${filtro === v ? "sel" : ""}" aria-pressed="${filtro === v}" data-tg="filtrobots" data-v="${v}">${rot} (${grupos[v].length})</button>`;
-  return `<div class="tg-mb-filtros" role="group" aria-label="Filtrar bots">${aba("ativos", "Ativos")}${aba("inativos", "Inativos")}${aba("pendentes", "Com pendências")}${aba("todos", "Todos")}</div>
-    <div class="tg-mb-grade">${lista.map(cartaoBot).join("") || `<p class="tg-mb-nada">Nenhum bot nesta lista.</p>`}${filtro === "todos" || filtro === "inativos" ? `<button class="tg-mb-novo" data-tg="novobot"><span>${ico("plus", 20)}</span><b>Conectar novo bot</b><small>${tg.bots.length} de 5 bots</small></button>` : ""}</div>
-    <h2 class="tg-mb-sub">Visão geral</h2>${vPainelDados(tg.dados)}`;
+  return `<div class="tgx"><div class="tgx-tabs" role="group" aria-label="Filtrar bots">${aba("ativos", "Ativos")}${aba("inativos", "Inativos")}${aba("pendentes", "Com pendências")}${aba("todos", "Todos")}</div>
+    <div class="tgx-grade">${lista.map(cartaoBot).join("") || `<p class="tgx-nada">Nenhum bot nesta lista.</p>`}</div></div>`;
 }
 // Foto real do bot (buscada uma vez por sessão); sem foto, mostra a inicial do nome.
 const fotosBots = new Map();
@@ -199,27 +200,31 @@ function carregarFotos(raiz, api) {
     }).catch(() => fotosBots.delete(id));
   }
 }
-// Bandeira da moeda que o fluxo do bot cobra (Pix em reais ou Revolut em outra moeda).
+// Bandeira do idioma do fluxo do bot (inglês cobrando em libra mostra a do Reino Unido).
 // Desenhadas em SVG: o Windows não mostra bandeira em emoji (aparece "BR", "US").
-const svgFlag = (corpo) => `<svg viewBox="0 0 30 20" width="26" height="26" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${corpo}</svg>`;
+const svgFlag = (corpo) => `<svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${corpo}</svg>`;
+const listras = (cores) => cores.map((c, i) => `<rect x="${i * 10}" width="10" height="20" fill="${c}"/>`).join("");
 const BANDEIRAS = {
-  BRL: [svgFlag('<rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27 10 15 17.5 3 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/>'), "Real"],
-  USD: [svgFlag('<rect width="30" height="20" fill="#fff"/><path d="M0 0h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0z" fill="#b22234"/><rect width="13" height="10.8" fill="#3c3b6e"/>'), "Dólar"],
-  EUR: [svgFlag('<rect width="30" height="20" fill="#039"/>' + Array.from({ length: 12 }, (_, i) => `<circle cx="${(15 + 5.5 * Math.cos(i * Math.PI / 6)).toFixed(2)}" cy="${(10 + 5.5 * Math.sin(i * Math.PI / 6)).toFixed(2)}" r=".9" fill="#fc0"/>`).join("")), "Euro"],
-  GBP: [svgFlag('<rect width="30" height="20" fill="#012169"/><path d="M0 0l30 20M30 0 0 20" stroke="#fff" stroke-width="4"/><path d="M0 0l30 20M30 0 0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.4"/>'), "Libra"],
+  pt: ["Português", svgFlag('<rect width="30" height="20" fill="#009c3b"/><path d="M15 2.5 27 10 15 17.5 3 10z" fill="#ffdf00"/><circle cx="15" cy="10" r="4.6" fill="#002776"/>')],
+  en: ["English", svgFlag('<rect width="30" height="20" fill="#fff"/><path d="M0 0h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0zm0 3.08h30v1.54H0z" fill="#b22234"/><rect width="13" height="10.8" fill="#3c3b6e"/>')],
+  gb: ["English", svgFlag('<rect width="30" height="20" fill="#012169"/><path d="M0 0l30 20M30 0 0 20" stroke="#fff" stroke-width="4"/><path d="M0 0l30 20M30 0 0 20" stroke="#c8102e" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#c8102e" stroke-width="3.4"/>')],
+  es: ["Español", svgFlag('<rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/>')],
+  fr: ["Français", svgFlag(listras(["#002395", "#fff", "#ed2939"]))],
+  it: ["Italiano", svgFlag(listras(["#009246", "#fff", "#ce2b37"]))],
+  de: ["Deutsch", svgFlag('<rect width="30" height="20" fill="#000"/><rect y="6.67" width="30" height="6.67" fill="#dd0000"/><rect y="13.33" width="30" height="6.67" fill="#ffce00"/>')],
 };
 function bandeirasBot(b) {
   const f = tg.fluxos.find((x) => x.id === b.fluxoId); if (!f) return "";
-  const [flag, nome] = BANDEIRAS[localeDe(f.config).moeda] || BANDEIRAS.BRL;
-  return `<span class="tg-mb-flag" title="Cobra em ${nome}" aria-label="Cobra em ${nome}">${flag}</span>`;
+  const { idioma, moeda } = localeDe(f.config), [nome, svg] = BANDEIRAS[idioma === "en" && moeda === "GBP" ? "gb" : idioma] || BANDEIRAS.pt;
+  return `<span class="tgx-flag" title="${nome}" role="img" aria-label="${nome}">${svg}</span>`;
 }
 function cartaoBot(b) {
-  const f = tg.fluxos.find((x) => x.id === b.fluxoId), r = b.resumo || {};
-  return `<article class="tg-mb-card ${b.ativo ? "on" : ""}"><div class="tg-mb-capa">${avatarBot(b)}<span class="tg-mb-status ${b.ativo ? "on" : ""}">${b.ativo ? "Online" : "Offline"}</span></div>
-    <div class="tg-mb-corpo"><h3>${esc(b.nome)}</h3><small>${f ? `Fluxo: ${esc(f.nome)}` : "Sem fluxo escolhido"}</small><a class="tg-mb-user" href="https://t.me/${encodeURIComponent(b.username)}" target="_blank" rel="noopener">@${esc(b.username)} ↗</a>
-    <div class="tg-mb-linha">${bandeirasBot(b)}<span class="tg-mb-num"><b>${r.vendas || 0}</b> vendas · <b>${reais(r.receitaCentavos)}</b></span></div>
-    ${b.problemas.length ? `<p class="tg-mb-pend">${ico("alert", 13)} ${esc(b.problemas[0])}</p>` : ""}
-    <button class="btn tg-mb-acessar" data-tg="bot" data-id="${esc(b.id)}">Acessar</button></div></article>`;
+  const f = tg.fluxos.find((x) => x.id === b.fluxoId), flags = bandeirasBot(b);
+  return `<article class="tgx-card tgx-bot"><button type="button" class="tgx-capa" data-tg="bot" data-id="${esc(b.id)}" aria-label="Abrir ${esc(b.nome)}">${avatarBot(b)}</button>
+    <div class="tgx-bot-corpo"><div><h3>${esc(b.nome)}</h3><p class="tgx-mut tgx-xs">${b.ativo ? "Ativo" : "Pausado"} · ${f ? `Fluxo ${esc(f.nome)}` : "Sem fluxo"}</p>
+    <a class="tgx-arroba" href="https://t.me/${encodeURIComponent(b.username)}" target="_blank" rel="noopener noreferrer">@${esc(b.username)}<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></div>
+    ${flags ? `<div class="tgx-flags">${flags}</div>` : ""}
+    <button type="button" class="tgx-btn tgx-out tgx-cheio" data-tg="bot" data-id="${esc(b.id)}">Acessar</button></div></article>`;
 }
 
 function menuFluxo(b) {
@@ -242,36 +247,42 @@ function telaBot() {
   const b = bot(); if (!b) return "";
   const f = tg.fluxos.find((x) => x.id === b.fluxoId), trava = tg.ocupado ? "disabled" : "";
   const passos = [
-    [true, "Bot conectado", `@${esc(b.username)}`],
-    [!!b.fluxoId, "Fluxo escolhido", b.fluxoId ? esc(f?.nome || "") : "Escolha um fluxo logo acima"],
+    [!!b.fluxoId, "Fluxo escolhido", b.fluxoId ? esc(f?.nome || "") : "Escolha o fluxo no campo acima"],
     [b.adminVinculado, "Seu Telegram vinculado", b.adminVinculado ? "Dá para testar e enviar mídias pelo painel" : `Abra o bot e envie <code>/admin ${esc(b.codigoAdmin)}</code>`],
     [b.vipVinculado, "Grupo VIP vinculado", b.vipVinculado ? "Convites de uso único prontos" : `Adicione o bot como <b>administrador</b> do grupo e envie lá <code>/vincular ${esc(b.codigoAdmin)}</code>`],
-    [tg.gateways.length > 0, "Gateway de pagamento conectado", tg.gateways.length ? "Escolha o destino em Recebimentos, dentro do fluxo" : "Conecte em Integrações para cobrar por Pix"],
+    [tg.gateways.length > 0, "Gateway de pagamento", tg.gateways.length ? "Conectado. Escolha o destino em Recebimentos, dentro do fluxo" : "Conecte em Integrações para cobrar por Pix"],
   ];
-  const atalho = (ic, rot, attrs, classe = "") => `<button type="button" class="tg-mb-atalho ${classe}" ${attrs}>${ico(ic, 17)}<span>${rot}</span></button>`;
-  return `<button class="tg-mb-voltar" data-tg="tela" data-v="robos">${ico("back", 15)} Voltar para Meus Bots</button>
-    <header class="tg-mb-bot-topo">${avatarBot(b)}<div><h2>${esc(b.nome)}</h2><p>@${esc(b.username)} · <span class="tg-mb-status ${b.ativo ? "on" : ""}">${b.ativo ? "Online" : "Offline"}</span> ${bandeirasBot(b)}</p></div></header>
-    <div class="tg-mb-atalhos">
-      ${atalho("flow", f ? "Personalizar fluxo" : "Escolher um fluxo", f ? `data-tg="editar" data-id="${esc(f.id)}"` : 'data-tg="tela" data-v="fluxos"')}
+  const atalho = (ic, rot, attrs, classe = "tgx-out") => `<button type="button" class="tgx-btn ${classe} tgx-atalho" ${attrs}>${ico(ic, 16)}${rot}</button>`;
+  return `<div class="tgx tgx-estreito">
+    <button type="button" class="tgx-btn tgx-ghost tgx-voltar" data-tg="tela" data-v="robos">${ico("back", 16)}Voltar para Meus Bots</button>
+    <div><h1 class="tgx-h1">Editar Bot</h1><p class="tgx-mut">${esc(b.nome)} · @${esc(b.username)} · ${b.ativo ? "Ativo" : "Pausado"}</p></div>
+    <div class="tgx-atalhos">
+      ${atalho("flow", f ? "Personalizar Interação" : "Escolher um fluxo", f ? `data-tg="editar" data-id="${esc(f.id)}"` : 'data-tg="tela" data-v="fluxos"')}
       ${atalho("send", "Remarketing", `data-tg="rmkbot" data-id="${esc(b.id)}" ${b.fluxoId ? "" : "disabled"}`)}
-      ${atalho("chart", "Financeiro dos bots", 'data-tg="tela" data-v="financeiro"')}
-      ${atalho("users", "Grupos", 'data-tg="grupos"')}
+      ${atalho("users", "Trocar Grupo", 'data-tg="grupos"')}
+      ${atalho("chart", "Estatísticas do bot", 'data-tg="tela" data-v="financeiro"')}
       ${atalho("chat", "Testar no meu Telegram", `data-tg="testar" data-id="${esc(b.id)}" ${trava}`)}
-      ${atalho(b.ativo ? "pause" : "play", b.ativo ? "Pausar bot" : "Ativar bot", `data-tg="ligar" data-id="${esc(b.id)}" ${trava}`)}
+      ${atalho(b.ativo ? "pause" : "play", b.ativo ? "Pausar Bot" : "Ativar Bot", `data-tg="ligar" data-id="${esc(b.id)}" ${trava}`)}
       ${atalho("refresh", "Gerar novo código", `data-tg="codigo" data-id="${esc(b.id)}" ${trava}`)}
-      ${atalho("trash", "Excluir bot", `data-tg="excluir" data-id="${esc(b.id)}" ${trava}`, "perigo")}
+      ${atalho("trash", "Excluir Bot", `data-tg="excluir" data-id="${esc(b.id)}" ${trava}`, "tgx-perigo")}
     </div>
-    ${b.link ? `<section class="tg-mb-link"><h3>${ico("click", 15)} Link de divulgação</h3><div><input readonly value="${esc(b.link)}" aria-label="Link do bot"><button class="btn prim tg-btn-ic" data-tg="copiarlink" data-v="${esc(b.link)}">${ico("copy", 15)} Copiar</button></div></section>` : ""}
-    <section class="tg-mb-bloco"><h3>Fluxo deste bot</h3><div class="tg-sel">${menuFluxo(b)}</div></section>
-    <section class="tg-mb-bloco"><h3>Configuração</h3><ul class="tg-check">${passos.map(([ok, t, d]) => `<li class="${ok ? "ok" : ""}"><span>${ok ? ico("check", 13) : ""}</span><div><b>${t}</b><small>${d}</small></div></li>`).join("")}</ul>
-      ${b.problemas.length ? `<div class="tg-aviso"><b>Antes de ativar:</b><ul>${b.problemas.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}</section>
-    <section class="tg-mb-bloco tg-ident-bot"><h3>Imagem e nome do bot</h3><p class="tg-ajuda">Muda como o bot aparece no Telegram para os clientes. Foto quadrada fica melhor.</p>
-      <div class="tg-ident-linha">${avatarBot(b)}<div class="tg-pilha"><label class="tg-f">Nome do bot<input id="tgBotIdentNome" maxlength="64" value="${esc(b.nome)}"></label>
-      <label class="tg-f">Nova imagem (opcional)<input id="tgBotIdentFoto" type="file" accept="image/*"></label>
-      <button class="btn prim" data-tg="identbot" data-id="${esc(b.id)}" ${trava}>Salvar imagem e nome</button></div></div></section>
-    <details class="tg-mb-bloco tg-mb-dica"><summary>Follow-up e renovação automáticos</summary><p class="tg-ajuda">Para lembretes, downsell por tempo, renovação e expiração do VIP saírem na hora certa, chame <code>/api/telegram/cron</code> a cada minuto com o cabeçalho <code>Authorization: Bearer SEU_CRON_SECRET</code> (ex.: cron-job.org). Sem isso, essas ações só rodam uma vez por dia. Tempos abaixo de 1 minuto dependem desse relógio, exceto pausas de até 8 segundos, que são imediatas.</p></details>`;
+    ${b.link ? `<section class="tgx-card tgx-divulga"><div class="tgx-divulga-tit">${ico("click", 16)}<h3>Link de divulgação</h3></div>
+      <div class="tgx-divulga-linha"><div class="tgx-url">${esc(b.link)}</div><button type="button" class="tgx-btn tgx-prim tgx-sm" data-tg="copiarlink" data-v="${esc(b.link)}">${ico("copy", 16)}<span>Copiar</span></button></div></section>` : ""}
+    <section class="tgx-card tgx-form">
+      <div class="tgx-campo"><span class="tgx-rot">Imagem do Bot</span>
+        <div class="tgx-img-linha"><span class="tgx-img-prev">${avatarBot(b)}</span>
+        <label class="tgx-drop" for="tgBotIdentFoto">${ico("image", 16)}<span id="tgBotIdentFotoNome">Selecionar nova imagem</span></label><input id="tgBotIdentFoto" type="file" accept="image/*" hidden></div></div>
+      <label class="tgx-campo"><span class="tgx-rot">Nome do Bot</span><input class="tgx-input" id="tgBotIdentNome" maxlength="64" value="${esc(b.nome)}"></label>
+      <label class="tgx-campo"><span class="tgx-rot">Usuário do Bot</span><input class="tgx-input" value="@${esc(b.username)}" readonly><small class="tgx-mut tgx-xs">O usuário é definido no @BotFather e não pode ser alterado aqui</small></label>
+      <div class="tgx-campo"><span class="tgx-rot">Fluxo do bot</span><div class="tgx-fluxo">${menuFluxo(b)}</div></div>
+      <div class="tgx-rodape"><button type="button" class="tgx-btn tgx-out" data-tg="tela" data-v="robos">Cancelar</button><button type="button" class="tgx-btn tgx-prim" data-tg="identbot" data-id="${esc(b.id)}" ${trava}>Salvar Alterações</button></div>
+    </section>
+    <section class="tgx-card tgx-form"><span class="tgx-rot">Configuração</span>
+      <ul class="tgx-check">${passos.map(([ok, t, d]) => `<li class="${ok ? "ok" : ""}"><span>${ok ? ico("check", 12) : ""}</span><div><b>${t}</b><small class="tgx-mut">${d}</small></div></li>`).join("")}</ul>
+      ${b.problemas.length ? `<div class="tgx-alerta"><b>Antes de ativar:</b><ul>${b.problemas.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      <details class="tgx-det"><summary>Follow-up e renovação automáticos</summary><p class="tgx-mut tgx-xs">Para lembretes, downsell por tempo, renovação e expiração do VIP saírem na hora certa, chame <code>/api/telegram/cron</code> a cada minuto com o cabeçalho <code>Authorization: Bearer SEU_CRON_SECRET</code> (ex.: cron-job.org). Sem isso, essas ações só rodam uma vez por dia.</p></details>
+    </section></div>`;
 }
-
 
 // ---------- Fluxos ----------
 function telaFluxos() {
@@ -493,6 +504,7 @@ const sujar = () => { tg.sujo = true; const el = document.getElementById("tgEsta
 function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduce((o, k) => o[k], tg.rasc.config)[ult] = v; }
 
 function mudou(e, S, api, aviso, final) {
+  if (e.target.id === "tgBotIdentFoto") { const arq = e.target.files?.[0], nome = document.getElementById("tgBotIdentFotoNome"), prev = e.target.closest(".tgx-img-linha")?.querySelector(".tg-foto-bot"); if (nome) nome.textContent = arq ? arq.name : "Selecionar nova imagem"; if (arq && prev) prev.innerHTML = `<img src="${URL.createObjectURL(arq)}" alt="Nova imagem do bot">`; return; }
   if(tg.ocupado==='midias')return;
   const t = e.target;
   if(t.dataset.entregavel){tg.rasc.config.entregavel||=normalizarEntregavel({modo:'grupo'});tg.rasc.config.entregavel[t.dataset.entregavel]=t.value;sujar();if(t.dataset.entregavel==='modo'&&final)desenhar(S,api,aviso);return;}
