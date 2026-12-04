@@ -7,6 +7,7 @@ iniciarAbasX();
 import {pagamentoDoPlano} from './bio-plan-payment.mjs';
 import {iniciarCrescimentoBio} from "./bio-growth-public.mjs?v=6";
 import {iniciarTransicaoBio} from "./bio-transition.mjs";
+import {iniciarCheckoutInternacional} from "./bio-checkout-public.mjs";
 import {iniciarNxGateBio} from "./bio-nxgate-public.mjs";
 import {gerarPix} from "./pix-code.mjs";
 import {iniciarEntrada} from "./bio-entrada-public.mjs";
@@ -40,6 +41,7 @@ document.getElementById("bioPixFechar").addEventListener("click",()=>dialog.clos
 document.getElementById("bioPixCopiar").addEventListener("click",async()=>{const field=document.getElementById("bioPixCodigo"),status=document.getElementById("bioPixStatus");if(!field.value)return;try{await navigator.clipboard.writeText(field.value);status.textContent="Código copiado. Cole no aplicativo do seu banco.";document.dispatchEvent(new CustomEvent('bio-pix-evento',{detail:{acao:'copiado',plano:dialog.dataset.planoAtivo||planoAtivo}}));}catch{field.focus();field.select();status.textContent="Selecione e copie o código acima.";}});
 
 iniciarCrescimentoBio(dados);
+iniciarCheckoutInternacional(dados);
 iniciarTransicaoBio(dados);
 iniciarNxGateBio(dados);
 iniciarEntrada(dados);

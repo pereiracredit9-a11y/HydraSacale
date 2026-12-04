@@ -61,20 +61,21 @@ function pintarGravar() { const b = $("tgGravar"); b.textContent = funilGravando
 async function atualizarFunil() {
   const t = await abaAtiva(), url = t?.url || "", tel = url.includes(SITES.telegram);
   $("clDot").style.background = tel ? "#36ce91" : "#f6b94b";
-  if (!tel) { $("clSite").textContent = "Abra a conversa com o bot"; $("clTexto").textContent = "Abra o Telegram Web em uma conversa com o bot que você quer gravar."; $("fnBot").hidden = true; return; }
+  if (!tel) { $("clSite").textContent = "Abra a conversa com o bot"; $("clTexto").textContent = "Abra o Telegram Web em uma conversa com o bot que você quer gravar."; $("fnBot").hidden = true;$('tgExplorar').disabled=true;$('tgPararExplorar').hidden=true; return; }
   let r = null; try { r = await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "estado" }); } catch { /* página sem a extensão ainda */ }
   if (!r?.ok) { $("clSite").textContent = "Telegram Web"; $("clTexto").textContent = "Recarregue a aba (F5) para a extensão ler a conversa."; return; }
   funilGravando = !!r.gravando; pintarGravar();
   $("clSite").textContent = r.bot ? r.bot + (r.usuario ? " · @" + r.usuario : "") : "Telegram Web";
   const foto = $("fnFoto"); if (r.foto) { if (foto.src !== r.foto) foto.src = r.foto; foto.hidden = false; $("clDot").hidden = true; } else { foto.hidden = true; $("clDot").hidden = false; }
-  $("clTexto").textContent = r.capturando ? r.progresso : r.progresso || (r.gravando ? "Gravando: use o bot normalmente. Eu anoto mensagens, pausas e mídias." : "Rode o fluxo até onde quiser, capture o histórico e revise os arquivos.");
-  $("fnMsgs").textContent = r.mensagens ?? 0; $("fnMidias").textContent = r.midias ?? 0; $("fnSalvas").textContent = (r.midiasSalvas ?? 0) + (r.baixando ? "…" : "");
+  $("clTexto").textContent = r.explorando ? r.progresso : r.progresso || (r.gravando ? "Gravando: use o bot normalmente. Eu anoto mensagens, pausas e mídias." : r.identificado ? "Bot identificado. Percorra o funil ou revise a captura." : "Identifique o bot para liberar a exploração automática.");
+  $("fnMsgs").textContent = r.mensagens ?? 0; $("fnCaminhos").textContent = r.caminhos ?? 0; $("fnSalvas").textContent = (r.midiasSalvas ?? 0) + (r.baixando ? "…" : "");
   if (r.secao) $("tgSecao").value = r.secao;
   const fa = $("fnFotoAviso"); fa.hidden = !(r.foto && r.fotoLargura > 0 && r.fotoLargura < 300); if (!fa.hidden) fa.textContent = `Foto do bot pequena (${r.fotoLargura} px). Clique no nome do bot no Telegram para abrir “Dados do bot”: a foto grande é capturada sozinha.`;
   const aviso = $("fnAviso"); aviso.hidden = !(r.semArquivo > 0);
   if (r.semArquivo > 0) aviso.textContent = `${r.semArquivo} mídia(s) pendente(s). ${r.capturando?'Carregando os arquivos, mantenha a conversa aberta.':'Use Carregar todas as mídias para tentar salvar os arquivos que faltam.'}`;
   const lista=$('fnPendencias');if(lista){lista.replaceChildren();lista.hidden=!r.pendencias?.length;for(const p of r.pendencias||[]){const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent=`${p.tipo} · mensagem ${p.mensagem}`;s.textContent=p.motivo;li.append(b,s);lista.append(li);}}
-  for(const id of ["tgGravar","tgTela","tgHistorico","tgMidias","tgRevisar","tgZip","tgLimpar","tgSecao"])if($(id))$(id).disabled=!!r.capturando||(id==="tgZip"&&(!(r.mensagens>0)||(r.semArquivo||0)>0||(r.baixando||0)>0));
+  for(const id of ["tgIdentificar","tgGravar","tgTela","tgHistorico","tgMidias","tgRevisar","tgZip","tgLimpar","tgSecao"])if($(id))$(id).disabled=!!(r.capturando||r.explorando)||(id==="tgZip"&&(!(r.mensagens>0)||(r.semArquivo||0)>0||(r.baixando||0)>0));
+  $('tgExplorar').disabled=!!(r.capturando||r.explorando||!r.identificado);$('tgExplorar').textContent=r.explorando?'Percorrendo…':'Percorrer todo o funil';$('tgPararExplorar').hidden=!r.explorando;
   if($('tgPararMidias'))$('tgPararMidias').hidden=!r.capturando;
   const bot = $("fnBot"); bot.hidden = !r.bytes; if (r.bytes) bot.textContent = "Guardado para o ZIP: " + bytesLegivel(r.bytes);
 }
@@ -103,6 +104,9 @@ try { chrome.storage.local.get(["modoPopup", "trkVista"], (r) => { if (r?.modoPo
 setInterval(() => { if (!$("trk-funil").hidden && !$("modoClonador").hidden) atualizarFunil().catch(() => {}); }, 1500);
 
 const agir = (id, fn) => $(id).addEventListener("click", async () => { try { status2(""); await fn(); } catch (e) { status2(e.message || "Não consegui concluir.", true); } });
+agir('tgIdentificar',async()=>{const r=await pedir('telegram','identificar');status2('Bot identificado: '+r.identificado.nome+(r.identificado.usuario?' · @'+r.identificado.usuario:''));await atualizarFunil();});
+agir('tgExplorar',async()=>{await pedir('telegram','explorar');status2('Exploração iniciada. Mantenha a conversa aberta e acompanhe os caminhos aqui.');await atualizarFunil();});
+agir('tgPararExplorar',async()=>{await pedir('telegram','parar-exploracao');status2('Parando. O que já foi coletado será mantido.');});
 agir("tgGravar", async () => { const r = await pedir("telegram", "gravar"); funilGravando = !!r?.gravando; pintarGravar(); status2(funilGravando ? "Gravando: rode o funil no bot. Dê play nos vídeos e áudios para eu pegar os arquivos." : "Gravação parada. Baixe o ZIP quando quiser."); atualizarFunil().catch(() => {}); });
 agir("tgHistorico",async()=>{status2("Percorrendo o histórico. Mantenha esta conversa aberta…");await pedir("telegram","historico");await atualizarFunil();status2("Histórico lido. Revise as mídias antes de baixar.");});
 agir("tgMidias",async()=>{const b=$('tgMidias');b.disabled=true;status2('Carregando vídeos, áudios e imagens. Mantenha a conversa aberta…');try{const r=await pedir('telegram','midias');status2(`${r.midiasSalvas} de ${r.midias} mídias salvas.${r.semArquivo?' Confira as pendências.':' Pronto para revisar e baixar.'}`);}finally{await atualizarFunil();}});

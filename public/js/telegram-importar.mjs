@@ -65,8 +65,55 @@ const trocarLinks = (t) => String(t || "").replace(/https?:\/\/t\.me\/\S+/g, "{l
 const passoMidia = (tipo, texto, url = "") => ({ tipo: "midia", texto: String(texto || "").slice(0, 1024), midia: { tipo, url, fileId: "" } });
 const LIM_PASSOS = 15; // o motor guarda até 15 passos em Boas-vindas e 15 em Prévias
 
+// A exploração automática traz uma árvore de escolhas. Mantém cada ramo no
+// canvas em vez de achatar várias visitas a /start numa conversa linear.
+function converterRamos(cap,opc={}){
+  const ramos=arrayDe(cap.ramos).filter(r=>Array.isArray(r.caminho)&&r.caminho.length),avisos=[];
+  const nos=[{id:'inicio',tipo:'inicio',x:0,y:0}],arestas=[],grupos=new Map(),menus=new Map();let seq=0;
+  const chave=p=>JSON.stringify(p.map(x=>[x.mensagem,x.indice,x.texto]));
+  for(const ramo of ramos){const pai=chave(ramo.caminho.slice(0,-1));if(!grupos.has(pai))grupos.set(pai,[]);grupos.get(pai).push(ramo);}
+  const novo=(tipo,extra,prof)=>{const id='cap'+(++seq);nos.push({id,tipo,x:prof*330,y:seq*110,...extra});return id;};
+  const ligar=(de,para,porta='')=>{if(de&&para)arestas.push({de,para,porta});};
+  const montarBotoes=(parentPath,texto,prof,originais=[])=>{
+    const filhos=(grupos.get(chave(parentPath))||[]).filter(r=>!texto||r.caminho.at(-1)?.mensagem===String(texto).replace(/\s+/g,' ').trim().slice(0,240));
+    if(!filhos.length&&!originais.length)return null;
+    const botoes=(originais.length?originais:filhos.map(r=>r.caminho.at(-1))).slice(0,12).map((p,indice)=>({id:'b'+(indice+1),texto:String(p.texto||'Opção').slice(0,60),url:String(p.url||filhos.find(r=>r.caminho.at(-1).indice===indice)?.url||'')}));
+    const id=novo('botoes',{texto:String(texto||'Escolha uma opção').slice(0,1000),botoes},prof);
+    menus.set(chave(parentPath)+'|'+String(texto).replace(/\s+/g,' ').trim().slice(0,240),id);
+    return id;
+  };
+  const visitar=(parentPath,entrada,prof)=>{
+    const filhos=grupos.get(chave(parentPath))||[];
+    for(const ramo of filhos){
+      const ultimo=ramo.caminho.at(-1),porta='b'+(ultimo.indice+1);
+      if(ramo.url)continue;
+      let anterior=menus.get(chave(parentPath)+'|'+ultimo.mensagem)||entrada,primeiro=true;
+      const respostas=arrayDe(ramo.respostas).filter(m=>m.texto||m.midia||arrayDe(m.botoes).length);
+      if(!respostas.length){const id=novo('mensagem',{texto:'Resposta não capturada: '+String(ultimo.texto||'opção').slice(0,120)},prof);ligar(anterior,id,porta);continue;}
+      for(const m of respostas){
+        let id;if(arrayDe(m.botoes).length)id=montarBotoes(ramo.caminho,m.texto,prof+1,m.botoes)||novo('mensagem',{texto:String(m.texto||'Opções do bot').slice(0,4096)},prof);
+        else if(m.midia){const arquivo=arrayDe(m.arquivos)[0],url=opc.urls?.get?.(arquivo)||'';id=novo('midia',{texto:String(m.texto||'').slice(0,1024),midia:{tipo:m.midia,url,fileId:'',nome:arquivo||''}},prof);}
+        else id=novo('mensagem',{texto:String(m.texto||'').slice(0,4096)},prof);
+        ligar(anterior,id,primeiro?porta:'');anterior=id;primeiro=false;
+      }
+      if(grupos.has(chave(ramo.caminho))&&!arrayDe(respostas.at(-1)?.botoes).length){const id=montarBotoes(ramo.caminho,'Continue no bot',prof+1);ligar(anterior,id);anterior=id;}
+      if(nos.length<590)visitar(ramo.caminho,anterior,prof+1);
+    }
+  };
+  const raiz=grupos.get(chave([]))||[],mensagensRaiz=arrayDe(cap.raiz).filter(m=>m.texto||m.midia||arrayDe(m.botoes).length);
+  let menu=null,anterior='inicio';
+  for(const m of mensagensRaiz){const arquivo=arrayDe(m.arquivos)[0],url=opc.urls?.get?.(arquivo)||'';const id=arrayDe(m.botoes).length?montarBotoes([],m.texto,1,m.botoes):m.midia?novo('midia',{texto:String(m.texto||'').slice(0,1024),midia:{tipo:m.midia,url,fileId:'',nome:arquivo||''}},1):novo('mensagem',{texto:String(m.texto||'').slice(0,4096)},1);if(id){ligar(anterior,id);anterior=id;if(arrayDe(m.botoes).length)menu=id;}}
+  if(!menu){const texto=raiz[0]?.caminho?.[0]?.mensagem||'Escolha uma opção';menu=montarBotoes([],texto,1);if(menu)ligar(anterior,menu);}
+  visitar([],menu,2);
+  if(ramos.some(r=>r.estado==='não concluído'||r.estado==='sem resposta visível'))avisos.push('Alguns caminhos não responderam ou exigem texto, pagamento ou outra ação no bot. Revise os blocos marcados.');
+  if(nos.some(n=>n.tipo==='midia'&&!n.midia?.url))avisos.push('Algumas mídias capturadas não têm arquivo disponível. Anexe os arquivos antes de ativar o fluxo.');
+  avisos.push('Preços e cobranças capturados precisam ser configurados com o seu gateway antes de ativar este fluxo.');
+  return {config:{versao:3,grafo:{inicio:'inicio',nos,arestas}},avisos,resumo:{passos:nos.length,planos:0,packs:0,upsell:0,downsell:0,bump:0,midiasSemArquivo:nos.filter(n=>n.tipo==='midia'&&!n.midia?.url).length,ramificacoes:ramos.length}};
+}
+
 // ---------- conversão ----------
 export function converter(cap, opc = {}) {
+  if(arrayDe(cap?.ramos).length)return converterRamos(cap,opc);
   const itens = arrayDe(cap?.itens), avisos = [], urlDe = (it) => (opc.urls?.get?.(arrayDe(it.arquivos)[0]) || "");
   const c = { boasVindas: [], previas: [], oferta: { texto: "", textoPix: "", aoPagar: "", planos: [], packs: [], followups: [], bump: { ativo: false } }, upsell: {}, downsell: {}, assinatura: { renovar: false } };
   const comMarca = itens.some((i) => i.d === "marca"), usados = new Set();

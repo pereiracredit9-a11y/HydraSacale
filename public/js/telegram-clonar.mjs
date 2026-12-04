@@ -38,6 +38,13 @@ export function funilParaCaptura(meta, identidade) {
 }
 
 export function converterFunil(meta, { urls = new Map(), foto = "", fotoUrl = "" } = {}) {
+  if(Array.isArray(meta.ramos)&&meta.ramos.length){
+    const porId=new Map((meta.passos||[]).filter(p=>p.id).map(p=>[p.id,p.arquivos||[]]));
+    const comArquivo=m=>({...m,arquivos:porId.get(m.id)||[]});
+    const identidade={nome:meta.bot?.nome||'',usuario:meta.bot?.usuario||'',foto,...(fotoUrl?{fotoUrl}:{}),respostaImediata:meta.respostaImediata??null};
+    const r=converter({raiz:(meta.raiz||[]).map(comArquivo),ramos:meta.ramos.map(ramo=>({...ramo,respostas:(ramo.respostas||[]).map(comArquivo)}))},{urls});
+    return {...r,nome:identidade.nome||'Funil capturado',config:{...r.config,identidade}};
+  }
   if(meta.modo==="fiel")return converterCapturaFiel(meta,{urls,foto,fotoUrl});
   const identidade = { nome: meta.bot?.nome || "", usuario: meta.bot?.usuario || "", foto, ...(fotoUrl ? { fotoUrl } : {}), respostaImediata: typeof meta.respostaImediata === "boolean" ? meta.respostaImediata : null };
   const r = converter(funilParaCaptura(meta, identidade), { pausas: true, auto: true, urls });

@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {moedaCheckout,temaCheckout,precoCheckout,vCheckoutInternacional} from '../public/js/bio-checkout-view.mjs';
+import {iniciarCheckoutInternacional} from '../public/js/bio-checkout-public.mjs';
+
+const plano=(extra={})=>({id:'p1',ativo:true,tipo:'link',moeda:'USD',centavos:1990,titulo:'Plano VIP',subtitulo:'Acesso total',url:'https://buy.stripe.com/abc',...extra});
+
+test('tema e moeda desconhecidos caem no padrão', () => {
+  assert.equal(temaCheckout('privacy'),'privacy');
+  assert.equal(temaCheckout('x'),'x');
+  assert.equal(temaCheckout('neon'),'padrao');
+  assert.equal(temaCheckout(undefined),'padrao');
+  assert.equal(moedaCheckout('EUR'),'EUR');
+  assert.equal(moedaCheckout('JPY'),'BRL');
+});
+
+test('preço formatado por moeda', () => {
+  assert.match(precoCheckout(1990,'USD'),/\$\s?19\.90/);
+  assert.match(precoCheckout(1990,'GBP'),/£\s?19\.90/);
+  assert.match(precoCheckout(1990,'EUR'),/19,90\s?€/);
+  assert.match(precoCheckout(1990,'BRL'),/R\$\s?19,90/);
+  assert.match(precoCheckout('lixo','USD'),/0\.00/);
+});
+
+test('sem plano em outra moeda não desenha o checkout', () => {
+  assert.equal(vCheckoutInternacional({botoes:[]}),'');
+  assert.equal(vCheckoutInternacional({botoes:[plano({moeda:'BRL'})]}),'');
+  assert.equal(vCheckoutInternacional({botoes:[plano({url:''})]}),'');
+  assert.equal(vCheckoutInternacional({botoes:[plano({ativo:false})]}),'');
+  assert.equal(vCheckoutInternacional({botoes:[plano({tipo:'pix'})]}),'');
+});
+
+test('aplica o tema escolhido e escapa o nome', () => {
+  const base={nome:'<img src=x onerror=alert(1)>',botoes:[plano()]};
+  const priv=vCheckoutInternacional({...base,checkoutTema:'privacy'});
+  assert.match(priv,/class="bio-checkout bio-checkout-tema-privacy"/);
+  assert.match(vCheckoutInternacional({...base,checkoutTema:'x'}),/bio-checkout-tema-x"/);
+  assert.match(vCheckoutInternacional({...base,checkoutTema:'qualquer'}),/bio-checkout-tema-padrao"/);
+  assert.ok(!priv.includes('<img src=x'),'nome sem escape');
+  assert.ok(!/<img[^>]*onerror/i.test(priv));
+});
+
+test('avatar só aceita https, /bio-img/ ou imagem embutida', () => {
+  const com=a=>vCheckoutInternacional({nome:'Ana',avatar:a,botoes:[plano()]});
+  assert.match(com('https://cdn.exemplo.com/a.png'),/<img src="https:\/\/cdn/);
+  assert.match(com('/bio-img/a.png'),/<img src="\/bio-img\//);
+  assert.ok(!com('javascript:alert(1)').includes('javascript:'));
+  assert.match(com('http://inseguro/a.png'),/<span>A<\/span>/);
+});
+
+function ambiente(botoes,dados={}){
+  const els={};const doc_ouvintes=[];
+  const el=()=>({textContent:'',href:'',ouvintes:{},addEventListener(t,f){(this.ouvintes[t]??=[]).push(f);},querySelectorAll:()=>[]});
+  for(const id of ['bioCheckoutValor','bioCheckoutMoeda','bioCheckoutPlano','bioCheckoutBeneficios','bioCheckoutPreco','bioCheckoutTotal','bioCheckoutMobileTotal','bioCheckoutGateway','bioCheckoutContinuar','bioCheckoutAviso'])els[id]=el();
+  const dialog={open:false,ouvintes:{},addEventListener(t,f){(this.ouvintes[t]??=[]).push(f);},querySelectorAll:()=>[],showModal(){this.open=true;},close(){this.open=false;}};
+  const doc={getElementById:id=>id==='bioCheckoutInternacional'?dialog:els[id],addEventListener:(t,f)=>doc_ouvintes.push(f)};
+  const navegou=[];
+  iniciarCheckoutInternacional({botoes,...dados},{doc,win:{},navegar:u=>navegou.push(u)});
+  const clicar=(href,alvo='p1',extra={})=>{
+    let impedido=false;
+    const e={defaultPrevented:false,button:0,preventDefault(){impedido=true;},stopImmediatePropagation(){},target:{closest:()=>({href,dataset:{bioAlvo:alvo}})},...extra};
+    for(const f of doc_ouvintes)f(e);return impedido;
+  };
+  return{els,dialog,navegou,clicar};
+}
+
+test('clique em plano estrangeiro abre o resumo e só navega ao continuar', () => {
+  const a=ambiente([plano()]);
+  assert.equal(a.clicar('https://buy.stripe.com/abc'),true);
+  assert.equal(a.dialog.open,true);
+  assert.match(a.els.bioCheckoutValor.textContent,/19\.90/);
+  assert.equal(a.els.bioCheckoutPlano.textContent,'Plano VIP');
+  assert.equal(a.els.bioCheckoutGateway.textContent,'buy.stripe.com');
+  assert.equal(a.els.bioCheckoutContinuar.href,'https://buy.stripe.com/abc');
+  assert.deepEqual(a.navegou,[]);
+  let impedido=false;
+  a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){impedido=true;}});
+  assert.equal(impedido,true);
+  assert.deepEqual(a.navegou,['https://buy.stripe.com/abc']);
+  assert.equal(a.dialog.open,false);
+});
+
+test('na prévia o pagamento não é aberto', () => {
+  const a=ambiente([plano()],{preview:true});
+  a.clicar('https://buy.stripe.com/abc');
+  assert.match(a.els.bioCheckoutAviso.textContent,/Prévia/);
+  a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){}});
+  assert.deepEqual(a.navegou,[]);
+});
+
+test('não intercepta plano em reais, link http, credenciais na URL nem clique com modificador', () => {
+  const a=ambiente([plano(),plano({id:'p2',moeda:'BRL'})]);
+  assert.equal(a.clicar('https://pagar.exemplo.com/x','p2'),false);
+  assert.equal(a.clicar('http://buy.stripe.com/abc'),false);
+  assert.equal(a.clicar('https://user:senha@buy.stripe.com/abc'),false);
+  assert.equal(a.clicar('https://buy.stripe.com/abc','p1',{ctrlKey:true}),false);
+  assert.equal(a.clicar('https://buy.stripe.com/abc','inexistente'),false);
+  assert.equal(a.dialog.open,false);
+});

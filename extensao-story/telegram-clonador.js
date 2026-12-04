@@ -22,7 +22,7 @@
   }
   const SECOES = [["boas", "Boas-vindas"], ["previas", "Prévias"], ["planos", "Planos"], ["bump", "Order bump"], ["upsell", "Upsell"], ["downsell", "Downsell"], ["packs", "Packs"], ["entrega", "Entrega"], ["assinatura", "Assinatura"]];
   const LIMITE_ARQUIVO = 150 * 1024 * 1024, LIMITE_TOTAL = 600 * 1024 * 1024;
-  const est = { gravando: false, sec: "boas", itens: [], vistos: new Map(), min: false, seq: 0, porId: new Map(), midias: new Map(), fila: Promise.resolve(), bytes: 0, foto: null, fotoUrl: "", usuario: "", chat: "", geracao: 0, capturando: false, progresso: "", historicoLimitado: false };
+  const est = { gravando: false, sec: "boas", itens: [], vistos: new Map(), min: false, seq: 0, porId: new Map(), midias: new Map(), fila: Promise.resolve(), bytes: 0, foto: null, fotoUrl: "", usuario: "", chat: "", geracao: 0, capturando: false, progresso: "", historicoLimitado: false, identificado:null, explorando:false, pararExploracao:false, raiz:[], ramos:[] };
   const chatAtual=()=>String(typeof location!=='undefined'?location.hash||nomeDoBot():nomeDoBot());
   function conferirChat(){const atual=chatAtual();if(est.chat&&est.chat!==atual&&est.itens.length)throw Error('A conversa mudou. Baixe a captura anterior ou limpe a captura antes de mudar de bot.');est.chat=atual;}
   async function capturarHistorico(carregar=true){
@@ -45,7 +45,7 @@
       const r=resumo();est.progresso=est.historicoLimitado?'Limite da leitura atingido. Confira onde a captura começa e termina.':carregar?`${r.midiasSalvas} de ${r.midias} mídias salvas. ${r.semArquivo?'Confira as pendências abaixo.':'Pacote pronto para revisar.'}`:'Histórico lido. Confira as mídias pendentes antes de baixar.';
     }catch(e){est.progresso=e.message;throw e;}finally{est.capturando=false;est.carregando=false;if(chatAtual()===chat)scroll.scrollTop=antes;}
   }
-  function metaPrevia(){const pz=pausas();return {bot:{nome:nomeDoBot(),usuario:est.usuario,foto:est.foto?'foto-bot.'+est.foto.ext:''},passos:est.itens.map(i=>({tipo:i.d==='in'?'bot':i.d==='out'?'voce':i.d==='click'?'clique':'marca',texto:i.texto,botao:i.texto,botoes:i.botoes,tipoMidia:i.midia,arquivos:i.arquivos,erroMidia:i.erroMidia,teclado:i.teclado,pausaSegundos:pz.get(i)||0,horario:i.t?new Date(i.t).toISOString():null,secao:i.sec}))};}
+  function metaPrevia(){const pz=pausas();return {bot:{nome:nomeDoBot(),usuario:est.usuario,foto:est.foto?'foto-bot.'+est.foto.ext:''},ramos:est.ramos,passos:est.itens.map(i=>({tipo:i.d==='in'?'bot':i.d==='out'?'voce':i.d==='click'?'clique':'marca',texto:i.texto,botao:i.texto,botoes:i.botoes,tipoMidia:i.midia,arquivos:i.arquivos,erroMidia:i.erroMidia,teclado:i.teclado,pausaSegundos:pz.get(i)||0,horario:i.t?new Date(i.t).toISOString():null,secao:i.sec}))};}
   async function revisar(){conferirChat();await est.fila;if(!globalThis.EstudioFunilVisual)throw Error('Atualize a extensão e recarregue o Telegram para abrir a prévia.');const urls=new Map();for(const r of est.midias.values())if(r.blob&&r.estado==='ok'){r.previewUrl ||= URL.createObjectURL(r.blob);urls.set(r.nome,r.previewUrl);}if(est.foto){est.foto.previewUrl ||= URL.createObjectURL(est.foto.blob);urls.set('foto-bot.'+est.foto.ext,est.foto.previewUrl);}EstudioFunilVisual.abrir(metaPrevia(),n=>urls.get(n)||'');}
 
   // ---------- leitura da página ----------
@@ -202,9 +202,9 @@
   // ---------- gravação ----------
   function registrar(m, t) {
     if (!m.texto && !m.botoes.length && !m.midia) return false;
-    est.vistos.set(m.id, assinatura(m));
+    const anterior=est.vistos.get(m.id);est.vistos.set(m.id, assinatura(m));
     const existente=est.porId.get(m.id);
-    if(existente){Object.assign(existente,{texto:m.texto,botoes:m.botoes,teclado:m.teclado,midia:m.midia,...(m.ts?{t:m.ts,horarioFonte:'telegram'}:{}),...(m.nomeOriginal?{nomeOriginal:m.nomeOriginal}:{})});return true;}
+    if(existente){if(est.explorando&&anterior!==assinatura(m))est.itens.push({...existente,id:m.id+'#'+(++est.seq),versaoAnterior:true});Object.assign(existente,{texto:m.texto,botoes:m.botoes,teclado:m.teclado,midia:m.midia,...(m.ts?{t:m.ts,horarioFonte:'telegram'}:{}),...(m.nomeOriginal?{nomeOriginal:m.nomeOriginal}:{})});return true;}
     const n = ++est.seq;
     const item = m.d === "out" ? { n, id:m.id, d: "out", t, texto: m.texto } : { n, id:m.id, d: "in", t, texto: m.texto, botoes: m.botoes, midia: m.midia, esperados:m.urls?.length||0 };
     Object.assign(item,{teclado:m.teclado,erroMidia:m.erroMidia||'',horarioFonte:m.ts?'telegram':t?'observado':'desconhecido',...(m.nomeOriginal?{nomeOriginal:m.nomeOriginal}:{}),...(m.midia?{midia:m.midia,esperados:m.urls?.length||1}:{})});
@@ -226,6 +226,88 @@
     lista.forEach((m, i) => { if (est.vistos.get(m.id) !== assinatura(m) || !est.itens.length) if (registrar(m, m.ts || base + i)) n++; coletar(m); });
     salvar(); pintar(n ? `${n} mensagens capturadas da tela` : "Nenhuma mensagem nova na tela");
   }
+  const explorador=globalThis.EstudioTelegramExplorador;
+  const dormir=ms=>new Promise(r=>setTimeout(r,ms));
+  function identificarBot(){
+    conferirChat();
+    const cabecalho=document.querySelector('.chat-info, .ChatInfo, #MiddleColumn .chat-info, #column-center .chat-info');
+    const info=explorador.bot({nome:nomeDoBot(),usuario:usuarioDoBot()||est.usuario,descricao:[cabecalho?.textContent,document.querySelector('.sidebar-right, #column-right, .RightColumn')?.textContent].filter(Boolean).join(' ')});
+    if(!info.confirmado)throw Error('Abra a conversa de um bot no Telegram Web. Não consegui confirmar o @usuario terminado em bot ou a identificação de bot no cabeçalho.');
+    est.identificado={...info,chat:chatAtual()};est.usuario=info.usuario||est.usuario;est.botNome=info.nome;
+    capturarIdentidade();salvar();return est.identificado;
+  }
+  function conferirExploracao(chat,geracao){
+    if(est.pararExploracao||est.geracao!==geracao)throw Error('Exploração interrompida. Os caminhos já coletados foram guardados.');
+    if(chatAtual()!==chat)throw Error('A conversa mudou. A exploração foi interrompida para não misturar bots.');
+  }
+  function fotoDoEstado(){return ler().filter(m=>m.d==='in').map(m=>({id:m.id,texto:m.texto,midia:m.midia,botoes:m.botoes,assinatura:assinatura(m)}));}
+  async function guardarEstado(){
+    await lerOriginais(false);const lista=ler();let mudou=false;for(const m of lista){if(est.vistos.get(m.id)!==assinatura(m))mudou=registrar(m,m.ts||Date.now())||mudou;coletar(m);}if(mudou)salvar();return fotoDoEstado();
+  }
+  const assinaturaEstado=lista=>new Map(lista.map(m=>[m.id,m.assinatura]));
+  async function esperarResposta(antes,chat,geracao){
+    let mudouEm=0,atual=[];for(let i=0;i<24;i++){
+      conferirExploracao(chat,geracao);await dormir(500);atual=await guardarEstado();
+      const mudou=atual.some(m=>antes.get(m.id)!==m.assinatura);
+      if(mudou&&!mudouEm)mudouEm=Date.now();if(mudouEm&&Date.now()-mudouEm>=900)break;
+    }
+    return atual.filter(m=>antes.get(m.id)!==m.assinatura);
+  }
+  function botaoNoChat(passo){
+    for(const m of ler().filter(x=>x.d==='in').reverse()){
+      if(limpar(m.texto).replace(/\s+/g,' ').slice(0,240)!==passo.mensagem)continue;
+      const controles=[...m.el.closest('.message-list-item')?.querySelectorAll('.InlineButtons .Button')||m.el.querySelectorAll('.reply-markup-button')];
+      const b=controles[passo.indice];if(b&&limpar(b.querySelector('.reply-markup-button-text')?.textContent??b.textContent).replace(/\s+/g,' ')===passo.texto)return b;
+    }
+    return null;
+  }
+  async function enviarInicio(chat,geracao){
+    conferirExploracao(chat,geracao);
+    const iniciar=[...document.querySelectorAll('#MiddleColumn button,#column-center button')].find(b=>/^(start|iniciar|começar)$/i.test(limpar(b.textContent)));
+    if(iniciar){iniciar.click();return;}
+    const campo=document.querySelector('#editable-message-text,.input-message-input[contenteditable="true"],.composer_rich_textarea[contenteditable="true"],#MiddleColumn [contenteditable="true"],#column-center [contenteditable="true"]');
+    if(!campo)throw Error('Não achei o campo de mensagem do bot. Abra a conversa completa no Telegram Web.');
+    if(limpar(campo.textContent))throw Error('Há uma mensagem em edição no Telegram. Envie ou apague o rascunho antes de percorrer o funil.');
+    campo.focus();document.execCommand('insertText',false,'/start');campo.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:'/start'}));
+    const enviar=document.querySelector('#MiddleColumn .btn-send,#MiddleColumn .send,#column-center .btn-send,#column-center .send,button[aria-label="Send"],button[aria-label="Enviar"]');
+    if(enviar)enviar.click();else campo.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));
+    for(let i=0;i<8&&limpar(campo.textContent)==='/start';i++)await dormir(250);
+    if(limpar(campo.textContent)==='/start')throw Error('O Telegram não confirmou o envio de /start. Inicie o bot manualmente e tente de novo.');
+  }
+  async function clicarPasso(passo,chat,geracao){
+    let b;for(let i=0;i<12;i++){conferirExploracao(chat,geracao);b=botaoNoChat(passo);if(b)break;await dormir(500);}
+    if(!b)throw Error('O botão “'+passo.texto+'” não apareceu depois de reiniciar este caminho.');
+    const antes=assinaturaEstado(await guardarEstado());b.scrollIntoView?.({block:'center'});b.click();
+    est.itens.push({n:++est.seq,d:'click',t:Date.now(),texto:passo.texto,automatico:true});salvar();
+    return esperarResposta(antes,chat,geracao);
+  }
+  async function percorrerFunil(){
+    if(est.explorando)throw Error('O funil já está sendo percorrido.');
+    const bot=identificarBot(),chat=bot.chat,geracao=est.geracao,feitos=new Set(est.ramos.filter(r=>!['pendente','não concluído'].includes(r.estado)).map(r=>explorador.chave(r.caminho))),fila=[];
+    est.explorando=true;est.pararExploracao=false;est.gravando=false;
+    try{
+      est.progresso='Iniciando @'+(bot.usuario||bot.nome)+' e lendo as primeiras opções…';
+      const antes=assinaturaEstado(await guardarEstado());await enviarInicio(chat,geracao);
+      let raiz=await esperarResposta(antes,chat,geracao);if(!raiz.length)raiz=await guardarEstado();
+      est.raiz=raiz.map(m=>({texto:m.texto,midia:m.midia,botoes:m.botoes,id:m.id}));salvar();
+      fila.push(...explorador.acoes(raiz));
+      if(!fila.length)throw Error('O bot não mostrou botões após /start. O que apareceu foi guardado; confira se ele exige uma resposta escrita.');
+      while(fila.length&&est.ramos.length<100){
+        conferirExploracao(chat,geracao);const acao=fila.shift(),chave=explorador.chave(acao.caminho);if(feitos.has(chave))continue;feitos.add(chave);
+        const ramo=est.ramos.find(r=>explorador.chave(r.caminho)===chave)||{caminho:acao.caminho,botao:acao.texto,url:acao.url||'',origem:acao.mensagemId,estado:'pendente',respostas:[]};if(!est.ramos.includes(ramo))est.ramos.push(ramo);ramo.estado='pendente';salvar();
+        if(acao.url){ramo.estado='link externo';salvar();continue;}
+        if(acao.caminho.length>10){ramo.estado='limite de profundidade';salvar();continue;}
+        try{
+          est.progresso='Percorrendo '+est.ramos.length+' caminhos · '+acao.caminho.map(p=>p.texto).join(' → ');
+          const inicio=assinaturaEstado(await guardarEstado());await enviarInicio(chat,geracao);await esperarResposta(inicio,chat,geracao);
+          let resposta=[];for(const passo of acao.caminho)resposta=await clicarPasso(passo,chat,geracao);
+          ramo.respostas=resposta.map(m=>({texto:m.texto,midia:m.midia,botoes:m.botoes,id:m.id}));ramo.estado=resposta.length?'coletado':'sem resposta visível';
+          fila.push(...explorador.acoes(resposta,acao.caminho));salvar();
+        }catch(e){if(est.pararExploracao||chatAtual()!==chat)throw e;ramo.estado='não concluído';ramo.erro=e.message;salvar();}
+      }
+      est.progresso=fila.length?'Limite de 100 caminhos atingido. Os caminhos coletados foram salvos.':'Exploração concluída: '+est.ramos.length+' caminhos, '+resumo().mensagens+' mensagens. Revise e baixe o ZIP.';
+    }catch(e){est.progresso=e.message;throw e;}finally{est.explorando=false;est.pararExploracao=false;salvar();}
+  }
   function marcar(sec) { est.sec = sec; est.itens.push({ n: ++est.seq, d: "marca", t: Date.now(), sec }); salvar(); pintar(); }
 
   document.addEventListener("click", (e) => {
@@ -243,8 +325,8 @@
   // ---------- código ----------
   const nomeDoBot = () => est.botNome || limpar((document.querySelector(".chat-info .peer-title, .ChatInfo .fullName, .chat-info .title, #MiddleColumn .title h3") || {}).textContent);
   function b64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
-  const gerarCodigo = () => "STG1." + b64(new TextEncoder().encode(JSON.stringify({ v: 1, origem: "extensao", bot: nomeDoBot(), itens: est.itens.map(({ n, arquivos, ...resto }) => resto) })));
-  function limparTudo() { for(const r of est.midias.values())if(r.previewUrl)URL.revokeObjectURL(r.previewUrl);if(est.foto?.previewUrl)URL.revokeObjectURL(est.foto.previewUrl);est.geracao++;est.gravando=false;est.chat="";est.usuario="";est.botNome="";est.fotoOriginal=false;est.foto=null;est.fotoUrl="";est.itens = []; originais.clear(); est.vistos.clear(); est.porId.clear(); est.midias.clear(); est.bytes = 0; est.seq = 0; salvar(); pintar("Gravação limpa"); }
+  const gerarCodigo = () => "STG1." + b64(new TextEncoder().encode(JSON.stringify({ v: 1, origem: "extensao", bot: nomeDoBot(), itens: est.itens.map(({ n, arquivos, ...resto }) => resto),raiz:est.raiz,ramos:est.ramos })));
+  function limparTudo() { for(const r of est.midias.values())if(r.previewUrl)URL.revokeObjectURL(r.previewUrl);if(est.foto?.previewUrl)URL.revokeObjectURL(est.foto.previewUrl);est.geracao++;est.gravando=false;est.pararExploracao=true;est.explorando=false;est.identificado=null;est.raiz=[];est.ramos=[];est.chat="";est.usuario="";est.botNome="";est.fotoOriginal=false;est.foto=null;est.fotoUrl="";est.itens = []; originais.clear(); est.vistos.clear(); est.porId.clear(); est.midias.clear(); est.bytes = 0; est.seq = 0; salvar(); pintar("Gravação limpa"); }
 
   // ---------- identidade do bot: @usuario e foto de perfil ----------
   const usuarioDoBot = () => {
@@ -277,7 +359,7 @@
   function resumo() {
     const msgs = est.itens.filter((i) => i.d === "in" || i.d === "out"), comMidia = msgs.filter((i) => i.midia);
     const prontos = comMidia.filter((i) => (i.arquivos?.length||0)>=Math.max(1,i.esperados||0)), baixando = [...est.midias.values()].filter((r) => r.estado === "baixando").length;
-    return { bot: nomeDoBot(), mensagens: msgs.length, midias: comMidia.length, midiasSalvas: prontos.length, semArquivo: comMidia.length - prontos.length, baixando, bytes: est.bytes,pendencias:comMidia.filter(i=>!prontos.includes(i)).map(i=>({mensagem:i.n,tipo:i.midia,motivo:i.erroMidia||'Aguardando o arquivo carregar no Telegram.'})) };
+    return { bot: nomeDoBot(), mensagens: msgs.length, caminhos:est.ramos.length,midias: comMidia.length, midiasSalvas: prontos.length, semArquivo: comMidia.length - prontos.length, baixando, bytes: est.bytes,pendencias:comMidia.filter(i=>!prontos.includes(i)).map(i=>({mensagem:i.n,tipo:i.midia,motivo:i.erroMidia||'Aguardando o arquivo carregar no Telegram.'})) };
   }
   function pausas() {
     const itens = est.itens.filter((i) => i.d !== "marca"); let ant = 0; const mapa = new Map();
@@ -318,14 +400,14 @@
       const aposAcao = !!ant && (ant.d === "out" || ant.d === "click"), pausa = pz.get(i);
       if (i.d === "in" && aposAcao && ant.t && i.t) lat.push(pausa);
       if (i.d === "click") passos.push({ ordem, tipo: "clique", origem: "você clicou", botao: i.texto, pausaSegundos: pausa });
-      else passos.push({ ordem, tipo: i.d === "in" ? "bot" : "voce", origem: i.d === "in" ? "bot" : "você", pausaSegundos: pausa, horario: i.t?new Date(i.t).toISOString():null, horarioFonte:i.horarioFonte||'desconhecido', nomeOriginal:i.nomeOriginal||undefined, pausaConhecida:!ant||!!(ant.t&&i.t), aposAcaoDoUsuario: aposAcao, texto: i.texto || "", ...(i.botoes?.length ? { botoes: i.botoes, teclado:i.teclado||'inline' } : {}), ...(i.midia ? { tipoMidia: i.midia, arquivos: i.arquivos || [] } : {}) });
+      else passos.push({ ordem, id:i.id||undefined, tipo: i.d === "in" ? "bot" : "voce", origem: i.d === "in" ? "bot" : "você", pausaSegundos: pausa, horario: i.t?new Date(i.t).toISOString():null, horarioFonte:i.horarioFonte||'desconhecido', nomeOriginal:i.nomeOriginal||undefined, pausaConhecida:!ant||!!(ant.t&&i.t), aposAcaoDoUsuario: aposAcao, texto: i.texto || "", ...(i.botoes?.length ? { botoes: i.botoes, teclado:i.teclado||'inline' } : {}), ...(i.midia ? { tipoMidia: i.midia, arquivos: i.arquivos || [] } : {}) });
       ant = i;
     }
     for (const reg of est.midias.values()) if (reg.estado === "ok" && reg.blob) arquivos.push([reg.nome, reg.blob]);
     const fotoNome = est.foto ? "foto-bot." + est.foto.ext : null; if (est.foto) arquivos.push([fotoNome, est.foto.blob]);
     const mediana = medianaSeg(lat), primeira = passos.find((p) => p.tipo === "bot");
     const faltam = r.semArquivo ? `\r\n\r\nATENÇÃO: ${r.semArquivo} mídia(s) não tinham arquivo carregado no momento da gravação (vídeos e áudios só existem depois que o Telegram os carrega: dê play ou abra a mídia durante a gravação). Elas aparecem em funil.json sem arquivo.` : "";
-    const meta = { formato: "estudio-funil-telegram", versao: 3, modo: "fiel", escopo: "caminhos visitados", historicoLimitado: est.historicoLimitado, mensagensSemHorario: est.itens.filter(i=>(i.d==='in'||i.d==='out')&&!i.t).length, gravadoEm: new Date().toISOString(), bot: { nome: r.bot || "", usuario: est.usuario || "", foto: fotoNome, fotoLargura: est.foto?.largura || 0 }, respostaImediata: lat.length ? mediana <= 2.5 : null, latenciaMedianaSeg: Number(mediana.toFixed(1)), primeiraMensagem: primeira ? { texto: primeira.texto, botoes: primeira.botoes || [], tipoMidia: primeira.tipoMidia || "", arquivos: primeira.arquivos || [] } : null, resumo: { mensagens: r.mensagens, midias: r.midias, midiasSalvas: r.midiasSalvas, midiasSemArquivo: r.semArquivo }, passos };
+    const meta = { formato: "estudio-funil-telegram", versao: 4, modo: "fiel", escopo: est.ramos.length?"ramificações exploradas":"caminhos visitados", historicoLimitado: est.historicoLimitado, mensagensSemHorario: est.itens.filter(i=>(i.d==='in'||i.d==='out')&&!i.t).length, gravadoEm: new Date().toISOString(), bot: { nome: r.bot || "", usuario: est.usuario || "", foto: fotoNome, fotoLargura: est.foto?.largura || 0 }, respostaImediata: lat.length ? mediana <= 2.5 : null, latenciaMedianaSeg: Number(mediana.toFixed(1)), primeiraMensagem: primeira ? { texto: primeira.texto, botoes: primeira.botoes || [], tipoMidia: primeira.tipoMidia || "", arquivos: primeira.arquivos || [] } : null, resumo: { mensagens: r.mensagens, caminhos:r.caminhos, midias: r.midias, midiasSalvas: r.midiasSalvas, midiasSemArquivo: r.semArquivo }, raiz:est.raiz,ramos:est.ramos, passos };
     const inventario=[...est.midias.values()].filter(r=>r.estado==='ok'&&r.blob).map(r=>({arquivo:r.nome,bytes:r.blob.size,mime:r.blob.type||'',mensagens:[...r.itens].map(i=>i.n),nomesOriginais:[...r.itens].map(i=>i.nomeOriginal).filter(Boolean)}));
     arquivos.push(['indice-midias.json',JSON.stringify(inventario,null,2)],['mensagens.txt',passos.map(p=>p.tipo==='marca'?'\n['+p.marca+']':('['+String(p.ordem).padStart(3,'0')+'] '+p.origem+' | '+(p.horario||'horário indisponível')+' | intervalo: '+(p.pausaConhecida===false?'desconhecido':p.pausaSegundos+'s')+'\n'+(p.texto||p.botao||'')+(p.botoes?.length?'\nBotões: '+p.botoes.map(b=>b.texto+(b.url?' ('+b.url+')':'')).join(' | '):'')+(p.arquivos?.length?'\nArquivos: '+p.arquivos.join(', '):''))).join('\n\n')]);
     meta.validacao={arquivosCompletos:r.semArquivo===0,historicoLimitado:est.historicoLimitado,fotoIncluida:!!est.foto,horariosTelegram:est.itens.filter(i=>i.horarioFonte==='telegram').length,horariosObservados:est.itens.filter(i=>i.horarioFonte==='observado').length,horariosDesconhecidos:meta.mensagensSemHorario};
@@ -340,8 +422,8 @@
   }
   // ---------- persistência (sobrevive a recarregar a página; os arquivos de mídia ficam só na memória desta aba) ----------
   const arm = typeof chrome !== "undefined" && chrome.storage && chrome.storage.local;
-  function salvar() { try { if (arm) chrome.storage.local.set({ [CHAVE]: { itens: est.itens.slice(-1500), sec: est.sec, chat:est.chat } }); } catch { /* sem armazenamento */ } }
-  try { if (arm) chrome.storage.local.get(CHAVE, (r) => { const s = r && r[CHAVE]; if (s && Array.isArray(s.itens)) { est.itens = s.itens.map(i=>({...i,arquivos:[]}));est.chat=s.chat||"legado:conversa-não-identificada";for(const i of est.itens)if(i.id){est.porId.set(i.id,i);est.vistos.set(i.id,assinatura({...i,botoes:i.botoes||[]}));} est.sec = s.sec || "boas"; est.seq = s.itens.reduce((a, i) => Math.max(a, Number(i.n) || 0), 0); pintar(); } }); } catch { /* ignora */ }
+  function salvar() { try { if (arm) chrome.storage.local.set({ [CHAVE]: { itens: est.itens.slice(-1500), sec: est.sec, chat:est.chat,identificado:est.identificado,raiz:est.raiz,ramos:est.ramos.slice(-100) } }); } catch { /* sem armazenamento */ } }
+  try { if (arm) chrome.storage.local.get(CHAVE, (r) => { const s = r && r[CHAVE]; if (s && Array.isArray(s.itens)) { est.itens = s.itens.map(i=>({...i,arquivos:[]}));est.chat=s.chat||"legado:conversa-não-identificada";est.identificado=s.identificado?.chat===est.chat?s.identificado:null;est.raiz=Array.isArray(s.raiz)?s.raiz:[];est.ramos=Array.isArray(s.ramos)?s.ramos:[];for(const i of est.itens)if(i.id&&!i.versaoAnterior){est.porId.set(i.id,i);est.vistos.set(i.id,assinatura({...i,botoes:i.botoes||[]}));} est.sec = s.sec || "boas"; est.seq = s.itens.reduce((a, i) => Math.max(a, Number(i.n) || 0), 0); pintar(); } }); } catch { /* ignora */ }
 
   // O popup da extensão é a única interface de captura. Não cria painel na página.
   function pintar() {}
@@ -349,9 +431,12 @@
   if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) chrome.runtime.onMessage.addListener((m,_s,responder)=>{
     if(m?.alvo!=="estudio")return;
     (async()=>{
-      if(m.acao==='estado'){await capturarIdentidade();return {ok:true,gravando:est.gravando,capturando:est.capturando,progresso:est.progresso,itens:est.itens.length,secao:est.sec,usuario:est.usuario,foto:est.fotoUrl,fotoLargura:est.foto?.largura||0,...resumo()};}
+      if(m.acao==='estado'){await capturarIdentidade();return {ok:true,gravando:est.gravando,capturando:est.capturando,explorando:est.explorando,identificado:est.identificado?.chat===chatAtual()?est.identificado:null,progresso:est.progresso,itens:est.itens.length,secao:est.sec,usuario:est.usuario,foto:est.fotoUrl,fotoLargura:est.foto?.largura||0,...resumo()};}
+      if(m.acao==='parar-exploracao'){est.pararExploracao=true;return {ok:true};}
+      if(m.acao==='identificar')return {ok:true,identificado:identificarBot(),...resumo()};
+      if(m.acao==='explorar'){if(est.capturando)throw Error('Aguarde a captura do histórico terminar.');identificarBot();if(est.explorando)throw Error('A exploração já está em andamento.');void percorrerFunil().catch(()=>{});return {ok:true,iniciado:true};}
       if(m.acao==='parar-midias'){est.cancelarMidias=true;return {ok:true};}
-      if(est.capturando)throw Error('Aguarde a captura do histórico terminar.');
+      if(est.capturando||est.explorando)throw Error('Aguarde a coleta em andamento terminar.');
       if(m.acao==='zip')return gerarZip();
       if(m.acao==='midias')await capturarHistorico(true);
       else if(m.acao==='historico')await capturarHistorico();

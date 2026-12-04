@@ -35,9 +35,15 @@ test('biblioteca salva o nome e registra o plano por conta antes de alterar o pr
  const c=dados.get('alice')[0];c.agenda[DEST]=[nowLocal];const segundo=new Date(Date.parse(nowLocal+':00Z')+30*60000).toISOString().slice(0,16);c.destinos.push('i/bia');c.agenda['i/bia']=[segundo];dados.set('alice',[c]);
  const alvo=new Date(Date.parse(nowLocal+':00Z')+3600000).toISOString().slice(0,16),r=await lib.iniciarReagendamento('alice','camp',{de:nowLocal,alvo});
  assert.equal(r.plano[0].alvo,alvo);assert.equal(r.plano[1].alvo,new Date(Date.parse(segundo+':00Z')+3600000).toISOString().slice(0,16));assert.equal(dados.get('alice')[0].reagendamentoGeral.estado,'ajustando');
- await assert.rejects(lib.iniciarReagendamento('alice','camp',{de:nowLocal,alvo:'2026-01-01T08:00'}),/andamento/);
+ // Nada foi movido ainda: trocar o horário do ajuste pendente é permitido e o plano é recalculado.
+ const alvo2=new Date(Date.parse(nowLocal+':00Z')+2*3600000).toISOString().slice(0,16),r2=await lib.iniciarReagendamento('alice','camp',{de:nowLocal,alvo:alvo2});
+ assert.equal(r2.campanha.reagendamentoGeral.alvo,alvo2);assert.equal(r2.plano[0].alvo,alvo2);
+ await assert.rejects(lib.iniciarReagendamento('alice','camp',{de:nowLocal,alvo:'2026-01-01T08:00'}),/6 minutos/);
+ assert.equal((await lib.iniciarReagendamento('alice','camp',{de:nowLocal,alvo})).plano[0].alvo,alvo);
  await assert.rejects(lib.reagendar('alice','camp',{destino:'i/terceira'},async()=>{}),/parte da campanha|Inicie o ajuste/);
  const operar=async(c,destino,plano,salvar)=>{assert.equal(plano.alvo,r.plano.find(p=>p.destino===destino).alvo);c.reagendamentos={...c.reagendamentos,[destino]:{estado:'concluido'}};await salvar();return {pendentes:0};};
  await lib.reagendar('alice','camp',{destino:DEST},operar);assert.equal(dados.get('alice')[0].reagendamentoGeral.estado,'ajustando');
+ // Com uma conta já ajustada, outro horário é recusado até terminar.
+ await assert.rejects(lib.iniciarReagendamento('alice','camp',{de:nowLocal,alvo:alvo2}),/andamento/);
  await lib.reagendar('alice','camp',{destino:'i/bia'},operar);assert.equal(dados.get('alice')[0].reagendamentoGeral.estado,'concluido');
 });

@@ -1,3 +1,7 @@
+## v4.192.0 — exploração de funis do Telegram
+
+Identifique o bot, percorra os botões do funil e revise os caminhos antes de baixar o ZIP. A importação preserva ramificações, links externos e mídias que foram carregadas no Telegram Web. Respostas que exigem texto ou pagamento precisam de revisão manual.
+
 ## v4.191.0 — conexão com o domínio atual
 
 O Companion agora reconhece `https://hydra-sacale.vercel.app` no painel, na ponte, no serviço e na reconexão automática. Os links e a ativação da licença usam esse endereço; os domínios anteriores continuam aceitos para a ponte.

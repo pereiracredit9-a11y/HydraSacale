@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hydra Scale Companion",
-  "version": "4.191.0",
+  "version": "4.192.0",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {
@@ -31,6 +31,8 @@
     "https://escallehot.vercel.app/*",
     "https://hydrascale.vercel.app/*",
     "https://hydra-sacale.vercel.app/*",
+    "https://hydrascale.com.br/*",
+    "https://www.hydrascale.com.br/*",
     "https://web.telegram.org/*",
     "http://127.0.0.1/*",
     "http://localhost/*",
@@ -68,6 +70,8 @@
         "https://escallehot.vercel.app/*",
         "https://hydrascale.vercel.app/*",
     "https://hydra-sacale.vercel.app/*",
+        "https://hydrascale.com.br/*",
+        "https://www.hydrascale.com.br/*",
         "http://127.0.0.1/*",
         "http://localhost/*"
       ],
@@ -85,6 +89,7 @@
       "js": [
         "licenca-gate.js",
         "telegram-funil-visual.js",
+        "telegram-explorador.js",
         "telegram-clonador.js",
         "telegram-midias-core.js",
         "telegram-midias.js"

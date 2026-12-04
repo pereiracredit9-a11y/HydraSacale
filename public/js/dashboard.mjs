@@ -166,6 +166,8 @@ globalThis.document?.addEventListener('click',e=>{
  if(fechar?.closest('#dashRaiz')){estado.editandoCampanha=null;estado.edicaoValores=null;pintar();}
 });
 globalThis.document?.addEventListener('input',e=>{const form=e.target.closest?.('[data-dash-camp-form]');if(form&&estado.editandoCampanha===form.dataset.dashCampForm)estado.edicaoValores={...estado.edicaoValores,[e.target.name]:e.target.value};});
+// O servidor retoma de onde parou; se uma chamada demorar demais, libera a tela em vez de ficar em "Salvando…" para sempre.
+const comLimite=(promessa,ms=75000)=>{let t;return Promise.race([promessa,new Promise((_,rej)=>{t=setTimeout(()=>rej(Error('O servidor demorou para responder. Toque em Concluir ajuste para continuar de onde parou.')),ms);})]).finally(()=>clearTimeout(t));};
 globalThis.document?.addEventListener('submit',async e=>{
  const form=e.target.closest?.('[data-dash-camp-form]');if(!form)return;e.preventDefault();if(estado.ajustandoHorario||estado.parando||estado.ajustandoDiario)return;
  let c=estado.campanhas.find(x=>x.id===form.dataset.dashCampForm);if(!c)return;
@@ -176,13 +178,13 @@ globalThis.document?.addEventListener('submit',async e=>{
   if(nome!==c.nome){const r=await apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/nome',{metodo:'PUT',corpo:{nome}});c=r.campanha;estado.campanhas=estado.campanhas.map(x=>x.id===c.id?c:x);}
   const ativo=c.reagendamentoGeral?.estado==='ajustando';
   if((alvo&&alvo!==proximo)||ativo){
-   const escolhido=ativo?c.reagendamentoGeral.alvo:alvo,de=ativo?c.reagendamentoGeral.de:proximo;
-   const inicio=await apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/horario/iniciar',{metodo:'POST',corpo:{alvo:escolhido,de}});c=inicio.campanha;estado.campanhas=estado.campanhas.map(x=>x.id===c.id?c:x);
+   const escolhido=alvo||(ativo?c.reagendamentoGeral.alvo:''),de=ativo?c.reagendamentoGeral.de:proximo;
+   const inicio=await comLimite(apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/horario/iniciar',{metodo:'POST',corpo:{alvo:escolhido,de}}));c=inicio.campanha;estado.campanhas=estado.campanhas.map(x=>x.id===c.id?c:x);
    for(const plano of inicio.plano){if(c.reagendamentos?.[plano.destino]?.estado==='concluido')continue;
     let r;for(let n=0;n<100;n++){
      if(dono!==estado.chave)throw Error('A sessão mudou. Atualize o painel para continuar.');
-     estado.avisoCampanha[c.id]='Ajustando próximos horários: '+plano.destino.split('/').pop()+'…';pintar();
-     r=await apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/horario',{metodo:'POST',corpo:{destino:plano.destino}});
+     estado.avisoCampanha[c.id]='Ajustando próximos horários: '+plano.destino.split('/').pop()+(r?.pendentes?' — faltam '+r.pendentes+' posts':'…');pintar();
+     r=await comLimite(apiAtual('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/horario',{metodo:'POST',corpo:{destino:plano.destino}}));
      c=r.campanha;estado.campanhas=estado.campanhas.map(x=>x.id===c.id?c:x);if(r.erro)throw Error(r.erro);if(!r.pendentes)break;
     }
     if(r?.pendentes)throw Error('O ajuste foi salvo, mas ainda há posts pendentes. Toque em Concluir ajuste.');
