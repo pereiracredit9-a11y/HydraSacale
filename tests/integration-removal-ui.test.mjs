@@ -4,13 +4,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { somaDias, diaDaSemana } from "../public/js/agenda.mjs";
+import { escolherContextoConta } from "../public/js/account-switcher.mjs";
 
 async function interfaceComIntegracoes(ids, { falhar = false } = {}) {
   const eventos = {}, memoria = new Map(), chamadas = [], avisos = [];
   const elementos = Object.fromEntries(["#marcaNome", "#marcaSub", "#marcaLogo", "#chipDemo", "#contProntos"].map(id => [id, {}]));
   let removido = false;
   const integracoes = ids.map(id => ({ id, nome: id, contas: [{ id: "conta-" + id, ativa: true }] }));
-  const contexto = vm.createContext({...ritmo,
+  const contexto = vm.createContext({...ritmo, escolherContextoConta,
     document: {
       querySelector: s => s === "#tela" ? {} : s === "#toasts" ? { append: t => avisos.push(t.textContent) } : elementos[s] || null,
       querySelectorAll: () => [], addEventListener: (nome, fn) => { eventos[nome] = fn; },

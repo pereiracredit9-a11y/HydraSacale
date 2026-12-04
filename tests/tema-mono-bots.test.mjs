@@ -71,7 +71,7 @@ test('o tema entra no seletor sem tirar os outros e vale desde o carregamento',a
   for(const f of ['public/index.html','public/ranking.html']){
     const html=await ler(f);assert.match(html,/\/css\/mono-bots\.css/,f);assert.match(html,/\/js\/mono-bots\.mjs/,f);
     const boot=html.match(/<script>(try\{var \w=localStorage[\s\S]*?)<\/script>/)[1];
-    for(const [salvo,esperado] of [['monobots','monobots'],['dark','dark'],['foxpriv','foxpriv'],['claro','foxpriv'],[null,'foxpriv']]){
+    for(const [salvo,esperado] of [['monobots','monobots'],['dark','dark'],['foxpriv','foxpriv'],['claro','monobots'],[null,'monobots']]){
       let aplicado;new Function('localStorage','document',boot)({getItem:()=>salvo},{documentElement:{setAttribute:(n,x)=>aplicado=x},querySelector:()=>({setAttribute(){}})});
       assert.equal(aplicado,esperado,f+' '+salvo);
     }

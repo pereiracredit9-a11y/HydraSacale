@@ -53,12 +53,12 @@ import { lerFilaDoDom } from "./fila-view.mjs";
 import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.191.0-r11";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.191.0-r12";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261203-auto";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
-import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=4";
+import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
 
 const S = {
   estado: null, erroCarregamento: null, itens: [], aba: "semana", sel: null, ed: null, filtro: "todos",
@@ -3564,7 +3564,7 @@ function abrirEscolha(quando, prontos) {
 function definirTema(t) {
   const efetivo = ["foxpriv", "monobots"].includes(t) ? t : "dark";
   S.tema = efetivo;
-  try { localStorage.setItem("estudio-tema", efetivo); } catch {}
+  try { localStorage.setItem("estudio-tema-v2", efetivo); } catch {}
   document.documentElement.setAttribute("data-theme", efetivo);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", { foxpriv: "#09090B", monobots: "#000000" }[efetivo] || "#050508");
 }
@@ -3585,7 +3585,7 @@ async function iniciar() {
   iniciarPwa();
   const sc = new URLSearchParams(location.search);
   if (sc.get("integracao") && sc.get("conta")) { S.integracaoId = sc.get("integracao"); S.contaId = sc.get("conta"); }
-  try { definirTema(localStorage.getItem("estudio-tema") || "foxpriv"); } catch { definirTema("foxpriv"); }
+  try { definirTema(localStorage.getItem("estudio-tema-v2") || "monobots"); } catch { definirTema("monobots"); }
 
   const q = new URLSearchParams(location.search);
   // Login: sem Supabase ou já logado, nada muda. Não logado, o gate cobre a tela.

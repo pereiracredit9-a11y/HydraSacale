@@ -41,7 +41,6 @@
 @media(max-width:760px){:where(:root[data-theme="monobots"]) .np-item-media video,:where(:root[data-theme="monobots"]) .np-item-media img{background:#090909}}
 :where(:root[data-theme="monobots"]) .alerta-opcao input[role=switch]:checked{background:#6e6e6e}
 :where(:root[data-theme="monobots"]) .alerta-opcao input[role=switch]:focus-visible{outline:3px solid #a2a2a2;outline-offset:4px}
-:where(:root[data-theme="monobots"]) .login-visual::after{background:#7b7b7b14}
 :where(:root[data-theme="monobots"]) .studio-orbita{border:1px solid #acacac26;border-radius:50%}
 :where(:root[data-theme="monobots"]) .studio-orbita::before{border:1px solid #acacac12;border-radius:50%}
 :where(:root[data-theme="monobots"]) .studio-orbita::after{background:#c9c9c9;box-shadow:0 0 18px #bbbbbb}
@@ -722,3 +721,4 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .lb-review-account{background:#1a1a1a}
 :where(:root[data-theme="monobots"]) .lb-footer{background:#1f1f1fee}
 :where(:root[data-theme="monobots"]) .lb-review-media img,:where(:root[data-theme="monobots"]) .lb-review-media video{background:#0a0a0a}
+:where(:root[data-theme="monobots"]) #dashRaiz .dash-camp-edicao input:focus{outline:2px solid #b1b1b1;outline-offset:1px}

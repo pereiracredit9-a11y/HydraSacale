@@ -87,7 +87,7 @@ test('prévia só bloqueia ao atingir 5 segundos reproduzidos ou ao terminar',()
   const listeners={},v={currentTime:0,paused:0,addEventListener:(k,fn)=>listeners[k]=fn,pause(){this.paused++;}};let aberturas=0;
   const c=observarPreviaX(v,{limite:5,aoBloquear:()=>aberturas++});
   v.currentTime=4.9;listeners.timeupdate();assert.equal(aberturas,0);
-  v.currentTime=5;listeners.timeupdate();assert.equal(aberturas,1);assert.equal(v.paused,1);assert.equal(c.bloqueado,true);
+  v.currentTime=5;listeners.timeupdate();assert.equal(aberturas,1);assert.equal(v.paused,0);assert.equal(v.loop,true);assert.equal(c.bloqueado,true);
   listeners.ended();c.bloquear();assert.equal(aberturas,1);
   const curto={...v,addEventListener:(k,fn)=>listeners[k]=fn};observarPreviaX(curto,{aoBloquear:()=>aberturas++});listeners.ended();assert.equal(aberturas,2);
 });
@@ -107,7 +107,7 @@ test('após tempo escolhido, vídeo tranca sem abrir planos; Liberar abre a jane
   const dialog={open:false,aberturas:0,showModal(){this.open=true;this.aberturas++;},close(){this.open=false;},addEventListener(){}};
   const doc={querySelector:()=>pagina,getElementById:()=>dialog,addEventListener:(k,fn)=>listeners[k]=fn,hidden:false};
   iniciarPreviaX(doc);video.currentTime=3;mediaEvents.timeupdate();
-  assert.equal(video.paused,true);assert.equal(classes.has('bio-x-video-trancado'),true);assert.equal(dialog.aberturas,0);
+  assert.notEqual(video.paused,true);assert.equal(video.loop,true);assert.equal(classes.has('bio-x-video-trancado'),true);assert.equal(dialog.aberturas,0);
   const alvo={closest:()=>box};listeners.click({target:{closest:s=>s.includes('[data-bio-x-unlock]')?alvo:null},preventDefault(){}});
   assert.equal(dialog.aberturas,1);
 });

@@ -1,0 +1,47 @@
+/* Login animado (tema monobots por padrão): grade em movimento, pontos flutuantes, brilho que varre o cartão.
+   Tudo escopado em .login-fundo e desligado para quem pede menos movimento. */
+.login-fundo { position: relative; overflow: hidden; isolation: isolate; }
+.login-fundo::before, .login-fundo::after { content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none; }
+.login-fundo::before {
+  background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 48px 48px; transform: perspective(700px) rotateX(58deg) translateY(0); transform-origin: 50% 100%;
+  mask-image: radial-gradient(ellipse at 50% 100%, #000 0%, transparent 70%); animation: lg-grade 9s linear infinite;
+}
+.login-fundo::after {
+  background: radial-gradient(circle at 20% 25%, rgba(255,255,255,.10), transparent 32%), radial-gradient(circle at 80% 75%, rgba(255,255,255,.07), transparent 36%);
+  animation: lg-respirar 7s ease-in-out infinite alternate;
+}
+.login-centro { position: relative; z-index: 1; }
+.login-card { animation: lg-entrada .7s cubic-bezier(.2,.8,.2,1) both; position: relative; overflow: hidden; }
+.login-card::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.07), transparent); transform: skewX(-18deg); animation: lg-brilho 6s ease-in-out 1.2s infinite; }
+.login-card > * { position: relative; z-index: 1; }
+.login-form-lado > * { animation: lg-subir .6s cubic-bezier(.2,.8,.2,1) both; }
+.login-form-lado > *:nth-child(2) { animation-delay: .06s; } .login-form-lado > *:nth-child(3) { animation-delay: .12s; }
+.login-form-lado > *:nth-child(4) { animation-delay: .18s; } .login-form-lado > *:nth-child(5) { animation-delay: .24s; }
+.login-form-lado > *:nth-child(n+6) { animation-delay: .3s; }
+.login-campo input { transition: border-color .2s, box-shadow .2s, transform .2s; }
+.login-campo input:focus { transform: translateY(-1px); }
+.login-btn { transition: transform .15s, box-shadow .2s, background .2s; }
+.login-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.login-btn:active:not(:disabled) { transform: scale(.985); }
+/* pontos-bot flutuantes no lado visual */
+.login-visual { position: relative; overflow: hidden; }
+.login-visual::before, .login-visual::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; opacity: .9; pointer-events: none;
+  box-shadow: 120px 60px 0 -3px rgba(255,255,255,.55), -90px 140px 0 -2px rgba(255,255,255,.4), 190px 230px 0 -4px rgba(255,255,255,.35), -40px 300px 0 -1px rgba(255,255,255,.5); }
+.login-visual::before { left: 18%; top: 14%; animation: lg-flutuar 7s ease-in-out infinite alternate; }
+.login-visual::after { right: 22%; bottom: 18%; width: 9px; height: 9px; animation: lg-flutuar 9s ease-in-out -3s infinite alternate-reverse; }
+.login-fechado-lista { margin: 14px 0 20px; padding-left: 18px; line-height: 1.7; font-size: 14px; }
+.login-legal { text-align: center; font-size: 12px; margin: 14px 0 0; opacity: .75; }
+.login-card.login-card-fechado { display: block; grid-template-columns: none; width: min(540px, 92vw); max-width: none; margin: 0 auto; }
+.login-card-fechado .login-fechado { width: 100%; box-sizing: border-box; padding: 40px 44px; }
+.login-card-fechado .login-logo { white-space: normal; }
+@keyframes lg-grade { to { background-position: 0 48px; } }
+@keyframes lg-respirar { from { opacity: .55; transform: scale(1); } to { opacity: 1; transform: scale(1.08); } }
+@keyframes lg-entrada { from { opacity: 0; transform: translateY(22px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes lg-subir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lg-brilho { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+@keyframes lg-flutuar { from { transform: translate(0, 0); } to { transform: translate(28px, -34px); } }
+@media (prefers-reduced-motion: reduce) {
+  .login-fundo::before, .login-fundo::after, .login-card, .login-card::after, .login-form-lado > *, .login-visual::before, .login-visual::after { animation: none !important; }
+}

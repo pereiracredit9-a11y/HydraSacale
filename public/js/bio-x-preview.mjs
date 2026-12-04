@@ -4,7 +4,7 @@ export const SEGUNDOS_PREVIA_X=3;
 export function observarPreviaX(video,{limite=SEGUNDOS_PREVIA_X,aoBloquear=()=>{},aoTempo=()=>{}}={}){
   limite=segundosPreviaX(limite);
   let bloqueado=false;
-  const bloquear=()=>{if(bloqueado)return;bloqueado=true;video.pause();aoBloquear();};
+  const bloquear=()=>{if(bloqueado)return;bloqueado=true;video.loop=true;video.muted=true;aoBloquear();try{const p=video.play?.();p?.catch?.(()=>{});}catch{}};
   video.loop=false;video.muted=true;
   video.addEventListener('timeupdate',()=>{if(video.currentTime>=limite)bloquear();aoTempo();});
   video.addEventListener('ended',bloquear);

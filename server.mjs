@@ -450,6 +450,10 @@ function rotas(ref, dependencies = {}) {
               usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario),restrito:ehRestrito(usuario), provedores: [usuario.app_metadata?.provider, ...(usuario.app_metadata?.providers || [])].filter((v, i, a) => v && a.indexOf(v) === i) } : null,
             });
           }
+          if (m === "POST" && seg[1] === "cadastrar" && supabaseDisponivel() && process.env.ESTUDIO_CADASTRO_ABERTO !== "1") {
+            // Organização fechada: contas só nascem por convite ou pelo administrador.
+            return responder(res, 403, { erro: "O Hydra Scale é uma organização fechada. Não aceitamos criação de contas: o acesso é apenas por convite." });
+          }
           if (m === "POST" && seg[1] === "cadastrar") {
             const b = await lerJSONCorpo(req);
             if (supabaseDisponivel()) {

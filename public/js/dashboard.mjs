@@ -192,7 +192,7 @@ globalThis.document?.addEventListener('submit',async e=>{
   }
   estado.avisoCampanha[c.id]=alvo?'Campanha atualizada. Os intervalos originais foram mantidos.':'Nome da campanha atualizado.';estado.editandoCampanha=null;estado.edicaoValores=null;
  }catch(error){if(dono===estado.chave)estado.avisoCampanha[c.id]='Não foi possível concluir: '+error.message;}
- finally{if(dono===estado.chave){estado.ajustandoHorario=null;await carregarCampanhas();pintar();}}
+ finally{if(dono===estado.chave){estado.ajustandoHorario=null;pintar();try{await comLimite(carregarCampanhas(),20000);}catch{}pintar();}}
 });
 globalThis.document?.addEventListener('click',async e=>{
   const b=e.target.closest?.('[data-dash-diario]');if(!b||!b.closest('#dashRaiz')||estado.ajustandoDiario||estado.ajustandoHorario||estado.parando)return;

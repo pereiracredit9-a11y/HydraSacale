@@ -1,7 +1,7 @@
 // Tela de login/cadastro do estúdio (Supabase Auth) e o gate que cobre o app quando não logado.
 // Modo local (sem Supabase): o gate libera tudo, igual a antes.
 import { vLogoAnimada, repetirLogo } from "./brand-logo.mjs";
-const S = { estado: null, modo: typeof location !== "undefined" && new URLSearchParams(location.search).get("cadastro") === "1" ? "cadastrar" : "entrar", carregando: false, erro: "", aviso: "", manterConectado: true };
+const S = { estado: null, modo: typeof location !== "undefined" && new URLSearchParams(location.search).get("cadastro") === "1" ? "fechado" : "entrar", carregando: false, erro: "", aviso: "", manterConectado: true };
 
 export async function lerEstadoLogin() {
   try {
@@ -15,8 +15,27 @@ export async function lerEstadoLogin() {
 
 function esc(t) { return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
+function painelFechado() {
+  return `
+    <div class="login-card login-card-fechado">
+      <section class="login-form-lado login-fechado" role="alert">
+        <span class="login-eyebrow">ORGANIZAÇÃO FECHADA</span>
+        <h1 class="login-logo">Acesso somente<br>por convite.</h1>
+        <p class="login-sub"><b>Não aceitamos login nem criação de conta de qualquer pessoa.</b> O Hydra Scale é uma organização fechada: só entra quem recebeu um convite individual de um administrador.</p>
+        <ul class="login-fechado-lista">
+          <li>Já tem convite? Abra o link que recebeu e crie a sua senha.</li>
+          <li>Já tem conta? Volte e entre com seu e-mail e senha.</li>
+          <li>Não foi convidado? Não há como solicitar acesso por aqui.</li>
+        </ul>
+        <button class="login-btn" type="button" id="loginTroca">Voltar para entrar</button>
+        <p class="login-legal"><a href="/termos.html" target="_blank" rel="noopener">Termos</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <a href="/denuncias.html" target="_blank" rel="noopener">Denúncias</a></p>
+      </section>
+    </div>`;
+}
+
 function formulario() {
-  const entrar = S.modo === "entrar";
+  if (S.modo === "fechado") return painelFechado();
+  const entrar = true;
   return `
     <div class="login-card">
       <aside class="login-visual">
@@ -62,9 +81,9 @@ function formulario() {
           <button class="login-btn" type="submit" ${S.carregando ? "disabled" : ""}>${S.carregando ? "Um instante…" : entrar ? "Entrar" : "Criar conta"}</button>
         </form>
         ${S.estado?.metaLogin ? `<div class="login-ou"><span>ou</span></div><button type="button" class="login-meta" id="loginMeta" ${S.carregando ? "disabled" : ""}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15c0-4 2-8 4-8 3 0 5 10 8 10 2 0 3-3 3-5s-1-5-3-5c-3 0-5 8-8 8-1 0-2-1-2-2"/></svg> Continuar com Meta</button>` : ""}
-        <p class="login-troca">${entrar ? "Ainda não tem conta?" : "Já tem conta?"} <button type="button" id="loginTroca">${entrar ? "Criar agora" : "Entrar"}</button></p>
+        <p class="login-troca">Não tem conta? <button type="button" id="loginTroca">Saiba como entrar</button></p>
         <div class="login-assinatura"><span></span> Um espaço seu. Do seu jeito.<span></span></div>
-        <p style="text-align:center;font-size:12px;margin:10px 0 0;opacity:.75"><a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+        <p style="text-align:center;font-size:12px;margin:10px 0 0;opacity:.75"><a href="/termos.html" target="_blank" rel="noopener">Termos de Uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener">Privacidade</a> · <a href="/denuncias.html" target="_blank" rel="noopener">Denúncias</a></p>
       </section>
     </div>`;
 }
@@ -140,7 +159,7 @@ export function montarLogin(recarregar) {
     } catch (err) { S.erro = err.message; S.carregando = false; atualizarLogin(recarregar); }
   });
   const troca = $l("#loginTroca");
-  if (troca) troca.addEventListener("click", () => { S.modo = S.modo === "entrar" ? "cadastrar" : "entrar"; S.erro = ""; S.aviso = ""; atualizarLogin(recarregar); });
+  if (troca) troca.addEventListener("click", () => { S.modo = S.modo === "entrar" ? "fechado" : "entrar"; S.erro = ""; S.aviso = ""; atualizarLogin(recarregar); });
   const ver = $l('[data-acao="verSenha"]');
   if (ver) ver.addEventListener("click", () => {
     const campo = $l("#lgSenha");

@@ -56,7 +56,7 @@ test('atalhos antigos, retorno OAuth e PWA preservam parâmetros e seção', () 
 
 test('Vercel usa as mesmas entradas e mantém API e arquivos estáticos', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  const destinoVercel = pathname => config.routes.find(route => new RegExp('^' + route.src + '$').test(pathname))?.dest;
+  const destinoVercel = pathname => config.routes.find(route => !route.has && new RegExp('^' + route.src + '$').test(pathname))?.dest;
   assert.equal(destinoVercel('/'), '/public/conheca-mono.html');
   assert.equal(destinoVercel('/painel'), '/public/index.html');
   assert.equal(destinoVercel('/painel/'), '/public/index.html');
