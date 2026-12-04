@@ -623,6 +623,7 @@ function rotas(ref, dependencies = {}) {
             if(m==='PUT'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.renomear(user.id,seg[2],await lerJSONCorpo(req)));
             if(m==='DELETE'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.excluir(user.id,seg[2]));
             if(m==='POST'&&seg[1]==='campanhas'&&seg.length===2)return responder(res,200,await contentLibrary.campanha(user.id,await lerJSONCorpo(req,2*1024*1024)));
+            if(m==='DELETE'&&seg[1]==='campanhas'&&seg.length===3)return responder(res,200,await contentLibrary.excluirCampanha(user.id,seg[2]));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='progresso')return responder(res,200,await contentLibrary.progresso(user.id,seg[2],await lerJSONCorpo(req,256*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='continuar')return responder(res,200,await contentLibrary.continuar(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='parar')return responder(res,200,await contentLibrary.parar(user.id,seg[2],await lerJSONCorpo(req,64*1024)));

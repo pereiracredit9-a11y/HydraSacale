@@ -51,6 +51,16 @@ test('parar tira a campanha do relógio; reabrir volta a rascunho, zera o atraso
   await assert.rejects(biblioteca([{id:ID,status:'rascunho'}]).parar(OWNER,ID,{}),/ainda não foi enviada/);
 });
 
+test('excluir campanha remove só rascunho ou campanha parada do dono',async()=>{
+  const lib=biblioteca([{id:ID,status:'agendada'},{id:'rascunho',status:'rascunho'},{id:'parada',status:'parada'}]);
+  await assert.rejects(lib.excluirCampanha(OWNER,ID),/Pare a campanha/);
+  await assert.rejects(lib.excluirCampanha(OWNER,'desconhecida'),/não encontrada/);
+  assert.deepEqual(await lib.excluirCampanha(OWNER,'parada'),{ok:true});
+  assert.deepEqual(await lib.excluirCampanha(OWNER,'rascunho'),{ok:true});
+  await assert.rejects(lib.excluirCampanha(OWNER,'parada'),/não encontrada/);
+  await assert.rejects(lib.excluirCampanha(OWNER,ID),/Pare a campanha/);
+});
+
 test('fonte da campanha muda a cada rodada (relançar do início não é confundido com o que já saiu)',()=>{
   assert.equal(fonteCampanha({id:ID}),'campanha_'+ID);
   assert.equal(fonteCampanha({id:ID,rodada:1}),'campanha_'+ID);

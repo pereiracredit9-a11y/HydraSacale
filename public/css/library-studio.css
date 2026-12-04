@@ -24,6 +24,8 @@
 
 .lb-agenda article{content-visibility:auto;contain-intrinsic-size:auto 125px;align-items:flex-start}.lb-review-thumb{width:40px;flex-shrink:0;min-height:51px;display:grid;place-items:center;background:#ffffff08;border-radius:6px}.lb-review-thumb>span{color:var(--lb-accent)}.lb-review-post{flex:1}.lb-agenda .lb-review-post>p{max-width:none}.lb-review-preview{margin-top:10px}.lb-review-preview>summary{padding:8px 0;font-size:11px;color:var(--lb-accent);cursor:pointer}.lb-review-media{display:flex;gap:10px;overflow-x:auto;padding:12px 0;scroll-snap-type:x mandatory}.lb-review-media img,.lb-review-media video{width:min(260px,100%);height:300px;object-fit:contain;flex-shrink:0;scroll-snap-align:start;background:#080a0d}.lb-review-caption{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.6;padding-bottom:16px}
 .lb-camp-acoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.lb-camp-acoes [data-lb="apagar-campanha"]{border-color:#6e3a3a;color:#f2a3a3;background:#271a1c}
+.lb-camp-acoes [data-lb="apagar-campanha"]:hover{border-color:#ef7777;background:#382024}
 /* Envio da campanha em segundo plano (aparece fora da Biblioteca) */
 .lb-fundo{position:fixed;right:18px;bottom:18px;z-index:9000;display:flex;align-items:center;gap:12px;max-width:min(420px,calc(100vw - 36px));padding:12px 14px;border-radius:16px;background:#18191dee;color:#f5f4f0;border:1px solid #ffffff1f;box-shadow:0 18px 50px #0008;backdrop-filter:blur(14px);font-size:13px}
 .lb-fundo div{display:grid;gap:3px;min-width:0;flex:1}
