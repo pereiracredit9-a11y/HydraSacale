@@ -48,7 +48,7 @@ import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
 import {gerarKitPerfil} from "./lib/profile-kit.mjs";
-import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao,agendarLoteImportado,cancelarFonteImportada} from "./lib/profile-import.mjs";
+import {criarRascunhoImportado,midiaImportadaLocal,finalizarImportacao,agendarLoteImportado,cancelarFonteImportada,forcarFonteImportada} from "./lib/profile-import.mjs";
 import {modoUsuario,usuarioLocal,exigirHot} from "./lib/user-mode.mjs";
 import {ehRestrito,rotaPermitida,MENSAGEM_RESTRITO} from "./lib/acesso-restrito.mjs";
 import {BioRegions,regiaoRequisicao} from "./lib/bio-regions.mjs";
@@ -626,6 +626,7 @@ function rotas(ref, dependencies = {}) {
             if(m==='DELETE'&&seg[1]==='campanhas'&&seg.length===3)return responder(res,200,await contentLibrary.excluirCampanha(user.id,seg[2]));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='progresso')return responder(res,200,await contentLibrary.progresso(user.id,seg[2],await lerJSONCorpo(req,256*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='continuar')return responder(res,200,await contentLibrary.continuar(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
+            if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='forcar-falhas')return responder(res,200,await contentLibrary.forcarFalhas(user.id,seg[2],await lerJSONCorpo(req,8*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='parar')return responder(res,200,await contentLibrary.parar(user.id,seg[2],await lerJSONCorpo(req,64*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='reabrir')return responder(res,200,await contentLibrary.reabrir(user.id,seg[2],await lerJSONCorpo(req,64*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='resultado')return responder(res,200,await contentLibrary.resultado(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
@@ -900,6 +901,13 @@ function rotas(ref, dependencies = {}) {
             const confirmar=async midia=>{if(midia?.mediaPath){if(!oficial)throw Object.assign(Error("Mídia enviada para outra linha de publicação."),{status:400});return (await estudio.officialClient.confirmarUpload(midia.mediaPath)).publicUrl;}return midia?.url;};
             const original=oficial?estudio.officialClient.checkpoint:null;if(oficial)estudio.officialClient.checkpoint=async()=>{};
             try{return responder(res,200,await agendarLoteImportado(estudio,corpo,{confirmar,salvarParcial:async()=>{const loja=contextoHTTP.getStore(),atual=loja?.ctx;if(!oficial&&atual)await (loja.manager||integracoes).commit(atual);}}));}
+            finally{if(oficial)estudio.officialClient.checkpoint=original;}
+          }
+          // Forçar campanha nesta conta: chave de nova tentativa automática e/ou publicar de novo o que deu erro.
+          if(m==="POST" && seg[1]==="forcar-fonte"){
+            const corpo=await lerJSONCorpo(req,64*1024),cfg=await estudio.config(),oficial=cfg.linha==="instagram"&&estudio.officialClient;
+            const original=oficial?estudio.officialClient.checkpoint:null;if(oficial)estudio.officialClient.checkpoint=async()=>{};
+            try{return responder(res,200,await forcarFonteImportada(estudio,corpo,{salvarParcial:async()=>{const loja=contextoHTTP.getStore(),atual=loja?.ctx;if(!oficial&&atual)await (loja.manager||integracoes).commit(atual);}}));}
             finally{if(oficial)estudio.officialClient.checkpoint=original;}
           }
           // Parar campanha nesta conta: cancela e manda pra lixeira os posts ainda não publicados da fonte (lotes curtos, o painel repete até zerar).

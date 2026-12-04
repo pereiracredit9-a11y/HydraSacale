@@ -44,3 +44,8 @@
 .lb-review-pagination button{border:1px solid var(--lb-line);border-radius:9px;background:var(--lb-card);color:#f5f4f0;padding:9px 12px;cursor:pointer}
 .lb-review-pagination button:disabled{opacity:.4;cursor:default}
 .lb-status-busy{position:sticky;top:0;z-index:5}
+/* opção "Forçar postagem nos perfis que falharam" junto da ordem do conteúdo */
+.lb-forcar{display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:12px 14px;border:1px solid rgb(255 255 255 / .12);border-radius:12px;cursor:pointer}
+.lb-forcar input{width:18px;height:18px;margin-top:2px;accent-color:#22c55e;flex:none}
+.lb-forcar b{display:block;font-size:14px}
+.lb-forcar small{display:block;margin-top:2px;opacity:.7;font-size:12.5px}

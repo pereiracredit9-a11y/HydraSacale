@@ -38,3 +38,30 @@ export function resumoParada(r) {
   if (r.erros.length) partes.push(r.erros.length + ' com erro: ' + r.erros.slice(0, 2).join(' · '));
   return partes.join(' · ') + '.';
 }
+
+// Forçar postagem nos perfis que falharam. ligar (true/false) grava a chave em cada conta e na campanha:
+// com ela ligada, a conta tenta publicar de novo sozinha o que falhou antes do envio final (+10 min, até 3 vezes).
+// agora=true publica de novo, já, os posts da campanha que estão com erro em cada conta.
+export async function forcarCampanha(c, api, { ligar, agora = false, maxRodadas = 10 } = {}) {
+  const fonte = fonteCampanha(c), destinos = [...new Set(c.destinos || Object.keys(c.agenda || {}))];
+  const total = { forcados: 0, erros: [] };
+  await Promise.all(destinos.map(async key => {
+    const [integracao, conta] = key.split('/'), cabecalhos = { 'x-estudio-integracao': integracao, 'x-estudio-conta': conta };
+    for (let i = 0; i < maxRodadas; i++) {
+      let r;
+      try { r = await api('importacao-perfil/forcar-fonte', { metodo: 'POST', corpo: { fonte, agora, ...(typeof ligar === 'boolean' && i === 0 ? { ligar } : {}) }, cabecalhos }); }
+      catch (e) { total.erros.push(key + ': ' + (e.message || e)); break; }
+      total.forcados += r.forcados || 0;
+      total.erros.push(...(r.erros || []).map(x => key + ': ' + x.erro));
+      if (!agora || !r.pendentes) break;
+    }
+  }));
+  const campanha = typeof ligar === 'boolean' ? (await api('biblioteca/campanhas/' + encodeURIComponent(c.id) + '/forcar-falhas', { metodo: 'POST', corpo: { ligar } }))?.campanha : null;
+  return { ...total, campanha };
+}
+
+export function resumoForcar(r) {
+  const partes = [r.forcados ? r.forcados + ' post(s) enviados de novo' : 'Nenhum post com erro para forçar agora'];
+  if (r.erros.length) partes.push(r.erros.length + ' não deu: ' + r.erros.slice(0, 2).join(' · '));
+  return partes.join(' · ') + '.';
+}

@@ -45,3 +45,49 @@
 @keyframes dashPisca{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.dash-rodada-chip.andamento::before{animation:none}}
 .dash-camp-falta{color:#f87171}
+/* forçar postagem: chave + botão no canto de baixo à direita do cartão da campanha */
+.dash-camp-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.dash-camp-forcar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 14px;margin-left:auto}
+.dash-switch{display:inline-flex;align-items:center;gap:9px;font-size:13px;cursor:pointer;user-select:none}
+.dash-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.dash-switch i{position:relative;flex:none;width:38px;height:22px;border-radius:99px;background:#3f3f46;transition:background .2s}
+.dash-switch i::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.dash-switch input:checked+i{background:#22c55e}
+.dash-switch input:checked+i::after{transform:translateX(16px)}
+.dash-switch input:focus-visible+i{outline:2px solid #fff;outline-offset:2px}
+.dash-switch input:disabled+i{opacity:.5}
+.dash-camp-forcar-btn{min-height:38px;padding:6px 14px;border:1px solid #f59e0b;border-radius:10px;background:rgb(245 158 11 / .12);color:#fbbf24;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.dash-camp-forcar-btn:hover:not(:disabled){background:rgb(245 158 11 / .22)}
+.dash-camp-forcar-btn:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:800px){.dash-camp-forcar{margin-left:0;justify-content:flex-start;width:100%}}
+
+/* ===== cartões de conta: foto redonda com anel de situação, selo redondo, números em caixinhas ===== */
+#dashRaiz .dash-contas{gap:14px}
+#dashRaiz .dash-account-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid #ffffff17;border-radius:18px;background:linear-gradient(160deg,#18181b,#111113);box-shadow:0 10px 26px rgb(0 0 0 / .25)}
+#dashRaiz .dash-account-card:hover{border-color:#ffffff33;transform:translateY(-2px)}
+#dashRaiz .dash-account-select{display:flex!important;align-items:center;gap:14px}
+#dashRaiz .dash-account-card .dash-avatar{position:relative;flex:none;width:56px!important;height:56px!important;margin:0!important;border-radius:50%;box-shadow:0 0 0 2px #141416,0 0 0 4px var(--anel,#52525b)}
+#dashRaiz .dash-account-card .dash-avatar img,#dashRaiz .dash-account-card .dash-avatar em{width:56px!important;height:56px!important;border-radius:50%!important;object-fit:cover}
+#dashRaiz .dash-account-card .dash-avatar>.hb{width:56px;height:56px;border-radius:50%;overflow:hidden}
+#dashRaiz .dash-account-card .dash-account-seal{right:-6px!important;bottom:-4px!important;min-width:24px!important;width:24px;height:24px!important;padding:0!important;border:2px solid #141416!important;border-radius:50%!important;background:#fff!important;color:#111!important;font:800 10px/1 inherit!important;display:grid;place-items:center}
+#dashRaiz .conta-ativa{--anel:#22c55e}
+#dashRaiz .conta-parada{--anel:#52525b}
+#dashRaiz .conta-erro{--anel:#f59e0b}
+#dashRaiz .conta-carregando{--anel:#3f3f46}
+#dashRaiz .dash-account-name{display:grid;gap:4px;min-width:0}
+#dashRaiz .dash-account-name>b{font-size:15px;font-weight:700}
+#dashRaiz .dash-account-name>small{font-size:12px;color:#8b8b93}
+#dashRaiz .dash-account-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0!important;padding:0!important;border:0!important}
+#dashRaiz .dash-account-metrics>div{display:flex!important;flex-direction:column;align-items:center;gap:2px;padding:9px 4px;border:1px solid #ffffff0f;border-radius:12px;background:#0c0c0e;text-align:center}
+#dashRaiz .dash-account-metrics b{font-size:18px;font-weight:700;line-height:1.1}
+#dashRaiz .dash-account-metrics small{font-size:10.5px;color:#8b8b93;white-space:nowrap}
+#dashRaiz .dash-account-card footer{position:static!important;display:flex!important;align-items:center;justify-content:space-between;gap:10px;margin:0!important;padding:0!important;border:0!important}
+#dashRaiz .dash-account-card footer>*{position:static!important}
+#dashRaiz .dash-account-status{display:inline-flex!important;align-items:center;gap:6px;max-width:none!important;padding:4px 10px;border-radius:99px;background:#ffffff0d;color:#a1a1aa!important;font-size:11.5px!important;white-space:nowrap;overflow:visible!important}
+#dashRaiz .dash-account-status:before{width:7px!important;height:7px!important;background:var(--anel,#71717a)!important}
+#dashRaiz .conta-ativa .dash-account-status{color:#86efac!important}
+#dashRaiz .conta-erro .dash-account-status{color:#fcd34d!important}
+#dashRaiz .dash-account-card footer a{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:10px;color:#e4e4e7!important;font-size:12px!important;font-weight:600;text-decoration:none;white-space:nowrap}
+#dashRaiz .dash-account-card footer a:hover{border-color:#ffffff55;background:#ffffff0d}
+#dashRaiz .dash-account-card footer{flex-direction:row!important;flex-wrap:nowrap!important;text-align:left!important}
+#dashRaiz .dash-account-card footer>*{margin:0!important;width:auto!important}
