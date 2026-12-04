@@ -39,6 +39,7 @@ import {SalePush} from "./lib/sale-push.mjs";
 import {SmsBear} from "./lib/smsbear.mjs";
 import {HydraStore} from './lib/hydra-store.mjs';
 import {HydraCarteira} from './lib/hydra-carteira.mjs';
+import {HydraSirius} from './lib/hydra-sirius.mjs';
 import {rotaHydra} from './lib/hydra-rotas.mjs';
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
@@ -113,7 +114,7 @@ const licencas=new LicencaExtensao(integracoes);
 const admin=new Admin(integracoes,licencas);
 const falStudio=new FalStudio({env:process.env,integrations:integracoes});
 const smsbear=new SmsBear({env:process.env});
-const hydraCarteira=new HydraCarteira({store:new HydraStore(integracoes),smsbear,pagamentos});
+const hydraCarteira=new HydraCarteira({store:new HydraStore(integracoes),smsbear,sirius:new HydraSirius({client:siriusMail.client}),pagamentos});
 const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'hydrascale.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 

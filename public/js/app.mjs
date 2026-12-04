@@ -20,7 +20,7 @@ import {nomeDiferente} from './nome-perfil.mjs';
 const nomesUsadosPorPerfil=new WeakMap();   // por perfil de origem: cada conta de destino recebe um nome diferente
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
 import { vCofre, montarCofre } from "./cofre.mjs";
-import { vHydraSms, montarHydraSms } from "./hydrasms.mjs";
+import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius1";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
