@@ -111,11 +111,11 @@ test('Sirius não configurado: não oferece, não debita e não compra',async()=
   assert.equal(await s.store.saldo('u1'),1000);
 });
 
-test('oferta lista os dois servidores com margem; administrador vê preço 0',async()=>{
+test('oferta lista os dois servidores com margem; administrador vê o preço real e a marca de gratuidade',async()=>{
   const s=await montar();
   const u=await s.c.ofertaSirius(false);
   assert.deepEqual(u.servidores.map(x=>[x.servidor,x.centavos,x.disponivel]),[[1,349,true],[2,350,true]]);
-  assert.deepEqual((await s.c.ofertaSirius(true)).servidores.map(x=>x.centavos),[0,0]);
+  const adm=await s.c.ofertaSirius(true);assert.deepEqual(adm.servidores.map(x=>x.centavos),[349,350]);assert.equal(adm.gratis,true);assert.equal(u.gratis,false);
 });
 
 test('só o aba aceita Sirius; cadastro e SMS continuam no SMSBear',async()=>{

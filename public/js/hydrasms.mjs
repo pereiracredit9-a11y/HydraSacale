@@ -21,7 +21,7 @@ const FAVS = "hydrasms-fav-v1";
 const lerFavs = () => { try { const a = JSON.parse(localStorage.getItem(FAVS) || "[]"); return Array.isArray(a) ? a.filter((x) => typeof x === "string").slice(0, 50) : []; } catch { return []; } };
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: [], admin: false, carteira: null, recarga: null, recebedor: "", integracoes: [], timer: null, instalado: false, api: null, sirius: null, srvSel: 1, filtro: "todos", buscaPed: "", tick: null };
+const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: [], admin: false, carteira: null, recarga: null, recebedor: "", integracoes: [], timer: null, instalado: false, api: null, sirius: null, srvSel: 1, filtro: "todos", buscaPed: "", tick: null, qtd: 1, periodo: "todo", buscaServ: "" };
 const final = (p) => (FINAIS[p.tipo] || []).includes(p.status);
 
 // ---------- Gmail do Sirius Mail (pago do saldo) e painel de pedidos ----------
@@ -32,6 +32,7 @@ const contagem = (p) => { const resta = Date.parse(p.criadoEm) + LIMITE_SIRIUS_M
 function pedidosFiltrados() {
   const q = norm(H.buscaPed.trim());
   return H.pedidos.filter((p) => {
+    if (H.periodo !== "todo") { const dias = { hoje: 1, "7": 7, "30": 30 }[H.periodo] || 0, ini = new Date(); ini.setHours(0, 0, 0, 0); ini.setDate(ini.getDate() - (dias - 1)); if (!(Date.parse(p.criadoEm) >= ini.getTime())) return false; }
     if (H.filtro === "andamento" && final(p)) return false;
     if (H.filtro === "codigo" && !temCodigo(p)) return false;
     if (H.filtro === "cancelados" && !CANCELADOS.includes(p.status)) return false;
@@ -59,15 +60,45 @@ function barraPedidos() {
     <div class="hs-chips">${F.map(([k, t]) => `<button type="button" class="hs-chip ${H.filtro === k ? "on" : ""}" data-hs="filtro" data-f="${k}">${t}</button>`).join("")}</div>
     <div class="hs-copiar"><span>Copiar tudo o que está filtrado (${n}):</span><button type="button" class="btn sm" data-hs="copiar-lista" data-que="emails">E-mails</button><button type="button" class="btn sm" data-hs="copiar-lista" data-que="codigos">Códigos</button><button type="button" class="btn sm" data-hs="copiar-lista" data-que="csv">CSV</button></div></section>`;
 }
+const STATUS_CURTO = { waiting: "Aguardando código", received: "Concluído", canceled: "Cancelado", refund: "Expirou", failed: "Falhou", recusado: "Recusado", comprando: "Comprando" };
+const TOM = (st) => (st === "received" || st === "sms_received" ? "ok" : CANCELADOS.includes(st) ? "ruim" : "espera");
+function ultimos7() {
+  const dias = []; const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  for (let i = 6; i >= 0; i--) { const d = new Date(hoje); d.setDate(d.getDate() - i); dias.push({ ini: d.getTime(), rot: i === 0 ? "hoje" : d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""), valor: 0 }); }
+  for (const p of H.pedidos) { if (p.estornado || CANCELADOS.includes(p.status)) continue; const t = Date.parse(p.criadoEm); const dia = dias.find((x) => t >= x.ini && t < x.ini + 86400000); if (dia) dia.valor += Number(H.admin ? p.custo : p.preco) || 0; }
+  return dias;
+}
+function painelInicio() {
+  const r = resumoMes(), dias = ultimos7(), max = Math.max(1, ...dias.map((d) => d.valor)), hoje = dias[6].valor, taxa = r.taxa == null ? 0 : r.taxa;
+  return `<section class="cartao hs-inicio"><div class="hs-ini-col"><span>Gasto no mês</span><strong class="hs-grande">${brl(r.gasto)}</strong><div class="hs-barras" aria-hidden="true">${dias.map((d, i) => `<div class="hs-barra-col"><i style="height:${Math.max(4, Math.round((d.valor / max) * 100))}%" class="${i === 6 ? "hoje" : ""}"></i><small>${esc(d.rot)}</small></div>`).join("")}</div><p class="hs-hoje">Hoje: <b>${brl(hoje)}</b></p></div>
+    <div class="hs-ini-col"><span>Pedidos no mês</span><strong class="hs-grande">${r.total}</strong><small>${r.com} com código · ${r.ruins} cancelados</small></div>
+    <div class="hs-ini-col hs-rosca-col"><div class="hs-rosca" style="--p:${taxa}" role="img" aria-label="Sucesso ${r.taxa == null ? "sem dados" : taxa + "%"}"></div><div><strong class="hs-grande">${r.taxa == null ? "—" : r.taxa + "%"}</strong><small>de sucesso, pedidos com código</small></div></div></section>`;
+}
+function tabelaServicos() {
+  const s = H.sirius, srvs = s?.servidores || [], ok = srvs.filter((x) => x.disponivel);
+  const q = norm(H.buscaServ.trim()), mostra = !q || "instagram gmail".includes(q);
+  const estoque = ok.every((x) => Number.isInteger(x.estoque)) && ok.length ? ok.reduce((a, x) => a + x.estoque, 0).toLocaleString("pt-BR") : ok.length ? "Disponível" : "Sem estoque";
+  const menor = ok.length ? Math.min(...ok.map((x) => x.centavos)) : null;
+  return `<section class="cartao hs-tabela-serv"><div class="hs-barra-busca"><input data-hs-input="busca-serv" aria-label="Buscar serviço" placeholder="Buscar serviço (Instagram…)" value="${esc(H.buscaServ)}" autocomplete="off"><div class="hs-seg" role="tablist"><button type="button" class="on" role="tab" aria-selected="true">Gmail</button><button type="button" role="tab" aria-selected="false" disabled title="Em breve">iCloud</button></div></div>
+    <table class="hs-tab"><thead><tr><th>Serviço</th><th>Estoque</th><th class="d">Preço</th><th></th></tr></thead><tbody>${mostra ? `<tr><td><b>Instagram</b> · ${srvs.length || 2} servidores</td><td>${esc(estoque)}</td><td class="d">${menor == null ? "—" : `${srvs.length > 1 ? "a partir de " : ""}<b class="amarelo">${brl(menor)}</b>`}</td><td class="d"><button type="button" class="btn sm hs-amarelo" data-hs="srv-comprar" ${ok.length ? "" : "disabled"}>Comprar</button></td></tr>` : `<tr><td colspan="4" class="vazio">Nenhum serviço com esse nome.</td></tr>`}</tbody></table></section>`;
+}
+function tabelaPedidos(lista) {
+  if (!lista.length) return `<p class="ajuda">Nenhum pedido encontrado.</p>`;
+  return `<table class="hs-tab hs-tab-ped"><thead><tr><th>Serviço</th><th>E-mail</th><th>Códigos</th><th>Status</th></tr></thead><tbody>${lista.slice(0, 30).map((p) => `<tr><td><b>Instagram</b></td><td>${esc(p.email || "—")}${p.email ? `<button type="button" class="hs-mini" data-hs="copiar" data-valor="${esc(p.email)}" aria-label="Copiar e-mail">⧉</button>` : ""}</td><td>${p.codigo ? `<b class="amarelo">${esc(p.codigo)}</b><button type="button" class="hs-mini" data-hs="copiar" data-valor="${esc(p.codigo)}" aria-label="Copiar código">⧉</button>` : "—"}</td><td><span class="hs-st ${TOM(p.status)}">${esc(STATUS_CURTO[p.status] || p.status || "—")}</span></td></tr>`).join("")}</tbody></table>`;
+}
 function cartaoSirius() {
   const s = H.sirius; if (!s || !s.configurado) return "";
   const srvs = s.servidores || [], srv = srvs.find((x) => x.servidor === H.srvSel && x.disponivel) || srvs.find((x) => x.disponivel) || srvs[0];
   if (!srv) return `<section class="cartao secao hs-sirius"><h2>Comprar Gmail</h2><p class="ajuda">${esc(s.motivo || "Gmail indisponível agora. Seu saldo não foi tocado.")}</p><button type="button" class="btn sm" data-hs="atualizar-sirius">Atualizar</button></section>`;
   const pendente = H.confirmar === "sirius";
   return `<section class="cartao secao hs-sirius"><div class="hs-sirius-cab"><span class="hs-letra" aria-hidden="true">@</span><div><h2>Comprar Gmail para o Instagram</h2><p class="ajuda">Compre um Gmail na hora, use no cadastro e veja o código aqui no painel. Se nenhum código chegar em 20 min, o saldo volta sozinho.</p></div></div>
+    <div class="hs-servico-linha"><div><span>Serviço</span><b class="hs-pill on">Instagram</b></div><div><span>E-mail</span><b class="hs-pill on">Gmail</b></div><div><span>Entrega</span><b class="hs-pill">Código automático</b></div></div>
     <div class="hs-srvs" role="radiogroup" aria-label="Servidor">${srvs.map((x) => `<button type="button" role="radio" aria-checked="${x.servidor === srv.servidor}" class="hs-srv ${x.servidor === srv.servidor ? "on" : ""}" data-hs="srv" data-n="${x.servidor}" ${x.disponivel ? "" : "disabled"}><b>Servidor ${x.servidor}</b><strong>${brl(x.centavos)}</strong><small>${x.disponivel ? (Number.isInteger(x.estoque) ? x.estoque + " em estoque" : "disponível") : "sem estoque"}</small></button>`).join("")}</div>
-    <div class="hs-total"><span>Preço por e-mail</span><strong>${brl(srv.centavos)}</strong></div>
-    <button type="button" class="btn prim hs-comprar-sirius" data-hs="comprar-sirius" ${srv.disponivel ? "" : "disabled"}>${pendente ? `Confirmar compra — ${brl(srv.centavos)}` : `Comprar agora — ${brl(srv.centavos)} · Servidor ${srv.servidor}`}</button>
+    <div class="hs-conta hs-conta-v2"><div class="hs-conta-saldo"><span>Seu saldo</span><strong>${H.admin ? "Sem cobrança" : brl(H.carteira?.saldo)}</strong>${H.admin ? `<small>Saldo da carteira: ${brl(H.carteira?.saldo)}</small>` : ""}</div><div class="hs-conta-preco"><span>Valor por Gmail</span><strong>${brl(srv.centavos)}</strong>${H.admin ? "<small>grátis para você</small>" : ""}</div></div>
+    <div class="hs-qtd-bloco"><span class="hs-rot">Quantidade</span><div class="hs-qtd"><button type="button" class="hs-q" data-hs="qtd" data-d="-1" aria-label="Menos" ${H.qtd <= 1 ? "disabled" : ""}>−</button><b>${H.qtd}</b><button type="button" class="hs-q" data-hs="qtd" data-d="1" aria-label="Mais" ${H.qtd >= 10 ? "disabled" : ""}>+</button><div class="hs-qtd-rap">${[1, 5, 10].map((n) => `<button type="button" class="hs-q ${H.qtd === n ? "on" : ""}" data-hs="qtd" data-n="${n}">${n}</button>`).join("")}</div></div></div>
+    <div class="hs-totais"><div><span>Preço por e-mail</span><b>${brl(srv.centavos)}</b></div><div><span>Total</span><strong>${brl(srv.centavos * H.qtd)}</strong></div></div>
+    <button type="button" class="btn prim hs-comprar-sirius" data-hs="comprar-sirius" ${srv.disponivel ? "" : "disabled"}>${pendente ? `Confirmar compra — ${brl(srv.centavos * H.qtd)}` : `Comprar agora — ${brl(srv.centavos * H.qtd)} · Servidor ${srv.servidor}`}</button>
+    <p class="hs-rateio"><b>Valor dividido entre os usuários.</b> Usou várias contas e teve lucro? Ajude a firma com uma recarga: todo saldo entra por Pix, direto aqui na plataforma, e cai na hora.</p>
     <p class="ajuda hs-nota">${H.admin ? "Como administrador, você compra sem cobrança do saldo. " : ""}O código chega aqui sozinho. Cada Gmail serve para o cadastro de uma conta.</p></section>`;
 }
 
@@ -114,13 +145,14 @@ function seletorPais() {
 function corpo() {
   if (H.estado && H.estado.sirius === false) return `<section class="cartao secao hs-vazio"><h2>Falta conectar o Sirius Mail</h2><p>Gere a chave em <b>siriusmail.com.br → API → Gerar chave</b> e salve-a na Vercel como variável <code>SIRIUS_API_KEY</code>. Depois publique de novo. A chave nunca fica no navegador nem no código.</p></section>`;
   const lista = pedidosFiltrados(), ativos = lista.filter((p) => !final(p)), concluidos = lista.filter(final), sms = false;
-  return `<div class="hs-topo"><div class="hs-saldo"><span>Compre Gmail para verificação de contas do Instagram</span></div><button type="button" class="btn sm" data-hs="atualizar">${H.carregando === "saldo" ? "Atualizando…" : "Atualizar"}</button></div>
+  return `<div class="hs-topo"><div class="hs-saldo"><span>Compre Gmail para verificação de contas do Instagram</span></div><button type="button" class="btn sm" data-hs="atualizar">${H.carregando === "saldo" ? "Atualizando…" : "Atualizar"}</button><button type="button" class="hs-saldo-pill" data-hs="ir-recarga" aria-label="Recarregar saldo">Saldo <b>${brl(H.carteira?.saldo)}</b><i>+</i></button></div>
   ${H.erro ? `<p class="hs-erro" role="alert">${esc(H.erro)}</p>` : ""}${H.aviso ? `<p class="hs-ok" role="status">${esc(H.aviso)}</p>` : ""}
-  ${vCarteira({ saldo: H.carteira?.saldo, recarga: H.recarga, admin: H.admin, integracoes: H.integracoes, recebedor: H.recebedor }, esc)}
-  ${cartaoSirius()}
-  ${barraPedidos()}
-  <section class="cartao secao hs-pedidos"><h2>Pedidos em andamento</h2>${ativos.length ? ativos.map(cartaoPedido).join("") : `<p class="ajuda">Nada aguardando. Os pedidos novos aparecem aqui e o código chega sozinho.</p>`}</section>
-  ${concluidos.length ? `<section class="cartao secao hs-pedidos"><h2>Concluídos</h2>${concluidos.map(cartaoPedido).join("")}</section>` : ""}`;
+  <div class="hs-grade"><div class="hs-esq">${tabelaServicos()}${vCarteira({ saldo: H.carteira?.saldo, recarga: H.recarga, admin: H.admin, integracoes: H.integracoes, recebedor: H.recebedor }, esc)}</div><div class="hs-dir">${cartaoSirius()}</div></div>
+  <h2 class="hs-titulo-sec">Início</h2>${painelInicio()}
+  <div class="hs-grade"><section class="cartao secao hs-esq hs-recentes"><h2>Pedidos recentes</h2><div class="hs-filtros-linha"><input id="hsBuscaPed" data-hs-input="busca-pedidos" aria-label="Buscar e-mail ou código" placeholder="Buscar e-mail ou código" autocomplete="off" value="${esc(H.buscaPed)}"><select data-hs-input="periodo" aria-label="Período">${[["todo", "Todo o período"], ["hoje", "Hoje"], ["7", "Últimos 7 dias"], ["30", "Últimos 30 dias"]].map(([v, t]) => `<option value="${v}" ${H.periodo === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+    <div class="hs-chips">${[["todos", "Todos"], ["andamento", "Em andamento"], ["codigo", "Com código"], ["cancelados", "Cancelados"]].map(([k, t]) => `<button type="button" class="hs-chip ${H.filtro === k ? "on" : ""}" data-hs="filtro" data-f="${k}">${t}</button>`).join("")}</div>
+    <div class="hs-copiar"><span>Copiar tudo o que está filtrado (${lista.length}):</span><button type="button" class="btn sm" data-hs="copiar-lista" data-que="emails">E-mails</button><button type="button" class="btn sm" data-hs="copiar-lista" data-que="codigos">Códigos</button><button type="button" class="btn sm" data-hs="copiar-lista" data-que="csv">CSV</button></div>${tabelaPedidos(lista)}</section>
+  <section class="cartao secao hs-dir hs-pedidos"><h2>Em andamento <span class="hs-ativo-n">${ativos.length} ativo${ativos.length === 1 ? "" : "s"}</span></h2>${ativos.length ? ativos.map(cartaoPedido).join("") : `<p class="ajuda">Nada aguardando. Os pedidos novos aparecem aqui e o código chega sozinho.</p>`}</section></div>`;
 }
 
 export function vHydraSms() {
@@ -200,7 +232,10 @@ async function acao(el) {
   const a = el.dataset.hs;
   if (a === "aba") { H.aba = el.dataset.aba; H.confirmar = ""; H.erro = ""; H.aviso = ""; desenhar(); if (H.aba === "sms" && !H.catalogo) carregarCatalogo(); if (H.aba === "email") carregarSirius(); return; }
   if (a === "srv") { H.srvSel = Number(el.dataset.n) === 2 ? 2 : 1; H.confirmar = ""; return desenhar(); }
+  if (a === "ir-recarga") { const c = document.querySelector(".hs-carteira"); c?.scrollIntoView({ behavior: "smooth", block: "center" }); c?.querySelector("input,button")?.focus({ preventScroll: true }); return; }
   if (a === "atualizar-sirius") return carregarSirius();
+  if (a === "srv-comprar") { document.querySelector(".hs-sirius")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  if (a === "qtd") { H.qtd = el.dataset.n ? Math.min(10, Math.max(1, Number(el.dataset.n))) : Math.min(10, Math.max(1, H.qtd + Number(el.dataset.d))); H.confirmar = ""; return desenhar(); }
   if (a === "filtro") { H.filtro = ["andamento", "codigo", "cancelados"].includes(el.dataset.f) ? el.dataset.f : "todos"; return desenhar(); }
   if (a === "copiar-lista") { const t = textoLista(el.dataset.que); if (!t) return msg("Nada para copiar com esse filtro."); try { await navigator.clipboard.writeText(t); msg("", "Copiado."); setTimeout(() => { if (H.aviso === "Copiado.") msg(""); }, 1500); } catch { msg("Não consegui copiar. Tente de novo."); } return; }
   if (a === "comprar-de-novo") { H.aba = "email"; H.srvSel = Number(el.dataset.n) === 2 ? 2 : 1; desenhar(); carregarSirius(); document.querySelector(".hs-sirius")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
@@ -208,11 +243,15 @@ async function acao(el) {
     const srv = (H.sirius?.servidores || []).find((x) => x.servidor === H.srvSel && x.disponivel); if (!srv) return msg("Esse servidor está sem estoque agora.");
     if (H.confirmar !== "sirius") { H.confirmar = "sirius"; setTimeout(() => { if (H.confirmar === "sirius") { H.confirmar = ""; desenhar(); } }, 6000); return desenhar(); }
     H.confirmar = ""; H.erro = ""; if (H.comprandoSirius) return; H.comprandoSirius = true; desenhar();
+    let feitos = 0;
     try {
-      const novo = await H.api("hydrasms/email/comprar", { metodo: "POST", corpo: { provedor: "sirius", servidor: srv.servidor, chave: crypto.randomUUID() } });
-      H.pedidos.unshift(novo); H.filtro = "todos"; H.buscaPed = "";
-      msg("", "Gmail comprado. Use no cadastro e aguarde o código aqui."); await carregarCarteira().catch(() => {}); atualizarPedidos();
-    } catch (e) { msg(/saldo insuficiente/i.test(e.message) ? "Saldo insuficiente. Faça uma recarga por Pix acima." : e.message); carregarSirius(); }
+      for (let i = 0; i < H.qtd; i++) {
+        const novo = await H.api("hydrasms/email/comprar", { metodo: "POST", corpo: { provedor: "sirius", servidor: srv.servidor, chave: crypto.randomUUID() } });
+        H.pedidos.unshift(novo); feitos++; desenhar();
+      }
+      H.filtro = "todos"; H.buscaPed = "";
+      msg("", feitos > 1 ? feitos + " Gmails comprados. Use no cadastro e aguarde os códigos aqui." : "Gmail comprado. Use no cadastro e aguarde o código aqui."); await carregarCarteira().catch(() => {}); atualizarPedidos();
+    } catch (e) { if (feitos) { await carregarCarteira().catch(() => {}); atualizarPedidos(); } msg(/saldo insuficiente/i.test(e.message) ? "Saldo insuficiente. Faça uma recarga por Pix acima." : e.message); carregarSirius(); }
     finally { H.comprandoSirius = false; desenhar(); }
     return;
   }
@@ -261,7 +300,7 @@ export function montarHydraSms(S, aviso, api) {
     H.instalado = true;
     document.addEventListener("click", (ev) => { const el = ev.target.closest("[data-hs]"); if (!el || !document.getElementById("hsRaiz")) return; acao(el).catch((e) => msg(e.message)); });
     document.addEventListener("change", (ev) => { const el = ev.target.closest("[data-hs-change]"); if (!el || !document.getElementById("hsRaiz")) return; if (el.dataset.hsChange === "pais") { H.pais = el.value; H.busca = ""; carregarCatalogo(); } });
-    document.addEventListener("input", (ev) => { const el = ev.target.closest("[data-hs-input]"); if (!el || !document.getElementById("hsRaiz")) return; if (el.dataset.hsInput === "busca-pedidos") { H.buscaPed = el.value; desenhar(); return; } if (el.dataset.hsInput === "busca") { H.busca = el.value; H.confirmar = ""; const l = document.getElementById("hsLista"); if (l) l.innerHTML = listaServicos(); } });
+    document.addEventListener("input", (ev) => { const el = ev.target.closest("[data-hs-input]"); if (!el || !document.getElementById("hsRaiz")) return; if (el.dataset.hsInput === "busca-pedidos") { H.buscaPed = el.value; desenhar(); return; } if (el.dataset.hsInput === "periodo") { H.periodo = el.value; desenhar(); return; } if (el.dataset.hsInput === "busca-serv") { H.buscaServ = el.value; desenhar(); return; } if (el.dataset.hsInput === "busca") { H.busca = el.value; H.confirmar = ""; const l = document.getElementById("hsLista"); if (l) l.innerHTML = listaServicos(); } });
   }
   const iniciar = async () => { H.aba = "email"; await carregarCarteira().catch((e) => msg(e.message)); await carregarPedidos().catch((e) => msg(e.message)); desenhar(); carregarSirius(); atualizarPedidos(); };
   if (H.estado === null) {

@@ -4,7 +4,7 @@ const brl = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "curr
 export function vCarteira({ saldo, recarga, admin, integracoes = [], recebedor = "" }, esc) {
   if (admin) {
     const ops = integracoes.filter((i) => (i.provedor || "nxgate") === "nxgate" && i.ambiente === "producao" && i.ativa);
-    return `<section class="cartao secao hs-carteira"><h2>Receber recargas</h2><p class="ajuda">As recargas das outras pessoas caem na NxGate escolhida aqui. Você compra direto com o saldo do SMSBear, sem recarregar.</p>${ops.length
+    return `<section class="cartao secao hs-carteira"><h2>Receber recargas</h2><p class="ajuda">As recargas das outras pessoas caem na NxGate escolhida aqui. Você, como administrador, compra o Gmail sem cobrança do saldo.</p>${ops.length
       ? `<div class="hs-campos"><label class="hs-campo">NxGate que recebe<select id="hsRecebedor">${recebedor ? "" : `<option value="">Escolha…</option>`}${ops.map((i) => `<option value="${esc(i.id)}"${i.id === recebedor ? " selected" : ""}>${esc(i.nome || i.id)}</option>`).join("")}</select></label><div class="hs-campo hs-btn"><button type="button" class="btn prim" data-hs="recebedor">Salvar</button></div></div>`
       : `<p class="hs-erro">Conecte uma conta NxGate em produção nas integrações de pagamento.</p>`}</section>`;
   }
