@@ -1,7 +1,8 @@
 import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.191.0';
 import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.192.0-conta1';
 import {mascote,cenaHeroi} from './mascote.mjs?v=4.191.0';
-import {pararCampanha,resumoParada,forcarCampanha,resumoForcar} from './campaign-control.mjs?v=forcar1';
+import {pararCampanha,resumoParada,forcarCampanha,resumoForcar} from './campaign-control.mjs?v=forcar2';
+import {confirmar} from './confirmar.mjs?v=1';
 import {vLimitesDiarios,decidirLimiteDiario} from './campaign-daily-view.mjs?v=1';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -230,13 +231,13 @@ globalThis.document?.addEventListener('click',async e=>{
  finally{if(estado.chave===dono){estado.ajustandoDiario=null;await carregarCampanhas();pintar();}}
 });
 globalThis.document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-dash-parar]');if(!b||!b.closest('#dashRaiz'))return;const c=(estado.campanhas||[]).find(x=>x.id===b.dataset.dashParar);if(!c||estado.parando||estado.ajustandoDiario||estado.ajustandoHorario)return;
- if(!confirm('Parar "'+c.nome+'"? Os posts que ainda não saíram serão cancelados em todas as contas. O que já foi publicado continua no ar.'))return;
+ if(!await confirmar({titulo:'Parar "'+c.nome+'"?',texto:'Os posts que ainda não saíram serão cancelados em todas as contas. O que já foi publicado continua no ar.',ok:'Parar campanha',perigo:true}))return;
  estado.parando=c.id;estado.avisoCampanha={...(estado.avisoCampanha||{})};pintar();
  try{const r=await pararCampanha(c,apiAtual);estado.avisoCampanha[c.id]='Parada: '+resumoParada(r)+' Para relançar, abra a Biblioteca.';}catch(x){estado.avisoCampanha[c.id]='Não deu para parar: '+(x.message||x);}
  finally{estado.parando=null;await carregarCampanhas();pintar();}});
 // Forçar publicação: botão (agora) e chave (nova tentativa automática nas contas da campanha).
 globalThis.document?.addEventListener('click',async e=>{const b=e.target.closest?.('[data-dash-forcar]');if(!b||!b.closest('#dashRaiz'))return;const c=(estado.campanhas||[]).find(x=>x.id===b.dataset.dashForcar);if(!c||estado.forcando)return;
- if(!confirm('Publicar de novo, agora, os posts de "'+c.nome+'" que deram erro nas contas? Só vai o que falhou antes de chegar ao Instagram; nada é duplicado.'))return;
+ if(!await confirmar({titulo:'Forçar publicação agora?',texto:'Os posts de "'+c.nome+'" que deram erro nas contas serão publicados de novo agora. Só vai o que falhou antes de chegar ao Instagram, então nada é duplicado.',ok:'Forçar agora'}))return;
  estado.forcando=c.id;estado.avisoCampanha={...(estado.avisoCampanha||{})};pintar();
  try{const r=await forcarCampanha(c,apiAtual,{agora:true});estado.avisoCampanha[c.id]=resumoForcar(r)+(r.forcados?' Em alguns minutos aparecem no Instagram.':'');}catch(x){estado.avisoCampanha[c.id]='Não deu para forçar: '+(x.message||x);}
  finally{estado.forcando=null;await carregarCampanhas();pintar();setTimeout(()=>atualizarSilencioso(),120000);}});
@@ -301,7 +302,7 @@ globalThis.document?.addEventListener('click', async (ev) => {
     const contas = contasComSuspensao(estado.contas || [], estado.dados);
     if (!contas.length) return;
     const lista = contas.map(c => '@' + c.usuario).join(', ');
-    if (!globalThis.confirm('Desconectar ' + contas.length + ' conta(s) marcadas como Suspensa ou Possível suspensão?\n\n' + lista + '\n\nUma leitura indisponível também pode indicar falha de conexão, sem suspensão confirmada. Essas contas deixarão de publicar e atualizar dados pela integração. Para voltar, será necessário reconectar.')) return;
+    if (!await confirmar({ titulo: 'Desconectar contas com suspensão?', ok: 'Desconectar', perigo: true, texto: 'Desconectar ' + contas.length + ' conta(s) marcadas como Suspensa ou Possível suspensão?\n\n' + lista + '\n\nUma leitura indisponível também pode indicar falha de conexão, sem suspensão confirmada. Essas contas deixarão de publicar e atualizar dados pela integração. Para voltar, será necessário reconectar.' })) return;
     const dono = estado.chave, api = apiAtual;
     desconectando = true; pintar();
     try {
@@ -316,7 +317,7 @@ globalThis.document?.addEventListener('click', async (ev) => {
   if (a === 'desconectar') {
     if (desconectando) return;
     const c = estado.contas?.find(c => keyConta(c) === el.dataset.v);
-    if (!c || !globalThis.confirm('Desconectar @' + c.usuario + '? Esta conta deixará de publicar e atualizar dados pela integração. As outras contas continuam conectadas. Para voltar, será necessário reconectar.')) return;
+    if (!c || !await confirmar({ titulo: 'Desconectar @' + c.usuario + '?', ok: 'Desconectar', perigo: true, texto: 'Esta conta deixará de publicar e atualizar dados pela integração. As outras contas continuam conectadas. Para voltar, será necessário reconectar.' })) return;
     const dono = estado.chave, api = apiAtual;
     desconectando = true; pintar();
     try {

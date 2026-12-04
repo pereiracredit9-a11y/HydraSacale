@@ -44,7 +44,7 @@ export function resumoParada(r) {
 // agora=true publica de novo, já, os posts da campanha que estão com erro em cada conta.
 export async function forcarCampanha(c, api, { ligar, agora = false, maxRodadas = 10 } = {}) {
   const fonte = fonteCampanha(c), destinos = [...new Set(c.destinos || Object.keys(c.agenda || {}))];
-  const total = { forcados: 0, erros: [] };
+  const total = { forcados: 0, erros: [], comErro: 0, atrasados: 0, publicando: 0 };
   await Promise.all(destinos.map(async key => {
     const [integracao, conta] = key.split('/'), cabecalhos = { 'x-estudio-integracao': integracao, 'x-estudio-conta': conta };
     for (let i = 0; i < maxRodadas; i++) {
@@ -52,6 +52,7 @@ export async function forcarCampanha(c, api, { ligar, agora = false, maxRodadas 
       try { r = await api('importacao-perfil/forcar-fonte', { metodo: 'POST', corpo: { fonte, agora, ...(typeof ligar === 'boolean' && i === 0 ? { ligar } : {}) }, cabecalhos }); }
       catch (e) { total.erros.push(key + ': ' + (e.message || e)); break; }
       total.forcados += r.forcados || 0;
+      if (i === 0) { total.comErro += r.comErro || 0; total.atrasados += r.atrasados || 0; total.publicando += r.publicando || 0; }
       total.erros.push(...(r.erros || []).map(x => key + ': ' + x.erro));
       if (!agora || !r.pendentes) break;
     }
@@ -61,7 +62,10 @@ export async function forcarCampanha(c, api, { ligar, agora = false, maxRodadas 
 }
 
 export function resumoForcar(r) {
-  const partes = [r.forcados ? r.forcados + ' post(s) enviados de novo' : 'Nenhum post com erro para forçar agora'];
+  const partes = [];
+  if (r.forcados) partes.push(r.forcados + ' post(s) enviados agora' + (r.atrasados ? ' (' + r.atrasados + ' estavam parados sem envio' + (r.comErro ? ', ' + r.comErro + ' com erro' : '') + ')' : ''));
+  if (r.publicando) partes.push(r.publicando + ' ainda sendo processado(s) pelo Instagram: vídeo leva alguns minutos, não foi repetido para não duplicar');
+  if (!partes.length) partes.push('Nenhum post parado ou com erro nas contas desta campanha');
   if (r.erros.length) partes.push(r.erros.length + ' não deu: ' + r.erros.slice(0, 2).join(' · '));
   return partes.join(' · ') + '.';
 }

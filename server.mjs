@@ -217,17 +217,21 @@ function rotas(ref, dependencies = {}) {
         if (req.method !== 'POST' || !cronAutorizado(req)) return responder(res, 401, { erro: 'Não autorizado.' });
         const body = await lerJSONCorpo(req);
         if (![body.owner, body.integration].every(x => /^[0-9a-f-]{36}$/i.test(x || '')) || !/^[a-zA-Z0-9_-]{1,120}$/.test(body.account || '')) return responder(res, 400, { erro: 'Contexto inválido.' });
-        const ctx = await integracoes.contexto(body.owner, body.integration, body.account);
+        // Tempo de cada etapa no log (o cron da Meta tem 55 s): mostra onde uma publicação travou.
+        const t0 = Date.now(), marcas = []; const marca = (n) => marcas.push(n + '=' + (Date.now() - t0) + 'ms');
+        const ctx = await integracoes.contexto(body.owner, body.integration, body.account); marca('abrir');
         try {
           if (!ctx.estudio.officialClient) return responder(res, 409, { erro: 'A conta não usa Instagram oficial.' });
           // Orçamento total < 60s da Vercel: um job pendente (reserva CAS evita duplicar) e sincronização limitada pelo prazo.
           const prazo = Date.now() + 35_000;
-          await ctx.estudio.officialClient.processarPendentes(); await ctx.estudio.sincronizar({ prazo });
+          await ctx.estudio.officialClient.processarPendentes(); marca('publicar'); await ctx.estudio.sincronizar({ prazo }); marca('sincronizar');
           if (Date.now() < prazo) await ctx.estudio.officialClient.observar().catch(() => {}); // observação real, no máx. 1x/hora
           // O commit estava dentro do comentário acima: o que o tick sincronizava se perdia e era refeito no minuto seguinte.
           // Grava só se mudou e sempre atualiza o índice que o pg_cron consulta (migração 024).
-          await integracoes.commit(ctx, { agenda: true });
+          await integracoes.commit(ctx, { agenda: true }); marca('gravar');
+          console.log('[instagram-cron]', body.account, marcas.join(' '));
           return responder(res, 200, { ok: true });
+        } catch (e) { console.error('[instagram-cron]', body.account, marcas.join(' '), 'erro:', e.message); throw e;
         } finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
       }
       if (caminho === '/api/instagram/webhook') {

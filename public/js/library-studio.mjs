@@ -7,7 +7,7 @@ import {vPlanos,vGruposLegendas,vPreferenciaConta,vFormatoEditor} from './librar
 import {casarDesempenho,escolherMelhores,aplicarMelhores} from './library-repost.mjs?v=4.191.0';
 import {importarBiblioteca,rotinaPadrao,horariosRotina,validarConteudo,erroDeEnvio} from './library-model.mjs?v=4.191.0';
 import {montarPlano,executarPlano,chaveDestino} from './profile-batch.mjs';
-import {fonteCampanha,pararCampanha,reabrirCampanha,resumoParada,forcarCampanha} from './campaign-control.mjs?v=forcar1';
+import {fonteCampanha,pararCampanha,reabrirCampanha,resumoParada,forcarCampanha} from './campaign-control.mjs?v=forcar2';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROSTOS=['contas','posts','seguidores','curtidas','comentarios','media','upload','story'];
 const quandoCurto=t=>{const hoje=new Date().toLocaleDateString('sv-SE');return (t.slice(0,10)===hoje?'hoje':'em '+t.slice(8,10)+'/'+t.slice(5,7))+' às '+t.slice(11);};
