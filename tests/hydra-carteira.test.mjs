@@ -90,13 +90,13 @@ test("cadastro cobra 0,50, teto 0,70 para mail.com e email.com; outros domínios
   s.forn.custo = 80; await assert.rejects(s.c.comprar(cadastro()), (e) => e.status === 409);
   assert.equal(await s.store.saldo("u1"), 450);
 });
-test("aba cobra custo + 1,00, devolve a diferença e mostra o preço final", async () => {
+test("aba cobra o custo do fornecedor, sem margem, devolve a diferença e mostra o preço final", async () => {
   const s = await montar(); await s.store.creditar("u1", 1000, "t");
-  assert.deepEqual((await s.c.precos(false, "email", { site: "instagram.com" })).precos.map((p) => p.centavos), [350, 150]);
+  assert.deepEqual((await s.c.precos(false, "email", { site: "instagram.com" })).precos.map((p) => p.centavos), [250, 50]);
   assert.deepEqual((await s.c.precos(true, "email", { site: "instagram.com" })).precos.map((p) => p.centavos), [250, 50]);
   s.forn.cobrado = 180;
   const p = await s.c.comprar({ owner: "u1", tipo: "sms", uso: "aba", service: "whatsapp", country: "brazil" });
-  assert.equal(s.forn.chamadas[0][1].maxPrice, 2); assert.equal(p.preco, 280); assert.equal(await s.store.saldo("u1"), 720);
+  assert.equal(s.forn.chamadas[0][1].maxPrice, 2); assert.equal(p.preco, 180); assert.equal(await s.store.saldo("u1"), 820);
 });
 test("administrador compra sem saldo; sem saldo o fornecedor não é chamado", async () => {
   const s = await montar();
@@ -196,14 +196,14 @@ test("repetir a chave de uma compra sem resposta retoma a mesma compra depois de
   assert.equal(await s.store.saldo("u1"), 450);
 });
 
-test("cadastro com Gmail: não admin paga custo + margem, admin 0, teto de custo explícito e preço exposto antes de comprar", async () => {
+test("cadastro com Gmail: não admin paga o custo, admin 0, teto de custo explícito e preço exposto antes de comprar", async () => {
   const s = await montar(); await s.store.creditar("u1", 1000, "t");
-  assert.deepEqual(await s.c.precoCadastro(false, "gmail.com"), { domain: "gmail.com", centavos: 350, tetoCusto: 300, disponivel: true });
+  assert.deepEqual(await s.c.precoCadastro(false, "gmail.com"), { domain: "gmail.com", centavos: 250, tetoCusto: 300, disponivel: true });
   assert.deepEqual(await s.c.precoCadastro(true, "gmail.com"), { domain: "gmail.com", centavos: 0, tetoCusto: 300, disponivel: true });
   assert.deepEqual(await s.c.precoCadastro(false), { domain: "mail.com", centavos: 50, tetoCusto: 70, disponivel: true });
   s.forn.cobrado = 250; const p = await s.c.comprar(cadastro({ domain: "gmail.com" }));
   const [, d] = s.forn.chamadas[0]; assert.deepEqual([d.site, d.domain, d.maxPrice], ["instagram.com", "gmail.com", 2.5]);
-  assert.equal(p.preco, 350); assert.equal(p.uso, "cadastro"); assert.equal(await s.store.saldo("u1"), 650);
+  assert.equal(p.preco, 250); assert.equal(p.uso, "cadastro"); assert.equal(await s.store.saldo("u1"), 750);
   const adm = await s.c.comprar({ ...cadastro({ domain: "gmail.com" }), owner: "adm", admin: true }); assert.equal(adm.preco, 0);
   // Acima do teto de custo: não compra nem cobra.
   const caro = await montar(); await caro.store.creditar("u1", 1000, "t"); caro.forn.precosEmail = async () => ({ precos: [{ site: "instagram.com", domain: "gmail.com", centavos: 301, estoque: 9 }] });
@@ -211,12 +211,12 @@ test("cadastro com Gmail: não admin paga custo + margem, admin 0, teto de custo
   assert.equal((await caro.c.precoCadastro(false, "gmail.com")).disponivel, false);
   // Cobrado abaixo do cotado: devolve a diferença, como na aba.
   const barato = await montar(); await barato.store.creditar("u1", 1000, "t"); barato.forn.cobrado = 200;
-  const pb = await barato.c.comprar(cadastro({ domain: "gmail.com" })); assert.equal(pb.preco, 300); assert.equal(await barato.store.saldo("u1"), 700);
+  const pb = await barato.c.comprar(cadastro({ domain: "gmail.com" })); assert.equal(pb.preco, 200); assert.equal(await barato.store.saldo("u1"), 800);
 });
 
-test("resumo da carteira traz precoCadastroGmail: custo + margem, admin 0, null sem estoque ou com falha do fornecedor", async () => {
+test("resumo da carteira traz precoCadastroGmail: custo, admin 0, null sem estoque ou com falha do fornecedor", async () => {
   const s = await montar();
-  const r = await s.c.resumo("u1"); assert.equal(r.precoCadastroGmail, 350); assert.equal(r.precoCadastro, 50);
+  const r = await s.c.resumo("u1"); assert.equal(r.precoCadastroGmail, 250); assert.equal(r.precoCadastro, 50);
   assert.equal((await s.c.resumo("adm", true)).precoCadastroGmail, 0);
   s.forn.precosEmail = async () => ({ precos: [{ site: "instagram.com", domain: "gmail.com", centavos: 250, estoque: 0 }] });
   assert.equal((await s.c.resumo("u1")).precoCadastroGmail, null);
@@ -241,7 +241,7 @@ test("preço do Gmail: acha a oferta mesmo se o filtro por domínio do fornecedo
   const s=await montar(),linha=(extra={})=>({site:"instagram.com",domain:"gmail.com",centavos:99,estoque:4,...extra});
   const lista=(precos)=>async({domain})=>({precos:domain?[]:precos});
   s.forn.precosEmail=lista([linha({domain:"Gmail.com"})]);
-  let r=await s.c.resumo("u1");assert.equal(r.precoCadastroGmail,199);assert.ok(!("motivoGmail" in r));
+  let r=await s.c.resumo("u1");assert.equal(r.precoCadastroGmail,99);assert.ok(!("motivoGmail" in r));
   assert.equal((await s.c.resumo("adm",true)).precoCadastroGmail,0);
   await s.store.creditar("u1",500,"t");await s.c.comprar(cadastro({domain:"gmail.com"}));assert.equal(s.forn.chamadas[0][1].domain,"gmail.com");
   for(const [precos,motivo,admin] of [[[],/não listou gmail\.com/,false],[[linha({estoque:0})],/sem estoque/,false],[[linha({centavos:301})],/acima do limite/,false],[[linha({centavos:301})],/R\$ 3,01/,true]]){

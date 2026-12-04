@@ -23,11 +23,11 @@ async function montar({configurado=true}={}){
 }
 const pedir=(extra={})=>({owner:'u1',tipo:'email',uso:'aba',provedor:'sirius',servidor:1,origin:'',...extra});
 
-test('usuário paga custo + R$ 1,00 do saldo e o Sirius recebe a chave do pedido e o servidor',async()=>{
+test('usuário compra da carteira pública: preço 0, saldo dele intacto e o Sirius recebe a chave e o servidor',async()=>{
   const s=await montar();await s.store.creditar('u1',1000,'teste');
   const r=await s.c.comprar(pedir({servidor:2}));
-  assert.equal(r.provedor,'sirius');assert.equal(r.preco,350);assert.equal(r.email,'conta@gmail.com');assert.equal(r.status,'waiting');
-  assert.equal(await s.store.saldo('u1'),650);
+  assert.equal(r.provedor,'sirius');assert.equal(r.preco,0);assert.equal(r.email,'conta@gmail.com');assert.equal(r.status,'waiting');
+  assert.equal(await s.store.saldo('u1'),1000);
   assert.equal(s.client.compras.length,1);assert.equal(s.client.compras[0].servidor,2);assert.match(s.client.compras[0].ref,/^[0-9a-f-]{36}$/);
 });
 
@@ -37,16 +37,16 @@ test('administrador compra sem usar saldo',async()=>{
   assert.equal(r.preco,0);assert.equal(s.client.compras.length,1);assert.equal(await s.store.saldo('adm'),0);
 });
 
-test('sem saldo nada é comprado',async()=>{
-  const s=await montar();await s.store.creditar('u1',100,'teste');
-  await assert.rejects(s.c.comprar(pedir()),/saldo/i);
-  assert.equal(s.client.compras.length,0);assert.equal(await s.store.saldo('u1'),100);
+test('quem não tem saldo próprio também compra: a carteira pública paga',async()=>{
+  const s=await montar();
+  const r=await s.c.comprar(pedir());assert.equal(r.preco,0);
+  assert.equal(s.client.compras.length,1);assert.equal(await s.store.saldo('u1'),0);
 });
 
-test('limite de preço da pessoa vale sobre o preço final e não debita',async()=>{
+test('o preço não é cobrado de ninguém, então o limite de preço não bloqueia',async()=>{
   const s=await montar();await s.store.creditar('u1',1000,'teste');
-  await assert.rejects(s.c.comprar(pedir({maxPrice:3})),/limite/i);
-  assert.equal(s.client.compras.length,0);assert.equal(await s.store.saldo('u1'),1000);
+  await s.c.comprar(pedir({maxPrice:2}));
+  assert.equal(s.client.compras.length,1);assert.equal(await s.store.saldo('u1'),1000);
 });
 
 test('sem estoque, o saldo é devolvido e a mensagem não expõe o fornecedor',async()=>{
@@ -75,7 +75,7 @@ test('código chega, o pedido vira recebido e o saldo não volta',async()=>{
   const r=await s.c.comprar(pedir());
   s.client.estadoPedido={status:'completed',email:'conta@gmail.com',codes:[{code:'482913'}],last_code:'482913'};
   s.c.consultas.clear();const p=await s.c.consultar('u1',false,r.id);
-  assert.equal(p.status,'received');assert.equal(p.codigo,'482913');assert.equal(await s.store.saldo('u1'),1000-349);
+  assert.equal(p.status,'received');assert.equal(p.codigo,'482913');assert.equal(await s.store.saldo('u1'),1000);
 });
 
 test('pedido encerrado sem código devolve o saldo uma única vez',async()=>{
@@ -92,7 +92,7 @@ test('cancelar recusado pelo Sirius mantém o pedido e o saldo; novo código no 
   const r=await s.c.comprar(pedir());
   s.client.falhas.push(erroSirius('NOT_CANCELLABLE'));
   await assert.rejects(s.c.cancelar('u1',false,r.id),/não pode mais ser cancelado/);
-  assert.equal(await s.store.saldo('u1'),1000-349);
+  assert.equal(await s.store.saldo('u1'),1000);
   s.client.estadoPedido={status:'completed',email:'conta@gmail.com',codes:[{code:'111111'}],last_code:'111111'};
   s.c.consultas.clear();await s.c.consultar('u1',false,r.id);
   await assert.rejects(s.c.reutilizar('u1',false,r.id,''),/novos códigos sozinho/);
@@ -111,11 +111,11 @@ test('Sirius não configurado: não oferece, não debita e não compra',async()=
   assert.equal(await s.store.saldo('u1'),1000);
 });
 
-test('oferta lista os dois servidores com margem; administrador vê o preço real e a marca de gratuidade',async()=>{
+test('oferta é igual para todos: preço do Sirius, gratuita para a pessoa e com o saldo da carteira pública',async()=>{
   const s=await montar();
   const u=await s.c.ofertaSirius(false);
-  assert.deepEqual(u.servidores.map(x=>[x.servidor,x.centavos,x.disponivel]),[[1,349,true],[2,350,true]]);
-  const adm=await s.c.ofertaSirius(true);assert.deepEqual(adm.servidores.map(x=>x.centavos),[349,350]);assert.equal(adm.gratis,true);assert.equal(u.gratis,false);
+  assert.deepEqual(u.servidores.map(x=>[x.servidor,x.centavos,x.disponivel]),[[1,249,true],[2,250,true]]);
+  assert.equal(u.gratis,true);assert.ok('saldoSirius' in u);
 });
 
 test('só o aba aceita Sirius; cadastro e SMS continuam no SMSBear',async()=>{

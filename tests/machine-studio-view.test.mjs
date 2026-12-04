@@ -10,8 +10,8 @@ test("Machine Studio: galeria mostra os 3 workflows para todos, com o desenho do
   const h=tela(false,{erro:"Aplique supabase/migracao-020-machine-studio.sql no Supabase para guardar a configuração do Machine Studio."});
   for(const n of ["Motion Clone","Motion Transfer","Upscale V.2"])assert.match(h,new RegExp(n.replace(".","\.")));
   assert.equal((h.match(/data-ms="abrir"[^>]*data-wf=/g)||[]).length,6);          // capa e botão de cada cartão abrem o workflow
-  assert.equal((h.match(/3 nós/g)||[]).length,2);assert.match(h,/2 nós/);assert.doesNotMatch(h,/4 nós/);   // entradas + resultado: Motion 2+1, Upscale 1+1
-  assert.equal((h.match(/class="ms-mini-grafo"/g)||[]).length,3);
+  assert.equal((h.match(/class="ms-card ms-card2"/g)||[]).length,3);assert.match(h,/ms-fluxo-mini/);assert.match(h,/Movimento/);assert.match(h,/Melhorar/);
+  assert.doesNotMatch(h,/Wan 3.0|data-ms-wan/);
   assert.match(h,/Você já pode ver todos os workflows/);
   assert.doesNotMatch(h,/migracao-020|chave do fal|ms-config/);
 });
@@ -20,7 +20,8 @@ test("Machine Studio: workflow aberto é uma tela em nós (entradas → resultad
   assert.match(h,/ms-pagina-canvas/);assert.equal((h.match(/class="ms-no ms-no-in /g)||[]).length,2);assert.doesNotMatch(h,/ms-no-proc/);assert.match(h,/ms-no-out/);
   assert.equal(linhas(h),2);                        // cada entrada liga direto no resultado
   assert.equal((h.match(/data-ms-file=/g)||[]).length,2);
-  assert.doesNotMatch(h,/data-ms-res=/);assert.match(tela(false,{},{aberto:"motion-clone",opcoesAberto:true}),/ms-opcoes[\s\S]*data-ms-res="motion-clone"/);   // resolução fica na gaveta de opções
+  assert.match(h,/ms-compositor/);assert.match(h,/class="ms-passos"/);assert.match(h,/data-ms-res="motion-clone"/);   // painel central com passos e qualidade
+  assert.match(tela(false,{},{aberto:"motion-clone",opcoesAberto:true}),/ms-opcoes[\s\S]*data-ms-res="motion-clone"/);   // resolução fica na gaveta de opções
   assert.match(h,/data-ms="rodar"[^>]*disabled/);assert.match(h,/Gerar \(em breve\)/);assert.match(h,/data-ms="voltar"/);assert.match(h,/data-ms="zoom"/);
   assert.match(h,/data-ms-vista/);assert.match(h,/translate\(0px,0px\) scale\(1\)/);assert.match(h,/ms-grupo plum/);assert.match(h,/ms-minimapa/);   // tela cheia, grupo colorido e minimapa
   assert.match(h,/src="\/machine-media\/motion-clone\/personagem\.png"/);assert.match(h,/Workflow de exemplo/);assert.doesNotMatch(h,/Solte a imagem aqui/);   // Motion Clone abre com as mídias de exemplo

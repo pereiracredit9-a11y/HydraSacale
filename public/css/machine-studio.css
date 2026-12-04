@@ -167,3 +167,73 @@
 .ms-passo b { color: var(--texto); }
 .ms-passo code { padding: 1px 6px; border-radius: 6px; background: var(--superficie); border: 1px solid var(--linha); font-size: 12.5px; }
 
+
+/* ===== Galeria por categoria ===== */
+.ms-secao { display: grid; gap: 12px; }
+.ms-secao > h2 { margin: 6px 0 0; font-size: 13px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--texto-3); font-weight: 700; }
+.ms-card2 { --wf: #888; position: relative; transition: transform .18s, border-color .18s, box-shadow .18s; }
+.ms-card2:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--wf) 60%, var(--linha)); box-shadow: 0 14px 34px color-mix(in srgb, var(--wf) 22%, transparent); }
+.ms-card2-topo { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 22px; width: 100%; min-height: 150px; padding: 18px; border: 0; border-bottom: 1px solid var(--linha); cursor: pointer; color: inherit; text-align: left;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--wf) 34%, transparent), transparent 60%), linear-gradient(180deg, color-mix(in srgb, var(--wf) 10%, var(--superficie-2)), var(--superficie-2)); }
+.ms-card2-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: color-mix(in srgb, var(--wf) 28%, #000); color: #fff; border: 1px solid color-mix(in srgb, var(--wf) 60%, transparent); }
+.ms-card2-ico svg { width: 26px; height: 26px; }
+.ms-fluxo-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.ms-fluxo-mini i { font-style: normal; padding: 5px 11px; border-radius: 99px; background: #0007; color: #fff; font-weight: 700; border: 1px solid #ffffff22; }
+.ms-fluxo-mini i.sai { background: var(--wf); color: #000; border-color: transparent; }
+.ms-fluxo-mini em { font-style: normal; opacity: .7; }
+.ms-card2-meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--texto-3); font-size: 12.5px; }
+.ms-abrir { width: 100%; min-height: 46px; justify-content: center; margin-top: 4px; }
+
+/* ===== Painel central do workflow aberto ===== */
+.ms-compositor { position: absolute; z-index: 6; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(780px, calc(100vw - 640px)); min-width: 460px; display: grid; gap: 12px; padding: 16px 18px; border: 1px solid #ffffff24; border-radius: 26px; background: linear-gradient(180deg, #1a1a1af7, #0a0a0af7); box-shadow: 0 18px 50px #000a, inset 0 1px 0 #ffffff10; color: #e8e8e8; cursor: default; touch-action: auto; user-select: text; }
+.ms-passos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ms-passos li { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border: 1px solid #ffffff1f; border-radius: 99px; font-size: 13px; font-weight: 700; color: #b9b9b9; }
+.ms-passos li b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #ffffff14; font-size: 12px; }
+.ms-passos li.ok { color: #fff; border-color: #4ade8077; background: #4ade8014; }
+.ms-passos li.ok b { background: #4ade80; color: #000; }
+.ms-prompt { display: grid; gap: 8px; }
+.ms-prompt label { font-size: 14px; font-weight: 700; }
+.ms-prompt textarea { width: 100%; min-height: 84px; resize: vertical; padding: 12px 14px; border: 1px solid #ffffff2e; border-radius: 16px; background: #000; color: #fff; font: 15px/1.45 Arial, Helvetica, sans-serif; }
+.ms-prompt textarea:focus { outline: 2px solid #f59e0b; outline-offset: 1px; border-color: transparent; }
+.ms-ex-linha { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.ms-ex { flex: 0 0 auto; max-width: 260px; padding: 8px 12px; border: 1px solid #ffffff22; border-radius: 12px; background: #ffffff0a; color: #d8d8d8; font-size: 12.5px; text-align: left; line-height: 1.3; cursor: pointer; }
+.ms-ex:hover { border-color: #f59e0b; color: #fff; }
+.ms-comp-baixo { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.ms-opcoes-linha { display: flex; gap: 12px; flex-wrap: wrap; }
+.ms-opt { display: grid; gap: 5px; font-size: 12px; color: #aaa; }
+.ms-opt select { min-height: 44px; padding: 8px 12px; border: 1px solid #ffffff2e; border-radius: 12px; background: #000; color: #fff; font-size: 14px; }
+.ms-comp-acao { display: flex; align-items: center; gap: 14px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.ms-dica { display: inline-flex; align-items: center; gap: 8px; color: #aaa; font-size: 13px; max-width: 260px; }
+.ms-falta { color: #fbbf24; font-weight: 700; }
+.ms-gerar { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 30px; border: 0; border-radius: 99px; background: #ffd21f; color: #000; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 26px #ffd21f40; transition: transform .15s, filter .15s; }
+.ms-gerar:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+.ms-gerar:active:not(:disabled) { transform: scale(.97); }
+.ms-gerar:disabled { background: #3a3a3a; color: #8a8a8a; box-shadow: none; cursor: not-allowed; }
+.ms-dica-geral { margin: 0; color: #8f8f8f; font-size: 12.5px; line-height: 1.4; }
+.ms-dica-geral:empty { display: none; }
+.ms-imersivo.ms-sem-mapa .ms-compositor { bottom: 20px; }
+
+/* ===== Toque e telas menores ===== */
+@media (pointer: coarse) {
+  .ms-imersivo .ms-p-btn { width: 48px; height: 48px; }
+  .ms-imersivo .ms-trocar { width: 44px; height: 44px; }
+  .ms-imersivo .ms-zoom-pct { min-width: 58px; min-height: 44px; }
+  .ms-ex, .ms-opt select { min-height: 44px; }
+}
+@media (max-width: 1180px) {
+  .ms-compositor { left: 96px; right: 14px; bottom: 84px; width: auto; min-width: 0; transform: none; }
+  .ms-minimapa { display: none; }
+}
+@media (max-width: 760px) {
+  .ms-compositor { left: 10px; right: 10px; bottom: 78px; padding: 12px 12px 14px; border-radius: 20px; max-height: 56vh; overflow-y: auto; }
+  .ms-rail, .ms-dock { display: none; }
+  .ms-p-esq { left: 10px; top: 10px; min-height: 56px; }
+  .ms-p-dir { right: 10px; top: 10px; min-height: 56px; }
+  .ms-p-status { display: none; }
+  .ms-gerar { flex: 1; }
+  .ms-comp-acao { width: 100%; margin-left: 0; }
+}
+@media (max-width: 1600px) and (min-width: 1181px) {
+  .ms-compositor { left: 500px; right: 24px; width: auto; min-width: 0; transform: none; }
+  .ms-minimapa { display: none; }
+}
