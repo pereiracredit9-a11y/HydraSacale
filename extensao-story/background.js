@@ -17,7 +17,7 @@ const prazo = (p, ms = 5000) => new Promise((resolve,reject) => { const t=setTim
 async function guardar(k,v) { memoria.set(k,v); if(chrome.storage?.session) await chrome.storage.session.set({[k]:v}); }
 async function ler(k) { return chrome.storage?.session ? (await chrome.storage.session.get(k))[k] : memoria.get(k); }
 function remetentePermitido(sender) {
-  try { const u=new URL(sender.url || sender.tab?.url); return u.protocol==="chrome-extension:" || ["https://hydrascale.vercel.app", "https://hydra-sacale.vercel.app","https://escallehot.vercel.app"].includes(u.origin) || u.protocol==="http:" && ["localhost","127.0.0.1"].includes(u.hostname); } catch { return false; }
+  try { const u=new URL(sender.url || sender.tab?.url); return u.protocol==="chrome-extension:" || ["https://hydrascale.com.br", "https://www.hydrascale.com.br", "https://hydrascale.vercel.app", "https://hydra-sacale.vercel.app","https://escallehot.vercel.app"].includes(u.origin) || u.protocol==="http:" && ["localhost","127.0.0.1"].includes(u.hostname); } catch { return false; }
 }
 async function verificarAba(tab) {
   try {

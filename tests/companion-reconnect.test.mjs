@@ -10,10 +10,10 @@ const bridge=await readFile(new URL('../extensao-story/content-bridge.js',import
 const tick=()=>new Promise(r=>setImmediate(r));
 function browser(){const events=new Map(),sent=[];const win={location:{origin:'https://hydrascale.vercel.app'},addEventListener:(n,f)=>{if(!events.has(n))events.set(n,new Set());events.get(n).add(f);},removeEventListener:(n,f)=>events.get(n)?.delete(f),postMessage:m=>sent.push(m),dispatchEvent:e=>{for(const f of events.get(e.type)||[])f(e);}};return {win,sent,events,doc:{documentElement:{dataset:{estudioCompanion:'4.37.0'}}},reply:data=>win.dispatchEvent({type:'message',source:win,origin:win.location.origin,data})};}
 test('reconecta somente os painéis e Instagram abertos, sem iniciar jobs',async()=>{
- const injections=[],handlers={},tabs=[{id:1,url:'https://hydrascale.vercel.app/painel'},{id:2,url:'https://www.instagram.com/'},{id:3,url:'https://mail.google.com/'},{id:4,url:'https://evil.example/'},{id:5,url:'http://127.0.0.1:4747/painel'},{id:6,url:'https://hydra-sacale.vercel.app/painel'}];
+ const injections=[],handlers={},tabs=[{id:1,url:'https://hydrascale.vercel.app/painel'},{id:2,url:'https://www.instagram.com/'},{id:3,url:'https://mail.google.com/'},{id:4,url:'https://evil.example/'},{id:5,url:'http://127.0.0.1:4747/painel'},{id:6,url:'https://hydra-sacale.vercel.app/painel'},{id:7,url:'https://hydrascale.com.br/painel#maturador'},{id:8,url:'https://www.hydrascale.com.br/painel'},{id:9,url:'https://hydrascale.com.br.evil.example/painel'}];
  const context={URL,Map,Promise,chrome:{runtime:{onInstalled:{addListener:f=>handlers.install=f},onStartup:{addListener:f=>handlers.start=f}},tabs:{query:async()=>tabs,onUpdated:{addListener:f=>handlers.update=f}},scripting:{executeScript:async o=>injections.push(o)}}};vm.runInNewContext(reconnect,context);await tick();
- assert.deepEqual(injections.map(x=>x.target.tabId).sort(),[1,2,5,6]);assert.ok(injections.every(x=>x.files[0]==='licenca-gate.js'));assert.ok(injections.find(x=>x.target.tabId===2).files.includes('maturador-content.js'));
- injections.length=0;await handlers.install();await tick();assert.equal(injections.length,4);
+ assert.deepEqual(injections.map(x=>x.target.tabId).sort(),[1,2,5,6,7,8]);assert.ok(injections.every(x=>x.files[0]==='licenca-gate.js'));assert.ok(injections.find(x=>x.target.tabId===2).files.includes('maturador-content.js'));assert.ok(injections.find(x=>x.target.tabId===7).files.includes('content-bridge.js'));
+ injections.length=0;await handlers.install();await tick();assert.equal(injections.length,6);
  injections.length=0;handlers.update(3,{status:'complete'},tabs[2]);await tick();assert.equal(injections.length,0);
 });
 test('falha em uma aba não impede reconectar as demais',async()=>{
