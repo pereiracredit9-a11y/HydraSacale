@@ -15,8 +15,9 @@ const ICO = {
   insta: I('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor"/>'),
   alerta: I('<path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17.5v.01"/>'),
   funcoes: I('<path d="m5 12 4.5 4.5L19 7"/>'),
+  machine: I('<rect x="3" y="5" width="13" height="14" rx="2.5"/><path d="m16 10 5-3v10l-5-3"/><path d="M8 9.5v5l4-2.5z"/>'),
 };
-const ABAS = [["geral", "Visão geral"], ["usuarios", "Usuários"], ["transferir", "Transferir contas"], ["saude", "Saúde e tráfego"], ["extensao", "Extensão"], ["convites", "Convites e links"], ["avisos", "Avisos"], ["seguranca", "Segurança"], ["config", "Configurações"]];const STATUS = { aprovado: "Aprovado", pendente: "Aguardando", vencido: "Vencido", bloqueado: "Bloqueado", banido: "Banido" };
+const ABAS = [["geral", "Visão geral"], ["usuarios", "Usuários"], ["transferir", "Transferir contas"], ["saude", "Saúde e tráfego"], ["extensao", "Extensão"], ["convites", "Convites e links"], ["avisos", "Avisos"], ["seguranca", "Segurança"], ["machine", "Machine Studio"], ["config", "Configurações"]];const STATUS = { aprovado: "Aprovado", pendente: "Aguardando", vencido: "Vencido", bloqueado: "Bloqueado", banido: "Banido" };
 const EVENTOS = { "login.falha": "Falha de login", "licenca.invalida": "Chave inválida na extensão", "licenca.bloqueada": "Extensão bloqueada por excesso de tentativas", "acesso.negado": "Acesso negado (conta sem liberação)", "limite.excedido": "Limite de requisições excedido", "csrf.bloqueado": "Pedido de origem estranha bloqueado", "admin.tentativa": "Tentativa de abrir o painel admin", "usuario.cadastrado": "Novo cadastro", "captcha.falha": "Captcha falhou no cadastro", "conta.excluida": "Conta excluída pela própria pessoa" };
 const nomeEvento = (t) => EVENTOS[t] || (t.startsWith("alerta.") ? "Alerta enviado: " + t.slice(7) : "") || (t.startsWith("admin.") ? "Ação do admin: " + t.slice(6).replace(/_/g, " ") : t);
 const E = { aba: "geral", saude: null, resumo: null, usuarios: null, avisos: null, seg: null, busca: "", filtro: "todos", msg: "", erro: "", link: null, confirma: "", carregando: false, ctx: null, tr: { de: "", para: "", previa: null, ids: [] } };
@@ -24,7 +25,7 @@ const raiz = () => document.getElementById("admin");
 
 function pinta() {
   const r = raiz(); if (!r) return;
-  const corpo = { geral: vGeral, config: vConfig, saude: vSaude, usuarios: vUsuarios, transferir: vTransferir, extensao: vExtensao, convites: vConvites, avisos: vAvisos, seguranca: vSeguranca }[E.aba]();
+  const corpo = { geral: vGeral, config: vConfig, saude: vSaude, usuarios: vUsuarios, transferir: vTransferir, extensao: vExtensao, convites: vConvites, avisos: vAvisos, seguranca: vSeguranca, machine: vMachineAdmin }[E.aba]();
   const s = E.resumo, rf = s?.resumoFuncoes, pend = s?.usuarios?.pendente || 0;
   const pilula = !rf ? "" : rf.problema ? `<span class="adm-pill critico"><i></i>${rf.problema} função(ões) com problema</span>` : rf.atencao ? `<span class="adm-pill atencao"><i></i>${rf.atencao} em atenção</span>` : `<span class="adm-pill ok"><i></i>Tudo operando</span>`;
   const titulo = ABAS.find(([k]) => k === E.aba)?.[1] || "";
@@ -135,6 +136,19 @@ function vAvisos() {
   <div class="adm-linha"><label>Tipo<select name="tipo"><option value="info">Informação</option><option value="alerta">Alerta</option><option value="critico">Importante</option></select></label><label>Some sozinho em (horas, opcional)<input name="horas" type="number" min="0" max="2160" placeholder="sem prazo"></label></div><button class="adm-btn pri" type="submit">Publicar aviso</button></form>
   <ul class="adm-usuarios">${!lista ? "<li>Carregando…</li>" : lista.length ? lista.map((a) => `<li class="adm-user"><div class="adm-user-topo"><div><b>${esc(a.titulo)}</b><small>${esc(a.texto)}</small><small>${quando(a.criado_em)}${a.expira_em ? " · some em " + quando(a.expira_em) : ""}</small></div><span class="adm-status ${a.ativo ? "aprovado" : "bloqueado"}">${a.ativo ? "No ar" : "Desativado"}</span></div><div class="adm-ops"><button class="adm-btn" data-adm="aviso" data-id="${esc(a.id)}" data-acao="alternar">${a.ativo ? "Tirar do ar" : "Colocar no ar"}</button><button class="adm-btn" data-adm="aviso" data-id="${esc(a.id)}" data-acao="remover">Apagar</button></div></li>`).join("") : '<li class="adm-vazio">Nenhum aviso criado.</li>'}</ul>`;
 }
+// Machine Studio: chave do fal (guardada cifrada no servidor) e o endpoint de cada workflow.
+function vMachineAdmin() {
+  const c = E.machine; if (!c) return "<p>Carregando…</p>";
+  const ws = Object.entries(c.workflows || {});
+  return `<p class="adm-desc">A turma usa os workflows do Machine Studio com a sua conta do fal. A chave é guardada cifrada no servidor e nunca aparece para os usuários.</p>
+  <div class="adm-grade">${stat("CHAVE DO FAL", c.configurado ? "Ativa" : "Sem chave", c.configurado ? (c.origemKey === "painel" ? "salva pelo painel" : "variável de ambiente") : "a geração fica bloqueada", c.configurado ? "ok" : "atencao")}${stat("WORKFLOWS", ws.length, "visíveis para a turma")}</div>
+  <form class="adm-card adm-form adm-ms" data-adm-form="machine">
+    <label>Chave da API do fal<input type="password" name="fal_key" autocomplete="off" placeholder="${c.configurado ? "•••••••• já configurada (digite só para trocar)" : "Cole a chave do fal aqui"}"></label>
+    <div class="adm-ms-endpoints">${ws.map(([id, w]) => `<label>${esc(w.nome)}<small>endpoint do fal</small><input name="modelo:${esc(id)}" value="${esc(c.modelos?.[id] || w.modeloPadrao)}" placeholder="${esc(w.modeloPadrao)}" spellcheck="false"></label>`).join("")}</div>
+    <div class="adm-ops"><button class="adm-btn pri" type="submit">Salvar configuração</button><a class="adm-btn" href="/docs/machine-studio-setup.md" target="_blank" rel="noopener">Passo a passo</a></div>
+  </form>
+  <div class="adm-card adm-ms-passos"><b>Como deixar pronto para a turma</b><ol><li>Crie a conta em <code>fal.ai</code>, adicione crédito e gere a chave em <b>Settings › API Keys</b>.</li><li>Cole a chave acima e clique em <b>Salvar configuração</b>.</li><li>Aplique uma vez a migração <code>supabase/migracao-020-machine-studio.sql</code> no SQL Editor do Supabase.</li><li>Pronto: a turma abre o <b>Machine Studio</b> no menu e gera os vídeos. O custo vai para a sua conta do fal.</li></ol></div>`;
+}
 function vSeguranca() {
   const s = E.seg; if (!s) return "<p>Carregando…</p>";
   return `<p class="adm-desc">Tentativas estranhas das últimas 24 horas. IPs com 5 ou mais ocorrências aparecem como suspeitos.</p>
@@ -153,6 +167,7 @@ async function carregar(api, aba = E.aba) {
     if (aba === "saude") E.saude = await api("admin/saude");
     if (aba === "avisos") E.avisos = (await api("admin/avisos")).avisos;
     if (aba === "seguranca") E.seg = await api("admin/seguranca");
+    if (aba === "machine") E.machine = await api("machine-studio/config");
   } catch (e) { E.erro = e.message; }
   E.carregando = false; pinta();
 }
@@ -185,6 +200,7 @@ export function montarAdmin(S, aviso, api) {
       if (tipo === "link") return executar(async () => { const x = await api("admin/link", { metodo: "POST", corpo: d }); E.link = { ...x, email: d.email }; }, api, "Link gerado.");
       if (tipo === "conta") return executar(async () => { const x = await api("admin/conta", { metodo: "POST", corpo: d }); if (x.link) E.link = { ...x, email: d.email }; }, api, d.modo === "convite" ? "Convite gerado. Copie o link e envie para a pessoa." : "Conta criada e liberada.");
       if (tipo === "aviso") return executar(() => api("admin/avisos", { metodo: "POST", corpo: { acao: "criar", ...d } }), api, "Aviso publicado.");
+      if (tipo === "machine") { const modelos = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith("modelo:")).map(([k, v]) => [k.slice(7), String(v).trim()])); return executar(async () => { E.machine = await api("machine-studio/config", { metodo: "PUT", corpo: { fal_key: d.fal_key || "", modelos } }); f.reset(); }, api, "Configuração do Machine Studio salva."); }
       if (tipo === "ip") return executar(() => api("admin/ip", { metodo: "POST", corpo: { ip: d.ip, acao: "bloquear" } }), api, "IP bloqueado.");
     });
     r.addEventListener("click", async (e) => {

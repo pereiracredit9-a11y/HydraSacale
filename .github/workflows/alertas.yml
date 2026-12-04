@@ -32,6 +32,10 @@ jobs:
         shell: bash
         run: |
           case "$ESTUDIO_URL" in https://*) ;; *) echo 'ESTUDIO_URL precisa usar HTTPS'; exit 1 ;; esac
+          # Às 01 UTC (22h em São Paulo), inclua também contas sem posts pendentes
+          # para que recebam o resumo do dia e alertas de desempenho.
+          caminho='/api/cron?pendentes=1'
+          if [ "$(date -u +%H)" = '01' ]; then caminho='/api/cron'; fi
           curl --fail-with-body --silent --show-error --max-time 115 \
             -H "Authorization: Bearer $ESTUDIO_CRON_SECRET" \
-            "${ESTUDIO_URL%/}/api/cron?pendentes=1"
+            "${ESTUDIO_URL%/}${caminho}"

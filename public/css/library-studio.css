@@ -38,3 +38,9 @@
 .lb-fundo-giro{width:16px;height:16px;border-radius:50%;border:2px solid #ffffff33;border-top-color:#f4d975;animation:lbGiro .9s linear infinite;flex:none}
 @keyframes lbGiro{to{transform:rotate(360deg)}}
 @media(max-width:700px){.lb-fundo{left:12px;right:12px;bottom:84px;max-width:none}}
+.lb-review-account-closed{display:flex;width:100%;align-items:center;justify-content:space-between;gap:16px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.lb-review-account-closed:hover{border-color:var(--lb-accent)}
+.lb-review-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--lb-line);font-size:13px;color:var(--lb-muted)}
+.lb-review-pagination button{border:1px solid var(--lb-line);border-radius:9px;background:var(--lb-card);color:#f5f4f0;padding:9px 12px;cursor:pointer}
+.lb-review-pagination button:disabled{opacity:.4;cursor:default}
+.lb-status-busy{position:sticky;top:0;z-index:5}

@@ -166,6 +166,10 @@ function painel(){
     for(const slot of document.querySelectorAll('[data-mono-bot]'))if(!slot.querySelector('.mb-bot')){
       const [forma,cor,px]=slot.dataset.monoBot.split(',');slot.textContent='';slot.append(criarBot(forma,cor,Number(px)||44));
     }
+    // mascote de uma área já vestido com o acessório dela (ferramenta, clone…): data-mono-area="area,px"
+    for(const slot of document.querySelectorAll('[data-mono-area]'))if(!slot.querySelector('.mb-bot')){
+      const [area,px]=slot.dataset.monoArea.split(',');slot.textContent='';slot.append(mascote(area,Number(px)||44));
+    }
     for(const slot of document.querySelectorAll('[data-mono-progresso]')){
       if(!document.getElementById('monoProgressoCSS')){const css=document.createElement('style');css.id='monoProgressoCSS';css.textContent=CSS_PROGRESSO;document.head.append(css);}
       let cena=slot.querySelector('.mp-cena');if(!cena){cena=criarCenaProgresso(document,criarBot);slot.append(cena);}

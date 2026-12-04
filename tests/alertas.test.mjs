@@ -57,6 +57,25 @@ test("lote só termina quando não há publicação pendente e inclui falhas e c
   assert.match(r.eventos.find(e => e.tipo === "disparo").body, /1 publicada\(s\), 2 com falha\(s\), 1 cancelada/);
   assert.equal(avaliarAlertas(dados({ lotes, itens: [{ id: "a", status: "publicado" }, { id: "b", status: "erro" }] }), r.estado).eventos.length, 0);
 });
+test("post confirmado informa próximo horário e resumo diário é único", () => {
+  const post = { id: "p1", status: "agendado", quando: "2026-11-12T09:00", titulo: "Primeiro" };
+  const futuro = { id: "p2", status: "agendado", quando: "2026-11-13T10:00" };
+  let r = avaliarAlertas(dados({ itens: [post, futuro] }));
+  r = avaliarAlertas(dados({ agora: hora("12T09:05:00"), itens: [{ ...post, status: "publicado" }, futuro] }), r.estado);
+  assert.match(r.eventos.find(e => e.tipo === "disparo").body, /Próximo horário: 13\/11 às 10:00/);
+  r = avaliarAlertas(dados({ agora: hora("12T22:05:00"), itens: [{ ...post, status: "publicado" }, futuro] }), r.estado);
+  const resumo = r.eventos.find(e => e.tipo === "resumo");
+  assert.match(resumo.body, /1 publicação\(ões\) confirmada\(s\)/);
+  assert.match(resumo.body, /Próximo horário: 13\/11 às 10:00/);
+  assert.equal(avaliarAlertas(dados({ agora: hora("12T22:10:00"), itens: [{ ...post, status: "publicado" }, futuro] }), r.estado).eventos.filter(e => e.tipo === "resumo").length, 0);
+});
+test("resumo de ontem sai na consulta matinal se a noturna não ocorreu", () => {
+  const primeiro = iniciar({ itens: [{ id: "p", status: "agendado", quando: "2026-11-12T09:00" }] });
+  const publicado = avaliarAlertas(dados({ agora: hora("12T10:00:00"), itens: [{ id: "p", status: "publicado", quando: "2026-11-12T09:00" }] }), primeiro);
+  const r = avaliarAlertas(dados({ agora: hora("13T09:00:00"), itens: [] }), publicado.estado);
+  assert.match(r.eventos.find(e => e.tipo === "resumo").title, /resumo de ontem/);
+  assert.equal(avaliarAlertas(dados({ agora: hora("13T09:10:00"), itens: [] }), r.estado).eventos.filter(e => e.tipo === "resumo").length, 0);
+});
 test("base diária não soma views vitalícias; interrupção e primeira coleta deixam dia parcial", () => {
   let r = avaliarAlertas(dados({ metricasCompletas: true, metricas: [{ id: "antigo", views: 1000000 }] }));
   assert.equal(r.estado.resumo.views, 0); assert.equal(r.estado.resumo.parcial, true);

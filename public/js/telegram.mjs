@@ -123,7 +123,7 @@ function desenhar(S, api, aviso) {
   if (tg.erro) { raiz.innerHTML = configurar(tg.erro, "migracao-010-telegram.sql"); return ligar(raiz, S, api, aviso); }
   const t = tg.tela, vista = t === "editor" ? `editor-${tg.secao}-${tg.visao}` : t;
   if (raiz.classList && raiz.dataset) { raiz.classList.toggle("tg-entrando", vista !== raiz.dataset.vista); raiz.dataset.vista = vista; }
-  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "dashboard" ? `<div class="tgx tgh-dashboard">${vPainelDados(tg.dados)}${vDashboard()}</div>` : t === "vendas" ? vVendas(tg.dados) : t === "financeiro" ? vFinanceiro(tg.dados) : t === "remarketing" ? telaRemarketing() : t === "grupos" ? telaGrupos() : t === "clonar" ? telaClonarMidias() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
+  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "dashboard" ? `<div class="tgx tgh-dashboard">${vPainelDados(tg.dados)}${vDashboard()}</div>` : t === "vendas" ? vVendas(tg.dados) : t === "financeiro" ? vFinanceiro(tg.dados) : t === "remarketing" ? telaRemarketing() : t === "grupos" ? telaGrupos() : t === "clonar" ? telaFluxos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
   ligar(raiz, S, api, aviso);
   ligarErrosPreviaTelegram(raiz);
   carregarFotos(raiz, api);
@@ -161,7 +161,7 @@ const TITULOS = { dashboard: ["Dashboard", "Resultados dos seus bots e fluxos"],
 function hero() {
   const t = ["dashboard", "fluxos", "grupos", "clonar", "remarketing", "vendas", "financeiro"].includes(tg.tela) ? tg.tela : "robos", [titulo, sub] = TITULOS[t];
   const aba = (v, rot, attrs = `data-tg="tela" data-v="${v}"`) => `<button type="button" class="${t === v ? "sel" : ""}" aria-current="${t === v ? "page" : "false"}" ${attrs}>${rot}</button>`;
-  const nav = `<nav class="tgx-tabs tgx-secoes" aria-label="Seções do Telegram">${aba("dashboard", "Dashboard")}${aba("robos", "Meus bots")}${aba("vendas", "Minhas vendas")}${aba("financeiro", "Financeiro")}${aba("remarketing", "Remarketing")}${aba("fluxos", "Automações e fluxos")}${aba("grupos", "Grupos", 'data-tg="grupos"')}${aba("clonar", "Clonar mídias")}</nav>`;
+  const nav = `<nav class="tgx-tabs tgx-secoes" aria-label="Seções do Telegram">${aba("dashboard", "Dashboard")}${aba("robos", "Meus bots")}${aba("vendas", "Minhas vendas")}${aba("financeiro", "Financeiro")}${aba("remarketing", "Remarketing")}${aba("fluxos", "Automações e fluxos")}${aba("grupos", "Grupos", 'data-tg="grupos"')}<button type="button" data-tg="abrirreciclar">Reciclar fluxo</button></nav>`;
   if (tg.tela === "bot") return `<div class="tgx tgx-estreito">${nav}</div>`;
   if (["dashboard", "vendas", "financeiro", "remarketing"].includes(t)) return `<div class="tgx tgx-nav-apenas">${nav}</div>`;
   const acao = t === "robos" ? `<button type="button" class="tgx-btn tgx-prim" data-tg="novobot">${ico("plus", 16)}Criar bot</button>` : t === "fluxos" ? `<button type="button" class="tgx-btn tgx-prim" data-tg="novocanvas" ${tg.fluxos.length >= 20 ? "disabled" : ""}>${ico("plus", 16)}Novo fluxo</button>` : "";

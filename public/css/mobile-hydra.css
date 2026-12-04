@@ -195,6 +195,34 @@
 
 @keyframes hydraPulso { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #dashRaiz .dash-mini-st.carregando { animation: none; } }
+
+/* A cor acompanha a leitura da conta, independente de haver posts no período. */
+#dashRaiz .dash-mini-av.ativa, #dashRaiz .dash-avatar.ativa { box-shadow: 0 0 0 3px #36d98b; }
+#dashRaiz .dash-mini-av.erro, #dashRaiz .dash-avatar.erro { box-shadow: 0 0 0 3px #f05c66; }
+#dashRaiz .dash-mini-av.atencao, #dashRaiz .dash-avatar.atencao { box-shadow: 0 0 0 3px #e9ad56; }
+#dashRaiz .dash-mini-av.carregando, #dashRaiz .dash-avatar.carregando { box-shadow: 0 0 0 2px #656772; }
+#dashRaiz .dash-mini-st.erro { background: #f05c66; }
+#dashRaiz .dash-mini-st.atencao { background: #e9ad56; }
+
+@media (max-width: 599px) {
+  #dashCorpo > .dash-kpis { order: 2; }
+  #dashCorpo > .dash-overview-grid:has(.dash-chart) { order: 3; }
+  #dashCorpo > .dash-campanhas { order: 4; }
+  #dashCorpo > .dash-contas-bloco { order: 5; }
+  #dashCorpo > .dash-bloco:has(.dash-format-cards) { order: 6; }
+  #dashCorpo > .dash-destaques { order: 7; }
+  #dashCorpo > .dash-overview-grid:not(:has(.dash-chart)) { order: 8; }
+  #dashRaiz .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #dashRaiz .dash-kpis > article { background: #171a20 !important; color: #f7f8fa; border-color: #ffffff20; }
+  #dashRaiz .dash-kpis > article:nth-child(1) { background: linear-gradient(145deg, #174b69, #102a39) !important; border-color: #3bb9ef55; }
+  #dashRaiz .dash-kpis > article:nth-child(2) { background: linear-gradient(145deg, #344575, #1c2647) !important; border-color: #8194f055; }
+  #dashRaiz .dash-kpis > article:nth-child(3) { background: linear-gradient(145deg, #68501b, #3a2b14) !important; border-color: #e8b84955; }
+  #dashRaiz .dash-kpis > article:nth-child(4) { background: linear-gradient(145deg, #653056, #381d39) !important; border-color: #df78be55; }
+  #dashRaiz .dash-kpis > article:nth-child(5) { background: linear-gradient(145deg, #216052, #14362f) !important; border-color: #55d8b055; }
+  #dashRaiz .dash-kpis > article:nth-child(6) { background: linear-gradient(145deg, #493c73, #292344) !important; border-color: #aa8af255; }
+  #dashRaiz .dash-kpis .dash-kpi-head span, #dashRaiz .dash-kpis > article > b { color: #fff; }
+  #dashRaiz .dash-kpis > article > small { color: #d6dce3; }
+}
 @media (max-width: 800px) {
   /* o desenho do mascote acompanha o tamanho menor */
 }

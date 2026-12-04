@@ -156,3 +156,9 @@
 .adm-criar-conta{margin-bottom:18px}.adm-criar-conta .adm-form{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:12px;align-items:end}.adm-criar-conta .adm-form label{display:grid;gap:6px}.adm-criar-conta .adm-form input,.adm-criar-conta .adm-form select{min-height:40px}@media(max-width:800px){.adm-criar-conta .adm-form{grid-template-columns:1fr}}
 .adm-senha-nova{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#171a2b;border:1px solid #6d7dff66}
 .adm-senha-nova span{font-size:12.5px;opacity:.85}.adm-senha-nova code{font-size:18px;letter-spacing:1.5px;font-weight:700;padding:6px 12px;border-radius:8px;background:#0b0d18;user-select:all}
+/* Machine Studio no painel admin: chave do fal e endpoints dos workflows */
+.adm-ms label{display:flex;flex-direction:column;gap:6px}
+.adm-ms-endpoints{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:4px}
+.adm-ms-endpoints small{opacity:.65;font-size:11.5px}
+.adm-ms-endpoints input{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.adm-ms-passos ol{margin:8px 0 0;padding-left:20px;line-height:1.7}
