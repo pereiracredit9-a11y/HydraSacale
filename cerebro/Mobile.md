@@ -38,3 +38,10 @@ Medido no portal `Hydra Mobile`, em iframe de 360/390/430 px (área útil 345/37
 Levar os alvos a 44 px (começar por `.btn`, `.slot`, `.filtro`, `.ajt-tab`) e medir de novo.
 
 Voltar: [[Início]] · Junto com: [[Design]]
+
+## Egress do Storage na campanha (05/12)
+- Novo `public/js/library-media-cache.mjs`: cada mídia é baixada 1 vez (memória + Cache Storage `hydra-midias-v1`, chave = path, teto 1 GB, validade 7 dias, limpa ao concluir). `sw.js` v279 preserva esse cache.
+- Medido em simulação 14 contas x 54 posts: no caminho de um post por vez, 270 downloads antes → 54 depois. Em lote saudável já eram 54.
+- Testes: 262 de 262 (30 arquivos de campanha, biblioteca, perfil e PWA), sendo 14 novos.
+- Não testado: navegador real, iPhone/Android, cota do Safari. Não publicado.
+- Em aberto: a Meta busca a mídia publicada por link assinado (egress por publicação); conferir no painel do Supabase qual bucket consome.
