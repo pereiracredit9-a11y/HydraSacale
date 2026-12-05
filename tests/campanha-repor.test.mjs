@@ -5,6 +5,7 @@ import { promises as fs } from "node:fs";
 import { reporPerdido, reporConta } from "../lib/campaign-repor.mjs";
 import { forcarFonteImportada } from "../lib/profile-import.mjs";
 import { normalizar } from "../lib/itens.mjs";
+import { reporAutomatico } from "../public/js/campaign-control.mjs";
 
 const FONTE = "campanha_k";
 const agora = () => Date.parse("2026-12-05T15:40:00-03:00");
@@ -32,7 +33,7 @@ test("horário que falhou é reposto com o último post da fila, uns minutos à 
   assert.equal(c.por("b").importacao.compensado.por, "z");
   assert.equal(c.por("z").importacao.compensa, "b");
   assert.deepEqual(c.cancelados, ["p-b"]);
-  assert.equal((await reporPerdido(c.e, FONTE, { agora })).resultado, "nada");
+  assert.equal((await reporPerdido(c.e, FONTE, { agora })).resultado, "aguardar");
   assert.equal(c.agendados.length, 1);
 });
 
@@ -43,18 +44,18 @@ test("não repõe se o post que falhou aparece no perfil: marca como publicado",
   assert.equal(c.agendados.length, 0);
 });
 
-test("sem conseguir olhar o perfil, ou com um post sem explicação no horário, não publica", async () => {
+test("sem conseguir olhar o perfil, ou com um post depois do último horário, não publica", async () => {
   const semOlhar = conta(base(), { semConferencia: true });
   assert.equal((await reporPerdido(semOlhar.e, FONTE, { agora })).resultado, "semConferencia");
   const estranho = conta(base(), { noPerfil: [{ createdTime: "2026-12-05T18:02:00.000Z", caption: "outra legenda" }] });
-  assert.equal((await reporPerdido(estranho.e, FONTE, { agora })).resultado, "duvida");
+  assert.equal((await reporPerdido(estranho.e, FONTE, { agora })).resultado, "coberto");
   assert.equal(semOlhar.agendados.length + estranho.agendados.length, 0);
 });
 
 test("chave desligada, erro recente, post saindo ou horário logo à frente: espera", async () => {
   assert.equal((await reporPerdido(conta(base(), { ligado: false }).e, FONTE, { agora })).resultado, "desligado");
   const recente = base(); recente[1].quando = "2026-12-05T15:30";
-  assert.equal((await reporPerdido(conta(recente).e, FONTE, { agora })).resultado, "nada");
+  assert.equal((await reporPerdido(conta(recente).e, FONTE, { agora })).resultado, "coberto");
   const saindo = base(); saindo[2].status = "publicando";
   assert.equal((await reporPerdido(conta(saindo).e, FONTE, { agora })).resultado, "aguardar");
   const perto = base(); perto[2].quando = "2026-12-05T15:55";
@@ -99,4 +100,50 @@ test("painel tem a chave de reposição e o botão de forçar só a conta; rotas
   assert.match(d, /Forçar só esta conta/);
   const s = await fs.readFile(new URL("../server.mjs", import.meta.url), "utf8");
   assert.ok(s.match(/reporSemDerrubar\(/g).length >= 4);
+});
+
+const atrasados = () => [item("a", "2026-12-05T11:00", "publicado"), item("b", "2026-12-05T12:00", "erro"), item("c", "2026-12-05T13:00", "agendado"), item("d", "2026-12-05T15:00", "erro"), item("y", "2026-12-12T09:00", "agendado"), item("z", "2026-12-12T10:00", "agendado")];
+
+test("forçar com vários atrasados manda UM só, o mais recente, e guarda os antigos; repetir o clique não solta outro", async () => {
+  const c = conta(atrasados()), enviados = [];
+  let cfg = { fuso: "America/Sao_Paulo", compensarPerdidos: true };
+  c.e.config = async () => structuredClone(cfg); c.e.gravarConfig = async (x) => { cfg = x; };
+  c.e.agendar = async (id) => { enviados.push(id); const i = c.por(id); i.status = "publicando"; i.quando = "2026-12-05T15:40"; };
+  const r = await forcarFonteImportada(c.e, { fonte: FONTE, agora: true }, { agora });
+  assert.deepEqual([r.forcados, enviados], [1, ["d"]]);
+  assert.equal(r.segurados, 2);
+  assert.deepEqual([c.por("b").status, c.por("c").status, c.por("z").status], ["pronto", "pronto", "agendado"]);
+  assert.doesNotMatch(c.por("b").erro, /foi apagado/);
+  await forcarFonteImportada(c.e, { fonte: FONTE, agora: true }, { agora });
+  assert.equal(enviados.length, 1);
+});
+
+test("último horário sem post e nada para forçar: publica outro conteúdo (post fantasma ou horário só da agenda)", async () => {
+  const fantasma = [item("a", "2026-12-05T14:00", "publicado"), item("b", "2026-12-05T15:00", "publicado"), item("z", "2026-12-12T10:00", "agendado")];
+  const c = conta(fantasma);
+  const r = await forcarFonteImportada(c.e, { fonte: FONTE, agora: true }, { agora });
+  assert.equal(r.repostos, 1);
+  assert.equal(c.por("b").status, "publicado");
+  const semItem = conta([item("a", "2026-12-05T14:00", "publicado"), item("z", "2026-12-12T10:00", "agendado")]);
+  assert.equal((await reporPerdido(semItem.e, FONTE, { agora })).resultado, "coberto");
+  assert.equal((await reporPerdido(semItem.e, FONTE, { agora, horarios: ["2026-12-05T14:00", "2026-12-05T15:00"] })).resultado, "reposto");
+});
+
+test("automático não envia o atrasado antigo; só repõe o último horário, um por chamada", async () => {
+  const c = conta(atrasados());
+  assert.equal(await reporConta(c.e, { agora }), 1);
+  assert.deepEqual(c.agendados.map((x) => x[0]), ["z"]);
+  assert.deepEqual([c.por("b").status, c.por("c").status], ["pronto", "pronto"]);
+  assert.equal(await reporConta(c.e, { agora }), 0);
+});
+
+test("painel aberto pede a reposição sozinho: só com a chave ligada, só conta com falta e no máximo a cada 30 min", async () => {
+  const chamadas = [], memo = new Map(), guarda = { getItem: (k) => memo.get(k), setItem: (k, v) => memo.set(k, v) };
+  const api = async (rota, o) => { chamadas.push(o.corpo); return { repostos: 1 }; };
+  const linhas = () => [{ key: "i/falta", reais: 7, horasPassadas: 9 }, { key: "i/ok", reais: 9, horasPassadas: 9 }, { key: "i/lendo", reais: null, horasPassadas: 9 }];
+  const campanhas = [{ id: "k", status: "agendada", compensarPerdidos: true }, { id: "n", status: "agendada" }];
+  assert.equal((await reporAutomatico(campanhas, linhas, api, { guarda, agora: 1e9 })).length, 1);
+  await reporAutomatico(campanhas, linhas, api, { guarda, agora: 1e9 + 60000 });
+  assert.equal(chamadas.length, 1);
+  assert.equal(chamadas[0].auto, true);
 });

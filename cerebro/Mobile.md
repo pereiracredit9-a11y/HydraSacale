@@ -67,3 +67,8 @@ Voltar: [[Início]] · Junto com: [[Design]]
 - Painel: horário só conta como postado com publicação própria depois dele; Stories não contam. Botão "Remover conta da campanha" em "Ver onde e quando foi postado" (pvf NÃO foi removida).
 - Falhas rápidas de algumas contas: texto do erro ainda não visto; agora sai no log `[instagram-publicar]`.
 - ANTES DE PUBLICAR: falhas das últimas 24 h passam a ser conferidas e, com "Forçar postagem" ligado, reenviadas sozinhas.
+
+## Conferência de toque do painel (05/12)
+- CSS: botões do cartão da campanha, X ocultar, ranking e confirmações com 44 px no celular; painel do ranking não sai mais pela esquerda; @ comprido quebra dentro do cartão.
+- Atenção: `mobile-hydra.css` carrega depois e força `width:auto!important` nos filhos do cartão de conta; use seletor mais específico.
+- Pendente (comportamento, não CSS): "Forçar só esta conta" envia sem pedir confirmação.

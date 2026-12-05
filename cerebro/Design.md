@@ -81,3 +81,12 @@ Voltar: [[Início]] · Junto com: [[Mobile]]
 - Dados: `lib/ranking-geral.mjs`; views vêm da soma diária do motor de avisos (`ranking-views/<dono>`), cache de 5 min. Mês acumula a partir da publicação.
 - Quem já tinha desligado o ranking de faturamento fica de fora até ligar na engrenagem. Nunca sai e-mail, @ nem id.
 - Bolso: conferir posição do botão sobre a barra inferior no celular.
+
+## Reposição: um post por vez (05/12)
+- Regra do dono: último horário sem post -> sai UM outro conteúdo; nunca vários de uma vez. Forçar manda só o atrasado mais recente; os antigos ficam "pronto" em Posts.
+- Painel aberto pede a reposição sozinho (chave ligada, no máx. a cada 30 min por conta).
+- Conta desconectada: avisos mostram o @ e dizem para reconectar; Zernio só aparece em integração Zernio.
+
+## Ranking em vidro prisma com pódio (05/12)
+- Vidro com blur + borda prisma + reflexo; alternativa opaca sem backdrop-filter. Troféu ouro, medalhas prata/bronze em SVG; 4º+ em chip.
+- Cores do prisma fora da faixa que o gerador do Mono Bots acinzenta.

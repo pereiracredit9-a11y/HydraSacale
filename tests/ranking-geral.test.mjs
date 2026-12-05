@@ -97,3 +97,23 @@ test("ligado no servidor, no resumo diário e no painel", async () => {
   assert.match(await ler("../public/js/app.mjs"), /instalarRankingGeral\(api\)/);
   assert.match(await ler("../public/index.html"), /ranking-flutuante\.css/);
 });
+
+test("pódio: troféu no 1º, medalhas de prata e bronze, número em chip do 4º em diante", () => {
+  const linhas = [1, 2, 3, 4].map((posicao) => ({ posicao, nome: "P" + posicao, foto: "", contas: 1, views: 10, meu: false }));
+  const h = vRankingGeral({ aberto: true, periodo: "mes", dados: { linhas, eu: {} } });
+  const item = (n) => h.split('<li class="rg-linha')[n].split("</li>")[0];
+  assert.match(item(1), /rg-trofeu-ouro/); assert.match(item(2), /rg-medalha prata/); assert.match(item(3), /rg-medalha bronze/);
+  assert.match(item(4), /rg-chip[^>]*>4</); assert.doesNotMatch(item(4), /<svg/);
+  for (const [n, t] of [[1, "1º lugar"], [2, "2º lugar"], [3, "3º lugar"]]) assert.match(item(n), new RegExp(t));
+  assert.match(h, /data-ativo="mes"[\s\S]*rg-ind/);
+  assert.doesNotMatch(h, /🏆|🥈|🥉/);
+});
+
+test("vidro prisma: blur com alternativa opaca, temas, sem animação quando pedido e toque de 44 px", async () => {
+  const css = await fs.readFile(new URL("../public/css/ranking-flutuante.css", import.meta.url), "utf8");
+  assert.match(css, /backdrop-filter:\s*blur\([\d.]+px\) saturate/);
+  assert.match(css, /@supports not \(\(backdrop-filter/);
+  assert.match(css, /\[data-theme=["']?foxpriv/); assert.match(css, /\[data-theme=["']?light/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce\)\{[^}]*animation:none!important/);
+  assert.match(css, /min-height:44px/); assert.match(css, /width:min\(\d+px,calc\(100% - 24px\)\)/);
+});

@@ -69,3 +69,36 @@ export function selosConta(d, { agora = Date.now(), campanhas = [] } = {}) {
 export function vSelos(selos, esc) {
   return selos.map(s => '<span class="dash-selo ' + s.tipo + '" title="' + esc(s.titulo || '') + '">' + esc(s.texto) + '</span>').join('');
 }
+
+// ---- "Ver onde e quando foi postado": resumo compacto por conta da campanha ----
+// Horário da agenda ("2026-12-05T17:00", hora local) em linguagem do dia: "hoje 17:00", "amanhã 09:00", "ontem 23:00", "03/12 09:05".
+export function quandoAgenda(t, agora = Date.now()) {
+  const ms = Date.parse(t); if (!Number.isFinite(ms)) return String(t || '');
+  const p = new Date(ms), a = new Date(agora), dia = n => new Date(a.getFullYear(), a.getMonth(), a.getDate() + n);
+  if (mesmoDia(p, a)) return 'hoje ' + hora(p);
+  if (mesmoDia(p, dia(1))) return 'amanhã ' + hora(p);
+  if (mesmoDia(p, dia(-1))) return 'ontem ' + hora(p);
+  return dois(p.getDate()) + '/' + dois(p.getMonth() + 1) + ' ' + hora(p);
+}
+// Chip de horário que faltou: só a hora quando é hoje; com o dia quando não é.
+export function horaChip(t, agora = Date.now()) {
+  const q = quandoAgenda(t, agora); return q.startsWith('hoje ') ? q.slice(5) : q;
+}
+const lista30 = (hs, agora) => hs.slice(0, 30).map(t => quandoAgenda(t, agora)).join(', ') + (hs.length > 30 ? ' e mais ' + (hs.length - 30) : '');
+// l: linha de porContaCampanha (horasPassadas, reais, passadas, erro); r: linha de rodadaAtual da conta (situacao, semPost, ultimo).
+export function resumoContaCampanha(l, r, agora = Date.now()) {
+  const n = l.horasPassadas || 0, passadas = [...(l.passadas || [])].reverse();
+  if (l.erro) return { estado: 'erro', tipo: 'atencao', texto: 'Leitura do Instagram pendente', titulo: 'Não deu para conferir as publicações desta conta agora.' };
+  if (!n) return { estado: 'espera', tipo: 'neutro', texto: 'Nenhum horário passou ainda', titulo: '' };
+  if (l.reais == null) return { estado: 'conferindo', tipo: 'neutro', texto: 'Conferindo no Instagram…', titulo: 'Horários que já passaram: ' + lista30(passadas, agora) };
+  if (l.reais >= n) return { estado: 'ok', tipo: 'ok', texto: n === 1 ? '✓ 1 horário em dia' : '✓ Todos os ' + n + ' horários em dia', titulo: 'Horários que já passaram: ' + lista30(passadas, agora) };
+  const faltaram = [...(r?.semPost || [])].sort(), qtd = faltaram.length || n - l.reais;
+  if (r?.situacao === 'atrasado') return { estado: 'atraso', tipo: 'atraso', texto: qtd + (qtd === 1 ? ' horário sem post' : ' horários sem post'), titulo: 'Sem post no Instagram: ' + (faltaram.length ? lista30(faltaram, agora) : qtd + ' horário(s)'), faltaram };
+  return { estado: 'andamento', tipo: 'neutro', texto: 'Postando ' + (r?.ultimo ? 'o horário das ' + r.ultimo.slice(11, 16) : 'agora') + '…', titulo: 'O Instagram leva alguns minutos para mostrar o post.' };
+}
+// Selo + (só no atraso) chips com os horários que faltaram, em ordem; os 6 mais recentes visíveis, o resto vira "+N".
+export function vResumoContaCampanha(s, esc, agora = Date.now()) {
+  const f = s.faltaram || [], antes = Math.max(0, f.length - 6);
+  const chips = s.estado === 'atraso' && f.length ? '<span class="dash-camp-faltaram" aria-label="Horários sem post">' + (antes ? '<span class="dash-camp-hora mais" title="' + esc(lista30(f.slice(0, antes), agora)) + '">+' + antes + '</span>' : '') + f.slice(-6).map(t => '<span class="dash-camp-hora">' + esc(horaChip(t, agora)) + '</span>').join('') + '</span>' : '';
+  return '<div class="dash-camp-status"><span class="dash-selo ' + s.tipo + '" title="' + esc(s.titulo || '') + '">' + esc(s.texto) + '</span>' + chips + '</div>';
+}

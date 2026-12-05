@@ -69,19 +69,39 @@ export function resumoParada(r, nome) {
 // com ela ligada, a conta tenta publicar de novo sozinha o que falhou antes do envio final (+10 min, até 3 vezes).
 // agora=true publica de novo, já, os posts da campanha que estão com erro em cada conta.
 const SEM_REPOR = {
-  duvida: 'há um post no perfil nesse horário, confira antes', semConferencia: 'não deu para conferir o perfil', aguardar: 'esperando o post que está saindo',
+  coberto: 'o último horário já tem post; horários antigos não saem em rajada', semConferencia: 'não deu para conferir o perfil', aguardar: 'esperando o post que está saindo',
   parado: 'a última reposição também falhou', semFila: 'não há mais posts na fila', limite: 'já foram 8 reposições hoje',
 };
-export async function forcarCampanha(c, api, { ligar, compensar, agora = false, maxRodadas = 10 } = {}) {
+// Agenda da conta nas últimas 24 h, como o servidor recebe.
+const horariosPassados = (lista) => [...(lista || [])].filter((t) => { const d = Date.now() - Date.parse(t); return d >= 0 && d <= 86400000; }).sort().slice(-30);
+
+// Painel aberto: conta com horário sem post pede a reposição sozinha (o servidor confere o perfil e publica no máximo um).
+export async function reporAutomatico(campanhas, linhasDe, api, { guarda, agora = Date.now() } = {}) {
+  const feitos = [];
+  for (const c of campanhas || []) {
+    if (!c.compensarPerdidos || !['agendada', 'parcial'].includes(c.status)) continue;
+    for (const l of linhasDe(c)) {
+      if (!(l.reais != null && l.reais < l.horasPassadas)) continue;
+      const marca = 'repor-auto:' + c.id + ':' + l.key;
+      if (agora - Number(guarda.getItem(marca) || 0) < 30 * 60000) continue;
+      guarda.setItem(marca, String(agora));
+      const r = await forcarCampanha({ ...c, destinos: [l.key] }, api, { agora: true, auto: true });
+      if (r.repostos) feitos.push({ campanha: c.id, key: l.key, resultado: r });
+    }
+  }
+  return feitos;
+}
+
+export async function forcarCampanha(c, api, { ligar, compensar, agora = false, auto = false, maxRodadas = 10 } = {}) {
   const fonte = fonteCampanha(c), destinos = [...new Set(c.destinos || Object.keys(c.agenda || {}))];
-  const total = { forcados: 0, erros: [], comErro: 0, atrasados: 0, publicando: 0, perdidos: 0, jaSaiu: 0, repostos: 0, semRepor: [] };
+  const total = { forcados: 0, erros: [], comErro: 0, atrasados: 0, publicando: 0, perdidos: 0, jaSaiu: 0, repostos: 0, semRepor: [], segurados: 0 };
   await Promise.all(destinos.map(async key => {
     const [integracao, conta] = key.split('/'), cabecalhos = { 'x-estudio-integracao': integracao, 'x-estudio-conta': conta };
     for (let i = 0; i < maxRodadas; i++) {
       let r;
-      try { r = await api('importacao-perfil/forcar-fonte', { metodo: 'POST', corpo: { fonte, agora, ...(typeof ligar === 'boolean' && i === 0 ? { ligar } : {}), ...(typeof compensar === 'boolean' && i === 0 ? { compensar } : {}) }, cabecalhos }); }
+      try { r = await api('importacao-perfil/forcar-fonte', { metodo: 'POST', corpo: { fonte, agora, ...(agora ? { horarios: horariosPassados(c.agenda?.[key]), repor: !!c.compensarPerdidos, ...(auto ? { auto } : {}) } : {}), ...(typeof ligar === 'boolean' && i === 0 ? { ligar } : {}), ...(typeof compensar === 'boolean' && i === 0 ? { compensar } : {}) }, cabecalhos }); }
       catch (e) { total.erros.push(key + ': ' + (e.message || e)); break; }
-      total.forcados += r.forcados || 0; total.jaSaiu += r.jaSaiu || 0; total.repostos += r.repostos || 0;
+      total.forcados += r.forcados || 0; total.jaSaiu += r.jaSaiu || 0; total.repostos += r.repostos || 0; total.segurados += r.segurados || 0;
       if (r.semRepor) total.semRepor.push(key + ': ' + (SEM_REPOR[r.semRepor] || r.semRepor));
       if (i === 0) { total.comErro += r.comErro || 0; total.atrasados += r.atrasados || 0; total.publicando += r.publicando || 0; total.perdidos += r.perdidos || 0; }
       total.erros.push(...(r.erros || []).map(x => key + ': ' + x.erro));
@@ -95,7 +115,8 @@ export async function forcarCampanha(c, api, { ligar, compensar, agora = false, 
 
 export function resumoForcar(r, nome) {
   const partes = [];
-  if (r.forcados) partes.push(r.forcados + ' post(s) enviados agora' + (r.atrasados ? ' (' + r.atrasados + ' estavam parados sem envio' + (r.comErro ? ', ' + r.comErro + ' com erro' : '') + ')' : ''));
+  if (r.forcados) partes.push(r.forcados + ' post(s) enviados agora');
+  if (r.segurados) partes.push(r.segurados + ' atrasado(s) antigo(s) guardados como prontos em Posts, para não sair tudo junto');
   if (r.perdidos) partes.push(r.perdidos + ' tinham sumido da fila do Instagram e foram recuperados');
   if (r.jaSaiu) partes.push(r.jaSaiu + ' já estavam no perfil (marcados como postados, sem repetir)');
   if (r.publicando) partes.push(r.publicando + ' ainda sendo processado(s) pelo Instagram: vídeo leva alguns minutos, não foi repetido para não duplicar');

@@ -146,3 +146,34 @@
 .dash-camp-conta-topo{flex-wrap:wrap}
 .dash-camp-remover{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #f87171;background:transparent;color:#f87171;font:600 12px system-ui;cursor:pointer}
 .dash-camp-remover:disabled{opacity:.6;cursor:default}
+/* Toque no celular: 44 px nos botões do cartão da campanha, do cartão de conta e das confirmações. */
+@media (max-width:800px),(pointer:coarse){
+#dashRaiz button.dash-camp-forcar-btn,#dashRaiz button.dash-camp-parar,#dashRaiz button[data-dash-forcar-conta]{min-height:44px}
+#dashRaiz label:has(>[data-dash-repor]),#dashRaiz label:has(>[data-dash-forcar-auto]){display:flex;align-items:center;gap:8px;min-height:44px}
+#dashRaiz .dash-camp-conta-topo a,#dashRaiz .dash-account-card footer a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+#dashRaiz .dash-account-card .dash-account-hide{top:0;right:0;width:44px;height:44px;font-size:20px}
+/* mobile-hydra.css força width:auto nos filhos do cartão: sem isto o X fica com 14 px de largura */
+#dashRaiz .dash-contas .dash-account-card>.dash-account-hide{width:44px!important}
+#dashRaiz .dash-account-card .dash-account-hide::after{content:none}
+#dashRaiz .dash-contas .dash-account-card>.dash-account-select{padding-right:40px!important}
+.hy-confirma .hy-confirma-acoes button{min-height:44px}
+}
+/* @ comprido não passa por baixo do X nem empurra Ver perfil e Forçar para fora do cartão da campanha. */
+#dashRaiz .dash-contas .dash-account-card>.dash-account-select{box-sizing:border-box;padding-right:28px}
+#dashRaiz .dash-camp-conta,#dashRaiz .dash-camp-conta>*,#dashRaiz .dash-camp-conta-topo>*{min-width:0;max-width:100%}
+#dashRaiz .dash-camp-conta-topo b{overflow-wrap:anywhere}
+
+/* "Ver onde e quando foi postado": status compacto por conta (selo + chips só no atraso). */
+#dashRaiz .dash-selo.ok{background:#22c55e1a;color:#86efac}
+#dashRaiz .dash-selo.ok:before{display:none}
+#dashRaiz .dash-camp-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;margin-top:6px}
+#dashRaiz .dash-camp-faltaram{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+#dashRaiz .dash-camp-hora{padding:2px 7px;border:1px solid #ef444440;border-radius:6px;background:#ef444412;color:#fecaca;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.4;white-space:nowrap}
+#dashRaiz .dash-camp-hora.mais{border-color:#ffffff1f;background:#ffffff0d;color:#a1a1aa;cursor:help}
+#dashRaiz .dash-camp-erro{margin:6px 0 0;color:#fca5a5;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#dashRaiz .dash-camp-conta.problema{border-color:#ef444433}
+#dashRaiz .dash-camp-conta-pe{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin-top:6px;min-width:0}
+#dashRaiz .dash-camp-prox{color:#a1a1aa;font-size:12px;white-space:nowrap}
+#dashRaiz .dash-camp-conta-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;min-width:0}
+#dashRaiz .dash-camp-conta-acoes button{max-width:100%;white-space:normal}
+@media (max-width:430px){#dashRaiz .dash-camp-conta-acoes{margin-left:0;width:100%}#dashRaiz .dash-camp-conta-acoes button{flex:1 1 auto}}

@@ -11,7 +11,7 @@ import {comExemplo} from './lib/ranking-exemplo.mjs';
 import {MaturadorZernio} from './lib/maturador-zernio.mjs';
 import {EmailPool} from './lib/email-pool.mjs';
 import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
-import {contasDashboard,dashboardConta} from './lib/dashboard.mjs';
+import {contasDashboard, painelContas, mensagemSemContaAtiva,dashboardConta} from './lib/dashboard.mjs';
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
 import {Maturador} from './lib/maturador.mjs';
 import {gerarConteudoMaturador} from './lib/maturador-ia.mjs';
@@ -620,7 +620,7 @@ function rotas(ref, dependencies = {}) {
             return responder(res,404,{erro:'Rota não encontrada.'});
           }
           if(seg[0]==='dashboard'){
-            if(m==='GET'&&seg[1]==='contas')return responder(res,200,{contas:await contasDashboard(integracoes,user.id,principal)});
+            if(m==='GET'&&seg[1]==='contas')return responder(res,200,await painelContas(integracoes,user.id,principal));
             if(m==='POST'&&seg[1]==='marcos')return responder(res,200,await push.marcos(user.id,principal));
             if(m==='POST'&&seg[1]==='conta')return responder(res,200,await dashboardConta(integracoes,user.id,principal,await lerJSONCorpo(req),new Date(),userWorkspace));
             return responder(res,404,{erro:'Rota não encontrada.'});
@@ -860,7 +860,7 @@ function rotas(ref, dependencies = {}) {
             } else if (protegido) {
               const base = path.join(P.dados, "sem-integracao", user.id.replace(/[^a-zA-Z0-9-]/g, ""));
               estudio = new Estudio(pastas(base));
-              if (m !== "GET" && m !== "HEAD" && seg[0] !== "bio-priv") return responder(res, 409, { erro: "Conecte uma integração Zernio com conta ativa em Ajustes." });
+              if (m !== "GET" && m !== "HEAD" && seg[0] !== "bio-priv") return responder(res, 409, { erro: mensagemSemContaAtiva(atual, String(req.headers["x-estudio-conta"] || url.searchParams.get("conta") || "")) });
             }
           }
         }

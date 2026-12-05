@@ -61,7 +61,7 @@ test('embaralhado por conta: cada conta tem uma ordem própria e estável', () =
   assert.notDeepEqual(a, b); assert.deepEqual([...a].sort(), posts.map(p => p.id).sort());
 });
 
-test('forçar a campanha numa conta: liga a chave e publica de novo só os posts da campanha com erro', async () => {
+test('forçar a campanha numa conta: liga a chave e publica de novo UM post da campanha por vez', async () => {
   const { forcarFonteImportada } = await import('../lib/profile-import.mjs');
   let cfg = {}; const agendados = [];
   const e = { config: async () => cfg, gravarConfig: async (c) => { cfg = c; },
@@ -73,7 +73,7 @@ test('forçar a campanha numa conta: liga a chave e publica de novo só os posts
     agendar: async (id, o) => { if (id === 'd') throw Object.assign(Error('Esta publicação pode ter chegado ao Instagram.'), { status: 409 }); agendados.push([id, o.agora]); } };
   const r = await forcarFonteImportada(e, { fonte: 'campanha_x', ligar: true, agora: true });
   assert.equal(cfg.forcarFalhas, true); assert.deepEqual(agendados, [['a', true]]);
-  assert.equal(r.forcados, 1); assert.equal(r.erros.length, 1); assert.match(r.erros[0].erro, /pode ter chegado/);
+  assert.equal(r.forcados, 1); assert.equal(r.erros.length, 0);
 });
 
 test('vídeo preso no processamento da Meta por mais de 30 min vira nova tentativa (sem envio final, sem duplicar)', async t => {
@@ -108,7 +108,7 @@ test('post de campanha que ficou "apagado" (pronto com aviso) é recuperado pelo
       { id: 'c', status: 'pronto', quando, erro: 'Esse post foi apagado no Instagram.', importacao: { fonte: 'campanha_x' } }] },
     republicarPerdido: async (id) => { feitos.push(id); return { jaSaiu: id === 'c' }; }, agendar: async () => { throw Error('não deveria'); } };
   const r = await forcarFonteImportada(e, { fonte: 'campanha_x', agora: true });
-  assert.deepEqual(feitos, ['a', 'c']); assert.equal(r.perdidos, 2); assert.equal(r.forcados, 1); assert.equal(r.jaSaiu, 1); assert.equal(r.atrasados, 0);
+  assert.deepEqual(feitos, ['a']); assert.equal(r.perdidos, 2); assert.equal(r.forcados, 1); assert.equal(r.jaSaiu, 0); assert.equal(r.atrasados, 0);
 });
 
 test('com a chave ligada, a sincronização do cron recupera sozinha o post de campanha que ficou "apagado"', async t => {
