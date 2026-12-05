@@ -70,3 +70,14 @@ Voltar: [[Início]] · Junto com: [[Mobile]]
 - Com o app fechado, views ainda dependem de cron. Bolso: conferir o corte do título em Android e iPhone.
 
 - Relógio de views: `GET /api/cron/views`, agendado por `supabase/migracao-028-views-push-cron.sql` (minutos 15 e 45; rodar uma vez depois do deploy). Só regrava conta com aviso, dia ou vídeo novo; pula conta publicando; dono sem aparelho é olhado 1x/dia.
+
+## Dashboard: erro com @, forçar por conta e repor horário (05/12)
+- Avisos de forçar/parar mostram o @ (`errosPorConta`). Botão "Forçar só esta conta" no cartão atrasado.
+- Chave "Repor horário perdido com outro post" (desligada por padrão): `lib/campaign-repor.mjs`. Só repõe após olhar o perfil; 1 por vez, 30 min entre reposições, máx. 8/dia; para se a reposição falhar.
+- Bolso: conferir os dois botões nos cartões em 390 px.
+
+## Ranking geral: troféu dourado no canto (05/12)
+- `public/js/ranking-flutuante.mjs` + `public/css/ranking-flutuante.css`: mono bot dourado, abre painel com Dia e Mês; engrenagem muda nome, foto e "Aparecer no ranking".
+- Dados: `lib/ranking-geral.mjs`; views vêm da soma diária do motor de avisos (`ranking-views/<dono>`), cache de 5 min. Mês acumula a partir da publicação.
+- Quem já tinha desligado o ranking de faturamento fica de fora até ligar na engrenagem. Nunca sai e-mail, @ nem id.
+- Bolso: conferir posição do botão sobre a barra inferior no celular.

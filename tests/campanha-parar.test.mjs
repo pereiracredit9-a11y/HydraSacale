@@ -147,3 +147,23 @@ test('já postadas: agenda refeita depois de pausa não esconde o que já saiu; 
   assert.equal(progressoReal(r2,progressoCampanha(r2,agora),dados,agora).postadas,2,'rodada nova: só o que saiu depois da parada');
   assert.equal(inicioCampanha({...c,historico:[{rodada:1,paradaEm:'2026-12-03T06:00:00Z'}]}),Date.parse(c.criadoEm),'retomar de onde parou conta desde a criação');
 });
+
+test("o que não deu ao forçar diz o @ da conta, sem códigos internos nem ponto duplicado", async () => {
+  const { resumoForcar } = await import("../public/js/campaign-control.mjs");
+  const msg = "Esta publicação pode ter chegado ao Instagram. Confira o perfil antes de tentar de novo.";
+  const base = { forcados: 6, atrasados: 0, comErro: 0, publicando: 0, perdidos: 0, jaSaiu: 0 };
+  const nomes = { "5e2a-uuid/17841415259737247": "@valdirsamucapty" };
+  const um = resumoForcar({ ...base, erros: ["5e2a-uuid/17841415259737247: " + msg] }, (k) => nomes[k]);
+  assert.equal(um, "6 post(s) enviados agora · 1 não deu: @valdirsamucapty (Esta publicação pode ter chegado ao Instagram. Confira o perfil antes de tentar de novo).");
+  // duas contas com o mesmo motivo ficam juntas; conta que o painel não conhece aparece pelo final do número.
+  const dois = resumoForcar({ ...base, erros: ["5e2a-uuid/17841415259737247: " + msg, "5e2a-uuid/1784000009999: " + msg, "5e2a-uuid/17841415259737247: Token vencido."] }, (k) => nomes[k]);
+  assert.match(dois, /3 não deu: @valdirsamucapty, conta final 9999 \(Esta publicação[^)]+\); @valdirsamucapty \(Token vencido\)/);
+  assert.doesNotMatch(dois, /5e2a-uuid|\.\./);
+});
+
+test("o painel passa o @ das contas para os avisos da campanha", async () => {
+  const d = await (await import("node:fs/promises")).readFile(new URL("../public/js/dashboard.mjs", import.meta.url), "utf8");
+  assert.match(d, /resumoForcar\(r,nomeConta\)/);
+  assert.match(d, /resumoParada\(r,nomeConta\)/);
+  assert.match(d, /errosPorConta\(r\.erros,nomeConta\)/);
+});

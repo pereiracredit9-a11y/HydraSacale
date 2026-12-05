@@ -46,43 +46,62 @@ export async function reabrirCampanha(c, api, { doInicio = false } = {}) {
   return (await api('biblioteca/campanhas/' + encodeURIComponent(c.id) + '/reabrir', { metodo: 'POST', corpo: { doInicio } })).campanha;
 }
 
-export function resumoParada(r) {
+// Os erros chegam como "integração/conta: motivo". Na tela entra o @ da conta; motivos iguais ficam juntos.
+export function errosPorConta(erros, nome) {
+  const grupos = new Map();
+  for (const texto of erros) {
+    const m = /^[^\/:\s]+\/([^:\s]+): ([\s\S]*)$/.exec(texto), motivo = (m ? m[2] : texto).trim().replace(/[.\s]+$/, '');
+    const quem = m ? nome?.(texto.slice(0, texto.indexOf(': '))) || 'conta final ' + m[1].slice(-4) : '';
+    grupos.set(motivo, (grupos.get(motivo) || new Set()).add(quem));
+  }
+  return [...grupos].map(([motivo, quem]) => [...quem].filter(Boolean).join(', ') + (quem.has('') ? motivo : ' (' + motivo + ')')).join('; ');
+}
+
+export function resumoParada(r, nome) {
   const partes = [r.cancelados + ' post(s) cancelados'];
   if (r.publicados) partes.push(r.publicados + ' já tinham saído e continuam no ar');
   if (r.publicando) partes.push(r.publicando + ' estavam saindo agora (confira em Posts)');
-  if (r.erros.length) partes.push(r.erros.length + ' com erro: ' + r.erros.slice(0, 2).join(' · '));
+  if (r.erros.length) partes.push(r.erros.length + ' com erro: ' + errosPorConta(r.erros, nome));
   return partes.join(' · ') + '.';
 }
 
 // Forçar postagem nos perfis que falharam. ligar (true/false) grava a chave em cada conta e na campanha:
 // com ela ligada, a conta tenta publicar de novo sozinha o que falhou antes do envio final (+10 min, até 3 vezes).
 // agora=true publica de novo, já, os posts da campanha que estão com erro em cada conta.
-export async function forcarCampanha(c, api, { ligar, agora = false, maxRodadas = 10 } = {}) {
+const SEM_REPOR = {
+  duvida: 'há um post no perfil nesse horário, confira antes', semConferencia: 'não deu para conferir o perfil', aguardar: 'esperando o post que está saindo',
+  parado: 'a última reposição também falhou', semFila: 'não há mais posts na fila', limite: 'já foram 8 reposições hoje',
+};
+export async function forcarCampanha(c, api, { ligar, compensar, agora = false, maxRodadas = 10 } = {}) {
   const fonte = fonteCampanha(c), destinos = [...new Set(c.destinos || Object.keys(c.agenda || {}))];
-  const total = { forcados: 0, erros: [], comErro: 0, atrasados: 0, publicando: 0, perdidos: 0, jaSaiu: 0 };
+  const total = { forcados: 0, erros: [], comErro: 0, atrasados: 0, publicando: 0, perdidos: 0, jaSaiu: 0, repostos: 0, semRepor: [] };
   await Promise.all(destinos.map(async key => {
     const [integracao, conta] = key.split('/'), cabecalhos = { 'x-estudio-integracao': integracao, 'x-estudio-conta': conta };
     for (let i = 0; i < maxRodadas; i++) {
       let r;
-      try { r = await api('importacao-perfil/forcar-fonte', { metodo: 'POST', corpo: { fonte, agora, ...(typeof ligar === 'boolean' && i === 0 ? { ligar } : {}) }, cabecalhos }); }
+      try { r = await api('importacao-perfil/forcar-fonte', { metodo: 'POST', corpo: { fonte, agora, ...(typeof ligar === 'boolean' && i === 0 ? { ligar } : {}), ...(typeof compensar === 'boolean' && i === 0 ? { compensar } : {}) }, cabecalhos }); }
       catch (e) { total.erros.push(key + ': ' + (e.message || e)); break; }
-      total.forcados += r.forcados || 0; total.jaSaiu += r.jaSaiu || 0;
+      total.forcados += r.forcados || 0; total.jaSaiu += r.jaSaiu || 0; total.repostos += r.repostos || 0;
+      if (r.semRepor) total.semRepor.push(key + ': ' + (SEM_REPOR[r.semRepor] || r.semRepor));
       if (i === 0) { total.comErro += r.comErro || 0; total.atrasados += r.atrasados || 0; total.publicando += r.publicando || 0; total.perdidos += r.perdidos || 0; }
       total.erros.push(...(r.erros || []).map(x => key + ': ' + x.erro));
       if (!agora || !r.pendentes) break;
     }
   }));
-  const campanha = typeof ligar === 'boolean' ? (await api('biblioteca/campanhas/' + encodeURIComponent(c.id) + '/forcar-falhas', { metodo: 'POST', corpo: { ligar } }))?.campanha : null;
+  const chaves = { ...(typeof ligar === 'boolean' ? { ligar } : {}), ...(typeof compensar === 'boolean' ? { compensar } : {}) };
+  const campanha = Object.keys(chaves).length ? (await api('biblioteca/campanhas/' + encodeURIComponent(c.id) + '/forcar-falhas', { metodo: 'POST', corpo: chaves }))?.campanha : null;
   return { ...total, campanha };
 }
 
-export function resumoForcar(r) {
+export function resumoForcar(r, nome) {
   const partes = [];
   if (r.forcados) partes.push(r.forcados + ' post(s) enviados agora' + (r.atrasados ? ' (' + r.atrasados + ' estavam parados sem envio' + (r.comErro ? ', ' + r.comErro + ' com erro' : '') + ')' : ''));
   if (r.perdidos) partes.push(r.perdidos + ' tinham sumido da fila do Instagram e foram recuperados');
   if (r.jaSaiu) partes.push(r.jaSaiu + ' já estavam no perfil (marcados como postados, sem repetir)');
   if (r.publicando) partes.push(r.publicando + ' ainda sendo processado(s) pelo Instagram: vídeo leva alguns minutos, não foi repetido para não duplicar');
+  if (r.repostos) partes.push(r.repostos + ' horário(s) reposto(s) com outro post da fila (sai em poucos minutos)');
+  if (r.semRepor?.length) partes.push('sem reposição: ' + errosPorConta(r.semRepor, nome));
   if (!partes.length) partes.push('Nenhum post parado ou com erro nas contas desta campanha. Se o painel ainda mostra atrasado, abra Posts da conta: o post pode ter sido cancelado ou apagado à mão');
-  if (r.erros.length) partes.push(r.erros.length + ' não deu: ' + r.erros.slice(0, 2).join(' · '));
+  if (r.erros.length) partes.push(r.erros.length + ' não deu: ' + errosPorConta(r.erros, nome));
   return partes.join(' · ') + '.';
 }

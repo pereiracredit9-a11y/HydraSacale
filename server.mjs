@@ -80,6 +80,8 @@ import { importarPostar } from "./lib/postar.mjs";
 import { createInstagramAccountRoutes } from "./lib/instagram-account-routes.mjs";
 import { instagramChallenge, receiveInstagramWebhook } from './lib/instagram-webhook.mjs';
 import { PushDono } from './lib/push-dono.mjs';
+import { reporConta } from './lib/campaign-repor.mjs';
+import { RankingGeral } from './lib/ranking-geral.mjs';
 
 carregarEnv();
 const supabase = criarSupabase(); // null quando não há variáveis configuradas (modo local)
@@ -89,6 +91,7 @@ const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
 const userWorkspace=new UserWorkspace(integracoes);
 const pushDono=new PushDono({manager:integracoes,workspace:userWorkspace,notificacoes});
+const rankingGeral=new RankingGeral({manager:integracoes,workspace:userWorkspace});
 const contentLibrary=new ContentLibrary(userWorkspace,videoLibrary.db);
 const siriusMail=new SiriusMailPedidos(userWorkspace);
 const emailPool=new EmailPool(integracoes);
@@ -96,6 +99,10 @@ const notificacoesCache = new WeakMap();
 // Rodada de campanha e total de views do dono: falha de aviso nunca derruba publicação ou sincronização.
 async function avisarConta(owner, estudio, ctx, servico = pushDono) {
   try { await servico.conta(owner, estudio, ctx); } catch (e) { console.error("[push-rodada]", e.message); }
+}
+// Chave "repor horário perdido": falha aqui nunca derruba a sincronização nem a publicação.
+async function reporSemDerrubar(estudio, salvarParcial) {
+  try { await reporConta(estudio, { salvarParcial }); } catch (e) { console.error("[repor]", e.message); }
 }
 function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, contextoHTTP.getStore()?.manager || integracoes)); return notificacoesCache.get(e); }
 const contextoHTTP = new AsyncLocalStorage();
@@ -236,6 +243,7 @@ function rotas(ref, dependencies = {}) {
           const prazo = Date.now() + 35_000;
           // Se abrir a conta já levou muito tempo, não começa a publicar agora (seria cortado no meio): fica para o próximo minuto.
           if (Date.now() - t0 < 20_000) { await ctx.estudio.officialClient.processarPendentes(); marca('publicar'); } else marca('publicar-adiado'); await ctx.estudio.sincronizar({ prazo }); marca('sincronizar');
+          if (Date.now() < prazo) await reporSemDerrubar(ctx.estudio, () => integracoes.commit(ctx));
           if (Date.now() < prazo) await ctx.estudio.officialClient.observar().catch(() => {}); // observação real, no máx. 1x/hora
           // O commit estava dentro do comentário acima: o que o tick sincronizava se perdia e era refeito no minuto seguinte.
           // Grava só se mudou e sempre atualiza o índice que o pg_cron consulta (migração 024).
@@ -668,6 +676,7 @@ function rotas(ref, dependencies = {}) {
           }
           if(seg[0]==='workspace'){
             if(m==='GET'&&seg.length===1)return responder(res,200,{perfil:await userWorkspace.perfil(user.id),campanhas:await userWorkspace.campanhas(user.id),metricas:await userWorkspace.minhasMetricas(user.id)});
+            if(seg[1]==='ranking-geral'){if(m==='GET')return responder(res,200,await rankingGeral.listar(url.searchParams.get('periodo'),user.id,principal));if(m==='PUT'){await rankingGeral.salvar(user.id,await lerJSONCorpo(req,96*1024));return responder(res,200,await rankingGeral.listar(url.searchParams.get('periodo'),user.id,principal));}}
             if(m==='PUT'&&seg[1]==='perfil')return responder(res,200,{perfil:await userWorkspace.salvarPerfil(user.id,await lerJSONCorpo(req),agoraNoFuso('America/Sao_Paulo').slice(0,10))});
             if(m==='POST'&&seg[1]==='campanhas')return responder(res,200,{campanha:await userWorkspace.campanha(user.id,await lerJSONCorpo(req))});
             if(m==='POST'&&seg[1]==='metricas'&&seg[2]==='preparar')return responder(res,200,{contas:await prepararMetricas(integracoes,userWorkspace,user.id,principal)});
@@ -1023,7 +1032,7 @@ function rotas(ref, dependencies = {}) {
         }
         if (m === "GET" && seg[0] === "proximo") return responder(res, 200, { quando: await estudio.proximoLivre(url.searchParams.get("item") || undefined) });
         // Entrega (e o 2º commit do responder) só quando a conferência gerou alerta novo; a fila antiga sai no cron.
-        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); try { const conferido = await notificacoes(estudio).conferir(); if (conferido?.eventos > 0) contextoHTTP.getStore().entregarAlertas = estudio; } catch (e) { resultado.avisoAlertas = e.message; } await avisarConta(contextoHTTP.getStore().owner, estudio, undefined, push); return responder(res, 200, resultado); }
+        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); await reporSemDerrubar(estudio); try { const conferido = await notificacoes(estudio).conferir(); if (conferido?.eventos > 0) contextoHTTP.getStore().entregarAlertas = estudio; } catch (e) { resultado.avisoAlertas = e.message; } await avisarConta(contextoHTTP.getStore().owner, estudio, undefined, push); return responder(res, 200, resultado); }
         if (seg[0] === "lixeira") {
           if (m === "GET") return responder(res, 200, { itens: await estudio.itens.listarLixeira() });
           if (m === "POST" && seg[1] === "restaurar") return responder(res, 200, { item: await estudio.itens.restaurar((await lerJSONCorpo(req)).id) });
@@ -1378,6 +1387,7 @@ async function atualizarContextos({ soPendentes = false } = {}) {
     for await (const ctx of integracoes.todosContextos({ soPendentes })) {
       try {
         await ctx.estudio.sincronizar();
+        await reporSemDerrubar(ctx.estudio, () => integracoes.commit(ctx));
         const avisos = notificacoes(ctx.estudio);
         const conferencia = await avisos.conferir({ resumoCampanhas: !soPendentes });
         if (!soPendentes && !conferencia.demo) {

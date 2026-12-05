@@ -36,7 +36,7 @@ async function appIndisponivel(usuario = null) {
     ResizeObserver: class { observe() {} },
     iniciarPainelVendasPush() {}, instalarLixeiraToque() {}, iniciarPwa() {}, instalarMaturador() {},
     instalarImportadorPerfil(){},vMachine(){return "";},instalarMachine(){},carregarMachine(){},instalarEditorBio(){},instalarRedirecionador(){return {garantir(){},sair(){}};},vRedirecionador(){return "";},instalarPainelPagamentos(){},instalarEditorStory() {}, capturarPublicacao(){return null;}, restaurarPublicacao(){},
-    instalarSincronizacaoFotos(){},instalarBibliotecaConteudo(){},instalarPostarTodoDia(){},vBibliotecaConteudo: () => "<h1>Biblioteca de conteúdo</h1>",
+    instalarSincronizacaoFotos(){},instalarBibliotecaConteudo(){},instalarPostarTodoDia(){},instalarRankingGeral(){},vBibliotecaConteudo: () => "<h1>Biblioteca de conteúdo</h1>",
     mostrarBoasVindas(u) { boasVindas.push(u); }, secaoEdicaoLocal: () => "<section>Editor local</section>",
     lerEstadoLogin: async () => ({ supabase: !!usuario, logado: !!usuario, usuario }),
     vStoryLink: () => "<h1>Story com link</h1>",
