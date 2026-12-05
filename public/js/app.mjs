@@ -142,7 +142,7 @@ setInterval(() => { processarReplicasStory(); }, 20000);
 async function testarConexaoStory() {
   await checarExtensaoCompanion();
   if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
-  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error(`Atualize a extensão para v${VERSAO_COMPANION} e recarregue o Estúdio.`);
+  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.0 OFICIAL e recarregue o Estúdio.');
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
   try {

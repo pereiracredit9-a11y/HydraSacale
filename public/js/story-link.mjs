@@ -1,6 +1,6 @@
 import { vChaveExtensao } from "./chave-extensao.mjs";
 // Tela de preparação assistida do Story com sticker nativo de link.
-import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION } from "./story-editor.mjs";
+import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION, ROTULO_COMPANION } from "./story-editor.mjs";
 import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
 import { vReplicasStory } from './story-replicas.mjs';
 export function podePrepararStory(d) {
@@ -36,12 +36,12 @@ export function vStoryLink(S, esc, IC) {
   return `<div class="story-link-wrap">
     <div class="sl-hero">
       <div class="sl-hero-texto">
-        <h1>Story com link</h1><span class="sl-pill">Companion disponível · v${VERSAO_COMPANION}</span>
+        <h1>Story com link</h1><span class="sl-pill">Companion disponível · ${ROTULO_COMPANION}</span>
         <p>${textoTopo}</p>
         <div class="sl-pills">${estadoPills}</div>
       </div>
       <div class="sl-hero-acoes">
-        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=${VERSAO_COMPANION}" download="HydraScale-Story-Companion-${VERSAO_COMPANION}.zip">${extInstalada ? "Atualizar Companion" : "Baixar Companion"} · v${VERSAO_COMPANION}</a>
+        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=${VERSAO_COMPANION}" download="HydraScale-Story-Companion-${VERSAO_COMPANION}.zip">${extInstalada ? "Atualizar Companion" : "Baixar Companion"} · ${ROTULO_COMPANION}</a>
         <a class="btn sm" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
         <button class="btn sm" data-acao="storyChecarExtensao">${extInstalada ? "Atualizar verificação" : "Verificar instalação"}</button>
       </div>

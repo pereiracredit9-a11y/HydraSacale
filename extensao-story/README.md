@@ -1,3 +1,7 @@
+## 1.0 OFICIAL — Hydra Scale Companion
+
+Versão oficial da extensão. Inclui o Maturador, o botão **Próxima etapa** no Companion e as correções de confirmação do cadastro.
+
 ## v4.194.0 — Cadastro confirmado sem novo código
 
 O Maturador reconhece a sessão da conta recém-criada na aba do Instagram mesmo quando a API demora a confirmar o login. A retomada automática conclui a etapa antes de procurar outro código de e-mail. O Companion mostra o @ e a posição da conta no lote junto à espera do código, para distinguir a confirmação da próxima conta.

@@ -1,5 +1,5 @@
 import {lembrarPainelAvancado} from './maturador-painel-estado.mjs';
-import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=4.194.0';
+import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=1.0.0';
 import {instalarEstudioMaturador} from './maturador-estudio.mjs';
 import {vDashboard} from './maturador-dashboard.mjs';
 import {arquivosDoRoteiro} from './maturador-media.mjs';
