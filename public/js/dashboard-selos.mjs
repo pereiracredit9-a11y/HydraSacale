@@ -93,6 +93,8 @@ export function resumoContaCampanha(l, r, agora = Date.now()) {
   if (l.reais == null) return { estado: 'conferindo', tipo: 'neutro', texto: 'Conferindo no Instagram…', titulo: 'Horários que já passaram: ' + lista30(passadas, agora) };
   if (l.reais >= n) return { estado: 'ok', tipo: 'ok', texto: n === 1 ? '✓ 1 horário em dia' : '✓ Todos os ' + n + ' horários em dia', titulo: 'Horários que já passaram: ' + lista30(passadas, agora) };
   const faltaram = [...(r?.semPost || [])].sort(), qtd = faltaram.length || n - l.reais;
+  // Todos os horários sem post foram limpos pelo usuário (só some o aviso; a contagem não muda).
+  if (r?.situacao === 'atrasado' && !faltaram.length && r.limpos) return { estado: 'ok', tipo: 'ok', texto: '✓ Limpo', titulo: r.limpos + (r.limpos === 1 ? ' horário sem post limpo' : ' horários sem post limpos') + ' neste aparelho. Só volta a avisar se faltar um horário novo.' };
   if (r?.situacao === 'atrasado') return { estado: 'atraso', tipo: 'atraso', texto: qtd + (qtd === 1 ? ' horário sem post' : ' horários sem post'), titulo: 'Sem post no Instagram: ' + (faltaram.length ? lista30(faltaram, agora) : qtd + ' horário(s)'), faltaram };
   return { estado: 'andamento', tipo: 'neutro', texto: 'Postando ' + (r?.ultimo ? 'o horário das ' + r.ultimo.slice(11, 16) : 'agora') + '…', titulo: 'O Instagram leva alguns minutos para mostrar o post.' };
 }

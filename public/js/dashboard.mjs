@@ -5,9 +5,9 @@ import {pararCampanha,resumoParada,forcarCampanha,resumoForcar,reporAutomatico,r
 import {nomeComBandeiras} from './bandeiras-nome.mjs?v=1';
 import {confirmar} from './confirmar.mjs?v=1';
 import {vLimitesDiarios,decidirLimiteDiario} from './campaign-daily-view.mjs?v=1';
-import {avisoDeAtrasoVisivel,dispensarAtraso,guardaPadrao} from './campaign-late.mjs?v=1';
+import {avisoDeAtrasoVisivel,dispensarAtraso,guardaPadrao,atrasosDispensados} from './campaign-late.mjs?v=2';
 import {lerOcultas,ocultarConta,mostrarOcultas,separarOcultas} from './dashboard-ocultas.mjs?v=1';
-import {selosConta,vSelos,quandoAgenda,resumoContaCampanha,vResumoContaCampanha} from './dashboard-selos.mjs?v=2';
+import {selosConta,vSelos,quandoAgenda,resumoContaCampanha,vResumoContaCampanha} from './dashboard-selos.mjs?v=3';
 import {conferirMarcos} from './push-marcos.mjs?v=1';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -204,10 +204,11 @@ export function porContaCampanha(c,agora=new Date(),contas=[],dados=[]){
 }
 // Uma conta em "Ver onde e quando foi postado": em dia = um selo verde + "Próximo · hoje 17:00";
 // só com atraso ou erro aparecem os horários que faltaram, o erro guardado e o botão de forçar.
-export function vContaCampanha(c,l,r,agora=new Date(),varias=false){
+export function vContaCampanha(c,l,r,agora=new Date(),varias=false,limpos=new Set()){
+ if(r?.semPost?.length){const resta=r.semPost.filter(h=>!limpos.has(l.key+'@'+h));r={...r,semPost:resta,limpos:r.semPost.length-resta.length};}
  const t=+agora,s=resumoContaCampanha(l,r,t),problema=s.estado==='atraso'||s.estado==='erro',marca=c.id+' '+l.key,aviso=estado.avisoConta?.[marca];
  const consulta=l.erro?'Leitura do Instagram pendente.':l.confirmadas==null?'Conferindo no Instagram…':'A consulta ao Instagram lista '+num(l.confirmadas)+' publicação(ões) no período, sem Stories.';
- const forcar=s.estado==='atraso'?'<button type="button" class="dash-camp-forcar-btn" data-dash-forcar-conta="'+esc(c.id)+'" data-conta="'+esc(l.key)+'" '+(estado.forcando?'disabled':'')+'>'+(estado.forcando===marca?'Forçando…':'Forçar só esta conta')+'</button>':'';
+ const forcar=s.estado==='atraso'?'<button type="button" class="dash-camp-forcar-btn" data-dash-forcar-conta="'+esc(c.id)+'" data-conta="'+esc(l.key)+'" '+(estado.forcando?'disabled':'')+'>'+(estado.forcando===marca?'Forçando…':'Forçar só esta conta')+'</button>'+(s.faltaram?.length?'<button type="button" class="dash-camp-limpar" data-dash-limpar-horas="'+esc(c.id)+'" data-conta="'+esc(l.key)+'" title="Tira estes horários do aviso. Não apaga nada no Instagram nem muda a contagem.">Limpar horários sem post</button>':''):'';
  const remover=varias?'<button type="button" class="dash-camp-remover" data-dash-remover="'+esc(c.id)+'" data-conta="'+esc(l.key)+'" data-usuario="'+esc(l.usuario)+'">Remover conta'+(problema?' da campanha':'')+'</button>':'';
  return '<div class="dash-camp-conta'+(problema?' problema':'')+'"><div class="dash-camp-conta-topo"><b>@'+esc(l.usuario)+'</b><span>'+num(l.postadas)+' de '+num(l.total)+(l.reais!=null?' publicadas':' pelo horário')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(l.usuario)+'/" target="_blank" rel="noopener noreferrer">Ver perfil ↗</a></div>'+
   vResumoContaCampanha(s,esc,t)+
@@ -216,9 +217,9 @@ export function vContaCampanha(c,l,r,agora=new Date(),varias=false){
   '<div class="dash-camp-conta-pe"><small class="dash-camp-prox" title="'+esc(consulta)+'">'+(l.proximo?'Próximo · '+esc(quandoAgenda(l.proximo,t)):'Sem próximos horários')+'</small>'+(forcar||remover?'<span class="dash-camp-conta-acoes">'+forcar+remover+'</span>':'')+'</div></div>';
 }
 function detalheCampanha(c,agora){
- const linhas=porContaCampanha(c,agora,estado.contas||[],estado.dados||[]);if(!linhas.length)return '';const rod=new Map(rodadaAtual(c,agora,estado.dados||[],estado.contas||[]).linhas.map(l=>[l.key,l]));
+ const linhas=porContaCampanha(c,agora,estado.contas||[],estado.dados||[]);if(!linhas.length)return '';const limpos=atrasosDispensados(guardaPadrao(),estado.chave,c.id);const rod=new Map(rodadaAtual(c,agora,estado.dados||[],estado.contas||[]).linhas.map(l=>[l.key,l]));
  const acoes='<div class="dash-camp-acoes">'+(estado.parando===c.id?'<span>Parando em todas as contas…</span>':'<button type="button" class="dash-camp-parar" data-dash-parar="'+esc(c.id)+'">Parar campanha</button><a href="#biblioteca">Retomar ou reprocessar na Biblioteca →</a><a href="#biblioteca" title="Na Biblioteca, toque em Adicionar contas nesta campanha">+ Adicionar contas</a>')+'<div class="dash-camp-forcar"><label class="dash-switch" title="10 minutos depois de cada horário, publica de novo nas contas onde deu erro (até 3 tentativas)"><input type="checkbox" data-dash-forcar-auto="'+esc(c.id)+'" '+(c.forcarFalhas?'checked':'')+' '+(estado.forcando?'disabled':'')+'><i aria-hidden="true"></i><span>Forçar postagem nos perfis que falharam</span></label><label class="dash-switch" title="Quando um post não sai, o último da fila é publicado no lugar, depois de conferir no perfil"><input type="checkbox" data-dash-repor="'+esc(c.id)+'" '+(c.compensarPerdidos?'checked':'')+' '+(estado.forcando?'disabled':'')+'><i aria-hidden="true"></i><span>Repor horário perdido com outro post</span></label><button type="button" class="dash-camp-forcar-btn" data-dash-forcar="'+esc(c.id)+'" '+(estado.forcando?'disabled':'')+'>'+(estado.forcando===c.id?'Forçando…':'Forçar publicação agora')+'</button></div>'+(estado.avisoCampanha?.[c.id]?'<small>'+esc(estado.avisoCampanha[c.id])+'</small>':'')+'</div>';
- return acoes+vLimitesDiarios(c,estado.limitesDiarios?.[c.id],todasContas(),!!(estado.ajustandoDiario||estado.ajustandoHorario||estado.parando))+'<details class="dash-camp-detalhe" data-dash-detalhe="'+esc(c.id)+'"'+(estado.detalhesAbertos?.has(c.id)?' open':'')+'><summary>Ver onde e quando foi postado</summary><div class="dash-camp-contas">'+linhas.map(l=>vContaCampanha(c,l,rod.get(l.key),agora,linhas.length>1)).join('')+'</div><p class="dash-caption">“Pelo horário” conta os posts cuja hora marcada já passou. O número do Instagram vem da própria conta, no período escolhido acima. Se ficar menor, confira o post em Posts.</p></details>';
+ return acoes+vLimitesDiarios(c,estado.limitesDiarios?.[c.id],todasContas(),!!(estado.ajustandoDiario||estado.ajustandoHorario||estado.parando))+'<details class="dash-camp-detalhe" data-dash-detalhe="'+esc(c.id)+'"'+(estado.detalhesAbertos?.has(c.id)?' open':'')+'><summary>Ver onde e quando foi postado</summary><div class="dash-camp-contas">'+linhas.map(l=>vContaCampanha(c,l,rod.get(l.key),agora,linhas.length>1,limpos)).join('')+'</div><p class="dash-caption">“Pelo horário” conta os posts cuja hora marcada já passou. O número do Instagram vem da própria conta, no período escolhido acima. Se ficar menor, confira o post em Posts.</p></details>';
 }
 async function carregarCampanhas(){const dono=estado.chave;try{const r=await apiAtual('biblioteca');if(dono!==estado.chave)return;estado.campanhas=r?.campanhas||[];pintar();if(!estado.ajustandoDiario)await carregarLimitesDiarios(dono);}catch{}}
 async function carregarLimitesDiarios(dono=estado.chave){
@@ -234,6 +235,12 @@ globalThis.document?.addEventListener('click',e=>{
 globalThis.document?.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-dash-dispensar]');if(!b?.closest('#dashRaiz'))return;const c=estado.campanhas.find(x=>x.id===b.dataset.dashDispensar);if(!c)return;
  dispensarAtraso(guardaPadrao(),estado.chave,c.id,idsAtrasados(rodadaAtual(c,new Date(),estado.dados||[],estado.contas||[])));pintar();
+});
+// Limpar horários sem post de uma conta: só tira do aviso (guardado neste aparelho); não mexe na agenda nem no Instagram.
+globalThis.document?.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-dash-limpar-horas]');if(!b?.closest('#dashRaiz'))return;const c=estado.campanhas.find(x=>x.id===b.dataset.dashLimparHoras);if(!c)return;
+ const key=b.dataset.conta,l=rodadaAtual(c,new Date(),estado.dados||[],estado.contas||[]).linhas.find(x=>x.key===key);if(!l?.semPost?.length)return;
+ dispensarAtraso(guardaPadrao(),estado.chave,c.id,l.semPost.map(h=>key+'@'+h));pintar();
 });
 globalThis.document?.addEventListener('click',async e=>{
  const b=e.target.closest?.('[data-dash-remover]');if(!b?.closest('#dashRaiz')||b.disabled||!apiAtual)return;const c=estado.campanhas.find(x=>x.id===b.dataset.dashRemover);if(!c)return;

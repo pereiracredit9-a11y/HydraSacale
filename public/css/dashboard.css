@@ -146,6 +146,9 @@
 .dash-camp-conta-topo{flex-wrap:wrap}
 .dash-camp-remover{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #f87171;background:transparent;color:#f87171;font:600 12px system-ui;cursor:pointer}
 .dash-camp-remover:disabled{opacity:.6;cursor:default}
+.dash-camp-limpar{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #3f3f46;background:transparent;color:#e4e4e7;font:600 12px system-ui;cursor:pointer}
+.dash-camp-limpar:hover{border-color:#a1a1aa}
+.dash-camp-limpar:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* Toque no celular: 44 px nos botões do cartão da campanha, do cartão de conta e das confirmações. */
 @media (max-width:800px),(pointer:coarse){
 #dashRaiz button.dash-camp-forcar-btn,#dashRaiz button.dash-camp-parar,#dashRaiz button[data-dash-forcar-conta]{min-height:44px}
