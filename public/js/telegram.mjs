@@ -3,7 +3,7 @@ import {organizar} from './grafo-layout.mjs';
 import {escreverZip} from './zip-escrever.mjs';
 import {montarSequencia,funilDoFluxo,PADRAO as SEQ_PADRAO} from './telegram-sequencia.mjs';
 import {reciclarFluxo,midiasDoFluxo,arrobaSemelhante} from './telegram-reciclar.mjs';
-import {IDIOMAS,MOEDAS,dinheiro,localeDe} from './telegram-idiomas.mjs?v=4.191.0';
+import {IDIOMAS,MOEDAS,dinheiro,localeDe} from './telegram-idiomas.mjs?v=4.192.0';
 import {mascote} from './mascote.mjs?v=4.191.0';
 import {lerZip} from './zip-leitor.mjs';
 import {vEntregavel,normalizarEntregavel,bolhasEntregavel} from './telegram-entregavel.mjs';
@@ -15,7 +15,7 @@ import {vMidiaPreviaTelegram,vMockupTelegram,formatarPausaTelegram,ligarErrosPre
 import {vFluxoStudio,vVariacoes,vBasePlanos,alterarVariacao,blocosStudio} from "./telegram-studio.mjs";
 import {criarBaseTresPlanos} from "./telegram-base-planos.mjs";
 import {estadoDados,carregarDados,vPainelDados,vFinanceiro,vVendas,filtrarVendas} from './telegram-dados-view.mjs?v=20261204-hopper';
-import { lerEntrada, converter } from "./telegram-importar.mjs?v=3";
+import { lerEntrada, converter } from "./telegram-importar.mjs?v=4";
 import { abrirFunilZip, midiasDoFunil, converterFunil, mimeDe, fotoPequena } from "./telegram-clonar.mjs";
 import { ehFluxoShark, converterShark, decodificarShark, ehCodigoShark, ehCodigoInterno } from "./shark-importar.mjs?v=3";
 import { htmlCanvas, iniciarCanvas, focarNo, esquecerCanvas } from "./telegram-canvas.mjs?v=4.191.0";

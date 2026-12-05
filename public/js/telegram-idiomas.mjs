@@ -15,6 +15,20 @@ export function localeDe(config) {
   return { idioma, moeda, local: IDIOMAS[idioma].local };
 }
 export const emOutraMoeda = (config) => localeDe(config).moeda !== 'BRL';
+// Uma cobrança pode ter moeda própria (ex.: fluxo com ramo English em US$ e ramo Europa em €).
+// Devolve a configuração com idioma e moeda dessa cobrança; sem moeda própria, a do fluxo vale.
+export function configDaCobranca(config, no) {
+  const m = no?.moeda;
+  if (!['BRL', 'USD', 'EUR', 'GBP'].includes(m)) return config;
+  if (m === 'BRL') return { ...config, idioma: 'pt' };
+  const l = localeDe(config), idioma = Object.hasOwn(IDIOMAS, no.idioma || '') ? no.idioma : l.idioma !== 'pt' ? l.idioma : m === 'EUR' ? 'es' : 'en';
+  return { ...config, idioma, moeda: m };
+}
+// Moedas cobradas pelo fluxo: a do fluxo e as moedas próprias dos blocos de cobrança.
+export function moedasDoFluxo(config) {
+  const nos = (config?.grafo?.nos || []).filter((n) => n?.tipo === 'pix');
+  return new Set(nos.length ? nos.map((n) => localeDe(configDaCobranca(config, n)).moeda) : [localeDe(config).moeda]);
+}
 export function dinheiro(config, centavos) {
   const { moeda, local } = localeDe(config);
   return (centavos / 100).toLocaleString(local, { style: 'currency', currency: moeda });

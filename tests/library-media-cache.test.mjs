@@ -127,7 +127,7 @@ test('painel real: Continuar agenda 14 x 54 baixando cada mídia 1 vez, também 
   lib.instalarBibliotecaConteudo(()=>({owner:'dono'+n}),api,()=>pronta());
   lib.vBibliotecaConteudo();await carregou;
   const botao={dataset:{lb:'continuar',id:campanha.id},closest:()=>botao};
-  await ouvintes.click[0]({target:botao});
+  for(const clique of ouvintes.click)await clique({target:botao});
  }
  try{
   quedaDepoisDe=300;await aba(1);

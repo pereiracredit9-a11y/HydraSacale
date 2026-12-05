@@ -47,8 +47,13 @@ export const centavosDe = (s) => { const m = new RegExp(RS.source).exec(String(s
 const todosValores = (s) => [...String(s || "").matchAll(RS)].map((m) => Math.round(parseFloat(m[1].replace(/\./g, "").replace(",", ".")) * 100));
 const limpar = (s) => String(s || "").replace(EMOJI, "").replace(RS, "").replace(/\s+/g, " ").replace(/^[\s\-–—:|·()\[\]]+|[\s\-–—:|·()\[\]]+$/g, "").trim();
 export function diasDe(s) {
-  const t = String(s || "").toLowerCase(), n = /(\d+)\s*dias?/.exec(t);
+  const t = String(s || "").toLowerCase(), n = /(\d+)\s*(?:dias?|d[ií]as?|days?)\b/.exec(t);
   if (n) return Number(n[1]);
+  // Também em inglês e espanhol: "3 MONTH VIP", "2 semanas", "1 year".
+  const q = /(\d+)\s*(months?|m[eê]s(?:es)?|weeks?|semanas?|years?|años?|anos?)(?![a-z])/.exec(t);
+  if (q) return Number(q[1]) * (/^(?:week|semana)/.test(q[2]) ? 7 : /^(?:year|año|ano)/.test(q[2]) ? 365 : 30);
+  if (/forever|de por vida/.test(t)) return 0;
+  if (/weekly/.test(t)) return 7; if (/monthly|mensual/.test(t)) return 30; if (/yearly|annual/.test(t)) return 365;
   if (/vital[ií]cio|para sempre|lifetime/.test(t)) return 0;
   if (/semanal|semana/.test(t)) return 7; if (/quinzenal/.test(t)) return 15; if (/mensal|mês|mes\b/.test(t)) return 30; if (/trimestral/.test(t)) return 90; if (/semestral/.test(t)) return 180; if (/anual|ano\b/.test(t)) return 365;
   return 30;

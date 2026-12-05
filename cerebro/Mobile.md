@@ -45,3 +45,9 @@ Voltar: [[Início]] · Junto com: [[Design]]
 - Testes: 262 de 262 (30 arquivos de campanha, biblioteca, perfil e PWA), sendo 14 novos.
 - Não testado: navegador real, iPhone/Android, cota do Safari. Não publicado.
 - Em aberto: a Meta busca a mídia publicada por link assinado (egress por publicação); conferir no painel do Supabase qual bucket consome.
+
+## Story com link diário na Biblioteca (05/12)
+- Novos `public/js/story-diario.mjs` (regras) e `story-diario-view.mjs` (tela e relógio). Reaproveita o envio de `story-replicas.mjs` pelo Companion. Extensão não mudou.
+- Rascunhos (IndexedDB) e campanhas (localStorage `hydra-story-diario/<login>`) ficam no navegador: nada de Storage, sem egress.
+- Limite: precisa de Chrome + Companion + aba do Estúdio abertos; um Instagram logado por vez. Conta que não aparece em 6 h perde o dia.
+- sw v280. Não testado: publicação real no Instagram, iPhone/Android.
