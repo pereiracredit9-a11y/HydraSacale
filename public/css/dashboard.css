@@ -132,3 +132,17 @@
 @media (hover:none){#dashRaiz .dash-account-card .dash-account-hide{opacity:.7}}
 #dashRaiz .dash-mostrar-ocultas{display:block;margin:14px auto 0;padding:6px 10px;border:0;background:none;color:#a1a1aa;font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #dashRaiz .dash-mostrar-ocultas:hover{color:#f4f4f5}
+
+/* Selos informativos da conta (último post, sem post, não postou): mesmo desenho do pill "Com publicações", menores. */
+#dashRaiz .dash-account-selos{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#dashRaiz .dash-account-selos:empty{display:none}
+#dashRaiz .dash-selo{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 9px;border-radius:99px;background:#ffffff0d;color:#a1a1aa;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dashRaiz .dash-selo:before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#71717a}
+#dashRaiz .dash-selo.atencao{background:#f59e0b1a;color:#fcd34d}
+#dashRaiz .dash-selo.atencao:before{background:#f59e0b}
+#dashRaiz .dash-selo.atraso{background:#ef44441f;color:#fca5a5}
+#dashRaiz .dash-selo.atraso:before{background:#ef4444}
+@media (max-width:480px){#dashRaiz .dash-selo{font-size:10.5px;padding:2px 8px}}
+.dash-camp-conta-topo{flex-wrap:wrap}
+.dash-camp-remover{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #f87171;background:transparent;color:#f87171;font:600 12px system-ui;cursor:pointer}
+.dash-camp-remover:disabled{opacity:.6;cursor:default}

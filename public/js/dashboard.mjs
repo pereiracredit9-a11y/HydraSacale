@@ -1,12 +1,14 @@
 import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.191.0';
 import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.192.0-conta2';
 import {mascote,cenaHeroi} from './mascote.mjs?v=4.191.0';
-import {pararCampanha,resumoParada,forcarCampanha,resumoForcar} from './campaign-control.mjs?v=forcar3';
+import {pararCampanha,resumoParada,forcarCampanha,resumoForcar,removerContaCampanha,textoRemoverConta} from './campaign-control.mjs?v=remover1';
 import {nomeComBandeiras} from './bandeiras-nome.mjs?v=1';
 import {confirmar} from './confirmar.mjs?v=1';
 import {vLimitesDiarios,decidirLimiteDiario} from './campaign-daily-view.mjs?v=1';
 import {avisoDeAtrasoVisivel,dispensarAtraso,guardaPadrao} from './campaign-late.mjs?v=1';
 import {lerOcultas,ocultarConta,mostrarOcultas,separarOcultas} from './dashboard-ocultas.mjs?v=1';
+import {selosConta,vSelos} from './dashboard-selos.mjs?v=1';
+import {conferirMarcos} from './push-marcos.mjs?v=1';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => (v == null ? '—' : Number(v).toLocaleString('pt-BR'));
@@ -49,6 +51,12 @@ const percentual=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
 const keyConta=c=>c.integracao+'/'+c.conta;
 // O selo acompanha a posição na lista completa, inclusive após remover contas.
 const ocultasAtuais=()=>lerOcultas(estado.chave||'local'); // por dono (login); lido a cada desenho
+// Selos do cartão (último post, sem post, não postou). Só usa o que já está carregado: o relógio recalcula sem API.
+function selosDaConta(key,agora=Date.now()){
+ const d=estado.dados.find(x=>keyConta(x)===key),conta=(estado.contas||[]).find(x=>keyConta(x)===key);
+ const campanhas=(estado.campanhas||[]).filter(c=>c?.agenda?.[key]?.length&&!['rascunho','parada'].includes(c.status)).map(c=>{const r=rodadaAtual({...c,agenda:{[key]:c.agenda[key]}},new Date(agora),d?[d]:[],conta?[conta]:[]);return {lista:c.agenda[key],semPost:r.linhas[0]?.semPost||[]};});
+ return vSelos(selosConta(d,{agora,campanhas}),esc);
+}
 function numeroConta(c){return (estado.contas || []).findIndex(x=>keyConta(x)===keyConta(c))+1;}
 function dadosFiltrados(todas=false){return estado.dados.filter(d=>todas||!estado.filtro||keyConta(d)===estado.filtro).map(d=>{if(!estado.formato)return d;if(estado.formato==='story'&&d.disponibilidade?.stories===false)return {...d,posts:[],totais:{posts:null,views:null,curtidas:null,comentarios:null},parcial:true};const posts=(d.posts||[]).filter(p=>(p.formato||'post')===estado.formato),soma=k=>!posts.length?0:posts.some(p=>p[k]!=null)?posts.reduce((s,p)=>s+(p[k]||0),0):null;return {...d,posts,totais:d.erro?d.totais:{posts:posts.length,views:soma('views'),curtidas:soma('curtidas'),comentarios:soma('comentarios')}};});}
 // O mesmo conteúdo postado em várias contas vira um cartão só: mesmo formato e legenda, saindo até 35 min
@@ -102,7 +110,7 @@ function corpo() {
  '<div class="dash-format-filter" role="group" aria-label="Formato de conteúdo">'+[['','Todos os formatos'],...Object.entries(FORMATO)].map(([k,n])=>'<button type="button" data-dash="formato" data-v="'+k+'" aria-pressed="'+(estado.formato===k)+'">'+n+'</button>').join('')+'<span>'+(estado.filtro?'Uma conta selecionada':num(total)+' contas conectadas')+'</span></div>'+
  vCampanhas()+'<div class="dash-kpis">'+metricas.map(([n,x,icon,sub],i)=>'<article class="'+(!i?'destaque':'')+'"><div class="dash-kpi-head"><span>'+n+'</span>'+mascote(icon,52)+'</div><b>'+v(x)+'</b><small>'+sub+'</small></article>').join('')+'</div>'+
  (s.comErro||s.parcial?'<div class="dash-aviso"><b>'+(s.comErro?num(s.comErro)+' conta(s) com leitura pendente. ':'')+'</b>'+(s.parcial?'Parte das métricas ainda não está disponível. Os totais mostram apenas os valores recebidos.':'')+'</div>':'')+
- '<section class="dash-bloco dash-contas-bloco'+(estado.contasAbertas?' aberto':'')+'"><header>'+mascote('contas',50)+'<div><span class="dash-eyebrow">SEUS PERFIS, NO MESMO LUGAR</span><h2>Contas <span class="dash-count">'+total+'</span></h2></div><div class="dash-account-tools">'+(contasComSuspensao(estado.contas,estado.dados).length?'<button type="button" class="dash-disconnect" data-dash="desconectar-suspensas" '+(desconectando||estado.carregando?'disabled':'')+'>'+(desconectando?'Desconectando…':'Desconectar com suspensão ('+contasComSuspensao(estado.contas,estado.dados).length+')')+'</button>':'')+'<input type="search" data-dash-search placeholder="Buscar @ da conta" value="'+esc(estado.busca)+'" aria-label="Buscar conta">'+(estado.filtro?'<button data-dash="conta" data-v="">Ver todas</button>':'')+'</div></header>'+vContasMini(total)+'<div class="dash-contas">'+contasBuscadas.map(c=>{const key=keyConta(c),d=dadosFiltrados(true).find(x=>keyConta(x)===key),selo=numeroConta(c),selected=estado.filtro===key,alerta=seloContaDashboard(d);return '<article class="dash-account-card '+(selected?'sel ':'')+'conta-'+(!d?'carregando':d.erro?'erro':d.totais?.posts?'ativa':'parada')+'"><button type="button" class="dash-account-hide" data-dash="ocultar" data-v="'+esc(key)+'" title="Ocultar desta lista" aria-label="Ocultar @'+esc(c.usuario)+' desta lista">×</button><button type="button" class="dash-account-select" data-dash="conta" data-v="'+esc(key)+'" aria-pressed="'+selected+'"><div class="dash-avatar '+(!d?'carregando':d.erro?(alerta?.confirmada?'erro':'atencao'):'ativa')+'">'+(c.foto?'<img src="'+esc(c.foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':mascote(['contas','posts','seguidores','curtidas','comentarios','media'][(selo-1)%6],48))+'<i class="dash-account-seal" title="Conta '+selo+'" aria-label="Conta '+selo+'">'+String(selo).padStart(2,'0')+'</i></div><span class="dash-account-name"><b>@'+esc(c.usuario)+'</b><small>'+esc(c.rede)+' · '+num(d?.seguidores)+' seguidores</small></span><span class="dash-select-dot" aria-hidden="true">'+(selected?'✓':'')+'</span></button><div class="dash-account-metrics"><div><b>'+num(d?.totais?.views)+'</b><small>views</small></div><div><b>'+num(d?.totais?.posts)+'</b><small>publicações</small></div><div><b>'+num(d?.posts?.some(p=>p.views!=null)?Math.round(d.posts.reduce((n,p)=>n+(p.views||0),0)/d.posts.filter(p=>p.views!=null).length):null)+'</b><small>média / mídia</small></div></div><footer><span title="'+esc(alerta?.dica||'')+'" class="dash-account-status '+(alerta?'warn dash-suspension-badge':'')+'">'+(d?d.erro?alerta.titulo:d.totais.posts?'Com publicações':'Sem posts no período':'Consultando…')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(c.usuario||'')+'/" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de '+esc(c.usuario)+'">Ver perfil ↗</a>'+(alerta?'<button type="button" class="dash-disconnect" data-dash="desconectar" data-v="'+esc(key)+'" '+(desconectando?'disabled':'')+' aria-label="Desconectar @'+esc(c.usuario)+'">Desconectar</button>':'')+'</footer>'+(d?.erro?'<p class="dash-account-error">'+esc(alerta.dica)+'</p>':'')+'</article>';}).join('')+'</div>'+(!contasBuscadas.length&&contasVisiveis.length?'<p class="dash-vazio">Nenhuma conta corresponde à busca.</p>':'')+(contasOcultas.length?'<button type="button" class="dash-mostrar-ocultas" data-dash="mostrar-ocultas">Mostrar contas ocultas ('+contasOcultas.length+')</button>':'')+'</section>'+
+ '<section class="dash-bloco dash-contas-bloco'+(estado.contasAbertas?' aberto':'')+'"><header>'+mascote('contas',50)+'<div><span class="dash-eyebrow">SEUS PERFIS, NO MESMO LUGAR</span><h2>Contas <span class="dash-count">'+total+'</span></h2></div><div class="dash-account-tools">'+(contasComSuspensao(estado.contas,estado.dados).length?'<button type="button" class="dash-disconnect" data-dash="desconectar-suspensas" '+(desconectando||estado.carregando?'disabled':'')+'>'+(desconectando?'Desconectando…':'Desconectar com suspensão ('+contasComSuspensao(estado.contas,estado.dados).length+')')+'</button>':'')+'<input type="search" data-dash-search placeholder="Buscar @ da conta" value="'+esc(estado.busca)+'" aria-label="Buscar conta">'+(estado.filtro?'<button data-dash="conta" data-v="">Ver todas</button>':'')+'</div></header>'+vContasMini(total)+'<div class="dash-contas">'+contasBuscadas.map(c=>{const key=keyConta(c),d=dadosFiltrados(true).find(x=>keyConta(x)===key),selo=numeroConta(c),selected=estado.filtro===key,alerta=seloContaDashboard(d);return '<article class="dash-account-card '+(selected?'sel ':'')+'conta-'+(!d?'carregando':d.erro?'erro':d.totais?.posts?'ativa':'parada')+'"><button type="button" class="dash-account-hide" data-dash="ocultar" data-v="'+esc(key)+'" title="Ocultar desta lista" aria-label="Ocultar @'+esc(c.usuario)+' desta lista">×</button><button type="button" class="dash-account-select" data-dash="conta" data-v="'+esc(key)+'" aria-pressed="'+selected+'"><div class="dash-avatar '+(!d?'carregando':d.erro?(alerta?.confirmada?'erro':'atencao'):'ativa')+'">'+(c.foto?'<img src="'+esc(c.foto)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':mascote(['contas','posts','seguidores','curtidas','comentarios','media'][(selo-1)%6],48))+'<i class="dash-account-seal" title="Conta '+selo+'" aria-label="Conta '+selo+'">'+String(selo).padStart(2,'0')+'</i></div><span class="dash-account-name"><b>@'+esc(c.usuario)+'</b><small>'+esc(c.rede)+' · '+num(d?.seguidores)+' seguidores</small></span><span class="dash-select-dot" aria-hidden="true">'+(selected?'✓':'')+'</span></button><div class="dash-account-metrics"><div><b>'+num(d?.totais?.views)+'</b><small>views</small></div><div><b>'+num(d?.totais?.posts)+'</b><small>publicações</small></div><div><b>'+num(d?.posts?.some(p=>p.views!=null)?Math.round(d.posts.reduce((n,p)=>n+(p.views||0),0)/d.posts.filter(p=>p.views!=null).length):null)+'</b><small>média / mídia</small></div></div><div class="dash-account-selos" data-dash-selos="'+esc(key)+'">'+selosDaConta(key)+'</div><footer><span title="'+esc(alerta?.dica||'')+'" class="dash-account-status '+(alerta?'warn dash-suspension-badge':'')+'">'+(d?d.erro?alerta.titulo:d.totais.posts?'Com publicações':'Sem posts no período':'Consultando…')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(c.usuario||'')+'/" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de '+esc(c.usuario)+'">Ver perfil ↗</a>'+(alerta?'<button type="button" class="dash-disconnect" data-dash="desconectar" data-v="'+esc(key)+'" '+(desconectando?'disabled':'')+' aria-label="Desconectar @'+esc(c.usuario)+'">Desconectar</button>':'')+'</footer>'+(d?.erro?'<p class="dash-account-error">'+esc(alerta.dica)+'</p>':'')+'</article>';}).join('')+'</div>'+(!contasBuscadas.length&&contasVisiveis.length?'<p class="dash-vazio">Nenhuma conta corresponde à busca.</p>':'')+(contasOcultas.length?'<button type="button" class="dash-mostrar-ocultas" data-dash="mostrar-ocultas">Mostrar contas ocultas ('+contasOcultas.length+')</button>':'')+'</section>'+
  '<div class="dash-overview-grid"><section class="dash-bloco dash-chart"><header>'+mascote('views',50)+'<div><span class="dash-eyebrow">ALCANCE DO CONTEÚDO</span><h2>Views por dia de publicação</h2></div><span class="dash-small-pill">'+v(s.views)+' views</span></header>'+
  (s.dias.length?'<div class="dash-grafico">'+s.dias.map(([d,n])=>'<div title="'+diaCurto(d)+': '+num(n)+' views"><b>'+num(n)+'</b><i style="height:'+Math.max(2,Math.round(n/maior*62))+'%"></i><span>'+diaCurto(d)+'</span></div>').join('')+'</div>':'<div class="dash-chart-empty">'+mascote('views',84)+'<b>'+(vazio?'Buscando os primeiros resultados…':'Seu próximo resultado começa com um post.')+'</b><p>Os conteúdos publicados no período aparecem aqui.</p></div>')+
  '<p class="dash-caption">Views acumuladas das mídias, agrupadas pela data em que foram publicadas.</p></section>'+
@@ -143,11 +151,22 @@ function vCampanhas(){const agora=new Date(),lista=(estado.campanhas||[]).map(c=
 // Início da campanha (ou da rodada nova, quando foi reprocessada do início). A agenda guardada pode ter horários
 // refeitos depois de uma pausa, então ela sozinha não diz desde quando contar.
 export function inicioCampanha(c){let t=Date.parse(c?.criadoEm);const r=Number(c?.rodada)||1;for(const h of c?.historico||[])if((Number(h?.rodada)||1)<r){const p=Date.parse(h.paradaEm);if(Number.isFinite(p)&&!(p<=t))t=p;}return Number.isFinite(t)?t:NaN;}
-export function postadasReais(lista,d,agora=new Date(),desde=NaN){
+// Horários já passados sem publicação no perfil. Cada publicação cobre um único horário (o mais recente que já tinha
+// chegado): post antes do horário, dois no mesmo horário ou Story não escondem um horário que ficou sem post.
+export function horariosSemPost(lista,d,agora=new Date(),desde=NaN,comStories=false){
  const horas=[...(lista||[])].sort(),primeiro=Date.parse(horas[0])-5*60000,inicio=Number.isFinite(desde)?Math.min(desde,primeiro):primeiro;
  if(!d||d.erro||!Array.isArray(d.posts)||!Number.isFinite(inicio))return null;
- const vistos=d.posts.filter(p=>Date.parse(p.publicadoEm)>=inicio&&Date.parse(p.publicadoEm)<=+agora+60000).length;
- return Math.min(horas.length,Math.max(0,vistos));
+ // dias anteriores ao período consultado não dá para julgar
+ const livres=horas.filter(h=>Date.parse(h)<=+agora&&!(d.de&&h.slice(0,10)<d.de));
+ for(const t of d.posts.filter(p=>comStories||p.formato!=='story').map(p=>Date.parse(p.publicadoEm)).filter(t=>t>=inicio&&t<=+agora+60000).sort((a,b)=>a-b)){const i=livres.findLastIndex(h=>Date.parse(h)<=t+5*60000);if(i>=0)livres.splice(i,1);}
+ return livres;
+}
+export function postadasReais(lista,d,agora=new Date(),desde=NaN){
+ const faltam=horariosSemPost(lista,d,agora,desde);
+ if(!faltam)return null;
+ // somam-se as publicações da campanha anteriores ao 1º horário guardado (a agenda é refeita depois de uma pausa)
+ const horas=[...(lista||[])].sort(),primeiro=Date.parse(horas[0])-5*60000,antes=d.posts.filter(p=>{const t=Date.parse(p.publicadoEm);return p.formato!=='story'&&t>=desde&&t<primeiro;}).length;
+ return Math.min(horas.length,horas.filter(t=>Date.parse(t)<=+agora).length-faltam.length+antes);
 }
 export function progressoReal(c,p,dados=[],agora=new Date()){
  if(!p)return p;let postadas=0,todas=true;
@@ -157,19 +176,14 @@ export function progressoReal(c,p,dados=[],agora=new Date()){
 // Último horário que passou, conta a conta. O Instagram leva alguns minutos para mostrar o post (Reels demoram mais):
 // até PRAZO_POSTANDO minutos depois do horário a conta aparece como "postando"; depois disso, "atrasado" (vale conferir em Posts).
 export const PRAZO_POSTANDO=10;
-function horariosSemPost(feitas,d,desde,agora){
- const livres=[...feitas],inicio=Number.isFinite(desde)?Math.min(desde,Date.parse(feitas[0])-5*60000):Date.parse(feitas[0])-5*60000;
- for(const t of d.posts.map(p=>Date.parse(p.publicadoEm)).filter(t=>t>=inicio&&t<=+agora+60000).sort((a,b)=>a-b)){if(!livres.length)break;let i=livres.findLastIndex(h=>Date.parse(h)<=t+5*60000);livres.splice(Math.max(0,i),1);}
- return livres;
-}
 export const idsAtrasados=r=>r.linhas.flatMap(l=>(l.semPost||[]).map(h=>l.key+'@'+h)).sort();
 export function rodadaAtual(c,agora=new Date(),dados=[],contas=[]){
  const desde=inicioCampanha(c),linhas=[];
  for(const [key,lista] of Object.entries(c?.agenda||{})){
   const horas=[...(lista||[])].sort(),feitas=horas.filter(t=>Date.parse(t)<=+agora);if(!feitas.length)continue;
-  const ultimo=feitas.at(-1),d=dados.find(x=>keyConta(x)===key),reais=postadasReais(lista,d,agora,desde),conta=contas.find(x=>keyConta(x)===key),min=(+agora-Date.parse(ultimo))/60000;
-  const situacao=reais==null?'conferindo':reais>=feitas.length?'postado':min<=PRAZO_POSTANDO?'postando':'atrasado';
-  linhas.push({key,usuario:conta?.usuario||d?.usuario||key.split('/').pop(),ultimo,situacao,faltam:reais==null?0:feitas.length-reais,semPost:situacao==='atrasado'?horariosSemPost(feitas,d,desde,agora):[]});
+  const ultimo=feitas.at(-1),d=dados.find(x=>keyConta(x)===key),conta=contas.find(x=>keyConta(x)===key),faltam=horariosSemPost(lista,d,agora,desde),vencidos=(faltam||[]).filter(h=>(+agora-Date.parse(h))/60000>PRAZO_POSTANDO);
+  const situacao=faltam==null?'conferindo':!faltam.length?'postado':vencidos.length?'atrasado':'postando';
+  linhas.push({key,usuario:conta?.usuario||d?.usuario||key.split('/').pop(),ultimo,situacao,faltam:faltam?.length||0,semPost:vencidos});
  }
  const n=k=>linhas.filter(l=>l.situacao===k).length;
  return {ultimo:linhas.map(l=>l.ultimo).sort().at(-1)||'',total:linhas.length,postado:n('postado'),postando:n('postando'),atrasado:n('atrasado'),conferindo:n('conferindo'),linhas};
@@ -183,15 +197,15 @@ export function vRodada(r,campanha='',dono=estado.chave,guarda=guardaPadrao()){
 }
 export function porContaCampanha(c,agora=new Date(),contas=[],dados=[]){
  return Object.entries(c?.agenda||{}).map(([key,lista])=>{const horas=[...(lista||[])].sort(),feitas=horas.filter(t=>Date.parse(t)<=+agora),conta=contas.find(x=>keyConta(x)===key),d=dados.find(x=>keyConta(x)===key);
-  const reais=postadasReais(lista,d,agora,inicioCampanha(c));return {key,reais,usuario:conta?.usuario||d?.usuario||key.split('/').pop(),total:horas.length,horasPassadas:feitas.length,postadas:reais??feitas.length,ultimos:feitas.slice(-5).reverse(),proximo:horas.find(t=>Date.parse(t)>+agora)||'',confirmadas:d&&!d.erro?d.totais?.posts??null:null,erro:d?.erro?true:false};}).sort((a,b)=>b.postadas-a.postadas||a.usuario.localeCompare(b.usuario));
+  const reais=postadasReais(lista,d,agora,inicioCampanha(c));return {key,reais,usuario:conta?.usuario||d?.usuario||key.split('/').pop(),total:horas.length,horasPassadas:feitas.length,postadas:reais??feitas.length,ultimos:feitas.slice(-5).reverse(),proximo:horas.find(t=>Date.parse(t)>+agora)||'',confirmadas:d&&!d.erro?(Array.isArray(d.posts)?d.posts.filter(p=>p.formato!=='story').length:d.totais?.posts??null):null,erro:d?.erro?true:false};}).sort((a,b)=>b.postadas-a.postadas||a.usuario.localeCompare(b.usuario));
 }
 function detalheCampanha(c,agora){
  const linhas=porContaCampanha(c,agora,estado.contas||[],estado.dados||[]);if(!linhas.length)return '';const rod=new Map(rodadaAtual(c,agora,estado.dados||[],estado.contas||[]).linhas.map(l=>[l.key,l]));
  const data=t=>t.slice(8,10)+'/'+t.slice(5,7)+' às '+t.slice(11,16);
  const acoes='<div class="dash-camp-acoes">'+(estado.parando===c.id?'<span>Parando em todas as contas…</span>':'<button type="button" class="dash-camp-parar" data-dash-parar="'+esc(c.id)+'">Parar campanha</button><a href="#biblioteca">Retomar ou reprocessar na Biblioteca →</a><a href="#biblioteca" title="Na Biblioteca, toque em Adicionar contas nesta campanha">+ Adicionar contas</a>')+'<div class="dash-camp-forcar"><label class="dash-switch" title="10 minutos depois de cada horário, publica de novo nas contas onde deu erro (até 3 tentativas)"><input type="checkbox" data-dash-forcar-auto="'+esc(c.id)+'" '+(c.forcarFalhas?'checked':'')+' '+(estado.forcando?'disabled':'')+'><i aria-hidden="true"></i><span>Forçar postagem nos perfis que falharam</span></label><button type="button" class="dash-camp-forcar-btn" data-dash-forcar="'+esc(c.id)+'" '+(estado.forcando?'disabled':'')+'>'+(estado.forcando===c.id?'Forçando…':'Forçar publicação agora')+'</button></div>'+(estado.avisoCampanha?.[c.id]?'<small>'+esc(estado.avisoCampanha[c.id])+'</small>':'')+'</div>';
- return acoes+vLimitesDiarios(c,estado.limitesDiarios?.[c.id],estado.contas||[],!!(estado.ajustandoDiario||estado.ajustandoHorario||estado.parando))+'<details class="dash-camp-detalhe" data-dash-detalhe="'+esc(c.id)+'"'+(estado.detalhesAbertos?.has(c.id)?' open':'')+'><summary>Ver onde e quando foi postado</summary><div class="dash-camp-contas">'+linhas.map(l=>'<div class="dash-camp-conta"><div class="dash-camp-conta-topo"><b>@'+esc(l.usuario)+'</b>'+(rod.get(l.key)?'<span class="dash-rodada-chip '+SITUACAO[rod.get(l.key).situacao][0]+'">'+SITUACAO[rod.get(l.key).situacao][1]+'</span>':'')+'<span>'+num(l.postadas)+' de '+num(l.total)+' '+(l.reais!=null?' publicadas':' pelo horário')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(l.usuario)+'/" target="_blank" rel="noopener noreferrer">Ver perfil ↗</a></div>'+
+ return acoes+vLimitesDiarios(c,estado.limitesDiarios?.[c.id],estado.contas||[],!!(estado.ajustandoDiario||estado.ajustandoHorario||estado.parando))+'<details class="dash-camp-detalhe" data-dash-detalhe="'+esc(c.id)+'"'+(estado.detalhesAbertos?.has(c.id)?' open':'')+'><summary>Ver onde e quando foi postado</summary><div class="dash-camp-contas">'+linhas.map(l=>'<div class="dash-camp-conta"><div class="dash-camp-conta-topo"><b>@'+esc(l.usuario)+'</b>'+(rod.get(l.key)?'<span class="dash-rodada-chip '+SITUACAO[rod.get(l.key).situacao][0]+'">'+SITUACAO[rod.get(l.key).situacao][1]+'</span>':'')+'<span>'+num(l.postadas)+' de '+num(l.total)+' '+(l.reais!=null?' publicadas':' pelo horário')+'</span><a href="https://www.instagram.com/'+encodeURIComponent(l.usuario)+'/" target="_blank" rel="noopener noreferrer">Ver perfil ↗</a>'+(linhas.length>1?'<button type="button" class="dash-camp-remover" data-dash-remover="'+esc(c.id)+'" data-conta="'+esc(l.key)+'" data-usuario="'+esc(l.usuario)+'">Remover conta da campanha</button>':'')+'</div>'+
   '<small>'+(l.ultimos.length?'Horários que já passaram: '+l.ultimos.map(data).join(' · ')+(l.horasPassadas>l.ultimos.length?' · e mais '+num(l.horasPassadas-l.ultimos.length):''):'Nenhum horário passou ainda')+'</small>'+(l.reais!=null&&l.reais<l.horasPassadas?'<small class="dash-camp-falta">'+num(l.horasPassadas-l.reais)+' horário'+(l.horasPassadas-l.reais>1?'s':'')+' sem post no Instagram ainda'+(rod.get(l.key)?.situacao==='atrasado'?' · confira o erro em Posts':'')+'</small>':'')+
-  '<small>'+(l.proximo?'Próximo: '+data(l.proximo):'Sem próximos horários')+' · '+(l.erro?'leitura do Instagram pendente':l.confirmadas==null?'conferindo no Instagram…':'Instagram mostra '+num(l.confirmadas)+' publicação(ões) no período')+'</small></div>').join('')+'</div><p class="dash-caption">“Pelo horário” conta os posts cuja hora marcada já passou. O número do Instagram vem da própria conta, no período escolhido acima. Se ficar menor, confira o post em Posts.</p></details>';
+  '<small>'+(l.proximo?'Próximo: '+data(l.proximo):'Sem próximos horários')+' · '+(l.erro?'leitura do Instagram pendente':l.confirmadas==null?'conferindo no Instagram…':'a consulta ao Instagram lista '+num(l.confirmadas)+' publicação(ões) no período, sem Stories')+'</small></div>').join('')+'</div><p class="dash-caption">“Pelo horário” conta os posts cuja hora marcada já passou. O número do Instagram vem da própria conta, no período escolhido acima. Se ficar menor, confira o post em Posts.</p></details>';
 }
 async function carregarCampanhas(){const dono=estado.chave;try{const r=await apiAtual('biblioteca');if(dono!==estado.chave)return;estado.campanhas=r?.campanhas||[];pintar();if(!estado.ajustandoDiario)await carregarLimitesDiarios(dono);}catch{}}
 async function carregarLimitesDiarios(dono=estado.chave){
@@ -207,6 +221,14 @@ globalThis.document?.addEventListener('click',e=>{
 globalThis.document?.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-dash-dispensar]');if(!b?.closest('#dashRaiz'))return;const c=estado.campanhas.find(x=>x.id===b.dataset.dashDispensar);if(!c)return;
  dispensarAtraso(guardaPadrao(),estado.chave,c.id,idsAtrasados(rodadaAtual(c,new Date(),estado.dados||[],estado.contas||[])));pintar();
+});
+globalThis.document?.addEventListener('click',async e=>{
+ const b=e.target.closest?.('[data-dash-remover]');if(!b?.closest('#dashRaiz')||b.disabled||!apiAtual)return;const c=estado.campanhas.find(x=>x.id===b.dataset.dashRemover);if(!c)return;
+ const dono=estado.chave,key=b.dataset.conta,usuario=b.dataset.usuario;
+ if(!await confirmar({titulo:'Remover conta da campanha?',texto:textoRemoverConta(usuario,c.nome),ok:'Remover conta',perigo:true})||dono!==estado.chave)return;
+ b.disabled=true;b.textContent='Removendo…';let aviso;
+ try{const r=await removerContaCampanha(c,key,apiAtual);aviso='@'+usuario+' removida: '+r.cancelados+' agendamento(s) cancelado(s).';}catch(x){aviso=x.message;}
+ if(dono!==estado.chave)return;estado.avisoCampanha={...estado.avisoCampanha,[c.id]:aviso};await carregarCampanhas();pintar();
 });
 globalThis.document?.addEventListener('input',e=>{const form=e.target.closest?.('[data-dash-camp-form]');if(form&&estado.editandoCampanha===form.dataset.dashCampForm)estado.edicaoValores={...estado.edicaoValores,[e.target.name]:e.target.value};});
 // O servidor retoma de onde parou; se uma chamada demorar demais, libera a tela em vez de ficar em "Salvando…" para sempre.
@@ -265,6 +287,9 @@ globalThis.document?.addEventListener('change',async e=>{const n=e.target.closes
  try{const r=await forcarCampanha(c,apiAtual,{ligar});c.forcarFalhas=ligar;estado.avisoCampanha[c.id]=(ligar?'Forçar postagem ligado: 10 minutos depois de cada horário, as contas com erro publicam de novo sozinhas (até 3 tentativas).':'Forçar postagem desligado.')+(r.erros.length?' Atenção: '+r.erros.length+' conta(s) não aceitaram: '+r.erros.slice(0,2).join(' · '):'');}
  catch(x){estado.avisoCampanha[c.id]='Não deu para mudar a chave: '+(x.message||x);}
  finally{estado.forcando=null;await carregarCampanhas();pintar();}});
+// Relógio dos selos: "há N min" sobe sozinho; nada de chamar a API só para isso.
+export function atualizarSelos(raiz=globalThis.document,agora=Date.now()){for(const el of raiz?.querySelectorAll?.('[data-dash-selos]')||[]){const html=selosDaConta(el.dataset.dashSelos,agora);if(el.innerHTML!==html)el.innerHTML=html;}}
+globalThis.document&&setInterval(()=>{if(document.getElementById('dashRaiz')&&document.visibilityState!=='hidden')atualizarSelos();},30000);
 globalThis.document&&setInterval(()=>{const agora=Date.now();let acabou=false;for(const el of document.querySelectorAll('[data-dash-fim]')){const falta=Date.parse(el.dataset.dashFim)-agora,texto=tempoRestante(falta);if(el.textContent!==texto){el.textContent=texto;acabou||=falta<=0;}}if(acabou)pintar();},1000);
 // Atualiza campanhas e contas sem limpar a tela: ~2 min depois de cada horário de post e, com campanha ativa, a cada 5 min.
 async function atualizarSilencioso(){
@@ -299,7 +324,10 @@ async function carregar() {
     }));
   } catch (e) { if (rodada !== estado.rodada) return; estado.erro = e.message; }
   estado.carregando = false;estado.atualizadoEm=new Date().toISOString(); pintar(true);
+   conferirMarcos(apiAtual);
 }
+// Com o app aberto, os marcos de views são conferidos mesmo sem cron (e mesmo fora desta aba).
+globalThis.document&&setInterval(()=>conferirMarcos(apiAtual),60000);
 
 // Chamado a cada desenho da aba: só busca de novo quando muda o usuário.
 export function montarDashboard(S, api) {

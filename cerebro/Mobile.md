@@ -61,3 +61,9 @@ Voltar: [[Início]] · Junto com: [[Design]]
 ## Dispensar aviso de atrasadas no cartão da campanha (05/12)
 - Botão × na pill (26 px visíveis, toque 44 px). Guarda em localStorage `hydra-atraso-dispensado/<login>/<campanha>` os ids `conta@horário` sem post; só volta com id novo. Contagem e Forçar publicação iguais.
 - Novo `public/js/campaign-late.mjs`. dashboard.mjs ?v=r29, sw v290. Editado ao mesmo tempo que `dashboard-ocultas.mjs` (outra sessão): revisar o diff junto antes de publicar.
+
+## SAMUCA: postado falso, fila presa e remover conta (05/12)
+- Publicação: pg_cron por minuto → /api/instagram/cron → um post por conta por chamada. Envio preso em confirmação segurava a fila; agora rodízio. "Pode ter chegado" é conferido (contêiner + perfil) antes de reenviar o mesmo contêiner.
+- Painel: horário só conta como postado com publicação própria depois dele; Stories não contam. Botão "Remover conta da campanha" em "Ver onde e quando foi postado" (pvf NÃO foi removida).
+- Falhas rápidas de algumas contas: texto do erro ainda não visto; agora sai no log `[instagram-publicar]`.
+- ANTES DE PUBLICAR: falhas das últimas 24 h passam a ser conferidas e, com "Forçar postagem" ligado, reenviadas sozinhas.

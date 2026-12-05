@@ -27,6 +27,21 @@ export async function pararCampanha(c, api, { progresso = () => {}, maxRodadas =
   return { ...total, campanha: r?.campanha };
 }
 
+export const textoRemoverConta=(usuario,nome)=>'Remover @'+usuario+' da campanha '+nome+'? Os próximos horários dessa conta são cancelados; o que já foi postado fica.';
+// Cancela o que a campanha ainda não publicou nesta conta e só então a tira da campanha.
+export async function removerContaCampanha(c,destino,api,{maxRodadas=20}={}){
+  const [integracao,conta]=destino.split('/'),cabecalhos={'x-estudio-integracao':integracao,'x-estudio-conta':conta},fonte=fonteCampanha(c);let cancelados=0,r;
+  for(let i=0;i<maxRodadas;i++){
+    r=await api('importacao-perfil/cancelar-fonte',{metodo:'POST',corpo:{fonte},cabecalhos});cancelados+=r.cancelados||0;
+    // o que já foi enviado ao Instagram não dá para cancelar; qualquer outro erro mantém a conta na campanha
+    const ruim=(r.erros||[]).find(x=>!/já foi (enviada|publicad)/i.test(x.erro));if(ruim)throw Error('A conta não foi removida: '+ruim.erro);
+    if(!r.pendentes)break;
+  }
+  if(r.pendentes)throw Error('A conta não foi removida: ainda faltam agendamentos para cancelar. Tente de novo.');
+  const salvo=await api('biblioteca/campanhas/'+encodeURIComponent(c.id)+'/remover-conta',{metodo:'POST',corpo:{destino}});
+  return {cancelados,campanha:salvo?.campanha};
+}
+
 export async function reabrirCampanha(c, api, { doInicio = false } = {}) {
   return (await api('biblioteca/campanhas/' + encodeURIComponent(c.id) + '/reabrir', { metodo: 'POST', corpo: { doInicio } })).campanha;
 }

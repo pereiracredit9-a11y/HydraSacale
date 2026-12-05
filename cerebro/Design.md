@@ -62,3 +62,11 @@ Voltar: [[Início]] · Junto com: [[Mobile]]
 - Vídeo de fundo minúsculo (`redir-video.mjs`): 160 px, sem áudio, até 4,5 s, máx. 400 KB; com "ofuscar" o desfoque é gravado no arquivo. Servido em `/r/_m/` com nome por hash e cache de 1 ano.
 - Endereço curto vem do nome, nunca do destino; Telegram Web (`#@usuario`) vira `t.me/usuario`.
 - Bolso: conferido em 390 px (página, formulário e prévia) sem estouro; revisar toque em aparelho real.
+
+## Push no celular: views e rodadas (05/12) - feito
+- Marcos de views sem cron: o painel chama `POST /api/dashboard/marcos` (`push-marcos.mjs`), no máximo 1 vez a cada 5 min por dono. Total do dia agora soma todas as contas.
+- Um push por rodada de campanha (campanha + hora), em `lib/push-dono.mjs`: sai quando todas postam, ou 10 min depois com atrasadas/erros (70 min se alguma conta não foi conferida).
+- Títulos com ✅ ⚠️ 🔥 📈 a pedido do dono (só no texto do push; a interface segue sem emoji).
+- Com o app fechado, views ainda dependem de cron. Bolso: conferir o corte do título em Android e iPhone.
+
+- Relógio de views: `GET /api/cron/views`, agendado por `supabase/migracao-028-views-push-cron.sql` (minutos 15 e 45; rodar uma vez depois do deploy). Só regrava conta com aviso, dia ou vídeo novo; pula conta publicando; dono sem aparelho é olhado 1x/dia.

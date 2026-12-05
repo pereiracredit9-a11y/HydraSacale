@@ -79,6 +79,7 @@ import { conferir } from "./public/js/conferencia.mjs";
 import { importarPostar } from "./lib/postar.mjs";
 import { createInstagramAccountRoutes } from "./lib/instagram-account-routes.mjs";
 import { instagramChallenge, receiveInstagramWebhook } from './lib/instagram-webhook.mjs';
+import { PushDono } from './lib/push-dono.mjs';
 
 carregarEnv();
 const supabase = criarSupabase(); // null quando não há variáveis configuradas (modo local)
@@ -87,10 +88,15 @@ const estudio = new Estudio(P);
 const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
 const userWorkspace=new UserWorkspace(integracoes);
+const pushDono=new PushDono({manager:integracoes,workspace:userWorkspace,notificacoes});
 const contentLibrary=new ContentLibrary(userWorkspace,videoLibrary.db);
 const siriusMail=new SiriusMailPedidos(userWorkspace);
 const emailPool=new EmailPool(integracoes);
 const notificacoesCache = new WeakMap();
+// Rodada de campanha e total de views do dono: falha de aviso nunca derruba publicação ou sincronização.
+async function avisarConta(owner, estudio, ctx, servico = pushDono) {
+  try { await servico.conta(owner, estudio, ctx); } catch (e) { console.error("[push-rodada]", e.message); }
+}
 function notificacoes(e) { if (!notificacoesCache.has(e)) notificacoesCache.set(e, new Notificacoes(e, contextoHTTP.getStore()?.manager || integracoes)); return notificacoesCache.get(e); }
 const contextoHTTP = new AsyncLocalStorage();
 const PORTA_INICIAL = Number(process.env.PORTA || 4747);
@@ -205,6 +211,7 @@ const defaultIntegrationManager = integracoes;
 function rotas(ref, dependencies = {}) {
   const integracoes = dependencies.integracoes || defaultIntegrationManager;
   const instagramRoutes = createInstagramAccountRoutes();
+  const push = dependencies.integracoes ? new PushDono({ manager: integracoes, workspace: new UserWorkspace(integracoes), notificacoes }) : pushDono;
   const maturadorZernio = new MaturadorZernio(integracoes);
   const principal = dependencies.estudio || estudio;
   return (req, res) => contextoHTTP.run({ manager: integracoes }, async () => {
@@ -233,6 +240,7 @@ function rotas(ref, dependencies = {}) {
           // O commit estava dentro do comentário acima: o que o tick sincronizava se perdia e era refeito no minuto seguinte.
           // Grava só se mudou e sempre atualiza o índice que o pg_cron consulta (migração 024).
           await integracoes.commit(ctx, { agenda: true }); marca('gravar');
+          if (Date.now() - t0 < 45_000) { await avisarConta(ctx.owner, ctx.estudio, ctx, push); marca('avisar'); }
           console.log('[instagram-cron]', body.account, marcas.join(' '));
           return responder(res, 200, { ok: true });
         } catch (e) { console.error('[instagram-cron]', body.account, marcas.join(' '), 'erro:', e.message); throw e;
@@ -291,6 +299,7 @@ function rotas(ref, dependencies = {}) {
           await integracoes.commit(ctx);
           await notificacoes(ctx.estudio).entregar();
           await integracoes.commit(ctx);
+          if (r.sincronizar || r.conferir) await avisarConta(ctx.owner, ctx.estudio, ctx, push);
           return responder(res, 200, r);
         } catch (e) { return responder(res, e.status === 409 ? 503 : e.status || 503, { erro: e.message }); }
         finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
@@ -405,6 +414,10 @@ function rotas(ref, dependencies = {}) {
         if(req.method!=="GET"&&req.method!=="POST")return responder(res,405,{erro:"Método inválido."});
         if(!cronAutorizado(req))return responder(res,401,{erro:"Não autorizado."});
         return responder(res,200,await vendasPush.cron());
+      }
+      if (caminho === "/api/cron/views") {
+        if (!cronAutorizado(req)) return responder(res, 401, { erro: "Não autorizado." });
+        return responder(res, 200, await push.cron());
       }
       if (caminho === "/api/cron") {
         if (!cronAutorizado(req)) return responder(res, 401, { erro: "Não autorizado." });
@@ -600,6 +613,7 @@ function rotas(ref, dependencies = {}) {
           }
           if(seg[0]==='dashboard'){
             if(m==='GET'&&seg[1]==='contas')return responder(res,200,{contas:await contasDashboard(integracoes,user.id,principal)});
+            if(m==='POST'&&seg[1]==='marcos')return responder(res,200,await push.marcos(user.id,principal));
             if(m==='POST'&&seg[1]==='conta')return responder(res,200,await dashboardConta(integracoes,user.id,principal,await lerJSONCorpo(req),new Date(),userWorkspace));
             return responder(res,404,{erro:'Rota não encontrada.'});
           }
@@ -645,6 +659,7 @@ function rotas(ref, dependencies = {}) {
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='progresso')return responder(res,200,await contentLibrary.progresso(user.id,seg[2],await lerJSONCorpo(req,256*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='continuar')return responder(res,200,await contentLibrary.continuar(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='adicionar-contas')return responder(res,200,await contentLibrary.adicionarContas(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
+            if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='remover-conta')return responder(res,200,await contentLibrary.removerConta(user.id,seg[2],await lerJSONCorpo(req,8*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='forcar-falhas')return responder(res,200,await contentLibrary.forcarFalhas(user.id,seg[2],await lerJSONCorpo(req,8*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='parar')return responder(res,200,await contentLibrary.parar(user.id,seg[2],await lerJSONCorpo(req,64*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='reabrir')return responder(res,200,await contentLibrary.reabrir(user.id,seg[2],await lerJSONCorpo(req,64*1024)));
@@ -1008,7 +1023,7 @@ function rotas(ref, dependencies = {}) {
         }
         if (m === "GET" && seg[0] === "proximo") return responder(res, 200, { quando: await estudio.proximoLivre(url.searchParams.get("item") || undefined) });
         // Entrega (e o 2º commit do responder) só quando a conferência gerou alerta novo; a fila antiga sai no cron.
-        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); try { const conferido = await notificacoes(estudio).conferir(); if (conferido?.eventos > 0) contextoHTTP.getStore().entregarAlertas = estudio; } catch (e) { resultado.avisoAlertas = e.message; } return responder(res, 200, resultado); }
+        if (m === "POST" && seg[0] === "sincronizar") { const resultado = await estudio.sincronizar(); try { const conferido = await notificacoes(estudio).conferir(); if (conferido?.eventos > 0) contextoHTTP.getStore().entregarAlertas = estudio; } catch (e) { resultado.avisoAlertas = e.message; } await avisarConta(contextoHTTP.getStore().owner, estudio, undefined, push); return responder(res, 200, resultado); }
         if (seg[0] === "lixeira") {
           if (m === "GET") return responder(res, 200, { itens: await estudio.itens.listarLixeira() });
           if (m === "POST" && seg[1] === "restaurar") return responder(res, 200, { item: await estudio.itens.restaurar((await lerJSONCorpo(req)).id) });
@@ -1358,7 +1373,7 @@ async function atualizarContextos({ soPendentes = false } = {}) {
   if (atualizandoContextos) return atualizandoContextos;
   atualizandoContextos = (async () => {
     let atualizados = 0, falhas = 0;
-    const consolidados = new Map(), donosComFalha = new Set();
+    const consolidados = new Map(), donosComFalha = new Set(), donos = new Set();
     try{await vendasPush.cron();}catch(e){console.error("[vendas-push]",e.message);falhas++;}
     for await (const ctx of integracoes.todosContextos({ soPendentes })) {
       try {
@@ -1379,11 +1394,13 @@ async function atualizarContextos({ soPendentes = false } = {}) {
         await integracoes.commit(ctx);
         // O commit só grava se a entrega mudou algo; o índice da conta é sempre conferido no cron.
         await notificacoes(ctx.estudio).entregar(); await integracoes.commit(ctx, { agenda: true });
+        await avisarConta(ctx.owner, ctx.estudio, ctx); donos.add(ctx.owner);
         atualizados++;
       }
       catch { falhas++; donosComFalha.add(ctx.owner); }
       finally { if (ctx.cloud) await fs.rm(ctx.raiz, { recursive: true, force: true }); }
     }
+    for (const owner of donos) { try { await pushDono.total(owner); } catch (e) { console.error('[push-total]', e.message); } }
     if (!soPendentes) for (const [owner, resumo] of consolidados) {
       if (!resumo.destino || donosComFalha.has(owner)) continue;
       try {
