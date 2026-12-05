@@ -2,7 +2,7 @@
 // A mídia fica no IndexedDB do rascunho: nada sobe para o armazenamento nem é baixado dele.
 import {criarRepositorioRascunhos,contextoRascunhosStory} from './story-drafts.mjs';
 import {pedirCompanion,estiloSticker,estiloMencao} from './story-editor.mjs';
-import {criarCampanhaDiaria,criarStoreDiario,processarDiario,confirmarEnvio,pausarDiaria,retomarDiaria,pararDiaria,TOLERANCIA} from './story-diario.mjs?v=1';
+import {criarCampanhaDiaria,criarStoreDiario,processarDiario,confirmarEnvio,pausarDiaria,retomarDiaria,pararDiaria,TOLERANCIA} from './story-diario.mjs?v=2';
 
 const chaveConta=c=>c.integracao+'/'+c.conta;
 const chaveRascunho=r=>r.owner+'|'+r.id;

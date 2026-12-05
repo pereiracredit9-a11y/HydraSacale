@@ -193,6 +193,11 @@
 :where(:root[data-theme="monobots"]) .conta-marca-rede{border-radius:11px;border:1px solid #ababab33;color:#bbbbbb}
 :where(:root[data-theme="monobots"]) .story-dropzone .story-sticker-overlay:focus-visible{outline:3px solid #9c9c9c;outline-offset:5px}
 :where(:root[data-theme="monobots"]) .story-link-wrap .story-dropzone{background:radial-gradient(120% 80% at 50% 0%,#1a1c25 0,#0c0c0c 60%)}
+:where(:root[data-theme="monobots"]) .story-todo-dia{border:1px solid color-mix(in srgb,var(--linha,#2a2a2a) 70%,#797979);border-radius:16px;background:linear-gradient(160deg,rgba(121,121,121,.10),rgba(255,255,255,.02) 55%)}
+:where(:root[data-theme="monobots"]) .story-todo-dia .std-selo{background:#797979}
+:where(:root[data-theme="monobots"]) .story-todo-dia .std-resumo{color:#cdcdcd}
+:where(:root[data-theme="monobots"]) .story-todo-dia .std-fila li.std-pronto{outline:1px solid #797979}
+:where(:root[data-theme="monobots"]) .story-todo-dia .std-fila li.std-pronto em{color:#cdcdcd}
 :where(:root[data-theme="monobots"]) .story-draft-save{border:1px solid #9d9d9d33;border-radius:14px;background:linear-gradient(130deg,#9d9d9d09,transparent)}
 :where(:root[data-theme="monobots"]) .story-draft-card>img,:where(:root[data-theme="monobots"]) .story-draft-placeholder{background:#9999990a}
 :where(:root[data-theme="monobots"]) .story-draft-placeholder{color:#bcbcbc;border:1px solid #99999922}

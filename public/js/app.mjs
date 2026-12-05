@@ -26,7 +26,7 @@ import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
-import {vRedirecionador,instalarRedirecionador} from './bio-redirect-view.mjs?v=1';
+import {vRedirecionador,instalarRedirecionador} from './bio-redirect-view.mjs?v=4';
 import {EXTRAS_PADRAO} from './bio-model.mjs';
 import {vPainelContas} from './hydra-contas.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
@@ -51,7 +51,8 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
 import { lerFilaDoDom } from "./fila-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=20261205-botao1";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=20261205-tododia1";
+import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
 import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r27";
@@ -191,6 +192,7 @@ instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);bioAutoSalvar();},api,ren
 instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarBibliotecaConteudo(()=>({owner:S.loginUsuario?.id||'local',integracaoId:S.integracaoId||'local',contaId:S.contaId||'local'}),api,render);
+instalarPostarTodoDia({getS:()=>S,render,aviso:m=>typeof aviso==='function'?aviso(m):0});
 import('./companion-atualizar-aviso.mjs?v=1').then(m=>m.instalarAvisoAtualizacao()).catch(()=>{});
 instalarSincronizacaoFotos(S,api,{atualizar:()=>{if(S.aba!=='maturador')render();},aviso});
 instalarMaturador(S,api,render,aviso,trocarContexto);
@@ -2513,6 +2515,7 @@ function irPara(hash) {
     if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
     api('biblioteca').then(r=>{if(S.aba==='storylink'){S.storyLink.campanhasStory=r.campanhas||[];render();}}).catch(()=>{});
+    api('clonador').then(r=>{if(S.aba==='storylink'){S.storyLink.contasStory=(r.contas||[]).filter(c=>c.rede==='instagram'&&c.ativa!==false&&c.ativo!==false&&!c.precisaReconectar);render();}}).catch(()=>{});
   }
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
@@ -3129,7 +3132,7 @@ document.addEventListener("click", async (ev) => {
   }
   if (a === "storyLimpar") {
     if(S.storyLink.midiaPreview?.startsWith('blob:'))URL.revokeObjectURL(S.storyLink.midiaPreview);
-    S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "",repetir23h:true,campanhaId:'',campanhaNome:'',campanhasStory:S.storyLink.campanhasStory||[], extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
+    S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "",repetir23h:true,campanhaId:'',campanhaNome:'',campanhasStory:S.storyLink.campanhasStory||[],contasStory:S.storyLink.contasStory||[],todoDia:S.storyLink.todoDia, extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
     gravarLocal(chaveStory(), "{}");
     render();
     return;

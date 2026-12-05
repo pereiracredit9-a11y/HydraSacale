@@ -49,3 +49,16 @@ Voltar: [[Início]] · Junto com: [[Mobile]]
 - Novo public/js/telegram-dados-view.mjs (GET /api/telegram/dados): carregando, erro, 404 "Dados indisponíveis", vazio; gráfico SVG próprio com tabela alternativa. CSS no fim de telegram-painel.css.
 - Testes: node --test 1703, 1693 ok, 4 falhas (CSS neutro: falta rodar o gerador; 2 integration-removal; vercel-peso), 6 pulados. Prévia foxpriv, dark, monobots e 390 px (iframe). Sem commit.
 - Pendente: subir versão/?v= e rodar o gerador; testar em celular real; Bolso conferir toque.
+
+## Redirecionador da Hydra Priv (05/12) - feito
+- Painel: aba "Redirecionador" (`bio-redirect-view.mjs`, `bio-redirect.css`). Público: `/r/<página>/<link>` (`lib/bio-redirect.mjs`, `redir-public.mjs`, `redir-idiomas.mjs`).
+- 3 idiomas (en, es "Europa", pt), bandeiras em SVG, textos editáveis por link, botão manual sempre visível.
+- Cliques sem tabela nova: `estudio_plataforma_config` (migração 020). Sem ela o link funciona e o painel mostra "contagem indisponível".
+- Bolso: conferido em 360 px sem estouro; `.priv-abas` quebra "Minha página" em duas linhas.
+
+### Redesenho (adendos 2 a 4)
+- Página: verificação automática (sem caixinha), anel com contagem e check verde, foto com aro e selo 18+, cor de destaque livre. HTML/CSS único em `redir-pagina.mjs`, usado também pela prévia do painel (iframe sem scripts).
+- Painel: blocos à esquerda e celular com prévia ao vivo à direita; até 980 px vira botão "Ver prévia". Em iframe com sandbox o autoplay é bloqueado: o painel chama `play()`.
+- Vídeo de fundo minúsculo (`redir-video.mjs`): 160 px, sem áudio, até 4,5 s, máx. 400 KB; com "ofuscar" o desfoque é gravado no arquivo. Servido em `/r/_m/` com nome por hash e cache de 1 ano.
+- Endereço curto vem do nome, nunca do destino; Telegram Web (`#@usuario`) vira `t.me/usuario`.
+- Bolso: conferido em 390 px (página, formulário e prévia) sem estouro; revisar toque em aparelho real.

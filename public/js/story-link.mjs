@@ -4,6 +4,7 @@ import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION, ROTULO
 import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
 import {botaoGravado,areaAdesivo} from './story-botao.mjs?v=1';
 import { vReplicasStory } from './story-replicas.mjs';
+import { vPostarTodoDia } from './story-todo-dia.mjs?v=1';
 import { companionDesatualizado, BOTAO_DOURADO, garantirEstiloDourado } from "./companion-atualizar-aviso.mjs?v=1";
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
@@ -67,6 +68,7 @@ export function vStoryLink(S, esc, IC) {
           ${alvo && !alvo.username ? `<label class="story-confirmar"><input id="stConfirmarConta" type="checkbox" ${d.confirmarConta?"checked":""}> Conferi no Instagram que esta aba está em @${esc(esperado)}.</label>` : ""}
           ${d.diagnostico?.conferidoEm ? `<small>Último teste: ${esc(new Date(d.diagnostico.conferidoEm).toLocaleTimeString("pt-BR"))}</small>` : ""}
         </div>
+        ${vPostarTodoDia(d,esc,{login:S.loginUsuario?.id||"local"})}
         <div class="campo">
           <label for="stLink">Link de destino</label>
           <input type="url" id="stLink" value="${esc(d.link)}" placeholder="https://exemplo.com/material" maxlength="500" ${bloqueado ? "disabled" : ""}>

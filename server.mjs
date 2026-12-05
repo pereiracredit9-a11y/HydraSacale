@@ -45,7 +45,7 @@ import {HydraSirius} from './lib/hydra-sirius.mjs';
 import {rotaHydra} from './lib/hydra-rotas.mjs';
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
-import {criarRedirecionador} from "./lib/bio-redirect.mjs";
+import {criarRedirecionador,salvarMidia} from "./lib/bio-redirect.mjs";
 import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
@@ -959,6 +959,7 @@ function rotas(ref, dependencies = {}) {
             res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.dashboard(owner,filtro,pedidos));
           }
           if(seg[1]==="redirecionadores"){
+            if(m==="POST"&&seg[2]==="midia")return responder(res,201,await salvarMidia(integracoes,contextoHTTP.getStore().owner,String(req.headers["content-type"]||"").split(";")[0],await lerCorpo(req,500*1024)));
             if(m==="PUT"){await bio.salvarRedirecionadores((await lerJSONCorpo(req)).links);redirecionador.limpar();}else if(m!=="GET")return responder(res,405,{erro:"Ação do redirecionador inválida."});
             res.setHeader("Cache-Control","no-store, private");return responder(res,200,await redirecionador.painel(bio));
           }

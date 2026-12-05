@@ -13,7 +13,7 @@ import {nomeComBandeiras} from './bandeiras-nome.mjs?v=1';
 import {confirmar} from './confirmar.mjs?v=1';
 import {planoAdicionarContas,contasLivres,escolherContas} from './campaign-add-accounts.mjs?v=1';
 import {criarCacheMidias} from './library-media-cache.mjs?v=1';
-import {secaoStoryDiario,instalarStoryDiario} from './story-diario-view.mjs?v=1';
+import {secaoStoryDiario,instalarStoryDiario} from './story-diario-view.mjs?v=2';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROSTOS=['contas','posts','seguidores','curtidas','comentarios','media','upload','story'];
 const quandoCurto=t=>{const hoje=new Date().toLocaleDateString('sv-SE');return (t.slice(0,10)===hoje?'hoje':'em '+t.slice(8,10)+'/'+t.slice(5,7))+' às '+t.slice(11);};

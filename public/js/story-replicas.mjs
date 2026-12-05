@@ -46,6 +46,8 @@ export async function publicarReplica(R, job, { pedir, agora = Date.now() }) {
   if (!prep?.ok) { job.estado = "erro"; job.nota = prep?.note || "Não foi possível preparar o Story nesta conta."; return job; }
   job.draftId = prep.draftId; job.tabId = prep.tabId;
   if (prep.ajustesManuais) { job.estado = "conferir"; job.nota = `Confira o rascunho no Instagram (@${u}) e clique em "Já conferi, publicar".`; return job; }
+  // Story diário com "Eu confirmo cada postagem": fica preparado até a pessoa tocar em postar.
+  if (job.confirmar) { job.estado = "conferir"; job.nota = `Story preparado em @${u}. Toque em "Postar nesta conta".`; return job; }
   return publicarPreparado(R, job, { pedir, agora });
 }
 

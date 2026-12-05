@@ -7,6 +7,7 @@ const FUSO='America/Sao_Paulo';
 
 function local(ms,fuso){const o={year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'};let f;try{f=new Intl.DateTimeFormat('sv-SE',{...o,timeZone:fuso||FUSO});}catch{f=new Intl.DateTimeFormat('sv-SE',{...o,timeZone:FUSO});}return f.format(ms).replace(' ','T');}
 export const diaLocal=(ms,fuso)=>local(ms,fuso).slice(0,10);
+// primeiroAgora: o primeiro envio sai já; depois o dia fica resolvido e o próximo cai no horário do dia seguinte.
 // Primeiro instante depois de `depois` em que o relógio da conta marca `hora`.
 export function proximoHorario(hora,fuso,depois){
  const base=Date.parse(diaLocal(depois,fuso)+'T'+hora+':00Z'),desvio=t=>Date.parse(local(t,fuso)+':00Z')-Math.floor(t/60000)*60000;
@@ -16,13 +17,13 @@ export function proximoHorario(hora,fuso,depois){
 // Próximo envio que não caia num dia já resolvido nesta conta.
 function agendar(c,conta,depois){let t=proximoHorario(c.hora,conta.fuso,depois);if(conta.ultimoDia&&diaLocal(t,conta.fuso)<=conta.ultimoDia)t=proximoHorario(c.hora,conta.fuso,t);conta.proximo=t;}
 
-export function criarCampanhaDiaria({id=crypto.randomUUID(),titulo,rascunho,contas,hora='20:00',agora=Date.now()}){
+export function criarCampanhaDiaria({id=crypto.randomUUID(),titulo,rascunho,contas,hora='20:00',agora=Date.now(),primeiroAgora=false,confirmar=false}){
  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))throw Error('Escolha um horário válido.');
  let u;try{u=new URL(rascunho?.link);}catch{}if(!u||u.protocol!=='https:')throw Error('Complete o link HTTPS do rascunho antes de criar a campanha.');
  const unicas=[...new Map((contas||[]).map(c=>[c.integracao+'/'+c.conta,c])).values()];
  if(!unicas.length)throw Error('Escolha pelo menos uma conta.');
- const c={id,titulo:String(titulo||'Story com link').slice(0,80),rascunho:{owner:rascunho.owner,id:rascunho.id,tipoMidia:rascunho.tipoMidia,link:rascunho.link},hora,status:'ativa',criadaEm:agora,historico:[]};
- c.contas=unicas.map(x=>{const conta={id:x.integracao+'/'+x.conta,integracao:x.integracao,conta:x.conta,usuario:String(x.usuario||x.conta).replace(/^@/,''),fuso:x.fuso||FUSO,ultimoDia:'',envio:null};agendar(c,conta,agora);return conta;});
+ const c={id,titulo:String(titulo||'Story com link').slice(0,80),rascunho:{owner:rascunho.owner,id:rascunho.id,tipoMidia:rascunho.tipoMidia,link:rascunho.link},hora,status:'ativa',criadaEm:agora,historico:[],...(confirmar?{confirmar:true}:{})};
+ c.contas=unicas.map(x=>{const conta={id:x.integracao+'/'+x.conta,integracao:x.integracao,conta:x.conta,usuario:String(x.usuario||x.conta).replace(/^@/,''),fuso:x.fuso||FUSO,ultimoDia:'',envio:null};agendar(c,conta,agora);if(primeiroAgora)conta.proximo=agora;return conta;});
  return c;
 }
 
@@ -82,7 +83,7 @@ export async function processarDiario(store,{pedir,abrirMidia,agora=Date.now()})
  const {c,x}=devidas[0],dia=diaLocal(x.proximo,x.fuso),sinal={};
  let midia;try{midia=await abrirMidia(c.rascunho);}catch(e){naConta(store,c.id,x.id,(c,x)=>concluir(c,x,dia,'erro',e.message,agora));return true;}
  let segue=false;naConta(store,c.id,x.id,(c,x)=>{if(c.status==='ativa'){x.envio={dia,estado:'procurando'};segue=true;}});if(!segue)return true;
- const {mencao='',...base}=midia,job={filha:{integracao:x.integracao,conta:x.conta,usuario:x.usuario},mencao,estado:'aguardando'};
+ const {mencao='',...base}=midia,job={filha:{integracao:x.integracao,conta:x.conta,usuario:x.usuario},mencao,estado:'aguardando',...(c.confirmar?{confirmar:true}:{})};
  try{await publicarReplica({base},job,{pedir:vigiado(store,c.id,x.id,pedir,sinal),agora});}catch(e){job.estado='erro';job.nota=e.message;}
  registrar(store,c.id,x.id,dia,job,sinal,agora);return true;
 }
