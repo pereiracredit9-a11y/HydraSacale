@@ -175,11 +175,11 @@ async function montar(t){
 }
 const pedir=(redir,caminho,{metodo="GET",ip="1.1.1.1",cabecalhos={"x-estudio":"1"}}={})=>redir.atender({metodo,caminho,cabecalhos,ip});
 
-test("link publicado abre em /r/ com foto e nome da página; ?url nunca vira destino",async t=>{
+test("link publicado abre em /r/ com foto e nome do link (nunca o da página); ?url nunca vira destino",async t=>{
   const {bio,redir}=await montar(t);await bio.publicar();
   await bio.salvarRedirecionadores([link()]);redir.limpar();
   const r=await pedir(redir,"/r/perfil-teste/telegram");
-  assert.equal(r.status,200);assert.match(r.corpo,/Perfil Teste/);assert.match(r.corpo,/\/bio-img\/perfil-teste\/avatar-[0-9a-f]{12}\.png/);
+  assert.equal(r.status,200);assert.match(r.corpo,/Telegram/);assert.doesNotMatch(r.corpo,/Perfil Teste/);assert.match(r.corpo,/\/bio-img\/perfil-teste\/avatar-[0-9a-f]{12}\.png/);
   assert.match(r.corpo,/href="https:\/\/t\.me\/meucanal"/);
   assert.match(r.cabecalhos["X-Robots-Tag"],/noindex/);assert.match(r.cabecalhos["Content-Security-Policy"],/script-src 'self';/);
   assert.equal(r.cabecalhos["Referrer-Policy"],"no-referrer");

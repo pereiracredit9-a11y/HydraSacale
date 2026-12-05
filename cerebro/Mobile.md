@@ -57,3 +57,7 @@ Voltar: [[Início]] · Junto com: [[Design]]
 - Extensão não mudou: posição e escala já iam em `style`. A largura da área vem do texto (escala 70 a 160%) e a altura é fixa do Companion.
 - Vídeo de exemplo no portal: caixa x 48,5% y 53,8% largura 50,8% altura 4,2%.
 - sw v282. Não testado: publicação real no Instagram (se o toque abre o link no app), iPhone/Android.
+
+## Dispensar aviso de atrasadas no cartão da campanha (05/12)
+- Botão × na pill (26 px visíveis, toque 44 px). Guarda em localStorage `hydra-atraso-dispensado/<login>/<campanha>` os ids `conta@horário` sem post; só volta com id novo. Contagem e Forçar publicação iguais.
+- Novo `public/js/campaign-late.mjs`. dashboard.mjs ?v=r29, sw v290. Editado ao mesmo tempo que `dashboard-ocultas.mjs` (outra sessão): revisar o diff junto antes de publicar.

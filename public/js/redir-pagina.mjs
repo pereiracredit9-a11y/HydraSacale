@@ -60,7 +60,7 @@ const BANDEIRAS={
 
 // previa: {idioma, estado:"ok"|"verificando", videoSrc}. Na prévia não há script nem navegação.
 export function renderRedirect({nome,avatar,link},{previa}={}){
-  const titulo=link.titulo||nome||"Hydra",foto=link.foto||avatar,seg=link.espera||5,textos=textosDe(link.textos);
+  const titulo=link.titulo||link.nome||"Hydra",foto=link.foto||avatar,seg=link.espera||5,textos=textosDe(link.textos);
   const idioma=previa&&IDIOMAS.includes(previa.idioma)?previa.idioma:"pt",ok=previa?.estado==="ok",t=textos[idioma]||TEXTOS.pt;
   // Abaixo do título só entra o que o dono escrever no link; nome e @ da página nunca aparecem sozinhos.
   const quem=String(link.assinatura||"").trim();
