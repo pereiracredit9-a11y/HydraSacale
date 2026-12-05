@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Hydra Scale Companion",
-  "version": "1.0.0",
-  "version_name": "1.0 OFICIAL",
+  "version": "1.1.0",
+  "version_name": "1.1 OFICIAL",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {
@@ -62,7 +62,8 @@
         "mono-desenho.js",
         "mono-progresso.js",
         "companion-dock.js",
-        "maturador-content.js"
+        "maturador-content.js",
+        "atualizacao-aviso.js"
       ],
       "run_at": "document_idle"
     },
@@ -93,7 +94,8 @@
         "telegram-explorador.js",
         "telegram-clonador.js",
         "telegram-midias-core.js",
-        "telegram-midias.js"
+        "telegram-midias.js",
+        "atualizacao-aviso.js"
       ],
       "run_at": "document_idle"
     },
@@ -103,7 +105,8 @@
       ],
       "js": [
         "licenca-gate.js",
-        "sharkbot-exportar.js"
+        "sharkbot-exportar.js",
+        "atualizacao-aviso.js"
       ],
       "run_at": "document_idle"
     }

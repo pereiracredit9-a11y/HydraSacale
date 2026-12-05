@@ -10,13 +10,14 @@ async function fixture({ username = "ana", failPublish = false, linkFromFeed = f
   const chrome = { runtime: { id: "extension-test" }, cookies: { get: async ({ name }) => ({ value: { sessionid: "123:test-only", ds_user_id: "123", csrftoken: "test-only" }[name] }) }, storage: { local: storage, session: storage }, declarativeNetRequest: { updateSessionRules: async data => rules.push(data) } };
   const json = data => ({ ok: true, status: 200, json: async () => data });
   async function fetcher(url, options) {
-    if (url.startsWith("data:")) return { blob: async () => new Blob(["test-jpeg"], { type: "image/jpeg" }) };
+    if (url.startsWith("data:")) return { blob: async () => new Blob(["test-media"], { type: url.startsWith('data:video/')?'video/mp4':'image/jpeg' }) };
     calls.push({ url, options });
     if(url.includes('/direct_v2/threads/broadcast/text/')){if(failDm)throw Error('request outcome unknown');return json({status:'ok',payload:{item_id:'dm1',thread_id:'thread1'}});}
     if (url.includes("current_user")) return json({ status: "ok", user: { pk: "123", username } });
     if(url.includes('/usernameinfo/'))return json({status:'ok',user:mentionFound?{pk:'456',username:'parceiro'}:{pk:'999',username:'outro'}});
     if (url.includes("validate_reel_url")) return json({ status: "ok", is_valid: true });
     if (url.includes("rupload_igphoto")) return json({ status: "ok", upload_id: JSON.parse(options.headers["X-Instagram-Rupload-Params"]).upload_id });
+    if (url.includes("rupload_igvideo")) return json({ status: "ok", upload_id: JSON.parse(options.headers["X-Instagram-Rupload-Params"]).upload_id });
     if (url.includes("configure_to_story")) {
       if (failPublish) throw Error("connection lost after request");
       return json({ status: "ok", media: { id: "987_123",reel_mentions:mentionReturned?[{user_id:'456'}]:[], tap_models: linkFromFeed?[]:[{ type: "story_link", url: "https://example.com/offer" }] } });
@@ -38,6 +39,16 @@ test("preparação autentica conta, valida link e carrega imagem sem publicar", 
   assert.ok(f.calls.every(c => new URL(c.url).hostname === "i.instagram.com"));
   assert.ok(!JSON.stringify(f.values).includes("test-only"));
   assert.deepEqual(Array.from(f.rules[0].addRules[0].condition.initiatorDomains), ["extension-test"]);
+});
+test("vídeo MP4 usa upload de vídeo e publica sticker de link",async()=>{
+  const f=await fixture(),msg=draft();Object.assign(msg.draft,{imageDataUrl:'data:video/mp4;base64,dGVzdA==',mediaType:'video/mp4',width:1080,height:1920,duration:20});
+  await f.transport.prepare(11,msg);const result=await f.transport.publish(11,msg);
+  assert.equal(result.published,true);
+  assert.equal(f.calls.filter(c=>c.url.includes('/rupload_igvideo/')).length,2);
+  const configure=f.calls.find(c=>c.url.includes('configure_to_story'));
+  assert.match(configure.url,/video=1/);
+  const body=JSON.parse(configure.options.body.get('signed_body').slice('SIGNATURE.'.length));
+  assert.equal(body.original_media_type,'video');assert.equal(JSON.parse(body.tap_models)[0].url,msg.draft.link);
 });
 test("mudança de conta bloqueia antes de carregar imagem", async () => {
   const f = await fixture({ username: "outra" }); await assert.rejects(f.transport.prepare(11, draft()), /conta conectada mudou/);

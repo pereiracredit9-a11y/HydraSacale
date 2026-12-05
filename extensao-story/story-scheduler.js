@@ -19,7 +19,9 @@
     if (!Number.isFinite(when) || when < Date.now() + 60000) throw Error("Escolha um horário pelo menos um minuto à frente.");
     const prepared = await EstudioStoryTransport.getPrepared(options.tabId, options.draftId);
     if (prepared.username.toLowerCase() !== String(options.expectedUsername || "").replace(/^@/, "").toLowerCase()) throw Error("A conta do rascunho mudou.");
-    const job = { id: crypto.randomUUID(), ownerOrigin: options.ownerOrigin, ownerKey: options.ownerKey, when, username: prepared.username, link: prepared.link, text: prepared.text, draft: prepared.draft, createdAt: Date.now(), status: "scheduled" };
+    const repeatEveryMs=Number(options.repeatEveryMs)||0;
+    if(repeatEveryMs && (repeatEveryMs<60*60*1000||repeatEveryMs>30*24*60*60*1000))throw Error('O intervalo de repetição é inválido.');
+    const job = { id: crypto.randomUUID(), ownerOrigin: options.ownerOrigin, ownerKey: options.ownerKey, when, username: prepared.username, link: prepared.link, text: prepared.text, draft: prepared.draft,repeatEveryMs,campaignId:String(options.campaignId||'').slice(0,100),campaignName:String(options.campaignName||'').slice(0,100),createdAt: Date.now(), status: "scheduled" };
     await save(job);
     try {
       await chrome.alarms.create(keyOf(job.id), { when });
@@ -28,7 +30,7 @@
     } catch (error) {
       await chrome.alarms.clear(keyOf(job.id)); await chrome.storage.local.remove(keyOf(job.id)); throw error;
     }
-    return { ok: true, scheduled: true, published: false, job: summary(job), note: "Story agendado neste Chrome. Mantenha o computador ligado, o Chrome aberto e a conta conectada." };
+    return { ok: true, scheduled: true, published: false, job: summary(job), note: repeatEveryMs?"Story agendado para repetir a cada 23 horas neste Chrome. Mantenha o computador ligado, o Chrome aberto e a conta conectada.":"Story agendado neste Chrome. Mantenha o computador ligado, o Chrome aberto e a conta conectada." };
   }
   async function list(owner) {
     validateOwner(owner);
@@ -56,6 +58,7 @@
       if (job?.status !== "scheduled") return;
       if (job.when > Date.now() + 1000) { await chrome.alarms.create(keyOf(id), { when: job.when }); return; }
       if (Date.now() - job.when > MAX_DELAY) {
+        if(job.repeatEveryMs){while(job.when<Date.now()+60000)job.when+=job.repeatEveryMs;job.note='Um horário foi perdido com o Chrome fechado. Próximo envio mantido.';await save(job);await chrome.alarms.create(keyOf(id),{when:job.when});return;}
         job.status = "late"; job.note = "O horário passou enquanto o Chrome não pôde executar. Cancele e agende novamente."; await save(job); return;
       }
       job.status = "preparing"; job.updatedAt = Date.now(); await save(job);
@@ -64,8 +67,10 @@
       const result = await EstudioStoryTransport.publish("schedule", { draftId: id, expectedUsername: job.username });
       job.status = result.published ? "published" : result.uncertain ? "uncertain" : "failed";
       job.mediaId = result.mediaId || null; job.linkVerified = !!result.linkVerified;job.mentionVerified=result.mentionVerified??null; job.note = result.note; job.updatedAt = Date.now();
-      if (result.published) delete job.draft;
-      await save(job);
+      if(result.published&&job.repeatEveryMs){
+        job.lastPublishedAt=Date.now();job.lastMediaId=job.mediaId;job.when+=job.repeatEveryMs;job.status='scheduled';job.note='Story publicado. Próximo envio agendado.';
+        await save(job);await chrome.alarms.create(keyOf(id),{when:job.when});
+      }else{if(result.published)delete job.draft;await save(job);}
     } catch (error) {
       if (job) { job.status = job.status === "sending" ? "uncertain" : "failed"; job.note = error.message; job.updatedAt = Date.now(); await save(job); }
     } finally { locks.delete(id); }

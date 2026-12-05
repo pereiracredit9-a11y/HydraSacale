@@ -1,5 +1,5 @@
 import {escolherContextoConta} from './account-switcher.mjs';
-import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261205-addcontas1';
+import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261205-progresso1';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
@@ -19,7 +19,7 @@ import {aplicarIdentidadePerfil,contaAtivaNoChrome} from './profile-identity.mjs
 import {nomeDiferente} from './nome-perfil.mjs';
 const nomesUsadosPorPerfil=new WeakMap();   // por perfil de origem: cada conta de destino recebe um nome diferente
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
-import { vCofre, montarCofre } from "./cofre.mjs";
+import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius8";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
@@ -50,7 +50,7 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
 import { lerFilaDoDom } from "./fila-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=2.4.0";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=20261205-storyvideo1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
 import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r27";
@@ -85,6 +85,7 @@ const S = {
     tamanhoBotao: 100,
     stickerX:50, stickerY:70, instagramTabId:null, diagnostico:null, confirmarConta:false,
     quando: "",
+    repetir23h:true,campanhaId:'',campanhaNome:'',campanhasStory:[],
     extensaoInstalada: false,
   },
   storiesFila: [], storyAgendamentos: [], storyAgendamentosErro: "",
@@ -95,8 +96,8 @@ function lerLocal(k) { try { return localStorage.getItem(k); } catch { return nu
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
 function lerStoryPublicationState() { try { return JSON.parse(lerLocal(chaveStory()) || "{}"); } catch { return {}; } }
 function salvarStoryPublicationState() {
-  const { aguardandoPublicacao=false, publicacaoIndefinida=false, publicado=false,draftId=null,instagramTabId=null,ajustesManuais=false,estiloConfirmado=false,linkVerificado=false,mediaId=null,agendado=false,agendadoQuando=null,jobId=null,modoEnvio="agora",quando="",mencao="",mencaoVerificada=false } = S.storyLink;
-  gravarLocal(chaveStory(),JSON.stringify({aguardandoPublicacao,publicacaoIndefinida,publicado,draftId,instagramTabId,ajustesManuais,estiloConfirmado,linkVerificado,mediaId,agendado,agendadoQuando,jobId,modoEnvio,quando,mencao,mencaoVerificada}));
+  const { aguardandoPublicacao=false, publicacaoIndefinida=false, publicado=false,draftId=null,instagramTabId=null,ajustesManuais=false,estiloConfirmado=false,linkVerificado=false,mediaId=null,agendado=false,agendadoQuando=null,jobId=null,modoEnvio="agora",quando="",mencao="",mencaoVerificada=false,repetir23h=true,campanhaId='',campanhaNome='' } = S.storyLink;
+  gravarLocal(chaveStory(),JSON.stringify({aguardandoPublicacao,publicacaoIndefinida,publicado,draftId,instagramTabId,ajustesManuais,estiloConfirmado,linkVerificado,mediaId,agendado,agendadoQuando,jobId,modoEnvio,quando,mencao,mencaoVerificada,repetir23h,campanhaId,campanhaNome}));
 }
 async function carregarAgendamentosStory() {
   if(!S.storyLink.extensaoInstalada || S.storyLink.extensaoVersao!==VERSAO_COMPANION) return;
@@ -142,7 +143,7 @@ setInterval(() => { processarReplicasStory(); }, 20000);
 async function testarConexaoStory() {
   await checarExtensaoCompanion();
   if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
-  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.0 OFICIAL e recarregue o Estúdio.');
+  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1 OFICIAL e recarregue o Estúdio.');
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
   try {
@@ -185,7 +186,8 @@ function bioAutoSalvar(){
 instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);bioAutoSalvar();},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
-instalarBibliotecaConteudo(()=>({owner:S.loginUsuario?.id||'local'}),api,render);
+instalarBibliotecaConteudo(()=>({owner:S.loginUsuario?.id||'local',integracaoId:S.integracaoId||'local',contaId:S.contaId||'local'}),api,render);
+import('./companion-atualizar-aviso.mjs?v=1').then(m=>m.instalarAvisoAtualizacao()).catch(()=>{});
 instalarSincronizacaoFotos(S,api,{atualizar:()=>{if(S.aba!=='maturador')render();},aviso});
 instalarMaturador(S,api,render,aviso,trocarContexto);
 instalarMachine(S,api,render,aviso);
@@ -284,7 +286,7 @@ function limparDadosDaConta(draft = {}) {
   S.alertas = null; S.clonador = null;
   S.bioPriv=null;S.bioPaginaId=null;S.clientes=null;S.clientesFoco=null;
   const {extensaoInstalada,extensaoVersao}=S.storyLink;
-  S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
+  S.storyLink={arquivo:null,midiaPreview:"",tipoMidia:"image",link:"",textoBotao:"Ver mais",corBotao:"#ffffff",tamanhoBotao:100,stickerX:50,stickerY:70,repetir23h:true,campanhaId:'',campanhaNome:'',campanhasStory:[],extensaoInstalada,extensaoVersao,...lerStoryPublicationState()};
   Object.assign(S,{estado:null,erroCarregamento:null,itens:[],ed:null,sel:null,feedPub:null,dms:null,dmSel:null,dmConv:null,dmResposta:null,dmReacaoPara:null,dmMidia:null,dmPendentes:[],dmRapidasAbertas:false,dmBusca:"",cPosts:null,cSel:null,cConv:null,res:null,pauta:null,autos:null,panorama:null,saude:null,instagramStatus:null,rapidas:null,novaPub:draft.novaPub || null,novaPubAberta:false,criadorTikTok:null,dmTexto:draft.dmTexto || "",postAberto:null});
 }
 async function carregarIntegracoes() {
@@ -2301,7 +2303,7 @@ function secaoMeta() {
 async function carregarInstagramStatus() {
   try { S.instagramStatus = await api("instagram/status"); }
   catch (e) { S.instagramStatus = { configured: false, connected: false, missing: ["IG_APP_ID", "IG_APP_SECRET", "IG_REDIRECT_URI", "STATE_SECRET", "SITE_URL"], error: e.message }; }
-  if (S.aba === "ajustes") render();
+  if (["ajustes", "cofre"].includes(S.aba)) render();
 }
 
 function vAjustes() {
@@ -2463,7 +2465,7 @@ function render() {
   if (S.aba === "resultados" && S.res === null && !S.resCarregando) carregarRes();
   if (S.aba === "resultados") pintarGrafico();
   if (S.aba === "pauta" && S.pauta === null) carregarPauta();
-  if (!S.restrito && S.aba === "ajustes" && S.instagramStatus === null) carregarInstagramStatus();
+  if (!S.restrito && ["ajustes", "cofre"].includes(S.aba) && S.instagramStatus === null) carregarInstagramStatus();
   if (!S.restrito && S.aba === "ajustes" && S.testerInstagram == null) { S.testerInstagram = { carregando: true }; api("minha-conta/instagram").then((r) => { S.testerInstagram = r; if (S.aba === "ajustes") render(); }).catch(() => {}); }
   if (!S.restrito && S.aba === "ajustes" && S.alertas === null) carregarAlertas();
   if (S.aba === "clonador" && S.clonador === null) carregarClonador();
@@ -2502,7 +2504,11 @@ function irPara(hash) {
   if(["bio-priv","priv-painel","remarketing","clientes"].includes(aba) && !S.modoHot)aba="semana";
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
   S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "machine", "bio-priv", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "admin"].includes(aba) ? aba : "semana";
-  if (S.aba==="storylink" && typeof detectarCompanion==="function") checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
+  if (S.aba==="storylink" && typeof detectarCompanion==="function") {
+    if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+    checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
+    api('biblioteca').then(r=>{if(S.aba==='storylink'){S.storyLink.campanhasStory=r.campanhas||[];render();}}).catch(()=>{});
+  }
   if (S.estado && ["feed", "posts"].includes(S.aba) && (S.feedAba || "publicado") === "publicado") carregarFeedPublicado();
   if (S.aba === "posts" && id && item(id)) abrirEditor(id, false);
   else if (S.aba === "posts" && !id && S.sel && item(S.sel)) abrirEditor(S.sel, false);
@@ -2798,6 +2804,9 @@ document.addEventListener("click", async (ev) => {
     return;
   }
   if (a === "conectarInstagram") {
+    // atalho da barra lateral: pode ser clicado antes de Ajustes carregar o status
+    if (!S.instagramStatus) await carregarInstagramStatus();
+    if (S.instagramStatus?.configured && S.instagramStatus.authenticated === false) { aviso("Entre no Estúdio de novo para conectar o Instagram oficial.", true); return; }
     if (!S.instagramStatus?.configured) { aviso("A conexão aguarda a configuração do servidor e uma sessão ativa do Estúdio.", true); return; }
     S.instagramConnecting = true; S.instagramStatus.error = null; render();
     try {
@@ -3066,6 +3075,7 @@ document.addEventListener("click", async (ev) => {
     });
   }
   if (a === "storyEscolherArquivo") {
+    if(ev?.target?.closest?.('video, .story-sticker-overlay, .story-mention-overlay'))return;
     if (S.storyLink.aguardandoPublicacao || S.storyLink.publicacaoIndefinida || S.storyLink.publicado) return aviso("Limpe este rascunho para escolher outra imagem.", true);
     $("#stArquivoInput")?.click(); return;
   }
@@ -3093,7 +3103,7 @@ document.addEventListener("click", async (ev) => {
     const d=S.storyLink,when=new Date(d.quando).getTime();
     if(!d.aguardandoPublicacao || d.publicado || d.publicacaoIndefinida)throw Error("Prepare e confira o Story antes de agendar.");
     if(!Number.isFinite(when) || when<Date.now()+60000)throw Error("Escolha um horário pelo menos um minuto à frente.");
-    const r=await pedirCompanion("ESTUDIO_STORY_AGENDAR","ESTUDIO_STORY_AGENDAR_RESULT",{draftId:d.draftId,when,ownerKey:chaveStory()},20000);
+    const r=await pedirCompanion("ESTUDIO_STORY_AGENDAR","ESTUDIO_STORY_AGENDAR_RESULT",{draftId:d.draftId,when,ownerKey:chaveStory(),repeatEveryMs:d.repetir23h?23*60*60*1000:0,campaignId:d.campanhaId||'',campaignName:d.campanhaNome||''},20000);
     if(!r?.scheduled)throw Error(r?.note || "O Chrome não confirmou o agendamento.");
     Object.assign(d,{aguardandoPublicacao:false,agendado:true,agendadoQuando:r.job.when,jobId:r.job.id});salvarStoryPublicationState();
     await carregarAgendamentosStory();render();aviso(r.note);
@@ -3113,7 +3123,8 @@ document.addEventListener("click", async (ev) => {
     j.estado = "aguardando"; j.quando = Date.now(); j.proximaChecagem = 0; j.nota = ""; render(); processarReplicasStory(); return;
   }
   if (a === "storyLimpar") {
-    S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "", extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
+    if(S.storyLink.midiaPreview?.startsWith('blob:'))URL.revokeObjectURL(S.storyLink.midiaPreview);
+    S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "",repetir23h:true,campanhaId:'',campanhaNome:'',campanhasStory:S.storyLink.campanhasStory||[], extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
     gravarLocal(chaveStory(), "{}");
     render();
     return;
@@ -3135,7 +3146,7 @@ document.addEventListener("click", async (ev) => {
     const d = S.storyLink;
     const ownerPreparacao=chaveStory();
     if (!S.storyLink.extensaoInstalada) return aviso("Instale o Companion e recarregue esta página.", true);
-    if (!d.arquivo) return aviso("Escolha uma imagem JPEG para o Story.", true);
+    if (!d.arquivo) return aviso("Escolha uma imagem JPEG ou vídeo MP4 para o Story.", true);
     if (!/^https:\/\/\S+$/i.test(d.link || "")) return aviso("O link do sticker precisa começar com https://.", true);
     if (!d.textoBotao?.trim() || d.textoBotao.trim().length > 30) return aviso("Informe um texto de sticker com até 30 caracteres.", true);
     return comBotao(el, async () => {
@@ -3163,7 +3174,7 @@ document.addEventListener("click", async (ev) => {
           draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style:estiloSticker(d),mention:d.mencao?{username:d.mencao,...estiloMencao(d)}:null },
         }, location.origin);
       });
-      if(chaveStory()!==ownerPreparacao||S.storyLink!==d)throw Error('A conta mudou. A imagem não foi publicada; confira a preparação na aba do Instagram.');
+      if(chaveStory()!==ownerPreparacao||S.storyLink!==d)throw Error('A conta mudou. A mídia não foi publicada; confira a preparação na aba do Instagram.');
       if (!resultado?.ok) {
         if(/botão Criar|opção Story|ferramenta Figurinhas|figurinha de link/i.test(resultado?.note||"")){d.editorIndisponivel=true;render();}
         throw new Error(resultado?.note || "Não foi possível preparar o Story.");
@@ -3259,6 +3270,8 @@ document.addEventListener("change", async (ev) => {
   if(t.id==="stConfirmarAjustes") { S.storyLink.estiloConfirmado=t.checked;salvarStoryPublicationState();render();return; }
   if(t.id==="stModoAgora" || t.id==="stModoAgendar") { S.storyLink.modoEnvio=t.value;salvarStoryPublicationState();render();return; }
   if(t.id==="stAgendarEm") { S.storyLink.quando=t.value;salvarStoryPublicationState();render();return; }
+  if(t.id==="stRepetir23h") {S.storyLink.repetir23h=t.checked;salvarStoryPublicationState();render();return;}
+  if(t.id==="stCampanha") {S.storyLink.campanhaId=t.value;S.storyLink.campanhaNome=S.storyLink.campanhasStory?.find(c=>c.id===t.value)?.nome||'';salvarStoryPublicationState();render();return;}
   if (t.id === "npArquivos") { await escolherArquivosNp(); return; }
   if(t.hasAttribute('data-np-meta-limpar') || t.hasAttribute('data-np-meta-aparelho')) {
     const i=Number(t.dataset.npMetaLimpar ?? t.dataset.npMetaAparelho),it=S.novaPub?.itens[i];
@@ -3307,17 +3320,19 @@ document.addEventListener("change", async (ev) => {
   if (t.id === "stArquivoInput" && t.files && t.files[0]) {
     const f = t.files[0];
     const owner=chaveStory(),destino=S.storyLink;
-    if (f.type !== "image/jpeg") { aviso("Escolha uma imagem JPEG para o Companion.", true); t.value = ""; return; }
-    if (f.size > 10 * 1024 * 1024) { aviso("A imagem precisa ter até 10 MB.", true); t.value = ""; return; }
-    let bitmap;
-    try { bitmap = await createImageBitmap(f); }
-    catch { aviso("Não foi possível ler esta imagem.", true); t.value = ""; return; }
-    const proporcaoValida = Math.abs(bitmap.width / bitmap.height - 9 / 16) <= 0.005;
-    bitmap.close();
+    const video=f.type==='video/mp4';
+    if (!video&&f.type!=="image/jpeg") { aviso("Escolha uma imagem JPEG ou vídeo MP4.", true); t.value = ""; return; }
+    if (f.size > (video?30:10) * 1024 * 1024) { aviso(video?"O vídeo precisa ter até 30 MB.":"A imagem precisa ter até 10 MB.", true); t.value = ""; return; }
+    let medidas;
+    try {if(video){medidas=await new Promise((resolve,reject)=>{const v=document.createElement('video'),url=URL.createObjectURL(f);v.preload='metadata';v.onloadedmetadata=()=>{resolve({width:v.videoWidth,height:v.videoHeight,duration:v.duration});URL.revokeObjectURL(url);};v.onerror=()=>{URL.revokeObjectURL(url);reject(Error('Vídeo inválido.'));};v.src=url;});}else {const bitmap=await createImageBitmap(f);medidas={width:bitmap.width,height:bitmap.height};bitmap.close();}}
+    catch { aviso("Não foi possível ler esta mídia.", true); t.value = ""; return; }
+    const proporcaoValida = Math.abs(medidas.width / medidas.height - 9 / 16) <= 0.005;
     if(chaveStory()!==owner||S.storyLink!==destino)return;
-    if (!proporcaoValida) { aviso("A imagem precisa estar na proporção 9:16.", true); t.value = ""; return; }
-    S.storyLink.tipoMidia = "image";
+    if (!proporcaoValida) { aviso("A mídia precisa estar na proporção 9:16.", true); t.value = ""; return; }
+    if(video&&(!Number.isFinite(medidas.duration)||medidas.duration<=0||medidas.duration>60)){aviso('O vídeo deve ter até 60 segundos.',true);t.value='';return;}
+    S.storyLink.tipoMidia = video?"video":"image";
     S.storyLink.arquivo = f;
+    if(video){if(destino.midiaPreview?.startsWith('blob:'))URL.revokeObjectURL(destino.midiaPreview);destino.midiaPreview=URL.createObjectURL(f);render();return;}
     const leitor = new FileReader();
     leitor.onload = (e) => {if(chaveStory()!==owner||S.storyLink!==destino)return;destino.midiaPreview = e.target.result; render();};
     leitor.readAsDataURL(f);

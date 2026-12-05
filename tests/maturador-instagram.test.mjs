@@ -175,6 +175,28 @@ test('escolha explícita de aba em outra conta é aceita (a extensão troca ao i
   assert.equal(perfilDaAba(abas[0],'donna354f').trocar,undefined);                                  // mesma conta: sem troca
 });
 
+test('não troca a conta do Instagram sem pedido: o diagnóstico só lista as abas; a troca é um botão explícito',async()=>{
+  const fonte=await readFile(new URL('../public/js/maturador-instagram.mjs',import.meta.url),'utf8');
+  // O único pedido de troca (expectedUsername) do diagnóstico fica atrás de trocar=true.
+  const pedidos=fonte.match(/pedir\(\{expectedUsername[^}]*\}/g)||[];
+  assert.equal(pedidos.length,1);
+  assert.match(fonte,/if\(trocar&&esperado&&[^{]*\{state\.mensagem='Abas encontradas\. Trocando a conta/);
+  assert.match(fonte,/async function diagnosticar\(state,key,\{trocar=false\}=\{\}\)/);
+  // Abrir e conectar não pedem troca; só a ação do botão pede.
+  assert.doesNotMatch(fonte,/acao==='(abrir|conectar)'[^\n]*diagnosticar\(s,k,\{trocar:true\}\)/);
+  assert.match(fonte,/acao==='trocar-conta'[^\n]*diagnosticar\(s,k,\{trocar:true\}\)/);
+  assert.doesNotMatch(fonte,/troca sozinha/);
+  // Botão "Trocar para @usuario" aparece só quando a conta pedida não está aberta.
+  const {vTrocarConta}=await import('../public/js/maturador-instagram-wizard.mjs');
+  const esc=s=>String(s);
+  const outra={abas:[{id:7,username:'joana',sessionLooksActive:true,ativa:true}]};
+  assert.match(vTrocarConta(outra,{modo:'existente',username:'@Ana'},esc),/data-mat-auto="trocar-conta"[^>]*>Trocar para @ana</);
+  assert.equal(vTrocarConta({abas:[{id:7,username:'ana',sessionLooksActive:true}]},{modo:'existente',username:'ana'},esc),'');
+  assert.equal(vTrocarConta(outra,{modo:'nova',username:'ana'},esc),'');
+  assert.equal(vTrocarConta(outra,{modo:'existente',username:''},esc),'');
+  assert.equal(vTrocarConta({abas:[]},{modo:'existente',username:'ana'},esc),'');
+});
+
 test('preparação de identidade parada não bloqueia as próximas contas; rotina de verdade e preparação recente continuam bloqueando', async () => {
   const x = await fixture();
   const iniciar = (dono, config = base) => x.call({ tipo: 'ESTUDIO_MAT_START', ownerKey: dono, config, tabId: 11 });

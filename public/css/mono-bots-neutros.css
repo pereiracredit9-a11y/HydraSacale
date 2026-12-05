@@ -340,6 +340,9 @@
 :where(:root[data-theme="monobots"]) .tg-cm-tipo.aviso{border-color:rgba(174,174,174,.4)}
 :where(:root[data-theme="monobots"]) .tg-cm-tipo.aviso em{background:rgba(174,174,174,.15);color:#c8c8c8}
 :where(:root[data-theme="monobots"]) .tg-cm-switch[aria-checked="true"] i,:where(:root[data-theme="monobots"]) .tg-cm-op input:checked{background:#aeaeae}
+:where(:root[data-theme="monobots"]) .tg-chat-contato.sel{border-color:#7b7b7b;background:rgba(123,123,123,.15)}
+:where(:root[data-theme="monobots"]) .tg-chat-balao.saida{background:rgba(123,123,123,.25)}
+:where(:root[data-theme="monobots"]) .tg-chat-resumo{background:rgba(123,123,123,.12)}
 :where(:root[data-theme="monobots"]) .mat-v2{--mat-blue:#adadad}
 :where(:root[data-theme="monobots"]) .mat-v2 .btn.prim{background:#7a7a7a;border-color:#919191;box-shadow:0 5px 20px #5e5e5e18}
 :where(:root[data-theme="monobots"]) .mat-welcome{background:radial-gradient(ellipse at 95% 20%,#56565622,transparent 60%),var(--mat-bg)}
@@ -729,6 +732,12 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .lb-review-account{background:#1a1a1a}
 :where(:root[data-theme="monobots"]) .lb-footer{background:#1f1f1fee}
 :where(:root[data-theme="monobots"]) .lb-review-media img,:where(:root[data-theme="monobots"]) .lb-review-media video{background:#0a0a0a}
+:where(:root[data-theme="monobots"]) .lb-campaigns2 .lb-camp{background:linear-gradient(160deg,#202020,#15181e)}
+:where(:root[data-theme="monobots"]) .lb-camp-azul{--camp-cor:#a2a2a2}
+:where(:root[data-theme="monobots"]) .lb-camp-pill.azul{color:#c1c1c1}
+:where(:root[data-theme="monobots"]) .lb-camp-apos{color:#cbcbcb}
+:where(:root[data-theme="monobots"]) .lb-camp-renomear .lb-input{background:#121212}
+:where(:root[data-theme="monobots"]) .lb-campaigns2 .lb-camp details summary{color:#cbcbcb}
 :where(:root[data-theme="monobots"]) #dashRaiz .dash-camp-edicao input:focus{outline:2px solid #b1b1b1;outline-offset:1px}
 @media (max-width: 599px){:where(:root[data-theme="monobots"]) #dashRaiz .dash-kpis > article:nth-child(1){background:linear-gradient(145deg, #474747, #272727) !important;border-color:#adadad55}}
 @media (max-width: 599px){:where(:root[data-theme="monobots"]) #dashRaiz .dash-kpis > article:nth-child(2){background:linear-gradient(145deg, #474747, #282828) !important;border-color:#9a9a9a55}}

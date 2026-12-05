@@ -3,6 +3,7 @@ import { vChaveExtensao } from "./chave-extensao.mjs";
 import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION, ROTULO_COMPANION } from "./story-editor.mjs";
 import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
 import { vReplicasStory } from './story-replicas.mjs';
+import { companionDesatualizado, BOTAO_DOURADO, garantirEstiloDourado } from "./companion-atualizar-aviso.mjs?v=1";
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
@@ -13,7 +14,8 @@ export function podePrepararStory(d) {
 
 export function vStoryLink(S, esc, IC) {
   const d = S.storyLink;
-  const extInstalada = !!d.extensaoInstalada;
+  const extInstalada = !!d.extensaoInstalada, extAntiga = extInstalada && companionDesatualizado(d.extensaoVersao);
+  if (extAntiga) garantirEstiloDourado();
   const estilo = estiloSticker(d),mencaoPos=estiloMencao(d),abas = d.diagnostico?.abas || [];
   const alvo = abas.find(a => a.id === d.instagramTabId), esperado = (S.estado?.contas?.find(c => c.id === S.contaId && c.rede === "instagram") || S.estado?.contas?.find(c => c.rede === "instagram"))?.usuario || "conta selecionada";
   const podePreparar = podePrepararStory(d);
@@ -21,7 +23,7 @@ export function vStoryLink(S, esc, IC) {
   const bloqueado = aguardando || !!d.publicacaoIndefinida || !!d.publicado || !!d.agendado;
   const estadoPills = [
     extInstalada ? { ok: true, texto: "Companion instalado" } : { ok: false, texto: "Companion não instalado" },
-    d.arquivo ? { ok: true, texto: "Imagem escolhida" } : { ok: false, texto: "Falta a imagem" },
+    d.arquivo ? { ok: true, texto: d.tipoMidia==='video'?"Vídeo escolhido":"Imagem escolhida" } : { ok: false, texto: "Falta a mídia" },
     /^https:\/\/\S+$/i.test(d.link || "") ? { ok: true, texto: "Link válido" } : { ok: false, texto: "Falta o link" },
     d.textoBotao?.trim() && d.textoBotao.length <= 30 ? { ok: true, texto: "Texto do sticker ok" } : { ok: false, texto: "Texto do sticker" },
   ].map((x) => `<span class="sl-pill ${x.ok ? "ok" : ""}">${x.ok ? "✓" : "○"} ${esc(x.texto)}</span>`).join("");
@@ -41,7 +43,7 @@ export function vStoryLink(S, esc, IC) {
         <div class="sl-pills">${estadoPills}</div>
       </div>
       <div class="sl-hero-acoes">
-        <a class="btn sm ${extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=${VERSAO_COMPANION}" download="HydraScale-Story-Companion-${VERSAO_COMPANION}.zip">${extInstalada ? "Atualizar Companion" : "Baixar Companion"} · ${ROTULO_COMPANION}</a>
+        <a class="btn sm ${extAntiga ? "hy-btn-dourado" : extInstalada ? "" : "prim"}" href="/api/extensao-story/download?v=${VERSAO_COMPANION}" download="HydraScale-Story-Companion-${VERSAO_COMPANION}.zip">${extAntiga ? BOTAO_DOURADO + " · " + ROTULO_COMPANION : (extInstalada ? "Atualizar Companion" : "Baixar Companion") + " · " + ROTULO_COMPANION}</a>
         <a class="btn sm" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Abrir Instagram</a>
         <button class="btn sm" data-acao="storyChecarExtensao">${extInstalada ? "Atualizar verificação" : "Verificar instalação"}</button>
       </div>
@@ -66,7 +68,7 @@ export function vStoryLink(S, esc, IC) {
           <label class="story-range" for="st-tamanhoBotao"><span>Tamanho do botão</span><output data-sticker-valor="tamanhoBotao">${Math.round(estilo.scale)}%</output><input id="st-tamanhoBotao" type="range" data-sticker-campo="tamanhoBotao" min="70" max="160" value="${estilo.scale}"></label>
           <div class="story-design-cor"><label for="stCorTexto">Cor do texto</label><input id="stCorTexto" type="color" data-sticker-campo="corTexto" value="${estilo.corTexto || contrasteSticker(estilo.cor)}"><button type="button" class="btn sm" data-sticker-contraste>Contraste automático</button></div>
           <details class="story-posicao"><summary>Ajustar posição com precisão</summary>${[["stickerX","Posição horizontal",estilo.x],["stickerY","Posição vertical",estilo.y]].map(([key,nome,v])=>`<label class="story-range" for="st-${key}"><span>${nome}</span><output data-sticker-valor="${key}">${Math.round(v)}%</output><input id="st-${key}" type="range" data-sticker-campo="${key}" min="5" max="95" value="${v}"></label>`).join("")}<button class="btn sm" data-acao="storyCentralizar">Centralizar botão</button></details>
-          <p class="ajuda">A posição, as cores e o tamanho serão aplicados à imagem preparada. O botão recebe uma área clicável para o link informado.</p>
+          <p class="ajuda">A posição, as cores e o tamanho serão aplicados à mídia preparada. O botão recebe uma área clicável para o link informado.</p>
         </fieldset>
 
         <div class="campo">
@@ -76,6 +78,7 @@ export function vStoryLink(S, esc, IC) {
         </div>
 
         <fieldset class="story-design story-mention-config" ${bloqueado?'disabled':''}><legend>Mencionar um perfil · opcional</legend><label for="stMencao">Usuário do Instagram<input id="stMencao" value="${esc(d.mencao||'')}" placeholder="@perfil" maxlength="31" autocomplete="off"></label><p class="ajuda">A extensão identifica o perfil antes de preparar a menção clicável. Confira o resultado no Instagram depois de publicar.</p><details><summary>Posição da menção</summary>${[['mencaoX','Horizontal',mencaoPos.x],['mencaoY','Vertical',mencaoPos.y]].map(([k,l,v])=>`<label class="story-range"><span>${l}</span><output data-sticker-valor="${k}">${Math.round(v)}%</output><input type="range" data-sticker-campo="${k}" min="5" max="95" value="${v}"></label>`).join('')}</details></fieldset>
+        <label class="campo" for="stCampanha">Campanha da Biblioteca<select id="stCampanha" ${bloqueado?'disabled':''}><option value="">Sem campanha</option>${(d.campanhasStory||[]).map(c=>`<option value="${esc(c.id)}" ${d.campanhaId===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select><small>Vincule o rascunho a uma campanha já salva na Biblioteca.</small></label>
         ${vSalvarRascunhoStory(d,esc)}
         <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
           ${d.agendado ? `<div class="pill" role="status">Agendado para ${esc(new Date(d.agendadoQuando).toLocaleString("pt-BR"))}</div>` : d.publicado ? `<div class="pill st-publicado" role="status">Publicado no Instagram</div>` : d.publicacaoIndefinida ? `
@@ -85,7 +88,7 @@ export function vStoryLink(S, esc, IC) {
             <fieldset style="flex-basis:100%;display:grid;gap:10px;border:1px solid #394052;border-radius:12px;padding:14px"><legend>Quando publicar?</legend>
               <label><input id="stModoAgora" type="radio" name="stModo" value="agora" ${d.modoEnvio!=="agendar"?"checked":""}> Publicar agora</label>
               <label><input id="stModoAgendar" type="radio" name="stModo" value="agendar" ${d.modoEnvio==="agendar"?"checked":""}> Agendar</label>
-              ${d.modoEnvio==="agendar"?`<label for="stAgendarEm">Data e hora</label><input id="stAgendarEm" type="datetime-local" value="${esc(d.quando || "")}"><small>Horário deste computador: ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}. Mantenha o computador ligado, o Chrome aberto e a conta conectada no horário escolhido.</small>`:""}
+              ${d.modoEnvio==="agendar"?`<label for="stAgendarEm">Primeira publicação</label><input id="stAgendarEm" type="datetime-local" value="${esc(d.quando || "")}"><label><input id="stRepetir23h" type="checkbox" ${d.repetir23h!==false?'checked':''}> Repetir a cada 23 horas</label><small>Horário deste computador: ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}. Mantenha o computador ligado, o Chrome aberto e a conta conectada.</small>`:""}
             </fieldset>
             ${d.ajustesManuais ? `<label class="story-confirmar"><input id="stConfirmarAjustes" type="checkbox" ${d.estiloConfirmado?"checked":""}> Conferi posição, cor, tamanho e link no editor do Instagram.</label>` : ""}
             ${d.modoEnvio==="agendar"?`<button class="btn prim" data-acao="storyAgendar" ${!(new Date(d.quando).getTime()>Date.now()+60000)?"disabled":""}>Confirmar agendamento</button>`:`<button class="btn prim" data-acao="storyPublicar" ${d.ajustesManuais && !d.estiloConfirmado?"disabled":""}>Publicar agora</button>`}
@@ -96,18 +99,18 @@ export function vStoryLink(S, esc, IC) {
         </div>
         <section class="sl-passos" aria-label="Agendamentos neste Chrome"><b>Agendamentos neste Chrome</b><button class="btn sm" data-acao="storyAtualizarAgendamentos">Atualizar lista</button>
           ${S.storyAgendamentosErro?`<p role="alert">${esc(S.storyAgendamentosErro)}</p>`:""}
-          ${(S.storyAgendamentos || []).length?(S.storyAgendamentos || []).map(job=>`<article style="margin-top:12px;padding:12px;border:1px solid #394052;border-radius:10px"><b>${esc(new Date(job.when).toLocaleString("pt-BR"))} · @${esc(job.username)}</b><p>${esc(({scheduled:"Agendado",preparing:"Preparando envio",sending:"Enviando",published:"Publicado",cancelled:"Cancelado",late:"Horário perdido — não publicado",failed:"Falhou — não publicado",uncertain:"Envio não confirmado — confira o Instagram"})[job.status] || job.status)}</p><small>${esc(job.link || "")}</small>${job.note?`<p>${esc(job.note)}</p>`:""}${["scheduled","late","failed"].includes(job.status)?`<button class="btn sm" data-acao="storyCancelarAgendamento" data-job-id="${esc(job.id)}">Cancelar agendamento</button>`:""}</article>`).join(""):'<p>Nenhum agendamento neste Chrome para esta conta.</p>'}
+          ${(S.storyAgendamentos || []).length?(S.storyAgendamentos || []).map(job=>`<article style="margin-top:12px;padding:12px;border:1px solid #394052;border-radius:10px"><b>${esc(new Date(job.when).toLocaleString("pt-BR"))} · @${esc(job.username)}</b><p>${esc(({scheduled:"Agendado",preparing:"Preparando envio",sending:"Enviando",published:"Publicado",cancelled:"Cancelado",late:"Horário perdido — não publicado",failed:"Falhou — não publicado",uncertain:"Envio não confirmado — confira o Instagram"})[job.status] || job.status)}${job.repeatEveryMs?' · a cada 23 horas':''}${job.campaignName?' · '+esc(job.campaignName):''}</p><small>${esc(job.link || "")}</small>${job.note?`<p>${esc(job.note)}</p>`:""}${["scheduled","late","failed"].includes(job.status)?`<button class="btn sm" data-acao="storyCancelarAgendamento" data-job-id="${esc(job.id)}">Cancelar agendamento</button>`:""}</article>`).join(""):'<p>Nenhum agendamento neste Chrome para esta conta.</p>'}
         </section>
         <section class="sl-passos" aria-label="Revisar Story no Chrome">
           <b>${d.editorIndisponivel ? "Atualize o Companion para preparar pelo Chrome" : "Preparação pelo Companion no Chrome"}</b>
-          <p>${d.editorIndisponivel ? "A versão anterior dependia do editor nativo do Instagram. Atualize a extensão e recarregue as duas abas antes de testar novamente." : "O Companion abre uma prévia na aba Instagram, valida o link e envia a imagem sem publicá-la. Confira tudo e confirme a publicação aqui."}</p>
+          <p>${d.editorIndisponivel ? "A versão anterior dependia do editor nativo do Instagram. Atualize a extensão e recarregue as duas abas antes de testar novamente." : "O Companion valida o link e envia a mídia sem publicá-la. Confira tudo e confirme a publicação aqui."}</p>
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-acao="storyBaixarOriginal" ${d.arquivo ? "" : "disabled"}>Baixar imagem original</button><button type="button" class="btn sm" data-acao="storyCopiarLink" ${/^https:\/\/\S+$/i.test(d.link || "") ? "" : "disabled"}>Copiar link</button>${d.editorIndisponivel ? '<button type="button" class="btn sm" data-acao="storyReverEditor">Verificar editor novamente</button>' : ""}</div>
           <p>Depois de publicar, o Companion consulta o Story para conferir o link. Se o Instagram não confirmar o envio, confira o perfil antes de repetir.</p>
         </section>
         <div class="sl-passos">
           <div><b>1.</b> Baixe e extraia o ZIP. Em chrome://extensions, ative Modo do desenvolvedor e escolha Carregar sem compactação.</div>
           <div>Selecione a pasta com manifest.json, entre no Instagram no Chrome e recarregue o Estúdio.</div>
-          <div><b>2.</b> Escolha a imagem, o link e o texto aqui</div>
+          <div><b>2.</b> Escolha a foto ou vídeo, o link e o texto aqui</div>
           <div><b>3.</b> Preparar no Instagram → confira o rascunho lá</div>
           <div><b>4.</b> Volte, escolha Publicar agora ou Agendar e confirme</div>
         </div>
@@ -115,10 +118,10 @@ export function vStoryLink(S, esc, IC) {
 
       <section class="story-preview-lado">
         <div class="story-preview-cab"><b>Prévia do Story</b><span>Formato vertical · 9:16</span></div>
-        <div class="story-dropzone" data-acao="storyEscolherArquivo" role="button" tabindex="0" aria-label="Escolher imagem do Story" ${bloqueado ? 'aria-disabled="true"' : ""}>
-          <input type="file" id="stArquivoInput" accept="image/jpeg,.jpg,.jpeg" style="display:none" ${bloqueado ? "disabled" : ""}>
+        <div class="story-dropzone" data-acao="storyEscolherArquivo" role="button" tabindex="0" aria-label="Escolher imagem ou vídeo do Story" ${bloqueado ? 'aria-disabled="true"' : ""}>
+          <input type="file" id="stArquivoInput" accept="image/jpeg,video/mp4,.jpg,.jpeg,.mp4" style="display:none" ${bloqueado ? "disabled" : ""}>
           ${d.midiaPreview ? `
-            <img src="${esc(d.midiaPreview)}" alt="Prévia do Story">
+            ${d.tipoMidia==='video'?`<video src="${esc(d.midiaPreview)}" controls muted playsinline preload="metadata" aria-label="Prévia do vídeo"></video>`:`<img src="${esc(d.midiaPreview)}" alt="Prévia do Story">`}
             <button type="button" class="story-sticker-overlay" data-story-sticker aria-label="Arrastar sticker. Use as setas para ajustar a posição." style="left:${estilo.x}%;top:${estilo.y}%;transform:translate(-50%,-50%) scale(${estilo.scale/100});background:${estilo.cor};color:${estilo.corTexto || contrasteSticker(estilo.cor)}" ${bloqueado?"disabled":""}>
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l-3 3a5 5 0 0 0-7.07-7.07l1.72-1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               <span>${esc(d.textoBotao || "Ver mais")}</span>
@@ -126,8 +129,8 @@ export function vStoryLink(S, esc, IC) {
           ` : `
             <div class="story-drop-placeholder">
               ${IC.upload || "↑"}
-              <b>Escolha um JPEG vertical</b>
-              <span>9:16, até 10 MB</span>
+              <b>Escolha JPEG ou MP4 vertical</b>
+              <span>9:16 · foto até 10 MB · vídeo até 30 MB e 60 s</span>
             </div>
           `}
         </div>

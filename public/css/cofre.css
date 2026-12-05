@@ -58,3 +58,8 @@
 .cofre-edicao-campos input:focus{outline:2px solid #3b6dff88;outline-offset:1px}
 .cofre-edicao .cofre-acoes{flex-direction:column;align-items:stretch}
 @media (max-width:760px){.cofre-edicao{grid-template-columns:1fr}.cofre-edicao-campos{grid-template-columns:1fr}.cofre-edicao .cofre-acoes{flex-direction:row}}
+
+/* Conectar a conta ao Instagram oficial direto do Cofre */
+.cofre-ic.cofre-ig{color:#e1306c}.cofre-ic.cofre-ig:hover{border-color:#e1306c;box-shadow:0 0 14px rgb(225 48 108 / .3)}.cofre-ic.cofre-ig.ligada{color:#22c55e}
+.cofre-api{display:inline-flex;align-items:center;gap:6px;margin:4px 0 2px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid}.cofre-api::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.cofre-api.ok{color:#22c55e;border-color:rgb(34 197 94 / .35);background:rgb(34 197 94 / .08)}.cofre-api.nao{color:#a1a1aa;border-color:#3f3f46;background:rgb(255 255 255 / .03)}.cofre-api.reconectar{color:#f59e0b;border-color:rgb(245 158 11 / .4);background:rgb(245 158 11 / .08)}.cofre-api.verificando{color:#71717a;border-color:#3f3f46}.cofre-dados b+.cofre-api{display:flex;width:max-content}
+.cofre-filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.cofre-filtro{min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #34343a;background:#151517;color:#e4e4e7;font:inherit;font-size:13px;cursor:pointer}.cofre-filtro b{margin-left:4px;color:#a1a1aa}.cofre-filtro.ativo{border-color:#fff;background:#fff;color:#111}.cofre-filtro.ativo b{color:#111}.cofre-filtro:focus-visible{outline:2px solid #fff;outline-offset:2px}

@@ -35,7 +35,7 @@ import { lerCanvas, salvarFluxo, removerFluxo, rodarNo } from "./lib/canvas-flux
 import { agoraNoFuso } from "./public/js/agenda.mjs";
 import { Notificacoes, assinaturaWebhookValida } from "./lib/notificacoes.mjs";
 import { resumoCampanhas } from "./lib/campaign-push.mjs";
-import { gerarExtensaoStory } from "./lib/story-extension.mjs";
+import { gerarExtensaoStory, versaoExtensaoStory } from "./lib/story-extension.mjs";
 import {resolverAgendamento} from "./public/js/publication-schedule.mjs";
 import {SalePush} from "./lib/sale-push.mjs";
 import {SmsBear} from "./lib/smsbear.mjs";
@@ -383,6 +383,12 @@ function rotas(ref, dependencies = {}) {
         return responder(res,404,{erro:"Ação não encontrada."});
       }
       if(caminho==="/api/importacao-perfil/kit" && ["GET","HEAD"].includes(req.method)){const bytes=await gerarKitPerfil();res.writeHead(200,{"Content-Type":"application/zip","Content-Disposition":"attachment; filename=HydraScale-Importador-Perfil.zip","Cache-Control":"no-store"});return res.end(req.method==="HEAD"?undefined:bytes);}
+      if (caminho === "/api/extensao-story/versao") {
+        if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET." });
+        const v = await versaoExtensaoStory();
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff" });
+        return res.end(req.method === "HEAD" ? undefined : JSON.stringify(v));
+      }
       if (caminho === "/api/extensao-story/download" || /^\/(?:extensao-story(?:-teste-\d+\.\d+\.\d+)?|(?:HydraScale|Foxpriv|Seu-Estudio)-Story-Companion-\d+\.\d+\.\d+)\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();

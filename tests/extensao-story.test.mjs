@@ -35,7 +35,7 @@ test("rejeita mídia que não é JPEG ou passa de 10 MB", () => {
   const tipoInvalido = validar({ ...valido, mimeType: "image/png" });
   const tamanhoInvalido = validar({ ...valido, size: 10 * 1024 * 1024 + 1 });
   assert.equal(tipoInvalido.ok, false);
-  assert.ok(Array.from(tipoInvalido.errors).includes("Selecione uma imagem JPEG."));
+  assert.ok(Array.from(tipoInvalido.errors).includes("Selecione uma imagem JPEG ou vídeo MP4."));
   assert.equal(tamanhoInvalido.ok, false);
   assert.ok(Array.from(tamanhoInvalido.errors).includes("A imagem deve ter no máximo 10 MB."));
 });
@@ -43,7 +43,14 @@ test("rejeita mídia que não é JPEG ou passa de 10 MB", () => {
 test("rejeita proporção diferente de 9:16", () => {
   const resultado = validar({ ...valido, width: 1080, height: 1080 });
   assert.equal(resultado.ok, false);
-  assert.ok(Array.from(resultado.errors).includes("A imagem precisa estar na proporção 9:16."));
+  assert.ok(Array.from(resultado.errors).includes("A mídia precisa estar na proporção 9:16."));
+});
+
+test("aceita vídeo MP4 vertical curto e limita tamanho e duração",()=>{
+  const video={...valido,mimeType:'video/mp4',size:20*1024*1024,duration:30};
+  assert.equal(validar(video).ok,true);
+  assert.ok(Array.from(validar({...video,size:31*1024*1024}).errors).some(x=>x.includes('30 MB')));
+  assert.ok(Array.from(validar({...video,duration:61}).errors).some(x=>x.includes('60 segundos')));
 });
 
 test("rejeita sticker sem texto ou com texto acima de 30 caracteres", () => {

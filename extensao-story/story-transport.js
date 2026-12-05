@@ -28,7 +28,7 @@
   }
 
   async function request(s, path, { data, blob, headers = {}, signal, timeoutMs = 18000 } = {}) {
-    if (!/^\/(api\/v1\/|rupload_igphoto\/)/.test(path)) throw Error("Rota de Story inválida.");
+    if (!/^\/(api\/v1\/|rupload_igphoto\/|rupload_igvideo\/)/.test(path)) throw Error("Rota de Story inválida.");
     const body = blob || (data ? new URLSearchParams({ signed_body: "SIGNATURE." + JSON.stringify({ _uid: s.uid, _uuid: s.deviceId, ...data }) }) : undefined);
     const response = await fetch(API + path, {
       method: body ? "POST" : "GET", credentials: "omit", redirect: "error",
@@ -63,7 +63,9 @@
     if (!g || ![g.x, g.y, g.width, g.height].every(Number.isFinite) || g.width <= 0 || g.height <= 0 || g.x - g.width / 2 < 0 || g.x + g.width / 2 > 1 || g.y - g.height / 2 < 0 || g.y + g.height / 2 > 1) {
       throw Error("O botão precisa ficar inteiro dentro do Story.");
     }
-    if (!/^data:image\/jpeg;base64,/.test(draft.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
+    const video=draft.mediaType==='video/mp4';
+    if (!new RegExp(video?'^data:video/mp4;base64,':'^data:image/jpeg;base64,').test(draft.imageDataUrl || "")) throw Error(video?"Selecione um vídeo MP4.":"Selecione uma imagem JPEG.");
+    if(video&&(!Number.isFinite(draft.duration)||draft.duration<=0||draft.duration>60||!Number.isFinite(draft.width)||!Number.isFinite(draft.height)))throw Error('Vídeo inválido ou acima de 60 segundos.');
     if(draft.mention){const m=draft.mention;if(!/^[a-z0-9._]{1,30}$/i.test(String(m.username||'').replace(/^@/,'')))throw Error('Informe um @usuário válido para a menção.');if(![m.x,m.y,m.width,m.height].every(Number.isFinite)||m.width<=0||m.height<=0||m.x-m.width/2<0||m.x+m.width/2>1||m.y-m.height/2<0||m.y+m.height/2>1)throw Error('A menção precisa ficar inteira dentro do Story.');}
     return url.href;
   }
@@ -78,18 +80,23 @@
     let mention=null;
     if(draft.mention){const target=clean(draft.mention.username);const result=await request(s,`/api/v1/users/${encodeURIComponent(target)}/usernameinfo/`);const uid=String(result.user?.pk||result.user?.pk_id||'');if(!/^\d+$/.test(uid)||clean(result.user?.username)!==target)throw Error('Não foi possível identificar o perfil da menção. Confira o @usuário.');mention={...draft.mention,username:target,userId:uid};}
     const blob = await (await fetch(draft.imageDataUrl)).blob();
-    if (blob.size > 8 * 1024 * 1024) throw Error("A imagem preparada ultrapassa 8 MB.");
+    const video=draft.mediaType==='video/mp4';
+    if (blob.size > (video?30:8) * 1024 * 1024) throw Error(video?"O vídeo ultrapassa 30 MB.":"A imagem preparada ultrapassa 8 MB.");
     const uploadId = String(Date.now());
     const entity = `${uploadId}_0_${Math.floor(Math.random() * 9e9 + 1e9)}`;
-    const upload = await request(s, `/rupload_igphoto/${entity}`, { blob, timeoutMs: 30000, headers: {
-      "Content-Type": "application/octet-stream", "X-Entity-Type": "image/jpeg", "X-Entity-Name": entity,
+    const ruploadParams={ upload_id: uploadId, media_type: video?"2":"1", xsharing_user_ids: video?JSON.stringify([s.uid]):"[]", retry_context: JSON.stringify({ num_step_auto_retry: 0, num_reupload: 0, num_step_manual_retry: 0 }) };
+    if(video)Object.assign(ruploadParams,{extract_cover_frame:"1",content_tags:"has-overlay",for_album:"1",upload_media_duration_ms:String(Math.round(draft.duration*1000)),upload_media_width:String(draft.width),upload_media_height:String(draft.height)});
+    const uploadHeaders={"X-Instagram-Rupload-Params":JSON.stringify(ruploadParams),...(video?{"X_FB_VIDEO_WATERFALL_ID":crypto.randomUUID()}:{})};
+    if(video)await request(s,`/rupload_igvideo/${entity}`,{headers:uploadHeaders,timeoutMs:30000});
+    const upload = await request(s, `/${video?'rupload_igvideo':'rupload_igphoto'}/${entity}`, { blob, timeoutMs: video?120000:30000, headers: {
+      "Content-Type": "application/octet-stream", "X-Entity-Type": video?"video/mp4":"image/jpeg", "X-Entity-Name": entity,
       "X-Entity-Length": String(blob.size), Offset: "0",
-      "X-Instagram-Rupload-Params": JSON.stringify({ upload_id: uploadId, media_type: "1", xsharing_user_ids: "[]", retry_context: JSON.stringify({ num_step_auto_retry: 0, num_reupload: 0, num_step_manual_retry: 0 }) }),
+      ...uploadHeaders,
     } });
-    if (String(upload.upload_id) !== uploadId) throw Error("O Instagram não confirmou o recebimento da imagem.");
+    if (upload.upload_id && String(upload.upload_id) !== uploadId) throw Error("O Instagram não confirmou o recebimento da mídia.");
     const key = storageKey(tabId, msg.draftId);
     await chrome.storage.local.set({ [key + "-image"]: { draft: { ...draft, link }, createdAt: Date.now() } });
-    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), geometry: draft.geometry,mention, createdAt: Date.now(), status: "prepared" } });
+    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), geometry: draft.geometry,mention,mediaType:draft.mediaType||'image/jpeg',width:draft.width||1080,height:draft.height||1920,duration:draft.duration||0, createdAt: Date.now(), status: "prepared" } });
     return { ok: true, prepared: true, published: false, username, linkValidated: true, imageUploaded: true,mentionUsername:mention?.username||null };
   }
 
@@ -117,12 +124,14 @@
     const mention=saved.mention?{x:saved.mention.x,y:saved.mention.y,width:saved.mention.width,height:saved.mention.height,z:0,rotation:0,type:'mention',user_id:saved.mention.userId,is_sticker:false,display_type:'mention_username'}:null;
     let result;
     try {
-      result = await request(s, "/api/v1/media/configure_to_story/", { timeoutMs: 25000, data: {
-        upload_id: saved.uploadId, source_type: "4", configure_mode: "1", creation_surface: "camera", capture_type: "normal",
-        client_timestamp: String(Math.floor(Date.now() / 1000)), timezone_offset: String(-new Date().getTimezoneOffset() * 60),
-        original_media_type: "photo", story_sticker_ids: "link_sticker_default", tap_models: JSON.stringify(mention?[sticker,mention]:[sticker]),...(mention?{reel_mentions:JSON.stringify([mention])}:{}),
-        edits: { crop_original_size: [1080, 1920], crop_center: [0, 0], crop_zoom: 1 }, extra: { source_width: 1080, source_height: 1920 },
-      } });
+      const video=saved.mediaType==='video/mp4',timestamp=String(Math.floor(Date.now()/1000));
+      const data={upload_id:saved.uploadId,source_type:video?'3':'4',configure_mode:'1',creation_surface:'camera',capture_type:'normal',client_timestamp:timestamp,timezone_offset:String(-new Date().getTimezoneOffset()*60),original_media_type:video?'video':'photo',story_sticker_ids:'link_sticker_default',tap_models:JSON.stringify(mention?[sticker,mention]:[sticker]),...(mention?{reel_mentions:JSON.stringify([mention])}:{})};
+      if(video)Object.assign(data,{length:saved.duration,clips:[{length:saved.duration,source_type:'3',camera_position:'back'}],video_result:'',has_original_sound:'1',audio_muted:false,poster_frame_index:0,media_transformation_info:JSON.stringify({width:String(saved.width),height:String(saved.height),x_transform:'0',y_transform:'0',zoom:'1.0',rotation:'0.0',background_coverage:'0.0'}),extra:{source_width:saved.width,source_height:saved.height}});
+      else Object.assign(data,{edits:{crop_original_size:[1080,1920],crop_center:[0,0],crop_zoom:1},extra:{source_width:1080,source_height:1920}});
+      for(let attempt=0;attempt<(video?12:1);attempt++){
+        try{result=await request(s,video?'/api/v1/media/configure_to_story/?video=1':'/api/v1/media/configure_to_story/',{timeoutMs:30000,data});break;}
+        catch(e){if(!video||!/Transcode not finished yet/i.test(e.message)||attempt===11)throw e;await new Promise(resolve=>setTimeout(resolve,5000));}
+      }
     } catch (error) {
       saved.status = error.rejected ? "rejected" : "uncertain";
       await chrome.storage.session.set({ [key]: saved });

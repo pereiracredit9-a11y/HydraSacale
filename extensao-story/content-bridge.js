@@ -1,6 +1,6 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "1.0.0";
+  const VERSAO = "1.1.0";
   const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app", "https://hydra-sacale.vercel.app", "https://hydrascale.com.br", "https://www.hydrascale.com.br"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
@@ -36,6 +36,9 @@
       reader.readAsDataURL(file);
     });
   }
+  function dimensoesVideo(file) {
+    return new Promise((resolve,reject)=>{const video=document.createElement('video'),url=URL.createObjectURL(file),limpar=()=>{video.removeAttribute('src');video.load();URL.revokeObjectURL(url);},timer=setTimeout(()=>{limpar();reject(Error('Não foi possível ler o vídeo.'));},15000);video.preload='metadata';video.onloadedmetadata=()=>{const info={width:video.videoWidth,height:video.videoHeight,duration:video.duration};clearTimeout(timer);limpar();resolve(info);};video.onerror=()=>{clearTimeout(timer);limpar();reject(Error('Não foi possível ler o vídeo MP4.'));};video.src=url;});
+  }
 
   async function preparar(event) {
     const { requestId, draft } = event.data;
@@ -44,24 +47,26 @@
       if (!file || typeof file.size !== "number" || typeof file.slice !== "function") {
         throw new Error("Selecione a imagem novamente no painel.");
       }
-      const bitmap = await createImageBitmap(file);
+      const video=file.type==='video/mp4',medidas=video?await dimensoesVideo(file):await createImageBitmap(file);
       const validation = EstudioStoryDraft.validar({
         mimeType: file.type,
         size: file.size,
-        width: bitmap.width,
-        height: bitmap.height,
+        width: medidas.width,
+        height: medidas.height,
+        duration: medidas.duration,
         link: draft.link,
         buttonText: draft.buttonText,
         mention:draft.mention,
       });
-      bitmap.close();
+      if(!video)medidas.close();
       if (!validation.ok) throw new Error(validation.errors.join(" "));
 
       const resultado = await chrome.runtime.sendMessage({
         tipo: "ESTUDIO_PREPARAR_STORY_COM_LINK",
         requestId, tabId: event.data.tabId, expectedUsername: event.data.expectedUsername, confirmAccount: event.data.confirmAccount,
         draft: {
-          imageDataUrl: await comoDataUrl(file),
+          imageDataUrl: await comoDataUrl(file), mediaType:file.type,
+          width:medidas.width,height:medidas.height,duration:medidas.duration,
           link: draft.link,
           buttonText: draft.buttonText,
           style: draft.style,
@@ -121,7 +126,7 @@
       ESTUDIO_STORY_CANCELAR_AGENDADO:["ESTUDIO_CANCELAR_STORY_AGENDADO","ESTUDIO_STORY_CANCELAR_RESULT"],
     }[event.data.tipo];
     if(scheduled && typeof event.data.requestId === "string") {
-      chrome.runtime.sendMessage({tipo:scheduled[0],draftId:event.data.draftId,when:event.data.when,ownerKey:event.data.ownerKey,jobId:event.data.jobId}).then(
+      chrome.runtime.sendMessage({tipo:scheduled[0],draftId:event.data.draftId,when:event.data.when,ownerKey:event.data.ownerKey,jobId:event.data.jobId,repeatEveryMs:event.data.repeatEveryMs,campaignId:event.data.campaignId,campaignName:event.data.campaignName}).then(
         resultado=>postar(scheduled[1],{requestId:event.data.requestId,resultado}),
         error=>postar(scheduled[1],{requestId:event.data.requestId,resultado:{ok:false,note:error.message}})
       );

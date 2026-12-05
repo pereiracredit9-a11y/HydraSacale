@@ -1,9 +1,10 @@
 importScripts("licenca-gate.js", "licenca.js");
+importScripts("atualizacao-check.js");
 importScripts("companion-reconnect.js", "temp-email.js");
 importScripts("email-reader.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js", "telegram-funil-originais.js");
 importScripts("maturador-local.js");
-const VERSAO = "1.0.0";
+const VERSAO = "1.1.0";
 importScripts('profile-capture-background.js', 'instagram-workspace.js');
 // Ícone da barra no tema do painel.
 const vestirIcone = (tema) => { const icone = (tema || "monobots") === "monobots" ? "mono-icone.png" : "logo.png"; globalThis.chrome?.action?.setIcon?.({ path: { 128: icone } })?.catch?.(() => {}); };
@@ -74,7 +75,7 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     if(msg.tipo === "ESTUDIO_AGENDAR_STORY") {
       const salvo = await ler(chave);
       if(!salvo || salvo.draftId!==msg.draftId || salvo.status!=="preparado") throw Error("Prepare e confira o Story antes de agendar.");
-      const r = await EstudioStoryScheduler.schedule({...owner,tabId:salvo.tabId,draftId:salvo.draftId,expectedUsername:salvo.expectedUsername,when:msg.when});
+      const r = await EstudioStoryScheduler.schedule({...owner,tabId:salvo.tabId,draftId:salvo.draftId,expectedUsername:salvo.expectedUsername,when:msg.when,repeatEveryMs:msg.repeatEveryMs,campaignId:msg.campaignId,campaignName:msg.campaignName});
       if(r.scheduled) {
         await guardar(chave,{...salvo,status:"agendado",jobId:r.job.id});
         chrome.tabs.sendMessage(salvo.tabId,{tipo:"ESTUDIO_STORY_AGENDADO",when:r.job.when}).catch(()=>{});

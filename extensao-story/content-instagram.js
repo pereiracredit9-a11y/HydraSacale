@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "1.0.0", BUILD = "session-transport-250-runner";
+  const VERSAO = "1.1.0", BUILD = "session-transport-250-runner";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD && globalThis.__ESTUDIO_INSTAGRAM__?.versao === VERSAO) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
@@ -42,6 +42,14 @@
   const number = (v, fallback, min, max) => Number.isFinite(Number(v)) ? Math.max(min, Math.min(max, Number(v))) : fallback;
   const color = (v, fallback) => /^#[0-9a-f]{6}$/i.test(v || "") ? v : fallback;
   async function compose(draft) {
+    if(draft?.mediaType==='video/mp4'){
+      const valid=EstudioStoryDraft.validar({mimeType:'video/mp4',size:Math.floor((draft.imageDataUrl?.length||0)*.75),width:draft.width,height:draft.height,duration:draft.duration,link:draft.link,buttonText:draft.buttonText,mention:draft.mention});
+      if(!valid.ok)throw Error(valid.errors.join(' '));
+      const style=draft.style||{},scale=number(style.scale,100,70,160)/100,c=document.createElement('canvas').getContext('2d');c.font=`700 ${44*scale}px system-ui`;
+      const width=Math.min(980,c.measureText(draft.buttonText.trim()).width+150*scale),height=136*scale,x=Math.max(width/2,Math.min(1080-width/2,number(style.x,50,0,100)*10.8)),y=Math.max(height/2,Math.min(1920-height/2,number(style.y,70,0,100)*19.2));
+      const mention=draft.mention?{username:String(draft.mention.username).replace(/^@/,'').toLowerCase(),x:number(draft.mention.x,50,5,95)/100,y:number(draft.mention.y,45,5,95)/100,width:.3,height:.052}:null;
+      return {imageDataUrl:draft.imageDataUrl,mediaType:'video/mp4',width:draft.width,height:draft.height,duration:draft.duration,geometry:{x:x/1080,y:y/1920,width:width/1080,height:height/1920},mention};
+    }
     if (!/^data:image\/jpeg;base64,/.test(draft?.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
     const blob = await (await fetch(draft.imageDataUrl)).blob(), bitmap = await createImageBitmap(blob);
     const valid = EstudioStoryDraft.validar({ mimeType: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height, link: draft.link, buttonText: draft.buttonText,mention:draft.mention });
@@ -80,7 +88,7 @@
       .backdrop{position:absolute;inset:0;background:#04070cda;backdrop-filter:blur(12px);display:grid;place-items:center;padding:28px;overflow:auto}
       .panel{position:relative;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);width:min(860px,100%);max-height:calc(100dvh - 56px);border:1px solid #ffffff16;border-radius:26px;background:#111622;box-shadow:0 32px 100px #0008;overflow:auto;outline:none}
       .visual{display:flex;align-items:center;justify-content:center;min-width:0;padding:24px;background:radial-gradient(ellipse at 50% 0,#29314855,transparent 65%),#090d15;border-right:1px solid #ffffff0d}
-      .visual img{display:block;width:100%;max-height:min(72dvh,600px);aspect-ratio:9/16;object-fit:contain;border-radius:16px;background:#05080e;box-shadow:0 12px 40px #0005}
+      .visual img,.visual video{display:block;width:100%;max-height:min(72dvh,600px);aspect-ratio:9/16;object-fit:contain;border-radius:16px;background:#05080e;box-shadow:0 12px 40px #0005}
       .details{display:flex;flex-direction:column;justify-content:center;gap:22px;min-width:0;padding:38px 32px 30px}
       .eyebrow{font-size:10px;font-weight:650;letter-spacing:.16em;color:#a5b1cd;margin:0 0 8px}.details h1{font-size:28px;font-weight:650;letter-spacing:-.045em;line-height:1.16;margin:0 0 12px;padding-right:15px}
       .badge{display:inline-flex;align-items:center;gap:7px;width:fit-content;padding:5px 10px;border:1px solid #54d7a42b;border-radius:20px;color:#8fe6bc;background:#54d7a40b;font-size:11px;font-weight:550}.badge:before{content:'';width:6px;height:6px;border-radius:50%;background:#70dfab}
@@ -97,17 +105,17 @@
     const backdrop = document.createElement("div"); backdrop.className = "backdrop";
     const panel = document.createElement("section"); panel.className = "panel"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", "Revisar Story preparado pelo Companion"); panel.tabIndex = -1;
     const visual = document.createElement("div"); visual.className = "visual";
-    const image = document.createElement("img"); image.src = imageDataUrl; image.alt = "Story preparado com a posição, cor e texto escolhidos"; visual.append(image);
+    const image = document.createElement(draft.mediaType==='video/mp4'?'video':'img'); image.src = imageDataUrl;if(draft.mediaType==='video/mp4'){image.controls=true;image.muted=true;image.playsInline=true;}else image.alt = "Story preparado com a posição, cor e texto escolhidos"; visual.append(image);
     const details = document.createElement("div"); details.className = "details";
     const add = (parent, tag, text, cls) => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; parent.append(el); return el; };
-    const header=add(details,"header","",""); add(header,"p","HYDRA SCALE / STORY COM LINK","eyebrow"); add(header,"h1","Seu Story está pronto."); add(header,"span","Imagem recebida · Link validado","badge");
+    const header=add(details,"header","",""); add(header,"p","HYDRA SCALE / STORY COM LINK","eyebrow"); add(header,"h1","Seu Story está pronto."); add(header,"span",draft.mediaType==='video/mp4'?"Vídeo recebido · Link validado":"Imagem recebida · Link validado","badge");
     const fields=add(details,"div","","fields");
     const account=add(fields,"div","","field");add(account,"span","Conta selecionada","label");add(account,"p","@"+username,"value");
     if(draft.mention){const mention=add(fields,'div','','field');add(mention,'span','Perfil mencionado','label');add(mention,'p','@'+String(draft.mention.username).replace(/^@/,''),'value');}
     const destination=add(fields,"div","","field");add(destination,"span","Link de destino","label");
     const link=add(destination,"a","","link");add(link,"span",draft.link);link.href=draft.link;link.target="_blank";link.rel="noopener noreferrer";
     const sticker=add(fields,"div","","field");add(sticker,"span","Texto do botão","label");add(sticker,"p",draft.buttonText,"value");
-    const note=add(details,"div","","note");add(note,"strong","Confira antes de publicar.");add(note,"span","Revise a imagem e o link. Depois, volte ao Hydra Scale, escolha Publicar agora ou Agendar e confirme.");
+    const note=add(details,"div","","note");add(note,"strong","Confira antes de publicar.");add(note,"span","Revise a mídia e o link. Depois, volte ao Hydra Scale, escolha Publicar agora ou Agendar e confirme.");
     const footer=add(details,"footer","","footer");const close=add(footer,"button","Fechar prévia","close");add(footer,"p","Nenhum Story foi publicado ainda.");
     const dismiss=add(panel,"button","×","dismiss");dismiss.setAttribute("aria-label","Fechar prévia");
     const fechar=()=>{host.remove();host.removeEventListener("keydown",teclado,true);anterior?.focus?.();};
@@ -130,13 +138,13 @@
       estado.ocupado = true;
       (async () => {
         if (!sessionLooksActive()) throw Error("Entre no Instagram antes de preparar o Story.");
-        progresso("Preparando a imagem e validando o link no Instagram…");
+        progresso("Preparando a mídia e validando o link no Instagram…");
         const composed = await compose(msg.draft);
         const result = await chrome.runtime.sendMessage({ tipo: "ESTUDIO_TRANSPORT_PREPARE", draftId: msg.draftId, draft: { ...msg.draft, ...composed } });
         if (!result?.ok) throw Error(result?.note || "O Instagram não confirmou a preparação.");
         estado.draftId = msg.draftId; estado.enviado = false; showPreview(msg.draft, composed.imageDataUrl, result.username);
         progresso("Prévia pronta. Confirme a publicação no Hydra Scale.");
-        return { ...result, ajustes: { posicao: true, cor: true, tamanho: true }, ajustesManuais: false, note: "Tudo pronto: imagem recebida e link validado pelo Instagram. Confira aqui e confirme a publicação no Hydra Scale; não precisa abrir o Instagram." };
+        return { ...result, ajustes: { posicao: true, cor: true, tamanho: true }, ajustesManuais: false, note: "Tudo pronto: mídia recebida e link validado pelo Instagram. Confira aqui e confirme a publicação no Hydra Scale." };
       })().then(sendResponse, error => { progresso(error.message, true); sendResponse({ ok: false, published: false, note: error.message }); }).finally(() => { estado.ocupado = false; }); return true;
     }
     if (msg.tipo === "ESTUDIO_PUBLICAR_STORY") {

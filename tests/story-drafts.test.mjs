@@ -8,6 +8,11 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 test('rascunho guarda original e ajustes, sem estado de publicação, conta autenticada ou credenciais',()=>{
   const input={...base(),senha:'nao-salvar',draftId:'upload-expira',instagramTabId:11,aguardandoPublicacao:true,publicacaoIndefinida:true,diagnostico:{sessionid:'nao-salvar'}};const d=validarRascunhoStory(input);assert.equal(d.arquivo,imagem);assert.equal(d.dados.mencao,'parceiro');assert.equal(d.dados.mencaoX,25);assert.equal(d.dados.stickerX,55);assert.doesNotMatch(JSON.stringify(d),/nao-salvar|upload-expira|instagramTabId|aguardandoPublicacao/);
 });
+test('rascunho de vídeo mantém campanha e repetição de 23 horas',()=>{
+  const arquivo=new Blob(['mp4-fixture'],{type:'video/mp4'});
+  const r=validarRascunhoStory({...base(),arquivo,campanhaId:'camp-1',campanhaNome:'Campanha teste',repetir23h:true});
+  assert.equal(r.arquivo,arquivo);assert.equal(r.dados.campanhaId,'camp-1');assert.equal(r.dados.repetir23h,true);
+});
 test('permite completar link depois, mas recusa imagem inválida, nome longo e menção ou URL perigosas',()=>{
   assert.equal(validarRascunhoStory({...base(),link:''}).dados.link,'');assert.throws(()=>validarRascunhoStory({...base(),arquivo:new Blob(['x'],{type:'text/html'})}),/JPEG/);assert.throws(()=>validarRascunhoStory({...base(),link:'javascript:alert(1)'}),/HTTPS/);assert.throws(()=>validarRascunhoStory({...base(),link:'https://user:senha@example.com'}),/HTTPS/);assert.throws(()=>validarRascunhoStory({...base(),mencao:'<script>'}),/usuário/);assert.throws(()=>validarRascunhoStory({...base(),rascunhoTitulo:'x'.repeat(81)}),/80/);
 });

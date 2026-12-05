@@ -35,6 +35,14 @@ test("no horário prepara e publica uma vez, mantendo resultado após reinício"
   const restart=await fixture({saved:f.saved});await restart.queue.recover();await restart.queue.run(r.job.id);
   assert.equal(restart.counts().publications,0);
 });
+test("recorrência publica e agenda o próximo envio 23 horas depois",async()=>{
+  const f=await fixture(),r=await f.queue.schedule({...f.options(),repeatEveryMs:23*3600000,campaignId:'camp1',campaignName:'Oferta'});
+  f.advance(120000);await f.queue.run(r.job.id);
+  const job=f.saved['estudio-story-job-'+r.job.id];
+  assert.equal(job.status,'scheduled');assert.equal(job.when,r.job.when+23*3600000);assert.ok(job.draft);assert.equal(job.campaignId,'camp1');
+  await f.queue.run(r.job.id);assert.equal(f.counts().publications,1);
+  f.advance(23*3600000);await f.queue.run(r.job.id);assert.equal(f.counts().publications,2);
+});
 test("recria alarme perdido e respeita isolamento entre contas",async()=>{
   const f=await fixture(),r=await f.queue.schedule(f.options());f.alarms.clear();await f.queue.recover();assert.equal(f.alarms.size,1);
   assert.equal((await f.queue.list({...owner,ownerKey:"outra"})).jobs.length,0);
