@@ -117,3 +117,17 @@ test("vidro prisma: blur com alternativa opaca, temas, sem animação quando ped
   assert.match(css, /prefers-reduced-motion:\s*reduce\)\{[^}]*animation:none!important/);
   assert.match(css, /min-height:44px/); assert.match(css, /width:min\(\d+px,calc\(100% - 24px\)\)/);
 });
+
+test("posts do dia e do mês aparecem ao lado de contas e views", async () => {
+  const m = mundo();
+  await anotarViews(m.workspace, "bia", { dia: "2026-12-04", views: 300, posts: 10, contas: 1 });
+  await anotarViews(m.workspace, "bia", { dia: "2026-12-05", views: 900, posts: 40, contas: 1 });
+  await anotarViews(m.workspace, "bia", { dia: "2026-12-05", views: 950, posts: 35, contas: 1 });
+  const dia = (await m.ranking.listar("dia", "bia")).linhas.find((l) => l.meu);
+  assert.deepEqual([dia.contas, dia.posts, dia.views], [1, 40, 950]);
+  m.ranking.cache = null;
+  assert.equal((await m.ranking.listar("mes", "bia")).linhas.find((l) => l.meu).posts, 50);
+  const html = vRankingGeral({ aberto: true, periodo: "dia", dados: { linhas: [{ posicao: 1, nome: "Bia", contas: 700, posts: 19319, views: 2565567 }] } });
+  assert.match(html, /700 contas · 19\.319 posts hoje/);
+  assert.match(html, /2\.565\.567/);
+});

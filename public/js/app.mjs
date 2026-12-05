@@ -3,7 +3,7 @@ import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.m
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
-import {instalarRankingGeral} from './ranking-flutuante.mjs?v=2';
+import {instalarRankingGeral} from './ranking-flutuante.mjs?v=3';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs?v=2';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
 import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.192.0-r9';
@@ -56,7 +56,7 @@ import { vStoryLink, podePrepararStory, usuarioDoStory } from "./story-link.mjs?
 import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r36";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r37";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261205-moedas1";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import {procurarBotao} from './story-botao.mjs?v=1';

@@ -180,3 +180,27 @@
 #dashRaiz .dash-camp-conta-acoes{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;min-width:0}
 #dashRaiz .dash-camp-conta-acoes button{max-width:100%;white-space:normal}
 @media (max-width:430px){#dashRaiz .dash-camp-conta-acoes{margin-left:0;width:100%}#dashRaiz .dash-camp-conta-acoes button{flex:1 1 auto}}
+/* Cartão de conta minimalista ("Ver onde e quando foi postado") */
+#dashRaiz .dash-camp-conta.min{gap:8px;padding:12px 14px;border:1px solid #ffffff0f;border-radius:12px;background:#ffffff05}
+#dashRaiz .dash-camp-conta.min.problema{border-color:#ef444430;background:#ef444408}
+#dashRaiz .dash-camp-conta.min .dash-camp-conta-topo{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:nowrap}
+#dashRaiz .dash-camp-conta.min .dc-nome{display:inline-flex;align-items:baseline;gap:4px;min-height:0;min-width:0;margin:0;opacity:1;color:#f4f4f5;text-decoration:none;font-size:14px;overflow:hidden}
+#dashRaiz .dash-camp-conta.min .dc-nome b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dashRaiz .dash-camp-conta.min .dc-nome span{flex:none;opacity:0;font-size:11px;color:#a1a1aa;transition:opacity .15s}
+#dashRaiz .dash-camp-conta.min .dc-nome:hover span,#dashRaiz .dash-camp-conta.min .dc-nome:focus-visible span{opacity:1}
+#dashRaiz .dash-camp-conta.min .dc-num{flex:none;opacity:1;color:#e4e4e7;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#dashRaiz .dash-camp-conta.min .dc-num small{font-size:12px;font-weight:400;color:#71717a;opacity:1}
+#dashRaiz .dash-camp-conta.min .dash-camp-status{margin:0}
+#dashRaiz .dash-camp-conta.min .dash-selo{padding:0;background:none;font-size:12px}
+#dashRaiz .dash-camp-conta.min .dash-selo.ok{color:#86efac}
+#dashRaiz .dash-camp-conta.min .dash-camp-pe,#dashRaiz .dash-camp-conta.min .dash-camp-conta-pe{margin:0;align-items:center}
+#dashRaiz .dash-camp-conta.min .dash-camp-prox{color:#71717a;font-size:12px;opacity:1}
+#dashRaiz .dash-camp-conta.min .dc-aviso{color:#a1a1aa;font-size:12px}
+#dashRaiz .dash-camp-conta.min .dash-camp-conta-acoes{gap:2px;margin-left:auto;width:auto}
+#dashRaiz .dash-camp-conta.min .dash-camp-acao{min-height:32px;min-width:0;flex:none;padding:0 10px;border:0;border-radius:8px;background:none;color:#a1a1aa;font:500 12px system-ui;cursor:pointer;transition:background .15s,color .15s}
+#dashRaiz .dash-camp-conta.min .dash-camp-acao:hover:not(:disabled){background:#ffffff0f;color:#f4f4f5}
+#dashRaiz .dash-camp-conta.min .dash-camp-acao.forcar{color:#fbbf24}
+#dashRaiz .dash-camp-conta.min .dash-camp-acao.remover:hover:not(:disabled){background:#ef44441a;color:#fca5a5}
+#dashRaiz .dash-camp-conta.min .dash-camp-acao:disabled{opacity:.5;cursor:not-allowed}
+#dashRaiz .dash-camp-conta.min .dash-camp-acao:focus-visible{outline:2px solid #fff;outline-offset:1px}
+@media (pointer:coarse){#dashRaiz .dash-camp-conta.min .dash-camp-acao{min-height:40px}#dashRaiz .dash-camp-conta.min .dc-nome span{opacity:1}}

@@ -88,17 +88,17 @@ test('Ver onde e quando: em dia vira um selo verde; atraso mostra só os horári
   const base={key:'ig/1',usuario:'ana',total:84,horasPassadas:4,passadas,ultimos:passadas.slice().reverse(),proximo:'2026-12-05T17:00',confirmadas:10,erro:false,erroTexto:''};
   // Tudo em dia.
   const ok=resumoContaCampanha({...base,reais:4,postadas:4},{situacao:'postado',semPost:[]},agora);
-  assert.deepEqual([ok.estado,ok.tipo,ok.texto],['ok','ok','✓ Todos os 4 horários em dia']);
-  assert.match(ok.titulo,/hoje 15:00.*ontem 23:00/);                                   // lista completa só no title
+  assert.deepEqual([ok.estado,ok.tipo,ok.texto],['ok','ok','✓ Em dia']);
+  assert.match(ok.titulo,/^Todos os 4 horários em dia..*hoje 15:00.*ontem 23:00/);                                   // lista completa só no title
   const htmlOk=vContaCampanha({id:'k'},{...base,reais:4,postadas:4},{situacao:'postado',semPost:[]},new Date(agora),true);
-  assert.match(htmlOk,/class="dash-selo ok"[^>]*>✓ Todos os 4 horários em dia</);
+  assert.match(htmlOk,/class="dash-selo ok"[^>]*>✓ Em dia</);
   assert.match(htmlOk,/>Próximo · hoje 17:00</);
   assert.doesNotMatch(htmlOk,/>[^<]*Horários que já passaram/);                    // texto corrido saiu do visual (fica no title)
   assert.doesNotMatch(htmlOk,/>[^<]*a consulta ao Instagram lista/i);               // frase técnica fora do visual…
   assert.match(htmlOk,/title="A consulta ao Instagram lista 10 publicação\(ões\)/);  // …mas no title
   assert.doesNotMatch(htmlOk,/Forçar só esta conta|dash-camp-hora|dash-camp-erro/);
   assert.match(htmlOk,/data-dash-remover=/);                                         // remover continua disponível
-  assert.equal(resumoContaCampanha({...base,horasPassadas:1,passadas:['2026-12-05T15:00'],reais:1},null,agora).texto,'✓ 1 horário em dia');
+  assert.equal(resumoContaCampanha({...base,horasPassadas:1,passadas:['2026-12-05T15:00'],reais:1},null,agora).titulo.split('.')[0],'1 horário em dia');
   // Atraso: selo vermelho + chips só com os horários que faltaram (outro dia leva o dia).
   const r={situacao:'atrasado',ultimo:'2026-12-05T15:00',semPost:['2026-12-05T15:00','2026-12-04T23:00']};
   const at=resumoContaCampanha({...base,reais:2,postadas:2},r,agora);

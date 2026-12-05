@@ -14,13 +14,14 @@ const TROFEU_OURO = `<svg class="rg-trofeu-ouro" viewBox="0 0 32 32" aria-hidden
 const medalha = (n, classe, id, a, b, c) => `<svg class="rg-medalha ${classe}" viewBox="0 0 32 32" aria-hidden="true">${grad(id, a, b, c)}<path d="M8 2h6l4 11h-6zM24 2h-6l-4 11h6z" fill="url(#${id})" opacity=".75"/><circle cx="16" cy="20.5" r="9.5" fill="url(#${id})"/><circle cx="16" cy="20.5" r="6.6" fill="none" stroke="#fff" stroke-opacity=".65"/><text x="16" y="24.3" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1c1712">${n}</text></svg>`;
 const PODIO = [TROFEU_OURO, medalha(2, "prata", "rgPrata", "#ffffff", "#c9ccd1", "#7d8086"), medalha(3, "bronze", "rgBronze", "#ffd9b8", "#d98a4e", "#8a4a22")];
 const posto = (n) => (PODIO[n - 1] ? `<b class="rg-pos">${PODIO[n - 1]}<span class="rg-sr">${n}º lugar</span></b>` : `<b class="rg-pos"><span class="rg-chip">${n}</span></b>`);
-const linha = (l) => `<li class="rg-linha${l.meu ? " meu" : ""}${l.posicao <= 3 ? " podio p" + l.posicao : ""}">${posto(l.posicao)}${avatar(l)}<span class="rg-quem"><strong><span class="rg-nome">${esc(l.nome)}</span>${l.meu ? " <i>você</i>" : ""}</strong><small>${num(l.contas)} conta${l.contas === 1 ? "" : "s"}</small></span><span class="rg-views"><strong>${num(l.views)}</strong><small>views</small></span></li>`;
+const plural = (n, um, varios) => num(n) + " " + (n === 1 ? um : varios);
+const linha = (periodo) => (l) => `<li class="rg-linha${l.meu ? " meu" : ""}${l.posicao <= 3 ? " podio p" + l.posicao : ""}">${posto(l.posicao)}${avatar(l)}<span class="rg-quem"><strong><span class="rg-nome">${esc(l.nome)}</span>${l.meu ? " <i>você</i>" : ""}</strong><small>${plural(l.contas, "conta", "contas")} · ${plural(l.posts || 0, "post", "posts")} ${periodo === "mes" ? "no mês" : "hoje"}</small></span><span class="rg-views"><strong>${num(l.views)}</strong><small>views</small></span></li>`;
 
 function ajustesHtml(r = {}, salvando) {
   return `<form class="rg-ajustes" data-rg-form><div class="rg-previa">${avatar(r)}<label class="rg-btn">Escolher foto<input type="file" accept="image/jpeg,image/png,image/webp" data-rg="foto" hidden></label>${r.foto ? '<button type="button" class="rg-btn" data-rg="semfoto">Tirar foto</button>' : ""}</div>
     <label class="rg-campo">Nome no ranking<input name="rg-nome" maxlength="40" value="${esc(r.nome)}" placeholder="Nome da sua conta"></label>
     <label class="rg-marca"><input type="checkbox" name="rg-aparecer" ${r.aparecer === false ? "" : "checked"}> Aparecer no ranking</label>
-    <small>Os outros veem só o nome, a foto, quantas contas você tem e as views.</small>
+    <small>Os outros veem só o nome, a foto, quantas contas você tem, quantos posts e as views.</small>
     <div class="rg-acoes"><button type="button" class="rg-btn" data-rg="voltar">Voltar</button><button type="submit" class="rg-btn ouro" ${salvando ? "disabled" : ""}>${salvando ? "Salvando…" : "Salvar"}</button></div></form>`;
 }
 
@@ -31,7 +32,7 @@ export function vRankingGeral({ aberto, periodo = "dia", dados, ajustes, rascunh
   const corpo = erro ? `<div class="rg-vazio" role="alert"><p>${esc(erro)}</p><button type="button" class="rg-btn" data-rg="recarregar">Tentar de novo</button></div>`
     : ajustes ? ajustesHtml(rascunho, salvando)
     : carregando && !dados ? '<p class="rg-vazio" role="status">Carregando o ranking…</p>'
-    : (linhas.length ? `<ol class="rg-lista">${linhas.map(linha).join("")}</ol>` : '<p class="rg-vazio">Ninguém no ranking ainda.</p>') +
+    : (linhas.length ? `<ol class="rg-lista">${linhas.map(linha(periodo)).join("")}</ol>` : '<p class="rg-vazio">Ninguém no ranking ainda.</p>') +
       (dados?.eu?.aparecer === false ? '<p class="rg-nota">Você está fora do ranking. Ligue na engrenagem.</p>' : "") +
       `<p class="rg-nota">${periodo === "mes" ? "Soma das views ganhas em cada dia do mês, contadas desde que o ranking entrou no ar." : "Views ganhas hoje. Atualiza ao longo do dia."}</p>`;
   const aba = (id, nome) => `<button type="button" role="tab" data-rg="periodo" data-v="${id}" aria-selected="${periodo === id}">${nome}</button>`;
