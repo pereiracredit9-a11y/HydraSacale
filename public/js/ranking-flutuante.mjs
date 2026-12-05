@@ -7,15 +7,18 @@ const traco = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const TROFEU = traco('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9.5 21l.5-4h4l.5 4"/>');
 const ENGRENAGEM = traco('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
 const FECHAR = traco('<path d="M6 6l12 12M18 6 6 18"/>');
-const avatar = (p) => (/^(data:image\/|\/img\/)/.test(p.foto || "") ? `<img class="rg-foto" src="${esc(p.foto)}" alt="">` : `<span class="rg-foto rg-inicial" aria-hidden="true">${esc(String(p.nome || "?").slice(0, 1).toUpperCase())}</span>`);
-// Pódio desenhado em SVG: troféu para o 1º, medalha com fita para prata e bronze.
-const grad = (id, a, b, c) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>`;
-const TROFEU_OURO = `<svg class="rg-trofeu-ouro" viewBox="0 0 32 32" aria-hidden="true">${grad("rgOuro", "#fff6c9", "#f7c21a", "#a8710a")}<path d="M9 5h14v8a7 7 0 0 1-14 0z" fill="url(#rgOuro)"/><path d="M9 7H5v2a6 6 0 0 0 5.4 6M23 7h4v2a6 6 0 0 1-5.4 6" fill="none" stroke="url(#rgOuro)" stroke-width="2.2" stroke-linecap="round"/><path d="M14.5 19.5h3l.6 4.5h-4.2zM10 24h12v4H10z" fill="url(#rgOuro)"/><path d="m16 8 1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z" fill="#fffbe8"/></svg>`;
-const medalha = (n, classe, id, a, b, c) => `<svg class="rg-medalha ${classe}" viewBox="0 0 32 32" aria-hidden="true">${grad(id, a, b, c)}<path d="M8 2h6l4 11h-6zM24 2h-6l-4 11h6z" fill="url(#${id})" opacity=".75"/><circle cx="16" cy="20.5" r="9.5" fill="url(#${id})"/><circle cx="16" cy="20.5" r="6.6" fill="none" stroke="#fff" stroke-opacity=".65"/><text x="16" y="24.3" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1c1712">${n}</text></svg>`;
-const PODIO = [TROFEU_OURO, medalha(2, "prata", "rgPrata", "#ffffff", "#c9ccd1", "#7d8086"), medalha(3, "bronze", "rgBronze", "#ffd9b8", "#d98a4e", "#8a4a22")];
-const posto = (n) => (PODIO[n - 1] ? `<b class="rg-pos">${PODIO[n - 1]}<span class="rg-sr">${n}º lugar</span></b>` : `<b class="rg-pos"><span class="rg-chip">${n}</span></b>`);
 const plural = (n, um, varios) => num(n) + " " + (n === 1 ? um : varios);
-const linha = (periodo) => (l) => `<li class="rg-linha${l.meu ? " meu" : ""}${l.posicao <= 3 ? " podio p" + l.posicao : ""}">${posto(l.posicao)}${avatar(l)}<span class="rg-quem"><strong><span class="rg-nome">${esc(l.nome)}</span>${l.meu ? " <i>você</i>" : ""}</strong><small>${plural(l.contas, "conta", "contas")} · ${plural(l.posts || 0, "post", "posts")} ${periodo === "mes" ? "no mês" : "hoje"}</small></span><span class="rg-views"><strong>${num(l.views)}</strong><small>views</small></span></li>`;
+// Visual da referência: fundo preto, líder com tag dourada e coroa; os outros com posição, barrinha e views em amarelo.
+const COROA = '<svg class="rg-coroa" viewBox="0 0 24 14" aria-hidden="true"><path d="M2 12 1 3l6 4 5-6 5 6 6-4-1 9z" fill="#facc15" stroke="#a16207" stroke-width=".8" stroke-linejoin="round"/><circle cx="1" cy="3" r="1.3" fill="#facc15"/><circle cx="12" cy="1.3" r="1.3" fill="#facc15"/><circle cx="23" cy="3" r="1.3" fill="#facc15"/></svg>';
+const iniciais = (nome) => String(nome || "?").replace(/[^\p{L}\p{N}]+/gu, " ").trim().slice(0, 2).toUpperCase() || "?";
+const avatar = (p) => (/^(data:image\/|\/img\/)/.test(p.foto || "") ? `<img class="rg-foto" src="${esc(p.foto)}" alt="">` : `<span class="rg-foto rg-inicial" aria-hidden="true">${esc(iniciais(p.nome))}</span>`);
+const linha = (periodo, topo) => (l) => {
+  const sub = `${plural(l.contas, "conta", "contas")} com views · ${plural(l.posts || 0, "post", "posts")} ${periodo === "mes" ? "no mês" : "hoje"}`;
+  const nome = `<strong><span class="rg-nome">${esc(l.nome)}</span>${l.meu ? " <i>você</i>" : ""}</strong>`;
+  if (l.posicao === 1) return `<li class="rg-linha lider${l.meu ? " meu" : ""}"><span class="rg-sr">1º lugar</span><span class="rg-av">${COROA}${avatar(l)}</span><span class="rg-quem"><span class="rg-tag">LÍDER DO ${periodo === "mes" ? "MÊS" : "DIA"}</span>${nome}<small>${sub}</small></span><span class="rg-views"><strong>${num(l.views)}</strong><small>views ${periodo === "mes" ? "no mês" : "hoje"}</small></span></li>`;
+  const pct = topo > 0 ? Math.max(3, Math.min(100, Math.round((l.views / topo) * 100))) : 3;
+  return `<li class="rg-linha p${Math.min(l.posicao, 4)}${l.meu ? " meu" : ""}"><b class="rg-pos"><span class="rg-sr">${l.posicao}º lugar</span><span aria-hidden="true">${l.posicao}º</span></b>${avatar(l)}<span class="rg-quem">${nome}<small>${sub}</small><span class="rg-barra" aria-hidden="true"><i style="width:${pct}%"></i></span></span><span class="rg-views"><strong>${num(l.views)} views</strong></span></li>`;
+};
 
 function ajustesHtml(r = {}, salvando) {
   return `<form class="rg-ajustes" data-rg-form><div class="rg-previa">${avatar(r)}<label class="rg-btn">Escolher foto<input type="file" accept="image/jpeg,image/png,image/webp" data-rg="foto" hidden></label>${r.foto ? '<button type="button" class="rg-btn" data-rg="semfoto">Tirar foto</button>' : ""}</div>
@@ -25,6 +28,8 @@ function ajustesHtml(r = {}, salvando) {
     <div class="rg-acoes"><button type="button" class="rg-btn" data-rg="voltar">Voltar</button><button type="submit" class="rg-btn ouro" ${salvando ? "disabled" : ""}>${salvando ? "Salvando…" : "Salvar"}</button></div></form>`;
 }
 
+// Top 5; se você estiver mais abaixo, sua linha aparece no fim com a sua posição.
+const visiveis = (linhas) => { const top = linhas.slice(0, 5), eu = linhas.find((l) => l.meu); return eu && eu.posicao > 5 ? [...top, eu] : top; };
 export function vRankingGeral({ aberto, periodo = "dia", dados, ajustes, rascunho, carregando, salvando, erro, anima } = {}) {
   const botao = `<button type="button" class="rg-botao" data-rg="abrir" aria-expanded="${!!aberto}" aria-label="Ranking da plataforma" title="Ranking da plataforma">${mascote("ranking", 58)}<span class="rg-trofeu">${TROFEU}</span></button>`;
   if (!aberto) return botao;
@@ -32,11 +37,11 @@ export function vRankingGeral({ aberto, periodo = "dia", dados, ajustes, rascunh
   const corpo = erro ? `<div class="rg-vazio" role="alert"><p>${esc(erro)}</p><button type="button" class="rg-btn" data-rg="recarregar">Tentar de novo</button></div>`
     : ajustes ? ajustesHtml(rascunho, salvando)
     : carregando && !dados ? '<p class="rg-vazio" role="status">Carregando o ranking…</p>'
-    : (linhas.length ? `<ol class="rg-lista">${linhas.map(linha(periodo)).join("")}</ol>` : '<p class="rg-vazio">Ninguém no ranking ainda.</p>') +
+    : (linhas.length ? `<ol class="rg-lista">${visiveis(linhas).map(linha(periodo, linhas[0]?.views || 0)).join("")}</ol>` : '<p class="rg-vazio">Ninguém no ranking ainda.</p>') +
       (dados?.eu?.aparecer === false ? '<p class="rg-nota">Você está fora do ranking. Ligue na engrenagem.</p>' : "") +
       `<p class="rg-nota">${periodo === "mes" ? "Soma das views ganhas em cada dia do mês, contadas desde que o ranking entrou no ar." : "Views ganhas hoje. Atualiza ao longo do dia."}</p>`;
   const aba = (id, nome) => `<button type="button" role="tab" data-rg="periodo" data-v="${id}" aria-selected="${periodo === id}">${nome}</button>`;
-  return `<section class="rg-painel${anima === "abrir" ? " abrindo" : ""}" role="dialog" aria-label="Ranking da plataforma"><header><span class="rg-taca">${TROFEU}</span><h2>${ajustes ? "Meu nome e foto" : "Ranking"}</h2>
+  return `<section class="rg-painel${anima === "abrir" ? " abrindo" : ""}" role="dialog" aria-label="Ranking da plataforma"><header>${ajustes ? `<h2>Meu nome e foto</h2>` : `<div class="rg-titulos"><small>Ranking de views do ${periodo === "mes" ? "mês" : "dia"}</small><h2>Top 5 melhores players do ${periodo === "mes" ? "mês" : "dia"}</h2></div>`}
     <button type="button" class="rg-icone" data-rg="ajustes" aria-label="Personalizar nome e foto" aria-pressed="${!!ajustes}">${ENGRENAGEM}</button><button type="button" class="rg-icone" data-rg="fechar" aria-label="Fechar ranking">${FECHAR}</button></header>
     ${ajustes ? "" : `<div class="rg-abas${anima === "aba" ? " deslizando" : ""}" role="tablist" data-ativo="${periodo}"><span class="rg-ind" aria-hidden="true"></span>${aba("dia", "Dia")}${aba("mes", "Mês")}</div>`}${corpo}</section>${botao}`;
 }

@@ -53,20 +53,20 @@ test('painel mostra os selos no cartão e o relógio atualiza sem chamar a API',
   const {montarDashboard,vDashboard,atualizarSelos}=await import('../public/js/dashboard.mjs');
   const agora=Date.now(),fmt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());};
   const c1={integracao:'ig',conta:'1',usuario:'ana',rede:'instagram'},c2={integracao:'ig',conta:'2',usuario:'bia',rede:'instagram'};
-  const atrasado=fmt(agora-125*60000);
-  const campanha={id:'k1',nome:'Teste',status:'agendada',criadoEm:new Date(agora-3*3600000).toISOString(),agenda:{'ig/1':[atrasado,fmt(agora-65*60000),fmt(agora+55*60000)]}};
+  const atrasado=fmt(agora-20*60000);
+  const campanha={id:'k1',nome:'Teste',status:'agendada',criadoEm:new Date(agora-3*3600000).toISOString(),agenda:{'ig/1':[fmt(agora-125*60000),atrasado,fmt(agora+55*60000)]}};
   let chamadas=0;
-  const api=async(rota,op)=>{chamadas++;if(rota==='dashboard/contas')return {contas:[c1,c2]};if(rota==='biblioteca')return {campanhas:[campanha]};if(rota==='dashboard/conta'){const c=op.corpo.conta==='1'?c1:c2;return {...c,seguidores:1,posts:c===c1?[{publicadoEm:new Date(agora-12*60000).toISOString(),views:10}]:[],totais:{posts:c===c1?1:0,views:c===c1?10:0,curtidas:0,comentarios:0},dias:[]};}return {};};
+  const api=async(rota,op)=>{chamadas++;if(rota==='dashboard/contas')return {contas:[c1,c2]};if(rota==='biblioteca')return {campanhas:[campanha]};if(rota==='dashboard/conta'){const c=op.corpo.conta==='1'?c1:c2;return {...c,seguidores:1,posts:c===c1?[{publicadoEm:new Date(agora-30*60000).toISOString(),views:10}]:[],totais:{posts:c===c1?1:0,views:c===c1?10:0,curtidas:0,comentarios:0},dias:[]};}return {};};
   montarDashboard({loginUsuario:{id:'selos'}},api);for(let i=0;i<30;i++)await new Promise(r=>setImmediate(r));
   const html=vDashboard();
   const bloco=k=>html.match(new RegExp('data-dash-selos="'+k+'">(.*?)</div>'))?.[1];
-  assert.match(bloco('ig/1'),/dash-selo neutro[^>]*>Último post há 12 min</);
+  assert.match(bloco('ig/1'),/dash-selo neutro[^>]*>Último post há 30 min</);
   assert.match(bloco('ig/1'),/dash-selo atraso[^>]*>Não postou às /);
   assert.ok(bloco('ig/1').includes('Não postou às '+atrasado.slice(11,16)));
   assert.equal(bloco('ig/2'),'');                                                   // sem posts e sem campanha: nada
   const antes=chamadas,el={dataset:{dashSelos:'ig/1'},innerHTML:''};
   atualizarSelos({querySelectorAll:()=>[el]},agora+10*60000);
-  assert.match(el.innerHTML,/Último post há 22 min/);
+  assert.match(el.innerHTML,/Último post há 40 min/);
   assert.equal(chamadas,antes);
 });
 

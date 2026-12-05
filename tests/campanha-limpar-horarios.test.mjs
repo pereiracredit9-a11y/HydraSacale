@@ -7,7 +7,7 @@ const agora=Date.parse('2026-12-05T17:30:00Z');
 const base={key:'ig/a',usuario:'a',horasPassadas:9,passadas:[],reais:6,postadas:6,erro:false};
 
 test('limpar todos os horários sem post deixa a conta limpa, sem mudar a contagem', () => {
-  const s=resumoContaCampanha(base,{situacao:'atrasado',semPost:[],limpos:3},agora);
+  const s=resumoContaCampanha(base,{situacao:'postado',semPost:[]},agora);
   assert.equal(s.estado,'ok');
   assert.equal(s.texto,'✓ Em dia');
   assert.equal(base.reais,6);

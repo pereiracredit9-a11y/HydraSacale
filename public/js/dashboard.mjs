@@ -7,7 +7,7 @@ import {confirmar} from './confirmar.mjs?v=1';
 import {vLimitesDiarios,decidirLimiteDiario} from './campaign-daily-view.mjs?v=1';
 import {avisoDeAtrasoVisivel,dispensarAtraso,guardaPadrao,atrasosDispensados} from './campaign-late.mjs?v=2';
 import {lerOcultas,ocultarConta,mostrarOcultas,separarOcultas} from './dashboard-ocultas.mjs?v=1';
-import {selosConta,vSelos,quandoAgenda,resumoContaCampanha,vResumoContaCampanha} from './dashboard-selos.mjs?v=4';
+import {selosConta,vSelos,quandoAgenda,resumoContaCampanha,vResumoContaCampanha} from './dashboard-selos.mjs?v=5';
 import {conferirMarcos} from './push-marcos.mjs?v=1';
 // Tela Dashboard: contas, postagens e views no período. Cuida dos próprios cliques (data-dash).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,7 +57,7 @@ const ocultasAtuais=()=>lerOcultas(estado.chave||'local'); // por dono (login); 
 // Selos do cartão (último post, sem post, não postou). Só usa o que já está carregado: o relógio recalcula sem API.
 function selosDaConta(key,agora=Date.now()){
  const d=estado.dados.find(x=>keyConta(x)===key),conta=(estado.contas||[]).find(x=>keyConta(x)===key);
- const campanhas=(estado.campanhas||[]).filter(c=>c?.agenda?.[key]?.length&&!['rascunho','parada'].includes(c.status)).map(c=>{const r=rodadaAtual({...c,agenda:{[key]:c.agenda[key]}},new Date(agora),d?[d]:[],conta?[conta]:[]);return {lista:c.agenda[key],semPost:r.linhas[0]?.semPost||[]};});
+ const campanhas=(estado.campanhas||[]).filter(c=>c?.agenda?.[key]?.length&&!['rascunho','parada'].includes(c.status)).map(c=>{const r=rodadaAtual({...c,agenda:{[key]:c.agenda[key]}},new Date(agora),d?[d]:[],conta?[conta]:[]);const limpos=atrasosDispensados(guardaPadrao(),estado.chave,c.id);return {lista:c.agenda[key],semPost:(r.linhas[0]?.semPost||[]).filter(h=>!limpos.has(key+'@'+h))};});
  return vSelos(selosConta(d,{agora,campanhas}),esc);
 }
 function numeroConta(c){return (estado.contas || []).findIndex(x=>keyConta(x)===keyConta(c))+1;}
@@ -184,8 +184,9 @@ export function rodadaAtual(c,agora=new Date(),dados=[],contas=[]){
  const desde=inicioCampanha(c),linhas=[];
  for(const [key,lista] of Object.entries(c?.agenda||{})){
   const horas=[...(lista||[])].sort(),feitas=horas.filter(t=>Date.parse(t)<=+agora);if(!feitas.length)continue;
-  const ultimo=feitas.at(-1),d=dados.find(x=>keyConta(x)===key),conta=contas.find(x=>keyConta(x)===key),faltam=horariosSemPost(lista,d,agora,desde),vencidos=(faltam||[]).filter(h=>(+agora-Date.parse(h))/60000>PRAZO_POSTANDO);
-  const situacao=faltam==null?'conferindo':!faltam.length?'postado':vencidos.length?'atrasado':'postando';
+  const ultimo=feitas.at(-1),d=dados.find(x=>keyConta(x)===key),conta=contas.find(x=>keyConta(x)===key),faltam=horariosSemPost(lista,d,agora,desde),falhouUltimo=!!faltam?.includes(ultimo),vencidos=falhouUltimo&&(+agora-Date.parse(ultimo))/60000>PRAZO_POSTANDO?[ultimo]:[];
+  // Só o horário mais recente conta: um horário antigo sem post deixa de aparecer quando passa o próximo.
+  const situacao=faltam==null?'conferindo':!falhouUltimo?'postado':vencidos.length?'atrasado':'postando';
   linhas.push({key,usuario:conta?.usuario||d?.usuario||nomeInativa(key)||key.split('/').pop(),ultimo,situacao,faltam:faltam?.length||0,semPost:vencidos});
  }
  const n=k=>linhas.filter(l=>l.situacao===k).length;
@@ -205,7 +206,7 @@ export function porContaCampanha(c,agora=new Date(),contas=[],dados=[]){
 // Uma conta em "Ver onde e quando foi postado": em dia = um selo verde + "Próximo · hoje 17:00";
 // só com atraso ou erro aparecem os horários que faltaram, o erro guardado e o botão de forçar.
 export function vContaCampanha(c,l,r,agora=new Date(),varias=false,limpos=new Set()){
- if(r?.semPost?.length){const resta=r.semPost.filter(h=>!limpos.has(l.key+'@'+h));r={...r,semPost:resta,limpos:r.semPost.length-resta.length};}
+ if(r?.semPost?.length){const resta=r.semPost.filter(h=>!limpos.has(l.key+'@'+h));if(!resta.length)r={...r,semPost:[],situacao:'postado'};}
  const t=+agora,s=resumoContaCampanha(l,r,t),problema=s.estado==='atraso'||s.estado==='erro',marca=c.id+' '+l.key,aviso=estado.avisoConta?.[marca];
  const consulta=l.erro?'Leitura do Instagram pendente.':l.confirmadas==null?'Conferindo no Instagram…':'A consulta ao Instagram lista '+num(l.confirmadas)+' publicação(ões) no período, sem Stories.';
  // Ações em texto discreto; o nome completo fica no aria-label/title.

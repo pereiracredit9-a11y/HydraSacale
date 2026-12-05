@@ -47,25 +47,25 @@ test("não repõe se o post que falhou aparece no perfil: marca como publicado",
 test("sem conseguir olhar o perfil, ou com um post depois do último horário, não publica", async () => {
   const semOlhar = conta(base(), { semConferencia: true });
   assert.equal((await reporPerdido(semOlhar.e, FONTE, { agora })).resultado, "semConferencia");
-  const estranho = conta(base(), { noPerfil: [{ createdTime: "2026-12-05T18:02:00.000Z", caption: "outra legenda" }] });
+  const estranho = conta(base(), { noPerfil: [{ createdTime: "2026-12-05T17:00:30.000Z", caption: "Legenda a" }, { createdTime: "2026-12-05T18:02:00.000Z", caption: "outra legenda" }] });
   assert.equal((await reporPerdido(estranho.e, FONTE, { agora })).resultado, "coberto");
   assert.equal(semOlhar.agendados.length + estranho.agendados.length, 0);
 });
 
 test("chave desligada, erro recente, post saindo ou horário logo à frente: espera", async () => {
   assert.equal((await reporPerdido(conta(base(), { ligado: false }).e, FONTE, { agora })).resultado, "desligado");
-  const recente = base(); recente[1].quando = "2026-12-05T15:30";
-  assert.equal((await reporPerdido(conta(recente).e, FONTE, { agora })).resultado, "coberto");
+  const recente = base(); recente[1].quando = "2026-12-05T15:35";
+  assert.equal((await reporPerdido(conta(recente).e, FONTE, { agora })).resultado, "coberto", "só depois de 10 min sem post");
   const saindo = base(); saindo[2].status = "publicando";
   assert.equal((await reporPerdido(conta(saindo).e, FONTE, { agora })).resultado, "aguardar");
-  const perto = base(); perto[2].quando = "2026-12-05T15:55";
+  const perto = base(); perto[2].quando = "2026-12-05T15:43";
   assert.equal((await reporPerdido(conta(perto).e, FONTE, { agora })).resultado, "aguardar");
 });
 
-test("conta quebrada não gasta a fila: reposição que falhou trava as próximas", async () => {
+test("substituto que falhou é o que volta a ser tentado, sem gastar outro da fila", async () => {
   const c = conta([...base(), item("s", "2026-12-05T13:10", "erro", { importacao: { fonte: FONTE, compensa: "x" } })]);
-  assert.equal((await reporPerdido(c.e, FONTE, { agora })).resultado, "parado");
-  assert.equal(c.agendados.length, 0);
+  assert.equal((await reporPerdido(c.e, FONTE, { agora })).substituto, "s");
+  assert.deepEqual(c.agendados.map((x) => x[0]), ["s"]);
 });
 
 test("se agendar o substituto falhar, as marcas são desfeitas", async () => {

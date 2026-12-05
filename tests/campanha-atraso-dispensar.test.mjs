@@ -17,15 +17,15 @@ test('dispensar oculta o aviso sem mudar a contagem',()=>{
  assert.doesNotMatch(tela(r,s),/atrasada|data-dash-dispensar/);assert.match(tela(r,s),/1 de 2 contas postadas/);assert.equal(r.atrasado,1);
  assert.match(tela(r,s,'outro-login'),/1 atrasada/);
 });
-test('o mesmo atraso continua oculto, mesmo depois de o horário seguinte sair certo',()=>{
+test('horário antigo sem post some quando o horário seguinte sai certo',()=>{
  const s=guarda();dispensarAtraso(s,'u1','samuca',idsAtrasados(rodada('12:30',[leitura('a'),leitura('b','12:01')])));
  const depois=rodada('14:30',[leitura('a','14:01'),leitura('b','12:01','14:01')]);
- assert.equal(depois.atrasado,1);assert.deepEqual(idsAtrasados(depois),['int/a@2026-12-04T12:00']);
+ assert.equal(depois.atrasado,0);assert.deepEqual(idsAtrasados(depois),[]);
  assert.doesNotMatch(tela(depois,s),/atrasada/);
 });
 test('atraso novo reaparece com a contagem real',()=>{
  const s=guarda();dispensarAtraso(s,'u1','samuca',idsAtrasados(rodada('12:30',[leitura('a'),leitura('b','12:01')])));
- assert.match(tela(rodada('14:30',[leitura('a','14:01'),leitura('b','12:01')]),s),/2 atrasadas/);
+ assert.match(tela(rodada('14:30',[leitura('a','14:01'),leitura('b','12:01')]),s),/1 atrasada · /);
 });
 test('parte do atraso resolvida não faz o aviso voltar; dispensas se acumulam',()=>{
  const s=guarda();dispensarAtraso(s,'u1','samuca',['x','y']);

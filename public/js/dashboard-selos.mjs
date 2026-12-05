@@ -93,8 +93,8 @@ export function resumoContaCampanha(l, r, agora = Date.now()) {
   if (l.reais == null) return { estado: 'conferindo', tipo: 'neutro', texto: 'Conferindo no Instagram…', titulo: 'Horários que já passaram: ' + lista30(passadas, agora) };
   if (l.reais >= n) return { estado: 'ok', tipo: 'ok', texto: '✓ Em dia', titulo: (n === 1 ? '1 horário em dia' : 'Todos os ' + n + ' horários em dia') + '. Horários que já passaram: ' + lista30(passadas, agora) };
   const faltaram = [...(r?.semPost || [])].sort(), qtd = faltaram.length || n - l.reais;
-  // Todos os horários sem post foram limpos pelo usuário (só some o aviso; a contagem não muda).
-  if (r?.situacao === 'atrasado' && !faltaram.length && r.limpos) return { estado: 'ok', tipo: 'ok', texto: '✓ Em dia', titulo: 'Só volta a avisar se faltar um horário novo.' };
+  // O horário mais recente saiu (ou foi limpo): em dia. Horários antigos sem post não ficam avisando.
+  if (r?.situacao === 'postado') return { estado: 'ok', tipo: 'ok', texto: '✓ Em dia', titulo: 'O último horário (' + (r.ultimo || '').slice(11, 16) + ') está em dia. ' + (n - l.reais) + ' horário(s) anterior(es) sem post não contam mais como atraso.' };
   if (r?.situacao === 'atrasado') return { estado: 'atraso', tipo: 'atraso', texto: qtd + (qtd === 1 ? ' horário sem post' : ' horários sem post'), titulo: 'Sem post no Instagram: ' + (faltaram.length ? lista30(faltaram, agora) : qtd + ' horário(s)'), faltaram };
   return { estado: 'andamento', tipo: 'neutro', texto: 'Postando ' + (r?.ultimo ? 'o horário das ' + r.ultimo.slice(11, 16) : 'agora') + '…', titulo: 'O Instagram leva alguns minutos para mostrar o post.' };
 }

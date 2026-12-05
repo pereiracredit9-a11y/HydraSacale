@@ -74,3 +74,38 @@
 /* Toques de 44 px. */
 @media(max-width:800px),(pointer:coarse){.rg-icone{width:44px;height:44px}.rg-abas button,.rg-btn,.rg-marca{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.rg *,.rg-painel,.rg-painel::before{animation:none!important;transition:none!important}}
+/* Visual "Top 5 players" (referência): painel preto, líder com tag dourada e coroa, barrinha de progresso nos demais. */
+.rg-painel{background:#0b0b0d;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid #ffffff17;border-radius:20px;padding:16px 16px 12px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.rg-painel::before,.rg-painel::after{display:none}
+.rg-painel header{align-items:flex-start}
+.rg-titulos{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rg-titulos small{color:#a1a1aa;font-size:.74rem}
+.rg-painel h2{color:#fff;font-size:1.06rem;font-weight:800;letter-spacing:0}
+.rg-icone{background:#ffffff0a;border-color:#ffffff17;box-shadow:none}
+.rg-abas{background:#ffffff08;border-color:#ffffff12;box-shadow:none}
+.rg-ind{background:#facc15;box-shadow:none}
+.rg-abas button[aria-selected=true]{color:#111}
+.rg-lista{margin:0;padding:0;border-radius:0;gap:0}
+.rg-linha{gap:12px;padding:12px 2px;border:0;border-top:1px solid #ffffff12;border-radius:0;background:none;box-shadow:none}
+.rg-linha.lider+.rg-linha{border-top:0}
+.rg-linha.lider{margin-bottom:6px;padding:14px;border:1px solid #facc15;border-radius:16px;background:linear-gradient(180deg,#facc1514,#facc1505);box-shadow:none}
+.rg-linha.meu{outline:0;background:#ffffff06}
+.rg-linha.lider.meu{background:linear-gradient(180deg,#facc151f,#facc1508)}
+.rg-pos{width:24px;font-size:.82rem;font-weight:700;color:#e4e4e7}
+.rg-linha.p3 .rg-pos{color:#f97316}
+.rg-foto{width:38px;height:38px;box-shadow:none}
+.rg-inicial{background:#facc15;color:#111;font-size:.78rem;font-weight:800;letter-spacing:.02em}
+.rg-av{position:relative;flex:none;display:grid;place-items:center;padding-top:8px}
+.rg-av .rg-foto{width:44px;height:44px;box-shadow:0 0 0 2px #facc15}
+.rg-coroa{position:absolute;top:-2px;left:50%;width:22px;height:13px;transform:translateX(-50%);filter:drop-shadow(0 1px 2px #0008)}
+.rg-tag{align-self:flex-start;margin-bottom:3px;padding:2px 8px;border-radius:99px;background:#facc15;color:#111;font-size:.6rem;font-weight:800;letter-spacing:.06em}
+.rg-quem strong{color:#fff;font-size:.92rem;font-weight:700}
+.rg-quem small{color:#a1a1aa;font-size:.72rem;line-height:1.35}
+.rg-quem i{background:#facc15;box-shadow:none;animation:none;color:#111}
+.rg-barra{display:block;width:min(140px,100%);height:4px;margin-top:6px;border-radius:99px;background:#ffffff14;overflow:hidden}
+.rg-barra i{display:block;height:100%;border-radius:inherit;background:#facc15}
+.rg-views strong{color:#facc15;font-size:.95rem;font-weight:800;text-shadow:none;white-space:nowrap}
+.rg-linha.lider .rg-views strong{color:#facc15;font-size:1.2rem;text-shadow:none}
+.rg-views small{color:#a1a1aa;font-size:.7rem}
+.rg-nota{color:#71717a;font-size:.72rem}
+:root[data-theme=light] .rg-painel{background:#0b0b0d;color:#fff}

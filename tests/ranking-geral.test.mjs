@@ -98,14 +98,16 @@ test("ligado no servidor, no resumo diário e no painel", async () => {
   assert.match(await ler("../public/index.html"), /ranking-flutuante\.css/);
 });
 
-test("pódio: troféu no 1º, medalhas de prata e bronze, número em chip do 4º em diante", () => {
-  const linhas = [1, 2, 3, 4].map((posicao) => ({ posicao, nome: "P" + posicao, foto: "", contas: 1, views: 10, meu: false }));
-  const h = vRankingGeral({ aberto: true, periodo: "mes", dados: { linhas, eu: {} } });
+test("visual top 5: líder com tag e coroa, demais com posição, barrinha e views; você aparece mesmo fora do top 5", () => {
+  const linhas = [1, 2, 3, 4, 5, 6, 7].map((posicao) => ({ posicao, nome: "P" + posicao, foto: "", contas: 2, posts: 10, views: 1000 - posicao * 100, meu: posicao === 7 }));
+  const h = vRankingGeral({ aberto: true, periodo: "dia", dados: { linhas, eu: {} } });
   const item = (n) => h.split('<li class="rg-linha')[n].split("</li>")[0];
-  assert.match(item(1), /rg-trofeu-ouro/); assert.match(item(2), /rg-medalha prata/); assert.match(item(3), /rg-medalha bronze/);
-  assert.match(item(4), /rg-chip[^>]*>4</); assert.doesNotMatch(item(4), /<svg/);
-  for (const [n, t] of [[1, "1º lugar"], [2, "2º lugar"], [3, "3º lugar"]]) assert.match(item(n), new RegExp(t));
-  assert.match(h, /data-ativo="mes"[\s\S]*rg-ind/);
+  assert.match(h, /Ranking de views do dia[\s\S]*Top 5 melhores players do dia/);
+  assert.match(item(1), /rg-tag">LÍDER DO DIA</); assert.match(item(1), /rg-coroa/); assert.match(item(1), /views hoje/);
+  assert.match(item(2), /2º/); assert.match(item(2), /rg-barra[^>]*><i style="width:89%"/); assert.match(item(2), /800 views/);
+  assert.equal((h.match(/<li class="rg-linha/g) || []).length, 6);
+  assert.match(item(6), /7º/); assert.match(item(6), /você/);
+  assert.match(vRankingGeral({ aberto: true, periodo: "mes", dados: { linhas, eu: {} } }), /LÍDER DO MÊS/);
   assert.doesNotMatch(h, /🏆|🥈|🥉/);
 });
 
@@ -128,6 +130,18 @@ test("posts do dia e do mês aparecem ao lado de contas e views", async () => {
   m.ranking.cache = null;
   assert.equal((await m.ranking.listar("mes", "bia")).linhas.find((l) => l.meu).posts, 50);
   const html = vRankingGeral({ aberto: true, periodo: "dia", dados: { linhas: [{ posicao: 1, nome: "Bia", contas: 700, posts: 19319, views: 2565567 }] } });
-  assert.match(html, /700 contas · 19\.319 posts hoje/);
+  assert.match(html, /700 contas com views · 19\.319 posts hoje/);
   assert.match(html, /2\.565\.567/);
+});
+
+test("posts de hoje pela agenda das campanhas em andamento (mesma base do Já postadas)", async () => {
+  const { postsDaAgenda } = await import("../lib/push-dono.mjs");
+  const agora = Date.parse("2026-12-05T16:30:00-03:00");
+  const campanhas = [
+    { status: "agendada", agenda: { "z/a": ["2026-12-04T20:00", "2026-12-05T13:00", "2026-12-05T16:00", "2026-12-05T17:00"], "z/b": ["2026-12-05T14:00"] } },
+    { status: "parada", agenda: { "z/c": ["2026-12-05T10:00"] } },
+    { status: "rascunho", agenda: { "z/d": ["2026-12-05T10:00"] } },
+  ];
+  assert.equal(postsDaAgenda(campanhas, agora), 3);
+  assert.equal(postsDaAgenda(null, agora), 0);
 });

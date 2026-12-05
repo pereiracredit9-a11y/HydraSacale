@@ -47,12 +47,12 @@ const agora=new Date('2026-12-05T15:20:00-03:00');
 test('caso real @…ptz: duas publicações antes do horário e um Story não cobrem os horários sem post',()=>{
  const d=leitura(['09:32'],['09:32'],['10:00'],['11:00'],['12:01'],['13:00'],['14:30','story']);
  const l=rodadaAtual(camp,agora,[d]).linhas[0];
- assert.equal(l.situacao,'atrasado');assert.deepEqual(l.semPost.map(h=>h.slice(11,13)),['14','15']);
+ assert.equal(l.situacao,'atrasado');assert.deepEqual(l.semPost.map(h=>h.slice(11,13)),['15']); // só o horário mais recente avisa
  assert.equal(postadasReais(camp.agenda['i/ptz'],d,agora,Date.parse(camp.criadoEm)),6); // 4 horários + 2 saídas antes do 1º horário guardado
 });
-test('horário antigo sem post continua atrasado mesmo com o último ainda no prazo',()=>{
+test('com o último horário ainda no prazo, a conta aparece postando (horário antigo não avisa mais)',()=>{
  const l=rodadaAtual(camp,new Date('2026-12-05T15:05:00-03:00'),[leitura(['10:00'],['11:00'],['12:00'],['14:00'])]).linhas[0];
- assert.equal(l.situacao,'atrasado');assert.deepEqual(l.semPost.map(h=>h.slice(11,13)),['13']);
+ assert.equal(l.situacao,'postando');assert.deepEqual(l.semPost,[]);
 });
 
 const biblioteca=lista=>{const dados={'biblioteca-campanhas':lista};return {lib:new ContentLibrary({ler:async(n,o,p)=>structuredClone(dados[n]??p),salvar:async(n,o,v)=>{dados[n]=v;}}),dados};};
