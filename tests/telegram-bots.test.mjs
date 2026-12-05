@@ -11,12 +11,12 @@ const OWNER = "11111111-1111-4111-8111-111111111111", INTEG = "22222222-2222-422
 const TOKEN = "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 function montar() {
-  const envios = [], chamadas = [], bloqueados = new Set(); let pago = false, agora = Date.parse("2026-11-17T12:00:00Z");
+  const envios = [], chamadas = [], bloqueados = new Set(); let pago = false, agora = Date.parse("2026-11-17T12:00:00Z"), messageId = 10;
   const api = new Proxy({}, { get: (_, nome) => nome === "then" ? undefined : async (...a) => {
     chamadas.push([nome, ...a]);
     if (nome === "getMe") return { username: "meubot_bot", first_name: "Meu Bot" };
     if (nome === "criarConvite") return { invite_link: "https://t.me/+unico" };
-    if (nome === "enviarTexto") { if (bloqueados.has(a[0])) throw Object.assign(new ErroTelegram("bloqueou", 403), { descricao: "Forbidden: bot was blocked by the user" }); envios.push({ chat: a[0], texto: a[1], extra: a[2] }); }
+    if (nome === "enviarTexto") { if (bloqueados.has(a[0])) throw Object.assign(new ErroTelegram("bloqueou", 403), { descricao: "Forbidden: bot was blocked by the user" }); envios.push({ chat: a[0], texto: a[1], extra: a[2] }); return {message_id:++messageId}; }
     return {};
   } });
   const manager = { base: { dados: mkdtempSync(path.join(os.tmpdir(), "tg-")) }, cloud: false, db: null, segredo: async () => "s".repeat(40) };
@@ -172,4 +172,22 @@ test('cron concorrente reserva o contato uma vez; bot pausado não envia follow-
  const {svc,envios,andar}=montar(),O='https://example.com',{bot}=await svc.criar(OWNER,{token:TOKEN},O),row=await svc.store.bot(bot.id);row.ativo=true;row.fluxo={etapas:[{tipo:'pix',centavos:1990,followups:[{minutos:5,texto:'Pagamento pendente'}]}]};await svc.store.salvarBot(row);await svc.webhook(row.id,row.segredo,row.segredo,upd('/start'),O);andar(6);
  const outro=new TelegramBots(svc.m,svc.pg,{store:svc.store,makeApi:svc.makeApi,agora:svc.agora});await Promise.all([svc.processarPendentes(O),outro.processarPendentes(O)]);assert.equal(envios.filter(e=>e.texto==='Pagamento pendente').length,1);
  row.ativo=false;await svc.store.salvarBot(row);const lead=await svc.store.lead(row.id,900);lead.estado.feitos=0;lead.proximo_em=new Date(+svc.agora()-1000).toISOString();await svc.store.salvarLead(lead);await svc.processarPendentes(O);assert.equal(envios.filter(e=>e.texto==='Pagamento pendente').length,1);
+});
+
+test('conversa registra mensagens, permite resposta manual e executa as duas perguntas pós-compra',async()=>{
+  const {svc,envios,pagar,andar}=montar(),O='https://example.com',{bot}=await svc.criar(OWNER,{token:TOKEN},O),row=await svc.store.bot(bot.id);
+  row.ativo=true;row.fluxo={etapas:[{tipo:'pix',centavos:1990},{tipo:'mensagem',texto:'Compra recebida'}],fetiche:{ativo:true,atrasoMin:2,pergunta:'Qual desejo você tem?',perguntaValor:'Quanto pagaria?'}};await svc.store.salvarBot(row);
+  const mensagem=(texto,id)=>({message:{message_id:id,date:Math.floor(+svc.agora()/1000),text:texto,chat:{id:900,type:'private'},from:{first_name:'Ana',username:'ana'}}});
+  await svc.webhook(row.id,row.segredo,row.segredo,mensagem('/start',1),O);
+  pagar();await svc.webhookPix(row.id,row.segredo,{type:'QR_CODE_COPY_AND_PASTE_PAID',data:{tx_id:'TX1'}},O);
+  let lead=await svc.store.lead(row.id,900);assert.equal(lead.estado.fetiche.etapa,'agendado');
+  andar(1);await svc.processarPendentes(O);assert.equal(envios.filter(x=>x.texto==='Qual desejo você tem?').length,0);
+  andar(1);await svc.processarPendentes(O);assert.equal(envios.filter(x=>x.texto==='Qual desejo você tem?').length,1);
+  await svc.webhook(row.id,row.segredo,row.segredo,mensagem('Uma fantasia personalizada',2),O);
+  await svc.webhook(row.id,row.segredo,row.segredo,mensagem('Uma fantasia personalizada',2),O);
+  await svc.webhook(row.id,row.segredo,row.segredo,mensagem('R$ 250',3),O);
+  lead=await svc.store.lead(row.id,900);assert.equal(lead.estado.fetiche.resposta,'Uma fantasia personalizada');assert.equal(lead.estado.fetiche.valor,'R$ 250');
+  const conversa=await svc.conversa(OWNER,row.id,lead.id);assert.ok(conversa.mensagens.some(x=>x.texto==='Uma fantasia personalizada'));assert.ok(conversa.mensagens.some(x=>x.texto==='Qual desejo você tem?'));
+  await svc.enviarConversa(OWNER,row.id,lead.id,'Obrigado pela resposta');assert.ok((await svc.conversa(OWNER,row.id,lead.id)).mensagens.some(x=>x.texto==='Obrigado pela resposta'));
+  await assert.rejects(svc.conversa('99999999-9999-4999-8999-999999999999',row.id,lead.id),/não encontrado/i);
 });

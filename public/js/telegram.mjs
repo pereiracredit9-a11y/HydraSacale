@@ -88,9 +88,9 @@ const MENU_GRAFO = [
 ];
 const ANALISE = ["pagamentos", "top", "starts", "followup", "funil", "conversoes", "botoes"];
 const ehGrafo = () => tg.rasc?.config?.versao === 3;
-const menuAtual = () => [["Estúdio",[["visao","Fluxo completo","flow"]]],...(ehGrafo()?MENU_GRAFO:MENU).filter(([g])=>g!=="Resultados"),["Configuração",[["entregavel","Entregável","box"],["recebimentos","Recebimentos","cash"]]]];
+const menuAtual = () => [["Estúdio",[["visao","Fluxo completo","flow"]]],...(ehGrafo()?MENU_GRAFO:MENU).filter(([g])=>g!=="Resultados"),["Configuração",[["entregavel","Entregável","box"],["fetiche","Pós-compra","chat"],["recebimentos","Recebimentos","cash"]]]];
 const STATUS = { novo: "Novo", rodando: "Em andamento", clique: "Aguardando escolha", pix: "Aguardando Pix", espera: "Em espera", fim: "Concluído", bloqueado: "Bloqueou o bot" };
-const tg = { dados: null, gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, gateways:[], tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [], fu: { filtro: "semCompra", texto: "{nome}, vi que você começou a falar comigo e não finalizou. Ainda dá tempo de garantir o seu acesso.", botao: "Ver oferta", minHoras: 2, campanha: "", rodando: false, msg: "" } };
+const tg = { dados: null, gr: { botId: null, lista: [], codigo: "", msg: "", ocupado: false }, chat:{lista:[],botId:'',leadId:'',detalhe:null,carregando:false}, biblioteca: [], admin: false, visao: "canvas", foco: null, impTexto: "", impArq: "", carregado: false, carregando: false, erro: null, aviso011: "", bots: [], fluxos: [], integracaoPix: false, gateways:[], tela: "robos", botId: null, fluxoId: null, secao: "bots", rasc: null, sujo: false, analise: null, ocupado: "", avisosImport: [], fu: { filtro: "semCompra", texto: "{nome}, vi que você começou a falar comigo e não finalizou. Ainda dá tempo de garantir o seu acesso.", botao: "Ver oferta", minHoras: 2, campanha: "", rodando: false, msg: "" } };
 // No editor de um fluxo traduzido os preços aparecem na moeda dele; no resto do painel, em reais.
 const reais = (c) => tg.tela === "editor" && tg.rasc?.config?.idioma ? dinheiro(tg.rasc.config, Number(c || 0)) : (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -109,6 +109,7 @@ export async function montarTelegram(S, api, aviso) {
     tg.carregando = false;
   }
   desenhar(S, api, aviso);
+  if (!tg.chat.timer) tg.chat.timer = setInterval(() => { if (tg.tela === 'conversas' && document.visibilityState === 'visible' && document.getElementById('tgRaiz')) carregarConversas(S, api, aviso, true); }, 4000);
 }
 async function carregar(api) {
   const r = await api("telegram");
@@ -123,7 +124,7 @@ function desenhar(S, api, aviso) {
   if (tg.erro) { raiz.innerHTML = configurar(tg.erro, "migracao-010-telegram.sql"); return ligar(raiz, S, api, aviso); }
   const t = tg.tela, vista = t === "editor" ? `editor-${tg.secao}-${tg.visao}` : t;
   if (raiz.classList && raiz.dataset) { raiz.classList.toggle("tg-entrando", vista !== raiz.dataset.vista); raiz.dataset.vista = vista; }
-  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "dashboard" ? `<div class="tgx tgh-dashboard">${vPainelDados(tg.dados)}${vDashboard()}</div>` : t === "vendas" ? vVendas(tg.dados) : t === "financeiro" ? vFinanceiro(tg.dados) : t === "remarketing" ? telaRemarketing() : t === "grupos" ? telaGrupos() : t === "clonar" ? telaFluxos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
+  raiz.innerHTML = `<div class="tg-orbes" aria-hidden="true"></div>${t === "editor" ? telaEditor() : `${hero()}${t === "conversas" ? telaConversas() : t === "dashboard" ? `<div class="tgx tgh-dashboard">${vPainelDados(tg.dados)}${vDashboard()}</div>` : t === "vendas" ? vVendas(tg.dados) : t === "financeiro" ? vFinanceiro(tg.dados) : t === "remarketing" ? telaRemarketing() : t === "grupos" ? telaGrupos() : t === "clonar" ? telaFluxos() : t === "fluxos" ? telaFluxos() : t === "bot" ? telaBot() : t === "novobot" ? telaNovoBot() : telaRobos()}`}`;
   ligar(raiz, S, api, aviso);
   ligarErrosPreviaTelegram(raiz);
   carregarFotos(raiz, api);
@@ -156,14 +157,14 @@ const configurar = (msg, arq) => `<div class="tg-vidro tg-config"><div class="tg
   <ol class="tg-passos"><li>Abra o <b>Supabase</b>, depois <b>SQL Editor</b> e <b>New query</b>.</li><li>Cole o conteúdo de <code>supabase/${arq}</code> e clique em <b>Run</b>.</li><li>Volte aqui e clique em <b>Tentar de novo</b>.</li></ol>
   <button class="btn prim" data-tg="recarregar">Tentar de novo</button></div>`;
 
-const TITULOS = { dashboard: ["Dashboard", "Resultados dos seus bots e fluxos"], robos: ["Meus Bots", "Gerencie seus bots de atendimento"], fluxos: ["Fluxos", "Monte e personalize as conversas dos seus bots"], grupos: ["Grupos", "Copie e organize os grupos dos seus bots"], clonar: ["Clonar mídias", "Leve as mídias de um fluxo para outro"], remarketing: ["Remarketing", "Volte a falar com quem ainda não comprou"], vendas: ["Minhas vendas", "Transações dos seus bots"], financeiro: ["Financeiro", "Vendas e receita dos seus bots"] };
+const TITULOS = { dashboard: ["Dashboard", "Resultados dos seus bots e fluxos"], robos: ["Meus Bots", "Gerencie seus bots de atendimento"], conversas:["Conversas", "Acompanhe e responda aos contatos do Telegram"], fluxos: ["Fluxos", "Monte e personalize as conversas dos seus bots"], grupos: ["Grupos", "Copie e organize os grupos dos seus bots"], clonar: ["Clonar mídias", "Leve as mídias de um fluxo para outro"], remarketing: ["Remarketing", "Volte a falar com quem ainda não comprou"], vendas: ["Minhas vendas", "Transações dos seus bots"], financeiro: ["Financeiro", "Vendas e receita dos seus bots"] };
 // Cabeçalho das telas do Telegram: abas das seções e, fora da página do bot, título + ação principal da aba.
 function hero() {
-  const t = ["dashboard", "fluxos", "grupos", "clonar", "remarketing", "vendas", "financeiro"].includes(tg.tela) ? tg.tela : "robos", [titulo, sub] = TITULOS[t];
+  const t = ["dashboard", "conversas", "fluxos", "grupos", "clonar", "remarketing", "vendas", "financeiro"].includes(tg.tela) ? tg.tela : "robos", [titulo, sub] = TITULOS[t];
   const aba = (v, rot, attrs = `data-tg="tela" data-v="${v}"`) => `<button type="button" class="${t === v ? "sel" : ""}" aria-current="${t === v ? "page" : "false"}" ${attrs}>${rot}</button>`;
-  const nav = `<nav class="tgx-tabs tgx-secoes" aria-label="Seções do Telegram">${aba("dashboard", "Dashboard")}${aba("robos", "Meus bots")}${aba("vendas", "Minhas vendas")}${aba("financeiro", "Financeiro")}${aba("remarketing", "Remarketing")}${aba("fluxos", "Automações e fluxos")}${aba("grupos", "Grupos", 'data-tg="grupos"')}<button type="button" data-tg="abrirreciclar">Reciclar fluxo</button></nav>`;
+  const nav = `<nav class="tgx-tabs tgx-secoes" aria-label="Seções do Telegram">${aba("dashboard", "Dashboard")}${aba("robos", "Meus bots")}${aba("conversas", "Conversas")}${aba("vendas", "Minhas vendas")}${aba("financeiro", "Financeiro")}${aba("remarketing", "Remarketing")}${aba("fluxos", "Automações e fluxos")}${aba("grupos", "Grupos", 'data-tg="grupos"')}<button type="button" data-tg="abrirreciclar">Reciclar fluxo</button></nav>`;
   if (tg.tela === "bot") return `<div class="tgx tgx-estreito">${nav}</div>`;
-  if (["dashboard", "vendas", "financeiro", "remarketing"].includes(t)) return `<div class="tgx tgx-nav-apenas">${nav}</div>`;
+  if (["dashboard", "conversas", "vendas", "financeiro", "remarketing"].includes(t)) return `<div class="tgx tgx-nav-apenas">${nav}</div>`;
   const acao = t === "robos" ? `<button type="button" class="tgx-btn tgx-prim" data-tg="novobot">${ico("plus", 16)}Criar bot</button>` : t === "fluxos" ? `<button type="button" class="tgx-btn tgx-prim" data-tg="novocanvas" ${tg.fluxos.length >= 20 ? "disabled" : ""}>${ico("plus", 16)}Novo fluxo</button>` : "";
   return `<div class="tgx">${nav}<header class="tgx-topo"><div><h1 class="tgx-grad">${titulo}</h1><p class="tgx-mut">${sub}</p></div>${acao}</header></div>`;
 }
@@ -280,6 +281,7 @@ function telaBot() {
       ${atalho("users", "Trocar Grupo", 'data-tg="grupos"')}
       ${atalho("chart", "Estatísticas do bot", f ? `data-tg="dashfluxo" data-id="${esc(f.id)}"` : 'data-tg="tela" data-v="financeiro"')}
       ${atalho("chat", "Testar no meu Telegram", `data-tg="testar" data-id="${esc(b.id)}" ${trava}`)}
+      ${atalho("chat", "Ver conversas", `data-tg="abrirchat" data-id="${esc(b.id)}"`)}
       ${atalho(b.ativo ? "pause" : "play", b.ativo ? "Pausar Bot" : "Ativar Bot", `data-tg="ligar" data-id="${esc(b.id)}" ${trava}`)}
       ${atalho("refresh", "Gerar novo código", `data-tg="codigo" data-id="${esc(b.id)}" ${trava}`)}
       ${atalho("trash", "Excluir Bot", `data-tg="excluir" data-id="${esc(b.id)}" ${trava}`, "tgx-perigo")}
@@ -301,6 +303,17 @@ function telaBot() {
       <details class="tgx-det"><summary>Follow-up e renovação automáticos</summary><p class="tgx-mut tgx-xs">Para lembretes, downsell por tempo, renovação e expiração do VIP saírem na hora certa, chame <code>/api/telegram/cron</code> a cada minuto com o cabeçalho <code>Authorization: Bearer SEU_CRON_SECRET</code> (ex.: cron-job.org). Sem isso, essas ações só rodam uma vez por dia.</p></details>
     </section></div>`;
 }
+
+function vListaConversas() {
+  const c=tg.chat;
+  return c.lista.map((x)=>`<button type="button" class="tg-chat-contato ${c.leadId===x.id?'sel':''}" data-tg="chatcontato" data-id="${esc(x.id)}" data-bot="${esc(x.botId)}"><b>${esc(x.nome)}</b><small>${esc(x.bot)} · ${data(x.atualizadoEm)}</small>${x.fetiche?.resposta?`<small>Desejo: ${esc(x.fetiche.resposta)}</small>`:''}</button>`).join('') || '<p class="tgx-mut">Nenhuma conversa ainda. As novas mensagens aparecerão aqui.</p>';
+}
+function vMensagensConversa() {
+  const d=tg.chat.detalhe;if(!d)return '<p class="tgx-mut">Selecione um contato.</p>';
+  return `${(d.mensagens||[]).map((m)=>`<div class="tg-chat-balao ${m.direcao==='saida'?'saida':'entrada'}"><span>${esc(m.texto||'[Mídia]')}</span><small>${data(m.criado_em)}</small></div>`).join('')||'<p class="tgx-mut">Ainda não há mensagens registradas para este contato.</p>'}`;
+}
+function telaConversas(){const c=tg.chat,d=c.detalhe;return `<div class="tgx tg-chat"><aside class="tgx-card tg-chat-lateral"><label class="tgx-campo"><span class="tgx-rot">Bot</span><select class="tgx-input" id="tgChatBot"><option value="">Todos os bots</option>${tg.bots.map((b)=>`<option value="${esc(b.id)}" ${c.botId===b.id?'selected':''}>${esc(b.nome)}</option>`).join('')}</select></label><div id="tgChatLista">${vListaConversas()}</div></aside><section class="tgx-card tg-chat-principal"><header><h2>${esc(d?.contato?.nome||'Conversa')}</h2>${d?.contato?.username?`<small>@${esc(d.contato.username)}</small>`:''}<button type="button" class="tgx-btn tgx-ghost" data-tg="chatatualizar">Atualizar</button></header>${d?.contato?.fetiche?.resposta?`<div class="tg-chat-resumo"><b>Resposta pós-compra</b><p>${esc(d.contato.fetiche.resposta)}</p>${d.contato.fetiche.valor?`<p>Quanto pagaria: ${esc(d.contato.fetiche.valor)}</p>`:''}</div>`:''}<div id="tgChatMensagens" class="tg-chat-mensagens" role="log">${vMensagensConversa()}</div><form id="tgChatForm" class="tg-chat-form"><textarea id="tgChatTexto" maxlength="4096" placeholder="Escreva sua resposta…" ${d?'':'disabled'} required></textarea><button type="submit" class="tgx-btn tgx-prim" ${d?'':'disabled'}>Enviar</button></form></section></div>`;}
+async function carregarConversas(S,api,aviso,silencioso=false){const c=tg.chat;if(c.carregando)return;c.carregando=true;const anterior=c.detalhe?.contato?.id,resumo=JSON.stringify(c.detalhe?.contato?.fetiche||null);try{const r=await api('telegram/bots/conversas'+(c.botId?'?botId='+encodeURIComponent(c.botId):''));c.lista=r.conversas||[];if(!c.lista.some(x=>x.id===c.leadId)){c.leadId=c.lista[0]?.id||'';c.detalhe=null;}const x=c.lista.find(x=>x.id===c.leadId);if(x)c.detalhe=await api(`telegram/bots/${x.botId}/conversas/${x.id}`);else c.detalhe=null;if(tg.tela==='conversas'){if(!silencioso||anterior!==c.detalhe?.contato?.id||resumo!==JSON.stringify(c.detalhe?.contato?.fetiche||null))desenhar(S,api,aviso);else{const lista=document.getElementById('tgChatLista'),msgs=document.getElementById('tgChatMensagens');if(lista)lista.innerHTML=vListaConversas();if(msgs){const fim=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<80;msgs.innerHTML=vMensagensConversa();if(fim)msgs.scrollTop=msgs.scrollHeight;}const titulo=document.querySelector('.tg-chat-principal h2');if(titulo)titulo.textContent=c.detalhe?.contato?.nome||'Conversa';}}}catch(e){if(!silencioso)aviso(e.message,true);}finally{c.carregando=false;}}
 
 // ---------- Dashboard: todos os resultados de um fluxo (e dos bots ligados a ele) numa tela só ----------
 function vDashboard() {
@@ -442,6 +455,7 @@ const fmtDur = formatarPausaTelegram;
 function secao(s, f) {
   const c = tg.rasc.config;
   if (s === "visao") return vFluxoStudio(c);
+  if (s === 'fetiche') { c.fetiche ||= {ativo:false,atrasoMin:2,pergunta:'Posso te fazer uma pergunta? Você tem algum fetiche ou desejo que gostaria de realizar?',perguntaValor:'Entendi. Quanto você pagaria para realizar esse desejo?'};const x=c.fetiche;return `<section class="tgx-card tgx-form"><h3>Conversa pós-compra</h3><p class="tgx-mut">Depois da confirmação do pagamento, o bot faz duas perguntas. As respostas aparecem em Conversas e você pode continuar o atendimento por lá.</p><label class="tgx-campo"><span class="tgx-rot">Ativar automação</span><input type="checkbox" data-p="fetiche.ativo" data-t="bool" ${x.ativo?'checked':''}></label><label class="tgx-campo"><span class="tgx-rot">Esperar após o pagamento</span><select class="tgx-input" data-p="fetiche.atrasoMin" data-t="int">${[1,2,3].map(n=>`<option value="${n}" ${Number(x.atrasoMin)===n?'selected':''}>${n} minuto${n>1?'s':''}</option>`).join('')}</select></label><label class="tgx-campo"><span class="tgx-rot">Pergunta sobre o desejo</span><textarea class="tgx-input" data-p="fetiche.pergunta" maxlength="1000">${esc(x.pergunta)}</textarea></label><label class="tgx-campo"><span class="tgx-rot">Pergunta sobre o valor</span><textarea class="tgx-input" data-p="fetiche.perguntaValor" maxlength="1000">${esc(x.perguntaValor)}</textarea></label><p class="tgx-mut tgx-xs">O relógio do bot precisa chamar /api/telegram/cron a cada minuto para enviar no horário escolhido.</p></section>`; }
   if (s === "funil") return vFunil();
   if(s==='entregavel'){c.entregavel||=normalizarEntregavel({modo:'grupo'});return vEntregavel(c)+(c.entregavel.modo==='bot'?midias('entregavel.midias','Arquivos entregues pelo bot'):'');}
   if(s==="recebimentos")return vRecebimentos();
@@ -590,13 +604,14 @@ function ligar(raiz, S, api, aviso) {
   raiz.onkeydown = (e) => { const modal=e.target.closest?.(".tgs-modal");if(modal&&e.key==="Escape"){tg.variacao=null;tg.basePlanos=false;tg.ofertaEntrada=null;desenhar(S,api,aviso);return;}if(modal&&e.key==="Tab"){const list=[...modal.querySelectorAll("button:not(:disabled),input,textarea,select,a[href],summary")];const i=list.indexOf(document.activeElement),next=e.shiftKey?i-1:i+1;if(next<0||next>=list.length){e.preventDefault();list[e.shiftKey?list.length-1:0]?.focus();}return;} if (e.key === "Escape") { const menu = e.target.closest(".tg-dropdown[open]"); if (menu) { menu.open = false; menu.querySelector("summary").focus(); e.preventDefault(); } } };
   raiz.onchange = (e) => mudou(e, S, api, aviso, true);
   raiz.oninput = (e) => { if (e.target.id === "tgToken") return reconhecer(api); if (e.target.id === "tgNome") e.target.dataset.mexeu = "1"; mudou(e, S, api, aviso, false); };
-  raiz.onsubmit = (e) => { e.preventDefault(); const id = e.target.id; if (id === "tgForm") criarBot(S, api, aviso); if (id === "tgFluxoNovo") criarFluxo(S, api, aviso, { nome: document.getElementById("tgFluxoNome").value.trim() }); if (id === "tgImportar") importar(S, api, aviso); if (id === "tgClonar") clonarZip(S, api, aviso); if(id==="tgsBasePlanos") criarBase(S,api,aviso,e.target);if(id==="tgOfertaForm"){try{tg.rasc.config=adicionarOfertaEntrada(tg.rasc.config,lerFormularioOferta(e.target));tg.ofertaEntrada=null;tg.foco=null;tg.secao="visao";sujar();desenhar(S,api,aviso);aviso("Oferta adicionada ao rascunho. Confira a prévia e salve o fluxo.");}catch(err){aviso(err.message,true);}} };
+  raiz.onsubmit = (e) => { e.preventDefault(); const id = e.target.id; if(id==='tgChatForm'){const x=tg.chat.lista.find(x=>x.id===tg.chat.leadId),campo=document.getElementById('tgChatTexto'),texto=campo?.value.trim();if(!x||!texto)return;campo.disabled=true;api(`telegram/bots/${x.botId}/conversas/${x.id}/mensagens`,{metodo:'POST',corpo:{texto}}).then(r=>{tg.chat.detalhe=r;campo.value='';desenhar(S,api,aviso);document.getElementById('tgChatMensagens')?.scrollTo(0,999999);}).catch(err=>aviso(err.message,true)).finally(()=>{if(campo.isConnected)campo.disabled=false;});return;} if (id === "tgForm") criarBot(S, api, aviso); if (id === "tgFluxoNovo") criarFluxo(S, api, aviso, { nome: document.getElementById("tgFluxoNome").value.trim() }); if (id === "tgImportar") importar(S, api, aviso); if (id === "tgClonar") clonarZip(S, api, aviso); if(id==="tgsBasePlanos") criarBase(S,api,aviso,e.target);if(id==="tgOfertaForm"){try{tg.rasc.config=adicionarOfertaEntrada(tg.rasc.config,lerFormularioOferta(e.target));tg.ofertaEntrada=null;tg.foco=null;tg.secao="visao";sujar();desenhar(S,api,aviso);aviso("Oferta adicionada ao rascunho. Confira a prévia e salve o fluxo.");}catch(err){aviso(err.message,true);}} };
 }
 const sujar = () => { tg.sujo = true; const el = document.getElementById("tgEstado"), b = document.getElementById("tgSalvar"); if (el) { el.textContent = "Alterações não salvas"; el.classList.add("sujo"); } if (b) b.disabled = false; atualizarFone(); };
 function definir(path, v) { const ks = path.split("."), ult = ks.pop(); ks.reduce((o, k) => o[k], tg.rasc.config)[ult] = v; }
 
 function mudou(e, S, api, aviso, final) {
   if (e.target.dataset?.vendasFiltro !== undefined) { filtrarVendas(document.getElementById("tgRaiz")); return; }
+  if(e.target.id==='tgChatBot'&&final){tg.chat.botId=e.target.value;tg.chat.leadId='';tg.chat.detalhe=null;return carregarConversas(S,api,aviso);}
   if (e.target.dataset?.dash !== undefined) { if (final) { tg.dash = { fluxoId: e.target.value, a: null, carregando: false }; desenhar(S, api, aviso); } return; }
   if (e.target.dataset?.fotobot) { if (!final) return; const arq = e.target.files?.[0], id = e.target.dataset.fotobot, b = tg.bots.find((x) => x.id === id); if (!arq || !b) return; return atualizar(S, api, aviso, async () => { const foto = await fotoJpegBot(arq); if (!foto) throw Error("Não consegui ler essa imagem. Tente um JPG ou PNG."); const r = await api(`telegram/bots/${id}/identidade`, { metodo: "POST", corpo: { nome: b.nome, foto } }); fotosBots.delete(id); await carregar(api); aviso((r.resultados || []).join(" ") || "Foto atualizada.", r.ok === false); }, ""); }
   if (e.target.id === "tgBotIdentFoto") { const arq = e.target.files?.[0], nome = document.getElementById("tgBotIdentFotoNome"), prev = e.target.closest(".tgx-img-linha")?.querySelector(".tg-foto-bot"); if (nome) nome.textContent = arq ? arq.name : "Selecionar nova imagem"; if (arq && prev) prev.innerHTML = `<img src="${URL.createObjectURL(arq)}" alt="Nova imagem do bot">`; return; }
@@ -650,6 +665,9 @@ async function acao(e, S, api, aviso) {
   if (a === "dashfluxo") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.sujo = false; tg.analise = null; tg.dash = { fluxoId: id, a: null, carregando: false }; tg.tela = "dashboard"; redesenha(); requestAnimationFrame(() => document.getElementById("tgDash")?.scrollIntoView({ behavior: "smooth", block: "start" })); return; }
   if (a === "dashatualizar") { if (tg.dash) { tg.dash.a = null; tg.dash.carregando = false; } return redesenha(); }
   if (a === "filtrobots") { tg.filtroBots = el.dataset.v; return redesenha(); }
+  if(a==='abrirchat'){tg.chat.botId=id;tg.chat.leadId='';tg.tela='conversas';redesenha();return carregarConversas(S,api,aviso);}
+  if(a==='chatcontato'){tg.chat.leadId=id;tg.chat.detalhe=null;redesenha();return carregarConversas(S,api,aviso);}
+  if(a==='chatatualizar')return carregarConversas(S,api,aviso);
   if (a === "copiarlink") { try { await navigator.clipboard.writeText(el.dataset.v); aviso("Link copiado."); } catch { aviso("Não consegui copiar. Selecione o link e copie.", true); } return; }
   if(a==="identbot"){const nome=document.getElementById("tgBotIdentNome")?.value.trim(),arq=document.getElementById("tgBotIdentFoto")?.files?.[0];if(!nome)return aviso("Escreva um nome para o bot.",true);
     return atualizar(S,api,aviso,async()=>{let foto="";if(arq){foto=await fotoJpegBot(arq);if(!foto)throw Error("Não consegui ler essa imagem. Tente um JPG ou PNG.");}
@@ -681,7 +699,7 @@ async function acao(e, S, api, aviso) {
   if (a === "dadosperiodo") { if (tg.dados.periodo === el.dataset.v) return; tg.dados.periodo = el.dataset.v; return carregarDados(tg.dados, api, redesenharDados, { forcar: true }); }
   if (a === "dadosserie") { tg.dados.serie = el.dataset.v; return redesenharDados(); }
   if (a === "dadosatualizar") return carregarDados(tg.dados, api, redesenharDados, { forcar: true });
-  if (a === "tela") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.tela = el.dataset.v; if(tg.tela==="remarketing"){tg.fu.pagina='bots';tg.analise=null;return redesenha();}tg.sujo = false; tg.analise = null; tg.avisosImport = []; return redesenha(); }
+  if (a === "tela") { if (tg.sujo && tg.tela === "editor" && !confirm("Há alterações não salvas neste fluxo. Sair mesmo assim?")) return; tg.tela = el.dataset.v; if(tg.tela==="conversas"){redesenha();return carregarConversas(S,api,aviso);}if(tg.tela==="remarketing"){tg.fu.pagina='bots';tg.analise=null;return redesenha();}tg.sujo = false; tg.analise = null; tg.avisosImport = []; return redesenha(); }
   if (a === "novobot") { tg.tela = "novobot"; return redesenha(); }
   if (a === "bot") { tg.botId = id; tg.tela = "bot"; return redesenha(); }
   if (a === "editar") return abrirEditor(S, api, aviso, id);

@@ -1,3 +1,7 @@
+## v4.193.0 — Cadastro com nome ajustado pelo Instagram
+
+O Maturador prossegue quando o Instagram mantém um nome preenchido, mesmo que ajuste o texto. Continua aguardando correção se o nome ficar vazio ou se e-mail, usuário ou senha não forem mantidos.
+
 ## v4.192.2 — Explorar por região no Maturador
 
 Brasil, Estados Unidos e Global abrem a área Explorar correspondente. Posts da grade podem ser vistos, curtidos e salvos dentro dos limites da rotina. Os perfis sugeridos só são seguidos quando a pessoa os adiciona à lista.

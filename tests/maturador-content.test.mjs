@@ -388,6 +388,12 @@ test('cadastro: campo que o Instagram apagou depois de preencher não deixa envi
   const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
   assert.equal(f.enviou(),0);assert.equal(r.cadastroEnviado,undefined);assert.match(r.nota,/nome completo/i);
 });
+test('cadastro: nome ajustado pelo Instagram continua se não estiver vazio',async()=>{
+  const x=await fixture({globais:EVENTOS_REAIS}),f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
+  let nome='';Object.defineProperty(f.nome,'value',{get:()=>nome,set(v){nome=v?'Valentina Cutai | Le mille ri':'';},configurable:true});
+  const r=await rodarComTimers(x,x.api.cadastro({jobId:'job',etapa:'cadastro',config:CFG_PT,senha:'Senha-forte-1'}));
+  assert.equal(f.enviou(),1);assert.equal(r.cadastroEnviado,true);assert.equal(f.nome.value,'Valentina Cutai | Le mille ri');
+});
 test('cadastro: @ recusado pelo Instagram usa a próxima variação, envia e devolve o @ usado para a rotina seguir',async()=>{
   const x=await fixture({globais:EVENTOS_REAIS});const f=formularioMeta();Object.assign(x.doc,f.doc);x.loc.pathname='/accounts/emailsignup/';
   // Rótulo do aviso não confirmado em pt-PT: o campo fica aria-invalid enquanto o @ está ocupado.

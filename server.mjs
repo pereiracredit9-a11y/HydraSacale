@@ -632,6 +632,7 @@ function rotas(ref, dependencies = {}) {
             if(m==='DELETE'&&seg[1]==='campanhas'&&seg.length===3)return responder(res,200,await contentLibrary.excluirCampanha(user.id,seg[2]));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='progresso')return responder(res,200,await contentLibrary.progresso(user.id,seg[2],await lerJSONCorpo(req,256*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='continuar')return responder(res,200,await contentLibrary.continuar(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
+            if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='adicionar-contas')return responder(res,200,await contentLibrary.adicionarContas(user.id,seg[2],await lerJSONCorpo(req,2*1024*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='forcar-falhas')return responder(res,200,await contentLibrary.forcarFalhas(user.id,seg[2],await lerJSONCorpo(req,8*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='parar')return responder(res,200,await contentLibrary.parar(user.id,seg[2],await lerJSONCorpo(req,64*1024)));
             if(m==='POST'&&seg[1]==='campanhas'&&seg[3]==='reabrir')return responder(res,200,await contentLibrary.reabrir(user.id,seg[2],await lerJSONCorpo(req,64*1024)));
@@ -730,6 +731,9 @@ function rotas(ref, dependencies = {}) {
               if(m==='POST'&&seg[3]==='followup')return responder(res,200,await telegram.enviarFollowup(user.id,id,await lerJSONCorpo(req),origemPagamentos(req)));
             }
             if(seg[1]==='bots'){
+              if(m==='GET'&&seg.length===3&&seg[2]==='conversas'){res.setHeader('Cache-Control','no-store, private');return responder(res,200,await telegram.conversas(user.id,url.searchParams.get('botId')||''));}
+              if(m==='GET'&&seg[3]==='conversas'&&seg.length===5){res.setHeader('Cache-Control','no-store, private');return responder(res,200,await telegram.conversa(user.id,id,seg[4]));}
+              if(m==='POST'&&seg[3]==='conversas'&&seg[5]==='mensagens'&&seg.length===6){res.setHeader('Cache-Control','no-store, private');return responder(res,200,await telegram.enviarConversa(user.id,id,seg[4],(await lerJSONCorpo(req)).texto));}
               if(m==='GET'&&seg[3]==='foto'&&seg.length===4)return responder(res,200,await telegram.foto(user.id,id));
               if(m==='POST'&&seg[3]==='identidade'&&seg.length===4)return responder(res,200,await telegram.identidade(user.id,id,await lerJSONCorpo(req)));
               if(m==='POST'&&seg.length===2)return responder(res,201,await telegram.criar(user.id,await lerJSONCorpo(req),origin));

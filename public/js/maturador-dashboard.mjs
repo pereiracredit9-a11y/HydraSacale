@@ -1,5 +1,5 @@
 import {painelAvancadoAberto} from './maturador-painel-estado.mjs';
-import {vPreparacaoInstagram} from './maturador-instagram.mjs?v=4.192.2';
+import {vPreparacaoInstagram} from './maturador-instagram.mjs?v=4.193.0';
 
 import {vEstudioMaturador} from './maturador-estudio.mjs';
 import {modeloMaturador,tarefasDoDia} from './maturador-model.mjs';
