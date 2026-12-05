@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '4.193.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '4.194.0', locks = new Map(), segredos = new Map();
   const rotaNavegacao = c => c.destino==='explorar'
     ? ({br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
     : c.destino==='reels'?'/reels/':'/';
@@ -44,6 +44,16 @@
       throw e;
     }
   }
+  // Logo após o cadastro, a API do Instagram pode atrasar em relação à sessão já
+  // visível na aba. Só nesta confirmação aceitamos a sessão local da conta exata.
+  async function identidadeCadastro(j,sessao){
+    try{return await identificar(j);}catch(e){
+      if(!sessao?.sessionLooksActive||sessao.username!==j.config.username||!/sessão.*não confirmada|entre no instagram|login_required/i.test(e.message))throw e;
+      const novamente=await chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);
+      if(!novamente?.sessionLooksActive||novamente.username!==j.config.username)throw e;
+      return {username:j.config.username,checkedAt:Date.now(),fonte:'sessao-instagram'};
+    }
+  }
   async function restaurarAba(j){if(typeof j.autoDiscardableAnterior==='boolean')await chrome.tabs.update(j.tabId,{autoDiscardable:j.autoDiscardableAnterior}).catch(()=>{});}
   const finais=new Set();
   async function limparCofre(j){segredos.delete(j.id);codigosDock.delete(j.id);await globalThis.EstudioZernio?.apagar(j.id).catch(()=>{});if(j.lote)await EstudioCadastro.apagar(j.id).catch(()=>{});}
@@ -74,7 +84,7 @@
   }
   async function proximaConta(k,j){
     const revisao=j.revisao||0;
-    try{await EstudioStoryTransport.identity(j.config.username);}catch(e){
+    if(!j.lote?.contas[j.lote.indice]?.puladaManualmente)try{await EstudioStoryTransport.identity(j.config.username);}catch(e){
       const falhou=j.lote?.contas[j.lote.indice]?.erro&&!j.etapas.some(e=>e.id==='cadastro'&&e.status==='concluido');
       if(!falhou||!/não confirmada|nao confirmada|entre no instagram|login_required/i.test(e.message))throw e;
       const sessao=await enviar(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'});
@@ -176,7 +186,7 @@
     const sessao=await chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);
     if(!sessao?.sessionLooksActive&&!codigoTentado)return false;
     if(sessao?.username&&sessao.username!==j.config.username)throw Error('A conta mudou para @'+sessao.username+'. Volte à conta @'+j.config.username+'.');
-    let identity;try{identity=await identificar(j);}catch(e){if(!sessao?.sessionLooksActive&&/entre no instagram|sessão.*não confirmada|login_required/i.test(e.message))return false;throw e;}
+    let identity;try{identity=await identidadeCadastro(j,sessao);}catch(e){if(!sessao?.sessionLooksActive&&/entre no instagram|sessão.*não confirmada|login_required/i.test(e.message))return false;throw e;}
     if(identity?.username!==j.config.username)return false;
     const fresh=await ler(k);
     if(fresh?.status!=='ativo'||fresh.id!==j.id||(fresh.revisao||0)!==(j.revisao||0))return true;
@@ -192,9 +202,34 @@
     if(!j.emailPendente&&!['enviando','recebido'].includes(j.confirmacaoEmail?.estado))return false;
     const tab=await chrome.tabs.get(j.tabId).catch(()=>null);if(!tab||tab.status==='loading'||!tab.url||new URL(tab.url).origin!=='https://www.instagram.com')return false;
     const sessao=await chrome.tabs.sendMessage(j.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);if(!sessao?.sessionLooksActive||sessao.username!==j.config.username)return false;
-    let identity;try{identity=await identificar(j);}catch{return false;}if(identity?.username!==j.config.username)return false;
+    let identity;try{identity=await identidadeCadastro(j,sessao);}catch{return false;}if(identity?.username!==j.config.username)return false;
     const f=await ler(k);if(f?.status!=='aguardando'||f.id!==j.id||(f.revisao||0)!==(j.revisao||0)||(f.lote?.indice||0)!==(j.lote?.indice||0))return false;
     f.status='ativo';f.acesso={...f.acesso,estado:'confirmado'};f.nota='Sessão da conta criada confirmada. Continuando a rotina automaticamente…';await gravar(k,f);agendar(k);return true;
+  }
+  async function pularEtapaManual(k,j,m){
+    const f=await ler(k),etapa=f?.etapas.find(e=>!C.terminada(e));
+    if(!f||f.id!==m.jobId||!['ativo','aguardando'].includes(f.status)||!etapa||etapa.id!==m.etapa||m.indice!==(f.lote?.indice??null))return {ok:false,nota:'A etapa mudou. Confira o progresso antes de tentar novamente.'};
+    if(etapa.id==='cadastro'){
+      const sessao=await chrome.tabs.sendMessage(f.tabId,{tipo:'ESTUDIO_CHECK_INSTAGRAM_SESSION'}).catch(()=>null);
+      if(sessao?.sessionLooksActive&&sessao.username===f.config.username){
+        const identity=await identidadeCadastro(f,sessao);
+        etapa.status='concluido';etapa.resultado='Cadastro confirmado pela sessão da conta selecionada.';
+        f.identity=identity;f.acesso={...f.acesso,estado:'confirmado'};delete f.emailPendente;delete f.intent;delete f.verificarEtapa;
+        estadoCodigo(f,'confirmado');segredos.delete(f.id);codigosDock.delete(f.id);
+        await globalThis.EstudioEmailUsage?.registrar(k,{email:f.config.email,username:f.config.username,registro:f.id+':'+(f.lote?.indice||0)});
+        f.nota='Conta @'+f.config.username+' confirmada. Seguindo para a próxima etapa.';
+      }else{
+        if(!f.lote)return {ok:false,nota:'Não foi possível confirmar esta conta. Confira o Instagram antes de avançar.'};
+        const motivo='Cadastro pulado manualmente: a sessão de @'+f.config.username+' não foi confirmada.';
+        for(const e of f.etapas)if(!C.terminada(e)){e.status='erro';e.resultado=e===etapa?motivo:'Não executada porque o cadastro foi pulado.';e.pulada=true;}
+        const item=f.lote.contas[f.lote.indice];item.erro=motivo;item.puladaManualmente=true;
+        delete f.emailPendente;delete f.intent;delete f.verificarEtapa;segredos.delete(f.id);codigosDock.delete(f.id);
+        if(f.confirmacaoEmail)estadoCodigo(f,'erro');f.nota=motivo+' Seguindo para a próxima conta.';
+      }
+    }else{etapa.status='erro';etapa.pulada=true;etapa.resultado='Etapa pulada por você no Companion.';delete f.intent;delete f.verificarEtapa;f.nota=etapa.nome+' pulada. Seguindo para a próxima etapa.';}
+    f.status='ativo';f.revisao=(f.revisao||0)+1;f.avancos=0;f.nivel='warn';await stop(f);await gravar(k,f);locks.delete(k);
+    if(etapa.id==='cadastro'&&etapa.status==='erro')await finalizar(k,{...f,status:'concluido-com-erros'});else agendar(k);
+    return {ok:true,job:await ler(k)};
   }
   async function tick(k) {
     if(locks.has(k))return;const trava={};locks.set(k,trava);
@@ -219,8 +254,8 @@
       // E-mail comprado na vez: o painel compra quando esta conta começa, para não expirar na fila.
       if(j.lote&&AGUARDA_EMAIL.test(j.config.email||'')){j.status='aguardando';j.precisaEmail={indice:j.lote.indice};j.nivel='info';j.nota='Comprando o e-mail desta conta. Mantenha o Seu Estúdio aberto.';await gravar(k,j);return;}
       if(j.lote&&j.config.sirius&&!j.siriusPronto&&!j.cadastroEnviado){j.status='aguardando';j.precisaEmail={indice:j.lote.indice,reutilizar:true,ciclo:0};j.nivel='info';j.nota='Preparando o novo código na Sirius antes de continuar no Instagram.';await gravar(k,j);return;}
-      if(j.lote&&j.cadastroEnviado&&!j.etapas.some(e=>e.id==='cadastro'&&C.terminada(e))&&(j.confirmacaoEmail?.estado==='enviando'||j.acesso)&&await acompanharEntrada(k,j))return;
       if(j.lote&&(j.emailPendente||j.confirmacaoEmail?.estado==='enviando'||j.acesso?.estado==='confirmado')&&await conferirCadastroManual(k,j))return;
+      if(j.lote&&j.cadastroEnviado&&!j.etapas.some(e=>e.id==='cadastro'&&C.terminada(e))&&(j.confirmacaoEmail?.estado==='enviando'||j.acesso)&&await acompanharEntrada(k,j))return;
       if(j.lote&&(!j.gmail?.pronto||j.emailPendente)){await acompanharGmail(k,j,!!j.emailPendente);return;}
       const step=j.etapas.find(s=>!C.terminada(s));
       if(!step){j.status=j.etapas.some(s=>s.status==='erro'||s.aviso)||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada. Há avisos ou erros; confira os resultados no relatório.';await finalizar(k,j);return;}
@@ -507,7 +542,7 @@
     if(!existing||existing.estado!=='enviando')return {ok:false};existing.estado=m.confirmado===true?'confirmado':'indefinido';existing.atualizadoEm=Date.now();j.nota=(m.acao==='comentar'?'Comentário':m.acao==='curtir'?'Curtida':'Post salvo')+(m.confirmado===true?' confirmado em ':' sem confirmação em ')+m.postKey+(existing.autor?' (@'+existing.autor+')':'')+(m.confirmado===true&&existing.legenda?' — "'+existing.legenda.slice(0,80)+'"':'')+'.';j.nivel=m.confirmado===true?'success':'warn';await gravar(k,j);return {ok:true};
   });actionQueues.set(k,operation);return operation;}
   chrome.runtime.onMessage.addListener((m,s,r)=>{
-    if(!['ESTUDIO_MAT_DOCK_STATUS','ESTUDIO_MAT_DOCK_PAUSE','ESTUDIO_MAT_DOCK_VIEW'].includes(m?.tipo)||!['https://www.instagram.com','https://accountscenter.instagram.com'].includes(origem(s))||!s.tab?.id)return false;
+    if(!['ESTUDIO_MAT_DOCK_STATUS','ESTUDIO_MAT_DOCK_PAUSE','ESTUDIO_MAT_DOCK_VIEW','ESTUDIO_MAT_DOCK_NEXT'].includes(m?.tipo)||!['https://www.instagram.com','https://accountscenter.instagram.com'].includes(origem(s))||!s.tab?.id)return false;
     (async()=>{
       const entries=(await todos()).filter(([,j])=>j.tabId===s.tab.id).sort((a,b)=>(b[1].atualizadoEm||0)-(a[1].atualizadoEm||0));
       const entry=entries.find(([,j])=>j.status==='ativo')||entries[0];
@@ -517,7 +552,9 @@
         if(j.id!==m.jobId||j.status!=='ativo')return {ok:false};
         j.status='pausado';j.revisao=(j.revisao||0)+1;j.nota='Pausado por você na dock. Continue pelo Maturador.';j.nivel='warn';await gravar(k,j);await stop(j);
       }
-      return {ok:true,job:{id:j.id,status:j.status,nota:j.nota,dockAberto:j.dockAberto===true,atualizadoEm:j.atualizadoEm,lote:C.resumo(j).lote,confirmacaoEmail:j.confirmacaoEmail?{...j.confirmacaoEmail,codigo:codigoDaDock(j)}:null,etapas:j.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado,aviso:e.aviso===true}))}};
+      if(m.tipo==='ESTUDIO_MAT_DOCK_NEXT'){const result=await pularEtapaManual(k,j,m);if(!result.ok)return result;}
+      const fresh=await ler(k);
+      return {ok:true,job:{id:fresh.id,username:fresh.config.username,status:fresh.status,nota:fresh.nota,dockAberto:fresh.dockAberto===true,atualizadoEm:fresh.atualizadoEm,lote:C.resumo(fresh).lote,confirmacaoEmail:fresh.confirmacaoEmail?{...fresh.confirmacaoEmail,codigo:codigoDaDock(fresh)}:null,etapas:fresh.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado,aviso:e.aviso===true}))}};
     })().then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{
@@ -551,7 +588,7 @@
     j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Continuando sozinho (automático)…';
     await chrome.tabs.update(j.tabId,{autoDiscardable:false}).catch(()=>{});await gravar(k,j);agendar(k);
   }
-  chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)todos().then(entries=>{entries.filter(([,j])=>j.status==='ativo').forEach(([k])=>tick(k));entries.filter(([,j])=>j.status==='aguardando'&&j.autoRetomar).forEach(([k,j])=>autoRetomar(k,j));});});
+  chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)todos().then(entries=>{entries.filter(([,j])=>j.status==='ativo').forEach(([k])=>tick(k));entries.filter(([,j])=>j.status==='aguardando'&&j.autoRetomar).forEach(async([k,j])=>{if(!await confirmarCadastroAguardando(k,j))await autoRetomar(k,await ler(k));});});});
   chrome.runtime.onStartup.addListener(()=>todos().then(async entries=>{for(const [k,j]of entries)if(j.status==='ativo'){j.status='pausado';j.nota='O Chrome reiniciou. Confira a conta e continue a preparação.';await gravar(k,j);}}));
   chrome.alarms.create(ALARM,{periodInMinutes:.5});
 })();

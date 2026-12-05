@@ -1,3 +1,9 @@
+## v4.194.0 — Cadastro confirmado sem novo código
+
+O Maturador reconhece a sessão da conta recém-criada na aba do Instagram mesmo quando a API demora a confirmar o login. A retomada automática conclui a etapa antes de procurar outro código de e-mail. O Companion mostra o @ e a posição da conta no lote junto à espera do código, para distinguir a confirmação da próxima conta.
+
+O botão **Próxima etapa** deixa a etapa atual registrada como pulada e segue. No cadastro, se a sessão da conta esperada já estiver confirmada, continua nas etapas do perfil; caso contrário, registra essa conta com erro e passa à próxima conta da fila.
+
 ## v4.193.0 — Cadastro com nome ajustado pelo Instagram
 
 O Maturador prossegue quando o Instagram mantém um nome preenchido, mesmo que ajuste o texto. Continua aguardando correção se o nome ficar vazio ou se e-mail, usuário ou senha não forem mantidos.

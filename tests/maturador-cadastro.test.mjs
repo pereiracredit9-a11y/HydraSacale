@@ -535,6 +535,54 @@ test('retomada do auxiliar mantém o mesmo cadastro e ignora conta já confirmad
 test('Gmail comprado aparece como código API no resumo e cinco contas seguem sem Continuar',async()=>{const x=await fixture({perm:false,step:m=>m.etapa==='cadastro'?(m.codigo?{concluido:true,cadastroEnviado:true,nota:'Conta criada'}:{cadastroEnviado:true,codigoEmail:true}):{concluido:true}});const contas=Array.from({length:5},(_,i)=>({email:'comprar-'+(i+1)+'@mail.com',username:'lote'+i,pulaLogin:true}));const fotos=['data:image/jpeg;base64,YWJj','data:image/jpeg;base64,ZGVm'];assert.equal((await x.start({contas,config:{...base,fotosFeed:fotos}})).ok,true);const enviados=new Set(),pedidos=Array.from({length:5},(_,i)=>({id:'sirius-'+String(i+1).padStart(64,'0'),email:'lote'+i+'@gmail.com',status:'received',codigo:'77777'+i})),api=apiComSirius(async path=>path==='sirius-mail/pedidos'?{pedidos}:path==='hydrasms/pedidos'?{pedidos:[]}:pedidos.find(p=>path.endsWith(p.id.slice(7))));for(let i=0;i<5;i++){await x.drain(30);let j=await x.status();assert.equal(j.precisaEmail.indice,i);assert.equal((await x.call({tipo:'ESTUDIO_MAT_EMAIL',ownerKey:OWNER,jobId:j.id,indice:i,email:'lote'+i+'@gmail.com'})).ok,true);await x.drain(30);j=await x.status();assert.equal(j.codigoHydra,true);assert.equal(j.lote.contas[i].hydra,true);assert.equal(j.email,'lote'+i+'@gmail.com');assert.equal(loteEmailApi(j),true);const msg=await entregarCodigoHydra({job:j,api,enviados,enviar:async codigo=>{assert.equal(codigo,'77777'+i);assert.equal((await x.call({tipo:'ESTUDIO_MAT_RESUME',ownerKey:OWNER,jobId:j.id,codigo})).ok,true);}});assert.match(msg,/enviado ao Instagram/);await x.drain(40);}const j=await x.status();assert.equal(j.status,'concluido');assert.equal(j.lote.contas.length,5);assert.ok(j.lote.contas.every(c=>c.etapas.some(e=>e.id==='cadastro'&&e.status==='concluido')));assert.equal(x.tabs.some(t=>/mail.google|accounts.google/.test(t.url)),false);assert.deepEqual(x.chamadas.mensagens.filter(m=>m.etapa==='foto').map(m=>m.config.foto),[fotos[0],fotos[1],fotos[0],fotos[1],fotos[0]]);});
 test('cadastro já confirmado na sessão continua pelo status sem clicar e respeita pausa ou bloqueio',async()=>{const x=await fixture({perm:false,step:m=>m.etapa==='cadastro'?{codigoEmail:true,cadastroEnviado:true}:{concluido:true}});await x.start({contas:[{email:'comprado@gmail.com',username:'ana1',hydra:true}]});await x.drain(20);const real=x.context.chrome.tabs.sendMessage;x.context.chrome.tabs.sendMessage=async(id,m)=>m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION'?{sessionLooksActive:true,username:'ana1'}:real(id,m);let j=x.job();j.status='pausado';assert.equal((await x.status()).status,'pausado');j.status='aguardando';j.bloqueioInstagram=true;assert.equal((await x.status()).status,'aguardando');delete j.bloqueioInstagram;j.confirmacaoEmail={estado:'enviando',email:j.config.email};assert.equal((await x.status()).status,'ativo');await x.drain(30);assert.equal((await x.status()).status,'concluido');});
 
+test('sessão já confirmada encerra a espera pelo código mesmo com atraso da API e sem painel aberto',async()=>{
+ const x=await fixture({perm:false,step:m=>m.etapa==='cadastro'?{codigoEmail:true,cadastroEnviado:true}:{concluido:true}});
+ await x.start({contas:[{email:'comprado@gmail.com',username:'ana1',hydra:true}],config:{...base,bio:''}});await x.drain(20);
+ const j=x.job();assert.equal(j.status,'aguardando');j.autoRetomar=true;
+ const original=x.context.chrome.tabs.sendMessage;
+ x.context.chrome.tabs.sendMessage=async(id,m)=>m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION'?{sessionLooksActive:true,username:'ana1'}:original(id,m);
+ x.world.identidade='Sessão não confirmada';
+ x.events.alarm({name:'estudio-maturador-tick'});await x.tick();await x.tick();
+ assert.equal(x.job().status,'ativo');
+ await x.drain(3);
+ assert.equal(x.job().etapas.find(e=>e.id==='cadastro').status,'concluido');
+ assert.equal(x.job().emailPendente,undefined);
+ assert.equal(x.job().confirmacaoEmail.estado,'confirmado');
+});
+
+test('botão da dock confirma o cadastro já conectado e segue para a etapa seguinte',async()=>{
+ const x=await fixture({perm:false,step:m=>m.etapa==='cadastro'?{codigoEmail:true,cadastroEnviado:true}:{concluido:true}});
+ await x.start({contas:[{email:'comprado@gmail.com',username:'ana1',hydra:true}]});await x.drain(20);
+ const original=x.context.chrome.tabs.sendMessage;
+ x.context.chrome.tabs.sendMessage=async(id,m)=>m.tipo==='ESTUDIO_CHECK_INSTAGRAM_SESSION'?{sessionLooksActive:true,username:'ana1'}:original(id,m);
+ x.world.identidade='Sessão não confirmada';
+ const r=await x.call({tipo:'ESTUDIO_MAT_DOCK_NEXT',jobId:x.job().id,etapa:'cadastro',indice:0},FROM_IG);
+ assert.equal(r.ok,true);assert.equal(x.job().etapas[0].status,'concluido');assert.equal(x.job().emailPendente,undefined);
+ assert.equal(x.job().confirmacaoEmail.estado,'confirmado');
+});
+
+test('botão da dock pula cadastro sem sessão apenas nesta conta e avança a fila',async()=>{
+ const x=await fixture({perm:false,step:m=>m.etapa==='cadastro'?{codigoEmail:true,cadastroEnviado:true}:{concluido:true}});
+ await x.start({contas:[{email:'comprado@gmail.com',username:'ana1',hydra:true},{email:'comprado@gmail.com',username:'ana2',hydra:true}]});await x.drain(20);
+ const id=x.job().id;
+ const r=await x.call({tipo:'ESTUDIO_MAT_DOCK_NEXT',jobId:id,etapa:'cadastro',indice:0},FROM_IG);
+ assert.equal(r.ok,true);assert.equal(x.job().lote.contas[0].status,'concluido-com-erros');
+ assert.equal(x.job().lote.contas[0].resultado.etapas[0].status,'erro');
+ await x.drain(10);assert.equal(x.job().lote.indice,1);assert.equal(x.job().config.username,'ana2');
+ const stale=await x.call({tipo:'ESTUDIO_MAT_DOCK_NEXT',jobId:id,etapa:'cadastro',indice:0},FROM_IG);
+ assert.equal(stale.ok,false);
+});
+
+test('botão da dock registra etapa comum como pulada e continua sem repeti-la',async()=>{
+ const x=await fixture({step:m=>m.etapa==='bio'?{andamento:true,nota:'Aguardando bio'}:{concluido:true}});
+ x.tabs.push({id:11,url:'https://www.instagram.com/',status:'complete'});
+ const r=await x.call({tipo:'ESTUDIO_MAT_START',ownerKey:OWNER,config:{modo:'existente',username:'ana',bio:'Minha bio',navegar:false},tabId:11});
+ assert.equal(r.ok,true);await x.drain(3);
+ const next=await x.call({tipo:'ESTUDIO_MAT_DOCK_NEXT',jobId:x.job().id,etapa:'bio',indice:null},FROM_IG);
+ assert.equal(next.ok,true);assert.equal(x.job().etapas[0].status,'erro');assert.equal(x.job().etapas[0].pulada,true);
+ await x.drain(5);assert.equal(x.job().status,'concluido-com-erros');
+});
+
 test('Sirius prepara cada conta antes do envio no Instagram, mesmo usando o mesmo e-mail',async()=>{
  const passos=[];const x=await fixture({script:GMAIL_OK,step:m=>{passos.push(m);return m.etapa==='cadastro'&&!m.codigo?{codigoEmail:true,cadastroEnviado:true,nota:'aguardando'}:{concluido:true};}});
  const contas=[{email:'sirius@gmail.com',username:'sirius1',hydra:true,pulaLogin:true},{email:'sirius@gmail.com',username:'sirius2',hydra:true,pulaLogin:true}];

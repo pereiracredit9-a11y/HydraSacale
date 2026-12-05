@@ -17,7 +17,7 @@ test('dock no Chrome: abertura explícita, código, DOM estável, teclado e text
   const page=path.join(dir,'preview.html');
   const html=`<!doctype html><html><meta charset="utf-8"><body style="background:#101116;color:#ddd;font:16px system-ui"><h1>Companion · Etapas</h1><p>Prévia local da dock lateral</p><script>
   const job={id:'job',status:'ativo',nota:'Configurando o perfil profissional…',etapas:[{id:'bio',nome:'Biografia',status:'concluido'},{id:'profissional',nome:'Conta profissional',status:'executando'},{id:'story',nome:'Publicar Story',status:'pendente'}]};
-  let pauses=0;window.chrome={runtime:{sendMessage:async m=>{if(m.tipo==='ESTUDIO_MAT_DOCK_PAUSE'){pauses++;job.status='pausado';job.nota='Pausado por você';}return {ok:true,job:structuredClone(job)};}}};
+  let pauses=0,nexts=0;window.chrome={runtime:{sendMessage:async m=>{if(m.tipo==='ESTUDIO_MAT_DOCK_PAUSE'){pauses++;job.status='pausado';job.nota='Pausado por você';}if(m.tipo==='ESTUDIO_MAT_DOCK_NEXT')nexts++;return {ok:true,job:structuredClone(job)};}}};
   </script><script>${desenho}</script><script>${cenas}</script><script>${script}</script><script>
   (async()=>{try{
     await new Promise(r=>setTimeout(r,50));const sh=document.querySelector('#hydra-companion-dock').shadowRoot;
@@ -40,6 +40,7 @@ test('dock no Chrome: abertura explícita, código, DOM estável, teclado e text
     sh.querySelector('.rail').click();
     await new Promise(r=>setTimeout(r,50));job.status='ativo';job.confirmacaoEmail={estado:'aguardando',email:'demo@outlook.com'};await EstudioCompanionDock.atualizar();
     check(sh.querySelector('.code-title').textContent==='Esperando o código','waiting state');
+    check(!sh.querySelector('.next').hidden,'next stage button visible');sh.querySelector('.next').click();await new Promise(r=>setTimeout(r,50));check(nexts===1,'next stage command sent');
     const originalRow=sh.querySelector('li');job.confirmacaoEmail={estado:'enviando',email:'demo@outlook.com',codigo:'654321'};job.nota='Confirmando o código';await EstudioCompanionDock.atualizar();
     check(sh.querySelector('.code-digits').textContent==='654321','received code visible');check(sh.querySelector('li')===originalRow,'rows are preserved across updates');
     sh.querySelector('.close').click();await EstudioCompanionDock.atualizar();check(sh.querySelector('.panel').hidden,'updates do not reopen panel');document.body.dataset.result='OK';

@@ -1,6 +1,6 @@
 // Isolated UI: only receives the safe, tab-scoped routine summary from the worker.
 (() => {
-  const VERSION='4.193.0';
+  const VERSION='4.194.0';
   if(globalThis.EstudioCompanionDock?.versao===VERSION)return;
   globalThis.EstudioCompanionDock?.destruir?.();
   let host,root,timer,closed=false,opened=false,busy=false,last=null,signature='',scene;
@@ -25,8 +25,9 @@
       .panel{background:linear-gradient(145deg,#1c1b22,#0d0d12 65%);border-color:#ffffff25}.rail{background:linear-gradient(155deg,#282630,#111116 70%);border-color:#ffffff30}.badge{background:#585064}.panel li{grid-template-columns:30px 1fr}.panel li i{position:relative;border:0;width:30px;height:30px;display:grid;place-items:center}.panel li i .mp-mini{position:absolute;inset:0}.panel li i:has(.mp-mini){font-size:0}.panel li.active{background:#ffffff0b}.panel li.ok i::after,.panel li.error i::after{position:absolute;right:-4px;bottom:-2px;border-radius:50%;background:#15221b;color:#9be3c4;content:'✓';font:700 9px/14px system-ui;width:14px;height:14px}.panel li.error i::after{content:'!';background:#46261f;color:#ffc49e}.panel .logo{height:36px;width:36px}.logo .mb-bot{position:relative;display:block}.logo .mb-pulo,.logo .mb-balanco{position:relative;display:block;width:100%;height:100%}.logo .mb-balanco>:is(canvas,svg){position:absolute;inset:0;width:100%;height:100%}.panel[hidden] *{animation-play-state:paused!important}
       ${mono?.CSS_PROGRESSO||''}
       .queue-status{font-size:11px;color:#a6a3b3;margin:12px 0}.queue-failures{font-size:10px;color:#d7af99;margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}.email-code{margin:14px 0;padding:16px;border:1px solid #ffffff24;border-radius:16px;background:#ffffff05}.code-head{display:flex;gap:10px;align-items:center}.code-icon{width:35px;height:35px;border-radius:10px;display:grid;place-items:center;background:#ffffff0a;color:#dbcba9;font-size:21px}.code-title{display:block;font-size:14px;margin-top:3px}.code-email{color:#bfbacb;font-size:11px;margin:11px 0;overflow-wrap:anywhere}.code-digits{display:block;font:500 27px/1.4 ui-monospace,monospace;letter-spacing:7px;text-align:center;padding:12px 6px;border:1px solid #ffffff13;border-radius:10px;background:#09090d;color:#eee}.email-code[data-state="aguardando"] .code-digits{color:#817a8f;border-style:dashed}.code-detail{font-size:11px;color:#b0aabb;line-height:1.6;margin:10px 0 0}.email-code[data-state="recebido"],.email-code[data-state="enviando"],.email-code[data-state="confirmado"]{border-color:#b8d4bc55}.email-code[data-state="erro"]{border-color:#d7af9955}.panel .note{line-height:1.65}.panel li p[hidden]{display:none!important}
+      .next{width:100%;margin:4px 0 8px;padding:10px;border:1px solid #9be3c488;border-radius:12px;background:#264536;color:#d9ffe9;font-weight:650}.next:disabled{opacity:.5}
       @media(prefers-reduced-motion:reduce){.fill{transition:none}}
-    </style><div class="dock"><section class="panel" aria-label="Etapas da rotina" hidden><header><div><small>Companion · ao vivo</small><strong>Seu progresso</strong></div><button class="close" aria-label="Recolher etapas">×</button></header><p class="note" role="status" aria-live="polite"></p><div class="track"><div class="fill"></div></div><ol></ol><button class="pause" type="button">Pausar preparação</button><p class="hint">Resultados salvos automaticamente · Hydra Scale</p></section><button class="rail" type="button" aria-label="Ver etapas da rotina Hydra Scale" aria-expanded="false"><span class="logo">H</span><span class="badge">•••</span><span class="dots">⋮</span></button></div>`;
+    </style><div class="dock"><section class="panel" aria-label="Etapas da rotina" hidden><header><div><small>Companion · ao vivo</small><strong>Seu progresso</strong></div><button class="close" aria-label="Recolher etapas">×</button></header><p class="note" role="status" aria-live="polite"></p><div class="track"><div class="fill"></div></div><ol></ol><button class="next" type="button">Próxima etapa</button><button class="pause" type="button">Pausar preparação</button><p class="hint">Resultados salvos automaticamente · Hydra Scale</p></section><button class="rail" type="button" aria-label="Ver etapas da rotina Hydra Scale" aria-expanded="false"><span class="logo">H</span><span class="badge">•••</span><span class="dots">⋮</span></button></div>`;
     root.querySelector('.rail').onclick=()=>abrir(!opened,true);
     root.querySelector('.close').onclick=()=>abrir(false,true);
     const emailCard=make('section');emailCard.className='email-code';emailCard.hidden=true;emailCard.setAttribute('aria-label','Confirmação por e-mail');
@@ -45,6 +46,14 @@
       const btn=root.querySelector('.pause');btn.disabled=true;
       try{await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_DOCK_PAUSE',jobId:last.id});await consultar();}catch{root.querySelector('.note').textContent='Recarregue a aba para reconectar o Companion.';}finally{btn.disabled=false;}
     };
+    root.querySelector('.next').onclick=async()=>{
+      const etapa=last?.etapas?.find(e=>!['concluido','erro'].includes(e.status));if(!last?.id||!etapa)return;
+      const btn=root.querySelector('.next');btn.disabled=true;
+      try{const r=await chrome.runtime.sendMessage({tipo:'ESTUDIO_MAT_DOCK_NEXT',jobId:last.id,etapa:etapa.id,indice:last.lote?.indice??null});
+        if(r?.ok)mostrar(r.job);else root.querySelector('.note').textContent=r?.nota||'Confira a etapa atual antes de avançar.';
+      }catch{root.querySelector('.note').textContent='Não consegui avançar. Confira a conexão do Companion.';}finally{btn.disabled=false;}
+    };
+    const nextHint=make('p','Se o cadastro não estiver confirmado, esta conta será pulada.');nextHint.className='hint next-hint';root.querySelector('.next').after(nextHint);
     document.documentElement.append(host);
     document.addEventListener('visibilitychange',visibilidade);visibilidade();
   }
@@ -56,7 +65,8 @@
     const notas={aguardando:'Acompanhando sua caixa de entrada. Assim que o código chegar, ele aparece aqui.',recebido:'Código encontrado. Preparando a confirmação no Instagram.',enviando:'Confirmando este código no Instagram. Aguarde o resultado.',confirmado:'O Instagram confirmou o cadastro com este e-mail.',erro:'Esta conta ficou com erro. Confira o resultado registrado na fila.'};
     card.dataset.state=estado;texto(card.querySelector('.code-title'),rotulos[estado]||'Confirmação do cadastro');texto(card.querySelector('.code-email'),info.email);
     texto(card.querySelector('.code-digits'),/^\d{6}$/.test(info.codigo||'')?info.codigo:estado==='aguardando'?'••••••':estado==='confirmado'?'✓':'—');
-    texto(card.querySelector('.code-detail'),notas[estado]||'Acompanhe o resultado desta conta.');
+    const perfil=job?.lote&&job.username?'Conta '+(job.lote.indice+1)+'/'+job.lote.total+' · @'+job.username+'. ':'';
+    texto(card.querySelector('.code-detail'),perfil+(notas[estado]||'Acompanhe o resultado desta conta.'));
   }
   function mostrar(job){
     const next=JSON.stringify(job);if(next===signature)return;signature=next;
@@ -67,9 +77,11 @@
     root.querySelector('.note').textContent=job?.nota||'Nenhuma preparação nesta aba. Inicie uma rotina no Maturador.';
     root.querySelector('.fill').style.width=(steps.length?finished/steps.length*100:0)+'%';
     root.querySelector('.pause').hidden=job?.status!=='ativo';
+    root.querySelector('.next').hidden=!['ativo','aguardando'].includes(job?.status)||!steps.some(e=>!['concluido','erro'].includes(e.status));
+    root.querySelector('.next-hint').hidden=root.querySelector('.next').hidden||steps.find(e=>!['concluido','erro'].includes(e.status))?.id!=='cadastro';
     mostrarCodigo(job);
     const fila=job?.lote,queue=root.querySelector('.queue-status'),failures=root.querySelector('.queue-failures');queue.hidden=!fila;
-    if(fila){const atual=fila.contas[fila.indice],emails=[...new Set(fila.contas.map(c=>c.email))],mesmas=fila.contas.filter(c=>c.email===atual?.email),pos=fila.contas.slice(0,fila.indice+1).filter(c=>c.email===atual?.email).length;texto(queue,'Conta '+(fila.indice+1)+'/'+fila.total+' · E-mail '+(emails.indexOf(atual?.email)+1)+'/'+emails.length+' · Perfil '+pos+'/'+mesmas.length);const erros=fila.contas.filter(c=>c.erro);failures.hidden=!erros.length;texto(failures,erros.map(c=>'@'+c.username+': '+c.erro).join('\n'));}else failures.hidden=true;
+    if(fila){const atual=fila.contas[fila.indice],emails=[...new Set(fila.contas.map(c=>c.email))],mesmas=fila.contas.filter(c=>c.email===atual?.email),pos=fila.contas.slice(0,fila.indice+1).filter(c=>c.email===atual?.email).length;texto(queue,'Conta '+(fila.indice+1)+'/'+fila.total+' · @'+(atual?.username||job.username)+' · E-mail '+(emails.indexOf(atual?.email)+1)+'/'+emails.length+' · Perfil '+pos+'/'+mesmas.length);const erros=fila.contas.filter(c=>c.erro);failures.hidden=!erros.length;texto(failures,erros.map(c=>'@'+c.username+': '+c.erro).join('\n'));}else failures.hidden=true;
     const current=steps.find(e=>!['concluido','erro'].includes(e.status));
     if(scene)mono.atualizarCenaProgresso(scene,mono.visualProgresso(job));
     const lista=root.querySelector('ol'),ativos=new Set();
