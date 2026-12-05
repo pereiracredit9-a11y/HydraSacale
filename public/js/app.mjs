@@ -26,7 +26,7 @@ import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
-import {vRedirecionador,instalarRedirecionador} from './bio-redirect-view.mjs?v=4';
+import {vRedirecionador,instalarRedirecionador} from './bio-redirect-view.mjs?v=5';
 import {EXTRAS_PADRAO} from './bio-model.mjs';
 import {vPainelContas} from './hydra-contas.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";

@@ -1,6 +1,6 @@
 // Painel da Hydra Priv › Redirecionador: lista de links e editor com prévia ao vivo da página /r/.
 import {TEXTOS,NOMES} from "./redir-idiomas.mjs?v=2";
-import {renderRedirect} from "./redir-pagina.mjs?v=1";
+import {renderRedirect} from "./redir-pagina.mjs?v=2";
 import {COR_PADRAO,CORES,corValida,slugificar,slugDeNome,slugFeio,pareceUrl,destinoTelegram} from "./redir-regras.mjs?v=1";
 import {processarVideo} from "./redir-video.mjs?v=1";
 const contexto=S=>S.integracaoId+"/"+S.contaId;
@@ -10,7 +10,7 @@ const ICONE=svg('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d=
 const ICONE_FOTO=svg('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/>');
 const ICONE_VIDEO=svg('<rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 10 6-3v10l-6-3"/>');
 const cliquesTxt=n=>n==null?"contagem indisponível":n===1?"1 clique":n.toLocaleString("pt-BR")+" cliques";
-const novoLink=()=>({nome:"",slug:"",destino:"",titulo:"",frase:"",foto:"",espera:5,ativo:true,cor:COR_PADRAO,maior18:true,arroba:true,ofuscar:true,video:"",poster:"",videoOfuscado:false});
+const novoLink=()=>({nome:"",slug:"",destino:"",titulo:"",frase:"",foto:"",espera:5,ativo:true,cor:COR_PADRAO,maior18:true,assinatura:"",ofuscar:true,video:"",poster:"",videoOfuscado:false});
 
 const livre=(d,base,id)=>{const usados=new Set(d.links.filter(l=>l.id!==id).map(l=>l.slug));let s=base;for(let n=2;s&&usados.has(s);n++)s=base+"-"+n;return s;};
 const slugDoForm=(d,f)=>(pareceUrl(f.slug)?"":slugificar(f.slug).slice(0,40))||livre(d,slugDeNome(f.nome),f.id);
@@ -21,8 +21,8 @@ const caminhoDoForm=(d,f)=>`/r/${slugPaginaDe(d)}/${slugDoForm(d,f)||"nome-do-li
 // A prévia usa o mesmo HTML da página pública.
 export function htmlPrevia(d,f,ui={}){
   const espera=Math.min(15,Math.max(3,Math.round(Number(f.espera))||5));
-  const link={titulo:f.titulo,frase:f.frase,foto:f.foto,espera,cor:corValida(f.cor),maior18:f.maior18!==false,arroba:f.arroba!==false,ofuscar:f.ofuscar!==false,textos:semVazios(f.textos),poster:f.poster,destino:"#"};
-  return renderRedirect({nome:d.nome,usuario:d.usuario,avatar:d.avatar,link},{previa:{idioma:ui.idioma||"pt",estado:ui.estado||"verificando",videoSrc:f.videoLocal||(f.tocar?f.video:"")}});
+  const link={titulo:f.titulo,frase:f.frase,foto:f.foto,espera,cor:corValida(f.cor),maior18:f.maior18!==false,assinatura:f.assinatura,ofuscar:f.ofuscar!==false,textos:semVazios(f.textos),poster:f.poster,destino:"#"};
+  return renderRedirect({nome:d.nome,avatar:d.avatar,link},{previa:{idioma:ui.idioma||"pt",estado:ui.estado||"verificando",videoSrc:f.videoLocal||(f.tocar?f.video:"")}});
 }
 const semVazios=textos=>Object.fromEntries(Object.entries(textos||{}).map(([i,t])=>[i,Object.fromEntries(Object.entries(t).filter(([,v])=>String(v).trim()))]));
 
@@ -56,11 +56,10 @@ function editor(d,f,ui,esc){
         ${solta("foto",fotoAtual?`<img src="${esc(fotoAtual)}" alt="">`:ICONE_FOTO,f.enviando==="foto"?"Enviando a foto…":"Arraste uma foto ou clique",f.foto?"Foto própria deste link.":d.avatar?"Agora usa a foto da sua página.":"Sua página ainda não tem foto: envie uma.","image/png,image/jpeg,image/webp",f.enviando==="foto")}
         ${f.foto?'<div class="redir-acoes"><button type="button" class="btn sm" data-redir-acao="semFoto">Usar a foto da página</button></div>':""}
         ${campo("Título (opcional)","titulo",'maxlength="80" placeholder="Usa o nome da página"')}
+        ${campo("Nome/@ abaixo do título (opcional)","assinatura",'maxlength="80" placeholder="Vazio não mostra nada" autocomplete="off"')}
         ${campo("Frase (opcional)","frase",'maxlength="140" placeholder="Meu conteúdo exclusivo está logo ali"')}
         <div class="bio-campo">Cor de destaque<div class="redir-cores" role="group" aria-label="Cor de destaque">${CORES.map(c=>`<button type="button" class="redir-cor" style="--c:${c}" data-redir-acao="cor" data-redir-cor="${c}" aria-label="Cor ${c}" aria-pressed="${c===cor}"></button>`).join("")}<label class="redir-cor-livre">Outra<input type="color" data-redir-campo="cor" value="${cor}"></label></div></div>
-        ${chave("maior18","Selo 18+","Mostra o selo sobre a foto.",f.maior18!==false)}
-        ${chave("arroba","Mostrar o @",d.usuario?"Mostra @"+esc(d.usuario)+" abaixo do nome.":"Sua página não tem @ cadastrado.",f.arroba!==false)}
-      </section>
+        ${chave("maior18","Selo 18+","Mostra o selo sobre a foto.",f.maior18!==false)}      </section>
       ${video}${textos}
     </div>
     <aside class="redir-lado${ui.aberta?" aberta":""}" aria-label="Prévia ao vivo">

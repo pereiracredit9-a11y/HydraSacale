@@ -41,7 +41,7 @@ test("página pública: verificação automática sem caixinha, selo 18+, noinde
   assert.match(html,/data-espera="7"/);assert.match(html,/id="redirNumero"[^>]*>7</);
   assert.match(html,/id="redirStatus"[^>]*>Verificando…</);assert.match(html,/Aguarde 7 segundos… Já já você será redirecionado\./);
   assert.doesNotMatch(html,/checkbox|redirCaixa|Sou humano/);
-  assert.match(html,/class="selo18"[^>]*>18\+</);assert.match(html,/@meuperfil/);assert.match(html,/--cor:#22cc88/);assert.match(html,/Só para &lt;maiores&gt;/);
+  assert.match(html,/class="selo18"[^>]*>18\+</);assert.match(html,/--cor:#22cc88/);assert.match(html,/Só para &lt;maiores&gt;/);
   assert.match(html,/<a (?![^>]*\shidden)[^>]*id="redirManual"(?![^>]*\shidden)[^>]*>Não foi redirecionado\? Toque aqui<\/a>/,"botão manual sempre visível");
   for(const i of ["en","es","pt"])assert.match(html,new RegExp(`id="redirIdioma-${i}"`));
   assert.match(html,/name="robots" content="noindex/);assert.match(html,/prefers-reduced-motion/);
@@ -50,10 +50,28 @@ test("página pública: verificação automática sem caixinha, selo 18+, noinde
   assert.doesNotMatch(html,/recaptcha|cloudflare|google|gtag|facebook|<link /i);
   const scripts=[...html.matchAll(/<script\b[^>]*>/g)].map(m=>m[0]);
   assert.equal(scripts.length,1);assert.match(scripts[0],/src="\/js\/redir-public\.mjs\?v=\d+"/);
-  const [sem]=normalizarLinks([link({maior18:false,arroba:false})]),h2=renderRedirect({nome:"P",usuario:"meuperfil",avatar:"",link:sem});
-  assert.doesNotMatch(h2,/class="selo18"/);assert.doesNotMatch(h2,/@meuperfil/);
+  const [sem]=normalizarLinks([link({maior18:false})]),h2=renderRedirect({nome:"P",avatar:"",link:sem});
+  assert.doesNotMatch(h2,/class="selo18"/);
   const previa=renderRedirect({nome:"P",avatar:"",link:l},{previa:{idioma:"en",estado:"ok"}});
   assert.doesNotMatch(previa,/<script|<noscript/);assert.match(previa,/Verified ✓/);assert.match(previa,/data-estado="ok"/);assert.ok(!previa.includes('href="https://t.me'),"prévia não navega");
+});
+
+test("nome e @ da página não aparecem abaixo do título; só o texto que o dono preencher",()=>{
+  const pagina={nome:"costacleidson02",usuario:"costacleidson002",avatar:"https://example.com/a.jpg"};
+  // Link já salvo (sem o campo, e com a antiga opção do @ ligada) e link novo com o campo vazio.
+  const antigo={...link({titulo:"ValdirSamuck +18"}),arroba:true};
+  const [vazio]=normalizarLinks([link({titulo:"ValdirSamuck +18",assinatura:"   "})]);
+  for(const l of [antigo,vazio])for(const html of [renderRedirect({...pagina,link:l}),renderRedirect({...pagina,link:l},{previa:{}})]){
+    assert.match(html,/<h1>ValdirSamuck \+18<\/h1>/);assert.doesNotMatch(html,/costacleidson|class="quem"/);
+  }
+  const [com]=normalizarLinks([link({titulo:"ValdirSamuck +18",assinatura:"Valdir <3 · @valdir"})]);
+  assert.equal(com.assinatura,"Valdir <3 · @valdir");
+  const html=renderRedirect({...pagina,link:com});
+  assert.match(html,/<p class="quem">Valdir &lt;3 · @valdir<\/p>/);assert.doesNotMatch(html,/costacleidson/);
+  const dados=painelDe([]),editor=verPainel({contexto:"i/c",dados,form:{...com}});
+  assert.match(editor,/Nome\/@ abaixo do título/);assert.match(editor,/data-redir-campo="assinatura" value="Valdir &lt;3 · @valdir"/);
+  assert.match(editor,/class=&quot;quem&quot;&gt;Valdir/,"a prévia mostra o texto preenchido");
+  assert.doesNotMatch(editor,/Mostrar o @/);
 });
 
 test("endereço curto vem do nome, nunca do destino",()=>{

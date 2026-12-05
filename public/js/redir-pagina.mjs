@@ -59,11 +59,11 @@ const BANDEIRAS={
 };
 
 // previa: {idioma, estado:"ok"|"verificando", videoSrc}. Na prévia não há script nem navegação.
-export function renderRedirect({nome,usuario,avatar,link},{previa}={}){
+export function renderRedirect({nome,avatar,link},{previa}={}){
   const titulo=link.titulo||nome||"Hydra",foto=link.foto||avatar,seg=link.espera||5,textos=textosDe(link.textos);
   const idioma=previa&&IDIOMAS.includes(previa.idioma)?previa.idioma:"pt",ok=previa?.estado==="ok",t=textos[idioma]||TEXTOS.pt;
-  const arroba=link.arroba!==false&&usuario?"@"+String(usuario).replace(/^@/,""):"";
-  const quem=[nome&&nome!==titulo?nome:"",arroba].filter(Boolean).join(" · ");
+  // Abaixo do título só entra o que o dono escrever no link; nome e @ da página nunca aparecem sozinhos.
+  const quem=String(link.assinatura||"").trim();
   const videoSrc=previa?previa.videoSrc:link.video,poster=link.poster?` poster="${esc(link.poster)}"`:"";
   const midia=videoSrc?`<video muted autoplay loop playsinline preload="auto" disableremoteplayback aria-hidden="true"${poster} src="${esc(videoSrc)}"></video>`:link.poster?`<img src="${esc(link.poster)}" alt="">`:"";
   // Com movimento reduzido o vídeo some e fica a capa.
