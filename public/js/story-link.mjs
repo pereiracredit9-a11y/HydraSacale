@@ -6,6 +6,15 @@ import {botaoGravado,areaAdesivo} from './story-botao.mjs?v=1';
 import { vReplicasStory } from './story-replicas.mjs';
 import { vPostarTodoDia } from './story-todo-dia.mjs?v=1';
 import { companionDesatualizado, BOTAO_DOURADO, garantirEstiloDourado } from "./companion-atualizar-aviso.mjs?v=1";
+// Conta que recebe o Story: a escolhida na lista ou, no automático, a que está logada na aba do Instagram.
+export function usuarioDoStory(d, contaPainel = "") {
+  const aba = (d.diagnostico?.abas || []).find(a => a.id === d.instagramTabId);
+  return String(d.contaAlvo || aba?.username || contaPainel || "").replace(/^@/, "");
+}
+function vEscolhaConta(d, esc, bloqueado) {
+  const nomes = [...new Set((d.contasStory || []).map(c => String(c.usuario || c.conta || "").replace(/^@/, "")).filter(Boolean))];
+  return `<select id="stContaAlvo" class="story-conta-alvo" aria-label="Conta que recebe o Story" ${bloqueado ? "disabled" : ""}><option value="">Conta logada neste Chrome (automático)</option>${nomes.map(n => `<option value="${esc(n)}" ${d.contaAlvo === n ? "selected" : ""}>@${esc(n)}</option>`).join("")}${d.contaAlvo && !nomes.includes(d.contaAlvo) ? `<option value="${esc(d.contaAlvo)}" selected>@${esc(d.contaAlvo)}</option>` : ""}</select>`;
+}
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
@@ -27,7 +36,7 @@ export function vStoryLink(S, esc, IC) {
   const extInstalada = !!d.extensaoInstalada, extAntiga = extInstalada && companionDesatualizado(d.extensaoVersao);
   if (extAntiga) garantirEstiloDourado();
   const estilo = estiloSticker(d),mencaoPos=estiloMencao(d),abas = d.diagnostico?.abas || [];
-  const alvo = abas.find(a => a.id === d.instagramTabId), esperado = (S.estado?.contas?.find(c => c.id === S.contaId && c.rede === "instagram") || S.estado?.contas?.find(c => c.rede === "instagram"))?.usuario || "conta selecionada";
+  const alvo = abas.find(a => a.id === d.instagramTabId), contaPainel = (S.estado?.contas?.find(c => c.id === S.contaId && c.rede === "instagram") || S.estado?.contas?.find(c => c.rede === "instagram"))?.usuario || "", esperado = usuarioDoStory(d, contaPainel) || "conta selecionada";
   const podePreparar = podePrepararStory(d);
   const aguardando = !!d.aguardandoPublicacao;
   const bloqueado = aguardando || !!d.publicacaoIndefinida || !!d.publicado || !!d.agendado;
@@ -62,7 +71,7 @@ export function vStoryLink(S, esc, IC) {
 
     <div class="story-layout-grade">
       <section class="cartao story-form">
-        <div class="story-conexao"><div><span class="rotulo">PUBLICANDO EM</span><p class="story-conta"><b>@${esc(esperado)}</b><span class="story-conta-status ${alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase()?"conectada":""}">${alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase()?"Conta identificada":"Verificar conta"}</span></p></div><button class="btn sm" data-acao="storyTestarConexao" ${d.conexaoTestando ? "disabled" : ""}>${d.conexaoTestando ? "Testando…" : "Testar conexão"}</button>
+        <div class="story-conexao"><div><span class="rotulo">PUBLICANDO EM</span>${vEscolhaConta(d, esc, bloqueado)}<p class="story-conta"><b>@${esc(esperado)}</b><span class="story-conta-status ${alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase()?"conectada":""}">${alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase()?"Conta identificada":"Verificar conta"}</span></p></div><button class="btn sm" data-acao="storyTestarConexao" ${d.conexaoTestando ? "disabled" : ""}>${d.conexaoTestando ? "Testando…" : "Testar conexão"}</button>
           <p role="status">${esc(d.diagnostico?.note || "Teste para identificar as abas e o perfil conectado neste navegador.")}</p>
           ${abas.length ? `<label for="stAbaInstagram">Aba que receberá o Story</label><select id="stAbaInstagram" ${bloqueado ? "disabled" : ""}><option value="">Selecione uma aba</option>${abas.map(a=>`<option value="${a.id}" ${d.instagramTabId===a.id?"selected":""}>${esc(a.username?"@"+a.username:"Perfil não identificado")} · aba ${a.id}${a.sessionLooksActive?"":" · entrar na conta"}</option>`).join("")}</select>` : ""}
           ${alvo && !alvo.username ? `<label class="story-confirmar"><input id="stConfirmarConta" type="checkbox" ${d.confirmarConta?"checked":""}> Conferi no Instagram que esta aba está em @${esc(esperado)}.</label>` : ""}
@@ -92,7 +101,7 @@ export function vStoryLink(S, esc, IC) {
         <label class="campo" for="stCampanha">Campanha da Biblioteca<select id="stCampanha" ${bloqueado?'disabled':''}><option value="">Sem campanha</option>${(d.campanhasStory||[]).map(c=>`<option value="${esc(c.id)}" ${d.campanhaId===c.id?'selected':''}>${esc(c.nome)}</option>`).join('')}</select><small>Vincule o rascunho a uma campanha já salva na Biblioteca.</small></label>
         ${vSalvarRascunhoStory(d,esc)}
         <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
-          ${d.agendado ? `<div class="pill" role="status">Agendado para ${esc(new Date(d.agendadoQuando).toLocaleString("pt-BR"))}</div>` : d.publicado ? `<div class="pill st-publicado" role="status">Publicado no Instagram</div>` : d.publicacaoIndefinida ? `
+          ${d.agendado ? `<div class="pill" role="status">Agendado para ${esc(new Date(d.agendadoQuando).toLocaleString("pt-BR"))}</div>` : d.publicado ? `<div class="pill st-publicado" role="status">Publicado no Instagram${d.publicadoEm?" · @"+esc(d.publicadoEm):""}</div><button type="button" class="btn sm prim" data-acao="storyOutraConta">Postar em outra conta</button><small class="ajuda" style="flex-basis:100%">Entre na próxima conta no Instagram deste Chrome e toque em Postar em outra conta: o mesmo vídeo, link e sticker continuam aqui.</small>` : d.publicacaoIndefinida ? `
             <div class="erro-post" role="alert">O Instagram não confirmou o envio. Confira seu perfil antes de tentar novamente; não clique em publicar outra vez enquanto não verificar.</div>
           ` : aguardando ? `
             <div class="ajuda" style="flex-basis:100%">Você confirma a publicação. Escolha enviar agora ou agendar para outro horário.</div>

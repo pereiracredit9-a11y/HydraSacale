@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createECDH, randomBytes, createHmac } from "node:crypto";
-import { avaliarAlertas, validarPreferencias, relogio } from "../lib/alertas.mjs";
+import { avaliarAlertas, validarPreferencias, relogio, marcoViews } from "../lib/alertas.mjs";
 import { Notificacoes, assinaturaWebhookValida, metricasDoPost } from "../lib/notificacoes.mjs";
 import { vAlertas } from "../public/js/alertas-view.mjs";
 import { Zernio } from "../lib/zernio.mjs";
@@ -19,10 +19,23 @@ test("fuso brasileiro e preferências rejeitam Sharkbot antes da integração", 
   assert.throws(() => validarPreferencias({ desconhecido: true }));
   assert.deepEqual(validarPreferencias({ viral: false }), { viral: false });
 });
+test("marcos de views a cada 5 mil a partir de 5 mil, por vídeo e no total do dia", () => {
+  let estado = iniciar({ videos: [{ id: "v", views: 3000 }] });
+  const passo = (views) => { const r = avaliarAlertas(dados({ videos: [{ id: "v", views }] }), estado); estado = r.estado; return r.eventos.filter(e => e.tipo === "viral").map(e => e.title.replace(/^.*?: /, "")); };
+  assert.deepEqual(passo(4999), []);
+  assert.deepEqual(passo(5200), ["vídeo bateu 5.000 views"]);
+  assert.deepEqual(passo(9999), []);
+  assert.deepEqual(passo(40100), ["vídeo bateu 40.000 views"]);
+  assert.deepEqual(passo(45000), ["vídeo bateu 45.000 views"]);
+  assert.deepEqual(passo(49000), []);
+  assert.deepEqual(passo(50001), ["vídeo bateu 50.000 views"]);
+  assert.equal(marcoViews(4999), 0); assert.equal(marcoViews(44999), 40000); assert.equal(marcoViews(1_234_567), 1_230_000);
+});
+
 test("viral não avisa histórico, agrupa saltos, não repete ou perde contador após correção", () => {
   const estado = iniciar({ videos: [{ id: "v", views: 9000 }] });
   let r = avaliarAlertas(dados({ videos: [{ id: "v", views: 110000 }] }), estado);
-  assert.equal(r.eventos.length, 1); assert.match(r.eventos[0].tag, /100000$/);
+  assert.equal(r.eventos.length, 1); assert.match(r.eventos[0].tag, /-110000$/);
   assert.equal(avaliarAlertas(dados({ videos: [{ id: "v", views: 110000 }] }), r.estado).eventos.length, 0);
   r = avaliarAlertas(dados({ videos: [{ id: "v", views: 500 }] }), r.estado);
   assert.equal(avaliarAlertas(dados({ videos: [{ id: "v", views: 110000 }] }), r.estado).eventos.length, 0);

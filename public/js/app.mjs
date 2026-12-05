@@ -51,7 +51,7 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
 import { lerFilaDoDom } from "./fila-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=20261205-tododia1";
+import { vStoryLink, podePrepararStory, usuarioDoStory } from "./story-link.mjs?v=20261205-conta1";
 import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
@@ -151,7 +151,7 @@ async function testarConexaoStory() {
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
   try {
-    const r=await pedirCompanion("ESTUDIO_STORY_DIAGNOSTICAR","ESTUDIO_STORY_DIAGNOSTICO_RESULT",{expectedUsername:contaDe("instagram")?.usuario,tabId:d.instagramTabId},60_000);
+    const r=await pedirCompanion("ESTUDIO_STORY_DIAGNOSTICAR","ESTUDIO_STORY_DIAGNOSTICO_RESULT",{expectedUsername:d.contaAlvo||undefined,tabId:d.instagramTabId},60_000);
     if(contexto!==S.integracaoId+"/"+S.contaId) throw Error("A conta mudou durante o teste. Faça o teste novamente.");
     if(!r?.ok) throw Error(r?.note || "A conexão não pôde ser verificada.");
     d.diagnostico={...r,conferidoEm:new Date().toISOString()}; d.instagramTabId=r.selecionada || d.instagramTabId;
@@ -3130,6 +3130,12 @@ document.addEventListener("click", async (ev) => {
     if (!mencaoReplicaValida(j.mencao)) return aviso("Menção inválida: use só o @usuário (letras, números, ponto e _).", true);
     j.estado = "aguardando"; j.quando = Date.now(); j.proximaChecagem = 0; j.nota = ""; render(); processarReplicasStory(); return;
   }
+  // Mesmo Story em outra conta: mantém mídia, link e sticker; libera preparar e publicar de novo.
+  if (a === "storyOutraConta") {
+    const d=S.storyLink;Object.assign(d,{aguardandoPublicacao:false,publicacaoIndefinida:false,publicado:false,publicadoEm:"",draftId:null,ajustesManuais:false,estiloConfirmado:false,linkVerificado:false,mediaId:null,agendado:false,agendadoQuando:null,jobId:null,contaAlvo:"",diagnostico:null,confirmarConta:false});
+    salvarStoryPublicationState();render();
+    return comBotao(el,async()=>{try{const r=await testarConexaoStory();aviso(r.note||"Conta identificada.");}catch(e){aviso(e.message,true);}});
+  }
   if (a === "storyLimpar") {
     if(S.storyLink.midiaPreview?.startsWith('blob:'))URL.revokeObjectURL(S.storyLink.midiaPreview);
     S.storyLink = { arquivo: null, midiaPreview: "", tipoMidia: "image", link: "", textoBotao: "Ver mais", corBotao: "#ffffff", tamanhoBotao: 100, stickerX:50,stickerY:70,quando: "",repetir23h:true,campanhaId:'',campanhaNome:'',campanhasStory:S.storyLink.campanhasStory||[],contasStory:S.storyLink.contasStory||[],todoDia:S.storyLink.todoDia, extensaoInstalada: S.storyLink.extensaoInstalada,extensaoVersao:S.storyLink.extensaoVersao, aguardandoPublicacao: false, publicacaoIndefinida: false, publicado: false };
@@ -3178,7 +3184,7 @@ document.addEventListener("click", async (ev) => {
         window.postMessage({
           tipo: "ESTUDIO_STORY_PREPARAR",
           requestId,
-          tabId:d.instagramTabId,expectedUsername:contaDe("instagram")?.usuario,confirmAccount:!!d.confirmarConta,
+          tabId:d.instagramTabId,expectedUsername:usuarioDoStory(d,contaDe("instagram")?.usuario),confirmAccount:!!d.confirmarConta,
           draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style:estiloSticker(d),mention:d.mencao?{username:d.mencao,...estiloMencao(d)}:null },
         }, location.origin);
       });
@@ -3217,7 +3223,7 @@ document.addEventListener("click", async (ev) => {
       });
       if (resultado?.published === true) {
         S.storyLink.aguardandoPublicacao = false;
-        S.storyLink.publicado = true;
+        S.storyLink.publicado = true; S.storyLink.publicadoEm = usuarioDoStory(S.storyLink, contaDe("instagram")?.usuario);
         S.storyLink.linkVerificado = resultado.linkVerified === true;
         S.storyLink.mencaoVerificada = resultado.mentionVerified === true;
         S.storyLink.mediaId = resultado.mediaId || null;
@@ -3279,6 +3285,7 @@ document.addEventListener("change", async (ev) => {
   if(t.id==="stModoAgora" || t.id==="stModoAgendar") { S.storyLink.modoEnvio=t.value;salvarStoryPublicationState();render();return; }
   if(t.id==="stAgendarEm") { S.storyLink.quando=t.value;salvarStoryPublicationState();render();return; }
   if(t.id==="stRepetir23h") {S.storyLink.repetir23h=t.checked;salvarStoryPublicationState();render();return;}
+  if(t.id==="stContaAlvo") {S.storyLink.contaAlvo=t.value;S.storyLink.diagnostico=null;S.storyLink.instagramTabId=null;render();return;}
   if(t.id==="stCampanha") {S.storyLink.campanhaId=t.value;S.storyLink.campanhaNome=S.storyLink.campanhasStory?.find(c=>c.id===t.value)?.nome||'';salvarStoryPublicationState();render();return;}
   if (t.id === "npArquivos") { await escolherArquivosNp(); return; }
   if(t.hasAttribute('data-np-meta-limpar') || t.hasAttribute('data-np-meta-aparelho')) {

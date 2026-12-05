@@ -2,7 +2,7 @@ name: Acompanhar alertas do Estudio
 on:
   workflow_dispatch:
   schedule:
-    # De hora em hora e so contas com pendencia (?pendentes=1); o cron diario da Vercel confere todas.
+    # De hora em hora: horas pares conferem todas as contas (views); impares so as com pendencia (?pendentes=1).
     - cron: '23 * * * *'
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
-      ESTUDIO_URL: ${{ vars.ESTUDIO_URL || 'https://seuestudio.vercel.app' }}
+      ESTUDIO_URL: ${{ vars.ESTUDIO_URL || 'https://www.hydrascale.com.br' }}
       ESTUDIO_CRON_SECRET: ${{ secrets.ESTUDIO_CRON_SECRET }}
     steps:
       - name: Verificar configuracao
@@ -32,10 +32,10 @@ jobs:
         shell: bash
         run: |
           case "$ESTUDIO_URL" in https://*) ;; *) echo 'ESTUDIO_URL precisa usar HTTPS'; exit 1 ;; esac
-          # Às 01 UTC (22h em São Paulo), inclua também contas sem posts pendentes
-          # para que recebam o resumo do dia e alertas de desempenho.
+          # A cada 2 horas (e às 01 UTC, 22h em São Paulo, para o resumo do dia) confere todas as contas,
+          # também as sem posts pendentes: é assim que os marcos de views (5 mil, 10 mil…) chegam.
           caminho='/api/cron?pendentes=1'
-          if [ "$(date -u +%H)" = '01' ]; then caminho='/api/cron'; fi
+          h=$((10#$(date -u +%H))); if [ $((h % 2)) -eq 0 ] || [ "$h" -eq 1 ]; then caminho='/api/cron'; fi
           curl --fail-with-body --silent --show-error --max-time 115 \
             -H "Authorization: Bearer $ESTUDIO_CRON_SECRET" \
             "${ESTUDIO_URL%/}${caminho}"

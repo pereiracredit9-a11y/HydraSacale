@@ -61,3 +61,11 @@ test('o bloco só liga com mídia e link, mostra a campanha e cria rascunho + ca
   assert.deepEqual(c.contas.map(x=>x.usuario),['conta_a','conta_c']);assert.equal(c.confirmar,true);assert.equal(c.hora,'16:00');
   assert.equal(criarStoreDiario(storage,'u').listar()[0].id,c.id);
 });
+
+test('Story manual: segue a conta logada na aba, ou a escolhida na lista',async()=>{
+  const {usuarioDoStory}=await import('../public/js/story-link.mjs');
+  const d={instagramTabId:7,diagnostico:{abas:[{id:7,username:'valdirsamucapvd'}]}};
+  assert.equal(usuarioDoStory(d,'valdirsamucb'),'valdirsamucapvd');
+  assert.equal(usuarioDoStory({...d,contaAlvo:'valdirsamuca01'},'valdirsamucb'),'valdirsamuca01');
+  assert.equal(usuarioDoStory({},'@valdirsamucb'),'valdirsamucb');
+});
