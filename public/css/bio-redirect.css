@@ -1,0 +1,28 @@
+/* Hydra Priv › Redirecionador. Reaproveita .cartao, .btn, .bio-campo, .bio-switch e as variáveis do tema. */
+.redir{display:flex;flex-direction:column;gap:14px;max-width:860px;min-width:0}
+.redir-cab h1{margin:4px 0}.redir-cab p{color:var(--texto-2)}
+.redir-barra{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+.redir-barra>.redir-acoes{margin-left:auto}
+.redir-pagina{flex:1 1 220px;max-width:340px}
+.redir-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.redir-aviso{padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--aviso) 45%,transparent);background:color-mix(in srgb,var(--aviso) 10%,transparent)}
+.redir-aviso a{color:inherit;font-weight:700}
+.redir-erro{color:var(--erro)}
+.redir-form{display:flex;flex-direction:column;gap:12px}
+.redir-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.redir input,.redir select{min-width:0;max-width:100%}
+.redir-foto{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.redir-foto img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.redir-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.redir-item{display:flex;flex-direction:column;gap:10px;padding:16px;min-width:0}
+.redir-item-topo{display:flex;align-items:center;gap:12px}
+.redir-item-nome{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.redir-item-nome small,.redir-destino{color:var(--texto-2)}
+.redir-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--marca-suave);border:1px solid var(--marca-borda)}
+.redir-ico svg{width:20px;height:20px}
+.redir-url{display:block;padding:10px 12px;border-radius:10px;border:1px dashed var(--linha-forte);overflow-wrap:anywhere;user-select:all}
+.redir-destino{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.redir-rodape{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.redir-cliques{font-weight:700;font-variant-numeric:tabular-nums}
+.redir-vazio{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+@media (max-width:560px){.redir-rodape .redir-acoes{width:100%}.redir-rodape .redir-acoes .btn{flex:1 1 auto;min-height:44px}}

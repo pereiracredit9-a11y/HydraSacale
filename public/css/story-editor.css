@@ -161,3 +161,14 @@
   .story-link-wrap .story-layout-grade{padding:14px;border-radius:18px}
   .story-link-wrap .story-form>.story-conexao,.story-link-wrap .story-form>.campo,.story-link-wrap .story-form>.story-design,.story-link-wrap .story-form>.sl-passos,.story-link-wrap .story-form>.story-mention-config{padding:16px}
 }
+
+/* Botão desenhado na mídia: contorno da área que abre o link e aviso */
+.story-dropzone .story-sticker-overlay.story-botao-achado{min-width:0;min-height:0;max-width:none;padding:0;background:transparent;border:2px dashed #4ade80;border-radius:999px;box-shadow:0 0 0 1px #000a}
+.story-dropzone .story-sticker-overlay.story-botao-achado>*{visibility:hidden}
+.story-dropzone .story-sticker-overlay.story-botao-achado::after{content:"";position:absolute;inset:-12px 0}
+.story-botao-aviso{margin-top:12px;padding:12px;border:1px solid #4ade80;border-radius:14px;display:grid;gap:8px;text-align:left}
+.story-botao-aviso p{margin:0;font-size:13px}
+.story-botao-aviso label{display:grid;gap:4px;font-size:13px}
+.story-botao-aviso input{min-height:44px;font-size:16px;width:100%;box-sizing:border-box}
+.story-botao-aviso .btn{min-height:44px}
+.story-botao-aviso button.btn.sm{min-height:44px;height:auto}

@@ -26,6 +26,7 @@ import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
+import {vRedirecionador,instalarRedirecionador} from './bio-redirect-view.mjs?v=1';
 import {EXTRAS_PADRAO} from './bio-model.mjs';
 import {vPainelContas} from './hydra-contas.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
@@ -50,12 +51,13 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
 import { lerFilaDoDom } from "./fila-view.mjs";
-import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=20261205-storyvideo1";
+import { vStoryLink, podePrepararStory } from "./story-link.mjs?v=20261205-botao1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
 import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r27";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261205-moedas1";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
+import {procurarBotao} from './story-botao.mjs?v=1';
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
@@ -94,6 +96,7 @@ const S = {
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
+const chaveMeuLink = () => "hydra-story-meu-link/"+(S.loginUsuario?.id || "local"); // último link do dono, usado quando a mídia já traz um botão
 function lerStoryPublicationState() { try { return JSON.parse(lerLocal(chaveStory()) || "{}"); } catch { return {}; } }
 function salvarStoryPublicationState() {
   const { aguardandoPublicacao=false, publicacaoIndefinida=false, publicado=false,draftId=null,instagramTabId=null,ajustesManuais=false,estiloConfirmado=false,linkVerificado=false,mediaId=null,agendado=false,agendadoQuando=null,jobId=null,modoEnvio="agora",quando="",mencao="",mencaoVerificada=false,repetir23h=true,campanhaId='',campanhaNome='' } = S.storyLink;
@@ -183,6 +186,7 @@ function bioAutoSalvar(){
     catch(e){if(bioAutoSalvando===pedido)aviso("Não consegui salvar automaticamente: "+e.message,true);}
   },1500);
 }
+const redirecionadorPainel=instalarRedirecionador({S,api,render,aviso});
 instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);bioAutoSalvar();},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
@@ -2397,16 +2401,16 @@ function render() {
   const ativoAnterior=document.activeElement;
   const restaurarTextoDm=ativoAnterior?.id==="dmTexto";
   const selecaoDm=restaurarTextoDm ? [ativoAnterior.selectionStart,ativoAnterior.selectionEnd] : null;
-  document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === (S.aba === "clientes" ? "bio-priv" : S.aba))));
+  document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === (["clientes", "redirecionador"].includes(S.aba) ? "bio-priv" : S.aba))));
   tela.setAttribute?.("data-aba", S.aba);
   pintarStatusOperacao();
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de conteúdo", campanhas:"Campanhas", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", "priv-painel":"Painel Priv", remarketing:"Remarketing", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
+    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Biblioteca de conteúdo", campanhas:"Campanhas", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", redirecionador:"Redirecionador", "priv-painel":"Painel Priv", remarketing:"Remarketing", storylink: "Story com link", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   limparPrivVisual();
@@ -2477,6 +2481,7 @@ function render() {
   if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();
+  if(S.aba==="redirecionador")redirecionadorPainel.garantir();else redirecionadorPainel.sair();
   if(S.aba==="remarketing" && S.remarketing===null)carregarRemarketing();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
   if(S.aba==="bio-priv" && S.bioBots===undefined)carregarBotsEntrega();
@@ -2489,7 +2494,7 @@ function render() {
 }
 
 // Clientes fica dentro da Hydra Priv.
-const abasPriv = (atual) => `<nav class="priv-abas" aria-label="Hydra Priv">${[["bio-priv", "Minha página"], ["clientes", "Clientes"]].map(([k, t]) => `<a href="#${k}"${atual === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+const abasPriv = (atual) => `<nav class="priv-abas" aria-label="Hydra Priv">${[["bio-priv", "Minha página"], ["redirecionador", "Redirecionador"], ["clientes", "Clientes"]].map(([k, t]) => `<a href="#${k}"${atual === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 function irPara(hash) {
   let [aba, id] = hash.replace(/^#/, "").split("/");
@@ -2501,9 +2506,9 @@ function irPara(hash) {
   }
   if (aba === "feed") aba = "posts";
   if (["pauta", "canvas", "resultados", "ranking"].includes(aba)) aba = "semana"; // telas retiradas do menu
-  if(["bio-priv","priv-painel","remarketing","clientes"].includes(aba) && !S.modoHot)aba="semana";
-  if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "machine", "bio-priv", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "admin"].includes(aba) ? aba : "semana";
+  if(["bio-priv","priv-painel","remarketing","clientes","redirecionador"].includes(aba) && !S.modoHot)aba="semana";
+  if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "machine", "bio-priv", "redirecionador", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {
     if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
@@ -3332,6 +3337,7 @@ document.addEventListener("change", async (ev) => {
     if(video&&(!Number.isFinite(medidas.duration)||medidas.duration<=0||medidas.duration>60)){aviso('O vídeo deve ter até 60 segundos.',true);t.value='';return;}
     S.storyLink.tipoMidia = video?"video":"image";
     S.storyLink.arquivo = f;
+    procurarBotao(destino,{linkSalvo:lerLocal(chaveMeuLink())||'',repintar:()=>{if(S.storyLink===destino&&S.aba==="storylink")render();}});
     if(video){if(destino.midiaPreview?.startsWith('blob:'))URL.revokeObjectURL(destino.midiaPreview);destino.midiaPreview=URL.createObjectURL(f);render();return;}
     const leitor = new FileReader();
     leitor.onload = (e) => {if(chaveStory()!==owner||S.storyLink!==destino)return;destino.midiaPreview = e.target.result; render();};
@@ -3431,7 +3437,7 @@ document.addEventListener("input", (ev) => {
     return;
   }
   if (t.id === "stLink" || t.id === "stTextoBotao") {
-    if (t.id === "stLink") S.storyLink.link = t.value.trim();
+    if (t.id === "stLink") { S.storyLink.link = t.value.trim(); if(/^https:\/\/[^\s/]+\.[^\s]+$/i.test(S.storyLink.link))gravarLocal(chaveMeuLink(),S.storyLink.link); }
     else S.storyLink.textoBotao = t.value;
     const preparar = document.querySelector('[data-acao="storyPreparar"]');
     if (preparar) {

@@ -2,14 +2,23 @@ import { vChaveExtensao } from "./chave-extensao.mjs";
 // Tela de preparação assistida do Story com sticker nativo de link.
 import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION, ROTULO_COMPANION } from "./story-editor.mjs";
 import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
+import {botaoGravado,areaAdesivo} from './story-botao.mjs?v=1';
 import { vReplicasStory } from './story-replicas.mjs';
 import { companionDesatualizado, BOTAO_DOURADO, garantirEstiloDourado } from "./companion-atualizar-aviso.mjs?v=1";
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
   const textoValido = !!d?.textoBotao?.trim() && d.textoBotao.trim().length <= 30;
-  const bloqueado = d?.aguardandoPublicacao || d?.publicacaoIndefinida || d?.publicado || d?.agendado || d?.editorIndisponivel;
+  const bloqueado = d?.aguardandoPublicacao || d?.publicacaoIndefinida || d?.publicado || d?.agendado || d?.editorIndisponivel || d?.procurandoBotao;
   const mencaoValida=!d?.mencao||/^[a-z0-9._]{1,30}$/i.test(d.mencao.trim().replace(/^@/,''));
   return !bloqueado && !!d?.extensaoInstalada && !!d.arquivo && linkSeguro && textoValido && mencaoValida;
+}
+
+// Contorno e controles quando a mídia já traz um botão desenhado nela.
+function vBotaoGravado(d, esc, bloqueado) {
+  if (d.procurandoBotao) return '<p class="ajuda" role="status">Procurando um botão desenhado na mídia…</p>';
+  const c = botaoGravado(d); if (!c) return "";
+  const curto = Math.abs(areaAdesivo(estiloSticker(d), d.textoBotao).largura - c.largura) > 4;
+  return `<div class="story-botao-aviso" role="status"><b>Botão encontrado no vídeo — seu link vai aqui</b><p>Arraste o contorno para ajustar. ${d.tipoMidia === "video" ? "No vídeo nada é desenhado por cima: o contorno é a área que abre o seu link." : "Na foto, o Companion desenha o adesivo por cima do botão."}</p><label>Texto do adesivo (copie o do botão)<input data-botao-texto value="${esc(d.textoBotao || "")}" maxlength="30" ${bloqueado ? "disabled" : ""}></label>${curto ? "<p>A largura da área vem do texto: com o mesmo texto do botão ela cobre melhor. Você também pode mudar o tamanho.</p>" : ""}<button type="button" class="btn sm" data-botao-nao ${bloqueado ? "disabled" : ""}>Não tem botão no vídeo</button></div>`;
 }
 
 export function vStoryLink(S, esc, IC) {
@@ -122,7 +131,7 @@ export function vStoryLink(S, esc, IC) {
           <input type="file" id="stArquivoInput" accept="image/jpeg,video/mp4,.jpg,.jpeg,.mp4" style="display:none" ${bloqueado ? "disabled" : ""}>
           ${d.midiaPreview ? `
             ${d.tipoMidia==='video'?`<video src="${esc(d.midiaPreview)}" controls muted playsinline preload="metadata" aria-label="Prévia do vídeo"></video>`:`<img src="${esc(d.midiaPreview)}" alt="Prévia do Story">`}
-            <button type="button" class="story-sticker-overlay" data-story-sticker aria-label="Arrastar sticker. Use as setas para ajustar a posição." style="left:${estilo.x}%;top:${estilo.y}%;transform:translate(-50%,-50%) scale(${estilo.scale/100});background:${estilo.cor};color:${estilo.corTexto || contrasteSticker(estilo.cor)}" ${bloqueado?"disabled":""}>
+            <button type="button" class="story-sticker-overlay${botaoGravado(d)?" story-botao-achado":""}" data-story-sticker aria-label="Arrastar sticker. Use as setas para ajustar a posição." style="${botaoGravado(d)?(a=>`left:${a.x}%;top:${a.y}%;width:${a.largura}%;height:${a.altura}%;transform:translate(-50%,-50%)`)(areaAdesivo(estilo,d.textoBotao)):`left:${estilo.x}%;top:${estilo.y}%;transform:translate(-50%,-50%) scale(${estilo.scale/100});background:${estilo.cor};color:${estilo.corTexto || contrasteSticker(estilo.cor)}`}" ${bloqueado?"disabled":""}>
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l-3 3a5 5 0 0 0-7.07-7.07l1.72-1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               <span>${esc(d.textoBotao || "Ver mais")}</span>
             </button><button type="button" class="story-mention-overlay" data-story-mention aria-label="Arrastar menção. Use as setas para ajustar." ${!d.mencao?'hidden':''} style="left:${mencaoPos.x}%;top:${mencaoPos.y}%" ${bloqueado?'disabled':''}>@${esc(String(d.mencao||'').replace(/^@/,''))}</button>
@@ -134,7 +143,7 @@ export function vStoryLink(S, esc, IC) {
             </div>
           `}
         </div>
-        <p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Quando o Companion confirmar, publique por aqui: você não precisa abrir o Instagram.</p>
+        ${vBotaoGravado(d, esc, bloqueado)}<p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Quando o Companion confirmar, publique por aqui: você não precisa abrir o Instagram.</p>
       </section>
     </div>${vReplicasStory(S.storyReplicas,esc)}${vRascunhosStory(S,esc)}
   </div>`;

@@ -59,6 +59,10 @@
       "dest": "/server.mjs"
     },
     {
+      "src": "/r/(.*)",
+      "dest": "/server.mjs"
+    },
+    {
       "src": "/bio-img/(.*)",
       "dest": "/server.mjs"
     },

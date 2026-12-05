@@ -45,6 +45,7 @@ import {HydraSirius} from './lib/hydra-sirius.mjs';
 import {rotaHydra} from './lib/hydra-rotas.mjs';
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
+import {criarRedirecionador} from "./lib/bio-redirect.mjs";
 import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
@@ -97,6 +98,7 @@ const LIMITE_ENVIO = 400 * 1024 * 1024;
 const filaStoriesMemoria = [];
 const bioGrowth=new BioGrowth(integracoes),limitesBio=new Map(),bioCache=criarCacheBio({buscar:(slug)=>BioPriv.publicada(integracoes,slug)});
 const bioRegions=new BioRegions(integracoes);
+const redirecionador=criarRedirecionador(integracoes);
 const pagamentos=new Payments(integracoes);
 const orion=new OrionService(integracoes);
 const vendasPush=new SalePush(integracoes);
@@ -256,6 +258,10 @@ function rotas(ref, dependencies = {}) {
         if(!img)return responder(res,404,{erro:"Imagem não encontrada."});
         res.writeHead(200,{"Content-Type":img.tipo,"Content-Length":img.bytes.length,"Cache-Control":CACHE_VERSIONADO,"X-Content-Type-Options":"nosniff"});
         return res.end(req.method==="HEAD"?undefined:img.bytes);
+      }
+      if(caminho.startsWith("/r/")){
+        const r=await redirecionador.atender({metodo:req.method,caminho,cabecalhos:req.headers,ip:ipDe(req)});
+        res.writeHead(r.status,r.cabecalhos);return res.end(req.method==="HEAD"?undefined:r.corpo);
       }
       if(caminho.startsWith("/bio/")){
         if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
@@ -952,12 +958,16 @@ function rotas(ref, dependencies = {}) {
             const {pedidos}=await pagamentos.store.dados(owner,jan.desde,{ambiente:"producao",ate:jan.ate});
             res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.dashboard(owner,filtro,pedidos));
           }
+          if(seg[1]==="redirecionadores"){
+            if(m==="PUT"){await bio.salvarRedirecionadores((await lerJSONCorpo(req)).links);redirecionador.limpar();}else if(m!=="GET")return responder(res,405,{erro:"Ação do redirecionador inválida."});
+            res.setHeader("Cache-Control","no-store, private");return responder(res,200,await redirecionador.painel(bio));
+          }
           if(m==="GET" && !seg[1])return responder(res,200,await com(await bio.config()));
           if(m==="PUT" && !seg[1]){const r=await com(await bio.salvar(await lerJSONCorpo(req)));bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
           if(m==="POST" && seg[1]==="instagram")return responder(res,200,await com(await bio.importarInstagram()));
           if(m==="POST" && seg[1]==="entrega-teste")return responder(res,200,await bioEntrega.testarConvite(contextoHTTP.getStore().owner,await lerJSONCorpo(req)));
-          if(m==="POST" && seg[1]==="publicar"){const r=await com(await bio.publicar());bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
-          if(m==="POST" && seg[1]==="despublicar"){const r=await com(await bio.despublicar());bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
+          if(m==="POST" && seg[1]==="publicar"){const r=await com(await bio.publicar());redirecionador.limpar();bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
+          if(m==="POST" && seg[1]==="despublicar"){const r=await com(await bio.despublicar());redirecionador.limpar();bioCache.limpar();limparPaginasPublicas();return responder(res,200,r);}
           return responder(res,405,{erro:"Ação da bio inválida."});
         }
         if (m === "GET" && seg[0] === "estado") return responder(res, 200, await estudio.estado());

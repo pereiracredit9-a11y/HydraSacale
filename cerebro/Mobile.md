@@ -51,3 +51,9 @@ Voltar: [[Início]] · Junto com: [[Design]]
 - Rascunhos (IndexedDB) e campanhas (localStorage `hydra-story-diario/<login>`) ficam no navegador: nada de Storage, sem egress.
 - Limite: precisa de Chrome + Companion + aba do Estúdio abertos; um Instagram logado por vez. Conta que não aparece em 6 h perde o dia.
 - sw v280. Não testado: publicação real no Instagram, iPhone/Android.
+
+## Botão de link gravado no vídeo/foto (05/12)
+- Novo `public/js/story-botao.mjs`: ao escolher a mídia, amostra 8 quadros no navegador, acha a pílula branca parada e põe a área do link real em cima (contorno na prévia, arrastar, "Não tem botão no vídeo"). Link do dono lembrado em `hydra-story-meu-link/<login>`.
+- Extensão não mudou: posição e escala já iam em `style`. A largura da área vem do texto (escala 70 a 160%) e a altura é fixa do Companion.
+- Vídeo de exemplo no portal: caixa x 48,5% y 53,8% largura 50,8% altura 4,2%.
+- sw v282. Não testado: publicação real no Instagram (se o toque abre o link no app), iPhone/Android.

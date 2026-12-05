@@ -1,4 +1,5 @@
 import {instalarRascunhosStory} from './story-drafts.mjs';
+import {botaoGravado,areaAdesivo,ajustarTamanho,removerBotao} from './story-botao.mjs?v=1';
 export const VERSAO_COMPANION = "1.1.0";
 export const ROTULO_COMPANION = "1.1 OFICIAL";
 export function estiloMencao(d={}){const n=(v,p)=>Number.isFinite(Number(v))?Math.max(5,Math.min(95,Number(v))):p;return {x:n(d.mencaoX??50,50),y:n(d.mencaoY??45,45)};}
@@ -32,7 +33,8 @@ export function instalarEditorStory(get, avisarMudanca = () => {}, contexto={}) 
     const d = get(), e = estiloSticker(d), sticker = document.querySelector("[data-story-sticker]");
     const mention=document.querySelector('[data-story-mention]'),m=estiloMencao(d);if(mention){mention.hidden=!String(d.mencao||'').trim();mention.textContent='@'+String(d.mencao||'').trim().replace(/^@/,'');Object.assign(mention.style,{left:m.x+'%',top:m.y+'%'});}
     if (!sticker) return;
-    Object.assign(sticker.style, { left: e.x + "%", top: e.y + "%", background: e.cor, color: e.corTexto || contrasteSticker(e.cor), transform: `translate(-50%,-50%) scale(${e.scale/100})` });
+    if(botaoGravado(d)){const a=areaAdesivo(e,d.textoBotao);Object.assign(sticker.style,{left:a.x+"%",top:a.y+"%",width:a.largura+"%",height:a.altura+"%",background:"",color:"",transform:"translate(-50%,-50%)"});}
+    else Object.assign(sticker.style, { left: e.x + "%", top: e.y + "%", width: "", height: "", background: e.cor, color: e.corTexto || contrasteSticker(e.cor), transform: `translate(-50%,-50%) scale(${e.scale/100})` });
     document.querySelectorAll("[data-sticker-color]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.stickerColor.toLowerCase()===e.cor.toLowerCase())));
     for (const [key,value] of Object.entries({stickerX:e.x,stickerY:e.y,tamanhoBotao:e.scale,corBotao:e.cor,mencaoX:m.x,mencaoY:m.y})) {
       const input = document.querySelector(`[data-sticker-campo="${key}"]`); if (input && document.activeElement !== input) input.value = value;
@@ -41,9 +43,14 @@ export function instalarEditorStory(get, avisarMudanca = () => {}, contexto={}) 
   }
   document.addEventListener("input", ev => {
     if(ev.target.id==='stMencao'){if(bloqueado(get()))return;get().mencao=ev.target.value.trim();pintar();avisarMudanca();return;}
+    // o campo do aviso espelha o "Texto do sticker"
+    if(ev.target.dataset.botaoTexto!==undefined){const campo=document.getElementById('stTextoBotao');if(campo&&!bloqueado(get())){campo.value=ev.target.value;campo.dispatchEvent(new Event('input',{bubbles:true}));}return;}
+    if(ev.target.id==='stTextoBotao'){const d=get();if(bloqueado(d)||!botaoGravado(d))return;d.textoBotao=ev.target.value;if(!d.botaoTamanhoManual)ajustarTamanho(d);pintar();return;}
     const key = ev.target.dataset.stickerCampo; if (!key || bloqueado(get())) return;
+    if(key==='tamanhoBotao'&&botaoGravado(get()))get().botaoTamanhoManual=true;
     get()[key] = ["corBotao","corTexto"].includes(key) ? ev.target.value : Number(ev.target.value); pintar(); avisarMudanca();
   });
+  document.addEventListener("click", ev => { if(!ev.target.closest("[data-botao-nao]")||bloqueado(get()))return;removerBotao(get());avisarMudanca();contexto.rascunhos?.render?.(); });
   document.addEventListener("click", ev => {
     const preset=ev.target.closest("[data-sticker-color]");
     const auto=ev.target.closest("[data-sticker-contraste]");

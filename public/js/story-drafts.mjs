@@ -1,5 +1,5 @@
 const DB='seu-estudio-story-drafts',LIMIT=50,MAX=10*1024*1024,MAX_VIDEO=30*1024*1024;
-const campos=['link','textoBotao','corBotao','corTexto','tamanhoBotao','stickerX','stickerY','mencao','mencaoX','mencaoY','campanhaId','campanhaNome','quando','repetir23h'];
+const campos=['link','textoBotao','corBotao','corTexto','tamanhoBotao','stickerX','stickerY','botaoX','botaoY','botaoLargura','botaoAltura','botaoTamanhoManual','mencao','mencaoX','mencaoY','campanhaId','campanhaNome','quando','repetir23h'];
 const estados=new Map();
 export const contextoRascunhosStory=S=>'estudio-story-publication-state/'+[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
 export function estadoRascunhosStory(owner){if(!estados.has(owner))estados.set(owner,{lista:[],carregado:false,carregando:false,busy:false,erro:''});return estados.get(owner);}
