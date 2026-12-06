@@ -74,3 +74,15 @@ test('código extra retido é sempre liberado e enviado, mesmo sem preparação 
   const r=await entregarCodigoHydra({job,api,storage:s,enviados:new Set(),enviar:async c=>enviados.push(c),reenviar:async c=>reenvios.push(c)});
   assert.deepEqual(pagos,[5]);assert.deepEqual(enviados,['444444']);assert.deepEqual(reenvios,[]);assert.match(r,/liberado/);
 });
+
+import {liberarRetidosDoLote} from '../public/js/maturador-hydra.mjs';
+test('varredura do lote libera código retido com a conta rodando, sem esperar "aguardando"',async()=>{
+  const s=memoria(),job={id:'L3',sirius:true,status:'ativo',lote:{indice:2,contas:[{},{},{email:'y@gmail.com',hydra:true}]}};
+  let ped={id:ID,provedor:'sirius',email:'y@gmail.com',codigo:'707312',codigos:[{codigo:'707312'}],lockedCodes:0,precoExtraCentavos:5,status:'received'};
+  const lista={...ped,lockedCodes:0},pagos=[];
+  const api=async(path,o)=>{if(path==='hydrasms/pedidos')return {pedidos:[lista]};if(path.startsWith('hydrasms/email/pedido/'))return {...ped,lockedCodes:1};if(path.endsWith('/liberar')){pagos.push(o.corpo.centavos);return {...ped,codigo:'248481',codigos:[...ped.codigos,{codigo:'248481'}],lockedCodes:0};}throw Error(path);};
+  assert.match(await liberarRetidosDoLote({job,api,storage:s}),/liberado/);
+  assert.deepEqual(pagos,[5]);
+  assert.equal(await liberarRetidosDoLote({job,api,storage:s}),null,'respeita o intervalo de 12 s');
+  assert.equal(await liberarRetidosDoLote({job:{...job,id:'L4',status:'cancelado'},api,storage:s}),null);
+});

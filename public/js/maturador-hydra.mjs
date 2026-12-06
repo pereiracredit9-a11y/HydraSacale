@@ -153,6 +153,20 @@ export async function comprarEmailDaVez({job,api,enviar,entregarCodigo,enviados,
   await enviar(indice,r.email);return 'E-mail '+r.email+' comprado. Abrindo o cadastro desta conta.';
 }
 
+// Varredura do lote: o Gmail Sirius da conta da vez com código retido é liberado na hora (pago pelo preço do pedido),
+// esteja a conta "aguardando" ou "rodando". Assim nenhum código fica preso esperando alguém clicar.
+export async function liberarRetidosDoLote({job,api,storage=globalThis.localStorage}){
+  const conta=job?.lote?.contas?.[job.lote.indice];
+  if(!job?.sirius||!conta?.email||!/@gmail\.com$/i.test(conta.email)||['concluido','concluido-com-erros','cancelado'].includes(job.status))return null;
+  // A lista guarda o último estado salvo; só a consulta do pedido traz o código retido atualizado (no máximo a cada 12 s).
+  const k='sirius-varredura:'+job.id,ultima=Number(storage?.getItem(k))||0;if(Date.now()-ultima<12000)return null;storage?.setItem(k,String(Date.now()));
+  const achado=escolherPedido((await api('hydrasms/pedidos')).pedidos,conta.email);
+  if(achado?.provedor!=='sirius'||SEM_VOLTA.has(achado.status))return null;
+  const pedido=await api('hydrasms/email/pedido/'+encodeURIComponent(achado.id));
+  if(!(pedido?.lockedCodes>0))return null;
+  await liberarCodigoAutomaticoSirius({job,pedido,api,storage});
+  return 'Código extra da Sirius liberado (R$ '+(pedido.precoExtraCentavos/100).toFixed(2).replace('.',',')+').';
+}
 // Um passo da entrega do código: consulta o pedido do e-mail da conta atual e age.
 export async function entregarCodigoHydra({job,api,enviados,enviar,reenviar,storage=globalThis.localStorage,agora}){
   const email=job?.lote?.contas?.[job.lote.indice]?.email;
