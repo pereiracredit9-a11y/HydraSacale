@@ -205,3 +205,15 @@
 #dashRaiz .dash-camp-conta.min .dash-camp-acao:focus-visible{outline:2px solid #fff;outline-offset:1px}
 @media (pointer:coarse){#dashRaiz .dash-camp-conta.min .dash-camp-acao{min-height:40px}#dashRaiz .dash-camp-conta.min .dc-nome span{opacity:1}}
 .dash-disconnect{min-height:44px;padding:5px 12px}.dash-disconnect.discreto{border-color:var(--dash-borda,#ffffff24);background:transparent;color:inherit;opacity:.75}.dash-disconnect.discreto:hover{opacity:1;color:#ffb3a7;border-color:#f0807160;background:#dc554518}
+
+/* Cartões do topo: cada um na cor do seu bonequinho, nos três temas. Cores em oklch para o gerador do Mono Bots
+   não acinzentar os azuis; !important vence o fundo escuro fixado no celular. */
+html:root[data-theme] #dashRaiz .dash-kpis>article{background:linear-gradient(145deg,var(--kpi-a),var(--kpi-b))!important;--kpi-tinta:oklch(0.2 0.02 280);border-color:transparent!important;color:var(--kpi-tinta)!important}
+html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(1){--kpi-a:oklch(0.93 0.052 230);--kpi-b:oklch(0.84 0.100 230)}
+html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(2){--kpi-a:oklch(0.89 0.045 262);--kpi-b:oklch(0.8 0.090 262)}
+html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(3){--kpi-a:oklch(0.95 0.084 88);--kpi-b:oklch(0.86 0.140 88)}
+html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(4){--kpi-a:oklch(0.9 0.052 355);--kpi-b:oklch(0.81 0.100 355)}
+html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(5){--kpi-a:oklch(0.93 0.063 195);--kpi-b:oklch(0.84 0.100 195)}
+html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(6){--kpi-a:oklch(0.89 0.049 308);--kpi-b:oklch(0.8 0.095 308)}
+html:root[data-theme] #dashRaiz .dash-kpis>article :is(b,span,small){color:var(--kpi-tinta)!important;text-shadow:none}
+html:root[data-theme] #dashRaiz .dash-kpis>article .hb .mb-bot{filter:drop-shadow(0 6px 7px rgba(0,0,0,.35))}

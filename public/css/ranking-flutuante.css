@@ -120,3 +120,9 @@
 .rg-degrau.d1 .rg-cartao{padding-top:36px}
 .rg-cartao>.rg-nome{font-size:.78rem}
 @media(max-width:360px){.rg-podio{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);gap:6px}}
+/* Baixar PNG: três botões no cabeçalho. */
+.rg-painel header{gap:6px}
+.rg-icone:disabled{opacity:.45;cursor:default}
+.rg-icone[aria-busy=true] svg{animation:rg-baixa .8s ease-in-out infinite alternate}
+@keyframes rg-baixa{to{transform:translateY(3px)}}
+@media(max-width:400px){.rg-painel header .rg-taca,.rg-titulos small{display:none}.rg-painel h2{font-size:.92rem;line-height:1.3}}

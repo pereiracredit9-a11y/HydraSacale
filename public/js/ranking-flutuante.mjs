@@ -6,6 +6,7 @@ const num = (n) => Number(n || 0).toLocaleString("pt-BR");
 const traco = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TROFEU = traco('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9.5 21l.5-4h4l.5 4"/>');
 const ENGRENAGEM = traco('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>');
+const BAIXAR = traco('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>');
 const FECHAR = traco('<path d="M6 6l12 12M18 6 6 18"/>');
 const plural = (n, um, varios) => num(n) + " " + (n === 1 ? um : varios);
 const iniciais = (nome) => String(nome || "?").replace(/[^\p{L}\p{N}]+/gu, " ").trim().slice(0, 2).toUpperCase() || "?";
@@ -42,19 +43,19 @@ function ajustesHtml(r = {}, salvando) {
     <div class="rg-acoes"><button type="button" class="rg-btn" data-rg="voltar">Voltar</button><button type="submit" class="rg-btn ouro" ${salvando ? "disabled" : ""}>${salvando ? "Salvando…" : "Salvar"}</button></div></form>`;
 }
 
-export function vRankingGeral({ aberto, periodo = "dia", dados, ajustes, rascunho, carregando, salvando, erro, anima } = {}) {
+export function vRankingGeral({ aberto, periodo = "dia", dados, ajustes, rascunho, carregando, salvando, erro, anima, baixando, avisoPng } = {}) {
   const botao = `<button type="button" class="rg-botao" data-rg="abrir" aria-expanded="${!!aberto}" aria-label="Ranking da plataforma" title="Ranking da plataforma">${mascote("ranking", 58)}<span class="rg-trofeu">${TROFEU}</span></button>`;
   if (!aberto) return botao;
   const linhas = dados?.linhas || [];
   const corpo = erro ? `<div class="rg-vazio" role="alert"><p>${esc(erro)}</p><button type="button" class="rg-btn" data-rg="recarregar">Tentar de novo</button></div>`
     : ajustes ? ajustesHtml(rascunho, salvando)
     : carregando && !dados ? '<p class="rg-vazio" role="status">Carregando o ranking…</p>'
-    : '<div class="rg-corpo">' + (linhas.length ? placar(linhas) : '<p class="rg-vazio">Ninguém no ranking ainda.</p>') +
+    : '<div class="rg-corpo">' + (avisoPng ? `<p class="rg-nota" role="alert">${esc(avisoPng)}</p>` : "") + (linhas.length ? placar(linhas) : '<p class="rg-vazio">Ninguém no ranking ainda.</p>') +
       (dados?.eu?.aparecer === false ? '<p class="rg-nota">Você está fora do ranking. Ligue na engrenagem.</p>' : "") +
       `<p class="rg-nota">${periodo === "mes" ? "Soma das views ganhas em cada dia do mês, contadas desde que o ranking entrou no ar." : "Views ganhas hoje. Atualiza ao longo do dia."}</p></div>`;
   const aba = (id, nome) => `<button type="button" role="tab" data-rg="periodo" data-v="${id}" aria-selected="${periodo === id}">${nome}</button>`;
   return `<section class="rg-painel${anima === "abrir" ? " abrindo" : ""}" role="dialog" aria-label="Ranking da plataforma"><header><span class="rg-taca">${TROFEU}</span>${ajustes ? `<h2>Meu nome e foto</h2>` : `<div class="rg-titulos"><small>Só os melhores habitam o pódio</small><h2>Pódio dos players em destaque · ${periodo === "mes" ? "mês" : "hoje"}</h2></div>`}
-    <button type="button" class="rg-icone" data-rg="ajustes" aria-label="Personalizar nome e foto" aria-pressed="${!!ajustes}">${ENGRENAGEM}</button><button type="button" class="rg-icone" data-rg="fechar" aria-label="Fechar ranking">${FECHAR}</button></header>
+    ${ajustes ? "" : `<button type="button" class="rg-icone" data-rg="png" aria-label="Baixar PNG" title="Baixar PNG"${!linhas.length || baixando ? " disabled" : ""}${baixando ? ' aria-busy="true"' : ""}>${BAIXAR}</button>`}<button type="button" class="rg-icone" data-rg="ajustes" aria-label="Personalizar nome e foto" aria-pressed="${!!ajustes}">${ENGRENAGEM}</button><button type="button" class="rg-icone" data-rg="fechar" aria-label="Fechar ranking">${FECHAR}</button></header>
     ${ajustes ? "" : `<div class="rg-abas${anima === "aba" ? " deslizando" : ""}" role="tablist" data-ativo="${periodo}"><span class="rg-ind" aria-hidden="true"></span>${aba("dia", "Dia")}${aba("mes", "Mês")}</div>`}${corpo}</section>${botao}`;
 }
 
@@ -81,10 +82,18 @@ export function instalarRankingGeral(api) {
   };
   async function carregar() {
     const n = ++pedido, periodo = s.periodo;
+    s.avisoPng = "";
     s.carregando = true; s.erro = ""; pintar();
     try { const d = await api("workspace/ranking-geral?periodo=" + periodo); if (n !== pedido) return; s.dados = d; }
     catch (e) { if (n !== pedido) return; s.erro = "Não deu para carregar o ranking: " + (e.message || e); }
     s.carregando = false; if (s.aberto) pintar();
+  }
+  async function baixar() {
+    if (!s.dados?.linhas?.length || s.baixando) return;
+    s.baixando = true; s.avisoPng = ""; pintar();
+    try { await (await import("./ranking-png.mjs?v=1")).baixarRanking(s.dados, s.periodo); }
+    catch (e) { s.avisoPng = "Não deu para gerar a imagem: " + (e.message || e); }
+    s.baixando = false; if (s.aberto) { pintar(); raiz.querySelector("[data-rg=png]")?.focus(); }
   }
   const fechar = () => { s.aberto = false; s.ajustes = false; pintar(); raiz.querySelector("[data-rg=abrir]")?.focus(); };
   raiz.addEventListener("click", (ev) => {
@@ -95,6 +104,7 @@ export function instalarRankingGeral(api) {
     else if (acao === "fechar") fechar();
     else if (acao === "periodo") { if (s.periodo === b.dataset.v) return; s.periodo = b.dataset.v; s.dados = null; s.anima = "aba"; carregar(); }
     else if (acao === "recarregar") carregar();
+    else if (acao === "png") baixar();
     else if (acao === "ajustes") { s.ajustes = !s.ajustes && !!s.dados; s.rascunho = s.dados ? { ...s.dados.eu } : null; pintar(); }
     else if (acao === "voltar") { s.ajustes = false; pintar(); }
     else if (acao === "semfoto") { lerRascunho(); s.rascunho.foto = ""; s.rascunho.mudouFoto = true; pintar(); }
