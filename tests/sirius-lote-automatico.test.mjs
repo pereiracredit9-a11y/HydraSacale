@@ -86,3 +86,16 @@ test('varredura do lote libera código retido com a conta rodando, sem esperar "
   assert.equal(await liberarRetidosDoLote({job,api,storage:s}),null,'respeita o intervalo de 12 s');
   assert.equal(await liberarRetidosDoLote({job:{...job,id:'L4',status:'cancelado'},api,storage:s}),null);
 });
+
+test('servidor sem Gmail: compra no outro servidor; nenhum disponível: espera sem pausar',async()=>{
+  const job={id:'J9',sirius:true,status:'aguardando',precisaEmail:{indice:0},lote:{indice:0,contas:[{email:'comprar-1@mail.com',username:'a'}]}};
+  const rodar=async(servidores)=>{const s=memoria();s.setItem('sirius-autorizacao-J9',JSON.stringify({max:3,centavos:250}));const compras=[],pausas=[];
+    const api=async(path,o)=>{if(path==='sirius-mail/estado')return {servidores};if(path==='sirius-mail/comprar'){compras.push(o.corpo);return {email:'novo@gmail.com',status:'waiting',provedor:'sirius'};}throw Error(path);};
+    const r=await comprarEmailDaVez({job,api,storage:s,dominio:'sirius-gmail',servidor:2,centavos:250,pausar:async()=>pausas.push(1),enviar:async()=>{}});return {r,compras,pausas,s};};
+  let x=await rodar([{servidor:1,disponivel:true,precoCadastroGmail:260},{servidor:2,disponivel:false,precoCadastroGmail:250}]);
+  assert.equal(x.compras.length,1);assert.equal(x.compras[0].servidor,1);assert.equal(x.compras[0].centavos,260);assert.equal(x.s.getItem('sirius-servidor-J9:0'),'1');
+  x=await rodar([{servidor:1,disponivel:false},{servidor:2,disponivel:false}]);
+  assert.equal(x.compras.length,0);assert.deepEqual(x.pausas,[]);assert.match(x.r,/^Não consegui comprar o Gmail agora/);
+  x=await rodar([{servidor:1,disponivel:true,precoCadastroGmail:900},{servidor:2,disponivel:false}]);
+  assert.equal(x.compras.length,0,'não compra acima de 50% do autorizado');
+});

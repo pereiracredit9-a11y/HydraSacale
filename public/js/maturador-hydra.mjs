@@ -144,10 +144,21 @@ export async function comprarEmailDaVez({job,api,enviar,entregarCodigo,enviados,
       const p=escolherPedido((await api('hydrasms/pedidos')).pedidos,d.email);if(p?.provedor!=='sirius')throw Error('Não achei o pedido Sirius de '+d.email+'.');
       await prepararSemPendente({job,pedido:p,api,storage});await enviar(indice,d.email);return 'Sirius preparada. Usando o mesmo e-mail '+d.email+' na próxima conta.';
     }
-    if(Number.isInteger(d.centavos))centavos=d.centavos;storage.setItem(marca,'1');
+    if(Number.isInteger(d.centavos))centavos=d.centavos;
+    // Servidor escolhido na hora da compra: o da conta primeiro; sem Gmail ou com recusa recente, o outro (1 ↔ 2),
+    // até 50% acima do preço autorizado. Sem nenhum disponível, o lote espera e tenta de novo, sem pausar.
+    const e=await api('sirius-mail/estado').catch(()=>null),teto=Number.isInteger(centavos)?Math.floor(centavos*1.5):null;
+    const ok=n=>{const x=e?.servidores?.find(v=>v.servidor===n);return x?.disponivel===true&&Number.isInteger(x.precoCadastroGmail)&&(teto===null||x.precoCadastroGmail<=teto)?x:null;};
+    if(e?.servidores){
+      const outro=servidor===1?2:1,atual=ok(servidor),alt=atual?null:ok(outro);
+      if(!atual&&!alt)return 'Não consegui comprar o Gmail agora: Servidores 1 e 2 da Sirius sem Gmail no momento. O lote espera e tenta de novo sozinho.';
+      if(alt){servidor=outro;storage.setItem(ks,String(servidor));chave=crypto.randomUUID();storage.setItem(nome,chave);}
+      centavos=(atual||alt).precoCadastroGmail;
+    }
+    storage.setItem(marca,'1');
   }
-  let r;try{r=await api(domain===SIRIUS_GMAIL?'sirius-mail/comprar':'hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',chave,...(domain===SIRIUS_GMAIL?{servidor,centavos}:{}),...(domain?{domain:domain===SIRIUS_GMAIL?'gmail.com':domain}:{})}});}catch(e){if(lote){storage.removeItem(marca);if(motivoPausa(e.message)){await pausar?.();return 'Lote pausado, nada foi comprado: '+e.message;}}return /saldo insuficiente/i.test(e.message)?'Saldo insuficiente para a próxima conta: '+(domain===SIRIUS_GMAIL?'recarregue sua conta Sirius Mail':'recarregue na aba Hydra SMS')+'. O lote espera por aqui.':'Não consegui comprar o e-mail agora: '+e.message;}
-  if(SEM_VOLTA.has(r.status)){storage.removeItem(nome);return r.provedor==='sirius'?'O pedido Sirius Mail foi encerrado. '+(r.estornado?'O valor foi estornado.':'Confira o pedido no fornecedor.'):'A compra do e-mail não foi concluída e nada foi descontado. Tentando de novo.';}
+  let r;try{r=await api(domain===SIRIUS_GMAIL?'sirius-mail/comprar':'hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',chave,...(domain===SIRIUS_GMAIL?{servidor,centavos}:{}),...(domain?{domain:domain===SIRIUS_GMAIL?'gmail.com':domain}:{})}});}catch(e){if(lote){storage.removeItem(marca);if(motivoPausa(e.message)||/recusou a compra|gerar o e-mail/i.test(e.message))return 'Não consegui comprar o Gmail agora ('+e.message+') O lote espera e tenta de novo sozinho, trocando de servidor se precisar.';}return /saldo insuficiente/i.test(e.message)?'Saldo insuficiente para a próxima conta: '+(domain===SIRIUS_GMAIL?'recarregue sua conta Sirius Mail':'recarregue na aba Hydra SMS')+'. O lote espera por aqui.':'Não consegui comprar o e-mail agora: '+e.message;}
+  if(SEM_VOLTA.has(r.status)){storage.removeItem(nome);if(lote){storage.removeItem(marca);return 'Não consegui comprar o Gmail agora: o Servidor '+servidor+' da Sirius não gerou o e-mail'+(r.estornado?' (valor estornado)':'')+'. Tentando de novo, trocando de servidor se precisar.';}return r.provedor==='sirius'?'O pedido Sirius Mail foi encerrado. '+(r.estornado?'O valor foi estornado.':'Confira o pedido no fornecedor.'):'A compra do e-mail não foi concluída e nada foi descontado. Tentando de novo.';}
   if(!r.email)return 'A compra do e-mail ainda está sendo confirmada.';
   lote?.comprou(indice);
   await enviar(indice,r.email);return 'E-mail '+r.email+' comprado. Abrindo o cadastro desta conta.';

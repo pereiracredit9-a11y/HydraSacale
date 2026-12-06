@@ -62,18 +62,18 @@ test('guarda do lote: autorização, compras e uso anterior por id do lote',()=>
 
 // comprarEmailDaVez de verdade (API simulada)
 const job=(indice,contas,status='aguardando')=>({id:'J1',status,sirius:true,precisaEmail:{indice},lote:{indice,contas}});
-test('falha de estoque pausa o lote e nada é comprado',async()=>{
+test('falha de estoque não pausa o lote, nada é comprado e tenta de novo depois',async()=>{
   const s=memoria();guardaLote(s,'J1').autorizar({max:2,centavos:150});s.setItem('hydrasms-dominio-J1','sirius-gmail');
   let pausou=0,enviado=null;
   const api=async(rota)=>{if(rota==='sirius-mail/comprar')throw Error('Servidor 1 sem disponibilidade na consulta da API Sirius.');return {pedidos:[]};};
   const msg=await comprarEmailDaVez({job:job(0,[{email:'comprar-1@mail.com'}]),api,enviar:async(i,e)=>{enviado=e;},pausar:async()=>{pausou++;},storage:s,dominio:'sirius-gmail',centavos:150});
-  assert.equal(pausou,1);assert.equal(enviado,null);assert.match(msg,/pausado, nada foi comprado/);assert.equal(guardaLote(s,'J1').compradas(),0);
+  assert.equal(pausou,0);assert.equal(enviado,null);assert.match(msg,/^Não consegui comprar o Gmail agora.*tenta de novo sozinho/);assert.equal(guardaLote(s,'J1').compradas(),0);
 });
-test('preço mudou: pausa sem comprar',async()=>{
+test('preço mudou: não compra e não pausa (tenta de novo com o preço novo)',async()=>{
   const s=memoria();guardaLote(s,'J1').autorizar({max:2,centavos:150});s.setItem('hydrasms-dominio-J1','sirius-gmail');let pausou=0;
   const api=async(rota)=>{if(rota==='sirius-mail/comprar')throw Error('O preço do servidor mudou. Atualize e confirme o novo valor antes de comprar.');return {pedidos:[]};};
-  await comprarEmailDaVez({job:job(0,[{email:'comprar-1@mail.com'}]),api,enviar:async()=>{},pausar:async()=>{pausou++;},storage:s,dominio:'sirius-gmail'});
-  assert.equal(pausou,1);
+  const msg=await comprarEmailDaVez({job:job(0,[{email:'comprar-1@mail.com'}]),api,enviar:async()=>{},pausar:async()=>{pausou++;},storage:s,dominio:'sirius-gmail'});
+  assert.equal(pausou,0);assert.match(msg,/^Não consegui comprar o Gmail agora/);
 });
 test('compra usa o preço autorizado e conta no teto; teto cheio pausa antes de chamar a API',async()=>{
   const s=memoria();guardaLote(s,'J1').autorizar({max:1,centavos:150});s.setItem('hydrasms-dominio-J1','sirius-gmail');
