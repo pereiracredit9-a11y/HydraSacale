@@ -3,7 +3,9 @@
 // Durante o lote: a conta da vez reaproveita o último Gmail enquanto ele tiver uso; acabou, compra o próximo,
 // sem passar do teto autorizado nem do preço visto. Faltou estoque, saldo ou o preço mudou: pausa sem comprar.
 export const USOS_POR_GMAIL = 5;
-export const OPCOES_CONTAS = [5, 10, 20, 30, 40, 50];
+// 30/40/50 só aparecem quando a extensão nova libera (limiteContas = 50).
+export const OPCOES_CONTAS = [5, 10, 15, 20, 25, 30, 40, 50];
+export const opcoesContas = (limite = limiteContas()) => OPCOES_CONTAS.filter((n) => n <= 25 || n <= limite);
 // Lotes acima de 20 dependem da extensão nova (Funil). Até ela sair, o painel segura em 20.
 export const VERSAO_LOTE_50 = "";
 const partes = (v) => String(v || "").split(".").map((n) => parseInt(n, 10) || 0);

@@ -90,3 +90,46 @@ test('parar o lote cancela as compras futuras (lote cancelado não compra)',asyn
   const r=await comprarEmailDaVez({job:job(0,[{email:'comprar-1@mail.com'}],'cancelado'),api:async()=>{chamou++;return {};},enviar:async()=>{},storage:s,dominio:'sirius-gmail'});
   assert.equal(r,null);assert.equal(chamou,0);
 });
+
+// Lote inteiro pelo caminho real (comprarEmailDaVez), conta por conta: compras de Gmail e códigos pedidos pela API.
+async function rodarLote(n){
+  const s=memoria(),plano=planoGmails(n,[]);guardaLote(s,'L').autorizar({max:plano.comprar,centavos:150});s.setItem('hydrasms-dominio-L','sirius-gmail');
+  const contas=Array.from({length:n},(_,i)=>({email:'comprar-'+(i+1)+'@mail.com'})),pedidos=[];let compras=0;const nextCode=[];
+  const api=async(rota,op)=>{
+    if(rota==='sirius-mail/comprar'){compras++;const p={id:'sirius-'+compras,email:'g'+compras+'@gmail.com',provedor:'sirius',criadoEm:String(compras)};pedidos.push(p);return {email:p.email};}
+    if(rota==='hydrasms/pedidos')return {pedidos};
+    const m=/^sirius-mail\/pedidos\/(.+)\/next-code$/.exec(rota);if(m){const p=pedidos.find(x=>x.id==='sirius-'+m[1]);nextCode.push([p.email,op.corpo.chave]);return {id:p.id,email:p.email,preparacao:{pronto:true}};}
+    throw Error('rota inesperada '+rota);
+  };
+  for(let i=0;i<n;i++){
+    const job={id:'L',status:'aguardando',sirius:true,precisaEmail:{indice:i},lote:{indice:i,contas}};
+    await comprarEmailDaVez({job,api,storage:s,dominio:'sirius-gmail',enviar:async(k,email)=>{contas[k]={email,hydra:true};},pausar:async()=>assert.fail('não deveria pausar')});
+  }
+  return {plano,compras,nextCode,contas};
+}
+for(const [n,gmails] of [[10,2],[15,3],[20,4],[25,5]])test(n+' contas Sirius = '+gmails+' Gmails comprados um a um; código novo pela API em cada conta',async()=>{
+  const r=await rodarLote(n);
+  assert.equal(r.plano.comprar,gmails);assert.equal(r.compras,gmails);
+  for(let g=1;g<=gmails;g++)assert.equal(r.contas.filter(c=>c.email==='g'+g+'@gmail.com').length,5,'Gmail '+g+' faz 5 contas');
+  // a 1ª conta de cada Gmail recebe o código da compra; as outras 4 pedem o próximo código pela API, cada uma com sua chave
+  assert.equal(r.nextCode.length,n-gmails);assert.equal(new Set(r.nextCode.map(x=>x[1])).size,n-gmails);
+  assert.equal(r.contas.every(c=>/^g\d+@gmail\.com$/.test(c.email)),true);
+});
+
+test('chips de quantidade: 5/10/15/20/25; 30/40/50 só com a extensão nova',async()=>{
+  const {opcoesContas}=await import('../public/js/sirius-lote.mjs');
+  assert.deepEqual(opcoesContas(20),[5,10,15,20,25]);assert.deepEqual(opcoesContas(50),[5,10,15,20,25,30,40,50]);
+});
+test('chips aparecem para qualquer e-mail, com o total antes de iniciar',async()=>{
+  const {vQuantidadeContas,planoContasTela}=await import('../public/js/maturador-sirius-emails.mjs');const esc=String;
+  const base={pedidosSirius:[],usosEmail:{},financeiro:{precoCadastro:50,precoCadastroGmail:120,sirius:{permitido:true,configurado:true,servidores:[{servidor:1,disponivel:true,precoCadastroGmail:150}]}}};
+  const mail={...base,config:{quantas:10,dominioCompra:'mail.com'}};
+  assert.match(vQuantidadeContas(mail,esc),/data-n="15"/);assert.match(vQuantidadeContas(mail,esc),/10 e-mails, 1 por conta × R\$ 0,50 = <b>R\$ 5,00/);
+  assert.equal(planoContasTela(mail).botao,'Autorizar e iniciar: comprar até 10 e-mails, total R$ 5,00');
+  assert.match(vQuantidadeContas({...base,config:{quantas:5,dominioCompra:'gmail-hydra'}},esc),/data-mat-auto="quantas-rapida"/);
+  assert.match(vQuantidadeContas({...base,config:{quantas:5,dominioCompra:'temp.tf'}},esc),/grátis/);
+  const sirius={...base,config:{quantas:20,dominioCompra:'sirius-gmail',servidorSirius:1}};
+  assert.equal(planoContasTela(sirius).botao,'Autorizar e iniciar: comprar até 4 Gmails, total R$ 6,00');
+  assert.match(vQuantidadeContas(sirius,esc),/data-n="25"[^>]*disabled/); // 25 > 20 até a extensão nova
+  assert.doesNotMatch(vQuantidadeContas(sirius,esc),/data-n="30"/);
+});

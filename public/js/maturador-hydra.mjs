@@ -1,4 +1,4 @@
-import {decisaoGmail,guardaLote,motivoPausa,quantidadeSirius,USOS_POR_GMAIL} from './sirius-lote.mjs';
+import {decisaoGmail,guardaLote,motivoPausa,quantidadeSirius,USOS_POR_GMAIL,limiteContas} from './sirius-lote.mjs';
 import {prepararCodigoSirius,preparacaoSirius,liberarCodigoAutomaticoSirius,renovarEsperaSirius} from './maturador-sirius.mjs';
 import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
 // Cadastro com e-mail comprado no Hydra SMS: o painel busca o código no servidor e entrega ao Companion.
@@ -73,7 +73,8 @@ export const loteEmailApi=j=>!!(j?.precisaEmail||j?.lote?.contas?.some(c=>compra
 export const temLista=c=>!!c.contas?.some(x=>x.email);
 export const usaMesmoSirius=c=>c.modo==='nova'&&c.dominioCompra===SIRIUS_GMAIL&&c.fonteEmail!=='proprio';
 export function comprasPendentes(c){const lista=(c.contas||[]).filter(x=>x.email);if(c.modo!=='nova'||c.dominioCompra!==SIRIUS_GMAIL||c.fonteEmail==='proprio'||lista.some(x=>!compradoHydra(x)))return 0;return lista.length?0:1;}
-const quantidade=(n,max=5)=>Math.min(max,Math.max(1,Math.trunc(Number(n))||1));
+// Limite do lote: 20, ou 50 com a extensão nova.
+const quantidade=(n,max=limiteContas())=>Math.min(max,Math.max(1,Math.trunc(Number(n))||1));
 export const resumoCompra=(n0,dominio='',precos,servidor=1)=>{
   const n=n0,q=quantidade(n),p=precoEmail(dominio,precos,servidor),d=dominioDe(dominio),tipo=(d===SIRIUS_GMAIL?'Gmail Sirius · Servidor '+servidor:d===GMAIL_COMPRA?'Gmail':d)+': ';
   if(d===SIRIUS_GMAIL){const n=quantidadeSirius(n0),g=Math.ceil(n/USOS_POR_GMAIL);return tipo+n+' conta(s) · '+g+' Gmail(s), 5 contas por Gmail · '+(p===null?'preço indisponível agora':reais(p)+' por Gmail = até '+reais(g*p))+'. Códigos extras cobrados pelo preço do pedido.';}
@@ -81,7 +82,7 @@ export const resumoCompra=(n0,dominio='',precos,servidor=1)=>{
 };
 // Contas sem e-mail ainda: o endereço "comprar-N" é trocado pelo comprado quando a conta começa.
 export const baseUsuario=nome=>String(nome||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);
-export function contasParaComprar(n,nome,rnd=Math.random,max=5){
+export function contasParaComprar(n,nome,rnd=Math.random,max=limiteContas()){
   const base=baseUsuario(nome)||'conta',usados=new Set();
   return Array.from({length:quantidade(n,max)},(_,i)=>{let username;do username=base+Math.floor(rnd()*900+100);while(usados.has(username));usados.add(username);return {email:'comprar-'+(i+1)+'@mail.com',username,senha:'',pulaLogin:true};});
 }

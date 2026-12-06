@@ -74,8 +74,9 @@ test('compra o e-mail da vez com a mesma chave após recarregar e mantém o lote
   assert.equal(await comprarEmailDaVez({job:{id:'j4',status:'ativo'},api:async()=>assert.fail(),storage,enviar:async()=>{}}),null);
 });
 
-test('contas para comprar: de 1 a 5, @ distintos a partir do nome e total em reais',()=>{
-  const c=contasParaComprar(9,'Ána Lima!');assert.equal(c.length,5);assert.equal(new Set(c.map(x=>x.username)).size,5);assert.match(c[0].username,/^analima\d{3}$/);assert.deepEqual([c[0].email,c[4].email,c[0].pulaLogin],['comprar-1@mail.com','comprar-5@mail.com',true]);
+test('contas para comprar: até o limite do lote (20, ou 50 com a extensão nova), @ distintos e total em reais',()=>{
+  assert.equal(contasParaComprar(30,'x').length,20);assert.equal(contasParaComprar(12,'x').length,12);
+  const c=contasParaComprar(5,'Ána Lima!');assert.equal(c.length,5);assert.equal(new Set(c.map(x=>x.username)).size,5);assert.match(c[0].username,/^analima\d{3}$/);assert.deepEqual([c[0].email,c[4].email,c[0].pulaLogin],['comprar-1@mail.com','comprar-5@mail.com',true]);
   assert.equal(contasParaComprar(0,'')[0].username.startsWith('conta'),true);assert.match(resumoCompra(3),/3 e-mail\(s\).*R\$ 1,50/);assert.equal(temLista({contas:[{email:''}]}),false);
 });
 

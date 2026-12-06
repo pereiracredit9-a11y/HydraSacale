@@ -1,10 +1,10 @@
-import {quantidadeSirius,USOS_POR_GMAIL} from './sirius-lote.mjs';
+import {quantidadeSirius,USOS_POR_GMAIL,limiteContas} from './sirius-lote.mjs';
 // Resumo da etapa Ações e conferência antes de iniciar.
 import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco,comprasPendentes} from './maturador-hydra.mjs';
 import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
 import {contasParaEnvio} from './maturador-previa.mjs';
 import {listaStories} from './maturador-padroes.mjs';
-const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
+const quantidade=n=>Math.min(limiteContas(),Math.max(1,Math.trunc(Number(n))||1));
 
 // Só entra no resumo o que vai mesmo acontecer.
 export function linhasResumo(c,{foto='',story='',sorteio,precos}={}){

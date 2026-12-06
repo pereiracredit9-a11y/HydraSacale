@@ -109,3 +109,14 @@
 /* Toques de 44 px. */
 @media(max-width:800px),(pointer:coarse){.rg-icone{width:44px;height:44px}.rg-abas button,.rg-btn,.rg-marca{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.rg *,.rg-painel,.rg-painel::before{animation:none!important;transition:none!important}}
+/* Pedido do dono: fundo preto sólido (sem transparência), pódio mais estreito e foto maior. */
+.rg{--rg-fundo:#000;--rg-opaco:#000}
+:root[data-theme=light] .rg{--rg-fundo:#fff;--rg-opaco:#fff}
+.rg-painel,.rg-painel.abrindo{background:var(--rg-fundo);-webkit-backdrop-filter:none;backdrop-filter:none}
+.rg-podio{grid-template-columns:minmax(0,96px) minmax(0,112px) minmax(0,96px);justify-content:center;gap:9px}
+.rg-cartao{margin-top:28px;padding:30px 4px 9px}
+.rg-cartao .rg-foto{top:-27px;width:54px;height:54px;border-width:3px}
+.rg-degrau.d1 .rg-cartao .rg-foto{top:-30px;width:60px;height:60px}
+.rg-degrau.d1 .rg-cartao{padding-top:36px}
+.rg-cartao>.rg-nome{font-size:.78rem}
+@media(max-width:360px){.rg-podio{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) minmax(0,1fr);gap:6px}}

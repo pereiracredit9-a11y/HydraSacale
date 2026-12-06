@@ -1,4 +1,4 @@
-import {planoGmails,totalPlano,quantidadeSirius,textoAutorizacao,limiteContas,OPCOES_CONTAS,USOS_POR_GMAIL} from './sirius-lote.mjs';
+import {planoGmails,totalPlano,quantidadeSirius,textoAutorizacao,limiteContas,opcoesContas,USOS_POR_GMAIL} from './sirius-lote.mjs';
 import {precoEmail,reais} from './maturador-hydra.mjs';
 import {servidorSirius} from './sirius-mail.mjs';
 import {canonicoEmail} from './maturador-lote.mjs';
@@ -27,10 +27,21 @@ export function planoSiriusTela(a){
  const c=a.config||{},q=quantidadeSirius(c.quantas),plano=planoGmails(q,emailsSiriusSalvos(a.pedidosSirius||[],a.usosEmail)),preco=precoEmail('sirius-gmail',a.financeiro,servidorSirius(c));
  return {q,plano,preco,total:totalPlano(plano,preco),botao:textoAutorizacao(plano,preco,reais)};
 }
-// Escolha rápida 5/10/20/30/40/50 + campo para outro número (até o limite que a extensão aceita).
-export function vQuantidadeSirius(a,esc){
- const {q,plano,preco,total}=planoSiriusTela(a),limite=limiteContas(),salvas=plano.aproveitar.reduce((n,x)=>n+x.usar,0);
- const chips=OPCOES_CONTAS.map(n=>'<button type="button" class="btn sm'+(n===q?' primary':'')+'" data-mat-auto="quantas-rapida" data-n="'+n+'" aria-pressed="'+(n===q)+'"'+(n>limite?' disabled title="Lotes acima de '+limite+' contas precisam da versão nova do Companion"':'')+'>'+n+'</button>').join('');
- const plano_='<b>'+q+' conta'+(q===1?'':'s')+'</b>: '+(salvas?salvas+' no'+(plano.aproveitar.length>1?'s':'')+' Gmail'+(plano.aproveitar.length>1?'s':'')+' salvo'+(plano.aproveitar.length>1?'s':'')+' e ':'')+(plano.comprar?'compra '+plano.comprar+' Gmail'+(plano.comprar===1?'':'s')+(preco===null?' (preço indisponível agora)':' × '+reais(preco)+' = <b>'+reais(total)+'</b>'):'nenhuma compra')+'. Cada Gmail faz '+USOS_POR_GMAIL+' contas; quando acaba, o próximo é comprado sozinho, sem passar do total autorizado.';
- return '<div class="mat-quantas"><span>Quantidade de contas</span><div class="mat-quantas-chips" role="group" aria-label="Quantidade de contas">'+chips+'<label class="mat-quantas-outro">Outro<input name="quantas" type="number" min="1" max="'+limite+'" step="1" inputmode="numeric" value="'+esc(String(q))+'"></label></div><p class="mat-ig-hint" data-sirius-plano>'+plano_+'</p></div>';
+// Quantidade de contas para qualquer e-mail comprado: 5/10/15/20/25 (+30/40/50 com a extensão nova) e "Outro".
+// Gmail Sirius: 1 Gmail faz 5 contas. Demais domínios: 1 e-mail por conta. O total aparece antes de iniciar.
+export function planoContasTela(a){
+ const c=a.config||{},dominio=c.dominioCompra;
+ if(dominio==='sirius-gmail')return {sirius:true,...planoSiriusTela(a)};
+ const q=quantidadeSirius(c.quantas),preco=precoEmail(dominio,a.financeiro),total=preco===null?null:q*preco;
+ return {sirius:false,q,preco,total,botao:preco===0?'Iniciar preparação ↗':'Autorizar e iniciar: comprar até '+q+' e-mail'+(q===1?'':'s')+(total===null?'':', total '+reais(total))};
 }
+export function vQuantidadeContas(a,esc){
+ const p=planoContasTela(a),{q}=p,limite=limiteContas();
+ const chips=opcoesContas(limite).map(n=>'<button type="button" class="btn sm'+(n===q?' primary':'')+'" data-mat-auto="quantas-rapida" data-n="'+n+'" aria-pressed="'+(n===q)+'"'+(n>limite?' disabled title="Lotes acima de '+limite+' contas precisam da versão nova do Companion"':'')+'>'+n+'</button>').join('');
+ let texto;
+ if(p.sirius){const {plano,preco,total}=p,salvas=plano.aproveitar.reduce((n,x)=>n+x.usar,0),v=plano.aproveitar.length>1;
+  texto='<b>'+q+' conta'+(q===1?'':'s')+'</b>: '+(salvas?salvas+' no'+(v?'s':'')+' Gmail'+(v?'s':'')+' salvo'+(v?'s':'')+' e ':'')+(plano.comprar?'compra '+plano.comprar+' Gmail'+(plano.comprar===1?'':'s')+(preco===null?' (preço indisponível agora)':' × '+reais(preco)+' = <b>'+reais(total)+'</b>'):'nenhuma compra')+'. Cada Gmail faz '+USOS_POR_GMAIL+' contas, com um código novo pedido pela API a cada conta; quando acaba, o próximo é comprado sozinho, sem passar do total autorizado.';}
+ else texto='<b>'+q+' conta'+(q===1?'':'s')+'</b>: '+(p.preco===0?q+' e-mail'+(q===1?'':'s')+' grátis, 1 por conta.':q+' e-mail'+(q===1?'':'s')+', 1 por conta'+(p.preco===null?' (preço indisponível agora)':' × '+reais(p.preco)+' = <b>'+reais(p.total)+'</b>')+'. Cada e-mail é comprado quando cada conta começa, sem passar desse total.');
+ return '<div class="mat-quantas"><span>Quantidade de contas</span><div class="mat-quantas-chips" role="group" aria-label="Quantidade de contas">'+chips+'<label class="mat-quantas-outro">Outro<input name="quantas" type="number" min="1" max="'+limite+'" step="1" inputmode="numeric" value="'+esc(String(q))+'"></label></div><p class="mat-ig-hint" data-sirius-plano>'+texto+'</p></div>';
+}
+export const vQuantidadeSirius=vQuantidadeContas;
