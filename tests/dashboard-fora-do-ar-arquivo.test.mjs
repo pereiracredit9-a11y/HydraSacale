@@ -41,3 +41,17 @@ test('conta removida da campanha: o que já tinha postado segue em Já postadas'
   const p=progressoCampanha(c,new Date('2026-12-05T12:30:00'));
   assert.equal(p.postadas,4);assert.equal(p.total,5);assert.equal(p.restantes,1);
 });
+
+test('relatório do dia: o total guardado pelo ranking é o piso do painel (conta que saiu não derruba o dia)',async()=>{
+  const {anotarViews,relatorioDias}=await import('../lib/ranking-geral.mjs');
+  const {comRelatorio}=await import('../public/js/dashboard.mjs');
+  const m=new Map(),ws={ler:async(t,o,p)=>m.has(t+'|'+o)?structuredClone(m.get(t+'|'+o)):p,salvar:async(t,o,v)=>{m.set(t+'|'+o,structuredClone(v));return v;}};
+  await anotarViews(ws,'d1',{dia:'2026-11-30',views:500,posts:20,contas:13});
+  await anotarViews(ws,'d1',{dia:'2026-12-05',views:113475,posts:156,contas:13});
+  await anotarViews(ws,'d1',{dia:'2026-12-05',views:3954,posts:25,contas:3});
+  const hoje=await relatorioDias(ws,'d1','2026-12-05','2026-12-05');
+  assert.deepEqual([hoje.views,hoje.posts],[113475,156],'o dia não cai quando as contas saem');
+  assert.equal((await relatorioDias(ws,'d1','2026-11-30','2026-11-30')).views,500,'mês anterior continua guardado');
+  const s=comRelatorio({views:3954,posts:25},hoje,{});assert.deepEqual([s.views,s.posts,s.doRelatorio],[113475,156,true]);
+  assert.equal(comRelatorio({views:3954,posts:25},hoje,{filtro:'i/a'}).views,3954,'filtro de conta mostra só a conta');
+});

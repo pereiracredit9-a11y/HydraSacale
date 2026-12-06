@@ -31,14 +31,16 @@ test("aparece todo mundo que tem conta conectada, com o nome da plataforma, sem 
   assert.doesNotMatch(JSON.stringify(r.linhas), /segredo|"caio"|@/);
 });
 
-test("mês soma os dias do mês, guarda o maior valor de cada dia e descarta o mês anterior", async () => {
+test("mês soma só os dias do mês corrente, guarda o maior valor de cada dia e mantém ~4 meses para o relatório do painel", async () => {
   const m = mundo();
   await anotarViews(m.workspace, "ana", { dia: "2026-11-30", views: 7000, contas: 3 });
   await anotarViews(m.workspace, "ana", { dia: "2026-12-04", views: 400, contas: 3 });
   await anotarViews(m.workspace, "ana", { dia: "2026-12-05", views: 600, contas: 3 });
   await anotarViews(m.workspace, "ana", { dia: "2026-12-05", views: 500, contas: 3 });
   assert.equal((await m.ranking.listar("mes", "ana")).linhas.find((l) => l.meu).views, 1000);
-  assert.equal(Object.keys(m.arquivos.get("ranking-views/ana").dias).length, 2);
+  assert.equal(Object.keys(m.arquivos.get("ranking-views/ana").dias).length, 3);
+  await anotarViews(m.workspace, "ana", { dia: "2027-04-10", views: 1, contas: 3 });
+  assert.equal(m.arquivos.get("ranking-views/ana").dias["2026-11-30"], undefined, "mais de 120 dias sai");
 });
 
 test("anotar sem novidade não regrava o arquivo", async () => {
