@@ -36,3 +36,41 @@ test('tempo médio do lote e limite de 50 com o Companion 1.1',()=>{
   assert.equal(limiteContas('1.1.1'),50);assert.equal(limiteContas('1.0.0'),20);
   assert.deepEqual(opcoesContas(50),[5,10,15,20,25,30,40,50]);
 });
+
+import {comprarEmailDaVez,prepararSemPendente} from '../public/js/maturador-hydra.mjs';
+import {prepararCodigoSirius,preparacaoSirius} from '../public/js/maturador-sirius.mjs';
+const memoria=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};};
+const ID='sirius-'+'b'.repeat(20);
+
+test('preparação não liga o relógio do reenvio: ele começa só quando a conta espera o código',async()=>{
+  const s=memoria(),pedido={id:ID,email:'g@gmail.com'},job={id:'L',lote:{indice:2},precisaEmail:{reutilizar:true,ciclo:0}};
+  await prepararCodigoSirius({job,pedido,api:async()=>({id:ID,email:'g@gmail.com',preparacao:{pronto:true,anteriores:['111111'],precoExtraCentavos:5}}),storage:s});
+  assert.equal(preparacaoSirius(job,s).aguardandoDesde,null);
+});
+
+test('reenvio pedido mas o código já chegou retido: libera e entrega, sem preparar de novo',async()=>{
+  const s=memoria(),job={id:'L',sirius:true,status:'aguardando',precisaEmail:{indice:2,reutilizar:true,reenvio:true,ciclo:1},lote:{indice:2,contas:[{},{},{email:'g@gmail.com',hydra:true}]}};
+  s.setItem('sirius-preparacao:L:2',JSON.stringify({ciclo:0,pedido:ID,pronto:true,anteriores:['111111'],precoExtraCentavos:5}));
+  const chamadas=[],entregues=[];let ped={id:ID,provedor:'sirius',email:'g@gmail.com',codigo:'111111',codigos:[{codigo:'111111'}],lockedCodes:1,precoExtraCentavos:5,status:'received'};
+  const api=async(path)=>{chamadas.push(path);if(path==='hydrasms/pedidos')return {pedidos:[ped]};if(path.startsWith('hydrasms/email/pedido/'))return ped;if(path.endsWith('/liberar')){ped={...ped,codigo:'222222',codigos:[...ped.codigos,{codigo:'222222'}],lockedCodes:0};return ped;}throw Error('não devia chamar '+path);};
+  const r=await comprarEmailDaVez({job,api,storage:s,enviados:new Set(),entregarCodigo:async c=>entregues.push(c),enviar:async()=>{throw Error('não devia preparar de novo');}});
+  assert.deepEqual(entregues,['222222']);assert.match(r,/sem pedir outro/);
+  assert.ok(!chamadas.some(p=>p.endsWith('/next-code')));
+});
+
+test('código pago pendente da conta anterior é liberado e a preparação segue',async()=>{
+  const s=memoria(),job={id:'L',lote:{indice:3},precisaEmail:{reutilizar:true,ciclo:0}},chamadas=[];let travado=true;
+  const api=async(path)=>{chamadas.push(path);if(path.endsWith('/next-code')){if(travado)throw Error('Há código pago pendente do cadastro anterior. Confira esse pedido antes de iniciar outra conta.');return {id:ID,email:'g@gmail.com',preparacao:{pronto:true,anteriores:[],precoExtraCentavos:5}};}if(path.startsWith('hydrasms/email/pedido/'))return {id:ID,precoExtraCentavos:5};if(path.endsWith('/liberar')){travado=false;return {};}throw Error(path);};
+  const p=await prepararSemPendente({job,pedido:{id:ID,email:'g@gmail.com'},api,storage:s});
+  assert.equal(p.pronto,true);assert.equal(chamadas.filter(x=>x.endsWith('/liberar')).length,1);
+});
+
+import {entregarCodigoHydra} from '../public/js/maturador-hydra.mjs';
+test('código extra retido é sempre liberado e enviado, mesmo sem preparação desta conta',async()=>{
+  const s=memoria(),job={id:'L2',sirius:true,codigoHydra:true,status:'aguardando',lote:{indice:2,contas:[{},{},{email:'g@gmail.com',hydra:true}]}};
+  let ped={id:ID,provedor:'sirius',email:'g@gmail.com',codigo:'973972',codigos:[{codigo:'973972'}],lockedCodes:1,precoExtraCentavos:5,status:'received'};
+  const pagos=[],enviados=[],reenvios=[];
+  const api=async(path,o)=>{if(path==='hydrasms/pedidos')return {pedidos:[ped]};if(path.startsWith('hydrasms/email/pedido/'))return ped;if(path.endsWith('/liberar')){pagos.push(o.corpo.centavos);ped={...ped,codigo:'444444',codigos:[...ped.codigos,{codigo:'444444'}],lockedCodes:0};return ped;}throw Error(path);};
+  const r=await entregarCodigoHydra({job,api,storage:s,enviados:new Set(),enviar:async c=>enviados.push(c),reenviar:async c=>reenvios.push(c)});
+  assert.deepEqual(pagos,[5]);assert.deepEqual(enviados,['444444']);assert.deepEqual(reenvios,[]);assert.match(r,/liberado/);
+});

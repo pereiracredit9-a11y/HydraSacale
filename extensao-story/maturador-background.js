@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '1.1.1', locks = new Map(), segredos = new Map();
+  const VERSAO = '1.1.2', locks = new Map(), segredos = new Map();
   const rotaNavegacao = c => c.destino==='explorar'
     ? ({br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
     : c.destino==='reels'?'/reels/':'/';
@@ -502,7 +502,7 @@
       }
       if(m.codigo || m.senha)segredos.set(j.id,{codigo:m.codigo,senha:m.senha});
       if(m.pedirNovoCodigo&&j.config.sirius&&j.emailPendente){j.siriusCiclo=(j.siriusCiclo||0)+1;j.precisaEmail={indice:j.lote.indice,reutilizar:true,reenvio:true,ciclo:j.siriusCiclo};j.status='aguardando';j.nota='Preparando novo código na Sirius.';await gravar(k,j);return {ok:true,job:C.resumo(j)};}
-      if(m.codigo){guardarCodigo(j,m.codigo);delete j.emailPendente;j.tentativasGmail=0;if(j.gmail){j.gmail.pronto=true;j.gmail.codigosUsados=[...(j.gmail.codigosUsados||[]),m.codigo].slice(-20);}}
+      if(m.codigo){guardarCodigo(j,m.codigo);delete j.emailPendente;delete j.precisaEmail;delete j.siriusForcarReenvio;j.tentativasGmail=0;if(j.gmail){j.gmail.pronto=true;j.gmail.codigosUsados=[...(j.gmail.codigosUsados||[]),m.codigo].slice(-20);}}
       if(j.config.conectarZernio&&m.zernioPlan)await EstudioZernio.guardar(j.id,m.zernioPlan,origem(sender),j.lote.contas);
       if(j.zernio){j.zernio.menu=false;j.zernio.esperas=0;}
       delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Retomando da etapa pendente…';await chrome.tabs.update(j.tabId,{autoDiscardable:false});await gravar(k,j);
@@ -583,7 +583,14 @@
   // "Continuar automaticamente": a cada 30s (o mesmo alarme que mantém o tick vivo mesmo com o
   // service worker suspenso) tenta sozinho, sem precisar do painel aberto nem de alguém clicar.
   async function autoRetomar(k,j){
-    if(j.status!=='aguardando'||!j.autoRetomar||j.precisaCredenciais||j.precisaSenha||j.precisaEmail)return;
+    if(j.status!=='aguardando'||!j.autoRetomar||j.precisaCredenciais||j.precisaSenha)return;
+    // Esperando a Sirius (painel) por mais de ~15 min: a conta fica com erro e a fila segue. Compra de e-mail nova não entra aqui.
+    if(j.precisaEmail){
+      if(!j.lote||!j.precisaEmail.reutilizar||j.lote.trocar)return;
+      j.autoTentativas=(j.autoTentativas||0)+1;if(j.autoTentativas<=AUTO_MAX_EMAIL){await gravar(k,j);return;}
+      delete j.precisaEmail;j.status='ativo';j.revisao=(j.revisao||0)+1;await gravar(k,j);
+      return desistirDaConta(k,j,'A Sirius não entregou o código desta conta em 15 minutos. Ficou com erro e a fila seguiu para a próxima.');
+    }
     delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}
     j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Continuando sozinho (automático)…';
     // Lote: a mesma conta travada por ~10 min (20 tentativas) fica com erro e a fila segue para a próxima.
@@ -592,7 +599,7 @@
     if(desistir)return desistirDaConta(k,j,'Conta travada por mais de 10 minutos. Ficou com erro e a fila seguiu para a próxima.');
     agendar(k);
   }
-  const AUTO_MAX=20;
+  const AUTO_MAX=20,AUTO_MAX_EMAIL=30;
   async function desistirDaConta(k,j,motivo){
     const atual=j.etapas.find(e=>!C.terminada(e));
     for(const e of j.etapas)if(!C.terminada(e)){e.status='erro';e.resultado=e===atual?motivo:'Etapa não executada: a conta travou e a fila continuou.';e.pulada=e!==atual;}

@@ -99,14 +99,34 @@ export function semProvisorios(c){
   return c;
 }
 
+// Código pago retido de uma conta anterior (que falhou ou foi pulada) travava a próxima para sempre:
+// libera esse código pelo preço do pedido (o mesmo extra de toda conta) e prepara de novo, uma vez.
+export async function prepararSemPendente({job,pedido,api,storage=globalThis.localStorage}){
+  try{return await prepararCodigoSirius({job,pedido,api,storage});}
+  catch(e){
+    if(!/código pago pendente/i.test(e.message||''))throw e;
+    const det=await api('hydrasms/email/pedido/'+encodeURIComponent(pedido.id));
+    if(!Number.isInteger(det.precoExtraCentavos))throw e;
+    await api('sirius-mail/pedidos/'+pedido.id.slice(7)+'/liberar',{metodo:'POST',corpo:{chave:crypto.randomUUID(),centavos:det.precoExtraCentavos}});
+    return prepararCodigoSirius({job,pedido,api,storage});
+  }
+}
 // Compra o e-mail da conta que está começando. A chave guardada impede cobrar de novo se a tela recarregar.
-export async function comprarEmailDaVez({job,api,enviar,pausar,storage=globalThis.localStorage,dominio='',servidor=1,centavos}){
+export async function comprarEmailDaVez({job,api,enviar,entregarCodigo,enviados,pausar,storage=globalThis.localStorage,dominio='',servidor=1,centavos}){
   if(job?.status!=='aguardando'||!job.precisaEmail)return null;
   const {indice}=job.precisaEmail;
   if(job.precisaEmail.reutilizar&&job.sirius){
     const email=job.lote.contas[indice].email,p=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);
     if(p?.provedor!=='sirius')throw Error('Não achei o pedido Sirius deste e-mail. Confira a compra antes de continuar.');
-    await prepararCodigoSirius({job,pedido:p,api,storage});
+    // Reenvio pedido, mas o código desta conta já chegou (às vezes retido como extra): libera e entrega, sem preparar de novo.
+    if(job.precisaEmail.reenvio&&entregarCodigo){
+      const prep=preparacaoSirius(job,storage);let ped=await api('hydrasms/email/pedido/'+encodeURIComponent(p.id));
+      if(prep?.pronto&&prep.pedido===ped.id){
+        if(ped.lockedCodes>0)ped=await liberarCodigoAutomaticoSirius({job,pedido:ped,api,storage});
+        if(ped.codigo&&!(prep.anteriores||[]).includes(ped.codigo)&&!enviados?.has(ped.id+':'+ped.codigo)){await entregarCodigo(ped.codigo);enviados?.add(ped.id+':'+ped.codigo);return 'O código desta conta chegou. Enviado ao Instagram sem pedir outro.';}
+      }
+    }
+    await prepararSemPendente({job,pedido:p,api,storage});
     await enviar(indice,email);return 'Sirius pronta para receber outro código. Continuando no Instagram.';
   }
   const nome='hydrasms-chave-'+job.id+':'+indice;
@@ -122,7 +142,7 @@ export async function comprarEmailDaVez({job,api,enviar,pausar,storage=globalThi
     if(d.acao==='pausar'){await pausar?.();return d.motivo;}
     if(d.acao==='reutilizar'){
       const p=escolherPedido((await api('hydrasms/pedidos')).pedidos,d.email);if(p?.provedor!=='sirius')throw Error('Não achei o pedido Sirius de '+d.email+'.');
-      await prepararCodigoSirius({job,pedido:p,api,storage});await enviar(indice,d.email);return 'Sirius preparada. Usando o mesmo e-mail '+d.email+' na próxima conta.';
+      await prepararSemPendente({job,pedido:p,api,storage});await enviar(indice,d.email);return 'Sirius preparada. Usando o mesmo e-mail '+d.email+' na próxima conta.';
     }
     if(Number.isInteger(d.centavos))centavos=d.centavos;storage.setItem(marca,'1');
   }
@@ -141,9 +161,10 @@ export async function entregarCodigoHydra({job,api,enviados,enviar,reenviar,stor
   let pedido=achado;
   if(achado&&!SEM_VOLTA.has(achado.status))pedido=await api('hydrasms/email/pedido/'+encodeURIComponent(achado.id));
   if(job.sirius&&pedido?.provedor==='sirius'){
-    const preparacao=preparacaoSirius(job,storage);
-    if(!preparacao?.pronto||preparacao.pedido!==pedido.id){if(reenviar)await reenviar(1);return 'Preparando o novo código na Sirius antes de continuar.';}
+    // Código extra retido: paga e libera primeiro, sempre. Só depois decide se precisa pedir outro.
     if(pedido.lockedCodes>0&&!SEM_VOLTA.has(pedido.status))pedido=await liberarCodigoAutomaticoSirius({job,pedido,api,storage});
+    const preparacao=preparacaoSirius(job,storage);
+    if(!preparacao?.pronto||preparacao.pedido!==pedido.id){if(pedido.codigo&&!(preparacao?.anteriores||[]).includes(pedido.codigo)&&!enviados.has(pedido.id+':'+pedido.codigo)){await enviar(pedido.codigo);enviados.add(pedido.id+':'+pedido.codigo);return 'Código extra liberado e enviado ao Instagram.';}if(reenviar)await reenviar(1);return 'Preparando o novo código na Sirius antes de continuar.';}
     if((preparacao.anteriores||[]).includes(pedido.codigo)||!pedido.codigo){if(await renovarEsperaSirius({job,pedido,reenviar,storage,agora}))return 'Preparando novamente a Sirius antes de reenviar o código no Instagram.';return 'Aguardando um código novo da Sirius para esta conta.';}
   }
   const acao=acaoHydra({pedido,enviados});

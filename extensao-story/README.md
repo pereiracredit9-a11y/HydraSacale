@@ -1,3 +1,10 @@
+## 1.1.2 OFICIAL — Código da Sirius sem travar o lote
+
+- O pedido de "código novo" só sai depois de 3 min esperando o código do cadastro (antes saía 25 s após o envio e o código verdadeiro ficava retido).
+- Se o reenvio foi pedido mas o código da conta já chegou (mesmo retido como extra), o painel libera e entrega esse código, sem preparar de novo.
+- Código pago pendente de uma conta anterior não trava mais a próxima: é liberado pelo preço do pedido e a preparação segue.
+- Conta esperando a Sirius por mais de 15 min fica com erro e a fila segue para a próxima.
+
 ## 1.1.1 OFICIAL — Lote automático de contas (Gmail Sirius)
 
 - Lotes de contas (5 a 50) passam a vir com **Continuar automaticamente** ligado: o Companion retoma sozinho a cada 30 s quando trava.

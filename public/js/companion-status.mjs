@@ -9,7 +9,7 @@ export function situacaoCompanion({ versaoInstalada, diag, erro, versaoEsperada 
   if (erro && !diag) return { tom: "ruim", titulo: "Companion sem resposta", dica: erro };
   if (!versaoInstalada && !diag) return { tom: "ruim", titulo: "Companion não encontrado", dica: "Instale a extensão (botão Baixar Companion), carregue em chrome://extensions e recarregue o Estúdio." };
   const v = diag?.versao || versaoInstalada;
-  if (v && v !== versaoEsperada) return { tom: "atencao", titulo: "Atualize o Companion", dica: `Instalada v${v}; o Estúdio precisa da versão ${versaoEsperada==='1.1.1'?'1.1.1 OFICIAL':'v'+versaoEsperada}. Recarregue a extensão e o Estúdio.` };
+  if (v && v !== versaoEsperada) return { tom: "atencao", titulo: "Atualize o Companion", dica: `Instalada v${v}; o Estúdio precisa da versão ${versaoEsperada==='1.1.2'?'1.1.2 OFICIAL':'v'+versaoEsperada}. Recarregue a extensão e o Estúdio.` };
   const abas = diag?.abas || [];
   if (!abas.length) return { tom: "atencao", titulo: "Abra o Instagram", dica: "Abra o instagram.com neste mesmo Chrome (perfil logado). A aba é reconhecida sozinha." };
   const ativa = abas.find((a) => a.id === diag.selecionada) || abas.find((a) => a.username && a.sessionLooksActive);
