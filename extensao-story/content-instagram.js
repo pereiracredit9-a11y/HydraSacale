@@ -125,6 +125,13 @@
   }
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if(globalThis.__ESTUDIO_INSTAGRAM__!==estado)return false;
+    // Story padrão do popup: só monta a mídia (sticker de link e menção); quem publica é o motor no background.
+    if(msg.tipo === "ESTUDIO_STORY_PADRAO_COMPOR") {
+      if (!sessionLooksActive()) { sendResponse({ ok: false, note: "Entre no Instagram nesta aba antes de postar." }); return false; }
+      progresso("Montando o Story padrão com link…");
+      compose(msg.draft).then(composed => sendResponse({ ok: true, composed }), error => { progresso(error.message, true); sendResponse({ ok: false, note: error.message }); });
+      return true;
+    }
     if(msg.tipo === "ESTUDIO_STORY_AGENDADO") {
       estado.enviado = true; document.getElementById("estudio-story-preview")?.remove();
       progresso("Story agendado para " + new Date(msg.when).toLocaleString("pt-BR") + ". Acompanhe no Hydra Scale.");

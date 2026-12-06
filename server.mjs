@@ -11,7 +11,7 @@ import {comExemplo} from './lib/ranking-exemplo.mjs';
 import {MaturadorZernio} from './lib/maturador-zernio.mjs';
 import {EmailPool} from './lib/email-pool.mjs';
 import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
-import {contasDashboard, painelContas, mensagemSemContaAtiva,dashboardConta} from './lib/dashboard.mjs';
+import {contasDashboard, painelContas, mensagemSemContaAtiva,dashboardConta,arquivoDashboard} from './lib/dashboard.mjs';
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
 import {Maturador} from './lib/maturador.mjs';
 import {gerarConteudoMaturador} from './lib/maturador-ia.mjs';
@@ -621,6 +621,7 @@ function rotas(ref, dependencies = {}) {
           }
           if(seg[0]==='dashboard'){
             if(m==='GET'&&seg[1]==='contas')return responder(res,200,await painelContas(integracoes,user.id,principal));
+            if(m==='POST'&&seg[1]==='arquivo')return responder(res,200,await arquivoDashboard(integracoes,user.id,principal,await lerJSONCorpo(req,8*1024),new Date(),userWorkspace));
             if(m==='POST'&&seg[1]==='marcos')return responder(res,200,await push.marcos(user.id,principal));
             if(m==='POST'&&seg[1]==='conta')return responder(res,200,await dashboardConta(integracoes,user.id,principal,await lerJSONCorpo(req),new Date(),userWorkspace));
             return responder(res,404,{erro:'Rota não encontrada.'});

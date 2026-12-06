@@ -1,3 +1,4 @@
+import {decisaoGmail,guardaLote,motivoPausa,quantidadeSirius,USOS_POR_GMAIL} from './sirius-lote.mjs';
 import {prepararCodigoSirius,preparacaoSirius,liberarCodigoAutomaticoSirius,renovarEsperaSirius} from './maturador-sirius.mjs';
 import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
 // Cadastro com e-mail comprado no Hydra SMS: o painel busca o código no servidor e entrega ao Companion.
@@ -72,17 +73,17 @@ export const loteEmailApi=j=>!!(j?.precisaEmail||j?.lote?.contas?.some(c=>compra
 export const temLista=c=>!!c.contas?.some(x=>x.email);
 export const usaMesmoSirius=c=>c.modo==='nova'&&c.dominioCompra===SIRIUS_GMAIL&&c.fonteEmail!=='proprio';
 export function comprasPendentes(c){const lista=(c.contas||[]).filter(x=>x.email);if(c.modo!=='nova'||c.dominioCompra!==SIRIUS_GMAIL||c.fonteEmail==='proprio'||lista.some(x=>!compradoHydra(x)))return 0;return lista.length?0:1;}
-const quantidade=n=>Math.min(5,Math.max(1,Math.trunc(Number(n))||1));
-export const resumoCompra=(n,dominio='',precos,servidor=1)=>{
-  const q=quantidade(n),p=precoEmail(dominio,precos,servidor),d=dominioDe(dominio),tipo=(d===SIRIUS_GMAIL?'Gmail Sirius · Servidor '+servidor:d===GMAIL_COMPRA?'Gmail':d)+': ';
-  if(d===SIRIUS_GMAIL)return tipo+q+' conta(s) com o mesmo e-mail · '+(p===null?'preço indisponível agora':reais(p)+' pelo endereço')+'. Códigos extras cobrados pelo preço do pedido, um por conta.';
+const quantidade=(n,max=5)=>Math.min(max,Math.max(1,Math.trunc(Number(n))||1));
+export const resumoCompra=(n0,dominio='',precos,servidor=1)=>{
+  const n=n0,q=quantidade(n),p=precoEmail(dominio,precos,servidor),d=dominioDe(dominio),tipo=(d===SIRIUS_GMAIL?'Gmail Sirius · Servidor '+servidor:d===GMAIL_COMPRA?'Gmail':d)+': ';
+  if(d===SIRIUS_GMAIL){const n=quantidadeSirius(n0),g=Math.ceil(n/USOS_POR_GMAIL);return tipo+n+' conta(s) · '+g+' Gmail(s), 5 contas por Gmail · '+(p===null?'preço indisponível agora':reais(p)+' por Gmail = até '+reais(g*p))+'. Códigos extras cobrados pelo preço do pedido.';}
   return p===null?tipo+q+' e-mail(s), preço indisponível agora.':tipo+q+' e-mail(s) × '+reais(p)+' = '+reais(q*p)+', comprados um por vez, na hora de cada conta.';
 };
 // Contas sem e-mail ainda: o endereço "comprar-N" é trocado pelo comprado quando a conta começa.
 export const baseUsuario=nome=>String(nome||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20);
-export function contasParaComprar(n,nome,rnd=Math.random){
+export function contasParaComprar(n,nome,rnd=Math.random,max=5){
   const base=baseUsuario(nome)||'conta',usados=new Set();
-  return Array.from({length:quantidade(n)},(_,i)=>{let username;do username=base+Math.floor(rnd()*900+100);while(usados.has(username));usados.add(username);return {email:'comprar-'+(i+1)+'@mail.com',username,senha:'',pulaLogin:true};});
+  return Array.from({length:quantidade(n,max)},(_,i)=>{let username;do username=base+Math.floor(rnd()*900+100);while(usados.has(username));usados.add(username);return {email:'comprar-'+(i+1)+'@mail.com',username,senha:'',pulaLogin:true};});
 }
 
 // Ao refazer um lote, endereço provisório nunca volta como e-mail: vira quantidade a comprar.
@@ -94,7 +95,7 @@ export function semProvisorios(c){
 }
 
 // Compra o e-mail da conta que está começando. A chave guardada impede cobrar de novo se a tela recarregar.
-export async function comprarEmailDaVez({job,api,enviar,storage=globalThis.localStorage,dominio='',servidor=1,centavos}){
+export async function comprarEmailDaVez({job,api,enviar,pausar,storage=globalThis.localStorage,dominio='',servidor=1,centavos}){
   if(job?.status!=='aguardando'||!job.precisaEmail)return null;
   const {indice}=job.precisaEmail;
   if(job.precisaEmail.reutilizar&&job.sirius){
@@ -108,14 +109,22 @@ export async function comprarEmailDaVez({job,api,enviar,storage=globalThis.local
   // O domínio fica preso ao pedido: repetir a compra não troca o que já foi pedido.
   const guardado='hydrasms-dominio-'+job.id;let domain=storage.getItem(guardado);if(domain===null){domain=dominioDe(dominio);storage.setItem(guardado,domain);}
   const ks='sirius-servidor-'+job.id+':'+indice;if(domain===SIRIUS_GMAIL){const salvo=storage.getItem(ks);if(salvo!==null)servidor=Number(salvo);else storage.setItem(ks,String(servidor));}
-  if(domain===SIRIUS_GMAIL&&indice>0){
-    const email=job.lote?.contas?.find((c,i)=>i<indice&&c.hydra&&c.email&&!/^comprar-/.test(c.email))?.email;
-    if(!email)throw Error('Aguarde o e-mail da primeira conta antes de continuar.');
-    const p=escolherPedido((await api('hydrasms/pedidos')).pedidos,email);if(p?.provedor!=='sirius')throw Error('Não achei o pedido Sirius deste e-mail.');await prepararCodigoSirius({job,pedido:p,api,storage});await enviar(indice,email);return 'Sirius preparada. Usando o mesmo e-mail '+email+' na próxima conta.';
+  // Sirius: 1 Gmail rende 5 contas. Reaproveita o último enquanto tiver uso; acabou, compra o próximo dentro da autorização do lote.
+  const marca=nome+':pedido';let lote=null;
+  if(domain===SIRIUS_GMAIL){
+    lote=guardaLote(storage,job.id);
+    const d=decisaoGmail(job.lote?.contas,indice,{autorizacao:lote.autorizacao()||{max:1,centavos},compradas:lote.compradas(),jaPedido:storage.getItem(marca)==='1',usoAntes:lote.usoAntes()});
+    if(d.acao==='pausar'){await pausar?.();return d.motivo;}
+    if(d.acao==='reutilizar'){
+      const p=escolherPedido((await api('hydrasms/pedidos')).pedidos,d.email);if(p?.provedor!=='sirius')throw Error('Não achei o pedido Sirius de '+d.email+'.');
+      await prepararCodigoSirius({job,pedido:p,api,storage});await enviar(indice,d.email);return 'Sirius preparada. Usando o mesmo e-mail '+d.email+' na próxima conta.';
+    }
+    if(Number.isInteger(d.centavos))centavos=d.centavos;storage.setItem(marca,'1');
   }
-  let r;try{r=await api(domain===SIRIUS_GMAIL?'sirius-mail/comprar':'hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',chave,...(domain===SIRIUS_GMAIL?{servidor,centavos}:{}),...(domain?{domain:domain===SIRIUS_GMAIL?'gmail.com':domain}:{})}});}catch(e){return /saldo insuficiente/i.test(e.message)?'Saldo insuficiente para a próxima conta: '+(domain===SIRIUS_GMAIL?'recarregue sua conta Sirius Mail':'recarregue na aba Hydra SMS')+'. O lote espera por aqui.':'Não consegui comprar o e-mail agora: '+e.message;}
+  let r;try{r=await api(domain===SIRIUS_GMAIL?'sirius-mail/comprar':'hydrasms/email/comprar',{metodo:'POST',corpo:{uso:'cadastro',chave,...(domain===SIRIUS_GMAIL?{servidor,centavos}:{}),...(domain?{domain:domain===SIRIUS_GMAIL?'gmail.com':domain}:{})}});}catch(e){if(lote){storage.removeItem(marca);if(motivoPausa(e.message)){await pausar?.();return 'Lote pausado, nada foi comprado: '+e.message;}}return /saldo insuficiente/i.test(e.message)?'Saldo insuficiente para a próxima conta: '+(domain===SIRIUS_GMAIL?'recarregue sua conta Sirius Mail':'recarregue na aba Hydra SMS')+'. O lote espera por aqui.':'Não consegui comprar o e-mail agora: '+e.message;}
   if(SEM_VOLTA.has(r.status)){storage.removeItem(nome);return r.provedor==='sirius'?'O pedido Sirius Mail foi encerrado. '+(r.estornado?'O valor foi estornado.':'Confira o pedido no fornecedor.'):'A compra do e-mail não foi concluída e nada foi descontado. Tentando de novo.';}
   if(!r.email)return 'A compra do e-mail ainda está sendo confirmada.';
+  lote?.comprou(indice);
   await enviar(indice,r.email);return 'E-mail '+r.email+' comprado. Abrindo o cadastro desta conta.';
 }
 

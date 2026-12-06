@@ -1,7 +1,7 @@
 // Adicionar contas a uma campanha que já está rodando.
 // As contas que já estão na campanha não mudam; as novas recebem o conteúdo inteiro,
 // no mesmo ritmo da rotina, a partir do próximo horário livre.
-import {prepararPlanoContas,replanejar} from './library-plans.mjs?v=4.192.0-conta2';
+import {prepararPlanoEspalhado,replanejarEspalhado} from './campaign-spread.mjs?v=1';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -10,9 +10,9 @@ export function planoAdicionarContas({posts,rotina,plano,destinos=[],novos=[],pr
  const repetidas=novos.filter(k=>destinos.includes(k));
  if(repetidas.length)throw Error('Essa conta já faz parte da campanha.');
  if(!novos.length)return new Map();
- const mapa=prepararPlanoContas(posts,rotina,plano,[...destinos,...novos],preferencias,inicios,agora,agenda);
+ const mapa=prepararPlanoEspalhado(posts,rotina,plano,[...destinos,...novos],preferencias,inicios,agora,agenda);
  const originais=new Map(novos.map(k=>[k,mapa.get(k)||[]]));
- return replanejar(originais,new Set(),rotina,plano,agora,preferencias);
+ return replanejarEspalhado(originais,new Set(),rotina,plano,agora,preferencias,[...destinos,...novos]);
 }
 
 // Contas conectadas que ainda não estão na campanha.

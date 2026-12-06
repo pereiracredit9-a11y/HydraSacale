@@ -114,6 +114,7 @@ export function vStoryLink(S, esc, IC) {
             ${d.modoEnvio==="agendar"?`<button class="btn prim" data-acao="storyAgendar" ${!(new Date(d.quando).getTime()>Date.now()+60000)?"disabled":""}>Confirmar agendamento</button>`:`<button class="btn prim" data-acao="storyPublicar" ${d.ajustesManuais && !d.estiloConfirmado?"disabled":""}>Publicar agora</button>`}
           ` : `
             <button class="btn prim" data-acao="storyPreparar" ${podePreparar ? "" : "disabled"} title="${podePreparar ? "Preparar o rascunho no Instagram" : "Instale a extensão, escolha uma imagem e informe um link HTTPS"}">Preparar no Instagram</button>
+            <button class="btn" data-acao="storyPadrao" ${podePreparar ? "" : "disabled"} title="Guarda este Story na extensão. Depois, em qualquer conta aberta no Instagram, abra a extensão e toque em Postar Story com link.">Usar como padrão da extensão</button>
           `}
           <button class="btn" data-acao="storyLimpar">Limpar</button>
         </div>

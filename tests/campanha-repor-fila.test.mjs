@@ -46,15 +46,15 @@ test("vários horários perdidos entram na fila em ordem, um por vez, 10 min ent
   assert.equal((await repor(c, "16:59")).resultado, "coberto");
 });
 
-test("substituto que falhou é tentado de novo 10 min depois; na 3ª falha entra outro conteúdo", async () => {
+test("substituto que falhou é tentado de novo 10 min depois; na 2ª falha entra outro conteúdo; teto de 3 no dia", async () => {
   const c = conta([item("a", "14:00", "publicado"), item("b", "15:00", "erro"), ...fila()]);
-  const falhar = () => { c.por("z").status = "erro"; c.por("z").erro = "O Instagram não respondeu."; };
-  await repor(c, "15:10"); falhar();
+  const falhar = (id) => { c.por(id).status = "erro"; c.por(id).erro = "O Instagram não respondeu."; };
+  await repor(c, "15:10"); falhar("z");
   assert.equal((await repor(c, "15:19")).resultado, "aguardar");
-  assert.equal((await repor(c, "15:28")).resultado, "reposto"); falhar();
-  assert.equal((await repor(c, "15:46")).resultado, "reposto"); falhar();
-  assert.equal((await repor(c, "16:05")).resultado, "reposto");
-  assert.deepEqual(c.agendados, ["z", "z", "z", "y"]);
+  assert.equal((await repor(c, "15:28")).resultado, "reposto"); falhar("z");
+  assert.equal((await repor(c, "15:46")).resultado, "reposto"); falhar("y");
+  assert.equal((await repor(c, "16:05")).resultado, "limite");
+  assert.deepEqual(c.agendados, ["z", "z", "y"]);
   assert.equal(c.por("z").status, "pronto");
 });
 

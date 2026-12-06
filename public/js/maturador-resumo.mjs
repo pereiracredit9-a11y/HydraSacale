@@ -1,3 +1,4 @@
+import {quantidadeSirius,USOS_POR_GMAIL} from './sirius-lote.mjs';
 // Resumo da etapa Ações e conferência antes de iniciar.
 import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco,comprasPendentes} from './maturador-hydra.mjs';
 import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
@@ -43,7 +44,7 @@ export function conferencia({conectado,config:c,foto='',financeiro,permissoes={}
   }
   if(c.dominioCompra==='temp.tf'){item('falta','Gere um e-mail Temp.tf antes de iniciar.');return itens;}
   if(c.dominioCompra===SIRIUS_GMAIL){
-    const f=cotacaoSirius(financeiro,servidorSirius(c)),preco=precoEmail(c.dominioCompra,financeiro,servidorSirius(c)),preciso=(temLista(c)?comprasPendentes(c):1)*preco;
+    const f=cotacaoSirius(financeiro,servidorSirius(c)),preco=precoEmail(c.dominioCompra,financeiro,servidorSirius(c)),preciso=(temLista(c)?comprasPendentes(c):Math.ceil(quantidadeSirius(c.quantas)/USOS_POR_GMAIL))*preco;
     if(f?.permitido===false)item('falta','Entre na sua conta para usar o Sirius Mail');
     else if(f?.configurado===false)item('falta','Configure a chave Sirius Mail no servidor');
     else if(f?.disponivel===false)item('falta',f.erro||'Gmail indisponível no Sirius Mail agora');

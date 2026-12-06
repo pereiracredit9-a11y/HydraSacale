@@ -1,3 +1,4 @@
+import {limiteContas} from './sirius-lote.mjs';
 import {filaPorEmail,vFilaEmails} from './maturador-fila.mjs';
 import {canonicoEmail,provedorEmail,usuarioAutomatico,MAX_CONTAS} from './maturador-lote.mjs';
 
@@ -6,7 +7,7 @@ export function adicionarContaConectada(config,conta){
   if(!['gmail','outlook'].includes(provedorEmail(email)))throw Error('Escolha um Gmail ou Outlook identificado pela extensão.');
   const anteriores=(config.contas||[]).map((c,i)=>({c,i})).filter(({c})=>c.email||c.username);
   if(anteriores.some(({c})=>canonicoEmail(c.email)===canonicoEmail(email)))throw Error('Este e-mail já está na lista.');
-  if(anteriores.length>=MAX_CONTAS)throw Error('A lista aceita até '+MAX_CONTAS+' contas por vez.');
+  const max=Math.min(MAX_CONTAS,limiteContas());if(anteriores.length>=max)throw Error('A lista aceita até '+max+' contas por vez.');
   const nova={email,username:usuarioAutomatico(email,new Set(anteriores.map(({c})=>c.username))),pulaLogin:true};
   config.contas=[...anteriores.map(({c})=>c),nova];config.modo='nova';
   return anteriores.map(({i})=>i);

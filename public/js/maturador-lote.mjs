@@ -1,7 +1,8 @@
+import {limiteContas} from './sirius-lote.mjs';
 // Pure helpers for the "Criar conta" list. Passwords never pass through this module's
 // persisted shapes: only {email, username} items are returned for storage/autosave.
 import {emailHydra} from './maturador-hydra.mjs';
-export const MAX_CONTAS=20;
+export const MAX_CONTAS=50;
 const GMAIL=/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/;
 const OUTLOOK=/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/;
 export const provedorEmail=email=>GMAIL.test(String(email||'').trim().toLowerCase())?'gmail':OUTLOOK.test(String(email||'').trim().toLowerCase())?'outlook':emailHydra(email)?'hydra':null;
@@ -49,11 +50,11 @@ export function analisarLista(texto){
     else ignoradas++;
   }
   fechar();
-  if(itens.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');
-  return {itens:itens.slice(0,MAX_CONTAS),erros,ignoradas};
+  const max=Math.min(MAX_CONTAS,limiteContas());if(itens.length>max)erros.push('A lista aceita até '+max+' contas por vez.');
+  return {itens:itens.slice(0,max),erros,ignoradas};
 }// Returns a list of human-readable problems; empty means the list can be reviewed/submitted.
 export function validarLote(contas,{senhaPadrao,senhas=[]}={}){
-  const erros=[];if(!Array.isArray(contas)||!contas.length)return ['Adicione ao menos uma conta.'];if(contas.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');
+  const erros=[];if(!Array.isArray(contas)||!contas.length)return ['Adicione ao menos uma conta.'];if(contas.length>MAX_CONTAS)erros.push('A lista aceita até '+MAX_CONTAS+' contas por vez.');else if(contas.length>limiteContas())erros.push('Lotes acima de '+limiteContas()+' contas precisam da versão nova do Companion. Atualize a extensão ou divida o lote.');
   if(typeof senhaPadrao!=='string'||senhaPadrao.length<8||senhaPadrao.length>200)erros.push('A senha padrão do Instagram deve ter de 8 a 200 caracteres.');
   const mailboxes=new Map(),usuarios=new Set();
   contas.forEach((c,i)=>{const n=i+1,email=String(c.email||'').trim().toLowerCase(),u=limparUsuario(c.username);

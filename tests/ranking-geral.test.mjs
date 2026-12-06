@@ -98,17 +98,34 @@ test("ligado no servidor, no resumo diário e no painel", async () => {
   assert.match(await ler("../public/index.html"), /ranking-flutuante\.css/);
 });
 
-test("visual top 5: líder com tag e coroa, demais com posição, barrinha e views; você aparece mesmo fora do top 5", () => {
-  const linhas = [1, 2, 3, 4, 5, 6, 7].map((posicao) => ({ posicao, nome: "P" + posicao, foto: "", contas: 2, posts: 10, views: 1000 - posicao * 100, meu: posicao === 7 }));
-  const h = vRankingGeral({ aberto: true, periodo: "dia", dados: { linhas, eu: {} } });
-  const item = (n) => h.split('<li class="rg-linha')[n].split("</li>")[0];
-  assert.match(h, /Ranking de views do dia[\s\S]*Top 5 melhores players do dia/);
-  assert.match(item(1), /rg-tag">LÍDER DO DIA</); assert.match(item(1), /rg-coroa/); assert.match(item(1), /views hoje/);
-  assert.match(item(2), /2º/); assert.match(item(2), /rg-barra[^>]*><i style="width:89%"/); assert.match(item(2), /800 views/);
-  assert.equal((h.match(/<li class="rg-linha/g) || []).length, 6);
-  assert.match(item(6), /7º/); assert.match(item(6), /você/);
-  assert.match(vRankingGeral({ aberto: true, periodo: "mes", dados: { linhas, eu: {} } }), /LÍDER DO MÊS/);
-  assert.doesNotMatch(h, /🏆|🥈|🥉/);
+const sete = (meu) => [1, 2, 3, 4, 5, 6, 7].map((posicao) => ({ posicao, nome: "P" + posicao, foto: "", contas: 2, posts: 10, views: 1000 - posicao * 100, meu: posicao === meu }));
+const pedaco = (h, classe) => h.split('<li class="' + classe)[1].split("</li>")[0];
+
+test("pódio Mono Bots: 2º, 1º e 3º com bonequinho da cor, troféu e medalhas, avatar, views, contas e posts", () => {
+  const h = vRankingGeral({ aberto: true, periodo: "dia", dados: { linhas: sete(0), eu: {} } });
+  assert.deepEqual([...h.matchAll(/<li class="rg-degrau d([123])/g)].map((m) => m[1]), ["1", "2", "3"]);
+  for (const [n, cor, premio] of [[1, "#f7c21a", /rg-trofeu-ouro/], [2, "#d9dbe0", /rg-medalha prata/], [3, "#d98a4e", /rg-medalha bronze/]]) {
+    const d = pedaco(h, "rg-degrau d" + n);
+    assert.match(d, new RegExp('data-mono-bot="[a-z]+,' + cor)); assert.match(d, premio); assert.match(d, new RegExp(n + "º lugar"));
+    assert.match(d, /rg-foto/); assert.match(d, /2 contas/); assert.match(d, /10 posts/); assert.match(d, new RegExp(">" + (1000 - n * 100) + "<"));
+  }
+  assert.doesNotMatch(h, /LÍDER DO|melhores players|rg-coroa|rg-barra|🏆|🥈|🥉/);
+});
+
+test("do 4º em diante lista compacta; você aparece destacado mesmo fora do top 5", () => {
+  const h = vRankingGeral({ aberto: true, periodo: "mes", dados: { linhas: sete(7), eu: {} } });
+  assert.equal((h.match(/<li class="rg-linha/g) || []).length, 3);
+  assert.match(h, /rg-sep[^>]*>Sua posição<[^]*rg-linha meu fora/);
+  const eu = pedaco(h, "rg-linha meu fora");
+  assert.match(eu, />7</); assert.match(eu, /você/); assert.match(eu, /2 contas · 10 posts/);
+  assert.doesNotMatch(vRankingGeral({ aberto: true, dados: { linhas: sete(4), eu: {} } }), /rg-sep/);
+  assert.match(pedaco(vRankingGeral({ aberto: true, dados: { linhas: sete(2), eu: {} } }), "rg-degrau d2 meu"), /você/);
+});
+
+test("com menos de três pessoas o pódio mantém o 1º no meio, com lugares vagos", () => {
+  const h = vRankingGeral({ aberto: true, dados: { linhas: sete(0).slice(0, 1), eu: {} } });
+  assert.equal((h.match(/rg-degrau d[123] vago/g) || []).length, 2);
+  assert.doesNotMatch(h, /rg-lista/);
 });
 
 test("vidro prisma: blur com alternativa opaca, temas, sem animação quando pedido e toque de 44 px", async () => {
@@ -130,7 +147,7 @@ test("posts do dia e do mês aparecem ao lado de contas e views", async () => {
   m.ranking.cache = null;
   assert.equal((await m.ranking.listar("mes", "bia")).linhas.find((l) => l.meu).posts, 50);
   const html = vRankingGeral({ aberto: true, periodo: "dia", dados: { linhas: [{ posicao: 1, nome: "Bia", contas: 700, posts: 19319, views: 2565567 }] } });
-  assert.match(html, /700 contas com views · 19\.319 posts hoje/);
+  assert.match(html, /700 contas/); assert.match(html, /19\.319 posts/);
   assert.match(html, /2\.565\.567/);
 });
 

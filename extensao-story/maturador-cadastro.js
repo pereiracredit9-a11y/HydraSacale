@@ -5,7 +5,7 @@
   const provedor=email=>/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':/^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/.test(String(email).toLowerCase())?'hydra':null;
   const user=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
   function validar(contas,senha){
-    if(!Array.isArray(contas)||!contas.length||contas.length>20)throw Error('Informe de 1 a 20 contas nesta lista.');
+    if(!Array.isArray(contas)||!contas.length||contas.length>50)throw Error('Informe de 1 a 50 contas nesta lista.');
     if(typeof senha!=='string'||senha.length<8||senha.length>200)throw Error('A senha padrão do Instagram deve ter de 8 a 200 caracteres.');
     const emails=new Map(),usuarios=new Set();
     return contas.map((item,i)=>{

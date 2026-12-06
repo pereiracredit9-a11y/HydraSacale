@@ -168,3 +168,14 @@
 }
 
 .mat-sirius-salvos{padding:16px;border:1px solid #ffffff24;border-radius:14px;margin:16px 0}.mat-sirius-salvos small,.mat-sirius-uso{display:block;margin-top:6px}.mat-sirius-lista{display:grid;gap:12px;margin-top:12px}.mat-sirius-lista article{padding:14px;background:#ffffff08;border:1px solid #ffffff18;border-radius:10px;overflow-wrap:anywhere}.mat-sirius-uso{font-weight:700}.mat-sirius-contas{font-size:12px;opacity:.8}.mat-sirius-salvos .mat-actions{flex-wrap:wrap}
+/* Quantidade de contas no Gmail Sirius: escolha rápida + outro número; prévia de Gmails e total. */
+.mat-quantas{display:grid;gap:8px}
+.mat-quantas>span{font-weight:600;font-size:.9rem}
+.mat-quantas-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.mat-quantas-chips .btn{min-width:48px;min-height:40px;font-variant-numeric:tabular-nums}
+.mat-quantas-chips .btn[aria-pressed=true]{outline:2px solid currentColor;outline-offset:1px}
+.mat-quantas-chips .btn:disabled{opacity:.4;cursor:not-allowed}
+.mat-quantas-outro{display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
+.mat-quantas-outro input{width:76px;min-height:40px;font-size:16px}
+[data-sirius-plano] b{font-variant-numeric:tabular-nums}
+@media (pointer:coarse){.mat-quantas-chips .btn{min-height:44px}}

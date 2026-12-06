@@ -61,10 +61,12 @@ export function resumoPlano(mapa){
 }
 
 // Andamento de uma campanha pelo horário marcado de cada publicação (relógio de quem está vendo).
+// Contas removidas da campanha: os horários que já tinham passado quando saíram continuam como postados.
+export function postadasSaidas(c){let n=0;for(const x of Object.values(c?.saidas||{})){const ate=Date.parse(x?.em||'');if(Number.isFinite(ate))n+=(x.lista||[]).filter(t=>Date.parse(t)<=ate).length;}return n;}
 export function progressoCampanha(c,agora=new Date()){
  const horarios=Object.values(c?.agenda||{}).flat().sort();if(!horarios.length||c.status==='rascunho')return null;
- const depois=horarios.filter(t=>Date.parse(t)>+agora),fim=horarios.at(-1);
- return {total:horarios.length,postadas:horarios.length-depois.length,restantes:depois.length,proximo:depois[0]||'',fim,faltaMs:Math.max(0,Date.parse(fim)-agora)};
+ const depois=horarios.filter(t=>Date.parse(t)>+agora),fim=horarios.at(-1),saiu=postadasSaidas(c);
+ return {total:horarios.length+saiu,postadas:horarios.length-depois.length+saiu,restantes:depois.length,proximo:depois[0]||'',fim,faltaMs:Math.max(0,Date.parse(fim)-agora),saidas:saiu};
 }
 export function tempoRestante(ms){const s=Math.floor(Math.max(0,ms)/1000),d=n=>String(n).padStart(2,'0');return d(Math.floor(s/3600))+':'+d(Math.floor(s/60)%60)+':'+d(s%60);}
 

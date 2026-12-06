@@ -68,7 +68,7 @@ test('conta existente: campo vazio mantém o atual; preenchido mostra o novo',()
 test('a tela envia o que a prévia mostra e não troca o nome digitado',async()=>{
   const wizard=await ler('js/maturador-instagram-wizard.mjs'),tela=await ler('js/maturador-instagram.mjs');
   for(const alvo of ['data-preview-nome','data-preview-username','data-preview-nota'])assert.ok(wizard.includes(alvo)&&tela.includes(alvo),alvo);
-  assert.match(tela,/contasParaEnvio\(c,sorteioDe\(a\(\)\)\)/);
+  assert.match(tela,/contasParaEnvio\(c,sorteioDe\(a\(\)\)[,)]/);
   assert.doesNotMatch(tela,/config\.nome=usuarioAutomatico/);
 });
 

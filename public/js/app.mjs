@@ -1,9 +1,9 @@
 import {escolherContextoConta} from './account-switcher.mjs';
-import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261205-diario1';
+import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261205-pordia1';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
-import {instalarRankingGeral} from './ranking-flutuante.mjs?v=4';
+import {instalarRankingGeral} from './ranking-flutuante.mjs?v=6';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs?v=2';
 import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs';
 import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.192.0-r9';
@@ -52,11 +52,12 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
 import { lerFilaDoDom } from "./fila-view.mjs";
-import { vStoryLink, podePrepararStory, usuarioDoStory } from "./story-link.mjs?v=20261205-conta1";
+import { vStoryLink, podePrepararStory, usuarioDoStory } from "./story-link.mjs?v=20261205-padrao1";
+import { definirPadraoStory } from "./story-padrao.mjs?v=1";
 import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r38";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=4.192.0-r39";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261205-moedas1";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import {procurarBotao} from './story-botao.mjs?v=1';
@@ -3157,6 +3158,14 @@ document.addEventListener("click", async (ev) => {
       aviso(quandoLocal ? 'Story agendado pela API oficial.' : 'Story enviado para processamento no Instagram.');
     } finally { S.officialStorySending = false; URL.revokeObjectURL(local); }
   });
+  // Guarda este Story como padrão do Companion; o popup da extensão publica na conta aberta no Instagram.
+  if (a === "storyPadrao") {
+    const d = S.storyLink;
+    return comBotao(el, async () => {
+      await definirPadraoStory(d, { estilo: estiloSticker(d), mencao: estiloMencao(d) });
+      aviso("Story guardado como padrão da extensão. Abra o Instagram na conta desejada, clique na extensão e toque em Postar Story com link.");
+    });
+  }
   if (a === "storyPreparar") {
     const d = S.storyLink;
     const ownerPreparacao=chaveStory();

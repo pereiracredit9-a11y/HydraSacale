@@ -1,3 +1,6 @@
+import {planoGmails,totalPlano,quantidadeSirius,textoAutorizacao,limiteContas,OPCOES_CONTAS,USOS_POR_GMAIL} from './sirius-lote.mjs';
+import {precoEmail,reais} from './maturador-hydra.mjs';
+import {servidorSirius} from './sirius-mail.mjs';
 import {canonicoEmail} from './maturador-lote.mjs';
 export function emailsSiriusSalvos(pedidos=[],usos={},agora=Date.now()){
  const mapa=new Map();
@@ -17,4 +20,17 @@ export async function sincronizarContasSirius({api,pedidos,contas,sincronizados=
  const r=await api('sirius-mail/pedidos/'+p.id.slice(7)+'/uso',{metodo:'POST',corpo:{username:c.username,registro:c.registro||'instagram:'+c.username}});sincronizados.add(chave);resultados.push(r);
  }
  return resultados;
+}
+
+// Plano do lote Sirius na tela: quantas contas, Gmails salvos aproveitados, quantos comprar, preço e total.
+export function planoSiriusTela(a){
+ const c=a.config||{},q=quantidadeSirius(c.quantas),plano=planoGmails(q,emailsSiriusSalvos(a.pedidosSirius||[],a.usosEmail)),preco=precoEmail('sirius-gmail',a.financeiro,servidorSirius(c));
+ return {q,plano,preco,total:totalPlano(plano,preco),botao:textoAutorizacao(plano,preco,reais)};
+}
+// Escolha rápida 5/10/20/30/40/50 + campo para outro número (até o limite que a extensão aceita).
+export function vQuantidadeSirius(a,esc){
+ const {q,plano,preco,total}=planoSiriusTela(a),limite=limiteContas(),salvas=plano.aproveitar.reduce((n,x)=>n+x.usar,0);
+ const chips=OPCOES_CONTAS.map(n=>'<button type="button" class="btn sm'+(n===q?' primary':'')+'" data-mat-auto="quantas-rapida" data-n="'+n+'" aria-pressed="'+(n===q)+'"'+(n>limite?' disabled title="Lotes acima de '+limite+' contas precisam da versão nova do Companion"':'')+'>'+n+'</button>').join('');
+ const plano_='<b>'+q+' conta'+(q===1?'':'s')+'</b>: '+(salvas?salvas+' no'+(plano.aproveitar.length>1?'s':'')+' Gmail'+(plano.aproveitar.length>1?'s':'')+' salvo'+(plano.aproveitar.length>1?'s':'')+' e ':'')+(plano.comprar?'compra '+plano.comprar+' Gmail'+(plano.comprar===1?'':'s')+(preco===null?' (preço indisponível agora)':' × '+reais(preco)+' = <b>'+reais(total)+'</b>'):'nenhuma compra')+'. Cada Gmail faz '+USOS_POR_GMAIL+' contas; quando acaba, o próximo é comprado sozinho, sem passar do total autorizado.';
+ return '<div class="mat-quantas"><span>Quantidade de contas</span><div class="mat-quantas-chips" role="group" aria-label="Quantidade de contas">'+chips+'<label class="mat-quantas-outro">Outro<input name="quantas" type="number" min="1" max="'+limite+'" step="1" inputmode="numeric" value="'+esc(String(q))+'"></label></div><p class="mat-ig-hint" data-sirius-plano>'+plano_+'</p></div>';
 }

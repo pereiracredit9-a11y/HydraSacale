@@ -93,3 +93,15 @@
 
 /* Aviso de andamento sempre visível enquanto o painel trabalha (Continuar, Adicionar contas, Pausar) */
 #libraryStudio .lb-status:has(.lb-spinner),#libraryStudio .lb-status.lb-status-busy{position:sticky;top:12px;z-index:60;background:#121316f2;border-color:#f4d97566;box-shadow:0 12px 34px #0009;backdrop-filter:blur(10px)}
+/* Posts por dia (rotina nova): 1 a 12 e selo de risco ao lado */
+#libraryStudio .lb-ritmos.lb-escolha-dia{align-items:center}
+#libraryStudio .lb-ritmos.lb-escolha-dia>button{min-width:48px;min-height:48px;padding:10px 0;font-variant-numeric:tabular-nums}
+#libraryStudio .lb-faixa{display:inline-flex;align-items:center;min-height:34px;padding:6px 14px;border-radius:999px;border:1px solid;font-size:13px;font-weight:700}
+#libraryStudio .lb-faixa.aquecimento{color:#86efac;border-color:#22c55e80;background:#22c55e24}
+#libraryStudio .lb-faixa.bom{color:#bbf7d0;border-color:#22c55e55;background:#22c55e14}
+#libraryStudio .lb-faixa.recomendado{color:#fde68a;border-color:#f59e0b73;background:#f59e0b1f}
+#libraryStudio .lb-faixa.risco{color:#fecaca;border-color:#ef444480;background:#ef444424}
+[data-theme=light] #libraryStudio .lb-faixa.aquecimento,[data-theme=light] #libraryStudio .lb-faixa.bom{color:#166534}
+[data-theme=light] #libraryStudio .lb-faixa.recomendado{color:#92400e}
+[data-theme=light] #libraryStudio .lb-faixa.risco{color:#991b1b}
+@media(max-width:620px){#libraryStudio .lb-ritmos.lb-escolha-dia{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#libraryStudio .lb-ritmos.lb-escolha-dia>b,#libraryStudio .lb-ritmos.lb-escolha-dia>.lb-faixa{grid-column:1/-1}#libraryStudio .lb-ritmos.lb-escolha-dia>button{min-width:0}#libraryStudio .lb-ritmos.lb-escolha-dia>.lb-faixa{justify-content:center}}
