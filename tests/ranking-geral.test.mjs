@@ -164,3 +164,13 @@ test("posts de hoje pela agenda das campanhas em andamento (mesma base do Já po
   assert.equal(postsDaAgenda(campanhas, agora), 3);
   assert.equal(postsDaAgenda(null, agora), 0);
 });
+
+test("quem desconectou todas as contas continua no ranking do dia com as views e o maior número de contas do dia", async () => {
+  const m = mundo();
+  await anotarViews(m.workspace, "ana", { dia: "2026-12-05", views: 113475, posts: 156, contas: 13 });
+  await anotarViews(m.workspace, "ana", { dia: "2026-12-05", views: 3000, posts: 10, contas: 0 });
+  const r = await m.ranking.listar("dia", "ana");
+  const eu = r.linhas.find((l) => l.meu);
+  assert.ok(eu, "continua aparecendo");
+  assert.deepEqual([eu.views, eu.posts, eu.contas], [113475, 156, 13]);
+});
