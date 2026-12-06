@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '1.1.0', locks = new Map(), segredos = new Map();
+  const VERSAO = '1.1.1', locks = new Map(), segredos = new Map();
   const rotaNavegacao = c => c.destino==='explorar'
     ? ({br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
     : c.destino==='reels'?'/reels/':'/';
@@ -112,7 +112,7 @@
     const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
     await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento,indiceFoto:(Number(j.lote.modelo.indiceFoto)||0)+n});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
-    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail','siriusPronto','siriusReenvioPronto','siriusForcarReenvio'];
+    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail','siriusPronto','siriusReenvioPronto','siriusForcarReenvio','autoTentativas'];
     if(!mesmoEmail)chaves.push('gmail');
     for(const key of chaves)delete j[key];
     if(mesmoEmail&&j.gmail){delete j.gmail.buscaAberta;delete j.gmail.carregandoDesde;}
@@ -433,7 +433,7 @@
         } else {
           ({tab,sessaoAtiva}=await EstudioCadastro.abrirCadastro());
         }
-        const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[],...(sessaoAtiva?{trocaConta:true}:{})};
+        const job={id:crypto.randomUUID(),config,etapas,tabId:tab.id,status:'ativo',nivel:'info',nota:'Iniciando a preparação…',criadoEm:Date.now(),tempoSegundos:0,roladas:0,autoDiscardableAnterior:tab.autoDiscardable,interacoes:[],...(sessaoAtiva?{trocaConta:true}:{}),...(contas?{autoRetomar:true}:{})};
         try{
           if(contas){
             job.lote={indice:0,pularFalhas:true,modelo:{...config,confirmarStory:m.config.confirmarStory===true},contas:contas.map((c,i)=>({email:c.email,username:c.username,nascimento:nascimentos[i],status:i===0?'ativo':'pendente',...(c.hydra?{hydra:true}:{}),...(c.tempTf?{tempTf:true}:{})}))};job.inicioConta=job.criadoEm;
@@ -586,7 +586,19 @@
     if(j.status!=='aguardando'||!j.autoRetomar||j.precisaCredenciais||j.precisaSenha||j.precisaEmail)return;
     delete j.bloqueioInstagram;if(j.gmail){delete j.gmail.loginTentativas;delete j.gmail.loginAberto;delete j.gmail.emailEnviado;delete j.gmail.senhaEnviada;delete j.gmail.segEnviado;delete j.gmail.codigoMsEnviado;delete j.gmail.entrarSeguidas;}
     j.status='ativo';j.revisao=(j.revisao||0)+1;j.avancos=0;j.falhasComunicacao=0;j.tentativasGmail=0;j.nivel='info';j.nota='Continuando sozinho (automático)…';
-    await chrome.tabs.update(j.tabId,{autoDiscardable:false}).catch(()=>{});await gravar(k,j);agendar(k);
+    // Lote: a mesma conta travada por ~10 min (20 tentativas) fica com erro e a fila segue para a próxima.
+    const desistir=j.lote&&!j.lote.trocar&&(j.autoTentativas=(j.autoTentativas||0)+1)>AUTO_MAX;
+    await chrome.tabs.update(j.tabId,{autoDiscardable:false}).catch(()=>{});await gravar(k,j);
+    if(desistir)return desistirDaConta(k,j,'Conta travada por mais de 10 minutos. Ficou com erro e a fila seguiu para a próxima.');
+    agendar(k);
+  }
+  const AUTO_MAX=20;
+  async function desistirDaConta(k,j,motivo){
+    const atual=j.etapas.find(e=>!C.terminada(e));
+    for(const e of j.etapas)if(!C.terminada(e)){e.status='erro';e.resultado=e===atual?motivo:'Etapa não executada: a conta travou e a fila continuou.';e.pulada=e!==atual;}
+    j.lote.contas[j.lote.indice].erro=motivo;j.status='concluido-com-erros';j.nivel='warn';j.nota=motivo;
+    if(j.confirmacaoEmail)estadoCodigo(j,'erro');segredos.delete(j.id);codigosDock.delete(j.id);
+    await finalizar(k,j);
   }
   chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)todos().then(entries=>{entries.filter(([,j])=>j.status==='ativo').forEach(([k])=>tick(k));entries.filter(([,j])=>j.status==='aguardando'&&j.autoRetomar).forEach(async([k,j])=>{if(!await confirmarCadastroAguardando(k,j))await autoRetomar(k,await ler(k));});});});
   chrome.runtime.onStartup.addListener(()=>todos().then(async entries=>{for(const [k,j]of entries)if(j.status==='ativo'){j.status='pausado';j.nota='O Chrome reiniciou. Confira a conta e continue a preparação.';await gravar(k,j);}}));

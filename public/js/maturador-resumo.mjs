@@ -1,6 +1,6 @@
 import {quantidadeSirius,USOS_POR_GMAIL,limiteContas} from './sirius-lote.mjs';
 // Resumo da etapa Ações e conferência antes de iniciar.
-import {temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco,comprasPendentes} from './maturador-hydra.mjs';
+import {listaFixa as temLista,resumoCompra,precoEmail,reais,GMAIL_COMPRA,motivoSemPreco,comprasPendentes} from './maturador-hydra.mjs';
 import {SIRIUS_GMAIL,cotacaoSirius,servidorSirius} from './sirius-mail.mjs';
 import {contasParaEnvio} from './maturador-previa.mjs';
 import {listaStories} from './maturador-padroes.mjs';

@@ -1,8 +1,8 @@
-import {planoGmails,contasDoPlano,quantidadeSirius} from './sirius-lote.mjs';
+import {planoGmails,contasDoPlano,quantidadeSirius,comListados} from './sirius-lote.mjs';
 const baseUsuarioPrevia=nome=>String(nome||'').normalize('NFD').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20)||'conta';
 import {usuarioAutomatico} from './maturador-lote.mjs';
 // O que a conta vai receber no envio. A prévia e o envio usam a mesma função.
-import {contasParaComprar,temLista,comprasPendentes,usaMesmoSirius} from './maturador-hydra.mjs';
+import {contasParaComprar,listaFixa,comprasPendentes,usaMesmoSirius} from './maturador-hydra.mjs';
 const arroba=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
 const texto=s=>String(s||'').trim();
 // @usuário base digitado pelo dono: só sai o que o Instagram não aceita.
@@ -15,10 +15,10 @@ const leitor=sorteio=>{let i=0;return ()=>i<(sorteio?.length||0)?sorteio[i++]:Ma
 
 // Base digitada vale sempre; ganha números só com várias contas. Sem base: @ da lista, ou o nome com números.
 export function contasParaEnvio(c,sorteio,salvos=[]){
-  const base=baseDigitada(c.usuarioBase),rnd=leitor(sorteio),lista=temLista(c);
+  const base=baseDigitada(c.usuarioBase),rnd=leitor(sorteio),lista=listaFixa(c);
   // Sirius sem lista: Gmails salvos com usos sobrando entram primeiro; o resto vira endereço a comprar (5 contas por Gmail).
   const sirius=!lista&&usaMesmoSirius(c),qtd=sirius?quantidadeSirius(c.quantas):c.quantas;
-  const contas=lista?c.contas.map(x=>({...x})):sirius?contasDoPlano(planoGmails(qtd,salvos),contasParaComprar(qtd,base||c.nome,rnd,qtd)):contasParaComprar(c.quantas,base||c.nome,rnd);
+  const contas=lista?c.contas.map(x=>({...x})):sirius?contasDoPlano(planoGmails(qtd,comListados(salvos,c.contas)),contasParaComprar(qtd,base||c.nome,rnd,qtd)):contasParaComprar(c.quantas,base||c.nome,rnd);
   if(sirius){const usados=new Set();for(const x of contas){if(!x.username||usados.has(x.username)){let u;do u=baseUsuarioPrevia(base||c.nome)+Math.floor(rnd()*9000+1000);while(usados.has(u));x.username=u;}usados.add(x.username);}}
   if(lista&&usaMesmoSirius(c)&&contas.length===1&&contas[0].hydra){
     const n=Math.min(5,Math.max(1,Math.trunc(Number(c.quantas))||1)),usados=new Set(contas.map(x=>x.username));
@@ -48,7 +48,7 @@ export function previaPerfil(c,verificado,sorteio){
     const atual=arroba(c.username),novo=arroba(c.novoUsuario);
     return {nome:texto(c.nomePerfil)||(verificado&&arroba(verificado.username)===atual?texto(verificado.nome):''),usuario:novo||atual||'seuusuario',nota:novo&&novo!==atual?'Se este @ estiver ocupado, o envio tenta variações parecidas.':''};
   }
-  const nome=texto(c.nome),base=baseDigitada(c.usuarioBase),lista=temLista(c);
+  const nome=texto(c.nome),base=baseDigitada(c.usuarioBase),lista=listaFixa(c);
   if(!lista&&!base&&!nome)return {nome,usuario:'seuusuario',nota:''};
   const contas=contasParaEnvio(c,sorteio),nota=[];
   if(lista&&base)nota.push('O @usuário base substitui o @ da lista.');

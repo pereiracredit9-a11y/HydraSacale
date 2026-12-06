@@ -7,7 +7,7 @@ export const USOS_POR_GMAIL = 5;
 export const OPCOES_CONTAS = [5, 10, 15, 20, 25, 30, 40, 50];
 export const opcoesContas = (limite = limiteContas()) => OPCOES_CONTAS.filter((n) => n <= 25 || n <= limite);
 // Lotes acima de 20 dependem da extensão nova (Funil). Até ela sair, o painel segura em 20.
-export const VERSAO_LOTE_50 = "";
+export const VERSAO_LOTE_50 = "1.1.0"; // o Companion 1.1 já aceita listas de até 50 contas
 const partes = (v) => String(v || "").split(".").map((n) => parseInt(n, 10) || 0);
 export function versaoAtende(versao, minima) {
   if (!minima || !versao) return false;
@@ -15,7 +15,8 @@ export function versaoAtende(versao, minima) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
   return true;
 }
-export const limiteContas = (versao = globalThis.document?.documentElement?.dataset?.estudioCompanion) => (versaoAtende(versao, VERSAO_LOTE_50) ? 50 : 20);
+// A numeração recomeçou em 1.0 no rebrand: as antigas 4.x são anteriores e ficam em 20.
+export const limiteContas = (versao = globalThis.document?.documentElement?.dataset?.estudioCompanion) => (versaoAtende(versao, VERSAO_LOTE_50) && partes(versao)[0] < 4 ? 50 : 20);
 export const quantidadeSirius = (n, limite = limiteContas()) => Math.min(limite, Math.max(1, Math.trunc(Number(n)) || 1));
 
 const mesmo = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
@@ -34,6 +35,18 @@ export function planoGmails(n, salvos = []) {
     falta -= usar;
   }
   return { contas: Math.max(0, Math.trunc(Number(n)) || 0), aproveitar, comprar: Math.ceil(falta / USOS_POR_GMAIL) };
+}
+// Gmails Sirius que já estão na lista do painel (comprados pelo Hydra) contam como salvos, mesmo antes de a lista de pedidos carregar.
+export function comListados(salvos = [], contas = []) {
+  const lista = [...(salvos || [])];
+  for (const c of contas || []) if (c?.email && /@gmail\.com$/i.test(c.email) && !lista.some((p) => mesmo(p.email, c.email))) lista.push({ email: c.email, uso: { restantes: USOS_POR_GMAIL } });
+  return lista;
+}
+// Tempo médio do lote: cadastro + foto/bio (~5 min) + navegação configurada, uma conta depois da outra.
+export const MINUTOS_FIXOS_CONTA = 5;
+export function tempoLote(n, minutosNavegacao) {
+  const porConta = MINUTOS_FIXOS_CONTA + Math.max(0, Number(minutosNavegacao) || 0), total = Math.round(Math.max(0, Math.trunc(Number(n)) || 0) * porConta);
+  return { porConta, total, texto: total < 60 ? total + " min" : Math.floor(total / 60) + "h" + (total % 60 ? String(total % 60).padStart(2, "0") : "") };
 }
 export const totalPlano = (plano, centavos) => (Number.isInteger(centavos) && centavos >= 0 ? plano.comprar * centavos : null);
 

@@ -1,3 +1,8 @@
+## 1.1.1 OFICIAL — Lote automático de contas (Gmail Sirius)
+
+- Lotes de contas (5 a 50) passam a vir com **Continuar automaticamente** ligado: o Companion retoma sozinho a cada 30 s quando trava.
+- Se a mesma conta ficar travada por ~10 min (20 tentativas), ela fica com erro e a fila segue para a próxima conta, sem parar o lote inteiro.
+
 ## 1.0 OFICIAL — Hydra Scale Companion
 
 Versão oficial da extensão. Inclui o Maturador, o botão **Próxima etapa** no Companion e as correções de confirmação do cadastro.

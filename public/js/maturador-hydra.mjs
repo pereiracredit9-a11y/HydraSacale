@@ -72,6 +72,10 @@ export function adicionarContaHydra(config,email,username){
 export const loteEmailApi=j=>!!(j?.precisaEmail||j?.lote?.contas?.some(c=>compradoHydra(c)));
 export const temLista=c=>!!c.contas?.some(x=>x.email);
 export const usaMesmoSirius=c=>c.modo==='nova'&&c.dominioCompra===SIRIUS_GMAIL&&c.fonteEmail!=='proprio';
+// Lista só com Gmails Sirius comprados pelo Hydra: eles entram como "Gmails salvos" e quem manda é a quantidade escolhida.
+export const listaSoSirius=c=>{const l=(c?.contas||[]).filter(x=>x.email);return usaMesmoSirius(c)&&l.length>0&&l.every(x=>compradoHydra(x)&&/@gmail\.com$/i.test(x.email));};
+// Lista fixa = a pessoa definiu os e-mails à mão; nada é comprado e a quantidade não aparece.
+export const listaFixa=c=>temLista(c)&&!listaSoSirius(c);
 export function comprasPendentes(c){const lista=(c.contas||[]).filter(x=>x.email);if(c.modo!=='nova'||c.dominioCompra!==SIRIUS_GMAIL||c.fonteEmail==='proprio'||lista.some(x=>!compradoHydra(x)))return 0;return lista.length?0:1;}
 // Limite do lote: 20, ou 50 com a extensão nova.
 const quantidade=(n,max=limiteContas())=>Math.min(max,Math.max(1,Math.trunc(Number(n))||1));
