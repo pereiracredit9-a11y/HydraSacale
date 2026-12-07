@@ -99,3 +99,15 @@ test('servidor sem Gmail: compra no outro servidor; nenhum disponível: espera s
   x=await rodar([{servidor:1,disponivel:true,precoCadastroGmail:900},{servidor:2,disponivel:false}]);
   assert.equal(x.compras.length,0,'não compra acima de 50% do autorizado');
 });
+
+import {decisaoGmail,guardaLote} from '../public/js/sirius-lote.mjs';
+test('Gmail cancelado pela Sirius não é reaproveitado e o estorno libera a vaga no limite',async()=>{
+  const contas=[{email:'m@gmail.com',hydra:true},{email:'m@gmail.com',hydra:true},{email:'comprar-3@mail.com'}];
+  assert.equal(decisaoGmail(contas,2,{autorizacao:{max:2,centavos:250},compradas:1}).acao,'reutilizar');
+  assert.equal(decisaoGmail(contas,2,{autorizacao:{max:2,centavos:250},compradas:1,fechados:new Set(['m@gmail.com'])}).acao,'comprar');
+  const s=memoria();s.setItem('sirius-autorizacao-J7',JSON.stringify({max:1,centavos:250}));guardaLote(s,'J7').comprou(0);
+  const job={id:'J7',sirius:true,status:'aguardando',precisaEmail:{indice:2},lote:{indice:2,contas}},compras=[];
+  const api=async(path,o)=>{if(path==='hydrasms/pedidos')return {pedidos:[{id:'sirius-x',provedor:'sirius',email:'m@gmail.com',status:'canceled',expirado:true,estornado:true}]};if(path==='sirius-mail/estado')return {servidores:[{servidor:1,disponivel:true,precoCadastroGmail:250}]};if(path==='sirius-mail/comprar'){compras.push(o.corpo);return {email:'novo@gmail.com',status:'waiting',provedor:'sirius'};}throw Error(path);};
+  const r=await comprarEmailDaVez({job,api,storage:s,dominio:'sirius-gmail',servidor:1,centavos:250,pausar:async()=>{throw Error('não pausa');},enviar:async()=>{}});
+  assert.equal(compras.length,1,'compra outro Gmail mesmo com limite 1, porque o primeiro foi estornado');assert.match(r,/comprado/);
+});

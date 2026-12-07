@@ -138,7 +138,12 @@ export async function comprarEmailDaVez({job,api,enviar,entregarCodigo,enviados,
   const marca=nome+':pedido';let lote=null;
   if(domain===SIRIUS_GMAIL){
     lote=guardaLote(storage,job.id);
-    const d=decisaoGmail(job.lote?.contas,indice,{autorizacao:lote.autorizacao()||{max:1,centavos},compradas:lote.compradas(),jaPedido:storage.getItem(marca)==='1',usoAntes:lote.usoAntes()});
+    // Gmails do lote que a Sirius encerrou (cancelado/estornado/expirado): não reaproveita e, se estornado, libera a vaga no limite.
+    const fechados=new Set(),antes=(job.lote?.contas||[]).slice(0,indice).filter(c=>c?.hydra&&/@gmail\.com$/i.test(c.email||''));
+    if(antes.length){const pedidos=(await api('hydrasms/pedidos')).pedidos||[];
+      for(const email of new Set(antes.map(c=>String(c.email).trim().toLowerCase()))){const p=escolherPedido(pedidos,email);
+        if(p?.provedor==='sirius'&&(p.expirado||p.final||SEM_VOLTA.has(p.status))){fechados.add(email);if(p.estornado){const i=(job.lote.contas||[]).findIndex(c=>String(c.email||'').trim().toLowerCase()===email);if(i>=0)lote.estornou(i);}}}}
+    const d=decisaoGmail(job.lote?.contas,indice,{fechados,autorizacao:lote.autorizacao()||{max:1,centavos},compradas:lote.compradas(),jaPedido:storage.getItem(marca)==='1',usoAntes:lote.usoAntes()});
     if(d.acao==='pausar'){await pausar?.();return d.motivo;}
     if(d.acao==='reutilizar'){
       const p=escolherPedido((await api('hydrasms/pedidos')).pedidos,d.email);if(p?.provedor!=='sirius')throw Error('Não achei o pedido Sirius de '+d.email+'.');

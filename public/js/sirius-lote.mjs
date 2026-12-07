@@ -59,10 +59,11 @@ export function contasDoPlano(plano, provisorias) {
 
 // Conta "indice" do lote: reaproveita o último Gmail Sirius usado antes dela enquanto ele tiver uso; senão compra.
 // autorizacao: {max, centavos}; compradas: quantos Gmails este lote já comprou; jaPedido: esta conta já tem compra em andamento (mesma chave).
-export function decisaoGmail(contas, indice, { autorizacao, compradas = 0, jaPedido = false, usoAntes = {} } = {}) {
+// fechados: Gmails cujo pedido a Sirius encerrou/cancelou; nunca são reaproveitados (a conta compra outro).
+export function decisaoGmail(contas, indice, { autorizacao, compradas = 0, jaPedido = false, usoAntes = {}, fechados = new Set() } = {}) {
   const antes = (contas || []).slice(0, indice).filter((c) => c?.email && !provisorio(c.email) && c.hydra);
   const ultimo = antes.at(-1);
-  if (ultimo) {
+  if (ultimo && !fechados.has(String(ultimo.email).trim().toLowerCase())) {
     const k = String(ultimo.email).trim().toLowerCase();
     const usados = antes.filter((c) => mesmo(c.email, ultimo.email)).length + (Number(usoAntes[k] ?? antes.find((c) => mesmo(c.email, ultimo.email))?.usoAntes) || 0);
     if (usados < USOS_POR_GMAIL) return { acao: "reutilizar", email: ultimo.email };
@@ -83,6 +84,8 @@ export function guardaLote(storage, jobId) {
     usoAntes: () => ler(kU, {}) || {},
     compradas: () => (ler(kC, []) || []).length,
     comprou: (indice) => { const l = new Set(ler(kC, [])); l.add(indice); storage?.setItem(kC, JSON.stringify([...l])); },
+    // Pedido estornado pela Sirius não conta no limite autorizado do lote.
+    estornou: (indice) => { const l = new Set(ler(kC, [])); if (l.delete(indice)) storage?.setItem(kC, JSON.stringify([...l])); },
     cancelar: () => { storage?.removeItem(kA); },
   };
 }

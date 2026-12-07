@@ -83,7 +83,7 @@ test('compra usa o preço autorizado e conta no teto; teto cheio pausa antes de 
   // 6ª conta: o Gmail já fez 5; teto de 1 → pausa sem chamar a compra
   const contas=[...Array(5)].map(()=>({email:'novo@gmail.com',hydra:true})).concat([{email:'comprar-6@mail.com'}]);let pausou=0;chamadas.length=0;
   const msg=await comprarEmailDaVez({job:job(5,contas),api,enviar:async()=>{},pausar:async()=>{pausou++;},storage:s,dominio:'sirius-gmail'});
-  assert.equal(pausou,1);assert.match(msg,/limite autorizado de 1/);assert.equal(chamadas.length,0);
+  assert.equal(pausou,1);assert.match(msg,/limite autorizado de 1/);assert.equal(chamadas.filter(c=>c[0]==='sirius-mail/comprar').length,0,'só consulta pedidos; não compra');
 });
 test('parar o lote cancela as compras futuras (lote cancelado não compra)',async()=>{
   const s=memoria();guardaLote(s,'J1').autorizar({max:5,centavos:150});let chamou=0;
