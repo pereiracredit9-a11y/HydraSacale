@@ -51,3 +51,22 @@ test('selo distingue suspeita de suspensão de indicação explícita',()=>{
   assert.equal(seloContaDashboard({erro:'Reconecte esta conta para atualizar os dados.'}).titulo,'Possível suspensão');
   assert.equal(seloContaDashboard({erro:erroDashboard(Error('Instagram account suspended'))}).titulo,'Suspensa');
 });
+
+test('mesma publicação vinda de fontes diferentes conta uma vez só', async () => {
+  // 2 publicações reais: um Reel e um Story. A Zernio devolve cada uma em mais de um formato de identificador.
+  const posts = [
+    { _id: 'z1', status: 'published', publishedAt: '2026-12-01T13:00:00Z', platformAnalytics: [{ accountId: 'c1', platformPostId: 'ig-reel', platformPostUrl: 'https://www.instagram.com/reel/AAA/' }], analytics: { views: 100 } },
+    { _id: 'ext1', status: 'published', publishedAt: '2026-12-01T13:00:00Z', platformPostId: 'ig-reel', analytics: { views: 100 } },
+    { _id: 'z2', status: 'published', publishedAt: '2026-12-01T14:00:00Z', platformPostUrl: 'https://www.instagram.com/stories/x/ig-story/', mediaProductType: 'STORY', analytics: { views: 40 } },
+    { _id: 'ext2', status: 'published', publishedAt: '2026-12-01T14:00:00Z', permalink: 'https://www.instagram.com/stories/x/ig-story', analytics: { views: 40 } },
+  ];
+  const stories = [{ id: 'ig-story', timestamp: '2026-12-01T14:00:00Z', permalink: 'https://www.instagram.com/stories/x/ig-story/', analytics: { views: 40 } }];
+  const data = new Map(), w = { ler: async (t, k, d) => structuredClone(data.get(t + '/' + k) || d), salvar: async (t, k, v) => data.set(t + '/' + k, structuredClone(v)) };
+  const cli = { numeros: async () => ({ posts }), seguidores: async () => null, storiesPublicados: async () => stories };
+  const r = await dashboardConta(manager(cli), 'u', null, { integracao: 'i1', conta: 'c1', periodo: 'hoje' }, agora, w);
+  assert.equal(r.totais.posts, 2);
+  assert.equal(r.totais.views, 140);
+  // segunda leitura (story já no histórico) não pode somar de novo
+  const r2 = await dashboardConta(manager(cli), 'u', null, { integracao: 'i1', conta: 'c1', periodo: 'hoje' }, agora, w);
+  assert.equal(r2.totais.posts, 2);
+});
