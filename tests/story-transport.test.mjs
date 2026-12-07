@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 import { webcrypto } from "node:crypto";
 
-async function fixture({ username = "ana", failPublish = false, linkFromFeed = false,mentionFound=true,mentionReturned=true,failDm=false } = {}) {
+async function fixture({ username = "ana", failPublish = false, linkFromFeed = false,mentionFound=true,mentionReturned=true,failDm=false,storyMissing=false,feedFails=false } = {}) {
   const values = {}, calls = [], rules = [];
   const storage = { get: async key => key===null?{...values}:({ [key]: values[key] }), set: async data => Object.assign(values, data), remove:async key=>{delete values[key];} };
   const chrome = { runtime: { id: "extension-test" }, cookies: { get: async ({ name }) => ({ value: { sessionid: "123:test-only", ds_user_id: "123", csrftoken: "test-only" }[name] }) }, storage: { local: storage, session: storage }, declarativeNetRequest: { updateSessionRules: async data => rules.push(data) } };
@@ -23,10 +23,12 @@ async function fixture({ username = "ana", failPublish = false, linkFromFeed = f
       return json({ status: "ok", media: { id: "987_123",reel_mentions:mentionReturned?[{user_id:'456'}]:[], tap_models: linkFromFeed?[]:[{ type: "story_link", url: "https://example.com/offer" }] } });
     }
     if (url.includes("/info/")) return json({ status: "ok", items: [{ id: "987_123",reel_mentions:mentionReturned?[{user:{pk:'456'}}]:[], story_link_stickers: linkFromFeed?[]:[{ story_link: { url: "https://example.com/offer" } }] }] });
+    if (url.includes("/story/")&&feedFails) throw Error("network down");
+    if (url.includes("/story/")&&storyMissing) return json({status:"ok",reel:{items:[{id:"other_123"}]}});
     if (url.includes("/story/")) return json({status:"ok",reel:{items:[{id:"other_123",story_link_stickers:[{story_link:{url:"https://wrong.example"}}]},{id:"987_123",story_link_stickers:[{story_link:{url:"https://example.com/offer"}}]}]}});
     throw Error("Unexpected network request");
   }
-  const ctx = { chrome, fetch: fetcher, crypto: webcrypto, URL, URLSearchParams, AbortSignal, Blob, btoa, console };
+  const ctx = { chrome, fetch: fetcher, crypto: webcrypto, URL, URLSearchParams, AbortSignal, Blob, btoa, console, setTimeout: fn => fn() };
   vm.runInNewContext(await readFile(new URL("../extensao-story/story-transport.js", import.meta.url), "utf8"), ctx);
   return { transport: ctx.EstudioStoryTransport, values, calls, rules };
 }
@@ -41,14 +43,37 @@ test("preparação autentica conta, valida link e carrega imagem sem publicar", 
   assert.deepEqual(Array.from(f.rules[0].addRules[0].condition.initiatorDomains), ["extension-test"]);
 });
 test("vídeo MP4 usa upload de vídeo e publica sticker de link",async()=>{
-  const f=await fixture(),msg=draft();Object.assign(msg.draft,{imageDataUrl:'data:video/mp4;base64,dGVzdA==',mediaType:'video/mp4',width:1080,height:1920,duration:20});
+  const f=await fixture(),msg=draft();Object.assign(msg.draft,{imageDataUrl:'data:video/mp4;base64,dGVzdA==',mediaType:'video/mp4',width:1080,height:1920,duration:20,coverDataUrl:'data:image/jpeg;base64,Y2FwYQ=='});
   await f.transport.prepare(11,msg);const result=await f.transport.publish(11,msg);
   assert.equal(result.published,true);
   assert.equal(f.calls.filter(c=>c.url.includes('/rupload_igvideo/')).length,2);
+  const capa=f.calls.filter(c=>c.url.includes('/rupload_igphoto/'));
+  assert.equal(capa.length,1,'capa do vídeo enviada');
+  const video=f.calls.find(c=>c.url.includes('/rupload_igvideo/'));
+  assert.equal(JSON.parse(capa[0].options.headers['X-Instagram-Rupload-Params']).upload_id,JSON.parse(video.options.headers['X-Instagram-Rupload-Params']).upload_id,'capa usa o mesmo upload_id do vídeo');
   const configure=f.calls.find(c=>c.url.includes('configure_to_story'));
   assert.match(configure.url,/video=1/);
   const body=JSON.parse(configure.options.body.get('signed_body').slice('SIGNATURE.'.length));
   assert.equal(body.original_media_type,'video');assert.equal(JSON.parse(body.tap_models)[0].url,msg.draft.link);
+});
+test("vídeo sem capa não chega a enviar o Story",async()=>{
+  const f=await fixture(),msg=draft();Object.assign(msg.draft,{imageDataUrl:'data:video/mp4;base64,dGVzdA==',mediaType:'video/mp4',width:1080,height:1920,duration:20});
+  await assert.rejects(f.transport.prepare(11,msg),/capa do vídeo/);
+  assert.ok(!f.calls.some(c=>c.url.includes('configure_to_story')));
+});
+test("Instagram aceita mas o Story não aparece na conta: não diz que publicou",async()=>{
+  const f=await fixture({storyMissing:true});await f.transport.prepare(11,draft());
+  const r=await f.transport.publish(11,draft());
+  assert.equal(r.published,false);assert.equal(r.naoApareceu,true);assert.equal(r.uncertain,false);
+  assert.match(r.note,/não apareceu/);
+  assert.equal(f.calls.filter(c=>c.url.includes('/story/')).length,5,'confere a lista várias vezes antes de desistir');
+  assert.equal(f.values.storyUltimoEnvio.apareceu,false);
+  assert.ok(!JSON.stringify(f.values.storyUltimoEnvio).includes('test-only'));
+});
+test("sem conseguir ler a lista de Stories fica incerto, não publicado",async()=>{
+  const f=await fixture({feedFails:true});await f.transport.prepare(11,draft());
+  const r=await f.transport.publish(11,draft());
+  assert.equal(r.published,false);assert.equal(r.uncertain,true);
 });
 test("mudança de conta bloqueia antes de carregar imagem", async () => {
   const f = await fixture({ username: "outra" }); await assert.rejects(f.transport.prepare(11, draft()), /conta conectada mudou/);

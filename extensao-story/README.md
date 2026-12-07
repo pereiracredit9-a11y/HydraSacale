@@ -1,3 +1,9 @@
+## 1.1.3 OFICIAL — Story com link que realmente aparece
+
+- Story de vídeo agora envia também a capa (mesmo upload_id). Sem ela o Instagram aceitava o envio e descartava o Story em silêncio.
+- "Publicado" só aparece depois que o Story é encontrado na lista de Stories da própria conta (até ~1 min para vídeo). Se não aparecer, a mensagem diz isso, em vez de um falso sucesso.
+- O último envio fica registrado em storyUltimoEnvio (id da mídia, se apareceu, quantas leituras), sem senha nem token.
+
 ## 1.1.2 OFICIAL — Código da Sirius sem travar o lote
 
 - O pedido de "código novo" só sai depois de 3 min esperando o código do cadastro (antes saía 25 s após o envio e o código verdadeiro ficava retido).

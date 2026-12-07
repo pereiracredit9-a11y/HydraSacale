@@ -2,8 +2,8 @@
 (async () => { if (!(await globalThis.EstudioLicenca?.liberado())) return;
   "use strict";
   document.getElementById("estudio-telegram-midias")?.remove();
-  if (globalThis.__estudioTelegramMidias === "1.1.2") return;
-  globalThis.__estudioTelegramMidias = "1.1.2";
+  if (globalThis.__estudioTelegramMidias === "1.1.3") return;
+  globalThis.__estudioTelegramMidias = "1.1.3";
   const C = globalThis.EstudioTelegramMidias;
   let s = C.fresh(), ativo = false, parar = false, carregado = false, texto = "Nova transferência. Escolha a origem e o destino pela lista.", erro = false;
   const sessao = crypto.randomUUID();

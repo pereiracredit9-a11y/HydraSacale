@@ -1,6 +1,6 @@
 import {VERSAO_COMPANION} from './story-editor.mjs';
 export function erroConexaoCompanion(versao,esperada=VERSAO_COMPANION){
-  if(versao&&versao!==esperada)return 'Companion v'+versao+' detectado; o painel precisa da versão '+(esperada==='1.1.2'?'1.1.2 OFICIAL':'v'+esperada)+'. Atualize a extensão.';
+  if(versao&&versao!==esperada)return 'Companion v'+versao+' detectado; o painel precisa da versão '+(esperada==='1.1.3'?'1.1.3 OFICIAL':'v'+esperada)+'. Atualize a extensão.';
   return (versao?'Companion v'+versao+' detectado, mas sem resposta nesta aba. ':'O Companion não respondeu nesta aba. ')+'Abra o ícone da extensão e clique em Testar conexão para reconectar o Estúdio. Seus dados continuam preenchidos.';
 }
 export function pedirMaturador(tipo,payload={},timeout=tipo==='ESTUDIO_MAT_STATUS'?10000:60000,{win=globalThis.window,doc=globalThis.document}={}){

@@ -94,6 +94,16 @@
       ...uploadHeaders,
     } });
     if (upload.upload_id && String(upload.upload_id) !== uploadId) throw Error("O Instagram não confirmou o recebimento da mídia.");
+    // Story de vídeo: o Instagram aceita o configure sem capa, mas descarta o Story depois. A capa vai com o mesmo upload_id.
+    if (video) {
+      if (!/^data:image\/jpeg;base64,/.test(draft.coverDataUrl || "")) throw Error("Recarregue a aba do Instagram depois de atualizar a extensão (falta a capa do vídeo).");
+      const cover = await (await fetch(draft.coverDataUrl)).blob(), coverEntity = `${uploadId}_0_${Math.floor(Math.random() * 9e9 + 1e9)}`;
+      const coverUpload = await request(s, `/rupload_igphoto/${coverEntity}`, { blob: cover, timeoutMs: 30000, headers: {
+        "Content-Type": "application/octet-stream", "X-Entity-Type": "image/jpeg", "X-Entity-Name": coverEntity, "X-Entity-Length": String(cover.size), Offset: "0",
+        "X-Instagram-Rupload-Params": JSON.stringify({ upload_id: uploadId, media_type: "2", xsharing_user_ids: "[]", image_compression: JSON.stringify({ lib_name: "moz", lib_version: "3.1.m", quality: "80" }), retry_context: JSON.stringify({ num_step_auto_retry: 0, num_reupload: 0, num_step_manual_retry: 0 }) }),
+      } });
+      if (coverUpload.upload_id && String(coverUpload.upload_id) !== uploadId) throw Error("O Instagram não confirmou a capa do vídeo.");
+    }
     const key = storageKey(tabId, msg.draftId);
     await chrome.storage.local.set({ [key + "-image"]: { draft: { ...draft, link }, createdAt: Date.now() } });
     await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), geometry: draft.geometry,mention,mediaType:draft.mediaType||'image/jpeg',width:draft.width||1080,height:draft.height||1920,duration:draft.duration||0, createdAt: Date.now(), status: "prepared" } });
@@ -143,13 +153,26 @@
     saved.mediaId = id;
     await chrome.storage.session.set({ [key]: saved });
     if (!id) return { ok: false, published: false, uncertain: true, note: "O Instagram recebeu a solicitação sem retornar o Story. Confira o perfil antes de repetir." };
-    let confirmedMedia = media;
-    try { confirmedMedia = (await request(s, `/api/v1/media/${encodeURIComponent(id)}/info/`)).items?.[0] || media; } catch {}
+    // O configure devolver um id não garante que o Story ficou no ar (o Instagram pode descartar depois).
+    // Só conta como publicado quando o Story aparece na lista de Stories da própria conta.
+    const mesmoId = item => String(item?.id || item?.pk || "").split("_")[0] === String(id).split("_")[0];
+    const tentativas = saved.mediaType === "video/mp4" ? 12 : 5;
+    let noAr = null, leituras = 0;
+    for (let i = 0; i < tentativas && !noAr; i++) {
+      if (i) await new Promise(resolve => setTimeout(resolve, 5000));
+      try { const feed = await request(s, `/api/v1/feed/user/${encodeURIComponent(s.uid)}/story/`); leituras++; noAr = feed.reel?.items?.find(mesmoId) || null; } catch {}
+    }
+    await chrome.storage.local.set({ storyUltimoEnvio: { em: Date.now(), username: saved.username, mediaType: saved.mediaType, mediaId: String(id), apareceu: !!noAr, leituras } });
+    if (!noAr) {
+      saved.status = leituras ? "missing" : "uncertain";
+      await chrome.storage.session.set({ [key]: saved });
+      return leituras
+        ? { ok: false, published: false, uncertain: false, naoApareceu: true, mediaId: String(id), note: "O Instagram aceitou o envio, mas o Story não apareceu na sua conta. Ele foi descartado pelo Instagram: espere alguns minutos e tente de novo (contas novas podem ter o link bloqueado)." }
+        : { ok: false, published: false, uncertain: true, mediaId: String(id), note: "O Instagram recebeu o Story, mas não consegui conferir se ele está no ar. Abra seu perfil antes de repetir." };
+    }
+    let confirmedMedia = noAr;
     if (!linkInMedia(confirmedMedia, saved.link) || saved.mention&&!mentionInMedia(confirmedMedia,saved.mention)) {
-      try {
-        const feed = await request(s, `/api/v1/feed/user/${encodeURIComponent(s.uid)}/story/`);
-        confirmedMedia = feed.reel?.items?.find(item => String(item.id || item.pk).split("_")[0] === String(id).split("_")[0]) || confirmedMedia;
-      } catch {}
+      try { confirmedMedia = (await request(s, `/api/v1/media/${encodeURIComponent(id)}/info/`)).items?.[0] || confirmedMedia; } catch {}
     }
     const linkVerified = linkInMedia(confirmedMedia, saved.link);
     const mentionVerified=saved.mention?mentionInMedia(confirmedMedia,saved.mention):null;

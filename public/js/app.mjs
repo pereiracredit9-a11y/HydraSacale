@@ -1,5 +1,5 @@
 import {escolherContextoConta} from './account-switcher.mjs';
-import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261205-pordia1';
+import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261207-ativas1';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
@@ -149,7 +149,7 @@ setInterval(() => { processarReplicasStory(); }, 20000);
 async function testarConexaoStory() {
   await checarExtensaoCompanion();
   if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
-  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1.2 OFICIAL e recarregue o Estúdio.');
+  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1.3 OFICIAL e recarregue o Estúdio.');
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
   try {
@@ -303,6 +303,8 @@ async function carregarIntegracoes() {
     const owner=S.loginUsuario?.id || "local", chave="estudio-contexto-"+owner;
     Object.assign(S,escolherContextoConta(S.integracoes,S,lerLocal(chave)?.split("/") || []));
     gravarLocal(chave,S.integracaoId && S.contaId ? S.integracaoId+"/"+S.contaId : "");
+    // @ trocado no Instagram: relê sozinho em segundo plano (no máximo a cada 6 h) e redesenha se algo mudou.
+    import("./account-username-sync.mjs?v=1").then(m=>m.relerContasSozinho({api,owner,integracoes:S.integracoes,aoMudar:async()=>{if(owner!==(S.loginUsuario?.id||"local"))return;const n=await api("integracoes");S.integracoes=n.integracoes||S.integracoes;render();}})).catch(()=>{});
   }
   catch(e) { S.integracoes=[]; S.integracoesErro=e.message; }
 }

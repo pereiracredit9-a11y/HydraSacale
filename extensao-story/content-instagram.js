@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "1.1.2", BUILD = "session-transport-250-runner";
+  const VERSAO = "1.1.3", BUILD = "session-transport-250-runner";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD && globalThis.__ESTUDIO_INSTAGRAM__?.versao === VERSAO) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
@@ -41,6 +41,24 @@
   }
   const number = (v, fallback, min, max) => Number.isFinite(Number(v)) ? Math.max(min, Math.min(max, Number(v))) : fallback;
   const color = (v, fallback) => /^#[0-9a-f]{6}$/i.test(v || "") ? v : fallback;
+  // Capa JPEG 1080x1920 do vídeo: o Instagram só mostra um Story de vídeo quando recebe também a capa com o mesmo upload_id.
+  async function capaDoVideo(dataUrl) {
+    const url = URL.createObjectURL(await (await fetch(dataUrl)).blob()), video = document.createElement("video");
+    try {
+      video.muted = true; video.playsInline = true; video.preload = "auto"; video.src = url;
+      await new Promise((ok, no) => {
+        const t = setTimeout(() => no(Error("Não foi possível ler o vídeo para gerar a capa. Use um MP4 (H.264).")), 15000);
+        video.onloadeddata = () => { video.currentTime = Math.min(0.2, (video.duration || 1) / 2); };
+        video.onseeked = () => { clearTimeout(t); ok(); };
+        video.onerror = () => { clearTimeout(t); no(Error("Não foi possível ler o vídeo para gerar a capa. Use um MP4 (H.264).")); };
+      });
+      const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1920;
+      const ctx = canvas.getContext("2d"), vw = video.videoWidth || 1080, vh = video.videoHeight || 1920, k = Math.max(1080 / vw, 1920 / vh);
+      ctx.fillStyle = "#000"; ctx.fillRect(0, 0, 1080, 1920);
+      ctx.drawImage(video, (1080 - vw * k) / 2, (1920 - vh * k) / 2, vw * k, vh * k);
+      return canvas.toDataURL("image/jpeg", 0.9);
+    } finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); }
+  }
   async function compose(draft) {
     if(draft?.mediaType==='video/mp4'){
       const valid=EstudioStoryDraft.validar({mimeType:'video/mp4',size:Math.floor((draft.imageDataUrl?.length||0)*.75),width:draft.width,height:draft.height,duration:draft.duration,link:draft.link,buttonText:draft.buttonText,mention:draft.mention});
@@ -48,7 +66,7 @@
       const style=draft.style||{},scale=number(style.scale,100,70,160)/100,c=document.createElement('canvas').getContext('2d');c.font=`700 ${44*scale}px system-ui`;
       const width=Math.min(980,c.measureText(draft.buttonText.trim()).width+150*scale),height=136*scale,x=Math.max(width/2,Math.min(1080-width/2,number(style.x,50,0,100)*10.8)),y=Math.max(height/2,Math.min(1920-height/2,number(style.y,70,0,100)*19.2));
       const mention=draft.mention?{username:String(draft.mention.username).replace(/^@/,'').toLowerCase(),x:number(draft.mention.x,50,5,95)/100,y:number(draft.mention.y,45,5,95)/100,width:.3,height:.052}:null;
-      return {imageDataUrl:draft.imageDataUrl,mediaType:'video/mp4',width:draft.width,height:draft.height,duration:draft.duration,geometry:{x:x/1080,y:y/1920,width:width/1080,height:height/1920},mention};
+      return {imageDataUrl:draft.imageDataUrl,mediaType:'video/mp4',width:draft.width,height:draft.height,duration:draft.duration,coverDataUrl:await capaDoVideo(draft.imageDataUrl),geometry:{x:x/1080,y:y/1920,width:width/1080,height:height/1920},mention};
     }
     if (!/^data:image\/jpeg;base64,/.test(draft?.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
     const blob = await (await fetch(draft.imageDataUrl)).blob(), bitmap = await createImageBitmap(blob);
