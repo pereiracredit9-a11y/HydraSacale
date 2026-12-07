@@ -217,3 +217,18 @@ html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(5){--kpi-a:oklch(0.
 html:root[data-theme] #dashRaiz .dash-kpis>article:nth-child(6){--kpi-a:oklch(0.89 0.049 308);--kpi-b:oklch(0.8 0.095 308)}
 html:root[data-theme] #dashRaiz .dash-kpis>article :is(b,span,small){color:var(--kpi-tinta)!important;text-shadow:none}
 html:root[data-theme] #dashRaiz .dash-kpis>article .hb .mb-bot{filter:drop-shadow(0 6px 7px rgba(0,0,0,.35))}
+
+/* Editar o @ de uma conta que trocou de nome no Instagram. */
+.dash-edit-user{border:1px solid var(--dash-borda,#ffffff24);background:transparent;color:inherit;border-radius:8px;min-height:44px;padding:5px 12px;font-size:12px;font-weight:600;opacity:.85;cursor:pointer}
+.dash-edit-user:hover{opacity:1;background:#ffffff10}
+.dash-edit-user-form{margin-top:12px;padding:14px;border:1px solid var(--dash-borda,#ffffff24);border-radius:14px;display:grid;gap:10px}
+.dash-edit-user-form label{display:grid;gap:6px;font-size:12px;font-weight:600}
+.dash-edit-user-form label span{display:flex;align-items:center;border:1px solid var(--dash-borda,#ffffff30);border-radius:10px;padding:0 12px;background:#00000030}
+.dash-edit-user-form label i{font-style:normal;opacity:.6}
+.dash-edit-user-form input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;padding:11px 4px;outline:none}
+.dash-edit-user-form label span:focus-within{border-color:#7aa7ff}
+.dash-edit-user-form div{display:flex;gap:8px}
+.dash-edit-user-form button{min-height:40px;padding:0 16px;border-radius:10px;font-weight:700;cursor:pointer;border:1px solid var(--dash-borda,#ffffff30);background:transparent;color:inherit}
+.dash-edit-user-form button[type=submit]{background:#fff;color:#111;border-color:#fff}
+.dash-edit-user-form button:disabled{opacity:.6;cursor:progress}
+.dash-edit-user-form small{opacity:.65;font-size:11px;line-height:1.4}

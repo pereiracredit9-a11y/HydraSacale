@@ -363,3 +363,26 @@ test("servidor, vercel e painel estão ligados ao redirecionador",async()=>{
   assert.ok(JSON.parse(vercel).routes.some(r=>r.src==="/r/(.*)"&&r.dest==="/server.mjs"));
   assert.match(app,/\["redirecionador", "Redirecionador"\]/);assert.match(html,/css\/bio-redirect\.css/);
 });
+
+test("link /r/ usa código neutro da página (sem o @ do dono) e o endereço antigo continua abrindo",async t=>{
+  const {bio,redir}=await montar(t);await bio.publicar();
+  await bio.salvarRedirecionadores([link()]);redir.limpar();
+  const {codigoRedir}=await import("../lib/bio-priv.mjs");const cfg=await bio.config(),codigo=codigoRedir(cfg.rascunho.id);
+  assert.match(codigo,/^r[a-z0-9]{9}$/);assert.ok(!codigo.includes("perfil"));assert.equal(codigoRedir(cfg.rascunho.id),codigo);
+  const novo=await pedir(redir,"/r/"+codigo+"/telegram");assert.equal(novo.status,200);assert.match(novo.corpo,/href="https:\/\/t\.me\/meucanal"/);
+  assert.equal((await pedir(redir,"/r/perfil-teste/telegram")).status,200,"link antigo já divulgado não pode quebrar");
+  assert.equal((await pedir(redir,"/r/rzzzzzzzzz/telegram")).status,404);
+  const painel=await redir.painel(bio);assert.equal(painel.codigo,codigo);
+  const html=verPainel({contexto:"i/c",dados:painel});
+  assert.ok(html.includes("/r/"+codigo+"/telegram"),"painel mostra o link com o código");assert.ok(!html.includes("/r/perfil-teste/"),"painel não mostra o endereço com o @");
+});
+
+test("página publicada antes do código ganha o código ao abrir o painel",async t=>{
+  const {bio,manager,redir}=await montar(t);await bio.publicar();await bio.salvarRedirecionadores([link()]);
+  const arq=path.join(manager.base.dados,"bio-paginas.json"),linhas=JSON.parse(await readFile(arq,"utf8"));for(const l of linhas)delete l.config.codigoRedir;
+  const {writeFile}=await import("node:fs/promises");await writeFile(arq,JSON.stringify(linhas));redir.limpar();
+  const {codigoRedir}=await import("../lib/bio-priv.mjs");const codigo=codigoRedir((await bio.config()).rascunho.id);
+  assert.equal((await pedir(redir,"/r/"+codigo+"/telegram")).status,404);
+  await redir.painel(bio);redir.limpar();
+  assert.equal((await pedir(redir,"/r/"+codigo+"/telegram")).status,200);
+});

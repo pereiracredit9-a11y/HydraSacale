@@ -15,7 +15,8 @@ const novoLink=()=>({nome:"",slug:"",destino:"",titulo:"",frase:"",foto:"",esper
 const livre=(d,base,id)=>{const usados=new Set(d.links.filter(l=>l.id!==id).map(l=>l.slug));let s=base;for(let n=2;s&&usados.has(s);n++)s=base+"-"+n;return s;};
 const slugDoForm=(d,f)=>(pareceUrl(f.slug)?"":slugificar(f.slug).slice(0,40))||livre(d,slugDeNome(f.nome),f.id);
 const slugSugerido=(d,l)=>{const base=slugDeNome(l.nome);return livre(d,base.length<2||slugFeio(base)?"link":base,l.id);};
-const slugPaginaDe=d=>d.publicada?.slug||d.paginas.find(p=>p.id===d.atual)?.slug||"sua-pagina";
+// O link mostra o código neutro da página, nunca o @ do dono (o endereço antigo continua abrindo).
+const slugPaginaDe=d=>d.codigo||d.publicada?.slug||d.paginas.find(p=>p.id===d.atual)?.slug||"sua-pagina";
 const caminhoDoForm=(d,f)=>`/r/${slugPaginaDe(d)}/${slugDoForm(d,f)||"nome-do-link"}`;
 
 // A prévia usa o mesmo HTML da página pública.
