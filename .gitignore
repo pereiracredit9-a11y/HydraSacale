@@ -18,3 +18,5 @@ companion-telegram/__pycache__/
 
 # Capturas e relatórios locais de QA
 /qa-library/
+
+.vercel

@@ -19,7 +19,7 @@ const estado = { periodo: '7d', de: '', ate: '', contas: null, dados: [], carreg
 let apiAtual = null;
 let desconectando = false;
 export function seloContaDashboard(d) {
-  if (d?.foraDoAr) return { titulo: d.foraDoAr.titulo === 'Fora do ar' ? 'Fora do ar' : 'Conta ' + d.foraDoAr.titulo.toLowerCase(), dica: 'A última tentativa de postar foi recusada pela Meta: ' + d.foraDoAr.motivo + ' Confira no app do Instagram (Configurações > Status da conta).', confirmada: true, foraDoAr: true };
+  if (d?.foraDoAr) return { titulo: 'Publicação recusada', dica: 'A Meta recusou a última publicação desta conta em ' + quando(d.foraDoAr.desde) + ': ' + d.foraDoAr.motivo + ' A conta pode continuar ativa no app do Instagram — a recusa é da API de publicação.', confirmada: true, foraDoAr: true };
   if (!d?.erro) return null;
   const confirmada = /suspend|suspens|disabled|desativad/i.test(d.erro);
   return { titulo: confirmada ? "Suspensa" : "Possível suspensão", dica: confirmada ? d.erro : "Leitura indisponível. A conta pode estar suspensa ou precisar de reconexão. Confira no Instagram.", confirmada };
@@ -64,7 +64,7 @@ const ocultasAtuais=()=>lerOcultas(estado.chave||'local'); // por dono (login); 
 // Selos do cartão (último post, sem post, não postou). Só usa o que já está carregado: o relógio recalcula sem API.
 function selosDaConta(key,agora=Date.now()){
  const d=estado.dados.find(x=>keyConta(x)===key),conta=(estado.contas||[]).find(x=>keyConta(x)===key);
- if(d?.foraDoAr)return vSelos([{tipo:'atraso',texto:'Fora do ar desde '+quando(d.foraDoAr.desde),titulo:d.foraDoAr.motivo}],esc);
+ if(d?.foraDoAr)return vSelos([{tipo:'atraso',texto:'Publicação recusada em '+quando(d.foraDoAr.desde),titulo:d.foraDoAr.motivo}],esc);
  const campanhas=(estado.campanhas||[]).filter(c=>c?.agenda?.[key]?.length&&!['rascunho','parada'].includes(c.status)).map(c=>{const r=rodadaAtual({...c,agenda:{[key]:c.agenda[key]}},new Date(agora),d?[d]:[],conta?[conta]:[]);const limpos=atrasosDispensados(guardaPadrao(),estado.chave,c.id);return {lista:c.agenda[key],semPost:(r.linhas[0]?.semPost||[]).filter(h=>!limpos.has(key+'@'+h))};});
  return vSelos(selosConta(d,{agora,campanhas}),esc);
 }
@@ -211,12 +211,12 @@ export function rodadaAtual(c,agora=new Date(),dados=[],contas=[]){
  const n=k=>linhas.filter(l=>l.situacao===k).length;
  return {ultimo:linhas.map(l=>l.ultimo).sort().at(-1)||'',total:linhas.length,postado:n('postado'),postando:n('postando'),atrasado:n('atrasado'),conferindo:n('conferindo'),foradoar:n('foradoar'),linhas};
 }
-const SITUACAO={postado:['ok','postado'],postando:['andamento','postando…'],atrasado:['atrasado','atrasado'],conferindo:['conferindo','conferindo…'],foradoar:['atrasado','fora do ar']};
+const SITUACAO={postado:['ok','postado'],postando:['andamento','postando…'],atrasado:['atrasado','atrasado'],conferindo:['conferindo','conferindo…'],foradoar:['atrasado','recusada']};
 export function vRodada(r,campanha='',dono=estado.chave,guarda=guardaPadrao()){
  const avisar=r.atrasado&&avisoDeAtrasoVisivel(guarda,dono,campanha,idsAtrasados(r));
  if(!r.total)return '';
  const h=t=>t.slice(11,16),chip=(k,txt)=>r[k]?'<span class="dash-rodada-chip '+SITUACAO[k][0]+'">'+txt+'</span>':'';
- return '<div class="dash-rodada" role="status"><b>Horário das '+h(r.ultimo)+'</b><span>'+num(r.postado)+' de '+num(r.total)+' contas postadas</span>'+chip('postando',num(r.postando)+' postando agora…')+(avisar?'<span class="dash-rodada-aviso">'+chip('atrasado',num(r.atrasado)+' atrasada'+(r.atrasado>1?'s':'')+' · confira em Posts')+'<button type="button" class="dash-rodada-dispensar" data-dash-dispensar="'+esc(campanha)+'" aria-label="Dispensar aviso de atrasadas" title="Dispensar: só volta se houver atraso novo">×</button></span>':'')+chip('conferindo',num(r.conferindo)+' conferindo no Instagram')+chip('foradoar',num(r.foradoar)+' fora do ar · desconecte em Contas')+'</div>';
+ return '<div class="dash-rodada" role="status"><b>Horário das '+h(r.ultimo)+'</b><span>'+num(r.postado)+' de '+num(r.total)+' contas postadas</span>'+chip('postando',num(r.postando)+' postando agora…')+(avisar?'<span class="dash-rodada-aviso">'+chip('atrasado',num(r.atrasado)+' atrasada'+(r.atrasado>1?'s':'')+' · confira em Posts')+'<button type="button" class="dash-rodada-dispensar" data-dash-dispensar="'+esc(campanha)+'" aria-label="Dispensar aviso de atrasadas" title="Dispensar: só volta se houver atraso novo">×</button></span>':'')+chip('conferindo',num(r.conferindo)+' conferindo no Instagram')+chip('foradoar',num(r.foradoar)+' com publicação recusada · veja em Contas')+'</div>';
 }
 export function porContaCampanha(c,agora=new Date(),contas=[],dados=[]){
  return Object.entries(c?.agenda||{}).map(([key,lista])=>{const horas=[...(lista||[])].sort(),feitas=horas.filter(t=>Date.parse(t)<=+agora),conta=contas.find(x=>keyConta(x)===key),d=dados.find(x=>keyConta(x)===key);
