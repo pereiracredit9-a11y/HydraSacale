@@ -1,0 +1,155 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync} from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  classificar, criarToken, tokenValido, lerCookies, paginaSegura, paginaVerificacao,
+  normalizarCloaker, redeDoIp, COOKIE,
+} from "../lib/cloaker.mjs";
+import { normalizarLinks } from "../lib/bio-redirect-links.mjs";
+import { criarRedirecionador } from "../lib/bio-redirect.mjs";
+import { BioPriv } from "../lib/bio-priv.mjs";
+import { vRedirecionador } from "../public/js/bio-redirect-view.mjs";
+
+const CHROME = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36";
+const INSTAGRAM_APP = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36 Instagram 320.0.0.42.101 Android (34/14; 480dpi; 1344x2992; Google; Pixel 8; husky; en_US; 54671234567)";
+const FACEBOOK_BOT = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";
+const IG_PREVIEW = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 320.0.0.42.101 (like FacebookExternalHit/1.1)";
+
+test("robôs de verdade são identificados; o navegador do Instagram não é", () => {
+  assert.equal(classificar({ ua: FACEBOOK_BOT }).bot, true);
+  assert.equal(classificar({ ua: FACEBOOK_BOT }).rede, "meta");
+  assert.equal(classificar({ ua: IG_PREVIEW }).bot, true, "prévia do Instagram traz 'like FacebookExternalHit'");
+  assert.equal(classificar({ ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }).bot, true);
+  assert.equal(classificar({ ua: "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)" }).bot, true);
+  assert.equal(classificar({ ua: "curl/8.4.0" }).bot, true);
+  assert.equal(classificar({ ua: "" }).bot, true);
+  assert.equal(classificar({ ua: INSTAGRAM_APP, cabecalhos: { "accept-language": "pt-BR" } }).bot, false, "navegador interno do Instagram é gente");
+  assert.equal(classificar({ ua: CHROME, cabecalhos: { "accept-language": "pt-BR,pt;q=0.9" } }).bot, false);
+});
+
+test("faixas de rastreio batem por IP mesmo com user-agent de navegador", () => {
+  assert.equal(redeDoIp("57.141.12.4"), "meta");
+  assert.equal(redeDoIp("66.249.66.1"), "google");
+  assert.equal(redeDoIp("40.77.167.30"), "bing");
+  assert.equal(redeDoIp("189.34.10.7"), null);
+  const r = classificar({ ua: CHROME, ip: "57.141.12.4", cabecalhos: { "accept-language": "pt-BR" } });
+  assert.equal(r.bot, true);
+  assert.match(r.motivo, /meta/);
+});
+
+test("token assinado vale só para o link e dentro do prazo", () => {
+  const agora = 1_700_000_000_000, token = criarToken("pagina", "link", { agora });
+  assert.equal(tokenValido("pagina", "link", token, { agora }), true);
+  assert.equal(tokenValido("pagina", "outro", token, { agora }), false);
+  assert.equal(tokenValido("outra", "link", token, { agora }), false);
+  assert.equal(tokenValido("pagina", "link", token, { agora: agora + 31 * 60_000 }), false);
+  const [exp, assinatura] = token.split(".");
+  assert.equal(tokenValido("pagina", "link", `${exp}.${assinatura.slice(0, -2)}xx`, { agora }), false);
+  assert.deepEqual(lerCookies({ cookie: `a=1; ${COOKIE}=${encodeURIComponent(token)}; b=2` })[COOKIE], token);
+});
+
+test("página neutra não mostra o destino; verificação não mostra oferta", () => {
+  const segura = paginaSegura({ marca: "Loja", titulo: "Em manutenção", texto: "Volte depois." });
+  assert.match(segura, /Em manutenção/);
+  assert.match(segura, /Volte depois/);
+  assert.match(segura, /noindex/);
+  assert.doesNotMatch(segura, /t\.me|telegram|https:\/\//i);
+  const verificacao = paginaVerificacao({ pagina: "pagina", link: "link" });
+  assert.match(verificacao, /\/r\/_c\/pagina\/link/);
+  assert.doesNotMatch(verificacao, /t\.me|https:\/\//i);
+});
+
+test("o link guarda o cloaker e aceita campos vazios como padrão", () => {
+  const [l] = normalizarLinks([{ nome: "Oferta", destino: "https://t.me/canal", slug: "oferta", cloaker: { ativo: true, titulo: "  Site em manutenção ", texto: "Volte logo", marca: "Loja" } }]);
+  assert.equal(l.cloaker.ativo, true);
+  assert.equal(l.cloaker.titulo, "Site em manutenção");
+  assert.equal(l.cloaker.marca, "Loja");
+  assert.equal(normalizarCloaker({ ativo: false }), undefined);
+  const [sem] = normalizarLinks([{ nome: "Simples", destino: "https://t.me/canal", slug: "simples" }]);
+  assert.equal(sem.cloaker, undefined);
+});
+
+function ambiente(links) {
+  const dados = mkdtempSync(path.join(os.tmpdir(), "cloaker-"));
+  const pagina = { id: "pg", em: "2026-01-01T00:00:00.000Z", nome: "Página", usuario: "dono", links };
+  const original = { publicos: BioPriv.redirecionadoresPublicos, avatar: BioPriv.avatarPublico };
+  BioPriv.redirecionadoresPublicos = async () => pagina;
+  BioPriv.avatarPublico = async () => "";
+  const bio = {
+    config: async () => ({ rascunho: { id: "pg", nome: "Página", usuario: "dono", avatar: "" }, redirecionadores: links, publicada: { slug: "pagina" } }),
+    lista: async () => [],
+    espelharRedirecionadores: async () => {},
+  };
+  return { dados, links, redirector: criarRedirecionador({ cloud: false, base: { dados } }, { ttl: 0 }), bio, restaurar() { BioPriv.redirecionadoresPublicos = original.publicos; BioPriv.avatarPublico = original.avatar; } };
+}
+
+test("com cloaker: robô vê página neutra, navegador vê verificação e só o cookie libera o destino", async (t) => {
+  const [link] = normalizarLinks([{ nome: "Oferta", destino: "https://t.me/canal", slug: "oferta", cloaker: { ativo: true, titulo: "Em manutenção", texto: "Volte em instantes." } }]);
+  const env = ambiente([link]);
+  t.after(() => env.restaurar());
+  const r = env.redirector;
+
+  const bot = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { "user-agent": FACEBOOK_BOT }, ip: "57.141.12.4" });
+  assert.equal(bot.status, 200);
+  assert.match(bot.corpo, /Em manutenção/);
+  assert.doesNotMatch(bot.corpo, /t\.me\/canal/);
+  assert.equal(bot.cabecalhos["Cache-Control"], "private, no-store");
+
+  const humano = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { "user-agent": CHROME, "accept-language": "pt-BR" }, ip: "189.34.10.7" });
+  assert.equal(humano.status, 200);
+  assert.match(humano.corpo, /\/r\/_c\/pagina\/oferta/);
+  assert.doesNotMatch(humano.corpo, /t\.me\/canal/);
+
+  const verificacao = await r.atender({ metodo: "GET", caminho: "/r/_c/pagina/oferta", cabecalhos: { "user-agent": CHROME }, ip: "189.34.10.7" });
+  assert.equal(verificacao.status, 204);
+  const cookie = String(verificacao.cabecalhos["Set-Cookie"] || "");
+  assert.match(cookie, new RegExp("^" + COOKIE + "="));
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /Path=\/r\/pagina\/oferta/);
+  const token = decodeURIComponent(cookie.split(";")[0].split("=")[1]);
+
+  const real = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { "user-agent": CHROME, "accept-language": "pt-BR", cookie: `${COOKIE}=${token}` }, ip: "189.34.10.7" });
+  assert.equal(real.status, 200);
+  assert.match(real.corpo, /t\.me\/canal/);
+
+  const painel = await r.painel(env.bio);
+  const salvo = painel.links[0];
+  assert.equal(salvo.cloaker.ativo, true, "a configuração do cloaker volta no painel");
+  assert.equal(salvo.cloaker.titulo, "Em manutenção");
+  const estat = painel.links[0].cloakerStats;
+  assert.ok(estat.robos >= 1);
+  assert.ok(estat.humanos >= 2);
+  assert.match(estat.ultimoRobo.ua, /facebookexternalhit/);
+});
+
+test("sem cloaker o link abre direto, e o endpoint de verificação não assina link sem cloaker", async (t) => {
+  const [link] = normalizarLinks([{ nome: "Direto", destino: "https://t.me/direto", slug: "direto" }]);
+  const env = ambiente([link]);
+  t.after(() => env.restaurar());
+  const r = env.redirector;
+  const direto = await r.atender({ metodo: "GET", caminho: "/r/pagina/direto", cabecalhos: { "user-agent": FACEBOOK_BOT }, ip: "57.141.12.4" });
+  assert.equal(direto.status, 200);
+  assert.match(direto.corpo, /t\.me\/direto/);
+  assert.equal((await r.atender({ metodo: "GET", caminho: "/r/_c/pagina/direto", cabecalhos: {}, ip: "1.2.3.4" })).status, 404);
+});
+
+test("o editor do painel mostra o cloaker, a página neutra e o teste de user-agent", () => {
+  const S = {
+    integracaoId: "i1", contaId: "c1", aba: "redirecionador",
+    redir: {
+      contexto: "i1/c1",
+      dados: { atual: "pg", codigo: "rabcdef123", nome: "Página", avatar: "", publicada: { slug: "pagina" }, paginas: [], links: [] },
+      form: { nome: "Oferta", slug: "oferta", destino: "https://t.me/canal", titulo: "", frase: "", foto: "", espera: 5, ativo: true, cor: "#ffffff", maior18: true, assinatura: "", ofuscar: true, video: "", poster: "", videoOfuscado: false, cloakerAtivo: true, cloakerTitulo: "Em manutenção", cloakerTexto: "", cloakerMarca: "", cloakerTesteUa: "", cloakerTeste: null },
+      previa: { idioma: "pt", estado: "verificando" },
+    },
+  };
+  const html = vRedirecionador(S, (v) => String(v ?? ""));
+  assert.match(html, /data-redir-chave="cloakerAtivo"[^>]*checked/);
+  assert.match(html, /data-redir-campo="cloakerTitulo"/);
+  assert.match(html, /data-redir-campo="cloakerTexto"/);
+  assert.match(html, /data-redir-campo="cloakerMarca"/);
+  assert.match(html, /data-redir-acao="testarCloaker"/);
+  assert.match(html, /data-redir-acao="exemploRobo"/);
+});

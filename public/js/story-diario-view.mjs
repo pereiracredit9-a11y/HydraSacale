@@ -2,7 +2,7 @@
 // A mídia fica no IndexedDB do rascunho: nada sobe para o armazenamento nem é baixado dele.
 import {criarRepositorioRascunhos,contextoRascunhosStory} from './story-drafts.mjs';
 import {pedirCompanion,estiloSticker,estiloMencao} from './story-editor.mjs';
-import {criarCampanhaDiaria,criarStoreDiario,processarDiario,confirmarEnvio,pausarDiaria,retomarDiaria,pararDiaria,TOLERANCIA} from './story-diario.mjs?v=2';
+import {criarCampanhaDiaria,criarStoreDiario,processarDiario,confirmarEnvio,pausarDiaria,retomarDiaria,pararDiaria,TOLERANCIA} from './story-diario.mjs?v=3';
 
 const chaveConta=c=>c.integracao+'/'+c.conta;
 const chaveRascunho=r=>r.owner+'|'+r.id;
@@ -20,12 +20,14 @@ const STATUS={ativa:['ok','Todo dia'],pausada:['pausa','Pausada'],parada:['parad
 const RESULTADO={feito:'Publicado',erro:'Falhou',incerto:'Confira o perfil',perdido:'Dia pulado'};
 const botao=(texto,acao,extra='',classe='')=>'<button type="button" class="lb-btn '+classe+'" data-sd="'+acao+'" '+extra+'>'+texto+'</button>';
 
-function cartaoRascunho(r,{contas,ui},esc){
+function cartaoRascunho(r,{contas,campanhas=[],ui},esc){
  const k=chaveRascunho(r),aberto=ui.aberto===k;
+ const daCampanha=campanhas.find(c=>c.id===ui.campanha);
  return '<article class="lb-colecao"><div class="lb-colecao-topo">'+(r.miniatura?'<img src="'+esc(r.miniatura)+'" alt="" width="45" height="80">':'')+'<div><span class="lb-eyebrow">Story com link</span><h3>'+esc(r.titulo)+'</h3><p>'+(r.tipoMidia==='video'?'Vídeo':'Foto')+' · '+(r.link?esc(r.link):'sem link')+'</p></div></div>'
   +(!r.link?'<p class="lb-muted">Complete o link no <a href="#storylink">Story com link</a> para usar numa campanha.</p>':!aberto?botao('Postar todo dia','abrir','data-k="'+esc(k)+'"','lb-primary')
-  :'<fieldset class="lb-field"><span>Em quais contas</span>'+(contas.length?botao('Todas as contas','todas')+contas.map(c=>'<label class="lb-forcar"><input type="checkbox" data-sd-conta="'+esc(chaveConta(c))+'" '+(ui.contas.has(chaveConta(c))?'checked':'')+'> @'+esc(c.usuario||c.conta)+' <small>'+esc(c.fuso||'America/Sao_Paulo')+'</small></label>').join(''):'<p class="lb-muted">Conecte uma conta do Instagram.</p>')
-   +'</fieldset><label class="lb-field"><span>Horário padrão (no fuso de cada conta)</span><input type="time" data-sd-hora value="'+esc(ui.hora)+'"></label><div class="lb-camp-acoes">'+botao('Cancelar','fechar')+botao('Criar campanha diária','criar','data-k="'+esc(k)+'"','lb-primary')+'</div>')+'</article>';
+  :'<fieldset class="lb-field"><span>Campanha da Biblioteca</span><select data-sd-campanha><option value="">Escolher as contas abaixo</option>'+campanhas.filter(c=>(c.destinos||[]).length).map(c=>'<option value="'+esc(c.id)+'"'+(ui.campanha===c.id?' selected':'')+'>'+esc(c.nome||'Campanha')+' · '+(c.destinos||[]).length+' conta(s)</option>').join('')+'</select><small>Escolher uma campanha marca as contas dela. O Story sai nelas todo dia no horário abaixo.</small></fieldset>'
+    +'<fieldset class="lb-field"><span>Em quais contas'+(daCampanha?' · '+esc(daCampanha.nome||'campanha'):'')+'</span>'+(contas.length?botao('Todas as contas','todas')+contas.map(c=>'<label class="lb-forcar"><input type="checkbox" data-sd-conta="'+esc(chaveConta(c))+'" '+(ui.contas.has(chaveConta(c))?'checked':'')+'> @'+esc(c.usuario||c.conta)+' <small>'+esc(c.fuso||'America/Sao_Paulo')+'</small></label>').join(''):'<p class="lb-muted">Conecte uma conta do Instagram.</p>')
+    +'</fieldset><label class="lb-field"><span>Horário do Story, todo dia</span><input type="time" data-sd-hora value="'+esc(ui.hora)+'"></label><div class="lb-camp-acoes">'+botao('Cancelar','fechar')+botao('Criar campanha diária','criar','data-k="'+esc(k)+'"','lb-primary')+'</div>')+'</article>';
 }
 function cartaoDiaria(c,esc){
  const [tom,rotulo]=STATUS[c.status]||STATUS.parada,id='data-id="'+esc(c.id)+'"';
@@ -34,25 +36,25 @@ function cartaoDiaria(c,esc){
   +'<details><summary>Histórico ('+c.historico.length+')</summary>'+(c.historico.length?'<ul>'+c.historico.slice(0,30).map(h=>'<li>'+esc(h.dia.split('-').reverse().join('/'))+' · @'+esc(h.usuario)+' · <b>'+(RESULTADO[h.estado]||esc(h.estado))+'</b>'+(h.estado==='feito'?'':' · '+esc(h.nota))+'</li>').join('')+'</ul>':'<p class="lb-muted">Nenhum envio ainda.</p>')+'</details>'
   +'<div class="lb-camp-acoes">'+(c.status==='ativa'?botao('Pausar','pausar',id)+botao('Parar','parar',id,'lb-camp-perigo'):c.status==='pausada'?botao('Retomar','retomar',id,'lb-primary')+botao('Parar','parar',id,'lb-camp-perigo'):botao('Excluir','excluir',id,'lb-camp-perigo'))+'</div></article>';
 }
-export function vStoryDiario({rascunhos=[],campanhas=[],contas=[],ui,erro=''},esc){
+export function vStoryDiario({rascunhos=[],campanhas=[],campanhasBiblioteca=[],contas=[],ui,erro=''},esc){
  return '<section data-sd-secao aria-label="Story com link"><div class="lb-section-title"><h2>Story com link <span>'+rascunhos.length+'</span></h2><a class="lb-link" href="#storylink">Criar ou editar →</a></div>'
-  +'<p class="lb-note">Quem publica é o Companion: deixe o computador ligado, o Chrome aberto com o Companion e uma aba do Estúdio aberta. Cada conta sai quando o Instagram dela estiver logado neste Chrome; se não aparecer em '+(TOLERANCIA/3600e3)+' h, o dia dela é pulado. Os rascunhos e estas campanhas ficam só neste navegador. Seu vídeo já tem um botão desenhado? No Story com link, arraste o sticker do link para cima dele.</p>'
+  +'<p class="lb-note">Quem publica é o Companion: deixe o computador ligado, o Chrome aberto com o Companion e uma aba do Estúdio aberta. Conta no cofre do Companion publica sem aba do Instagram e sem login no Chrome; as outras saem quando o Instagram delas estiver logado neste Chrome e, se não aparecerem em '+(TOLERANCIA/3600e3)+' h, o dia delas é pulado. Os rascunhos e estas campanhas ficam só neste navegador.</p>'
   +(erro?'<p class="lb-error" role="alert">'+esc(erro)+'</p>':'')
-  +(rascunhos.length?'<div class="lb-collections">'+rascunhos.map(r=>cartaoRascunho(r,{contas,ui},esc)).join('')+'</div>':'<p class="lb-muted">Salve um rascunho em Story com link (vídeo ou foto + link) e ele aparece aqui.</p>')
+  +(rascunhos.length?'<div class="lb-collections">'+rascunhos.map(r=>cartaoRascunho(r,{contas,campanhas:campanhasBiblioteca,ui},esc)).join('')+'</div>':'<p class="lb-muted">Salve um rascunho em Story com link (vídeo ou foto + link) e ele aparece aqui.</p>')
   +(campanhas.length?'<div class="lb-campaigns lb-campaigns2">'+campanhas.map(c=>cartaoDiaria(c,esc)).join('')+'</div>':'')+'</section>';
 }
 
 // ---------- ligação com o painel ----------
-const ui={aberto:'',contas:new Set(),hora:'20:00'};
-let cache={login:null,lista:[],em:0,carregando:false,erro:''},contexto={contas:[]},ambiente=null,pintar=()=>{},erroAcao='',rodando=false;
+const ui={aberto:'',contas:new Set(),hora:'20:00',campanha:''};
+let cache={login:null,lista:[],em:0,carregando:false,erro:''},contexto={contas:[],campanhas:[]},ambiente=null,pintar=()=>{},erroAcao='',rodando=false;
 const storeDe=login=>criarStoreDiario(globalThis.localStorage||{getItem:()=>null,setItem(){throw Error('Este navegador não permitiu guardar a campanha.');}},login);
 const naTela=()=>!!globalThis.document?.querySelector?.('[data-sd-secao]');
 
-export function secaoStoryDiario({login,contas,atual},esc){
- contexto={contas};
+export function secaoStoryDiario({login,contas,atual,campanhas=[]},esc){
+ contexto={contas,campanhas};
  if(cache.login!==login)cache={login,lista:[],em:0,carregando:false,erro:''};
  if(!cache.carregando&&Date.now()-cache.em>15000){const meu=cache;meu.carregando=true;carregarRascunhosStoryLink({login,contas,atual}).then(l=>{meu.lista=l;meu.erro='';},e=>{meu.erro=e.message;}).finally(()=>{meu.carregando=false;meu.em=Date.now();if(meu===cache&&naTela())pintar();});}
- return vStoryDiario({rascunhos:cache.lista,campanhas:storeDe(login).listar(),contas,ui,erro:erroAcao||cache.erro},esc);
+ return vStoryDiario({rascunhos:cache.lista,campanhas:storeDe(login).listar(),campanhasBiblioteca:contexto.campanhas,contas,ui,erro:erroAcao||cache.erro},esc);
 }
 async function abrirMidia(ref){
  const r=await criarRepositorioRascunhos().abrir(ref.owner,ref.id),d=r.dados;
@@ -70,11 +72,11 @@ async function rodar(){
 export function instalarStoryDiario({getEnv,render}){
  ambiente=getEnv;pintar=render;
  const relogio=setInterval(()=>{rodar().catch(()=>{});},20000);relogio?.unref?.();
- document.addEventListener('change',e=>{const n=e.target;if(n.dataset?.sdConta!==undefined){n.checked?ui.contas.add(n.dataset.sdConta):ui.contas.delete(n.dataset.sdConta);}else if(n.dataset?.sdHora!==undefined)ui.hora=n.value;});
+ document.addEventListener('change',e=>{const n=e.target;if(n.dataset?.sdConta!==undefined){n.checked?ui.contas.add(n.dataset.sdConta):ui.contas.delete(n.dataset.sdConta);}else if(n.dataset?.sdHora!==undefined)ui.hora=n.value;else if(n.dataset?.sdCampanha!==undefined){ui.campanha=n.value;const camp=contexto.campanhas.find(c=>c.id===n.value);const destinos=new Set(camp?.destinos||[]);ui.contas=new Set(contexto.contas.map(chaveConta).filter(k=>destinos.has(k)));}});
  document.addEventListener('click',async e=>{
   const b=e.target.closest?.('[data-sd]');if(!b?.dataset.sd)return;e.preventDefault();const a=b.dataset.sd,id=b.dataset.id,store=storeDe(ambiente().owner);erroAcao='';
   try{
-   if(a==='abrir'){ui.aberto=b.dataset.k;ui.contas=new Set(contexto.contas.map(chaveConta));}
+   if(a==='abrir'){ui.aberto=b.dataset.k;ui.campanha='';ui.contas=new Set(contexto.contas.map(chaveConta));}
    else if(a==='fechar')ui.aberto='';
    else if(a==='todas')ui.contas=new Set(contexto.contas.map(chaveConta));
    else if(a==='criar'){const r=cache.lista.find(r=>chaveRascunho(r)===b.dataset.k);if(!r)throw Error('Rascunho não encontrado. Atualize a página.');store.salvar(criarCampanhaDiaria({titulo:r.titulo,rascunho:r,contas:contexto.contas.filter(c=>ui.contas.has(chaveConta(c))),hora:ui.hora}));ui.aberto='';}

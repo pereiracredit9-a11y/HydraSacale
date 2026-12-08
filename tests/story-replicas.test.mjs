@@ -34,12 +34,32 @@ test("menção vazia = Story sem menção; menção inválida não chama o Compa
 test("sem a aba da filha (ou aba de outra conta): espera na fila, sem erro, e só tenta de novo depois de 30 s", async () => {
   for (const diag of [{ ok: true, selecionada: null, abas: [{ id: 8, username: "outra" }] }, { ok: true, selecionada: 8, abas: [{ id: 8, username: "outra" }] }, { ok: true, selecionada: null, abas: [] }]) {
     const R = novas(), j = R.itens[0], c = companion({ ESTUDIO_STORY_DIAGNOSTICAR: diag });
-    await publicarReplica(R, j, { pedir: c.pedir, agora: AGORA }); assert.equal(j.estado, "sem-conta"); assert.match(j.nota, /@costacleidson002/); assert.equal(c.chamadas.length, 1);
+    await publicarReplica(R, j, { pedir: c.pedir, agora: AGORA }); assert.equal(j.estado, "sem-conta"); assert.match(j.nota, /@costacleidson002/); assert.equal(c.chamadas.filter((x) => x.tipo === "ESTUDIO_STORY_DIAGNOSTICAR").length, 1);
     assert.equal(pendente(j), true); assert.equal(j.proximaChecagem, AGORA + 30000);
     const T = AGORA + 125000; await publicarReplica(R, j, { pedir: c.pedir, agora: T }); // 2ª tentativa, já na hora da filha
     assert.equal(j.proximaChecagem, T + 30000); assert.equal(proximaDevida(R, T + 1000), null); assert.equal(proximaDevida(R, T + 31000).id, 'i1/c1');
   }
 });
+test("conta no cofre publica sem aba do Instagram e sem diagnóstico de aba", async () => {
+  const R = novas(), j = R.itens[0]; j.mencao = "cleidsoncosta00";
+  const c = companion({ ESTUDIO_STORY_COFRE_LISTAR: { ok: true, contas: [{ usuario: "Costacleidson002", temLink: true }] }, ESTUDIO_STORY_PREPARAR: { ok: true, draftId: "cofre-1", tabId: 3 }, ESTUDIO_STORY_PUBLICAR: { published: true, note: "Publicado em @costacleidson002." } });
+  await publicarReplica(R, j, { pedir: c.pedir, agora: AGORA });
+  assert.equal(j.estado, "feito");
+  assert.ok(!c.chamadas.some((x) => x.tipo === "ESTUDIO_STORY_DIAGNOSTICAR"), "conta do cofre não precisa diagnosticar aba");
+  const prep = c.chamadas.find((x) => x.tipo === "ESTUDIO_STORY_PREPARAR").payload;
+  assert.equal(prep.tabId, null);
+  assert.equal(prep.expectedUsername, "costacleidson002");
+  assert.equal(prep.draft.link, "https://exemplo.com/x");
+});
+
+test("conta fora do cofre continua esperando a aba logada", async () => {
+  const R = novas(), j = R.itens[0];
+  const c = companion({ ESTUDIO_STORY_COFRE_LISTAR: { ok: true, contas: [{ usuario: "outra.conta" }] }, ESTUDIO_STORY_DIAGNOSTICAR: { ok: true, selecionada: null, abas: [] } });
+  await publicarReplica(R, j, { pedir: c.pedir, agora: AGORA });
+  assert.equal(j.estado, "sem-conta");
+  assert.ok(c.chamadas.some((x) => x.tipo === "ESTUDIO_STORY_DIAGNOSTICAR"));
+});
+
 test("ajustes manuais pedem conferência no Instagram antes de publicar; depois publica", async () => {
   const R = novas(), j = R.itens[0];
   const c = companion({ ESTUDIO_STORY_DIAGNOSTICAR: diagComAba("costacleidson002"), ESTUDIO_STORY_PREPARAR: { ok: true, draftId: "d9", tabId: 7, ajustesManuais: true }, ESTUDIO_STORY_PUBLICAR: { published: true } });

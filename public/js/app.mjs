@@ -1,5 +1,5 @@
 import {escolherContextoConta} from './account-switcher.mjs';
-import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261208-limpeza1';
+import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261208-dia3';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
@@ -27,7 +27,7 @@ import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
 import {capturarPublicacao,restaurarPublicacao} from './publication-position.mjs';
 import {planoPublicacao,vResumoAgenda,resolverAgendamento} from './publication-schedule.mjs';
 import {vBioPriv,instalarEditorBio} from './bio-editor.mjs';
-import {vRedirecionador,instalarRedirecionador} from './bio-redirect-view.mjs?v=6';
+import {vRedirecionador,instalarRedirecionador} from './bio-redirect-view.mjs?v=12';
 import {EXTRAS_PADRAO} from './bio-model.mjs';
 import {vPainelContas} from './hydra-contas.mjs';
 import {vOpcoesPlataformas,lerOpcoesPlataformas} from "./platform-options-view.mjs";
@@ -54,8 +54,8 @@ import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoA
 import { lerFilaDoDom } from "./fila-view.mjs";
 import { vStoryLink, podePrepararStory, usuarioDoStory, contaNoCofre } from "./story-link.mjs?v=20261208-cofre2";
 import { definirPadraoStory } from "./story-padrao.mjs?v=1";
-import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=1";
-import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
+import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=3";
+import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs?v=cofre1";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
 import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.5-contas1";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261205-moedas1";

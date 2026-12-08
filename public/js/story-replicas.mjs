@@ -33,15 +33,24 @@ export async function publicarReplica(R, job, { pedir, agora = Date.now() }) {
   const u = job.filha.usuario;
   if (!mencaoValida(job.mencao)) { job.estado = "erro"; job.nota = "Menção inválida: use só o @usuário (letras, números, ponto e _)."; return job; }
   job.estado = "procurando"; job.nota = "";
-  let diag; try { diag = await pedir("ESTUDIO_STORY_DIAGNOSTICAR", "ESTUDIO_STORY_DIAGNOSTICO_RESULT", { expectedUsername: u }, 60_000); } catch { diag = null; }
-  const aba = diag?.ok ? (diag.abas || []).find((a) => a.id === diag.selecionada) : null;
-  if (!aba || norm(aba.username) !== u) {
-    job.estado = "sem-conta"; job.proximaChecagem = agora + INTERVALO_CHECAGEM;
-    job.nota = diag?.ok === false ? (diag.note || "Não consegui falar com o Companion.") : `Abra o Instagram logado em @${u} neste Chrome. O Story sai sozinho assim que a conta aparecer.`;
-    return job;
+  // Conta no cofre do Companion: publica pela sessão guardada, sem aba do Instagram e sem login no Chrome.
+  let noCofre = false;
+  try {
+    const cofre = await pedir("ESTUDIO_STORY_COFRE_LISTAR", "ESTUDIO_STORY_COFRE_RESULT", {}, 8_000);
+    noCofre = !!cofre?.ok && (cofre.contas || []).some((x) => norm(x.usuario) === u);
+  } catch { noCofre = false; }
+  let aba = null;
+  if (!noCofre) {
+    let diag; try { diag = await pedir("ESTUDIO_STORY_DIAGNOSTICAR", "ESTUDIO_STORY_DIAGNOSTICO_RESULT", { expectedUsername: u }, 60_000); } catch { diag = null; }
+    aba = diag?.ok ? (diag.abas || []).find((a) => a.id === diag.selecionada) : null;
+    if (!aba || norm(aba.username) !== u) {
+      job.estado = "sem-conta"; job.proximaChecagem = agora + INTERVALO_CHECAGEM;
+      job.nota = diag?.ok === false ? (diag.note || "Não consegui falar com o Companion.") : `Abra o Instagram logado em @${u} neste Chrome, ou coloque a sessão dela no cofre do Companion. O Story sai sozinho assim que a conta aparecer.`;
+      return job;
+    }
   }
   job.estado = "publicando";
-  let prep; try { prep = await pedir("ESTUDIO_STORY_PREPARAR", "ESTUDIO_STORY_PREPARAR_RESULT", { tabId: aba.id, expectedUsername: u, confirmAccount: false, draft: { file: R.base.arquivo, link: R.base.link, buttonText: R.base.textoBotao, style: R.base.estilo, mention: job.mencao ? { username: norm(job.mencao), ...R.base.estiloMencao } : null } }, 90_000); }
+  let prep; try { prep = await pedir("ESTUDIO_STORY_PREPARAR", "ESTUDIO_STORY_PREPARAR_RESULT", { tabId: noCofre ? null : aba.id, expectedUsername: u, confirmAccount: false, draft: { file: R.base.arquivo, link: R.base.link, buttonText: R.base.textoBotao, style: R.base.estilo, mention: job.mencao ? { username: norm(job.mencao), ...R.base.estiloMencao } : null } }, 90_000); }
   catch (e) { job.estado = "erro"; job.nota = e.message || "O Companion não respondeu."; return job; }
   if (!prep?.ok) { job.estado = "erro"; job.nota = prep?.note || "Não foi possível preparar o Story nesta conta."; return job; }
   job.draftId = prep.draftId; job.tabId = prep.tabId;

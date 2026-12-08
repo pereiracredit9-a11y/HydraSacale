@@ -3,8 +3,8 @@ import { vChaveExtensao } from "./chave-extensao.mjs";
 import { estiloSticker, estiloMencao, contrasteSticker, VERSAO_COMPANION, ROTULO_COMPANION } from "./story-editor.mjs";
 import {vSalvarRascunhoStory,vRascunhosStory} from './story-drafts.mjs';
 import {botaoGravado,areaAdesivo} from './story-botao.mjs?v=1';
-import { vReplicasStory } from './story-replicas.mjs';
-import { vPostarTodoDia } from './story-todo-dia.mjs?v=1';
+import { vReplicasStory } from './story-replicas.mjs?v=cofre1';
+import { vPostarTodoDia } from './story-todo-dia.mjs?v=3';
 import { companionDesatualizado, BOTAO_DOURADO, garantirEstiloDourado } from "./companion-atualizar-aviso.mjs?v=1";
 // Conta que recebe o Story: a escolhida na lista ou, no automático, a que está logada na aba do Instagram.
 export function usuarioDoStory(d, contaPainel = "") {

@@ -1,7 +1,7 @@
 // Story com link recorrente: o mesmo Story em todas as contas escolhidas, todo dia no horário padrão.
 // O envio é o mesmo das contas filhas (story-replicas): o Companion diagnostica, prepara e publica.
 // Sem dependência do navegador: armazenamento, mídia e Companion entram por parâmetro.
-import {publicarReplica,publicarPreparado} from './story-replicas.mjs';
+import {publicarReplica,publicarPreparado} from './story-replicas.mjs?v=cofre1';
 export const TOLERANCIA=6*3600e3; // quanto um envio espera a conta aparecer antes de o dia ser pulado
 const FUSO='America/Sao_Paulo';
 

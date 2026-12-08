@@ -2,14 +2,14 @@
 // o horário, e o mesmo Story (um vídeo só, guardado neste navegador) sai em todas as contas dela todo dia.
 // Quem publica é o Companion, pelo motor de story-diario.mjs (a API oficial não aceita sticker de link):
 // começa pela conta logada no Chrome; as outras esperam você entrar nelas. Senha é sempre você quem digita.
-import {criarCampanhaDiaria,criarStoreDiario,proximoHorario,diaLocal} from './story-diario.mjs?v=2';
+import {criarCampanhaDiaria,criarStoreDiario,proximoHorario,diaLocal} from './story-diario.mjs?v=3';
 import {criarRepositorioRascunhos,contextoRascunhosStory,estadoRascunhosStory} from './story-drafts.mjs';
 
 const FUSO='America/Sao_Paulo';
 const chave=c=>c.integracao+'/'+c.conta;
 const HORA=/^([01]\d|2[0-3]):[0-5]\d$/;
 const horaAgora=(agora=Date.now())=>{const d=new Date(agora);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
-export const estadoTodoDia=d=>(d.todoDia||={escolha:'todas',hora:horaAgora(),agora:true,confirmar:true,ocupado:false,msg:'',erro:''});
+export const estadoTodoDia=d=>(d.todoDia||={escolha:'todas',hora:horaAgora(),agora:false,confirmar:false,ocupado:false,msg:'',erro:''});
 
 // Contas da escolha: "todas" ou os destinos de uma campanha da Biblioteca (só as que ainda estão conectadas).
 export function contasDaEscolha(escolha,campanhas=[],contas=[]){
@@ -58,7 +58,7 @@ export function vPostarTodoDia(d,esc,{login='local',storage=globalThis.localStor
    +'<p class="std-resumo" role="status">'+esc(resumoTodoDia(t,alvo.length,agora))+'</p>'
    +(t.erro?'<p class="std-erro" role="alert">'+esc(t.erro)+'</p>':'')+(t.msg?'<p class="std-ok" role="status">'+esc(t.msg)+' <a href="#biblioteca">Ver na Biblioteca →</a></p>':'')
    +'<button type="button" class="btn prim std-botao" data-std="criar"'+(t.ocupado||!pronto||!alvo.length?' disabled':'')+'>'+(t.ocupado?'Salvando…':'Postar todo dia em '+alvo.length+' conta'+(alvo.length===1?'':'s'))+'</button>'
-   +'<small class="std-ajuda">'+(!pronto?'Escolha o vídeo ou a foto e preencha o link de destino para ligar.':'Como funciona: começa pela conta logada neste Chrome. Depois de postar, entre na próxima conta, toque em <b>Testar conexão</b> e ela é identificada'+(t.confirmar?'; o Story fica preparado e você toca em <b>Postar nesta conta</b>.':' e o Story sai sozinho.')+' Deixe o Chrome com o Companion e esta aba abertos.')+'</small>'
+   +'<small class="std-ajuda">'+(!pronto?'Escolha o vídeo ou a foto e preencha o link de destino para ligar.':'Como funciona: a campanha roda uma vez a cada 24 horas, no horário escolhido. Conta no cofre do Companion publica sem aba do Instagram e sem login no Chrome; as demais precisam estar logadas neste Chrome e o Story delas sai sozinho assim que aparecerem'+(t.confirmar?'; com a confirmação ligada, o Story fica preparado e você toca em <b>Postar nesta conta</b>.':'.')+' Deixe o Chrome com o Companion e uma aba do Estúdio abertos.')+'</small>'
    +filaDeHoje(diarias,esc,agora)
    +'</section>';
 }

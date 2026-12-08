@@ -46,6 +46,7 @@ import {rotaHydra} from './lib/hydra-rotas.mjs';
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
 import {criarRedirecionador,salvarMidia} from "./lib/bio-redirect.mjs";
+import {classificar as classificarCloaker} from "./lib/cloaker.mjs";
 import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
@@ -1008,6 +1009,7 @@ function rotas(ref, dependencies = {}) {
           }
           if(seg[1]==="redirecionadores"){
             if(m==="POST"&&seg[2]==="midia")return responder(res,201,await salvarMidia(integracoes,contextoHTTP.getStore().owner,String(req.headers["content-type"]||"").split(";")[0],await lerCorpo(req,500*1024)));
+            if(m==="POST"&&seg[2]==="teste"){const b=await lerJSONCorpo(req,8*1024),r=classificarCloaker({ua:String(b.ua||"").slice(0,400),cabecalhos:{...(b.cabecalhos||{})},ip:String(b.ip||"").slice(0,64)});return responder(res,200,{...r,mostra:r.bot?"pagina-neutra":"pagina-real"});}
             if(m==="PUT"){await bio.salvarRedirecionadores((await lerJSONCorpo(req)).links);redirecionador.limpar();}else if(m!=="GET")return responder(res,405,{erro:"Ação do redirecionador inválida."});
             res.setHeader("Cache-Control","no-store, private");return responder(res,200,await redirecionador.painel(bio));
           }

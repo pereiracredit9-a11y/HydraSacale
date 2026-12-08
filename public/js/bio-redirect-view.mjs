@@ -9,8 +9,15 @@ const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const ICONE=svg('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>');
 const ICONE_FOTO=svg('<rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/>');
 const ICONE_VIDEO=svg('<rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 10 6-3v10l-6-3"/>');
-const cliquesTxt=n=>n==null?"contagem indisponível":n===1?"1 clique":n.toLocaleString("pt-BR")+" cliques";
-const novoLink=()=>({nome:"",slug:"",destino:"",titulo:"",frase:"",foto:"",espera:5,ativo:true,cor:COR_PADRAO,maior18:true,assinatura:"",ofuscar:true,video:"",poster:"",videoOfuscado:false});
+const nBR=n=>Number(n||0).toLocaleString("pt-BR");
+const horaBR=ms=>String(new Date(ms).getHours()).padStart(2,"0")+"h";
+const desde=ms=>{if(!ms)return"";const s=Math.max(0,Math.round((Date.now()-ms)/1000));if(s<60)return"agora";if(s<3600)return"há "+Math.round(s/60)+" min";if(s<86400)return"há "+Math.round(s/3600)+" h";return"há "+Math.round(s/86400)+" d";};
+function grafico(serie,{base=Date.now(),classe="",rotulo="Cliques nas últimas 24 horas",esc=String}={}){
+  const lista=Array.isArray(serie)&&serie.length?serie:[],max=Math.max(1,...lista);
+  const barras=lista.map((n,i)=>{const ms=base+i*3600e3;return `<i style="--h:${Math.round((Number(n)||0)/max*100)}%" title="${horaBR(ms)} · ${nBR(n)} ${Number(n)===1?"clique":"cliques"}"></i>`;}).join("");
+  return `<div class="redir-spark ${classe}" role="img" aria-label="${esc(rotulo)}">${barras||"<i></i>"}</div>`;
+}
+const novoLink=()=>({nome:"",slug:"",destino:"",titulo:"",frase:"",foto:"",espera:5,ativo:true,cor:COR_PADRAO,maior18:true,assinatura:"",ofuscar:true,video:"",poster:"",videoOfuscado:false,cloakerAtivo:false,cloakerTitulo:"",cloakerTexto:"",cloakerMarca:"",cloakerTesteUa:"",cloakerTeste:null});
 
 const livre=(d,base,id)=>{const usados=new Set(d.links.filter(l=>l.id!==id).map(l=>l.slug));let s=base;for(let n=2;s&&usados.has(s);n++)s=base+"-"+n;return s;};
 const slugDoForm=(d,f)=>(pareceUrl(f.slug)?"":slugificar(f.slug).slice(0,40))||livre(d,slugDeNome(f.nome),f.id);
@@ -41,6 +48,17 @@ function editor(d,f,ui,esc){
     ${chave("ofuscar","Ofuscar o vídeo","O desfoque é gravado no arquivo: ninguém vê o conteúdo nítido.",f.ofuscar!==false)}
     ${f.info?`<p class="ajuda" role="status">${esc(f.info)}</p>`:""}
     ${f.video?`<div class="redir-acoes">${f.videoLocal||f.tocar?"":'<button type="button" class="btn sm" data-redir-acao="tocarVideo">Tocar na prévia</button>'}<button type="button" class="btn sm fant perigo" data-redir-acao="removerVideo">Remover vídeo</button></div>`:""}</section>`;
+  const cloaker=`<section class="cartao redir-bloco"><h3>Cloaker</h3>
+    <p class="ajuda">Ligado, quem abre o link de verdade vê a sua página. Robôs de análise — Instagram/Meta, buscadores, antivírus e prévia de link — recebem uma página neutra, sem o destino.</p>
+    ${chave("cloakerAtivo","Ligar o cloaker","Só o navegador da pessoa recebe o destino. O resto vê a página neutra.",f.cloakerAtivo===true)}
+    ${campo("Título da página neutra (opcional)","cloakerTitulo",'maxlength="70" placeholder="Conteúdo em atualização"')}
+    ${campo("Texto da página neutra (opcional)","cloakerTexto",'maxlength="280" placeholder="Estamos ajustando esta página. Volte em instantes."')}
+    ${campo("Assinatura discreta (opcional)","cloakerMarca",'maxlength="40" placeholder="Vazio não mostra nada" autocomplete="off"')}
+    <details class="redir-teste"><summary>Testar com um user-agent</summary><p class="ajuda">Cole o user-agent de quem acessou ou use o exemplo de robô do Instagram.</p>
+      <label class="bio-campo">User-agent<textarea data-redir-campo="cloakerTesteUa" rows="3" maxlength="400" placeholder="facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)">${esc(f.cloakerTesteUa||"")}</textarea></label>
+      <div class="redir-acoes"><button type="button" class="btn sm" data-redir-acao="exemploRobo">Exemplo do Instagram</button><button type="button" class="btn sm prim" data-redir-acao="testarCloaker">Testar</button></div>
+      ${f.cloakerTeste?`<p role="status" class="ajuda"><b>${f.cloakerTeste.bot?"Robô":"Navegador"}</b> · ${esc(f.cloakerTeste.motivo||"")} · mostra ${f.cloakerTeste.bot?"a página neutra":"o destino"}.</p>`:""}
+    </details></section>`;
   return `<form class="redir-form" data-redir-form novalidate>
     <header class="redir-form-cab"><h2>${f.id?"Editar link":"Novo link"}</h2><button type="button" class="btn sm redir-ver" data-redir-acao="verPrevia">Ver prévia</button></header>
     <div class="redir-editor"><div class="redir-blocos">
@@ -61,7 +79,7 @@ function editor(d,f,ui,esc){
         ${campo("Frase (opcional)","frase",'maxlength="140" placeholder="Meu conteúdo exclusivo está logo ali"')}
         <div class="bio-campo">Cor de destaque<div class="redir-cores" role="group" aria-label="Cor de destaque">${CORES.map(c=>`<button type="button" class="redir-cor" style="--c:${c}" data-redir-acao="cor" data-redir-cor="${c}" aria-label="Cor ${c}" aria-pressed="${c===cor}"></button>`).join("")}<label class="redir-cor-livre">Outra<input type="color" data-redir-campo="cor" value="${cor}"></label></div></div>
         ${chave("maior18","Selo 18+","Mostra o selo sobre a foto.",f.maior18!==false)}      </section>
-      ${video}${textos}
+      ${video}${cloaker}${textos}
     </div>
     <aside class="redir-lado${ui.aberta?" aberta":""}" aria-label="Prévia ao vivo">
       <div class="redir-previa-barra"><div class="redir-seg" role="group" aria-label="Idioma da prévia">${botoes("previaIdioma",ui.idioma,[["pt","PT"],["en","EN"],["es","ES"]])}</div><div class="redir-seg" role="group" aria-label="Momento da prévia">${botoes("previaEstado",ui.estado,[["verificando","Verificando"],["ok","Verificado"]])}</div><button type="button" class="btn sm redir-fechar" data-redir-acao="fecharPrevia">Fechar prévia</button></div>
@@ -80,15 +98,55 @@ export function vRedirecionador(S,esc){
   const slugPagina=slugPaginaDe(d);
   const seletor=d.paginas.length>1?`<label class="bio-campo redir-pagina">Página<select data-redir-pagina>${d.paginas.map(p=>`<option value="${esc(p.id)}" ${p.id===d.atual?"selected":""}>${esc(p.nome||p.slug)} · /${esc(p.slug)}</option>`).join("")}</select></label>`:"";
   const alerta=d.publicada?"":'<p class="redir-aviso" role="status">Publique sua página em <a href="#bio-priv">Minha página</a> para os links entrarem no ar. Você já pode criá-los.</p>';
+  const janela=d.janela||{base:Date.now()-23*3600e3,horas:24},horas=Number(janela.horas)||24;
+  const soma={c24:0,ct:0,p24:0,pt:0,r24:0,rt:0,noAr:0},serie24=Array(horas).fill(0);
+  let temSerie=false;
+  for(const l of d.links){
+    const s=l.cloakerStats||{};
+    if(l.cliques24!=null){soma.c24+=Number(l.cliques24)||0;temSerie=true;(Array.isArray(l.serieCliques)?l.serieCliques:[]).forEach((v,i)=>{if(i<horas)serie24[i]+=Number(v)||0;});}
+    if(l.cliques!=null)soma.ct+=Number(l.cliques)||0;
+    soma.p24+=Number(s.humanos24)||0;soma.pt+=Number(s.humanos)||0;
+    soma.r24+=Number(s.robos24)||0;soma.rt+=Number(s.robos)||0;
+    if(d.publicada&&l.ativo)soma.noAr++;
+  }
+  let pico={n:0,i:0};serie24.forEach((n,i)=>{if(n>pico.n)pico={n,i};});
+  const ultimoRobo=d.links.map(l=>l.cloakerStats?.ultimoRobo).filter(Boolean).sort((a,b)=>b.em-a.em)[0]||null;
+  const totalLinks=d.links.length;
+  const painel=totalLinks?`<section class="redir-painel" aria-label="Resumo das últimas 24 horas">
+    <header class="redir-painel-cab">
+      <span class="redir-selo">${d.avatar?`<img src="${esc(d.avatar)}" alt="">`:ICONE}</span>
+      <div class="redir-painel-nome"><small>Página</small><b>${esc(d.nome||"Sua página")}</b><span>/${esc(slugPagina)}</span></div>
+      <span class="redir-pill ${d.publicada?"ok":"aviso"}">${d.publicada?"No ar":"Rascunho"}</span>
+    </header>
+    <div class="redir-stats">
+      <article class="redir-stat"><small>Cliques <span>24h</span></small><b>${temSerie?nBR(soma.c24):"—"}</b><em>${nBR(soma.ct)} no total</em></article>
+      <article class="redir-stat"><small>Pessoas <span>24h</span></small><b>${nBR(soma.p24)}</b><em>${nBR(soma.pt)} no total</em></article>
+      <article class="redir-stat robo"><small>Robôs travados <span>24h</span></small><b>${nBR(soma.r24)}</b><em>${nBR(soma.rt)} no total</em></article>
+      <article class="redir-stat"><small>Links no ar</small><b>${soma.noAr}</b><em>de ${totalLinks} ${totalLinks===1?"criado":"criados"}</em></article>
+    </div>
+    <div class="redir-grafico">
+      ${temSerie?grafico(serie24,{base:janela.base,esc}):'<p class="redir-grafico-vazio">Sem cliques registrados ainda. Divulgue o link e o gráfico começa a desenhar sozinho.</p>'}
+      <div class="redir-eixo"><span>${horaBR(janela.base)}</span><span>${pico.n?`pico às ${horaBR(janela.base+pico.i*3600e3)} · ${nBR(pico.n)} ${pico.n===1?"clique":"cliques"}`:"últimas 24 horas"}</span><span>${horaBR(janela.base+(horas-1)*3600e3)}</span></div>
+    </div>
+    ${ultimoRobo?`<p class="redir-ultimo">Último robô travado ${desde(ultimoRobo.em)}${ultimoRobo.motivo?` · ${esc(ultimoRobo.motivo)}`:""}</p>`:""}
+  </section>`:"";
   const lista=d.links.map(l=>{
     const completo=baseLink()+`/r/${slugPagina}/${l.slug}`,online=!!d.publicada&&l.ativo,foto=l.foto||d.avatar;
     const feio=slugFeio(l.slug)?(novo=>`<p class="redir-aviso">Este endereço ficou comprido e estranho. <button type="button" class="btn sm" data-redir-acao="trocarSlug" data-novo="${esc(novo)}">Trocar para /${esc(novo)}</button></p>`)(slugSugerido(d,l)):"";
-    return `<li class="cartao redir-item" data-redir-id="${esc(l.id)}" style="--c:${corValida(l.cor)}"><div class="redir-item-topo"><span class="redir-ico">${foto?`<img src="${esc(foto)}" alt="">`:ICONE}</span><div class="redir-item-nome"><b>${esc(l.nome)}</b><small>${online?"No ar":l.ativo?"Aguardando publicação":"Desligado"} · ${Number(l.espera)}s de espera${l.video?" · com vídeo":""}</small></div><label class="bio-switch"><input type="checkbox" role="switch" data-redir-ativo ${l.ativo?"checked":""} aria-label="Ligar o link ${esc(l.nome)}"><i></i></label></div>
+    const st=l.cloakerStats||{},ligado=!!l.cloaker?.ativo,ultimo=st.ultimoRobo,spark=l.serieCliques?grafico(l.serieCliques,{base:janela.base,classe:"mini",esc,rotulo:`Cliques do link ${l.nome} nas últimas 24 horas`}):"";
+    return `<li class="cartao redir-item${online?" no-ar":""}" data-redir-id="${esc(l.id)}" style="--c:${corValida(l.cor)}">
+      <div class="redir-item-topo"><span class="redir-ico">${foto?`<img src="${esc(foto)}" alt="">`:ICONE}</span><div class="redir-item-nome"><b>${esc(l.nome)}</b><small>${online?"No ar":l.ativo?"Aguardando publicação":"Desligado"} · ${Number(l.espera)}s de espera${l.video?" · com vídeo":""}${ligado?" · cloaker ligado":""}</small></div><label class="bio-switch"><input type="checkbox" role="switch" data-redir-ativo ${l.ativo?"checked":""} aria-label="Ligar o link ${esc(l.nome)}"><i></i></label></div>
       <code class="redir-url">${esc(completo)}</code><p class="redir-destino" title="${esc(l.destino)}">Vai para ${esc(destinoTelegram(l.destino))}</p>${feio}
-      <div class="redir-rodape"><span class="redir-cliques">${esc(cliquesTxt(l.cliques))}</span><div class="redir-acoes"><button type="button" class="btn sm prim" data-redir-acao="copiar" data-caminho="${esc(completo)}" ${online?"":"disabled"}>Copiar link</button><button type="button" class="btn sm" data-redir-acao="editar">Editar</button><button type="button" class="btn sm fant perigo" data-redir-acao="excluir">Excluir</button></div></div></li>`;
+      <div class="redir-metricas">
+        <span class="redir-chip"><b>${nBR(l.cliques24)}</b><small>${Number(l.cliques24)===1?"clique":"cliques"} 24h</small></span>
+        <span class="redir-chip pessoa"><b>${nBR(st.humanos24)}</b><small>${Number(st.humanos24)===1?"pessoa":"pessoas"} 24h</small></span>
+        <span class="redir-chip robo${ligado?"":" apagado"}"><b>${nBR(st.robos24)}</b><small>${Number(st.robos24)===1?"robô travado":"robôs travados"}</small></span>
+        <div class="redir-mini-grafico">${spark}${ligado?(ultimo?`<span class="redir-ultimo-robo" title="${esc(ultimo.ua)}">último ${desde(ultimo.em)}</span>`:'<span class="redir-ultimo-robo">nenhum robô ainda</span>'):'<span class="redir-ultimo-robo">cloaker desligado</span>'}</div>
+      </div>
+      <div class="redir-rodape"><span class="redir-cliques">${l.cliques==null?"contagem indisponível":`${nBR(l.cliques)} ${Number(l.cliques)===1?"clique":"cliques"}`} · ${ligado?"Cloaker ligado":'<span class="redir-sem-cloaker">Cloaker desligado</span>'}</span><div class="redir-acoes"><button type="button" class="btn sm prim" data-redir-acao="copiar" data-caminho="${esc(completo)}" ${online?"":"disabled"}>Copiar link</button><button type="button" class="btn sm" data-redir-acao="editar">Editar</button><button type="button" class="btn sm fant perigo" data-redir-acao="excluir">Excluir</button></div></div></li>`;
   }).join("");
   const corpo=d.links.length?`<ul class="redir-lista">${lista}</ul>`:`<section class="cartao secao redir-vazio"><span class="redir-ico">${ICONE}</span><h2>Nenhum link ainda</h2><p>Crie o primeiro, por exemplo “Telegram”, e divulgue o endereço curto.</p></section>`;
-  return `<div class="redir">${topo}<div class="redir-barra">${seletor}<div class="redir-acoes"><button type="button" class="btn sm" data-redir-acao="recarregar">Atualizar cliques</button><button type="button" class="btn prim" data-redir-acao="novo">Novo link</button></div></div>${alerta}${corpo}<p class="ajuda">O clique conta quando a verificação termina ou quando a pessoa usa o botão. Repetições do mesmo aparelho no mesmo minuto não somam.</p></div>`;
+  return `<div class="redir">${topo}<div class="redir-barra">${seletor}<div class="redir-acoes"><button type="button" class="btn sm" data-redir-acao="recarregar">Atualizar cliques</button><button type="button" class="btn prim" data-redir-acao="novo">Novo link</button></div></div>${alerta}${painel}${corpo}<p class="ajuda">Clique conta quando a verificação termina ou quando a pessoa usa o botão; repetições do mesmo aparelho no mesmo minuto não somam. Robôs travados são visitas de robôs que receberam a página neutra do cloaker.</p></div>`;
 }
 
 // Foto do link: quadrado de 384 px em JPEG.
@@ -99,6 +157,7 @@ async function reduzirFoto(arquivo){
 }
 
 export function instalarRedirecionador({S,api,render,aviso}){
+  let relogioEstatisticas;
   const url=(pagina,extra="")=>"bio-priv/redirecionadores"+extra+(pagina?"?pagina="+encodeURIComponent(pagina):"");
   async function carregar(pagina){
     const pedido={contexto:contexto(S),carregando:true,pagina};S.redir=pedido;render();
@@ -106,9 +165,16 @@ export function instalarRedirecionador({S,api,render,aviso}){
     catch(e){if(S.redir!==pedido)return;S.redir={contexto:pedido.contexto,pagina,erro:e.message};}
     render();
   }
+  // Estatísticas vivas: recarrega sozinho a cada 30 s quando a lista está aberta.
+  async function atualizarSilencioso(){
+    const r=S.redir;
+    if(S.aba!=="redirecionador"||!r?.dados||r.form||r.salvando||typeof document==="undefined"||document.visibilityState!=="visible")return;
+    try{const dados=await api(url(r.pagina||r.dados.atual));if(S.redir===r){S.redir={...r,dados};render();}}catch{}
+  }
+  clearInterval(relogioEstatisticas);relogioEstatisticas=setInterval(atualizarSilencioso,30000);
   async function salvar(links){
     const r=S.redir;if(r.salvando)throw Error("Aguarde o salvamento anterior terminar.");r.salvando=true;
-    try{r.dados=await api(url(r.dados.atual),{metodo:"PUT",corpo:{links:links.map(({cliques,erro,salvando,enviando,info,videoLocal,tocar,...l})=>({...l,textos:semVazios(l.textos)}))}});}
+    try{r.dados=await api(url(r.dados.atual),{metodo:"PUT",corpo:{links:links.map(({cliques,cloakerStats,erro,salvando,enviando,info,videoLocal,tocar,cloakerTeste,cloakerTesteUa,...l})=>({...l,textos:semVazios(l.textos)}))}});}
     finally{r.salvando=false;}
   }
   const enviar=async blob=>(await api(url("","/midia"),{metodo:"POST",bruto:await blob.arrayBuffer(),tipo:blob.type})).url;
@@ -149,6 +215,8 @@ export function instalarRedirecionador({S,api,render,aviso}){
     if(f){
       if(a==="cancelar"){fechar();return render();}
       if(a==="copiarCompleto")return copiar(baseLink()+caminhoDoForm(r.dados,f));
+    if(a==="exemploRobo"){f.cloakerTesteUa="facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";return render();}
+    if(a==="testarCloaker"){const ua=String(f.cloakerTesteUa||"").trim();if(!ua)return aviso("Cole um user-agent para testar.",true);try{f.cloakerTeste=await api(url("","/teste"),{metodo:"POST",corpo:{ua}});}catch(e){f.cloakerTeste={bot:false,motivo:e.message};}return render();}
       if(a==="semFoto")f.foto="";
       else if(a==="cor")f.cor=el.dataset.redirCor;
       else if(a==="tocarVideo")f.tocar=true;
@@ -161,7 +229,7 @@ export function instalarRedirecionador({S,api,render,aviso}){
       return render();
     }
     const link=r.dados.links.find(l=>l.id===idDe(el));if(!link)return;
-    if(a==="editar"){const {cliques,...l}=link;return abrir({...novoLink(),...structuredClone(l),destino:destinoTelegram(l.destino)});}
+    if(a==="editar"){const {cliques,cloakerStats,cloaker,...l}=link;return abrir({...novoLink(),...structuredClone(l),cloakerAtivo:!!cloaker?.ativo,cloakerTitulo:cloaker?.titulo||"",cloakerTexto:cloaker?.texto||"",cloakerMarca:cloaker?.marca||"",destino:destinoTelegram(l.destino)});}
     if(a==="trocarSlug"){
       if(!confirm(`Trocar o endereço para /${el.dataset.novo}? O endereço antigo para de funcionar.`))return;
       try{await salvar(r.dados.links.map(l=>l.id===link.id?{...l,slug:el.dataset.novo}:l));aviso("Endereço trocado.");}catch(e){aviso(e.message,true);}
@@ -206,7 +274,8 @@ export function instalarRedirecionador({S,api,render,aviso}){
     const r=S.redir,f=r?.form;if(!f||f.salvando||f.enviando)return;f.salvando=true;f.erro="";render();
     try{
       // Endereço vazio (ou um link colado no campo errado) vira o nome.
-      const pronto={...f,slug:slugDoForm(r.dados,f)};
+      const {cloakerAtivo,cloakerTitulo,cloakerTexto,cloakerMarca,cloakerTesteUa,cloakerTeste,...base}=f;
+      const pronto={...base,slug:slugDoForm(r.dados,f),cloaker:{ativo:!!cloakerAtivo,titulo:cloakerTitulo,texto:cloakerTexto,marca:cloakerMarca}};
       await salvar(f.id?r.dados.links.map(l=>l.id===f.id?pronto:l):[...r.dados.links,pronto]);fechar();aviso("Link salvo.");
     }catch(e){f.erro=e.message;f.salvando=false;}
     render();
