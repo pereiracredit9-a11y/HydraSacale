@@ -67,9 +67,12 @@
     const padrao = resumo(await ler());
     let conta = null, erroConta = "";
     try {
-      const aba = await abaInstagram(tabId), id = await EstudioStoryTransport.identity();
-      if (aba.username && aba.username !== id.username) erroConta = "A aba mostra @" + aba.username + ", mas o Instagram deste Chrome está em @" + id.username + ". Recarregue a aba.";
-      else conta = { username: id.username, nome: id.nome || "", fotoUrl: id.fotoUrl || "" };
+      const id = await EstudioStoryTransport.identity();
+      // Conta no cofre: não depende de aba do Instagram, então a aba aberta não é consultada.
+      const doCofre = !!(await globalThis.EstudioContaCofre?.obter(id.username));
+      let aba = null;
+      if (!doCofre) aba = await abaInstagram(tabId);
+      conta = { username: id.username, nome: id.nome || "", fotoUrl: id.fotoUrl || "", cofre: doCofre };
     } catch (e) { erroConta = e.message; }
     return { ok: true, padrao, conta, erroConta };
   }
@@ -81,14 +84,23 @@
     try {
       const padrao = await ler();
       if (!padrao) throw Error("Nenhum Story padrão. No painel, abra Story com link e toque em Usar como padrão da extensão.");
-      const aba = await abaInstagram(tabId), id = await EstudioStoryTransport.identity(), username = id.username;
-      if (aba.username && aba.username !== username) throw Error("A aba mostra @" + aba.username + ", mas o Instagram deste Chrome está em @" + username + ". Recarregue a aba e tente de novo.");
+      const id = await EstudioStoryTransport.identity(), username = id.username;
+      // Conta no cofre: publica sem aba do Instagram e sem login no navegador.
+      const doCofre = !!(await globalThis.EstudioContaCofre?.obter(username));
+      const aba = doCofre ? null : await abaInstagram(tabId);
+      if (aba?.username && aba.username !== username) throw Error("A aba mostra @" + aba.username + ", mas a conta do Story é @" + username + ". Recarregue a aba e tente de novo.");
       const hist = (await chrome.storage.local.get(HIST))[HIST] || {}, marca = username + ":" + padrao.id, antes = hist[marca];
       if (!repetir && antes && Date.now() - antes.em < JANELA_REPETIR) return { ok: false, published: false, jaPublicado: true, incerto: !!antes.incerto, username, em: antes.em, note: (antes.incerto ? "Houve um envio sem confirmação em @" : "Este Story já foi publicado em @") + username + ". Confira o perfil antes de postar de novo." };
       const { imageDataUrl, mediaType, link, buttonText, style, mention, duration, width, height } = padrao;
       const base = { imageDataUrl, mediaType, link, buttonText, style, mention, ...(mediaType === "video/mp4" ? { duration, width, height } : {}) };
-      const c = await prazo(chrome.tabs.sendMessage(aba.tab.id, { tipo: "ESTUDIO_STORY_PADRAO_COMPOR", draft: base }), 60000, "A aba do Instagram demorou para montar o Story. Recarregue a aba e tente de novo.");
-      if (!c?.ok) throw Error(c?.note || "Não foi possível montar o Story na aba do Instagram.");
+      let c;
+      if (aba) {
+        c = await prazo(chrome.tabs.sendMessage(aba.tab.id, { tipo: "ESTUDIO_STORY_PADRAO_COMPOR", draft: base }), 60000, "A aba do Instagram demorou para montar o Story. Recarregue a aba e tente de novo.");
+      } else {
+        if (!globalThis.EstudioStoryOffscreen) throw Error("Recarregue a extensão: o modo sem aba não foi carregado.");
+        c = { ok: true, composed: await globalThis.EstudioStoryOffscreen.compor(base) };
+      }
+      if (!c?.ok) throw Error(c?.note || "Não foi possível montar o Story.");
       const draftId = "padrao-" + crypto.randomUUID();
       await EstudioStoryTransport.prepare("padrao", { draftId, expectedUsername: username, draft: { ...base, ...c.composed } });
       const r = await EstudioStoryTransport.publish("padrao", { draftId, expectedUsername: username });

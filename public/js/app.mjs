@@ -1,5 +1,5 @@
 import {escolherContextoConta} from './account-switcher.mjs';
-import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261208-separacao4';
+import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261208-midias1';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
@@ -52,12 +52,12 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
 import { lerFilaDoDom } from "./fila-view.mjs";
-import { vStoryLink, podePrepararStory, usuarioDoStory } from "./story-link.mjs?v=20261205-padrao1";
+import { vStoryLink, podePrepararStory, usuarioDoStory, contaNoCofre } from "./story-link.mjs?v=20261208-cofre2";
 import { definirPadraoStory } from "./story-padrao.mjs?v=1";
 import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.4-camp3";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.5-contas1";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261205-moedas1";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import {procurarBotao} from './story-botao.mjs?v=1';
@@ -146,17 +146,30 @@ async function processarReplicasStory() {
   if (S.aba === "storylink" || S.aba === "clonador") render();
 }
 setInterval(() => { processarReplicasStory(); }, 20000);
+// Contas no cofre da extensão: publicam sem aba do Instagram. Só nomes e estado, sem sessão.
+async function carregarCofreStory() {
+  const d = S.storyLink;
+  if (!d?.extensaoInstalada) { if (d) d.cofre = []; return []; }
+  try {
+    const r = await pedirCompanion("ESTUDIO_STORY_COFRE_LISTAR", "ESTUDIO_STORY_COFRE_RESULT", {}, 8000);
+    d.cofre = Array.isArray(r?.contas) ? r.contas : [];
+    d.cofreSelecionada = r?.selecionada || "";
+  } catch { d.cofre = d.cofre || []; }
+  return d.cofre || [];
+}
 async function testarConexaoStory() {
   await checarExtensaoCompanion();
   if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
   if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1.3 OFICIAL e recarregue o Estúdio.');
+  await carregarCofreStory();
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
   try {
     const r=await pedirCompanion("ESTUDIO_STORY_DIAGNOSTICAR","ESTUDIO_STORY_DIAGNOSTICO_RESULT",{expectedUsername:d.contaAlvo||undefined,tabId:d.instagramTabId},60_000);
     if(contexto!==S.integracaoId+"/"+S.contaId) throw Error("A conta mudou durante o teste. Faça o teste novamente.");
     if(!r?.ok) throw Error(r?.note || "A conexão não pôde ser verificada.");
-    d.diagnostico={...r,conferidoEm:new Date().toISOString()}; d.instagramTabId=r.selecionada || d.instagramTabId;
+    const cofre=contaNoCofre(d,usuarioDoStory(d,contaDe("instagram")?.usuario));
+    d.diagnostico={...r,note:cofre?`@${cofre.usuario} está no cofre do Companion: publica sem aba do Instagram.`:(r.note||""),conferidoEm:new Date().toISOString()}; d.instagramTabId=r.selecionada || d.instagramTabId;
     return r;
   } catch(e) { d.diagnostico={ok:false,note:e.message,conferidoEm:new Date().toISOString(),abas:[]}; throw e; }
   finally { d.conexaoTestando=false; render(); }
@@ -2517,7 +2530,7 @@ function irPara(hash) {
   S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "clonador", "canvas", "telegram", "machine", "bio-priv", "redirecionador", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {
     if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
-    checarExtensaoCompanion().then(()=>{carregarAgendamentosStory();if(S.aba==="storylink"&&S.estado)render();});
+    checarExtensaoCompanion().then(()=>Promise.all([carregarCofreStory(),carregarAgendamentosStory()])).then(()=>{if(S.aba==="storylink"&&S.estado)render();});
     api('biblioteca').then(r=>{if(S.aba==='storylink'){S.storyLink.campanhasStory=r.campanhas||[];render();}}).catch(()=>{});
     api('clonador').then(r=>{if(S.aba==='storylink'){S.storyLink.contasStory=(r.contas||[]).filter(c=>c.rede==='instagram'&&c.ativa!==false&&c.ativo!==false&&!c.precisaReconectar);render();}}).catch(()=>{});
   }
@@ -3178,8 +3191,11 @@ document.addEventListener("click", async (ev) => {
     return comBotao(el, async () => {
       await testarConexaoStory();
       if(chaveStory()!==ownerPreparacao||S.storyLink!==d)throw Error('A conta mudou durante a preparação. Abra o rascunho na conta correta.');
-      if(!d.instagramTabId) throw Error("Selecione a aba do Instagram no teste de conexão.");
-      if(!d.diagnostico?.abas?.find(a=>a.id===d.instagramTabId)?.username && !d.confirmarConta) throw Error("Confirme a conta aberta no Instagram antes de preparar.");
+      const esperado=usuarioDoStory(d,contaDe("instagram")?.usuario), noCofre=contaNoCofre(d,esperado);
+      if(!noCofre){
+        if(!d.instagramTabId) throw Error("Selecione a aba do Instagram no teste de conexão.");
+        if(!d.diagnostico?.abas?.find(a=>a.id===d.instagramTabId)?.username && !d.confirmarConta) throw Error("Confirme a conta aberta no Instagram antes de preparar.");
+      }
       const requestId = globalThis.crypto?.randomUUID?.() || `story-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const resultado = await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => {
@@ -3196,7 +3212,7 @@ document.addEventListener("click", async (ev) => {
         window.postMessage({
           tipo: "ESTUDIO_STORY_PREPARAR",
           requestId,
-          tabId:d.instagramTabId,expectedUsername:usuarioDoStory(d,contaDe("instagram")?.usuario),confirmAccount:!!d.confirmarConta,
+          tabId:noCofre?null:d.instagramTabId,expectedUsername:esperado,confirmAccount:!!d.confirmarConta,
           draft: { file: d.arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style:estiloSticker(d),mention:d.mencao?{username:d.mencao,...estiloMencao(d)}:null },
         }, location.origin);
       });
@@ -3208,10 +3224,10 @@ document.addEventListener("click", async (ev) => {
       S.storyLink.aguardandoPublicacao = true;
       S.storyLink.publicacaoIndefinida = false;
       S.storyLink.publicado = false;
-      S.storyLink.draftId=resultado.draftId; S.storyLink.instagramTabId=resultado.tabId;S.storyLink.ajustesManuais=!!resultado.ajustesManuais;S.storyLink.estiloConfirmado=false;
+      S.storyLink.draftId=resultado.draftId; S.storyLink.instagramTabId=noCofre?null:resultado.tabId;S.storyLink.ajustesManuais=!!resultado.ajustesManuais;S.storyLink.estiloConfirmado=false;S.storyLink.contaCofre=noCofre?esperado:"";
       salvarStoryPublicationState();
       render();
-      aviso(resultado.note || "Rascunho preparado. Confira o Instagram antes de publicar.");
+      aviso(resultado.note || (noCofre?`Story pronto na conta @${esperado} pelo cofre. Confirme para publicar, sem aba do Instagram.`:"Rascunho preparado. Confira o Instagram antes de publicar."));
     });
   }
   if (a === "storyPublicar") {
@@ -3770,7 +3786,7 @@ window.addEventListener("message", (ev) => {
   }
 });
 window.addEventListener("estudio-companion-ready", () => {
-  checarExtensaoCompanion().then(()=>{if(S.aba==="storylink" && S.estado)render();});
+  checarExtensaoCompanion().then(()=>carregarCofreStory()).then(()=>{if(S.aba==="storylink" && S.estado)render();});
 });
 
 instalarLixeiraToque(async id=>{try{await api("lixeira",{metodo:"POST",corpo:{id}});await carregar();render();aviso("Post movido para a lixeira. Você pode restaurá-lo.");}catch(e){aviso(e.message,true);}});

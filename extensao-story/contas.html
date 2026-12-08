@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hydra Scale · Contas do cofre</title>
+<link rel="stylesheet" href="contas.css">
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <p class="eyebrow">HYDRA SCALE / CONTAS</p>
+      <h1>Cofre de contas</h1>
+      <p class="sub">A sessão de cada conta fica aqui. Publicar não depende de estar logado no navegador nem de abrir o Instagram.</p>
+    </div>
+    <button id="fechar" class="ghost" title="Fechar">×</button>
+  </header>
+
+  <section class="card">
+    <h2>Adicionar conta</h2>
+    <p class="hint">Cole o JSON do Cookie-Editor (instagram.com), o JSON do conector de cookies, <b>ou só o valor do cookie <code>sessionid</code></b>.</p>
+    <textarea id="entrada" spellcheck="false" placeholder='[{"name":"sessionid","value":"123456789%3A..."}, {"name":"csrftoken","value":"..."}]'></textarea>
+    <div class="row">
+      <button id="importar" class="primary">Adicionar ao cofre</button>
+      <span id="status" class="status" role="status"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Contas no cofre <span id="total" class="pill">0</span></h2>
+    <ul id="lista" class="lista"></ul>
+    <p id="vazio" class="hint">Nenhuma conta ainda. Importe a primeira acima.</p>
+  </section>
+
+  <section class="card">
+    <h2>Story padrão</h2>
+    <p class="hint">Publica o Story padrão salvo no painel usando a conta selecionada — sem aba do Instagram e sem login no navegador.</p>
+    <div class="row">
+      <button id="postar" class="primary" disabled>Postar Story com link</button>
+      <span id="statusPost" class="status" role="status"></span>
+    </div>
+  </section>
+
+  <footer>
+    <p>O cofre guarda o cookie de sessão no armazenamento da extensão. Nenhuma senha é lida, pedida ou gravada. Quem tem o <code>sessionid</code> entra na conta: trate este computador como a própria conta.</p>
+  </footer>
+</main>
+<script src="contas.js"></script>
+</body>
+</html>

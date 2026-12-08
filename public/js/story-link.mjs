@@ -11,9 +11,17 @@ export function usuarioDoStory(d, contaPainel = "") {
   const aba = (d.diagnostico?.abas || []).find(a => a.id === d.instagramTabId);
   return String(d.contaAlvo || aba?.username || contaPainel || "").replace(/^@/, "");
 }
+// Conta do cofre da extensão: publica sem aba do Instagram aberta.
+export function contaNoCofre(d, usuario) {
+  const u = String(usuario || "").replace(/^@/, "").trim().toLowerCase();
+  if (!u) return null;
+  return (d?.cofre || []).find(c => String(c.usuario || "").replace(/^@/, "").trim().toLowerCase() === u) || null;
+}
 function vEscolhaConta(d, esc, bloqueado) {
-  const nomes = [...new Set((d.contasStory || []).map(c => String(c.usuario || c.conta || "").replace(/^@/, "")).filter(Boolean))];
-  return `<select id="stContaAlvo" class="story-conta-alvo" aria-label="Conta que recebe o Story" ${bloqueado ? "disabled" : ""}><option value="">Conta logada neste Chrome (automático)</option>${nomes.map(n => `<option value="${esc(n)}" ${d.contaAlvo === n ? "selected" : ""}>@${esc(n)}</option>`).join("")}${d.contaAlvo && !nomes.includes(d.contaAlvo) ? `<option value="${esc(d.contaAlvo)}" selected>@${esc(d.contaAlvo)}</option>` : ""}</select>`;
+  const cofre = (d.cofre || []).map(c => String(c.usuario || "").replace(/^@/, "")).filter(Boolean);
+  const nomes = [...new Set([...(d.contasStory || []).map(c => String(c.usuario || c.conta || "").replace(/^@/, "")), ...cofre].filter(Boolean))];
+  const noCofre = new Set(cofre.map(n => n.toLowerCase()));
+  return `<select id="stContaAlvo" class="story-conta-alvo" aria-label="Conta que recebe o Story" ${bloqueado ? "disabled" : ""}><option value="">Conta logada neste Chrome (automático)</option>${nomes.map(n => `<option value="${esc(n)}" ${d.contaAlvo === n ? "selected" : ""}>@${esc(n)}${noCofre.has(n.toLowerCase()) ? " · cofre" : ""}</option>`).join("")}${d.contaAlvo && !nomes.includes(d.contaAlvo) ? `<option value="${esc(d.contaAlvo)}" selected>@${esc(d.contaAlvo)}</option>` : ""}</select>`;
 }
 export function podePrepararStory(d) {
   const linkSeguro = /^https:\/\/\S+$/i.test(d?.link || "");
@@ -36,7 +44,7 @@ export function vStoryLink(S, esc, IC) {
   const extInstalada = !!d.extensaoInstalada, extAntiga = extInstalada && companionDesatualizado(d.extensaoVersao);
   if (extAntiga) garantirEstiloDourado();
   const estilo = estiloSticker(d),mencaoPos=estiloMencao(d),abas = d.diagnostico?.abas || [];
-  const alvo = abas.find(a => a.id === d.instagramTabId), contaPainel = (S.estado?.contas?.find(c => c.id === S.contaId && c.rede === "instagram") || S.estado?.contas?.find(c => c.rede === "instagram"))?.usuario || "", esperado = usuarioDoStory(d, contaPainel) || "conta selecionada";
+  const alvo = abas.find(a => a.id === d.instagramTabId), contaPainel = (S.estado?.contas?.find(c => c.id === S.contaId && c.rede === "instagram") || S.estado?.contas?.find(c => c.rede === "instagram"))?.usuario || "", esperado = usuarioDoStory(d, contaPainel) || "conta selecionada", contaCofre = contaNoCofre(d, esperado);
   const podePreparar = podePrepararStory(d);
   const aguardando = !!d.aguardandoPublicacao;
   const bloqueado = aguardando || !!d.publicacaoIndefinida || !!d.publicado || !!d.agendado;
@@ -51,8 +59,8 @@ export function vStoryLink(S, esc, IC) {
     : d.publicacaoIndefinida
       ? "A publicação não foi confirmada pelo Instagram."
       : aguardando
-        ? "Revise o rascunho no Instagram antes de publicar."
-        : "Prepare e revise seu Story no Chrome. O Companion usa a conta conectada ao Instagram e só publica depois da sua confirmação.";
+        ? (contaCofre ? "Story preparado pelo cofre. Confirme a publicação aqui — não precisa de aba do Instagram." : "Revise o rascunho no Instagram antes de publicar.")
+        : (contaCofre ? `Story preparado direto pela sessão de @${contaCofre.usuario} guardada no Companion: sem aba do Instagram e sem login no Chrome.` : "Prepare e revise seu Story no Chrome. O Companion usa a conta conectada ao Instagram e só publica depois da sua confirmação.");
 
   return `<div class="story-link-wrap">
     <div class="sl-hero">
@@ -71,10 +79,10 @@ export function vStoryLink(S, esc, IC) {
 
     <div class="story-layout-grade">
       <section class="cartao story-form">
-        <div class="story-conexao"><div><span class="rotulo">PUBLICANDO EM</span>${vEscolhaConta(d, esc, bloqueado)}<p class="story-conta"><b>@${esc(esperado)}</b><span class="story-conta-status ${alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase()?"conectada":""}">${alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase()?"Conta identificada":"Verificar conta"}</span></p></div><button class="btn sm" data-acao="storyTestarConexao" ${d.conexaoTestando ? "disabled" : ""}>${d.conexaoTestando ? "Testando…" : "Testar conexão"}</button>
-          <p role="status">${esc(d.diagnostico?.note || "Teste para identificar as abas e o perfil conectado neste navegador.")}</p>
-          ${abas.length ? `<label for="stAbaInstagram">Aba que receberá o Story</label><select id="stAbaInstagram" ${bloqueado ? "disabled" : ""}><option value="">Selecione uma aba</option>${abas.map(a=>`<option value="${a.id}" ${d.instagramTabId===a.id?"selected":""}>${esc(a.username?"@"+a.username:"Perfil não identificado")} · aba ${a.id}${a.sessionLooksActive?"":" · entrar na conta"}</option>`).join("")}</select>` : ""}
-          ${alvo && !alvo.username ? `<label class="story-confirmar"><input id="stConfirmarConta" type="checkbox" ${d.confirmarConta?"checked":""}> Conferi no Instagram que esta aba está em @${esc(esperado)}.</label>` : ""}
+        <div class="story-conexao"><div><span class="rotulo">PUBLICANDO EM</span>${vEscolhaConta(d, esc, bloqueado)}<p class="story-conta"><b>@${esc(esperado)}</b><span class="story-conta-status ${contaCofre||(alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase())?"conectada":""}">${contaCofre?"Cofre · sem aba":alvo?.sessionLooksActive && alvo.username?.replace(/^@/,"").toLowerCase()===esperado.replace(/^@/,"").toLowerCase()?"Conta identificada":"Verificar conta"}</span></p></div><button class="btn sm" data-acao="storyTestarConexao" ${d.conexaoTestando ? "disabled" : ""}>${d.conexaoTestando ? "Testando…" : "Testar conexão"}</button>
+          <p role="status">${esc(contaCofre?`@${contaCofre.usuario} está no cofre do Companion: publica sem aba do Instagram aberta e sem a conta logada no Chrome.`:(d.diagnostico?.note || "Teste para identificar as abas e o perfil conectado neste navegador."))}</p>
+          ${!contaCofre && abas.length ? `<label for="stAbaInstagram">Aba que receberá o Story</label><select id="stAbaInstagram" ${bloqueado ? "disabled" : ""}><option value="">Selecione uma aba</option>${abas.map(a=>`<option value="${a.id}" ${d.instagramTabId===a.id?"selected":""}>${esc(a.username?"@"+a.username:"Perfil não identificado")} · aba ${a.id}${a.sessionLooksActive?"":" · entrar na conta"}</option>`).join("")}</select>` : ""}
+          ${!contaCofre && alvo && !alvo.username ? `<label class="story-confirmar"><input id="stConfirmarConta" type="checkbox" ${d.confirmarConta?"checked":""}> Conferi no Instagram que esta aba está em @${esc(esperado)}.</label>` : ""}
           ${d.diagnostico?.conferidoEm ? `<small>Último teste: ${esc(new Date(d.diagnostico.conferidoEm).toLocaleTimeString("pt-BR"))}</small>` : ""}
         </div>
         ${vPostarTodoDia(d,esc,{login:S.loginUsuario?.id||"local"})}
@@ -113,7 +121,7 @@ export function vStoryLink(S, esc, IC) {
             ${d.ajustesManuais ? `<label class="story-confirmar"><input id="stConfirmarAjustes" type="checkbox" ${d.estiloConfirmado?"checked":""}> Conferi posição, cor, tamanho e link no editor do Instagram.</label>` : ""}
             ${d.modoEnvio==="agendar"?`<button class="btn prim" data-acao="storyAgendar" ${!(new Date(d.quando).getTime()>Date.now()+60000)?"disabled":""}>Confirmar agendamento</button>`:`<button class="btn prim" data-acao="storyPublicar" ${d.ajustesManuais && !d.estiloConfirmado?"disabled":""}>Publicar agora</button>`}
           ` : `
-            <button class="btn prim" data-acao="storyPreparar" ${podePreparar ? "" : "disabled"} title="${podePreparar ? "Preparar o rascunho no Instagram" : "Instale a extensão, escolha uma imagem e informe um link HTTPS"}">Preparar no Instagram</button>
+            <button class="btn prim" data-acao="storyPreparar" ${podePreparar ? "" : "disabled"} title="${podePreparar ? (contaCofre ? "Preparar o Story pela sessão guardada no cofre" : "Preparar o rascunho no Instagram") : "Instale a extensão, escolha uma imagem e informe um link HTTPS"}">${contaCofre ? "Preparar pelo cofre" : "Preparar no Instagram"}</button>
             <button class="btn" data-acao="storyPadrao" ${podePreparar ? "" : "disabled"} title="Guarda este Story na extensão. Depois, em qualquer conta aberta no Instagram, abra a extensão e toque em Postar Story com link.">Usar como padrão da extensão</button>
           `}
           <button class="btn" data-acao="storyLimpar">Limpar</button>

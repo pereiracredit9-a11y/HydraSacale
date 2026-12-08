@@ -23,6 +23,7 @@
     "declarativeNetRequestWithHostAccess",
     "cookies",
     "alarms",
+    "offscreen",
     "unlimitedStorage"
   ],
   "host_permissions": [

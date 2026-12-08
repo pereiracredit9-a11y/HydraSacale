@@ -87,10 +87,19 @@
 #dashRaiz .dash-account-status:before{width:7px!important;height:7px!important;background:var(--anel,#71717a)!important}
 #dashRaiz .conta-ativa .dash-account-status{color:#86efac!important}
 #dashRaiz .conta-erro .dash-account-status{color:#fcd34d!important}
-#dashRaiz .dash-account-card footer a{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:10px;color:#e4e4e7!important;font-size:12px!important;font-weight:600;text-decoration:none;white-space:nowrap}
+#dashRaiz .dash-account-card footer a{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:10px;color:#e4e4e7!important;font-size:12px!important;font-weight:600;text-decoration:none;white-space:nowrap}
+#dashRaiz .dash-account-card footer .dash-edit-user{min-height:44px;padding:6px 12px;border:1px solid #ffffff1f;border-radius:10px;color:#e4e4e7;font-size:12px;font-weight:600;opacity:1;white-space:nowrap}
 #dashRaiz .dash-account-card footer a:hover{border-color:#ffffff55;background:#ffffff0d}
-#dashRaiz .dash-account-card footer{flex-direction:row!important;flex-wrap:nowrap!important;text-align:left!important}
+#dashRaiz .dash-account-card footer{flex-direction:row!important;flex-wrap:wrap!important;text-align:left!important;gap:8px 10px}
 #dashRaiz .dash-account-card footer>*{margin:0!important;width:auto!important}
+/* Janela estreita: status numa linha e as três ações na de baixo, sem vazar do cartão. */
+#dashRaiz .dash-account-card footer .dash-account-acoes{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
+#dashRaiz .dash-account-card footer .dash-account-status{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#dashRaiz .dash-account-card{container-type:inline-size}
+@container (max-width:380px){
+ #dashRaiz .dash-account-card footer{justify-content:flex-start}
+ #dashRaiz .dash-account-card footer .dash-account-acoes{flex:1 1 100%;justify-content:flex-start}
+}
 
 /* ranking enxuto: uma linha por conta, top 3 em destaque */
 #dashRaiz .dash-rank-lista{display:grid;gap:6px;margin:4px 0 0;padding:0;list-style:none}

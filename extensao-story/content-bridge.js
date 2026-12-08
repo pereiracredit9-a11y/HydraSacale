@@ -150,6 +150,14 @@
       definirPadrao(event);
       return;
     }
+    if (event.data.tipo === "ESTUDIO_STORY_COFRE_LISTAR" && typeof event.data.requestId === "string") {
+      // Só o necessário para o Estúdio saber que a conta publica sem aba: usuário, link e seleção.
+      chrome.runtime.sendMessage({ tipo: "ESTUDIO_CONTAS_LISTAR" }).then(
+        (r) => postar("ESTUDIO_STORY_COFRE_RESULT", { requestId: event.data.requestId, resultado: { ok: true, contas: (r?.contas || []).map((c) => ({ usuario: c.username, temLink: !!c.temLink, selecionada: !!c.selecionada })), selecionada: r?.selecionada || "" } }),
+        (e) => postar("ESTUDIO_STORY_COFRE_RESULT", { requestId: event.data.requestId, resultado: { ok: false, contas: [], note: e?.message || "Cofre de contas indisponível." } }),
+      );
+      return;
+    }
     if (event.data.tipo === "ESTUDIO_STORY_PREPARAR" && typeof event.data.requestId === "string") {
       preparar(event);
       return;

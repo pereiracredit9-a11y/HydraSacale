@@ -2,6 +2,7 @@ importScripts("licenca-gate.js", "licenca.js");
 importScripts("atualizacao-check.js");
 importScripts("companion-reconnect.js", "temp-email.js");
 importScripts("email-reader.js");
+importScripts("account-vault.js", "story-offscreen.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js", "telegram-funil-originais.js");
 importScripts("maturador-local.js");
 importScripts("story-padrao.js");
@@ -86,12 +87,30 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     if(msg.tipo==="ESTUDIO_PUBLICAR_STORY") {
       const salvo=await ler(chave);
       if(!salvo || salvo.draftId!==msg.draftId || salvo.status!=="preparado") throw Error("O rascunho não corresponde a esta aba. Confira o estado no Instagram antes de preparar outro.");
+      if(salvo.modo==="cofre") {
+        await guardar(chave,{...salvo,status:"envio-solicitado"});
+        let r;try{r=await EstudioStoryTransport.publish(sender.tab?.id||0,{...msg,expectedUsername:salvo.expectedUsername});}
+        catch(e){await guardar(chave,{...salvo,status:"indefinido"});throw e;}
+        await guardar(chave,{...salvo,status:r?.published?"publicado":r?.uncertain?"indefinido":"revisar"});
+        return r;
+      }
       const tab=await chrome.tabs.get(salvo.tabId); await exigirConta(tab,{...msg,expectedUsername:salvo.expectedUsername});
       await guardar(chave,{...salvo,status:"envio-solicitado"}); // a aba não precisa ir para o primeiro plano: o envio sai pela sessão, sem clicar na página.
       let r;try{r=await chrome.tabs.sendMessage(tab.id,{...msg,expectedUsername:salvo.expectedUsername});}catch{
         await guardar(chave,{...salvo,status:"indefinido"});return {ok:false,published:false,uncertain:true,note:"A comunicação caiu durante o envio. Confira o perfil antes de tentar novamente."};
       }
       await guardar(chave,{...salvo,status:r?.published?"publicado":r?.uncertain?"indefinido":"revisar"}); return r;
+    }
+    // Conta no cofre: monta a mídia aqui e publica pela sessão guardada — sem aba do Instagram.
+    const cofre=globalThis.EstudioContaCofre;
+    if(cofre && msg.expectedUsername && await cofre.obter(msg.expectedUsername)){
+      const anterior=await ler(chave);
+      if(["envio-solicitado","indefinido"].includes(anterior?.status)) throw Error("Existe um envio sem confirmação. Confira o perfil antes de preparar outra publicação.");
+      if(!globalThis.EstudioStoryOffscreen) throw Error("Recarregue a extensão: o modo sem aba não foi carregado.");
+      const composto=await globalThis.EstudioStoryOffscreen.compor(msg.draft);
+      const r=await EstudioStoryTransport.prepare(sender.tab?.id||0,{...msg,draftId:msg.requestId,draft:{...msg.draft,...composto}});
+      if(r?.prepared){await guardar(chave,{tabId:sender.tab?.id||0,draftId:msg.requestId,expectedUsername:msg.expectedUsername,modo:"cofre",status:"preparado",em:Date.now()});return {...r,tabId:sender.tab?.id||0,draftId:msg.requestId};}
+      return r;
     }
     const tabs=await chrome.tabs.query({url:["https://www.instagram.com/*","https://instagram.com/*"]});
     let tab=tabs.find(t=>t.id===msg.tabId);
@@ -134,5 +153,24 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     if(owner?.status!=="envio-solicitado" || owner.draftId!==auth.draftId) throw Error("Confirme a publicação no Estúdio.");
     return EstudioStoryTransport.publish(sender.tab.id,{...msg,expectedUsername:auth.expectedUsername});
   })().then(sendResponse,e=>sendResponse({ok:false,published:false,note:e.message}));
+  return true;
+});
+
+// Cofre de contas: importar / listar / selecionar / remover / testar.
+// Só páginas da própria extensão falam com o cofre (o painel não toca em cookie).
+chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
+  const tipo=String(msg?.tipo||"");
+  if(!tipo.startsWith("ESTUDIO_CONTAS_")) return false;
+  if(sender.id!==chrome.runtime.id) return false;
+  (async()=>{
+    const cofre=globalThis.EstudioContaCofre;
+    if(!cofre) throw Error("Cofre de contas indisponível. Recarregue a extensão.");
+    if(tipo==="ESTUDIO_CONTAS_LISTAR") return {ok:true,contas:await cofre.listar(),selecionada:await cofre.selecionada()};
+    if(tipo==="ESTUDIO_CONTAS_IMPORTAR") return {ok:true,...await cofre.importar(msg.entrada)};
+    if(tipo==="ESTUDIO_CONTAS_SELECIONAR") return {ok:true,...await cofre.selecionar(msg.username)};
+    if(tipo==="ESTUDIO_CONTAS_REMOVER") return {ok:true,...await cofre.remover(msg.username)};
+    if(tipo==="ESTUDIO_CONTAS_VERIFICAR") return {ok:true,...await cofre.verificar(msg.username)};
+    throw Error("Ação do cofre inválida.");
+  })().then(sendResponse,e=>sendResponse({ok:false,erro:e?.message||"Falha no cofre de contas."}));
   return true;
 });

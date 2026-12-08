@@ -7,9 +7,23 @@
   const storageKey = (tabId, draftId) => `story-transport-${tabId}-${draftId}`;
   const cookie = name => chrome.cookies.get({ url: "https://www.instagram.com/", name });
 
-  async function session() {
+  // Conta do cofre: a sessão vem do armazenamento da extensão, não do navegador.
+  // É por aqui que publicar deixa de exigir conta logada e aba do Instagram.
+  async function contaPreferida(expected) {
+    const alvo = clean(expected);
+    if (alvo) return alvo;
+    try { return clean(await globalThis.EstudioContaCofre?.selecionada?.()); } catch { return ""; }
+  }
+
+  async function session(prefer) {
+    const cofre = globalThis.EstudioContaCofre, alvo = await contaPreferida(prefer);
+    if (cofre && alvo) {
+      try { const s = await cofre.sessao(alvo); if (s?.headers) return { ...s, origem: "cofre" }; } catch { /* cai para a sessão do navegador */ }
+    }
     const [auth, uid, csrf, saved] = await Promise.all([cookie("sessionid"), cookie("ds_user_id"), cookie("csrftoken"), chrome.storage.local.get("storyDeviceId")]);
-    if (!auth?.value || !uid?.value) throw Error("Entre no Instagram neste perfil do Chrome antes de preparar o Story.");
+    if (!auth?.value || !uid?.value) throw Error(alvo
+      ? "Não encontrei a sessão de @" + alvo + " no cofre, e o Instagram não está logado neste Chrome. Abra Contas do cofre e adicione a sessão desta conta."
+      : "Nenhuma conta no cofre e o Instagram não está logado neste Chrome. Abra Hydra Scale → Contas do cofre e adicione a sessão da conta.");
     let deviceId = saved.storyDeviceId;
     if (!deviceId) { deviceId = crypto.randomUUID(); await chrome.storage.local.set({ storyDeviceId: deviceId }); }
     await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [RULE], addRules: [{
@@ -18,7 +32,7 @@
       action: { type: "modifyHeaders", requestHeaders: [{ header: "User-Agent", operation: "set", value: USER_AGENT }] },
     }] });
     return {
-      uid: uid.value, deviceId,
+      uid: uid.value, deviceId, origem: "navegador",
       headers: {
         Authorization: "Bearer IGT:2:" + btoa(JSON.stringify({ ds_user_id: uid.value, sessionid: auth.value, should_use_header_over_cookies: true })),
         "X-IG-App-ID": "567067343352427", "X-IG-Capabilities": "3brTv10=", "X-IG-WWW-Claim": "0",
@@ -73,7 +87,7 @@
   async function prepare(tabId, msg) {
     const draft = msg.draft;
     const link = validateDraft(draft);
-    const s = await session();
+    const s = await session(msg.expectedUsername);
     const username = await checkAccount(s, msg.expectedUsername);
     const validation = await request(s, "/api/v1/media/validate_reel_url/", { data: { url: link } });
     if (validation.is_valid === false || validation.valid === false) throw Error("O Instagram não aceitou este link.");
@@ -123,7 +137,7 @@
     const key = storageKey(tabId, msg.draftId);
     const saved = (await chrome.storage.session.get(key))[key];
     if (!saved || saved.status !== "prepared" || Date.now() - saved.createdAt > 60 * 60 * 1000) throw Error("Prepare e confira o Story novamente antes de publicar.");
-    const s = await session();
+    const s = await session(saved.username);
     await checkAccount(s, saved.username);
     if (s.uid !== saved.uid || clean(msg.expectedUsername) !== clean(saved.username)) throw Error("A conta do rascunho mudou.");
     saved.status = "sending";
@@ -198,13 +212,13 @@
     if (saved?.status === "prepared") await chrome.storage.session.set({ [key]: { ...saved, status: "scheduled" } });
     await chrome.storage.local.remove(key + "-image");
   }
-  async function identity(expected){const s=await session();let result;try{result=await request(s,'/api/v1/accounts/current_user/?edit=true');}catch(e){if(!globalThis.EstudioInstagramSession)throw e;result=await EstudioInstagramSession.read('/api/v1/accounts/current_user/?edit=true',{actor:s.uid});}const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,nome:String(u.full_name||'').slice(0,80),fotoUrl:/^https:\/\/[^/]*(?:cdninstagram\.com|fbcdn\.net)\//.test(String(u.profile_pic_url||''))?String(u.profile_pic_url):'',checkedAt:Date.now()};}
+  async function identity(expected){const s=await session(expected);let result;try{result=await request(s,'/api/v1/accounts/current_user/?edit=true');}catch(e){if(!globalThis.EstudioInstagramSession)throw e;result=await EstudioInstagramSession.read('/api/v1/accounts/current_user/?edit=true',{actor:s.uid});}const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,nome:String(u.full_name||'').slice(0,80),fotoUrl:/^https:\/\/[^/]*(?:cdninstagram\.com|fbcdn\.net)\//.test(String(u.profile_pic_url||''))?String(u.profile_pic_url):'',checkedAt:Date.now()};}
   const dmLocks=new Set();
   async function selfMessage(operationId,expected,text){
     if(!/^[a-z0-9-]{1,100}$/i.test(operationId)||!text?.trim()||text.length>400)throw Error('Mensagem de teste inválida.');
     const key='estudio-self-dm-'+operationId;if(dmLocks.has(key))return {ok:false,uncertain:true,note:'Envio da mensagem já iniciado.'};dmLocks.add(key);
     try{const old=(await chrome.storage.local.get(key))[key];if(old){if(old.username!==clean(expected))throw Error('Esta mensagem pertence a outra conta.');return old.result||{ok:false,uncertain:true,note:'Envio anterior sem confirmação. Não será repetido.'};}
-      const s=await session();await checkAccount(s,expected);const token=String(Date.now())+String(Math.floor(Math.random()*1e6)).padStart(6,'0');await chrome.storage.local.set({[key]:{status:'sending',username:clean(expected),createdAt:Date.now()}});
+      const s=await session(expected);await checkAccount(s,expected);const token=String(Date.now())+String(Math.floor(Math.random()*1e6)).padStart(6,'0');await chrome.storage.local.set({[key]:{status:'sending',username:clean(expected),createdAt:Date.now()}});
       let result;try{
         const body=new URLSearchParams({_uid:s.uid,_uuid:s.deviceId,action:'send_item',text:text.trim(),recipient_users:JSON.stringify([[s.uid]]),client_context:token,mutation_token:token,offline_threading_id:token,send_attribution:'inbox',is_shh_mode:'0',device_id:s.deviceId});
         const res=await fetch(API+'/api/v1/direct_v2/threads/broadcast/text/',{method:'POST',credentials:'omit',redirect:'error',headers:s.headers,body,signal:AbortSignal.timeout(18000)});const data=await res.json();const id=data.payload?.item_id||data.payload?.id;
@@ -226,7 +240,7 @@
       }
       if(!u)throw Error('O Instagram não confirmou este perfil.'+(erroPerfil?' '+erroPerfil.message:''));
       if(clean(u.username)!==username)throw Error('O Instagram não confirmou este perfil.');
-      if((await cookie('ds_user_id'))?.value!==s.uid)throw Error('A conta mudou durante a captura.');
+      if(s.origem!=="cofre"&&(await cookie('ds_user_id'))?.value!==s.uid)throw Error('A conta mudou durante a captura.');
       return{actor:s.uid,perfil:{usuario:username,nome:String(u.full_name||''),bio:String(u.biography||''),fotoUrl:u.hd_profile_pic_url_info?.url||u.profile_pic_url||'',id:String(u.pk||u.pk_id||u.id||''),total:Number(u.media_count)||0}};
     }
     if(!/^\d+$/.test(d.userId||''))throw Error('Carregue o perfil primeiro.');
@@ -280,7 +294,7 @@
     }
     const cursor=String(r.next_max_id||r.paging_info?.max_id||''),more=!!(r.more_available??r.paging_info?.more_available??cursor);
     if(more&&!cursor)throw Error('O Instagram informou mais publicações, mas não liberou a continuação. Tente novamente mais tarde.');
-    const atual=await cookie('ds_user_id');if(atual?.value!==s.uid)throw Error('A conta mudou durante a captura.');
+    const atual=s.origem==="cofre"?null:await cookie('ds_user_id');if(atual&&atual.value!==s.uid)throw Error('A conta mudou durante a captura.');
     return{actor:s.uid,posts,more,cursor};
   }
   globalThis.EstudioStoryTransport = { prepare: exclusive(prepare), publish: exclusive(publish), getPrepared, markScheduled, validateDraft, linkInMedia,mentionInMedia,identity,selfMessage,profileArchiveRead };

@@ -53,3 +53,7 @@ footer strong{color:#c7d4f2;font-weight:600}
 .sp-resultado:empty{display:none}
 .sp-resultado[data-error="false"]{color:#86efac}
 .sp-resultado[data-error="true"]{color:#fca5a5}
+
+/* Contas do cofre: publicar sem conta logada no navegador */
+#spContas.sp-contas{display:block;width:100%;margin-top:8px;padding:9px 12px;border-radius:11px;border:1px solid #ffffff22;background:transparent;color:#b9c6e2;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer}
+#spContas.sp-contas:hover{border-color:#5b76ff;color:#e8eeff}
