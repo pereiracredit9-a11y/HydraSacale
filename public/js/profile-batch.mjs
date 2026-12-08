@@ -9,6 +9,57 @@ const TEXTO_REPETIDO=/mesmo texto já foi agendado/i;
 export function legendaDiferente(texto,n,seed){return variarLegenda(texto,{sinonimos:true,seed:seed+'/'+n});}
 const urlDe=a=>{try{return URL.createObjectURL(a);}catch{return '';}};
 export const chaveDestino=c=>c.integracao+'/'+c.conta;
+// ---- Separação entre contas: aparelho e comentário próprios de cada perfil ----
+// Cada conta declara um modelo de celular diferente; nenhuma repete enquanto houver modelo
+// livre na mesma família. O mesmo serve para o comentário automático, que nunca sai igual
+// em duas contas (texto idêntico de comentário é um dos sinais que liga perfis).
+const FAMILIA_APARELHOS={iphone:['iphone13','iphone14','iphone15','iphone16','iphone17'],samsung:['s21','s22','s23','s24','s24ultra','s25','s25ultra'],motorola:['motog34','motog54','motog84','motog85'],pixel:['pixel']};
+const ENFEITES_COMENTARIO=['🔥','🎁','✨','👀','💥','🚀','💫','📲'];
+const hashConta=s=>{let h=2166136261;for(const ch of String(s||''))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;return h>>>0;};
+export function aparelhosPorConta(aparelho,chaves){
+  const lista=[...new Set((chaves||[]).filter(Boolean))];
+  if(!FAMILIA_APARELHOS[aparelho])return new Map(lista.map(k=>[k,aparelho||'nenhum']));
+  const modelos=[...FAMILIA_APARELHOS[aparelho]],ordenadas=[...lista].sort((a,b)=>hashConta(a)-hashConta(b)||(a<b?-1:a>b?1:0)),mapa=new Map();
+  ordenadas.forEach((k,i)=>mapa.set(k,modelos[i%modelos.length]));
+  return mapa;
+}
+const ENFEITES_LEGENDA=['✨','🔥','💥','🎯','🚀','💫','👀','📌','🎁','⚡'];
+// Legendas iguais em contas diferentes são um dos sinais mais diretos de que os perfis são da
+// mesma pessoa. Aqui a legenda só muda quando o mesmo texto apareceria em outra conta: ganha um
+// enfeite próprio daquela conta/post, estável a cada envio. Contas com spintax já saem diferentes.
+function desduplicarLegendas(itens,chaveDe){
+  const vistos=new Map();
+  for(const x of itens){
+    const t=String(x?.p?.legenda||'').trim();
+    if(!t)continue;
+    const key=chaveDe(x),dono=vistos.get(t);
+    if(!dono){vistos.set(t,key);continue;}
+    if(dono===key)continue; // a mesma conta pode repetir o texto; entre contas, não
+    const enfeite=ENFEITES_LEGENDA[(hashConta(key)+hashConta(x.p.id||x.p.fonteId||t))%ENFEITES_LEGENDA.length];
+    const base=t.replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+$/gu,'').trimEnd()||t;
+    x.p.legenda=base.slice(0,2200-enfeite.length-1)+' '+enfeite;
+    vistos.set(x.p.legenda,key);
+  }
+  return itens;
+}
+export function separarLegendas(mapa,destinos){
+  const saida=new Map(),pares=[];
+  for(const key of destinos){
+    const lista=(mapa?.get?.(key)||[]).map(p=>({...p}));
+    saida.set(key,lista);
+    for(const p of lista)pares.push({key,p});
+  }
+  desduplicarLegendas(pares,x=>x.key);
+  return saida;
+}
+export function comentarioDaConta(texto,chave){
+  const t=String(texto||'').trim().slice(0,2200);if(!t)return '';
+  const enfeite=ENFEITES_COMENTARIO[hashConta('comentario/'+chave)%ENFEITES_COMENTARIO.length];
+  const semEnfeite=t.replace(/(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+$/gu,'').trimEnd();
+  const final=(semEnfeite||t).slice(0,2200-enfeite.length-1)+' '+enfeite;
+  return final.length<=2200?final:final.slice(0,2200);
+}
+
 // ---- O que copiar: perfil (foto, bio e @), fotos e Reels são chaves independentes; depois dá para marcar post a post ----
 const VIDEO=/\.(mp4|mov)$/i;
 export function classificarPost(p){const midias=Array.isArray(p?.midias)?p.midias:[];return p?.tipo==='destaque'?'destaque':midias.some(n=>VIDEO.test(n))?'reel':'foto';}
@@ -32,14 +83,15 @@ export function identidadesPlano(plano){
 export const INTERVALO_PADRAO=240;
 export const COMENTARIO_PADRAO='PRESENTINHO NOS STORYS';
 export const UNIDADES_RITMO={minutos:1,horas:60,dias:1440};
-export const novoLotePerfil=()=>({contas:[],mapa:{},modo:'agora',inicio:'',intervalo:INTERVALO_PADRAO,ritmoCustom:null,comentarioAtivo:true,comentario:COMENTARIO_PADRAO,identidades:true,autorizado:false,finalUsuario:'01',baseUsuario:'',manuais:{},maes:[],legendas:{spintax:true,sinonimos:false}});
+export const novoLotePerfil=()=>({contas:[],mapa:{},modo:'agora',inicio:'',intervalo:INTERVALO_PADRAO,ritmoCustom:null,comentarioAtivo:true,comentario:COMENTARIO_PADRAO,identidades:true,autorizado:false,finalUsuario:'01',baseUsuario:'',manuais:{},maes:[],aparelho:'iphone',legendas:{spintax:true,sinonimos:false}});
 const somarMinutos=(local,minutos)=>new Date(Date.parse(local.slice(0,16)+'Z')+minutos*60000).toISOString().slice(0,16);
 const agoraLocal=(fuso='America/Sao_Paulo')=>{const p=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:fuso,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;};
 // Horários explícitos, sem cliques ou atividades simuladas. O servidor guarda os próximos posts na agenda.
 export function ajustarHorarioConta(x){if(x.deslocamento>0&&!x.horarioSalvo)x.quando=somarMinutos(x.config?.agora||agoraLocal(x.config?.fuso||x.conta.fuso),x.deslocamento);return x;}
-export function montarPlano(perfis,contas,mapa,{modo='rascunho',inicio='',intervalo=INTERVALO_PADRAO,limpar=true,aparelho='nenhum',legendas={},repetir=false,comentarioAtivo=false,comentario=''}={}){
+export function montarPlano(perfis,contas,mapa,{modo='rascunho',inicio='',intervalo=INTERVALO_PADRAO,limpar=true,aparelho='nenhum',aparelhos=null,legendas={},repetir=false,comentarioAtivo=false,comentario='',variarComentario=true,variacao='nenhuma'}={}){
   if(!['rascunho','agora','agendar'].includes(modo))throw Error('Escolha publicar agora ou agendar.');
-  const metadados=opcoesMetadados({limpar,aparelho});
+  const mapaAparelhos=aparelhos instanceof Map?aparelhos:aparelhosPorConta(aparelho,Object.values(mapa||{}).flat());
+  const forca=['leve','media','forte'].includes(variacao)?variacao:'nenhuma';
   const agenda=modo==='agendar';
   if(modo!=='rascunho'&&(!Number.isInteger(Number(intervalo))||Number(intervalo)<1||Number(intervalo)>43200))throw Error('Escolha um intervalo entre 1 minuto e 30 dias.');
   if(agenda&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(inicio))throw Error('Escolha uma data e hora válidas.');
@@ -50,10 +102,11 @@ export function montarPlano(perfis,contas,mapa,{modo='rascunho',inicio='',interv
     for(const p of d.posts.filter(p=>p.selecionado&&!p.incompleto)){
       const unique=key+'/'+d.perfil.usuario.toLowerCase()+'/'+p.tipo+'/'+p.id;if(vistos.has(unique))continue;vistos.add(unique);
       const n=contadores.get(key)||0;contadores.set(key,n+1);
-      plano.push(ajustarHorarioConta({d,p:{...p,legenda:variarLegenda(p.legenda,{...legendas,seed:key+'/'+d.perfil.usuario+'/'+p.id})},conta,metadados,repetir:repetir===true,primeiroComentario:comentarioAtivo===true?String(comentario||'').trim().slice(0,2200):'',...(modo==='agora'?{agora:n===0,deslocamento:n*Number(intervalo)}:{}),quando:agenda?new Date(base+n*Number(intervalo)*60000).toISOString().slice(0,16):null}));
+      plano.push(ajustarHorarioConta({d,p:{...p,legenda:variarLegenda(p.legenda,{...legendas,seed:key+'/'+d.perfil.usuario+'/'+p.id})},conta,metadados:opcoesMetadados({limpar,aparelho:mapaAparelhos.get(key)||aparelho}),repetir:repetir===true,primeiroComentario:comentarioAtivo===true?(variarComentario===false?String(comentario||'').trim().slice(0,2200):comentarioDaConta(comentario,key+'/'+d.perfil.usuario)):'',...(forca!=='nenhuma'?{variacao:forca,variacaoSemente:key+'/'+d.perfil.usuario+'/'+p.tipo+'/'+p.id}:{}),...(modo==='agora'?{agora:n===0,deslocamento:n*Number(intervalo)}:{}),quando:agenda?new Date(base+n*Number(intervalo)*60000).toISOString().slice(0,16):null}));
     }
   }
   if(!plano.length)throw Error('Selecione publicações e pelo menos um destino para cada origem desejada.');
+  desduplicarLegendas(plano,(x)=>chaveDestino(x.conta));
   return plano;
 }
 const usuarioValido=v=>!v||(/^[a-z0-9._]{3,30}$/.test(v)&&!/^\.|\.$|\.\./.test(v));
@@ -133,7 +186,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       if(pular(x)){emitir('Já enviado antes de recarregar',{resultado:'enviado',mensagem:'Post '+x.p.id+' já tinha sido enviado; não repetido.'});resultados[n]=prefix+': já enviado antes do recarregamento.';return;}
       emitir('Preparando postagem');let agendando=false;
       try{
-        const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,...(x.repetir?{repetir:true}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})}});
+        const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,...(x.repetir?{repetir:true}:{}),...(x.variacao?{variacao:x.variacao,variacaoSemente:x.variacaoSemente}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})}});
         if(r.duplicado&&(apenasPreparar||!(x.quando||x.agora)||r.agendado!==false)){if(apenasPreparar)await preparado(x,{id:r.id,duplicado:true});resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);return;}
         if(!r.duplicado){const remotas=new Array(p.midias.length);
         for(const [i,nome] of p.midias.entries()){ // uma mídia por vez: a mesma conta não aceita gravações simultâneas
@@ -212,7 +265,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       for(const w of esperas){const v=await w.ja.catch(()=>null);if(!v)throw Error('A mídia compartilhada não subiu; esta conta envia a sua.');midias.get(w.x)[w.i]=v;emitir(w.x,w.n,'Mídia reaproveitada de outra conta',{midia:w.i+1,midias:w.x.p.midias.length});}
       // 3. agenda o bloco inteiro numa chamada
       for(const [x,n]of ativos)emitir(x,n,'Agendando postagem');
-      const posts=ativos.map(([x])=>{const p=x.p;return {fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,quando:x.quando,midias:midias.get(x),...(x.repetir?{repetir:true}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})};});
+      const posts=ativos.map(([x])=>{const p=x.p;return {fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,quando:x.quando,midias:midias.get(x),...(x.repetir?{repetir:true}:{}),...(x.variacao?{variacao:x.variacao,variacaoSemente:x.variacaoSemente}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})};});
       respostas=(await send('importacao-perfil/lote',{metodo:'POST',corpo:{posts}})).resultados;
     }catch(e){
       for(const m of minhasDoBloco)if(compartilhadas.get(m.k)){compartilhadas.delete(m.k);m.erro(e);}

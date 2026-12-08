@@ -63,12 +63,17 @@ test("uma bio por linha, sem repetidas nem vazias, com CRLF e aspas", () => {
   assert.deepEqual(organizarBios(""), []);
 });
 
-test("variacoesPorConta distribui nome e bio na ordem e repete as bios", () => {
+test("variacoesPorConta distribui nome e bio na ordem e nunca repete a bio", () => {
   const v = variacoesPorConta(["a", "b", "c"], { nome: "Jorge Silva", bio: "orig", variarNome: true, variarBio: true, bios: ["x", "y"] });
-  assert.deepEqual(v.map((x) => x.bio), ["x", "y", "x"]);
+  assert.equal(v[0].bio, "x");
+  assert.equal(v[1].bio, "y");
+  assert.ok(v[2].bio.includes("x") && v[2].bio !== "x", "a bio repetida ganha um enfeite próprio");
+  assert.equal(v[2].bioRepetida, true);
+  assert.equal(v[2].bioUnica, true);
   assert.deepEqual(v.map((x) => x.bioNumero), [1, 2, 1]);
+  assert.equal(new Set(v.map((x) => x.bio)).size, 3);
   assert.equal(new Set(v.map((x) => x.nome)).size, 3);
   assert.deepEqual(variacoesPorConta(["a", "b", "c"], { nome: "Jorge Silva", bio: "orig", variarNome: true, variarBio: true, bios: ["x", "y"] }), v);
   const sem = variacoesPorConta(["a"], { nome: "Jorge Silva", bio: "orig" });
-  assert.deepEqual(sem[0], { conta: "a", nome: "Jorge Silva", bio: "orig", bioNumero: 0 });
+  assert.deepEqual(sem[0], { conta: "a", nome: "Jorge Silva", bio: "orig", bioNumero: 0, bioRepetida: false, bioUnica: true });
 });

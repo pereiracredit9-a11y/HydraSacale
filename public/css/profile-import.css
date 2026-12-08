@@ -50,3 +50,14 @@
 .pbp-log li{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:12px;line-height:1.4;color:#ffffffcc}.pbp-log time{color:#ffffff66;font-variant-numeric:tabular-nums}
 .pbp-log li.pbp-erro span{color:#ff8a80}.pbp-log li.pbp-ok span{color:#4ade80}
 .pbp-avisos[hidden]{display:none}
+
+/* Separação entre contas na clonagem: legendas, comentário, horário, aparelho e mídia. */
+.perfil-separacao{margin:14px 0;padding:14px 16px;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff06;display:grid;gap:9px}
+.perfil-sep-chips{display:flex;flex-wrap:wrap;gap:8px}
+.perfil-sep-chip{display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:99px;border:1px solid #ffffff26;font-size:11px;color:#ffffff99}
+.perfil-sep-chip b{font-size:12.5px;color:#f2f5ff}
+.perfil-sep-chip.is-ok{border-color:#4ade8055;background:#4ade8012}.perfil-sep-chip.is-ok b{color:#4ade80}
+.perfil-sep-chip.is-alerta{border-color:#fbbf2455;background:#fbbf2412}.perfil-sep-chip.is-alerta b{color:#fbbf24}
+.perfil-sep-problemas{margin:0;padding-left:18px;display:grid;gap:4px;font-size:11.5px;line-height:1.5;color:#ffffff99}
+.perfil-sep-problemas .is-erro{color:#ff8a80}.perfil-sep-problemas .is-aviso{color:#fbbf24}
+.perfil-sep-ok{margin:0;font-size:11.5px;color:#4ade80}

@@ -1,5 +1,5 @@
 import {escolherContextoConta} from './account-switcher.mjs';
-import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261207-ativas1';
+import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261208-separacao4';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
@@ -19,7 +19,7 @@ import {vRemarketing,csvRemarketing,contatosDoSegmento,MODELOS as MODELOS_RM} fr
 import {aplicarIdentidadePerfil,contaAtivaNoChrome} from './profile-identity.mjs';
 import {nomeDiferente} from './nome-perfil.mjs';
 const nomesUsadosPorPerfil=new WeakMap();   // por perfil de origem: cada conta de destino recebe um nome diferente
-import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs";
+import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs?v=20261208-separacao1";
 import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius8";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
@@ -57,7 +57,7 @@ import { definirPadraoStory } from "./story-padrao.mjs?v=1";
 import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=1";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.4-camp1";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.4-camp3";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261205-moedas1";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import {procurarBotao} from './story-botao.mjs?v=1';

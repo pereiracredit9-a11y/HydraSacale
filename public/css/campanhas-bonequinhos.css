@@ -10,66 +10,71 @@
 #dashRaiz .dash-camp-numeros article:hover .dash-kpi-head .hb{transform:translateY(-2px) rotate(-8deg)}
 
 /* lista: cada campanha é um cartão próprio */
-#dashRaiz .dash-camp-lista{display:grid;gap:14px;border:0;border-radius:0;background:none;padding:0}
+#dashRaiz .dash-camp-lista{display:grid;gap:10px;border:0;border-radius:0;background:none;padding:0}
 
 #dashRaiz .dash-camp-item{
   --camp-cor:#f76b15;--camp-luz:#f76b1524;
   position:relative;overflow:hidden;isolation:isolate;
-  padding:20px 22px;
-  border:1.5px solid #ffffff1c;border-radius:22px;
+  padding:14px 18px;
+  border:1.5px solid #ffffff1c;border-radius:18px;
   background:radial-gradient(130% 170% at 0% 0%,var(--camp-luz),transparent 52%),linear-gradient(158deg,#1b1b1e,#131315 56%,#101011);
-  box-shadow:0 16px 34px #00000059;
+  box-shadow:0 12px 26px #0000004d;
   transition:border-color .25s ease,transform .25s ease,box-shadow .25s ease;
 }
 #dashRaiz .dash-camp-item:nth-child(3n+2){--camp-cor:#9a55e8;--camp-luz:#9a55e824}
 #dashRaiz .dash-camp-item:nth-child(3n){--camp-cor:#2bb24c;--camp-luz:#2bb24c22}
 #dashRaiz .dash-camp-item>*{position:relative;z-index:1}
-#dashRaiz .dash-camp-item::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--camp-cor),transparent 88%);opacity:.9}
+#dashRaiz .dash-camp-item::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,var(--camp-cor),transparent 88%);opacity:.9}
 #dashRaiz .dash-camp-item::after{content:"";position:absolute;right:-70px;top:-90px;z-index:0;width:230px;height:230px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,var(--camp-luz),transparent 66%);animation:dash-camp-flutua 9s ease-in-out infinite alternate}
 #dashRaiz .dash-camp-item:hover{transform:translateY(-2px);border-color:#ffffff3d;box-shadow:0 22px 44px #00000080}
 #dashRaiz .dash-camp-item:focus-within{border-color:#ffffff4a}
 
 /* título com o bonequinho da campanha */
 #dashRaiz .dash-camp-titulo{align-items:center;gap:12px}
-#dashRaiz .dash-camp-mascote{display:flex;flex:none;margin:-4px 2px -4px -2px;transition:transform .3s ease}
+#dashRaiz .dash-camp-mascote{display:flex;flex:none;margin:-4px 1px -4px -2px;zoom:.82;transition:transform .3s ease}
 #dashRaiz .dash-camp-item:hover .dash-camp-mascote{transform:translateY(-3px) rotate(-6deg)}
-#dashRaiz .dash-camp-titulo b{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:19.5px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
-#dashRaiz .dash-camp-linha{grid-template-columns:minmax(0,1fr) 104px 104px 158px;gap:12px;align-items:center}
-#dashRaiz .dash-camp-linha small{font-size:13px;color:#a3a3a3;line-height:1.45}
+#dashRaiz .dash-camp-titulo b{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+#dashRaiz .dash-camp-linha{grid-template-columns:minmax(0,1fr) 92px 92px 140px;gap:10px;align-items:center;padding:4px 0 8px}
+#dashRaiz .dash-camp-linha small{font-size:12px;color:#a3a3a3;line-height:1.4}
 
 /* contadores em caixinhas */
-#dashRaiz .dash-camp-linha>span{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-height:64px;padding:10px 14px;border:1px solid #ffffff12;border-radius:16px;background:#ffffff05;transition:border-color .2s ease,background .2s ease}
+#dashRaiz .dash-camp-linha>span{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;min-height:50px;padding:6px 10px;border:1px solid #ffffff12;border-radius:13px;background:#ffffff05;transition:border-color .2s ease,background .2s ease}
 #dashRaiz .dash-camp-item:hover .dash-camp-linha>span{border-color:#ffffff20;background:#ffffff08}
-#dashRaiz .dash-camp-linha>span>b{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
-#dashRaiz .dash-camp-linha>span small{font-size:11.5px;color:#9a9aa3;margin:0;line-height:1.2;white-space:nowrap}
+#dashRaiz .dash-camp-linha>span>b{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:20px;font-weight:800;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#dashRaiz .dash-camp-linha>span small{font-size:10.5px;color:#9a9aa3;margin:0;line-height:1.2;white-space:nowrap}
 #dashRaiz .dash-camp-linha>span.dash-camp-tempo{border-color:#d63a864d;background:linear-gradient(145deg,#d63a8629,#d63a860a)}
-#dashRaiz .dash-camp-linha>span.dash-camp-tempo b{font-size:clamp(16px,1.5vw,21px);letter-spacing:.01em}
+#dashRaiz .dash-camp-linha>span.dash-camp-tempo b{font-size:clamp(15px,1.4vw,19px);letter-spacing:.01em}
 
 /* barra: preenchimento com brilho e o bonequinho caminhando na ponta */
-#dashRaiz .dash-camp-barra{position:relative;height:10px;margin-top:16px;border-radius:999px;background:#26262b;box-shadow:inset 0 1px 2px #000000a6;overflow:visible}
+#dashRaiz .dash-camp-barra{position:relative;height:8px;margin-top:10px;border-radius:999px;background:#26262b;box-shadow:inset 0 1px 2px #000000a6;overflow:visible}
 #dashRaiz .dash-camp-barra i{position:relative;height:100%;border-radius:999px;overflow:hidden;background:linear-gradient(90deg,#1f9d4c,#57d97c);box-shadow:0 0 14px #57d97c59;transition:width .6s cubic-bezier(.2,.8,.3,1)}
 #dashRaiz .dash-camp-barra i::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 22%,#ffffff73 50%,transparent 78%);transform:translateX(-120%);animation:dash-camp-brilho 2.8s ease-in-out infinite}
-#dashRaiz .dash-camp-barra-bot{position:absolute;bottom:2px;transform:translateX(-50%);pointer-events:none;transition:left .6s cubic-bezier(.2,.8,.3,1);animation:dash-camp-barra-boia 3.4s ease-in-out infinite}
+#dashRaiz .dash-camp-barra-bot{position:absolute;bottom:1px;transform:translateX(-50%);zoom:.85;pointer-events:none;transition:left .6s cubic-bezier(.2,.8,.3,1);animation:dash-camp-barra-boia 3.4s ease-in-out infinite}
 #dashRaiz .dash-camp-barra-bot .hb{filter:drop-shadow(0 4px 5px #000000a6)}
 
 /* rodada e ações */
-#dashRaiz .dash-camp-acoes{margin:16px 0 0;padding-top:14px;border-top:1px solid #ffffff12;gap:10px 14px}
-#dashRaiz .dash-camp-acoes a{font-size:13px;opacity:.8;padding:3px 0;border-bottom:1px solid transparent;transition:opacity .2s ease,border-color .2s ease}
+#dashRaiz .dash-rodada{margin-top:6px;gap:5px 8px;font-size:12px}
+#dashRaiz .dash-rodada>b{font-size:12px}
+#dashRaiz .dash-rodada-chip{padding:1px 8px;font-size:11px}
+#dashRaiz .dash-camp-acoes{margin:9px 0 0;padding-top:9px;border-top:1px solid #ffffff12;gap:8px 12px}
+#dashRaiz .dash-camp-acoes a{font-size:12.5px;opacity:.8;padding:2px 0;border-bottom:1px solid transparent;transition:opacity .2s ease,border-color .2s ease}
 #dashRaiz .dash-camp-acoes a:hover{opacity:1;border-color:#ffffff59}
-#dashRaiz .dash-camp-acoes small{opacity:.85}
-#dashRaiz .dash-camp-parar{border-radius:999px;padding:8px 16px;font-weight:700;transition:background .2s ease,transform .2s ease}
+#dashRaiz .dash-camp-acoes small{opacity:.85;font-size:11.5px}
+#dashRaiz .dash-camp-parar{border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;transition:background .2s ease,transform .2s ease}
 #dashRaiz .dash-camp-parar:hover{transform:translateY(-1px)}
-#dashRaiz .dash-camp-forcar{gap:10px 12px}
-#dashRaiz .dash-camp-forcar-bot{display:flex;flex:none;margin-left:2px;transition:transform .3s ease}
+#dashRaiz .dash-camp-forcar{gap:7px 10px}
+#dashRaiz .dash-camp-forcar .dash-switch{gap:7px}
+#dashRaiz .dash-camp-forcar .dash-switch span{font-size:12px;line-height:1.25}
+#dashRaiz .dash-camp-forcar-bot{display:flex;flex:none;margin-left:2px;zoom:.85;transition:transform .3s ease}
 #dashRaiz .dash-camp-item:hover .dash-camp-forcar-bot{transform:translateY(-2px) rotate(6deg)}
-#dashRaiz .dash-camp-forcar-btn{border:0;border-radius:999px;background:linear-gradient(180deg,#f7b23b,#e08a06);color:#1c1204;font-weight:800;box-shadow:0 8px 20px #f59e0b3d;transition:filter .2s ease,transform .2s ease,box-shadow .2s ease}
-#dashRaiz .dash-camp-forcar-btn:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 12px 26px #f59e0b59}
+#dashRaiz .dash-camp-forcar-btn{border:0;border-radius:999px;padding:7px 13px;font-size:12.5px;background:linear-gradient(180deg,#f7b23b,#e08a06);color:#1c1204;font-weight:800;box-shadow:0 6px 16px #f59e0b3d;transition:filter .2s ease,transform .2s ease,box-shadow .2s ease}
+#dashRaiz .dash-camp-forcar-btn:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 10px 22px #f59e0b59}
 #dashRaiz .dash-camp-forcar-btn:active:not(:disabled){transform:translateY(0) scale(.98)}
 #dashRaiz .dash-switch i{box-shadow:inset 0 1px 2px #00000080}
 
 /* "ver onde e quando": pílula discreta com seta */
-#dashRaiz .dash-camp-detalhe{margin-top:10px}
-#dashRaiz .dash-camp-detalhe summary{display:inline-flex;align-items:center;gap:9px;padding:8px 15px 8px 13px;border:1px solid #ffffff16;border-radius:999px;background:#ffffff04;font-size:13px;opacity:1;list-style:none;transition:background .2s ease,border-color .2s ease}
+#dashRaiz .dash-camp-detalhe{margin-top:6px}
+#dashRaiz .dash-camp-detalhe summary{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 11px;border:1px solid #ffffff16;border-radius:999px;background:#ffffff04;font-size:12px;opacity:1;list-style:none;transition:background .2s ease,border-color .2s ease}
 #dashRaiz .dash-camp-detalhe summary::-webkit-details-marker{display:none}
 #dashRaiz .dash-camp-detalhe summary::before{content:"";width:6px;height:6px;margin-left:1px;border-right:1.6px solid #a3a3a3;border-bottom:1.6px solid #a3a3a3;transform:rotate(-45deg);transition:transform .2s ease}
 #dashRaiz .dash-camp-detalhe[open] summary::before{transform:rotate(45deg)}
@@ -85,11 +90,11 @@
   #dashRaiz .dash-camp-forcar-bot{display:none}
 }
 @media(max-width:800px){
-  #dashRaiz .dash-camp-item{padding:16px}
-  #dashRaiz .dash-camp-titulo b{font-size:16px}
+  #dashRaiz .dash-camp-item{padding:12px}
+  #dashRaiz .dash-camp-titulo b{font-size:15px}
   #dashRaiz .dash-camp-mascote .hb{zoom:.8}
-  #dashRaiz .dash-camp-barra{margin-top:12px}
-  #dashRaiz .dash-camp-acoes{margin-top:12px;padding-top:12px}
+  #dashRaiz .dash-camp-barra{margin-top:9px}
+  #dashRaiz .dash-camp-acoes{margin-top:9px;padding-top:9px}
 }
 @media(max-width:460px){
   #dashRaiz .dash-camp-mascote{display:none}

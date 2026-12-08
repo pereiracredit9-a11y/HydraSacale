@@ -71,12 +71,32 @@ export function organizarBios(texto) {
 }
 
 // Nome e bio de cada conta, na ordem das contas. Mesmo resultado sempre para a mesma lista (prévia = execução).
+// Bio repetida ganha um enfeite próprio de cada conta: duas contas com o mesmo texto de bio é um dos
+// sinais mais fáceis de ligar um perfil no outro.
+const ENFEITES_BIO = ["✨", "🔥", "💰", "🎯", "🚀", "💥", "📌", "👑"];
 export function variacoesPorConta(contas, { nome = "", bio = "", variarNome = false, variarBio = false, bios = [] } = {}) {
-  const usados = new Set(), lista = variarBio ? bios.filter(Boolean) : [];
-  return contas.map((conta, i) => ({
-    conta,
-    nome: variarNome && nome ? nomeDiferente(nome, conta, usados) : nome,
-    bio: lista.length ? lista[i % lista.length] : bio,
-    bioNumero: lista.length ? (i % lista.length) + 1 : 0,
-  }));
+  const usados = new Set(), vistas = new Set(), lista = variarBio ? bios.filter(Boolean) : [];
+  return contas.map((conta, i) => {
+    let texto = lista.length ? lista[i % lista.length] : bio, repetida = false, unica = true;
+    if (texto && variarBio && vistas.has(sem(texto))) {
+      repetida = true;
+      for (let n = 0; n < ENFEITES_BIO.length; n++) {
+        const enfeite = ENFEITES_BIO[(i + n) % ENFEITES_BIO.length];
+        let tentativa = "";
+        if ((enfeite + " " + texto).length <= LIMITE_BIO) tentativa = enfeite + " " + texto;
+        else if ((texto + " " + enfeite).length <= LIMITE_BIO) tentativa = texto + " " + enfeite;
+        if (tentativa && !vistas.has(sem(tentativa)) && sem(tentativa) !== sem(texto)) { texto = tentativa; unica = true; break; }
+        unica = false;
+      }
+    }
+    if (texto) vistas.add(sem(texto));
+    return {
+      conta,
+      nome: variarNome && nome ? nomeDiferente(nome, conta, usados) : nome,
+      bio: texto,
+      bioNumero: lista.length ? (i % lista.length) + 1 : 0,
+      bioRepetida: repetida,
+      bioUnica: unica,
+    };
+  });
 }

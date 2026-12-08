@@ -133,6 +133,21 @@ const falStudio=new FalStudio({env:process.env,integrations:integracoes});
 const smsbear=new SmsBear({env:process.env});
 const hydraCarteira=new HydraCarteira({store:new HydraStore(integracoes),smsbear,sirius:new HydraSirius({client:siriusMail.client}),pagamentos});
 const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
+// Só na prévia local: o navegador compara esta marca e recarrega sozinho quando um arquivo do painel muda.
+let versaoDevCache={t:0,v:""};
+async function versaoDev(){
+  if(Date.now()-versaoDevCache.t<1000)return versaoDevCache.v;
+  let mais=0,total=0;
+  for(const sub of ["","js","css"]){
+    let nomes=[];try{nomes=await fs.readdir(path.join(P.publico,sub));}catch{continue;}
+    for(const nome of nomes){
+      if(!/\.(mjs|js|css|html)$/i.test(nome))continue;
+      try{const s=await fs.stat(path.join(P.publico,sub,nome));mais=Math.max(mais,s.mtimeMs);total+=s.size;}catch{}
+    }
+  }
+  versaoDevCache={t:Date.now(),v:mais.toString(36)+"-"+total.toString(36)};
+  return versaoDevCache.v;
+}
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'hydrascale.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
 
 async function responder(res, status, dados) {
@@ -359,6 +374,12 @@ function rotas(ref, dependencies = {}) {
       }
       if (caminho.startsWith("/api/") && await admin.ipBloqueado(ipDe(req))) return responder(res, 403, { erro: "Acesso bloqueado pelo administrador." });
       if (caminho === "/api/status") { if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET." }); const sp = await admin.saudePublica(); return responder(res, sp.ok ? 200 : 503, sp); }
+      if (caminho === "/api/dev/versao") {
+        const host = String(req.headers.host || "").replace(/:\d+$/, "").toLowerCase();
+        if (!["localhost", "127.0.0.1", "[::1]", "::1"].includes(host)) return responder(res, 404, { erro: "Não encontrado." });
+        res.setHeader("Cache-Control", "no-store, private");
+        return responder(res, 200, { v: await versaoDev() });
+      }
       // Ativação e revalidação da extensão: vêm da própria extensão (sem cookie), autenticadas pela chave pessoal.
       if (caminho === "/api/extensao-licenca/ativar" || caminho === "/api/extensao-licenca/validar") {
         if (req.method !== "POST") return responder(res, 405, { erro: "Use POST." });
@@ -659,6 +680,7 @@ function rotas(ref, dependencies = {}) {
             if(m==='PUT'&&seg[1]==='contas')return responder(res,200,await contentLibrary.salvarPreferencia(user.id,await lerJSONCorpo(req)));
             if(m==='POST'&&seg[1]==='legendas')return responder(res,200,{variacoes:await variarLegendasIA((await lerJSONCorpo(req,200*1024)).textos)});
             if(m==='POST'&&seg[1]==='upload')return responder(res,200,await contentLibrary.upload(user.id,await lerJSONCorpo(req)));
+            if(m==='POST'&&seg[1]==='limpar')return responder(res,200,await contentLibrary.limpar(user.id,await lerJSONCorpo(req,4096)));
             if(m==='POST'&&seg[1]==='colecoes'&&seg.length===2)return responder(res,200,await contentLibrary.salvar(user.id,await lerJSONCorpo(req,2*1024*1024)));
             if(m==='GET'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.detalhe(user.id,seg[2]));
             if(m==='PUT'&&seg[1]==='colecoes'&&seg.length===3)return responder(res,200,await contentLibrary.renomear(user.id,seg[2],await lerJSONCorpo(req)));

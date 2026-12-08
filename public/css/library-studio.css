@@ -105,3 +105,34 @@
 [data-theme=light] #libraryStudio .lb-faixa.recomendado{color:#92400e}
 [data-theme=light] #libraryStudio .lb-faixa.risco{color:#991b1b}
 @media(max-width:620px){#libraryStudio .lb-ritmos.lb-escolha-dia{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#libraryStudio .lb-ritmos.lb-escolha-dia>b,#libraryStudio .lb-ritmos.lb-escolha-dia>.lb-faixa{grid-column:1/-1}#libraryStudio .lb-ritmos.lb-escolha-dia>button{min-width:0}#libraryStudio .lb-ritmos.lb-escolha-dia>.lb-faixa{justify-content:center}}
+
+/* Importacao: tags de aparelho na limpeza de metadados. */
+.lb-studio .lb-aparelho{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;max-width:370px;margin-top:13px;padding:9px 11px;border:1px solid var(--lb-line);border-radius:10px;background:#ffffff04;text-align:center}
+.lb-studio .lb-aparelho b{font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--lb-muted);font-weight:600}
+.lb-studio .lb-aparelho select{flex:0 1 auto;min-height:29px;border-radius:7px;border:1px solid #ffffff1c;background:#0f1217;color:#e2e8f2;font-size:11px;padding:5px 8px;cursor:pointer}
+.lb-studio .lb-aparelho select:focus-visible{outline:2px solid var(--lb-accent);outline-offset:2px}
+.lb-studio .lb-aparelho em{flex:1 1 100%;font-size:9px;line-height:1.5;color:var(--lb-muted);font-style:normal}
+
+/* Variação por conta: cada perfil recebe um arquivo diferente do mesmo conteúdo. */
+.lb-studio .lb-variacao{margin-top:14px;padding:14px 16px;border:1px solid var(--lb-line);border-radius:12px;background:#ffffff04;display:grid;gap:10px}
+.lb-studio .lb-variacao>div{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;justify-content:space-between}
+.lb-studio .lb-variacao p{flex:1 1 280px;margin:0;font-size:11px;line-height:1.6}
+.lb-studio .lb-variacao label{display:grid;gap:5px;font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--lb-muted);font-weight:600}
+.lb-studio .lb-variacao select{min-height:31px;border-radius:7px;border:1px solid #ffffff1c;background:#0f1217;color:#e2e8f2;font-size:11px;padding:6px 9px;cursor:pointer}
+.lb-studio .lb-variacao select:focus-visible{outline:2px solid var(--lb-accent);outline-offset:2px}
+.lb-studio .lb-variacao em{font-size:9px;line-height:1.5;color:var(--lb-muted);font-style:normal}
+
+/* Separação entre contas: legenda, horário, aparelho e mídia sem repetir. */
+.lb-studio .lb-separacao{margin-top:12px;padding:14px 16px;border:1px solid var(--lb-line);border-radius:12px;background:#ffffff04;display:grid;gap:10px}
+.lb-studio .lb-sep-chips{display:flex;flex-wrap:wrap;gap:8px}
+.lb-studio .lb-sep-chip{display:inline-flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid #ffffff1c;font-size:10px;color:var(--lb-muted)}
+.lb-studio .lb-sep-chip b{font-size:12px;color:#e8eef8}
+.lb-studio .lb-sep-chip.is-ok{border-color:#22c55e55;background:#22c55e12}
+.lb-studio .lb-sep-chip.is-ok b{color:#4ade80}
+.lb-studio .lb-sep-chip.is-alerta{border-color:#f59e0b55;background:#f59e0b12}
+.lb-studio .lb-sep-chip.is-alerta b{color:#fbbf24}
+.lb-studio .lb-sep-problemas{margin:0;padding-left:18px;display:grid;gap:4px;font-size:10px;line-height:1.5;color:var(--lb-muted)}
+.lb-studio .lb-sep-problemas .is-erro{color:#fca5a5}
+.lb-studio .lb-sep-problemas .is-aviso{color:#fcd34d}
+.lb-studio .lb-sep-ok{margin:0;font-size:10px;line-height:1.5;color:#4ade80}
+
