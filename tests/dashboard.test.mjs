@@ -46,9 +46,10 @@ test('Stories guardados continuam no histórico após expirarem, isolados pelo d
 test('erros da Meta são traduzidos sem expor mensagens técnicas',()=>{assert.match(erroDashboard({status:429,message:'rate limit'}),/pausa/);assert.match(erroDashboard(Error('OAuth token 190 secret')),/Reconecte/);assert.match(erroDashboard(Error('permission denied')),/Autorize/);assert.doesNotMatch(erroDashboard(Error('internal raw provider detail secret')),/secret|provider/);});
 
 import {seloContaDashboard} from '../public/js/dashboard.mjs';
-test('selo distingue suspeita de suspensão de indicação explícita',()=>{
+test('selo distingue leitura indisponível de suspensão explícita',()=>{
   assert.equal(seloContaDashboard({erro:null}),null);
-  assert.equal(seloContaDashboard({erro:'Reconecte esta conta para atualizar os dados.'}).titulo,'Possível suspensão');
+  assert.equal(seloContaDashboard({erro:'Reconecte esta conta para atualizar os dados.'}).titulo,'Sem leitura');
+  assert.equal(seloContaDashboard({erro:'Reconecte esta conta para atualizar os dados.'}).confirmada,false);
   assert.equal(seloContaDashboard({erro:erroDashboard(Error('Instagram account suspended'))}).titulo,'Suspensa');
 });
 
