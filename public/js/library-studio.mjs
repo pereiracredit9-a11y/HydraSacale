@@ -1,11 +1,11 @@
 import {revisaoConta} from './library-review.mjs';
-import {aposAgendamentos} from './library-after-queue.mjs?v=ultimo1';
+import {aposAgendamentos} from './library-after-queue.mjs?v=ultimo2';
 import {mascote,cenaHeroi} from './mascote.mjs?v=4.191.0';
 import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.191.0';
-import {planoPadrao,normalizarPlano,formatoPublicacao,categoriaDe,selecionarCategoria,organizarPosts,ritmo,indicesVisiveis,resumoPlano} from './library-plans.mjs?v=4.192.0-conta2';
+import {planoPadrao,normalizarPlano,formatoPublicacao,categoriaDe,selecionarCategoria,organizarPosts,ritmo,indicesVisiveis,resumoPlano} from './library-plans.mjs?v=4.192.0-conta3';
 import {vPlanos,vGruposLegendas,vPreferenciaConta,vFormatoEditor} from './library-plan-view.mjs?v=4.191.0';
 import {casarDesempenho,escolherMelhores,aplicarMelhores} from './library-repost.mjs?v=4.191.0';
-import {importarBiblioteca,rotinaPadrao,horariosRotina,validarConteudo,erroDeEnvio} from './library-model.mjs?v=ultimo1';
+import {importarBiblioteca,rotinaPadrao,horariosRotina,validarConteudo,erroDeEnvio} from './library-model.mjs?v=ultimo2';
 import {montarPlano,executarPlano,chaveDestino,aparelhosPorConta,separarLegendas} from './profile-batch.mjs';
 import {auditarCampanha} from './separacao-contas.mjs?v=2';
 import {criarRepositorioRascunhos,contextoRascunhosStory} from './story-drafts.mjs';
@@ -13,7 +13,7 @@ import {fonteCampanha,pararCampanha,reabrirCampanha,resumoParada,forcarCampanha}
 import {nomeComBandeiras} from './bandeiras-nome.mjs?v=1';
 import {confirmar} from './confirmar.mjs?v=1';
 import {planoAdicionarContas,contasLivres,escolherContas} from './campaign-add-accounts.mjs?v=2';
-import {rotinaNova,rotinaPorDia,vPostsPorDia,prepararPlanoEspalhado,replanejarEspalhado,espalharLista} from './campaign-spread.mjs?v=1';
+import {rotinaNova,rotinaPorDia,vPostsPorDia,prepararPlanoEspalhado,replanejarEspalhado,espalharLista} from './campaign-spread.mjs?v=2';
 import {criarCacheMidias} from './library-media-cache.mjs?v=1';
 import {secaoStoryDiario,instalarStoryDiario} from './story-diario-view.mjs?v=5';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

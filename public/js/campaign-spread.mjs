@@ -1,6 +1,6 @@
 // Contra queda em massa: cada conta posta num minuto próprio, no máximo 12 por dia e nunca dois no mesmo horário.
 // Só vale para rotinas novas (rotina.espalhar); campanhas que já existem continuam exatamente como estavam.
-import {janelaRotina} from './library-model.mjs?v=ultimo1';
+import {janelaRotina} from './library-model.mjs?v=ultimo2';
 import {prepararPlanoContas,replanejar} from './library-plans.mjs?v=4.192.0-conta2';
 
 export const POR_DIA_MAX=12,POR_DIA_PADRAO=5;

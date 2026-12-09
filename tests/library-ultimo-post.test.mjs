@@ -4,7 +4,12 @@ import assert from 'node:assert/strict';
 import {horariosRotina,postsPorDia,rotinaPadrao} from '../public/js/library-model.mjs';
 import {ritmo} from '../public/js/library-plans.mjs';
 
-const base={...rotinaPadrao(),fuso:'America/Sao_Paulo',dias:[0,1,2,3,4,5,6]};
+const base={...rotinaPadrao(),intervalo:60,fuso:'America/Sao_Paulo',dias:[0,1,2,3,4,5,6]};
+test('padrão novo: 5 publicações por dia, 08:00 até 20:00 a cada 3 h', () => {
+  const r=rotinaPadrao();
+  assert.equal(postsPorDia(r),5);
+  assert.deepEqual(horariosRotina(5,{...r,data:'2026-12-05',proximo:false,fuso:'America/Sao_Paulo'}).map(x=>x.slice(11)),['08:00','11:00','14:00','17:00','20:00']);
+});
 test('08:00 até 20:00 a cada 1 h: 13 posts, o último às 20:00', () => {
   const t=horariosRotina(13,{...base,data:'2026-12-05',proximo:false});
   assert.equal(t[0].slice(11),'08:00');assert.equal(t.at(-1).slice(11),'20:00');assert.equal(postsPorDia(base),13);

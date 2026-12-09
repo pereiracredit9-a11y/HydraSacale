@@ -81,3 +81,12 @@ test('painel conclui lotes e para ao trocar sessão ou receber erro, sem repetir
  await assert.rejects(decidirLimiteDiario({id:'camp'},{},async()=>{throw Error('Não deve chamar');},{vigente:()=>false}),/sessão mudou/);
  n=0;await assert.rejects(decidirLimiteDiario({id:'camp'},{},async()=>{n++;return {pendentes:2,erro:'Falha no provedor'};}),/Falha no provedor/);assert.equal(n,1);
 });
+test('conta nova: limite diário efetivo segue a rampa de aquecimento',()=>{
+ const f=fixture({publicados:0,quantidade:12});
+ const nova=resumoLimiteDiario(f.c,DESTINO,[...f.items.values()],{agora:AGORA,idadeMs:0});
+ assert.equal(nova.limite,1);assert.equal(nova.limiteConfigurado,12);assert.equal(nova.aquecimento,1);
+ const veteran=resumoLimiteDiario(f.c,DESTINO,[...f.items.values()],{agora:AGORA,idadeMs:30*86400000});
+ assert.equal(veteran.limite,12);assert.equal(veteran.aquecimento,undefined);
+ f.c.preferencias={[DESTINO]:{personalizar:true,rotina:{quantidade:1}}};
+ assert.equal(resumoLimiteDiario(f.c,DESTINO,[...f.items.values()],{agora:AGORA,idadeMs:6*86400000}).limite,1);
+});

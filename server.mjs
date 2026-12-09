@@ -660,8 +660,9 @@ function rotas(ref, dependencies = {}) {
               const r=await contentLibrary.diario(user.id,seg[2],b,async(c,destino,salvar)=>{
                 const [integracao,conta]=destino.split('/'),ctx=await integracoes.contexto(user.id,integracao,conta,estudio);
                 try{
-                  if(!b){const cfg=await ctx.estudio.config();return resumoLimiteDiario(c,destino,await ctx.estudio.itens.listar(),{fuso:cfg.fuso});}
-                  return await ajustarLimiteDiario(ctx.estudio,c,destino,b,{salvar,checkpoint:()=>integracoes.commit(ctx,{agenda:true})});
+                  const emitida=Date.parse(ctx.criadoEm||''),idadeMs=Number.isFinite(emitida)?Date.now()-emitida:undefined;
+                  if(!b){const cfg=await ctx.estudio.config();return resumoLimiteDiario(c,destino,await ctx.estudio.itens.listar(),{fuso:cfg.fuso,idadeMs});}
+                  return await ajustarLimiteDiario(ctx.estudio,c,destino,b,{salvar,checkpoint:()=>integracoes.commit(ctx,{agenda:true}),idadeMs});
                 }finally{
                   // O contexto cloud é uma pasta temporária criada pelo IntegrationManager.
                   if(ctx.cloud&&ctx.raiz){const alvo=path.resolve(ctx.raiz),temp=path.resolve(os.tmpdir());if(path.dirname(alvo)===temp&&path.basename(alvo).startsWith('estudio-contexto-'))await fs.rm(alvo,{recursive:true,force:true});}

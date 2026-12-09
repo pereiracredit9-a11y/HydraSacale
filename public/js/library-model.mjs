@@ -1,7 +1,7 @@
 import {organizarPerfil,organizarPerfis,abrirEntradas} from './profile-archive.mjs';
 // Várias partes ZIP viram um acervo só. O nome de cada mídia ganha o número do grupo para não colidir.
 async function juntarPartes(files){const grupos=await organizarPerfis(files),posts=[],avisos=[],origem=new Map();grupos.forEach((g,n)=>{avisos.push(...g.avisos);for(const p of g.posts)posts.push({...p,midias:p.midias.map(m=>{const chave=grupos.length>1?n+'/'+m:m;origem.set(chave,[g,m]);return chave;})});});return {avisos,posts,abrir:async chave=>{const o=origem.get(chave);if(!o)throw Error('Mídia ausente: '+chave);return o[0].abrir(o[1]);}};}
-export const rotinaPadrao=()=>({data:new Date().toLocaleDateString('sv-SE'),proximo:true,hora:'08:00',fim:'20:00',ultimoFixo:true,quantidade:13,intervalo:60,dias:[0,1,2,3,4,5,6]});
+export const rotinaPadrao=()=>({data:new Date().toLocaleDateString('sv-SE'),proximo:true,hora:'08:00',fim:'20:00',ultimoFixo:true,quantidade:5,intervalo:180,dias:[0,1,2,3,4,5,6]});
 const doisDigitos=n=>String(n).padStart(2,'0');
 const relogio=(d,fuso)=>{if(!fuso)return d.getFullYear()+'-'+doisDigitos(d.getMonth()+1)+'-'+doisDigitos(d.getDate())+'T'+doisDigitos(d.getHours())+':'+doisDigitos(d.getMinutes());const p=Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{timeZone:fuso,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;};
 const minutos=t=>Number(t.slice(0,2))*60+Number(t.slice(3));

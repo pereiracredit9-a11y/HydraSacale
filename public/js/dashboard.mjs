@@ -64,9 +64,11 @@ const ocultasAtuais=()=>lerOcultas(estado.chave||'local'); // por dono (login); 
 // Selos do cartão (último post, sem post, não postou). Só usa o que já está carregado: o relógio recalcula sem API.
 function selosDaConta(key,agora=Date.now()){
  const d=estado.dados.find(x=>keyConta(x)===key),conta=(estado.contas||[]).find(x=>keyConta(x)===key);
- if(d?.foraDoAr)return vSelos([{tipo:'atraso',texto:'Publicação recusada em '+quando(d.foraDoAr.desde),titulo:d.foraDoAr.motivo}],esc);
+ const r=d?.ritmo,cheio=!!r&&r.publicadosHoje>=r.limite;
+ const aquec=r?vSelos([{tipo:r.liberado?'ok':cheio?'atencao':'neutro',texto:r.liberado?'Liberado hoje: '+r.publicadosHoje+'/'+r.limite:cheio?'Aquecimento: pausa até amanhã':'Aquecimento '+r.publicadosHoje+'/'+r.limite+' hoje',titulo:r.liberado?'Liberação manual para hoje: até '+r.limite+' publicações. Amanhã a rampa volta sozinha.':'Conta com '+r.idadeDias+' dia(s) de uso. Nesta fase a Meta aceita até '+r.limite+' publicação(ões) por dia.'+(cheio?' O restante fica para o dia seguinte, para a conta não cair.':' Já saíram '+r.publicadosHoje+' hoje.')}],esc):'';
+ if(d?.foraDoAr)return vSelos([{tipo:'atraso',texto:'Publicação recusada em '+quando(d.foraDoAr.desde),titulo:d.foraDoAr.motivo}],esc)+aquec;
  const campanhas=(estado.campanhas||[]).filter(c=>c?.agenda?.[key]?.length&&!['rascunho','parada'].includes(c.status)).map(c=>{const r=rodadaAtual({...c,agenda:{[key]:c.agenda[key]}},new Date(agora),d?[d]:[],conta?[conta]:[]);const limpos=atrasosDispensados(guardaPadrao(),estado.chave,c.id);return {lista:c.agenda[key],semPost:(r.linhas[0]?.semPost||[]).filter(h=>!limpos.has(key+'@'+h))};});
- return vSelos(selosConta(d,{agora,campanhas}),esc);
+ return aquec+vSelos(selosConta(d,{agora,campanhas}),esc);
 }
 function numeroConta(c){return (estado.contas || []).findIndex(x=>keyConta(x)===keyConta(c))+1;}
 function dadosFiltrados(todas=false){return estado.dados.filter(d=>todas||!estado.filtro||keyConta(d)===estado.filtro).map(d=>{if(!estado.formato)return d;if(estado.formato==='story'&&d.disponibilidade?.stories===false)return {...d,posts:[],totais:{posts:null,views:null,curtidas:null,comentarios:null},parcial:true};const posts=(d.posts||[]).filter(p=>(p.formato||'post')===estado.formato),soma=k=>!posts.length?0:posts.some(p=>p[k]!=null)?posts.reduce((s,p)=>s+(p[k]||0),0):null;return {...d,posts,totais:d.erro?d.totais:{posts:posts.length,views:soma('views'),curtidas:soma('curtidas'),comentarios:soma('comentarios')}};});}

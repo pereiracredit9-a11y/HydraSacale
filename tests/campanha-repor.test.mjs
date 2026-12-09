@@ -95,7 +95,8 @@ test("automático por conta: repõe um por vez", async () => {
 test("painel tem a chave de reposição e o botão de forçar só a conta; rotas repõem sozinhas", async () => {
   const d = await fs.readFile(new URL("../public/js/dashboard.mjs", import.meta.url), "utf8");
   assert.match(d, /data-dash-repor=/);
-  assert.match(d, /Repor horário perdido com outro post/);
+  assert.match(d, /Repor horário<\/span>/);
+  assert.match(d, /o último da fila é publicado no lugar/);
   assert.match(d, /data-dash-forcar-conta=/);
   assert.match(d, /Forçar só esta conta/);
   const s = await fs.readFile(new URL("../server.mjs", import.meta.url), "utf8");
