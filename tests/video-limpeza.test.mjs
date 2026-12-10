@@ -14,7 +14,9 @@ test("vídeo limpo perde o original e ganha as tags do aparelho", () => {
   assert.match(junto(args), /-map_metadata -1/);
   assert.match(junto(args), /-map_metadata:s -1/);
   assert.match(junto(args), /-map_chapters -1/);
-  assert.match(junto(args), /-c copy/);
+  assert.match(junto(args), /-c:v libx264/);
+  assert.match(junto(args), /-bsf:v filter_units=remove_types=6/);
+  assert.match(junto(args), /-brand mp42/);
   assert.match(junto(args), /-movflags \+faststart\+use_metadata_tags/);
   assert.match(junto(args), /make=Apple/);
   assert.match(junto(args), /model=iPhone 15 Pro/);

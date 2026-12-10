@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {webcrypto} from 'node:crypto';
-import {vMaturador} from '../public/js/maturador-view.mjs';
+import {vPreparacaoInstagram} from '../public/js/maturador-instagram.mjs';
 import {selecionarAbaInstagram,estadoInstagram,reservarFotosFeed} from '../public/js/maturador-instagram.mjs';
 import {vRotinaInstagram} from '../public/js/maturador-rotina.mjs';
 import {perfisDaRegiao} from '../public/js/maturador-regioes.mjs';
@@ -61,7 +61,7 @@ test('fechar aba pausa e reinício do Chrome preserva progresso sem repetir aç�
   const x=await fixture();await x.start();x.events.removed(11);await new Promise(r=>setTimeout(r,0));assert.equal((await x.call({tipo:'ESTUDIO_MAT_STATUS',ownerKey:'u/i/a'})).job.status,'pausado');
 });
 test('painel de preparação funciona sem conta de publicação conectada e escapa a bio',()=>{
-  const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');let html=vMaturador(S,escape);assert.match(html,/Preparar Instagram/);S.maturador.instagram.aberto=true;S.maturador.instagram.config.bio='<img src=x onerror=alert(1)>';html=vMaturador(S,escape);assert.match(html,/matInstagramForm/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/Criar conta/);assert.match(html,/Etapa 1 de 3/);assert.equal(html.match(/data-mat-pane=/g).length,3);assert.match(html,/name="nomePerfil"/);assert.match(html,/Mais opções/);
+  const S={loginUsuario:{id:'u'},estado:{},integracoes:[],maturador:{}};const escape=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');const a=estadoInstagram(S);let html=vPreparacaoInstagram(S,S.maturador,escape);assert.match(html,/Preparar Instagram/);a.aberto=true;a.config.bio='<img src=x onerror=alert(1)>';html=vPreparacaoInstagram(S,S.maturador,escape);assert.match(html,/matInstagramForm/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img src=x/);assert.match(html,/Criar conta/);assert.match(html,/Etapa 1 de 3/);assert.equal(html.match(/data-mat-pane=/g).length,3);assert.match(html,/name="nomePerfil"/);assert.match(html,/Mais opções/);
 });
 test('seleção usa a conta do Maturador, descarta aba incompatível e exige escolha quando ambígua',()=>{
   const abas=[{id:1,username:'outra',sessionLooksActive:true},{id:2,username:'ana',sessionLooksActive:true},{id:3,username:'ana',sessionLooksActive:false}];assert.equal(selecionarAbaInstagram(abas,'@Ana',1).id,2);assert.equal(selecionarAbaInstagram(abas,'inexistente',2),null);abas.push({id:4,username:'ana',sessionLooksActive:true});assert.equal(selecionarAbaInstagram(abas,'ana'),null);assert.equal(selecionarAbaInstagram(abas,'ana',4).id,4);

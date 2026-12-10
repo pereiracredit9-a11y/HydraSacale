@@ -3,11 +3,38 @@
 // depender da conta logada no navegador e SEM abrir aba do Instagram.
 // A autenticação é o mesmo token IGT:2 que o transporte já usa; nenhuma senha é lida ou guardada.
 (() => {
-  const CONTAS = "estudioCofreContas", SELECIONADA = "estudioCofreSelecionada";
+  const CONTAS = "estudioCofreContas", SELECIONADA = "estudioCofreSelecionada", DISPOSITIVO = "estudioDispositivo";
   const RULE = 88771;
   const USER_AGENT = "Instagram 449.0.0.52.84 Android (34/14; 480dpi; 1344x2992; Google/google; Pixel 8 Pro; husky; husky; en_US; 1079242191)";
+  const APARELHOS = ["ios", "macbook", "android"];
   const limpo = u => String(u || "").replace(/^@/, "").trim().toLowerCase();
-  const novoDeviceId = () => crypto.randomUUID();
+  let dispositivoAtual = "android";
+  // Hash estável do dispositivo: o mesmo aparelho escolhido + a mesma conta
+  // sempre devolvem o mesmo X-IG-Device-ID; trocar de aparelho muda o hash.
+  function novoDeviceId(username) {
+    const base = `IG|${dispositivoAtual}|${limpo(username)}`;
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < base.length; i++) {
+      h1 ^= base.charCodeAt(i); h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 = (Math.imul(h2 ^ base.charCodeAt(i), 0x85ebca6b) + Math.imul(i + 1, 0xc2b2ae35)) >>> 0;
+    }
+    const hex = (n, tam = 8) => (n >>> 0).toString(16).padStart(tam, "0");
+    const corpo = hex(h1) + hex(h2) + hex(Math.imul(h1, 31) ^ h2) + hex((h1 ^ h2) >>> 0);
+    return `${corpo.slice(0, 8)}-${corpo.slice(8, 12)}-4${corpo.slice(13, 16)}-a${corpo.slice(17, 20)}-${corpo.slice(20, 32)}`;
+  }
+  async function carregarDispositivo() {
+    try {
+      const v = (await chrome.storage.local.get(DISPOSITIVO))[DISPOSITIVO];
+      if (APARELHOS.includes(v)) dispositivoAtual = v;
+    } catch { /* fica no padrão */ }
+    return dispositivoAtual;
+  }
+  async function definirDispositivo(d) {
+    dispositivoAtual = APARELHOS.includes(d) ? d : "android";
+    await chrome.storage.local.set({ [DISPOSITIVO]: dispositivoAtual });
+    return { dispositivo: dispositivoAtual };
+  }
+  carregarDispositivo();
 
   async function mapa() { return (await chrome.storage.local.get(CONTAS))[CONTAS] || {}; }
   async function gravar(m) { await chrome.storage.local.set({ [CONTAS]: m }); }
@@ -18,7 +45,7 @@
     return {
       Authorization: "Bearer IGT:2:" + btoa(JSON.stringify({ ds_user_id: String(e.uid), sessionid: e.sessionid, should_use_header_over_cookies: true })),
       "X-IG-App-ID": "567067343352427", "X-IG-Capabilities": "3brTv10=", "X-IG-WWW-Claim": "0",
-      "X-IG-Device-ID": e.deviceId || novoDeviceId(), "X-CSRFToken": e.csrftoken || "", "Accept-Language": "pt-BR,en-US;q=0.8",
+      "X-IG-Device-ID": e.deviceId || novoDeviceId(e.username), "X-CSRFToken": e.csrftoken || "", "Accept-Language": "pt-BR,en-US;q=0.8",
     };
   }
 
@@ -37,7 +64,7 @@
     const e = await obter(username);
     if (!e?.sessionid || !/^\d+$/.test(String(e.uid || ""))) return null;
     await instalarRegraUA();
-    return { uid: String(e.uid), deviceId: e.deviceId || novoDeviceId(), headers: cabecalhos(e), conta: limpo(e.username) };
+    return { uid: String(e.uid), deviceId: e.deviceId || novoDeviceId(e.username), headers: cabecalhos(e), conta: limpo(e.username) };
   }
 
   // Descobre a conta a partir de um sessionid. O sessionid web já começa com o id numérico.
@@ -105,7 +132,7 @@
     const atual = m[info.username] || {};
     m[info.username] = {
       ...atual, username: info.username, nome: info.nome, sessionid, uid: info.uid,
-      csrftoken: csrftoken || atual.csrftoken || "", deviceId: atual.deviceId || novoDeviceId(),
+      csrftoken: csrftoken || atual.csrftoken || "", deviceId: atual.deviceId || novoDeviceId(info.username),
       adicionadoEm: new Date().toISOString(), verificadoEm: new Date().toISOString(), temLink: info.temLink,
     };
     await gravar(m);
@@ -152,5 +179,5 @@
     return { username: info.username, uid: info.uid, temLink: info.temLink };
   }
 
-  globalThis.EstudioContaCofre = { importar, listar, selecionar, remover, verificar, obter, sessao, selecionada, extrairCookies };
+  globalThis.EstudioContaCofre = { importar, listar, selecionar, remover, verificar, obter, sessao, selecionada, extrairCookies, definirDispositivo, carregarDispositivo };
 })();

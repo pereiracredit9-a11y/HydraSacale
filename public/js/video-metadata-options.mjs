@@ -1,9 +1,12 @@
 import {limparMetadadosVideo} from './video-metadata.mjs';
 
 export const aparelhosVideo = {nenhum: null, iphone: ['Apple','iPhone'],
+  macbook:['Apple','MacBook Pro'],
   iphone13:['Apple','iPhone 13'],iphone14:['Apple','iPhone 14'],iphone15:['Apple','iPhone 15'],iphone16:['Apple','iPhone 16'],iphone17:['Apple','iPhone 17'],
   samsung: ['Samsung','Galaxy'],s21:['Samsung','Galaxy S21'],s22:['Samsung','Galaxy S22'],s23:['Samsung','Galaxy S23'],s24:['Samsung','Galaxy S24'],s24ultra:['Samsung','Galaxy S24 Ultra'],s25:['Samsung','Galaxy S25'],s25ultra:['Samsung','Galaxy S25 Ultra'],
   motorola:['Motorola','Moto G'],motog34:['Motorola','Moto G34'],motog54:['Motorola','Moto G54'],motog84:['Motorola','Moto G84'],motog85:['Motorola','Moto G85'],pixel: ['Google','Pixel']};
+// Escolha de aparelho do criador → preset de metadados do vídeo.
+export const APARELHO_CRIADOR = {ios: 'iphone15', macbook: 'macbook', android: 's24'};
 const opcoesAparelhos=Object.entries(aparelhosVideo).map(([id,v])=>[id,v?(v[0]==='Apple'?'Apple '+v[1]:v[0]+' '+v[1])+' — declarado':'Sem identificação (recomendado)']);
 export function opcoesMetadados(o = {}) {
   if (!o || typeof o !== 'object' || (o.limpar !== undefined && typeof o.limpar !== 'boolean') || (o.aparelho !== undefined && !Object.hasOwn(aparelhosVideo,o.aparelho))) throw Object.assign(Error('Opções de metadados inválidas.'),{status:400});

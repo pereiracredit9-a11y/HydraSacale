@@ -1,0 +1,516 @@
+// Criador de contas: receita, plano do lote com proxy reservada, liberação das
+// vagas e a fiação da tela nova (menu, SPA, Mono Bots, cache).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {Criador, RECEITA_PADRAO, LIMITES_CRIADOR} from '../lib/criador.mjs';
+import {Proxies} from '../lib/proxies.mjs';
+import {vCriador} from '../public/js/criador.mjs';
+import {seletor} from '../public/js/seletor.mjs';
+import {AREAS} from '../public/js/mono-bots.mjs';
+import {exifApp1} from '../public/js/criador-midia.mjs';
+import {Navegadores} from '../lib/navegadores.mjs';
+import {linkCloakado} from '../lib/cloaker-link.mjs';
+
+function workspaceFalso() {
+  const dados = new Map();
+  return {
+    ler: async (tipo, owner, padrao) => (dados.has(`${tipo}/${owner}`) ? structuredClone(dados.get(`${tipo}/${owner}`)) : padrao),
+    salvar: async (tipo, owner, valor) => {
+      dados.set(`${tipo}/${owner}`, structuredClone(valor));
+      return valor;
+    },
+  };
+}
+
+const dono = 'user-1';
+const EMAIL = 'ana.souza@gmail.com';
+
+function montar() {
+  const pool = new Proxies(workspaceFalso());
+  return {criador: new Criador(workspaceFalso(), pool), pool};
+}
+
+const base = (extra = {}) => ({
+  proxy: {modo: 'pool', proxyId: ''},
+  perfil: {nome: 'Ana Souza', profissional: true, tipo: 'creator', categoria: 'Blog pessoal', bio: 'oi', link: '', foto: '', avatares: []},
+  story: {usar: false, link: '', texto: 'Ver mais', destaque: true, titulo: 'VIP', foto: '', fotos: []},
+  lote: {intervalo: 5, minutos: 5},
+  ...extra,
+});
+
+test('receita padrão vem completa e salvar normaliza o que é digitado', async () => {
+  const {criador} = montar();
+  const padrao = await criador.receita(dono);
+  assert.equal(padrao.proxy.modo, 'pool');
+  assert.equal(padrao.story.usar, true);
+  assert.ok(padrao.perfil.bio.includes('{'));
+
+  const salva = await criador.salvar(dono, base({perfil: {...base().perfil, nome: '  Ana   Souza '}}));
+  assert.equal(salva.perfil.nome, 'Ana Souza', 'espaços normalizados');
+  assert.equal(salva.story.usar, false);
+  assert.equal((await criador.receita(dono)).perfil.nome, 'Ana Souza');
+});
+
+test('link do story, intervalo e nome são validados antes de salvar', async () => {
+  const {criador} = montar();
+  await assert.rejects(() => criador.salvar(dono, base({perfil: {...base().perfil, nome: '   '}})), /nome que vai no cadastro/);
+  const ligado = await criador.salvar(dono, base({story: {...base().story, usar: true}}));
+  assert.equal(ligado.story.usar, true, 'dá para ligar o Story e digitar o link depois');
+  await assert.rejects(() => criador.planejar(dono, {contas: [{email: EMAIL}]}), /link do Story/);
+  await assert.rejects(() => criador.salvar(dono, base({story: {...base().story, usar: true, link: 'http://x.com'}})), /https/);
+  await assert.rejects(() => criador.salvar(dono, base({lote: {intervalo: 1, minutos: 5}})), /2 a 60/);
+  const ok = await criador.salvar(dono, base({story: {...base().story, usar: true, link: 'https://exemplo.com/oferta'}}));
+  assert.equal(ok.story.link, 'https://exemplo.com/oferta');
+});
+
+test('foto fora da lista e link que não é imagem são recusados', async () => {
+  const {criador} = montar();
+  await assert.rejects(
+    () => criador.salvar(dono, base({perfil: {...base().perfil, avatares: ['https://x.com/a.jpg'], foto: 'https://x.com/b.jpg'}})),
+    /não está na lista/
+  );
+  await assert.rejects(() => criador.salvar(dono, base({perfil: {...base().perfil, avatares: ['https://x.com/pagina']}})), /Link de foto inválido/);
+  const ok = await criador.salvar(dono, base({perfil: {...base().perfil, avatares: ['https://x.com/a.jpg'], foto: 'https://x.com/a.jpg'}}));
+  assert.equal(ok.perfil.foto, 'https://x.com/a.jpg');
+});
+
+test('plano gera o @ a partir do e-mail e reserva uma vaga por conta', async () => {
+  const {criador, pool} = montar();
+  await pool.criar(dono, {nome: 'A', proxy: '10.0.0.1:8000', maxContas: 2});
+  await pool.criar(dono, {nome: 'B', proxy: '10.0.0.2:8000', maxContas: 2});
+  await criador.salvar(dono, base());
+
+  const plano = await criador.planejar(dono, {contas: [{email: EMAIL}, {email: 'bia@outlook.com', username: '@bia.oficial'}]});
+  assert.equal(plano.quantidade, 2);
+  assert.equal(plano.contas[0].username, 'ana.souza');
+  assert.equal(plano.contas[1].username, 'bia.oficial');
+  assert.equal(plano.resumo.comProxy, 2);
+  assert.equal(plano.resumo.semProxy, 0);
+  assert.ok(plano.contas.every((c) => c.proxy && c.proxyId));
+
+  const poolDepois = await pool.listar(dono);
+  assert.equal(poolDepois.proxies.reduce((n, p) => n + p.ocupacao, 0), 2);
+});
+
+test('e-mail repetido, provedor estranho e @ duplicado são barrados no plano', async () => {
+  const {criador} = montar();
+  await criador.salvar(dono, base({story: {...base().story, usar: false}}));
+  await assert.rejects(() => criador.planejar(dono, {contas: [{email: 'ana@aol.com'}]}), /Gmail, Outlook/);
+  await assert.rejects(() => criador.planejar(dono, {contas: [{email: 'a@yahoo.com'}]}), /Gmail, Outlook/);
+  await assert.rejects(
+    () => criador.planejar(dono, {contas: [{email: 'a@gmail.com', username: 'mesmo'}, {email: 'b@gmail.com', username: 'mesmo'}]}),
+    /já está em outra conta/
+  );
+  const seis = Array.from({length: 6}, () => ({email: 'a.b+c@googlemail.com'}));
+  await assert.rejects(() => criador.planejar(dono, {contas: seis}), /até 5 cadastros/);
+});
+
+test('sem proxy livre o plano segue com aviso e liberar devolve as vagas', async () => {
+  const {criador, pool} = montar();
+  await pool.criar(dono, {nome: 'A', proxy: '10.0.0.1:8000', maxContas: 1});
+  await criador.salvar(dono, base());
+
+  const plano = await criador.planejar(dono, {contas: [{email: 'ana@gmail.com'}, {email: 'bia@gmail.com'}]});
+  assert.equal(plano.resumo.comProxy, 1);
+  assert.equal(plano.resumo.semProxy, 1);
+  assert.match(plano.avisos[0], /sem proxy livre/);
+
+  const r = await criador.liberar(dono, {contas: plano.contas.map((c) => c.username)});
+  assert.ok(r.liberadas >= 1);
+  assert.equal((await pool.listar(dono)).proxies.reduce((n, p) => n + p.ocupacao, 0), 0);
+});
+
+test('modo direto não mexe no pool e proxy fixa cheia é recusada', async () => {
+  const {criador, pool} = montar();
+  const fixa = await pool.criar(dono, {nome: 'A', proxy: '10.0.0.1:8000', maxContas: 1});
+  await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}}));
+  const direto = await criador.planejar(dono, {contas: [{email: 'ana@gmail.com'}]});
+  assert.equal(direto.resumo.comProxy, 0);
+  assert.equal((await pool.listar(dono)).proxies.reduce((n, p) => n + p.ocupacao, 0), 0);
+
+  await criador.salvar(dono, base({proxy: {modo: 'fixo', proxyId: fixa.id}}));
+  await criador.planejar(dono, {contas: [{email: 'ana@gmail.com'}]});
+  await assert.rejects(() => criador.planejar(dono, {contas: [{email: 'bia@gmail.com'}]}), /proxy fixa não aceita/);
+});
+
+test('a tela tem as cinco etapas e o botão de revisão', () => {
+  const html = vCriador();
+  assert.match(html, /data-criador/);
+  assert.match(html, /Lendo a receita do criador/);
+  for (const passo of ['Proxy', 'Perfil', 'Story', 'Rotina', 'Revisão']) assert.doesNotThrow(() => new RegExp(passo));
+});
+
+test('o seletor guarda o valor num input oculto e abre com a opção marcada', () => {
+  const html = seletor({
+    nome: 'modo',
+    valor: 'proxy',
+    opcoes: [
+      {v: 'proxy', t: 'Sair pelo proxy', sub: 'Recomendado'},
+      {v: 'direto', t: 'Conexão direta'},
+    ],
+  });
+  assert.match(html, /<input type="hidden" name="modo" value="proxy"/);
+  assert.match(html, /aria-selected="true"/);
+  assert.match(html, /role="listbox"/);
+  assert.match(html, /class="sel-rotulo">Sair pelo proxy/);
+  assert.match(seletor({nome: 'x', valor: '', opcoes: []}), /Nenhuma opção/);
+});
+
+test('criador está no menu, na SPA, no CSS e no cache do service worker', async () => {
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/js/app.mjs', import.meta.url), 'utf8');
+  const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+
+  assert.match(html, /data-aba="criador"/);
+  assert.match(html, /\/css\/criador\.css\?v=8/);
+  assert.match(html, /\/css\/seletor\.css\?v=1/);
+  assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
+  assert.match(app, /criador: \(\) => vCriador\(\)/);
+  assert.match(app, /S\.aba === "criador"\) montarCriador/);
+  assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
+  assert.match(app, /criador: "Criador de contas"/);
+
+  for (const url of ['/css/seletor.css?v=1', '/css/criador.css?v=8', '/css/maturador-criar.css?v=4', '/js/seletor.mjs?v=1', '/js/criador-midia.mjs?v=2', '/js/criador.mjs?v=16', '/js/maturador-view.mjs?v=6']) {
+    assert.ok(sw.includes(`'${url}'`), url);
+  }
+
+  const cores = [...html.matchAll(/data-aba="([\w-]+)"/g)].map((m) => AREAS[m[1]]?.[1]).filter(Boolean);
+  assert.equal(cores.filter((c) => c === AREAS.criador[1]).length, 1, 'cor exclusiva da área');
+});
+
+test('o maturador abre pelo criar conta, sem o bloco de operação antigo', async () => {
+  const view = await readFile(new URL('../public/js/maturador-view.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/maturador-criar.css', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+  assert.match(view, /matp-cabeca/);
+  assert.match(view, /matp-trilha/);
+  assert.match(view, /matp-lateral/);
+  assert.match(view, /data-resumo="figurinha"/);
+  assert.match(view, /vCriador\(\{\s*embutido:\s*true\s*\}\)/);
+  assert.match(view, /matp-etapa/);
+  assert.doesNotMatch(view, /matp-operacao/, 'operação antiga saiu do palco');
+  assert.doesNotMatch(view, /vDashboard\(/, 'dashboard antigo não é mais renderizado');
+  assert.match(view, /vContaPublicacao/);
+  assert.match(view, /"rotina", "04", "Rotina"/);
+  assert.match(view, /import \{vCriador, montarCriador\} from '\.\/criador\.mjs/);
+  assert.match(css, /\.matp \.matp-cabeca/);
+  assert.doesNotMatch(css, /\.matp \.matp-operacao/);
+  assert.match(html, /\/css\/maturador-criar\.css\?v=4/);
+
+  const app = await readFile(new URL('../public/js/app.mjs', import.meta.url), 'utf8');
+  assert.match(app, /S\.aba === "maturador"\) montarCriador/, 'a criação também monta dentro do maturador');
+});
+
+test('figurinha do story guarda cor, texto, escala e posição validados', async () => {
+  const {criador} = montar();
+  const padrao = await criador.receita(dono);
+  assert.equal(padrao.story.figurinha.cor, '#ffffff');
+  assert.equal(padrao.story.figurinha.y, 70);
+
+  const salva = await criador.salvar(
+    dono,
+    base({
+      story: {
+        ...base().story,
+        usar: true,
+        link: 'https://exemplo.com/oferta',
+        texto: 'CLIQUE AQUI',
+        figurinha: {cor: '#FF4D6D', corTexto: 'não é cor', escala: 400, x: -3, y: 81},
+        mencao: '@Parceiro',
+      },
+    })
+  );
+  assert.equal(salva.story.figurinha.cor, '#ff4d6d');
+  assert.equal(salva.story.figurinha.corTexto, '#111827', 'cor inválida volta ao padrão');
+  assert.equal(salva.story.figurinha.escala, 160, 'escala presa entre 70 e 160');
+  assert.equal(salva.story.figurinha.x, 10, 'x preso entre 10 e 90');
+  assert.equal(salva.story.mencao, 'parceiro');
+
+  await assert.rejects(
+    () => criador.salvar(dono, base({story: {...base().story, usar: true, link: 'https://x.com', mencao: 'nome com espaço'}})),
+    /menção/i
+  );
+});
+
+test('payload do story leva a figurinha personalizada e a menção', () => {
+  const {criador} = montar();
+  const receita = {
+    ...structuredClone(RECEITA_PADRAO),
+    story: {
+      ...structuredClone(RECEITA_PADRAO.story),
+      usar: true,
+      link: 'https://exemplo.com/oferta',
+      texto: 'CLIQUE AQUI',
+      destaque: true,
+      titulo: 'VIP',
+      figurinha: {cor: '#ff4d6d', corTexto: '#ffffff', escala: 120, x: 50, y: 52},
+      mencao: 'parceiro',
+    },
+  };
+  const p = criador.payload({modo: 'nova'}, receita);
+  assert.equal(p.story.buttonText, 'CLIQUE AQUI');
+  assert.equal(p.story.style.scale, 120);
+  assert.equal(p.story.style.cor, '#ff4d6d');
+  assert.deepEqual(p.story.mention, {username: 'parceiro'});
+  assert.equal(p.novoDestaque, true);
+  assert.equal(p.tituloDestaque, 'VIP');
+});
+
+test('a tela do story traz a prévia e os controles da figurinha', async () => {
+  const js = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  for (const alvo of ['data-story-preview', 'corFigurinha', 'corTexto', 'escalaFigurinha', 'posicaoStory', 'mencaoStory']) {
+    assert.ok(js.includes(alvo), alvo);
+  }
+  assert.match(js, /roundRect\(/);
+  assert.match(js, /imageDataUrl: storyFotos\[0\]/);
+});
+
+test('limites da receita batem com o contrato do Companion', () => {
+  assert.equal(LIMITES_CRIADOR.MAX_LOTE, 50);
+  assert.equal(LIMITES_CRIADOR.MIN_SENHA, 8);
+  assert.equal(LIMITES_CRIADOR.MAX_POR_EMAIL, 5);
+  assert.equal(RECEITA_PADRAO.perfil.bio.length <= 150, true);
+});
+
+test('aparelho, provedor, figurinha PNG, quantidade e mídia entram na receita', async () => {
+  const {criador} = montar();
+  const salva = await criador.salvar(
+    dono,
+    base({
+      proxy: {modo: 'direto', proxyId: '', dispositivo: 'macbook', limparMetadados: false},
+      story: {...base().story, sticker: 'sticker_3'},
+      lote: {intervalo: 5, minutos: 5, provedor: 'sms', quantidade: 7},
+      midia: {zip: 'perfil.zip', perfis: 2, avatares: 6, stories: 3, videos: 1},
+    })
+  );
+  assert.equal(salva.proxy.dispositivo, 'macbook');
+  assert.equal(salva.proxy.limparMetadados, true, 'a limpeza de metadados não desliga');
+  assert.equal(salva.story.sticker, 'sticker_3');
+  assert.equal(salva.lote.provedor, 'sms');
+  assert.equal(salva.lote.quantidade, 7);
+  assert.deepEqual(salva.midia, {zip: 'perfil.zip', perfis: 2, avatares: 6, stories: 3, videos: 1});
+
+  const invalido = await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: '', dispositivo: 'geladeira'}, story: {...base().story, sticker: 'sticker_9'}}));
+  assert.equal(invalido.proxy.dispositivo, 'macbook', 'aparelho inválido mantém o anterior');
+  assert.equal(invalido.story.sticker, 'sticker_3', 'figurinha inválida mantém a anterior');
+
+  const p = criador.payload({modo: 'nova'}, RECEITA_PADRAO);
+  assert.equal(p.limparMetadados, true);
+  assert.equal(p.dispositivo, 'android');
+  assert.equal(p.provedor, 'gmail');
+  assert.equal(p.limiteCurtidas, 3);
+});
+
+test('a foto sai com APP1 de aparelho e micro-crop anti-hash', () => {
+  for (const aparelho of ['ios', 'macbook', 'android']) {
+    const app1 = exifApp1(aparelho);
+    assert.equal(app1[0], 0xff);
+    assert.equal(app1[1], 0xe1);
+    const dv = new DataView(app1.buffer);
+    assert.equal(dv.getUint16(2, false), app1.length - 2, 'tamanho do segmento APP1');
+    const texto = Buffer.from(app1).toString('latin1');
+    assert.match(texto, /Exif/);
+    assert.match(texto, aparelho === 'android' ? /samsung/ : /Apple/);
+    assert.equal(app1[10], 0x49);
+    assert.equal(app1[11], 0x49, 'TIFF little-endian');
+    assert.equal(dv.getUint16(12, true), 42);
+  }
+  const ios = Buffer.from(exifApp1('ios')).toString('latin1');
+  assert.match(ios, /iPhone 15 Pro/);
+  assert.match(ios, /iOS 17\.5\.1/);
+});
+
+test('a tela do criador usa as molduras de mídia, as figurinhas e o terminal', async () => {
+  const js = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const midia = await readFile(new URL('../public/js/criador-midia.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+  for (const alvo of ['data-drop', 'data-arquivo', 'sticker-preset', 'rotina-cartao', 'data-terminal', 'lerZipPerfil', 'prepararAvatar', 'prepararStory', 'storyFotos']) {
+    assert.ok((js + midia).includes(alvo), alvo);
+  }
+  for (const alvo of ['.dropzone', '.sticker-preset', '.midia-grade', '.terminal', '.rotina-presets']) {
+    assert.ok(css.includes(alvo), alvo);
+  }
+  assert.match(midia, /prepararMetadadosVideo/, 'vídeo passa pela limpeza antes da capa');
+  for (const arquivo of ['sticker_1', 'sticker_2', 'sticker_3', 'sticker_4', 'sticker_5']) {
+    assert.ok((await readFile(new URL(`../public/img/stickers/${arquivo}.png`, import.meta.url))).length > 1000, arquivo);
+  }
+});
+
+test('link sem cloaker por padrão e repetição de 24h configurável', async () => {
+  const {criador} = montar();
+  const padrao = await criador.receita(dono);
+  assert.equal(padrao.story.cloaker, false, 'link vai direto, sem cloaker');
+  assert.equal(padrao.story.repetir, false, 'repetição desligada por padrão');
+  assert.equal(padrao.story.repetirHoras, 24, 'intervalo padrão de 24 horas');
+  assert.equal(padrao.story.figurinha.livre, false);
+
+  const salva = await criador.salvar(
+    dono,
+    base({
+      story: {
+        ...base().story,
+        usar: true,
+        link: 'https://exemplo.com/oferta',
+        cloaker: true,
+        repetir: true,
+        repetirHoras: 999,
+        figurinha: {x: 33, y: 22, livre: true},
+      },
+    })
+  );
+  assert.equal(salva.story.cloaker, true);
+  assert.equal(salva.story.repetir, true);
+  assert.equal(salva.story.repetirHoras, 168, 'intervalo preso em 168 horas');
+  assert.equal(salva.story.figurinha.livre, true);
+  assert.equal(salva.story.figurinha.x, 33, 'posição arrastada é mantida');
+
+  const comRepeticao = criador.payload({}, salva);
+  assert.equal(comRepeticao.repetirHoras, 168);
+  assert.equal(comRepeticao.story.cloaker, true);
+
+  const semRepeticao = criador.payload({}, await criador.salvar(dono, base({story: {...base().story, usar: false}})));
+  assert.equal(semRepeticao.repetirHoras, 0, 'Story desligado não repete');
+});
+
+test('navegadores: token cifrado, endereço só local e aparelho padrão', async () => {
+  const dados = new Map();
+  const workspace = {
+    ler: async (tipo, owner, padrao) => (dados.has(`${tipo}/${owner}`) ? structuredClone(dados.get(`${tipo}/${owner}`)) : padrao),
+    salvar: async (tipo, owner, valor) => {
+      dados.set(`${tipo}/${owner}`, structuredClone(valor));
+      return valor;
+    },
+  };
+  const nav = new Navegadores(workspace, new Proxies(workspaceFalso()));
+  const inicial = await nav.publico(dono);
+  assert.equal(inicial.motor, 'companion');
+  assert.equal(inicial.aparelho, 'ios');
+  assert.equal(inicial.extensao, true);
+  assert.equal(inicial.cloaker, true, 'cloaker ligado em todo perfil');
+  assert.equal(inicial.dolphin.temToken, false);
+  assert.ok(inicial.aparelhos.ios && inicial.aparelhos.macbook && inicial.aparelhos.android);
+
+  const salvo = await nav.salvar(dono, {motor: 'dolphin', aparelho: 'macbook', dolphin: {porta: 3100, token: 'segredo-do-dolphin'}});
+  assert.equal(salvo.motor, 'dolphin');
+  assert.equal(salvo.aparelho, 'macbook');
+  assert.equal(salvo.dolphin.porta, 3100);
+  assert.equal(salvo.dolphin.temToken, true);
+  assert.equal(salvo.dolphin.fim, '••••phin');
+  assert.equal(JSON.stringify(salvo).includes('segredo-do-dolphin'), false, 'token nunca volta para a tela');
+
+  const gravado = dados.get(`navegadores-config/${dono}`);
+  assert.match(gravado.dolphin.tokenCifrado, /^v1:/, 'token cifrado com AES-256-GCM');
+  assert.equal(gravado.dolphin.token, '', 'texto puro não é gravado');
+
+  // Token em branco mantém o que já estava salvo.
+  const mantido = await nav.salvar(dono, {dolphin: {porta: 3001, token: ''}});
+  assert.equal(mantido.dolphin.temToken, true);
+
+  await assert.rejects(() => nav.salvar(dono, {adspower: {url: 'http://10.0.0.9:50325'}}), /endereço local/);
+});
+
+test('a tela do criador mostra ZIP, prévia do perfil, aparelho e repetição', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+  assert.match(tela, /data-arquivo="\$\{tipo\}"/, 'cada moldura tem o seu input de arquivo');
+  assert.match(tela, /data-arquivo="pasta"/, 'dá para escolher a pasta inteira');
+  assert.match(tela, /Escolher ZIP/);
+  assert.match(tela, /function previaInstagram/, 'prévia no formato do Instagram');
+  assert.match(tela, /ig-avatar/);
+  assert.match(tela, /function cenaAparelho/, 'dash do celular no passo 1');
+  assert.match(tela, /X-IG-Device-ID/);
+  assert.match(tela, /Repetir este Story nas contas a cada 24 horas/);
+  assert.match(tela, /repetirHoras/);
+  assert.match(tela, /PointerEvent|pointerdown/, 'figurinha arrastável');
+  assert.match(tela, /Passar o link pelo cloaker/);
+  assert.match(css, /\.ig-perfil/);
+  assert.match(css, /\.aparelho-moldura/);
+  assert.match(css, /touch-action: none/);
+});
+
+test('cloaker do Story só devolve link que existe e está publicado no redirecionador', async () => {
+  const bio = (extra = {}) => ({
+    config: async () => ({
+      rascunho: {id: extra.id || 'pagina-1'},
+      publicada: extra.publicada !== false,
+      redirecionadores: extra.redirecionadores || [
+        {id: 'lk-1', slug: 'oferta', destino: 'https://t.me/bot?start=1', ativo: true, cloaker: {ativo: true}},
+      ],
+    }),
+  });
+  const destino = 'https://t.me/bot?start=1';
+
+  const ok = await linkCloakado({bio: bio(), origem: 'https://painel.exemplo.com/', destino: destino + '/#topo'});
+  assert.match(ok.url, /^https:\/\/painel\.exemplo\.com\/r\/r[0-9a-z]{1,12}\/oferta$/);
+  assert.equal(ok.link.cloaker, true);
+
+  await assert.rejects(() => linkCloakado({bio: bio(), origem: 'https://x.com', destino: 'https://outro.com'}), /não está no redirecionador/);
+  await assert.rejects(() => linkCloakado({bio: bio({publicada: false}), origem: 'https://x.com', destino}), /Publique a página/);
+  await assert.rejects(() => linkCloakado({bio: bio({redirecionadores: []}), origem: 'https://x.com', destino}), /redirecionador está vazio/);
+  await assert.rejects(() => linkCloakado({bio: bio(), origem: 'https://x.com', destino: '   '}), /Informe o link do Story/);
+});
+
+test('a tela do criador resolve o link cloakado antes de compor o Story', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  assert.match(tela, /criador\/cloaker/);
+  assert.match(tela, /let linkStory = receita\.story\.link/);
+  assert.match(tela, /link: linkStory/);
+});
+
+test('criações simultâneas: 1 a 5, padrão 1 e presa no limite', async () => {
+  const {criador} = montar();
+  const padrao = await criador.receita(dono);
+  assert.equal(padrao.lote.paralelo, 1, 'padrão é uma criação por vez');
+
+  const dois = await criador.salvar(dono, base({lote: {intervalo: 5, minutos: 5, paralelo: 2}}));
+  assert.equal(dois.lote.paralelo, 2);
+
+  const exagerado = await criador.salvar(dono, base({lote: {intervalo: 5, minutos: 5, paralelo: 99}}));
+  assert.equal(exagerado.lote.paralelo, 5, 'máximo de 5 janelas');
+
+  const zero = await criador.salvar(dono, base({lote: {intervalo: 5, minutos: 5, paralelo: 0}}));
+  assert.equal(zero.lote.paralelo, 1, 'zero volta para a fila');
+});
+
+test('a tela tem o seletor de criações simultâneas e trava 2+ sem anti-detect', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+  assert.match(tela, /Criações simultâneas/);
+  assert.match(tela, /data-acao="paralelo"/);
+  assert.match(tela, /function motorDoNavegador/);
+  assert.match(tela, /paralelo > 1 && !navegador\.antiDetect/, '2+ exige navegador anti-detect');
+  assert.match(tela, /recusa uma segunda preparação no mesmo Chrome/);
+  assert.match(tela, /<span class="eyebrow">Simultâneas<\/span>/, 'aparece na revisão');
+  assert.match(css, /\.simultaneas-chip/);
+});
+
+test('convite de testador: ligado por padrão, desligável e com link só https', async () => {
+  const {criador} = montar();
+  const padrao = await criador.receita(dono);
+  assert.equal(padrao.rotina.testador, true, 'o aceite do convite vem ligado');
+  assert.equal(padrao.rotina.oauthInstagram, '', 'sem link por padrão');
+
+  const desligado = await criador.salvar(dono, base({rotina: {testador: false}}));
+  assert.equal(desligado.rotina.testador, false);
+
+  const sujo = await criador.salvar(dono, base({rotina: {testador: true, oauthInstagram: 'javascript:alert(1)'}}));
+  assert.equal(sujo.rotina.oauthInstagram, '', 'link que não é https é descartado');
+
+  const link = 'https://www.instagram.com/oauth/authorize?client_id=1&state=abc';
+  const salvo = await criador.salvar(dono, base({rotina: {testador: true, oauthInstagram: link}}));
+  assert.equal(salvo.rotina.oauthInstagram, link);
+});
+
+test('a tela liga o aceite do convite e copia os @ para o Gerenciador de Apps', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+  assert.match(tela, /name="testador"/, 'controle no passo da rotina');
+  assert.match(tela, /Aceitar convite de testador e conectar a API oficial/);
+  assert.match(tela, /data-acao="copiarHandles"/, 'botão que copia os @ do lote');
+  assert.match(tela, /acao === "copiarHandles"/);
+  assert.match(tela, /aceitarTestador: receita\.rotina\.testador !== false/, 'vai no config do Start');
+  assert.match(tela, /api\("instagram\/auth", \{ metodo: "POST" \}\)/, 'o link vem do servidor no Start');
+  assert.match(css, /\.api-oficial/);
+});

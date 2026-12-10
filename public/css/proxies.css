@@ -1,0 +1,69 @@
+/* Pool de proxies: cartões de resumo, formulário em grade e itens do pool.
+   Usa os tokens do tema (--superficie, --linha, --texto) para herdar claro/escuro. */
+.proxy-tela { display: flex; flex-direction: column; gap: 18px; }
+.proxy-tela .sem-topo { justify-content: space-between; align-items: flex-start; }
+.proxy-tela .sem-topo h1 { font-size: 26px; margin: 2px 0 4px; }
+.proxy-tela .sem-topo .ajuda { max-width: 62ch; margin: 0; }
+.proxy-tela > div[data-proxy-conteudo] { display: flex; flex-direction: column; gap: 18px; }
+.proxy-tela .cartao { padding: 18px 20px; }
+
+.proxy-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.proxy-resumo .cartao.mini { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
+.proxy-resumo .cartao.mini b { font: 600 26px/1.15 var(--f-titulo); color: var(--texto); }
+.proxy-resumo .cartao.mini small { color: var(--texto-3); font-size: 12px; }
+
+.grade-proxy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 4px 0 12px; }
+.grade-proxy .campo span { font-size: 13px; font-weight: 600; color: var(--texto-2); }
+.grade-proxy input,
+.grade-proxy select,
+.proxy-tela textarea {
+  background: var(--superficie-2);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  color: var(--texto);
+  font: 14px var(--f-texto);
+  padding: 9px 11px;
+  width: 100%;
+}
+.grade-proxy input:focus,
+.grade-proxy select:focus,
+.proxy-tela textarea:focus { outline: 2px solid var(--marca-borda); outline-offset: 1px; }
+.proxy-tela textarea.mono { font-family: var(--f-mono); font-size: 13px; resize: vertical; }
+
+.campo-linha { flex-direction: row; align-items: center; gap: 9px; }
+.campo-linha input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--marca); }
+.campo-linha span { font-weight: 500; color: var(--texto-2); }
+
+.linha-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.linha-acoes .ajuda { margin: 0; }
+
+.proxy-lista { display: flex; flex-direction: column; gap: 10px; }
+.proxy-item { display: flex; flex-direction: column; gap: 10px; }
+.proxy-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.proxy-topo h3 { margin: 0 0 3px; font-size: 16px; font-weight: 600; }
+.proxy-topo .ajuda { margin: 0; }
+.proxy-topo .tag-p { margin-left: 8px; vertical-align: middle; }
+
+.proxy-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px 18px; margin: 0; }
+.proxy-dados dt { font: 600 10.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--texto-3); }
+.proxy-dados dd { margin: 2px 0 0; font-size: 13.5px; color: var(--texto-2); }
+
+.aviso-proxy { margin: 0; font-size: 13px; color: var(--erro); }
+
+.selo {
+  align-self: flex-start;
+  border-radius: 999px;
+  font: 600 11px var(--f-mono);
+  letter-spacing: .04em;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+.selo-ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 34%, transparent); }
+.selo-erro { background: color-mix(in srgb, var(--erro) 14%, transparent); color: var(--erro); border: 1px solid color-mix(in srgb, var(--erro) 34%, transparent); }
+
+.proxy-tela .carregando { color: var(--texto-3); }
+
+@media (max-width: 860px) {
+  .proxy-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grade-proxy { grid-template-columns: minmax(0, 1fr); }
+}

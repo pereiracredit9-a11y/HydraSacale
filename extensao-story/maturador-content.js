@@ -637,6 +637,71 @@
     if(mais&&visible(mais))return clicar(mais,'Abrindo o menu Mais do Instagram…');
     return {semBotao:true,nota:'Não encontrei o botão de adicionar ou criar conta no Instagram.'};
   }
+  // Convite de testador do app: na própria sessão da conta recém-criada, abre as
+  // permissões do Instagram, aceita o convite pendente e, quando a Hydra entrega o
+  // link, conclui a autorização da API oficial com esta conta. Nunca reprova a
+  // conta: no pior caso avisa e segue para a próxima.
+  // A fase fica no sessionStorage porque o Instagram recarrega a página no meio.
+  const CHAVE_TESTADOR = 'hydra-testador';
+  const chaveTestador = (m) => CHAVE_TESTADOR + ':' + String(m.jobId || '') + ':' + String(m.config?.username || '');
+  const faseTestador = (m) => { try { return sessionStorage.getItem(chaveTestador(m)) || ''; } catch { return ''; } };
+  const marcarTestador = (m, fase) => { try { if (fase) sessionStorage.setItem(chaveTestador(m), fase); else sessionStorage.removeItem(chaveTestador(m)); } catch {} };
+  async function aceitarTestador(m) {
+    const autorizacao = String(m.config?.oauthInstagram || '');
+    const naAutorizacao = (() => { try { const u = new URL(autorizacao); return u.host === location.host && u.pathname === location.pathname; } catch { return false; } })();
+    const permissao = /^\/accounts\/manage_access/.test(location.pathname);
+    const rotulo = (b) => text(b).replace(/\s+/g, ' ').trim();
+    const clicaveis = () => [...document.querySelectorAll('button,[role="button"],a[role="button"],a')].filter(visible);
+    let fase = faseTestador(m);
+    if (fase === 'fim') { marcarTestador(m, ''); fase = ''; }
+
+    // 3 · Autorização da API oficial: a conta já está logada, basta permitir.
+    if (fase === 'api') {
+      if (!autorizacao) { marcarTestador(m, 'fim'); return {concluido: true, aviso: true, nota: 'Convite de testador aceito nesta conta.'}; }
+      if (!naAutorizacao) {
+        setTimeout(() => location.assign(autorizacao), 150);
+        return {andamento: true, nota: 'Abrindo a autorização da API oficial para esta conta…'};
+      }
+      await espera(900);
+      const negar = /cancelar|cancel|negar|declin|recusar/i;
+      const permitir = clicaveis().find((b) => /^(permitir|allow|autorizar|authorize)$/i.test(rotulo(b)))
+        || clicaveis().find((b) => /permitir|allow|autorizar|authorize/i.test(rotulo(b)) && !negar.test(rotulo(b)));
+      marcarTestador(m, 'fim');
+      if (!permitir) return {concluido: true, aviso: true, nota: 'A tela da API não mostrou "Permitir". Abra Minha conta → Instagram para concluir a conexão.'};
+      permitir.click();
+      return {concluido: true, nota: 'Autorização da API oficial concedida nesta conta. A conexão aparece em Minha conta assim que o Instagram redirecionar.'};
+    }
+
+    // 1 · Permissões da conta, onde o convite do app aparece.
+    if (!permissao) {
+      marcarTestador(m, 'convite');
+      setTimeout(() => location.assign('https://www.instagram.com/accounts/manage_access/'), 150);
+      return {andamento: true, nota: 'Abrindo as permissões da conta para aceitar o convite de testador…'};
+    }
+
+    // 2 · Aceite do convite pendente (sem convite, segue para a API ou conclui).
+    marcarTestador(m, 'convite');
+    await espera(900);
+    const abaConvites = clicaveis().find((b) => /testador|tester|convite/i.test(rotulo(b)) && !/^(aceitar|accept)/i.test(rotulo(b)));
+    if (abaConvites) { abaConvites.click(); await espera(1000); }
+    const negarConvite = /cancelar|cancel|negar|declin|recusar|remover|remove|revogar|desconectar/i;
+    const aceitar = clicaveis().find((b) => /^(aceitar|accept)$/i.test(rotulo(b)))
+      || clicaveis().find((b) => /aceitar|accept/i.test(rotulo(b)) && !negarConvite.test(rotulo(b)));
+    if (!aceitar) {
+      if (autorizacao) { marcarTestador(m, 'api'); return {andamento: true, nota: 'Nenhum convite de testador pendente. Abrindo a autorização da API oficial…'}; }
+      marcarTestador(m, 'fim');
+      setTimeout(() => location.assign('https://www.instagram.com/'), 150);
+      return {concluido: true, aviso: true, nota: 'Nenhum convite de testador pendente nesta conta.'};
+    }
+    marcarTestador(m, 'api');
+    aceitar.click();
+    await espera(1500);
+    if (autorizacao) return {andamento: true, nota: 'Convite de testador aceito. Abrindo a autorização da API oficial…'};
+    marcarTestador(m, 'fim');
+    setTimeout(() => location.assign('https://www.instagram.com/'), 150);
+    return {concluido: true, nota: 'Convite de testador aceito nesta conta.'};
+  }
+
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
@@ -650,9 +715,10 @@
       state.ocupado=true;state.jobId=m.jobId;state.parado=false;
       entradaAposCadastro(m).then(r,e=>r({bloqueado:true,nota:e.message})).finally(()=>{state.ocupado=false;});return true;
     }
+
     if(m.tipo!=='ESTUDIO_MAT_STEP')return false;
     if(state.ocupado){r({andamento:true,nota:'Aguardando a operação anterior terminar…'});return false;}
     state.ocupado=true;state.jobId=m.jobId;state.parado=false;state.identity=m.identity||null;if(m.etapas){state.etapas=m.etapas;state.etapaAtual=m.etapa;}
-    (async()=>{if(location.origin!=='https://www.instagram.com')throw Error('Abra o Instagram oficial.');if(desafio())return {bloqueado:true,nota:'O Instagram pediu uma verificação. Resolva-a na página e depois continue no Maturador.'};aviso('Preparando '+m.etapa+' para @'+m.config.username+'…',m.jobId);return await ({cadastro,foto,bio,usuario:usuarioNovo,profissional,navegacao:navegar,seguir}[m.etapa]?.(m) || pendente('Etapa desconhecida.'));})().then(r,e=>r(pendente(e.message,{bloqueado:!!e.bloqueado}))).finally(()=>{state.ocupado=false;});return true;
+    (async()=>{if(location.origin!=='https://www.instagram.com')throw Error('Abra o Instagram oficial.');if(desafio())return {bloqueado:true,nota:'O Instagram pediu uma verificação. Resolva-a na página e depois continue no Maturador.'};aviso('Preparando '+m.etapa+' para @'+m.config.username+'…',m.jobId);return await ({cadastro,foto,bio,usuario:usuarioNovo,profissional,navegacao:navegar,seguir,testador:aceitarTestador}[m.etapa]?.(m) || pendente('Etapa desconhecida.'));})().then(r,e=>r(pendente(e.message,{bloqueado:!!e.bloqueado}))).finally(()=>{state.ocupado=false;});return true;
   });
 })();

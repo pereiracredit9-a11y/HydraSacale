@@ -285,7 +285,7 @@
       // @ e nome são trocados na Central de Contas e o Direct vai pela sessão: nenhum precisa abrir tela antes.
       const semRota=['usuario','nome','dm'].includes(step.id),caminho=new URL(tab.url).pathname;
       if(!semRota&&(j.rota!==rotaEtapa||(rotaEtapa==='editar-perfil'&&!caminho.startsWith('/accounts/edit')))){
-        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',nome:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:rotaNavegacao(j.config),seguir:'/'+alvoSeguir+'/'};
+        const routes={cadastro:'/accounts/emailsignup/',foto:'/accounts/edit/',bio:'/accounts/edit/',usuario:'/accounts/edit/',nome:'/accounts/edit/',profissional:'/accounts/convert_to_professional_account/',story:'/',dm:'/direct/inbox/',navegacao:rotaNavegacao(j.config),seguir:'/'+alvoSeguir+'/',testador:'/accounts/manage_access/'};
         // Já na tela certa (ex.: cadastro aberto pela troca de contas), não carrega o endereço de novo.
         const destino=(routes[step.id]||'/'),peloMenu=['/','/reels/','/accounts/edit/'].includes(destino),trocou=j.rota!==rotaEtapa,chegou=trocou&&caminho===destino;
         j.acaoEtapa=step.id;
@@ -336,6 +336,17 @@
             if(published.published){
               const pendentes=[...(published.linkVerified!==true?['link']:[]),...(j.config.story.mention&&published.mentionVerified!==true?['menção']:[])];
               r={concluido:true,aviso:pendentes.length>0,nota:pendentes.length?'Story publicado pelo Instagram. Conferência pendente: '+pendentes.join(' e ')+'. Confira no visualizador; o Story não será reenviado.':published.note};
+              // Repetição do Story: a mesma composição volta a cada N horas usando o
+              // agendador durável da extensão (alarme do Chrome, sobrevive a fechar a aba).
+              const horas=Math.min(168,Math.max(1,Number(j.config.repetirHoras)||0));
+              if(horas>0&&globalThis.EstudioStoryScheduler){
+                try{
+                  const draftId=j.lote?`${j.id}-${j.lote.indice}-rep`:`${j.id}-rep`;
+                  await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...j.config.story,...composition.composed}});
+                  await EstudioStoryScheduler.schedule({ownerOrigin:'https://criador.hydra',ownerKey:String(j.id),tabId:j.tabId,draftId,expectedUsername:j.config.username,when:Date.now()+horas*3600000,repeatEveryMs:horas*3600000,campaignId:String(j.id),campaignName:'Criador'});
+                  r.nota=(r.nota?r.nota+' ':'')+`Story repetindo a cada ${horas} h nesta conta.`;
+                }catch(e){r.aviso=true;r.nota=(r.nota?r.nota+' ':'')+'Não consegui agendar a repetição: '+String(e.message||e).slice(0,120);}
+              }
             }else r={erro:true,nota:published.note};
           }
         }
@@ -407,6 +418,8 @@
           else bloqueantes.push(chave);
         }
         if(bloqueantes.length)throw Error('Conclua ou cancele a preparação atual neste Chrome antes de iniciar outra.');
+        // Perfil de aparelho escolhido no criador: muda o hash do dispositivo usado nas chamadas.
+        await globalThis.EstudioContaCofre?.definirDispositivo?.(m.config?.dispositivo || 'android').catch(()=>{});
         let contas;
         if(m.contas){
           if(m.config?.modo!=='nova'||m.confirmarLista!==true)throw Error('Revise a lista de cadastros e confirme o uso dos seus e-mails.');

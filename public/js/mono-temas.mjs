@@ -46,9 +46,15 @@ export const TEMAS={
   // Ajustes: o próprio corpo é uma engrenagem que gira devagar; os olhos ficam parados.
   ajustes:{corpo:dentes(8,25.5,19.5,24,25,.21,.34),olhos:[23,22],gira:true,acessorio:anima('contra',f(dentes(8,11,7.8,14,14),P)+o(14,14,3,T))},
   hydrasms:{acessorio:f('M3 1h13v22H3z',P)+l('M8 20h3')+anima('sms',f('M8 4h16v11h-9l-4 4v-4H8z',C)+l('M12 9.5h.01M16 9.5h.01M20 9.5h.01',T,2.4))},
+  // Proxies: um nó central ligado a duas pontas, com o sinal saindo.
+  proxies:{acessorio:f('M1 20h22v4H1z',P)+o(12,12,5.5,C)+o(12,12,2.4,T)+o(4,7,3.2,O)+o(20,7,3.2,O)+l('M6.5 8.5 9 10.5M17.5 8.5 15 10.5',C,1.8)+anima('pulsa',f('M18-4q4 6 0 12M21-6q6 8 0 16',C))},
+  // Criador: a ficha da conta nova com a foto e o sinal de mais.
+  criador:{acessorio:f('M1 4h15v16H1z',C)+f('M4 1h16v16H4z',P)+o(12,7.5,3,'#2b2140')+l('M8 15a4 3.6 0 0 1 8 0',T,2.2)+anima('pulsa',f('M18 13h6v6h-6z',O)+l('M21 14.5v3M19.5 16h3',T,1.6))},
   admin:{acessorio:anima('pulsa',f('M12 1 2 5v7c0 6 4 10 10 12 6-2 10-6 10-12V5z',C)+l('M7 12l3.5 3.5L17 8.5','#15803d',3))},
   // Financeiro: corpo de moeda serrilhada, cifrão numa moeda dourada que vira e outra pingando.
-  financeiro:{corpo:dentes(26,25.5,23,24,25,.2,.45),olhos:[24,19],aro:true,acessorio:anima('moeda',o(12,12,12,O)+'<circle cx="12" cy="12" r="9" fill="none" stroke="#b97f00" stroke-width="1.2"/>'+l('M16 8.5C14.5 6.5 8.5 7 9 10s7 2 6.5 5.5-5.5 3.5-7.5 1M12 4.5v15',T,2.2))+anima('pinga',o(-5,15,4,O)+l('M-5 13v4',T,1.4))}
+  financeiro:{corpo:dentes(26,25.5,23,24,25,.2,.45),olhos:[24,19],aro:true,acessorio:anima('moeda',o(12,12,12,O)+'<circle cx="12" cy="12" r="9" fill="none" stroke="#b97f00" stroke-width="1.2"/>'+l('M16 8.5C14.5 6.5 8.5 7 9 10s7 2 6.5 5.5-5.5 3.5-7.5 1M12 4.5v15',T,2.2))+anima('pinga',o(-5,15,4,O)+l('M-5 13v4',T,1.4))},
+  // Reels em massa: uma pilha de cartões de vídeo com um play que pulsa.
+  'reels-massa':{acessorio:anima('pulsa',f('M2 6h11v12H2z',C)+f('M7 2h17v7H7z',P)+f('M15 10l7 4.5-7 4.5z',O))}
 };
 
 const prontos=new Map();

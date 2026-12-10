@@ -1,5 +1,5 @@
 (() => {
-  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário',nome:'Nome do perfil',zernio:'Conectar dupla à Zernio'};
+  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário',nome:'Nome do perfil',zernio:'Conectar dupla à Zernio',testador:'Conectar API oficial'};
   const perfis=texto=>[...new Set(String(texto||'').split(/[\s,;]+/).map(p=>p.replace(/^@/,'').toLowerCase()).filter(Boolean))];
   const comentarios=texto=>String(texto||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
   const finalizados = ['concluido','concluido-com-erros','cancelado'];
@@ -15,7 +15,10 @@
   function validar(input = {}) {
     if(!input || typeof input!=='object')throw Error('Escolha as opções da preparação.');
     const c = {modo:input.modo === 'nova' ? 'nova' : 'existente', username:String(input.username || '').trim().replace(/^@/, '').toLowerCase(), bio:String(input.bio || ''), foto:input.foto || '', profissional:!!input.profissional, tipo:input.tipo === 'business' ? 'business' : 'creator', categoria:String(input.categoria || 'Blog pessoal').trim(), navegar:!!input.navegar, seguir:!!input.seguir, destino:input.destino === 'reels' ? 'reels' : input.destino === 'explorar' ? 'explorar' : 'feed', regiao:['br','us','global'].includes(input.regiao)?input.regiao:'global', minutos:Number(input.minutos ?? 5), intervalo:Number(input.intervalo ?? 5),segundoPlano:input.segundoPlano!==false,ritmoHumano:input.ritmoHumano!==false,curtir:!!input.curtir,salvarPosts:!!input.salvarPosts,limiteCurtidas:Number(input.limiteCurtidas??3),limiteSalvos:Number(input.limiteSalvos??3),dm:!!input.dm,dmTexto:String(input.dmTexto||'Olá! Esta é uma mensagem de teste para minha própria conta.').trim(),publicarStory:!!input.publicarStory,novoUsuario:String(input.novoUsuario||'').trim().replace(/^@/,'').toLowerCase()};
-    if(input.fotosFeed!==undefined){if(!Array.isArray(input.fotosFeed)||input.fotosFeed.length>20||input.fotosFeed.some(f=>typeof f!=='string'||!/^data:image\/(jpeg|png);base64,[a-z0-9+/]+=*$/i.test(f)||f.length>7000000))throw Error('As fotos do feed precisam ser imagens JPG/PNG válidas.');if(input.fotosFeed.length){c.fotosFeed=input.fotosFeed;c.indiceFoto=Math.max(0,Math.floor(Number(input.indiceFoto)||0));c.foto=c.fotosFeed[c.indiceFoto%c.fotosFeed.length];}}c.sirius=input.sirius===true;c.travarUsuario=input.travarUsuario===true;c.fallbackReels=input.fallbackReels!==false;
+    if(input.fotosFeed!==undefined){if(!Array.isArray(input.fotosFeed)||input.fotosFeed.length>20||input.fotosFeed.some(f=>typeof f!=='string'||!/^data:image\/(jpeg|png);base64,[a-z0-9+/]+=*$/i.test(f)||f.length>7000000))throw Error('As fotos do feed precisam ser imagens JPG/PNG válidas.');if(input.fotosFeed.length){c.fotosFeed=input.fotosFeed;c.indiceFoto=Math.max(0,Math.floor(Number(input.indiceFoto)||0));c.foto=c.fotosFeed[c.indiceFoto%c.fotosFeed.length];}}
+    // Rotação do Story: uma base por conta, no mesmo índice da foto de perfil.
+    if(input.storyFotos!==undefined){if(!Array.isArray(input.storyFotos)||input.storyFotos.length>20||input.storyFotos.some(f=>typeof f!=='string'||!/^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(f)||f.length>15*1024*1024))throw Error('As fotos do Story precisam ser JPEG válidas.');if(input.storyFotos.length){c.storyFotos=input.storyFotos;c.indiceFoto=Math.max(0,Math.floor(Number(input.indiceFoto)||0));}}
+    c.dispositivo=['ios','macbook','android'].includes(input.dispositivo)?input.dispositivo:'android';c.limparMetadados=input.limparMetadados!==false;c.sirius=input.sirius===true;c.travarUsuario=input.travarUsuario===true;c.fallbackReels=input.fallbackReels!==false;
     if (!/^[a-z0-9._]{1,30}$/.test(c.username)) throw Error('Informe o @usuário do Instagram que será preparado.');
     c.comentar=!!input.comentar;c.comentariosTexto=String(input.comentariosTexto||'').trim();c.limiteComentarios=Number(input.limiteComentarios??2);
     c.seguir=!!input.seguir;c.perfisSeguir=perfis(input.perfisSeguir).join('\n');
@@ -33,7 +36,7 @@
     for(const n of [c.limiteCurtidas,c.limiteSalvos])if(!Number.isInteger(n)||n<1||n>5)throw Error('Escolha de 1 a 5 posts por ação nesta rotina.');
     if((c.curtir||c.salvarPosts)&&!c.navegar)throw Error('Ative a navegação para curtir ou salvar posts.');
     if(c.dm&&(!c.dmTexto||c.dmTexto.length>400))throw Error('A mensagem para você deve ter de 1 a 400 caracteres.');
-    if(c.publicarStory){const s=input.story;if(input.confirmarStory!==true||!s||!/^data:image\/jpeg;base64,/.test(s.imageDataUrl||'')||s.imageDataUrl.length>15*1024*1024)throw Error('Escolha um rascunho de Story e confirme sua publicação na revisão.');let u;try{u=new URL(s.link);}catch{}if(!u||u.protocol!=='https:'||u.username||u.password||!s.buttonText?.trim()||s.buttonText.length>30)throw Error('Complete o link HTTPS e o texto do Story salvo antes de usar na rotina.');c.story={imageDataUrl:s.imageDataUrl,link:s.link,buttonText:s.buttonText,style:s.style||{},mention:s.mention||null};}
+    if(c.publicarStory){const s=input.story;if(input.confirmarStory!==true||!s||!/^data:image\/jpeg;base64,/.test(s.imageDataUrl||'')||s.imageDataUrl.length>15*1024*1024)throw Error('Escolha um rascunho de Story e confirme sua publicação na revisão.');let u;try{u=new URL(s.link);}catch{}if(!u||u.protocol!=='https:'||u.username||u.password||!s.buttonText?.trim()||s.buttonText.length>30)throw Error('Complete o link HTTPS e o texto do Story salvo antes de usar na rotina.');const destaque=String(s.highlight||'').trim().slice(0,16);c.story={imageDataUrl:s.imageDataUrl,link:s.link,buttonText:s.buttonText,style:s.style||{},mention:s.mention||null,...(destaque?{highlight:destaque}:{})};c.repetirHoras=Math.min(168,Math.max(0,Math.round(Number(input.repetirHoras)||0)));const geo=s.geometry;if(s.stickerPng===true&&geo&&[geo.x,geo.y,geo.width,geo.height].every(n=>Number.isFinite(Number(n))&&Number(n)>0&&Number(n)<=1)){c.story.stickerPng=true;c.story.geometry={x:Number(geo.x),y:Number(geo.y),width:Number(geo.width),height:Number(geo.height)};}if(c.storyFotos?.length){c.story.imageDataUrl=c.storyFotos[c.indiceFoto%c.storyFotos.length];}}
     if (c.modo === 'nova') {
       c.email = String(input.email || '').trim().toLowerCase(); c.nome = String(input.nome || '').trim(); c.nascimento = String(input.nascimento || '');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) || c.email.length > 254) throw Error('Informe o e-mail que receberá a confirmação.');
@@ -41,10 +44,15 @@
       const d = new Date(c.nascimento + 'T12:00:00Z');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(c.nascimento) || !Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== c.nascimento || d > new Date() || d.getUTCFullYear() < 1900) throw Error('Informe uma data de nascimento válida.');
     }
+    c.aceitarTestador=input.aceitarTestador===true;
+    // O link de autorização ainda é opcional: só a aceitação do convite depende
+    // apenas da sessão da própria conta.
+    c.oauthInstagram=String(input.oauthInstagram||'').trim().slice(0,600);
+    if(c.oauthInstagram&&!/^https:\/\//i.test(c.oauthInstagram))c.oauthInstagram='';
     c.conectarZernio=c.modo==='nova'&&input.conectarZernio===true;
     if(c.conectarZernio&&c.novoUsuario)throw Error('Para conectar a dupla Zernio, informe o @ final na lista e deixe a troca de usuário desativada.');
     if(c.conectarZernio)c.profissional=true;
-    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:k==='seguir'?c.seguir:k==='usuario'?!!c.novoUsuario:k==='nome'?!!c.nomePerfil:k==='zernio'?c.conectarZernio:c.navegar);
+    const plano = Object.keys(etapas).filter(k => k === 'cadastro' ? c.modo === 'nova' : k === 'foto' ? !!c.foto : k === 'bio' ? !!c.bio.trim() : k === 'profissional' ? c.profissional : k==='story'?c.publicarStory:k==='dm'?c.dm:k==='seguir'?c.seguir:k==='usuario'?!!c.novoUsuario:k==='nome'?!!c.nomePerfil:k==='zernio'?c.conectarZernio:k==='testador'?c.aceitarTestador:c.navegar);
     if (!plano.length) throw Error('Escolha foto, bio, novo @, nome, conta profissional ou navegação.');
     return {config:c, etapas:plano.map(id => ({id, nome:etapas[id], status:'pendente'}))};
   }

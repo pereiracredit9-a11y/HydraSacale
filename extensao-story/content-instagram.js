@@ -75,15 +75,22 @@
     const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1920;
     const ctx = canvas.getContext("2d"); ctx.drawImage(bitmap, 0, 0, 1080, 1920); bitmap.close();
     const style = draft.style || {}, scale = number(style.scale, 100, 70, 160) / 100, height = 136 * scale;
-    ctx.font = `700 ${44 * scale}px system-ui`;
-    const width = Math.min(980, ctx.measureText(draft.buttonText.trim()).width + 150 * scale);
-    const x = Math.max(width / 2, Math.min(1080 - width / 2, number(style.x, 50, 0, 100) * 10.8));
-    const y = Math.max(height / 2, Math.min(1920 - height / 2, number(style.y, 70, 0, 100) * 19.2));
-    const background = color(style.cor, "#ffffff"), rgb = background.slice(1).match(/../g).map(v => parseInt(v, 16));
-    const foreground = color(style.corTexto, rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 > 160 ? "#111827" : "#ffffff");
-    ctx.fillStyle = background; ctx.beginPath(); ctx.roundRect(x - width / 2, y - height / 2, width, height, height / 2); ctx.fill();
-    ctx.fillStyle = foreground; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-    ctx.fillText("↗", x - width / 2 + 35 * scale, y); ctx.fillText(draft.buttonText.trim(), x - width / 2 + 100 * scale, y, Math.max(1, width - 130 * scale));
+    let geometry = draft.stickerPng === true ? draft.geometry : null;
+    if (geometry) {
+      // Figurinha PNG já queimada na imagem: não redesenha a pílula; o hotspot é o retângulo dela.
+      geometry = { x: Number(geometry.x), y: Number(geometry.y), width: Number(geometry.width), height: Number(geometry.height) };
+    } else {
+      ctx.font = `700 ${44 * scale}px system-ui`;
+      const width = Math.min(980, ctx.measureText(draft.buttonText.trim()).width + 150 * scale);
+      const x = Math.max(width / 2, Math.min(1080 - width / 2, number(style.x, 50, 0, 100) * 10.8));
+      const y = Math.max(height / 2, Math.min(1920 - height / 2, number(style.y, 70, 0, 100) * 19.2));
+      const background = color(style.cor, "#ffffff"), rgb = background.slice(1).match(/../g).map(v => parseInt(v, 16));
+      const foreground = color(style.corTexto, rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 > 160 ? "#111827" : "#ffffff");
+      ctx.fillStyle = background; ctx.beginPath(); ctx.roundRect(x - width / 2, y - height / 2, width, height, height / 2); ctx.fill();
+      ctx.fillStyle = foreground; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+      ctx.fillText("↗", x - width / 2 + 35 * scale, y); ctx.fillText(draft.buttonText.trim(), x - width / 2 + 100 * scale, y, Math.max(1, width - 130 * scale));
+      geometry = { x: x / 1080, y: y / 1920, width: width / 1080, height: height / 1920 };
+    }
     let mention=null;
     if(draft.mention){
       const username=String(draft.mention.username).trim().replace(/^@/,'').toLowerCase();ctx.font='700 42px system-ui';
@@ -92,7 +99,7 @@
       ctx.fillStyle='#ffffff';ctx.beginPath();ctx.roundRect(mx-mw/2,my-mh/2,mw,mh,22);ctx.fill();ctx.fillStyle='#111827';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('@'+username,mx,my,mw-50);
       mention={username,x:mx/1080,y:my/1920,width:mw/1080,height:mh/1920};
     }
-    return { imageDataUrl: canvas.toDataURL("image/jpeg", .92), geometry: { x: x / 1080, y: y / 1920, width: width / 1080, height: height / 1920 },mention };
+    return { imageDataUrl: canvas.toDataURL("image/jpeg", .92), geometry, mention };
   }
   globalThis.EstudioStoryComposer={compose};
   function showPreview(draft, imageDataUrl, username) {

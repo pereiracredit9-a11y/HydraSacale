@@ -1,0 +1,22 @@
+/* Navegadores anti-detect: Dolphin Anty e AdsPower na API local. */
+.navegador-tela { display: flex; flex-direction: column; gap: 16px; }
+.navegador-caixa { border: 1px solid var(--card-border, #2a2f45); transition: border-color .2s ease, box-shadow .2s ease; }
+.navegador-caixa.ativa { border-color: rgba(38, 198, 160, .55); box-shadow: 0 0 0 1px rgba(38, 198, 160, .18), 0 10px 30px rgba(0, 0, 0, .18); }
+.navegador-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.navegador-topo h3 { margin: 2px 0 4px; font-size: 17px; }
+.navegador-topo .ajuda { margin: 0; }
+
+.perfis-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.perfil-linha { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); flex-wrap: wrap; }
+.perfil-nome { font-weight: 600; flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perfil-id { font-size: 11px; opacity: .65; letter-spacing: .02em; }
+.perfil-linha .linha-acoes { margin-left: auto; }
+
+.navegador-passos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.navegador-passos li { font-size: 13px; line-height: 1.55; opacity: .9; }
+.navegador-passos b { color: var(--texto, #e8eaf5); }
+
+@media (max-width: 720px) {
+  .navegador-topo { flex-direction: column; }
+  .perfil-linha .linha-acoes { margin-left: 0; }
+}

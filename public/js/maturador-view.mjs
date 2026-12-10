@@ -1,17 +1,112 @@
 import {lembrarPainelAvancado} from './maturador-painel-estado.mjs';
-import {instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=1.2.0';
-import {instalarEstudioMaturador} from './maturador-estudio.mjs';
-import {vDashboard} from './maturador-dashboard.mjs';
+import {vPreparacaoInstagram,instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=1.2.0';
+import {vContaPublicacao} from './maturador-dashboard.mjs';
+import {vCriador, montarCriador} from './criador.mjs?v=16';
 import {arquivosDoRoteiro} from './maturador-media.mjs';
 import {uploadDireto,tipoArquivo} from './media-upload.mjs';
 const chave=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');
 const state=S=>{if(S.maturador?.chave!==chave(S))S.maturador={chave:chave(S),carregando:false,dados:null,selecionado:null,novo:false,busy:false,mensagem:''};return S.maturador;};
 export async function carregarMaturador(S,api,render){const u=state(S);if(u.carregando)return;u.carregando=true;u.erro=null;try{const d=await api('maturador');if(state(S)===u)u.dados=d;}catch(e){if(state(S)===u)u.erro=e.message;}finally{u.carregando=false;if(S.aba==='maturador')render();}}
-export function vMaturador(S,esc){return vDashboard(S,state(S),esc);}
+export function vMaturador(S,esc){
+  // A criação guiada é a tela inteira: Proxy → Perfil → Story → Rotina → Revisão.
+  // A preparação pela extensão continua existindo, mas atrás de um toque — nunca
+  // como um bloco empilhado abaixo do palco.
+  const u = state(S);
+  const preparacao = u.verPreparacao === true;
+  return `<div class="matp" data-maturador>
+    <header class="matp-cabeca">
+      <div class="matp-cabeca-texto">
+        <span class="eyebrow">Maturador · ${preparacao ? "preparação pela extensão" : "criação guiada"}</span>
+        <h1>${preparacao ? "Preparar Instagram<span>.</span>" : "Criar conta<span>.</span>"}</h1>
+        <p>${
+          preparacao
+            ? "Conecte a extensão, escolha a aba do Instagram e conduza o cadastro conta por conta. A receita do criador continua salva."
+            : "Proxy, perfil, Story e rotina na mesma receita. Tudo limpa metadados, nasce 18+ e sai pronto para o Companion."
+        }</p>
+        <div class="matp-atalhos">
+          <a class="btn prim" href="#criador">Tela cheia do criador</a>
+          <button type="button" class="btn fant" data-toque="preparacao">${preparacao ? "Voltar à criação guiada" : "Preparação pela extensão"}</button>
+          <a class="btn fant" href="#proxies">Pool de proxies</a>
+          <a class="btn fant" href="#storylink">Story com link</a>
+        </div>
+      </div>
+      <div class="matp-cabeca-lado">
+        ${vContaPublicacao(S, u, esc)}
+        <div class="matp-cabeca-cena" aria-hidden="true">
+          <span class="matp-cabeca-bot" data-maturador-bot="hero"></span>
+          <span class="matp-cabeca-bot-sombra" data-maturador-bot="sombra"></span>
+        </div>
+      </div>
+    </header>
+
+    ${
+      preparacao
+        ? `<div class="matp-preparacao">${vPreparacaoInstagram(S, u, esc)}</div>`
+        : `<nav class="matp-trilha" aria-label="Etapas da criação">
+      ${[
+        ["proxy", "01", "Proxy", "Saída, aparelho e lote", "proxy"],
+        ["perfil", "02", "Perfil", "Identidade e avatares", "perfil"],
+        ["story", "03", "Story", "Foto, figurinha e link", "story"],
+        ["rotina", "04", "Rotina", "Ações depois do cadastro", "story"],
+        ["lote", "05", "Revisão", "Conferir e executar", "lote"],
+      ]
+        .map(
+          ([passo, num, titulo, sub, bot]) =>
+            `<button type="button" class="matp-etapa" data-passo-hero="${passo}" aria-controls="matp-receita">
+              <span class="matp-etapa-bot" data-maturador-bot="${bot}" aria-hidden="true"></span>
+              <span class="matp-etapa-texto"><b>${titulo}</b><small>${sub}</small></span>
+              <span class="matp-etapa-num">${num}</span>
+            </button>`
+        )
+        .join("")}
+    </nav>
+
+    <div class="matp-grade">
+      <section class="matp-palco" id="matp-receita" aria-label="Receita da conta">
+        ${vCriador({ embutido: true })}
+        <footer class="matp-rodape">
+          <button type="button" class="btn fant" data-passo-anterior>Voltar</button>
+          <span class="matp-rodape-dica">A receita é salva sozinha enquanto você monta.</span>
+          <button type="button" class="btn prim" data-passo-proximo>Continuar</button>
+        </footer>
+      </section>
+
+      <aside class="matp-lateral">
+        <div class="matp-lateral-cena" aria-hidden="true">
+          <span class="matp-lateral-bot" data-maturador-bot="hero"></span>
+        </div>
+        <span class="eyebrow">Seu time mono</span>
+        <h2>Tudo começa com as suas contas.</h2>
+        <p>Escolha a saída, desenhe o perfil e deixe o Story pronto. A gente organiza o resto.</p>
+        <div class="matp-resumo">
+          <span class="eyebrow">Nesta preparação</span>
+          <dl>
+            <div><dt>Contas no lote</dt><dd data-resumo="contas">0</dd></div>
+            <div><dt>Proxy</dt><dd data-resumo="proxies">—</dd></div>
+            <div><dt>Figurinha</dt><dd data-resumo="figurinha">—</dd></div>
+            <div><dt>Story</dt><dd data-resumo="story">—</dd></div>
+            <div><dt>Destaque</dt><dd data-resumo="destaque">—</dd></div>
+            <div><dt>Simultâneas</dt><dd data-resumo="simultaneas">1×</dd></div>
+            <div><dt>Variações</dt><dd data-resumo="variacoes">1</dd></div>
+          </dl>
+        </div>
+        <a class="matp-lateral-link" href="#criador">Abrir em tela cheia <span aria-hidden="true">→</span></a>
+      </aside>
+    </div>`
+    }
+  </div>`;
+}
 export function instalarMaturador(S,api,render,aviso,trocarConta){
   instalarPreparacaoInstagram(S,render,aviso,api);
-  instalarEstudioMaturador(S,api,render,aviso);
   const reload=()=>carregarMaturador(S,api,render),get=id=>document.getElementById(id);
+  document.addEventListener("click",(e)=>{
+    const toque=e.target.closest?.("[data-toque]");
+    if(!toque)return;
+    const u=state(S);
+    if(toque.dataset.toque==="preparacao")u.verPreparacao=!u.verPreparacao;
+    render();
+    document.querySelector("[data-maturador]")?.scrollIntoView?.({block:"start",behavior:"smooth"});
+  });
   const atual=(u)=>{if(state(S)!==u)throw Error('A conta mudou. Volte à conta de origem para continuar.');};
   async function trabalho(u,fn){if(u.busy)return;u.busy=true;try{await fn();}catch(e){if(state(S)===u){u.mensagem=e.message;aviso(e.message,true);}}finally{u.busy=false;if(state(S)===u)await reload();}}
   const post=(path,corpo={})=>api('maturador/'+path,{metodo:'POST',corpo});

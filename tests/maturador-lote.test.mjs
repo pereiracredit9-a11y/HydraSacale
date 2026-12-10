@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {analisarLista,validarLote,sugerirUsuario,canonicoGmail,contasPublicas} from '../public/js/maturador-lote.mjs';
 import {configPublicaMaturador} from '../public/js/maturador-autosave.mjs';
-import {vMaturador} from '../public/js/maturador-view.mjs';
+import {vPreparacaoInstagram,estadoInstagram} from '../public/js/maturador-instagram.mjs';
 import {relatorioInstagram} from '../public/js/maturador-rotina.mjs';
 import {STORY_PADRAO,STORY_PADRAO_ID,STORY_PADRAO_LINK,listaStories,PRESETS,presetAtivo} from '../public/js/maturador-padroes.mjs';
 import {avatar} from '../public/js/maturador-instagram-wizard.mjs';
@@ -39,9 +39,9 @@ test('autosave guarda só e-mail e @usuário da lista: nenhuma senha, mesmo que 
   assert.deepEqual(contasPublicas(null),[]);
 });
 test('assistente mostra a lista Gmail/senha lado a lado e nunca renderiza senha no HTML',()=>{
-  const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
-  vMaturador(S,esc);const a=S.maturador.instagram;a.aberto=true;a.config.modo='nova';a.config.contas=[{email:'ana@gmail.com',username:'ana'},{email:'<b>x</b>',username:'"y'}];a.gmailPermitido=false;
-  const html=vMaturador(S,esc);
+  const S={loginUsuario:{id:'u'},estado:{},integracoes:[],maturador:{}};const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+  const a=estadoInstagram(S);a.aberto=true;a.aberto=true;a.config.modo='nova';a.config.contas=[{email:'ana@gmail.com',username:'ana'},{email:'<b>x</b>',username:'"y'}];a.gmailPermitido=false;
+  const html=vPreparacaoInstagram(S,S.maturador,esc);
   assert.match(html,/data-conta-row="0"/);assert.match(html,/name="conta-senha"/);assert.match(html,/name="senhaPadrao"/);assert.match(html,/Senha padrão do Instagram/);
   assert.match(html,/Permitir Gmail e login Google/);assert.match(html,/name="confirmarLista"/);
   assert.doesNotMatch(html,/<b>x<\/b>/);
@@ -57,7 +57,7 @@ test('ponte do site sanitiza a lista: só strings, no máximo 20 itens, sem enca
   const send=data=>listeners.message({source:window,origin:'https://hydrascale.vercel.app',data});
   send({tipo:'ESTUDIO_MAT_START',requestId:'r',ownerKey:'k',config:{},senha:'x',confirmarLista:true,contas:[{email:'a@gmail.com',username:'a',senha:'s',extra:'x',__proto__:{z:1}},{email:{toString(){return 'x';}},username:5,senha:null}]});
   assert.deepEqual(JSON.parse(JSON.stringify(enviados[0].contas)),[{email:'a@gmail.com',username:'a',senha:'s',pulaLogin:false},{email:'',username:'',senha:'',pulaLogin:false}]);assert.equal(enviados[0].confirmarLista,true);
-  send({tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',contas:Array.from({length:21},()=>({email:'a@gmail.com'})),confirmarLista:'sim'});assert.equal(enviados[1].contas,undefined);assert.equal(enviados[1].confirmarLista,false);
+  send({tipo:'ESTUDIO_MAT_START',requestId:'r2',ownerKey:'k',contas:Array.from({length:51},()=>({email:'a@gmail.com'})),confirmarLista:'sim'});assert.equal(enviados[1].contas,undefined);assert.equal(enviados[1].confirmarLista,false);
   send({tipo:'ESTUDIO_MAT_GMAIL_OPEN',requestId:'r3',ownerKey:'k',jobId:'j'});assert.equal(enviados[2].tipo,'ESTUDIO_MAT_GMAIL_OPEN');
   send({tipo:'ESTUDIO_MAT_QUALQUER',requestId:'r4'});assert.equal(enviados.length,3);
 });
@@ -77,13 +77,13 @@ test('presets são válidos para o worker e o ativo é reconhecido',async()=>{
   assert.equal(presetAtivo(PRESETS[0].valores),'padrao');assert.equal(presetAtivo({navegar:true,minutos:99}),'');
 });
 test('assistente mostra presets, chaves, Story padrão selecionável, sem blocos antigos, e avatar da conta',()=>{
-  const S={loginUsuario:{id:'u'},estado:{},integracoes:[]};const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
-  vMaturador(S,esc);const a=S.maturador.instagram;a.aberto=true;a.conectado=true;a.config.publicarStory=true;a.config.username='ana';
+  const S={loginUsuario:{id:'u'},estado:{},integracoes:[],maturador:{}};const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+  vPreparacaoInstagram(S,S.maturador,esc);const a=S.maturador.instagram;a.aberto=true;a.conectado=true;a.config.publicarStory=true;a.config.username='ana';
   a.abas=[{id:7,username:'ana',sessionLooksActive:true,nome:'Ana <b>',fotoUrl:'https://scontent.cdninstagram.com/x.jpg'}];a.tabId=7;a.perfilVerificado={username:'ana',tabId:7,nome:'Ana <b>',fotoUrl:'https://scontent.cdninstagram.com/x.jpg'};
-  let html=vMaturador(S,esc);
+  let html=vPreparacaoInstagram(S,S.maturador,esc);
   assert.match(html,/data-mat-auto="preset" data-preset="padrao"/);assert.match(html,/Padrão · fundo preto \+ YouTube/);assert.match(html,/mat-profile-card/);assert.match(html,/Conta conectada/);
   assert.match(html,/<img data-avatar[^>]*src="https:\/\/scontent\.cdninstagram\.com\/x\.jpg"/);assert.doesNotMatch(html,/Ana <b>/);assert.match(html,/data-progress-bar/);
-  a.config.modo='nova';html=vMaturador(S,esc);assert.match(html,/data-lote/);for(const antigo of [/matIgColar/,/Adicionar em massa/,/mat-conectadas/,/mat-pool/,/Contas por e-mail/])assert.doesNotMatch(html,antigo);
+  a.config.modo='nova';html=vPreparacaoInstagram(S,S.maturador,esc);assert.match(html,/data-lote/);for(const antigo of [/matIgColar/,/Adicionar em massa/,/mat-conectadas/,/mat-pool/,/Contas por e-mail/])assert.doesNotMatch(html,antigo);
   assert.doesNotMatch(avatar({username:'x',fotoUrl:'javascript:alert(1)'},esc),/<img/);assert.match(avatar({username:'zed'},esc),/>Z</);
 });
 test('"Continuar automaticamente": a ponte e o worker aceitam o comando e o estado volta no resumo',async()=>{
@@ -117,4 +117,54 @@ test('toda etapa do preparo tem rota no Instagram (a etapa "nome" abria "instagr
   const semRota = etapas.filter(e => !rotas.includes(e) && e !== 'zernio');       // zernio tem fluxo próprio, antes do mapa
   assert.deepEqual(semRota, []);
   assert.match(bg, /\(routes\[step\.id\]\|\|'\/'\)/);                                // e, mesmo assim, nunca concatena undefined
+});
+
+test('Story rotaciona a base por conta (storyFotos) e guarda aparelho e limpeza', async () => {
+  const ctx = vm.createContext({ URL });
+  vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js', import.meta.url), 'utf8'), ctx);
+  const { validar } = ctx.EstudioMaturadorCore;
+  const story = { imageDataUrl: 'data:image/jpeg;base64,AAAA', link: 'https://exemplo.com/x', buttonText: 'VER', style: {} };
+  const base = { modo: 'existente', username: 'ana', bio: 'oi', publicarStory: true, confirmarStory: true, story };
+  const fotos = ['data:image/jpeg;base64,QQ==', 'data:image/jpeg;base64,Qg=='];
+  const a = validar({ ...base, storyFotos: fotos, indiceFoto: 0 });
+  const b = validar({ ...base, storyFotos: fotos, indiceFoto: 1 });
+  const c = validar({ ...base, storyFotos: fotos, indiceFoto: 2 });
+  assert.equal(a.config.story.imageDataUrl, 'data:image/jpeg;base64,QQ==');
+  assert.equal(b.config.story.imageDataUrl, 'data:image/jpeg;base64,Qg==');
+  assert.equal(c.config.story.imageDataUrl, 'data:image/jpeg;base64,QQ==', 'volta ao come�o quando passa do fim');
+  assert.equal(a.config.story.link, 'https://exemplo.com/x');
+  assert.equal(a.config.dispositivo, 'android');
+  assert.equal(a.config.limparMetadados, true);
+  assert.equal(validar({ ...base, dispositivo: 'macbook' }).config.dispositivo, 'macbook');
+  assert.throws(() => validar({ ...base, storyFotos: ['data:image/png;base64,AAAA'] }), /JPEG/);
+});
+
+test('Story com destaque cria o highlight na mesma sessao', async () => {
+  const ctx = vm.createContext({ URL });
+  vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js', import.meta.url), 'utf8'), ctx);
+  const { validar } = ctx.EstudioMaturadorCore;
+  const story = { imageDataUrl: 'data:image/jpeg;base64,AAAA', link: 'https://exemplo.com/x', buttonText: 'VER', style: {}, highlight: 'PRA VOCE' };
+  const c = validar({ modo: 'nova', username: 'ana', bio: 'oi', email: 'ana@gmail.com', nome: 'Ana', nascimento: '1998-06-15', publicarStory: true, confirmarStory: true, story });
+  assert.equal(c.config.story.highlight, 'PRA VOCE');
+  assert.equal(validar({ modo: 'nova', username: 'ana', bio: 'oi', email: 'ana@gmail.com', nome: 'Ana', nascimento: '1998-06-15', publicarStory: true, confirmarStory: true, story: { ...story, highlight: '' } }).config.story.highlight, undefined);
+  const transporte = await readFile(new URL('../extensao-story/story-transport.js', import.meta.url), 'utf8');
+  assert.match(transporte, /highlights\/create_reel/, 'cria o destaque pela Web API');
+  assert.match(transporte, /highlightTitle/, 'guarda o titulo autorizado');
+  assert.match(transporte, /cover: JSON\.stringify\(\{ media_id: bruto \}\)/, 'capa do destaque e o proprio Story');
+  assert.match(transporte, /destaque/, 'resultado do destaque volta para a tela');
+});
+
+test('figurinha PNG vira hotspot proprio, sem redesenhar a pilula', async () => {
+  const ctx = vm.createContext({ URL });
+  vm.runInContext(await readFile(new URL('../extensao-story/maturador-core.js', import.meta.url), 'utf8'), ctx);
+  const { validar } = ctx.EstudioMaturadorCore;
+  const story = { imageDataUrl: 'data:image/jpeg;base64,AAAA', link: 'https://exemplo.com/x', buttonText: 'VER', style: {}, stickerPng: true, geometry: { x: 0.5, y: 0.7, width: 0.5, height: 0.3 } };
+  const c = validar({ modo: 'nova', username: 'ana', bio: 'oi', email: 'ana@gmail.com', nome: 'Ana', nascimento: '1998-06-15', publicarStory: true, confirmarStory: true, story });
+  assert.equal(c.config.story.stickerPng, true);
+  for (const [k, v] of Object.entries({ x: 0.5, y: 0.7, width: 0.5, height: 0.3 })) assert.equal(c.config.story.geometry[k], v, k);
+  const invalido = validar({ modo: 'nova', username: 'ana', bio: 'oi', email: 'ana@gmail.com', nome: 'Ana', nascimento: '1998-06-15', publicarStory: true, confirmarStory: true, story: { ...story, geometry: { x: 2, y: 0.7, width: 0.5, height: 0.3 } } });
+  assert.equal(invalido.config.story.stickerPng, undefined, 'geometria fora de 0..1 e descartada');
+  const tela = await readFile(new URL('../extensao-story/content-instagram.js', import.meta.url), 'utf8');
+  assert.match(tela, /draft\.stickerPng === true/, 'a tela respeita a figurinha ja queimada');
+  assert.match(tela, /geometry, mention/, 'devolve o retangulo da figurinha');
 });

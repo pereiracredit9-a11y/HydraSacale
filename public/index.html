@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="/css/logo-motion.css">
   <link rel="stylesheet" href="/css/hydra-ui.css?v=4">
   <link rel="stylesheet" href="/css/sidebar.css?v=6">
-  <link rel="stylesheet" href="/css/cofre.css?v=3"><link rel="stylesheet" href="/css/admin.css?v=6"><link rel="stylesheet" href="/css/hydrasms.css?v=8">
+  <link rel="stylesheet" href="/css/cofre.css?v=3"><link rel="stylesheet" href="/css/admin.css?v=6"><link rel="stylesheet" href="/css/hydrasms.css?v=8"><link rel="stylesheet" href="/css/proxies.css?v=1"><link rel="stylesheet" href="/css/navegadores.css?v=1"><link rel="stylesheet" href="/css/seletor.css?v=1"><link rel="stylesheet" href="/css/criador.css?v=8"><link rel="stylesheet" href="/css/maturador-criar.css?v=4"><link rel="stylesheet" href="/css/reels-massa.css?v=1">
   <link rel="stylesheet" href="/css/clonador.css?v=3">
   <link rel="stylesheet" href="/css/machine-studio.css?v=8"><link rel="stylesheet" href="/css/machine-canvas.css?v=4">
   
@@ -75,6 +75,7 @@
         <button class="aba" data-grupo="inicio" role="tab" aria-label="Importar perfil" data-aba="importar-perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span class="t">Importar perfil</span></button>
         <button class="nav-grupo" type="button" data-grupo-toggle="criar" aria-expanded="true"><span>Publicar</span><svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <button class="aba" data-grupo="criar" role="tab" aria-label="Posts" data-aba="posts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="t">Posts</span><span class="cont" id="contProntos" hidden></span></button>
+        <button class="aba" data-grupo="criar" role="tab" aria-label="Reels em massa" data-aba="reels-massa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="12" height="16" rx="3"/><path d="m15 9 6-3v12l-6-3z"/><path d="M7 8h4M7 12h4"/></svg><span class="t">Reels em massa</span></button>
         <button class="aba" data-grupo="criar" role="tab" aria-label="Story com link" data-aba="storylink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span class="t">Story com link</span></button>
         <button class="aba" data-grupo="criar" role="tab" aria-label="Campanhas" data-aba="campanhas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11v2a1 1 0 0 0 1 1h3l7 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M18 9a4 4 0 0 1 0 6"/></svg><span class="t">Campanhas</span></button>
         <button class="aba" data-grupo="criar" role="tab" aria-label="Machine Studio" data-aba="machine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/><path d="m18 3 2 2-2 2"/></svg><span class="t">Machine Studio</span></button>
@@ -90,6 +91,9 @@
         <button class="aba" data-grupo="conta" role="tab" aria-label="Integrações" data-aba="integracoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v4m8-4v4M5 7h14v5a7 7 0 0 1-14 0V7Zm7 12v3"/></svg><span class="t">Integrações</span></button>
         <button class="aba" data-grupo="conta" role="tab" aria-label="Ajustes" data-aba="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="t">Ajustes</span></button>
         <button class="aba" data-grupo="conta" role="tab" aria-label="Hydra SMS" data-aba="hydrasms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10 7h4M10 11h4M11 18.5h2"/></svg><span class="t">Hydra SMS</span></button>
+<button class="aba" data-grupo="conta" role="tab" aria-label="Proxies" data-aba="proxies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.2 8.2l3.6 7.6M16.8 8.2l-3.6 7.6"/></svg><span class="t">Proxies</span></button>
+        <button class="aba" data-grupo="conta" role="tab" aria-label="Navegadores anti-detect" data-aba="navegadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M2.5 8.5h19"/><circle cx="5.6" cy="6.2" r=".8"/><circle cx="8.2" cy="6.2" r=".8"/><path d="M8 13h5M8 16.5h8"/></svg><span class="t">Navegadores</span></button>
+        <button class="aba" data-grupo="conta" role="tab" aria-label="Criador de contas" data-aba="criador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M19 6v6M16 9h6"/></svg><span class="t">Criador</span></button>
         <button class="aba" data-grupo="conta" role="tab" aria-label="Administração" data-aba="admin" data-admin style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.3 8.2 8 9 4.7-.8 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span class="t">Admin</span></button>
       </nav>
       <div class="topo-dir"><div id="contaAtiva"></div>
@@ -103,7 +107,7 @@
   <main id="tela" aria-live="polite" tabindex="-1"></main>
 
   <div class="toasts" id="toasts" role="status"></div>
-  <script type="module" src="/js/app.mjs?v=1.1.10-painel10"></script>
+  <script type="module" src="/js/app.mjs?v=1.1.12-criador5"></script>
   <script type="module" src="/js/dev-reload.mjs?v=1"></script>
   <script type="module" src="/js/sidebar.mjs?v=5"></script><script type="module" src="/js/sidebar-spotlight.mjs?v=1"></script>
   <script type="module" src="/js/sons.mjs?v=2"></script>

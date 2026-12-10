@@ -2,6 +2,7 @@ import {responderSiriusLocal} from './maturador-sirius-local.mjs';
 import {vProgressoLocal} from './maturador-local-progresso.mjs';
 export {vProgressoLocal} from './maturador-local-progresso.mjs';
 import {pedirMaturador} from './companion-request.mjs';
+import {convidarConforme} from './convite-testador.mjs';
 const finais=['concluido','concluido-com-erros','cancelado'];
 export function vSessoesLocais(a,esc){const sirius=a.config.dominioCompra==='sirius-gmail'&&a.config.fonteEmail!=='proprio';return `<div class="mt-setup-block"><div class="mt-block-title"><span data-maturador-bot="conta" aria-hidden="true"></span><div><h4>Trabalhe em paralelo</h4><p>Um painel, sessões separadas para cada Instagram.</p></div></div><label>Sessões simultâneas<select name="simultaneas">${[1,2,3,4,5].map(n=>`<option value="${n}" ${Number(a.config.simultaneas||1)===n?'selected':''}>${n===1?'1 · neste Chrome':n+' · com auxiliar local'}</option>`).join('')}</select></label><p class="mat-ig-hint">${sirius?'Com 1 sessão, termina toda a rotina antes de trocar a conta. Com 2 a 5 sessões no auxiliar, a conta criada continua perfil e maturação enquanto a próxima é cadastrada. A Sirius é preparada antes de solicitar cada novo código.':'Todos os formulários são preenchidos em paralelo. Com o mesmo e-mail, uma conta confirma o código por vez; o próximo envio começa 3 segundos após a confirmação anterior. As outras etapas continuam em paralelo. Verificações do Instagram aguardam você.'}</p><details><summary>Conectar auxiliar local · uma vez por sessão</summary><p><a href="/HydraScale-Maturador-Local-1.0.0.zip" download>Baixar auxiliar local</a> · Extraia e abra “Iniciar auxiliar do Maturador.cmd”. Cole o código de conexão exibido na janela.</p><label>Código do auxiliar<input data-local-pair inputmode="numeric" maxlength="8" autocomplete="off" placeholder="8 dígitos"></label><button type="button" class="btn" data-local-action="parear">Conectar auxiliar</button><p role="status">${esc(a.localMensagem||'O modo de 1 sessão continua funcionando sem auxiliar.')}</p></details></div>`;}
 export function jobDaFila(f){const itens=f.itens;return {id:f.id,status:f.status,username:itens[0]?.username,email:itens[0]?.email,etapas:[],criadoEm:itens[0]?.job?.criadoEm||f.atualizadoEm,atualizadoEm:f.atualizadoEm,lote:{indice:0,total:itens.length,contas:itens.map(i=>({...i,...(i.job?.lote?.contas?.[0]||{}),email:i.email,username:i.job?.usuarioFinal||i.job?.username||i.username,status:i.status,etapas:i.job?.etapas||[],eventos:i.job?.eventos||[]}))}};}
@@ -31,7 +32,9 @@ export function instalarLocal({estado,owner,render,aviso,esc,aoAtualizar,api}){
          for(const p of respostasApi)respostasSirius.delete(p.id);
          if(owner()!==key)return;
        }
-const status=document.querySelector('[data-local-status]');if(status){status.hidden=true;status.textContent='';}if(r.fila){a.localFila=r.fila;aoAtualizar?.(jobDaFila(r.fila));atualizarProgressoLocal(r.fila,esc);}}
+const status=document.querySelector('[data-local-status]');if(status){status.hidden=true;status.textContent='';}if(r.fila){a.localFila=r.fila;aoAtualizar?.(jobDaFila(r.fila));atualizarProgressoLocal(r.fila,esc);
+         // Convite de testador: cada conta do auxiliar é convidada quando o próprio cadastro confirma.
+         convidarConforme((r.fila.itens||[]).map(it=>({username:it.job?.usuarioFinal||it.job?.username||it.username,cadastroConcluido:it.job?.etapas?.some(e=>e.id==='cadastro'&&e.status==='concluido')})),{api,aviso});}}
     catch(e){if(owner()===key){a.localMensagem=e.message;const status=document.querySelector('[data-local-status]');if(status){status.textContent=e.message;status.hidden=false;}}}finally{busy=false;}
   },2500);
 }

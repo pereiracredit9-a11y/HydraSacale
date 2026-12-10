@@ -26,8 +26,11 @@ export const OBJETOS={
   integracoes:'<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   ajustes:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   hydrasms:'<rect x="4" y="5" width="16" height="12" rx="3"/><path d="M8 17v4l4-4M8 11h8"/>',
+  proxies:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.4 8.3l3.2 7.2M16.6 8.3l-3.2 7.2"/>',
+  criador:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M19 5v8M15 9h8"/>',
   admin:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
-  financeiro:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-1.5-2-6-1.5-5.5 1s5.5 1.5 5 4.5-4.5 2.5-6 .5M12 6v12"/>'
+  financeiro:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-1.5-2-6-1.5-5.5 1s5.5 1.5 5 4.5-4.5 2.5-6 .5M12 6v12"/>',
+  'reels-massa':'<rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3z"/><path d="M7 9h4M7 13h4"/>'
 };
 
 // Faixa do topo: uma fala por visita à área.
@@ -55,8 +58,11 @@ export const FALAS={
   integracoes:['Conecte só o que você vai usar.','Cada conexão no seu lugar.'],
   ajustes:['Deixe o estúdio do seu jeito.','Pequenos ajustes, rotina mais leve.'],
   hydrasms:['Escolha o país e o serviço com atenção.','Confira o preço antes de pedir.'],
+  proxies:['Cada conta sai pelo próprio IP.','Teste antes de confiar no pool.'],
+  criador:['Proxy, perfil e Story na mesma receita.','Cada conta nasce redonda, do jeito que você desenhou.'],
   admin:['Visão de quem cuida da casa.','Revise antes de mudar o acesso de alguém.'],
-  financeiro:['Cada centavo no seu lugar.','Confira entradas e saídas com calma.']
+  financeiro:['Cada centavo no seu lugar.','Confira entradas e saídas com calma.'],
+  'reels-massa':['Um arquivo, várias contas.','Teste e normal na mesma campanha.']
 };
 
 // Tela vazia: convite para o próximo passo.
@@ -66,8 +72,9 @@ export const CONVITES={
   'importar-perfil':'Escolha um perfil para importar.',maturador:'Adicione uma conta para começar.',canvas:'Crie um fluxo no Canvas.',telegram:'Conecte um bot e monte um fluxo.',
   machine:'Solte um material na bancada.',resultados:'Publique e volte para conferir os números.',ranking:'As posições aparecem quando houver dados.',campanhas:'Crie uma campanha.',
   'priv-painel':'Comece pela sua página.','bio-priv':'Monte uma página.',remarketing:'Prepare o terreno com uma boa oferta.',clientes:'Os clientes aparecem depois de uma compra.',
-  cofre:'Guarde um item no Cofre.',integracoes:'Conecte uma conta.',ajustes:'Escolha o que quer configurar.',hydrasms:'Escolha um serviço para começar.',admin:'Nada para revisar nesta lista.',
-  financeiro:'As movimentações aparecem depois de uma venda.'
+  cofre:'Guarde um item no Cofre.',integracoes:'Conecte uma conta.',ajustes:'Escolha o que quer configurar.',hydrasms:'Escolha um serviço para começar.',proxies:'Adicione a primeira proxy ao pool.',criador:'Monte a primeira receita de criação.',admin:'Nada para revisar nesta lista.',
+  financeiro:'As movimentações aparecem depois de uma venda.',
+  'reels-massa':'Escolha o arquivo e as contas do lote.'
 };
 
 // Carregamento real: as frases se alternam enquanto a tela espera os dados.
@@ -79,6 +86,7 @@ export const CARGA={
   resultados:['Somando os números…','Desenhando os gráficos…'],ranking:['Contando as posições…','Montando o pódio…'],campanhas:['Abrindo suas campanhas…','Conferindo os dados…'],
   'priv-painel':['Montando seu painel…','Conferindo os dados…'],'bio-priv':['Abrindo suas páginas…','Montando a prévia…'],remarketing:['Reunindo seus contatos…','Conferindo as ofertas…'],
   clientes:['Buscando seus clientes…','Organizando a lista…'],cofre:['Abrindo o Cofre…','Conferindo a fechadura…'],integracoes:['Conferindo as conexões…','Lendo as integrações…'],
-  ajustes:['Abrindo os ajustes…','Lendo suas preferências…'],hydrasms:['Buscando os serviços…','Conferindo os preços…'],admin:['Reunindo os dados…','Montando a visão geral…'],
-  financeiro:['Contando as moedas…','Conferindo o saldo…']
+  ajustes:['Abrindo os ajustes…','Lendo suas preferências…'],hydrasms:['Buscando os serviços…','Conferindo os preços…'],proxies:['Lendo o pool de proxies…','Conferindo o roteamento…'],criador:['Lendo a receita de criação…','Conferindo as proxies do lote…'],admin:['Reunindo os dados…','Montando a visão geral…'],
+  financeiro:['Contando as moedas…','Conferindo o saldo…'],
+  'reels-massa':['Lendo as contas do lote…','Conferindo o ritmo do envio…']
 };

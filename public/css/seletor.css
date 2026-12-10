@@ -1,0 +1,79 @@
+/* Seletor de lista do painel: botão fechado com a mesma pele dos campos e uma
+   lista flutuante legível no tema escuro e no claro. Só aparece onde é usado. */
+.sel { position: relative; display: block; min-width: 0; }
+.sel-botao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  background: var(--superficie-2);
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  color: var(--texto);
+  font: 14px var(--f-texto);
+  padding: 10px 12px 10px 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.sel-botao:hover { border-color: color-mix(in srgb, var(--texto) 22%, var(--linha)); background: color-mix(in srgb, var(--texto) 3%, var(--superficie-2)); }
+.sel-botao:focus-visible,
+.sel[data-aberto="1"] .sel-botao {
+  outline: none;
+  border-color: var(--marca-borda);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--marca) 22%, transparent);
+}
+.sel-rotulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.sel-seta { width: 16px; height: 16px; flex: 0 0 auto; color: var(--texto-3); transition: transform .18s ease, color .15s ease; }
+.sel[data-aberto="1"] .sel-seta { transform: rotate(180deg); color: var(--texto); }
+
+.sel-lista[hidden] { display: none; }
+.sel-lista {
+  position: absolute;
+  z-index: 60;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--superficie, var(--superficie-2));
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .38), 0 2px 8px rgba(0, 0, 0, .22);
+  max-height: 296px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  animation: sel-abre .14s ease-out;
+}
+@keyframes sel-abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+.sel-opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  color: var(--texto-2);
+  cursor: pointer;
+  outline: none;
+}
+.sel-opcao:hover,
+.sel-opcao:focus-visible { background: color-mix(in srgb, var(--texto) 7%, transparent); color: var(--texto); }
+.sel-opcao[aria-selected="true"] { background: color-mix(in srgb, var(--marca) 16%, transparent); color: var(--texto); }
+.sel-opcao[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.sel-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sel-texto b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-texto small { font-size: 11.5px; color: var(--texto-3); }
+.sel-marca { width: 15px; height: 15px; flex: 0 0 auto; color: var(--marca); opacity: 0; }
+.sel-opcao[aria-selected="true"] .sel-marca { opacity: 1; }
+
+@media (max-width: 560px) {
+  .sel-lista { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px; max-height: 60vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sel-lista { animation: none; }
+  .sel-seta, .sel-botao { transition: none; }
+}

@@ -41,12 +41,12 @@
     };
   }
 
-  async function request(s, path, { data, blob, headers = {}, signal, timeoutMs = 18000 } = {}) {
+  async function request(s, path, { data, form, blob, headers = {}, signal, timeoutMs = 18000 } = {}) {
     if (!/^\/(api\/v1\/|rupload_igphoto\/|rupload_igvideo\/)/.test(path)) throw Error("Rota de Story inválida.");
-    const body = blob || (data ? new URLSearchParams({ signed_body: "SIGNATURE." + JSON.stringify({ _uid: s.uid, _uuid: s.deviceId, ...data }) }) : undefined);
+    const body = blob || (form ? new URLSearchParams(form) : data ? new URLSearchParams({ signed_body: "SIGNATURE." + JSON.stringify({ _uid: s.uid, _uuid: s.deviceId, ...data }) }) : undefined);
     const response = await fetch(API + path, {
       method: body ? "POST" : "GET", credentials: "omit", redirect: "error",
-      headers: { ...s.headers, ...headers }, body, signal: signal || AbortSignal.timeout(timeoutMs),
+      headers: { ...s.headers, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...headers }, body, signal: signal || AbortSignal.timeout(timeoutMs),
     });
     let result;
     try { result = await response.json(); } catch { throw Error(`O Instagram retornou uma resposta inesperada (${response.status}).`); }
@@ -120,7 +120,7 @@
     }
     const key = storageKey(tabId, msg.draftId);
     await chrome.storage.local.set({ [key + "-image"]: { draft: { ...draft, link }, createdAt: Date.now() } });
-    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), geometry: draft.geometry,mention,mediaType:draft.mediaType||'image/jpeg',width:draft.width||1080,height:draft.height||1920,duration:draft.duration||0, createdAt: Date.now(), status: "prepared" } });
+    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, text: draft.buttonText.trim(), highlightTitle: String(draft.highlight || draft.tituloDestaque || "").trim().slice(0, 16), geometry: draft.geometry,mention,mediaType:draft.mediaType||'image/jpeg',width:draft.width||1080,height:draft.height||1920,duration:draft.duration||0, createdAt: Date.now(), status: "prepared" } });
     return { ok: true, prepared: true, published: false, username, linkValidated: true, imageUploaded: true,mentionUsername:mention?.username||null };
   }
 
@@ -190,8 +190,41 @@
     }
     const linkVerified = linkInMedia(confirmedMedia, saved.link);
     const mentionVerified=saved.mention?mentionInMedia(confirmedMedia,saved.mention):null;
+    // Destaque: só depois de o Story aparecer, com o mesmo media_id, como o Instagram exige.
+    let destaque = null;
+    if (saved.highlightTitle) {
+      const bruto = String(id).split("_")[0];
+      try {
+        await new Promise(ok => setTimeout(ok, 4500 + Math.floor(Math.random() * 2000)));
+        const hl = await request(s, "/api/v1/highlights/create_reel/", {
+          form: {
+            source: "self_profile",
+            creation_id: String(Date.now()),
+            _uid: s.uid,
+            cover: JSON.stringify({ media_id: bruto }),
+            title: saved.highlightTitle,
+            media_ids: JSON.stringify([bruto]),
+          },
+          timeoutMs: 20000,
+        });
+        const reel = hl?.reel || hl;
+        destaque = { ok: true, id: String(reel?.id || reel?.pk || ""), titulo: saved.highlightTitle };
+      } catch (error) {
+        destaque = { ok: false, erro: error.message, titulo: saved.highlightTitle };
+      }
+    }
     await chrome.storage.local.remove(key + "-image");
-    return { ok: true, published: true, mediaId: String(id), linkVerified,mentionVerified, note: saved.mention&&!mentionVerified?'O Instagram confirmou o Story. Confira o link e a menção no visualizador; a menção ainda não foi confirmada na leitura.':linkVerified ? saved.mention?'O Instagram confirmou o Story, o link e a menção.':"O Instagram confirmou o Story e o link clicável." : "O Instagram confirmou o Story. Confira o link no visualizador antes de considerar o teste concluído." };
+    const nota = saved.mention && !mentionVerified
+      ? 'O Instagram confirmou o Story. Confira o link e a menção no visualizador; a menção ainda não foi confirmada na leitura.'
+      : linkVerified
+        ? (saved.mention ? 'O Instagram confirmou o Story, o link e a menção.' : "O Instagram confirmou o Story e o link clicável.")
+        : "O Instagram confirmou o Story. Confira o link no visualizador antes de considerar o teste concluído.";
+    const notaDestaque = destaque && !destaque.ok
+      ? ` O Story está no ar, mas o destaque "${destaque.titulo}" não foi criado: ${destaque.erro}`
+      : destaque?.ok
+        ? ` Destaque "${destaque.titulo}" criado.`
+        : "";
+    return { ok: true, published: true, mediaId: String(id), linkVerified, mentionVerified, destaque, note: nota + notaDestaque };
   }
 
   const busy = new Set();

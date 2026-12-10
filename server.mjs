@@ -10,6 +10,11 @@ import {UserWorkspace} from './lib/user-workspace.mjs';
 import {comExemplo} from './lib/ranking-exemplo.mjs';
 import {MaturadorZernio} from './lib/maturador-zernio.mjs';
 import {EmailPool} from './lib/email-pool.mjs';
+import {Proxies} from './lib/proxies.mjs';
+import {Criador} from './lib/criador.mjs';
+import {Navegadores, resumoNavegador} from './lib/navegadores.mjs';
+import {MetaTestador} from './lib/meta-testador.mjs';
+import {linkCloakado} from './lib/cloaker-link.mjs';
 import {atualizarMetricaConta,prepararMetricas} from './lib/platform-metrics.mjs';
 import {contasDashboard, painelContas, mensagemSemContaAtiva,dashboardConta,arquivoDashboard} from './lib/dashboard.mjs';
 import { VideoLibrary, emitirVinculo, lerVinculo } from "./lib/video-library.mjs";
@@ -96,6 +101,10 @@ const rankingGeral=new RankingGeral({manager:integracoes,workspace:userWorkspace
 const contentLibrary=new ContentLibrary(userWorkspace,videoLibrary.db);
 const siriusMail=new SiriusMailPedidos(userWorkspace);
 const emailPool=new EmailPool(integracoes);
+const proxies=new Proxies(userWorkspace);
+const criador=new Criador(userWorkspace,proxies);
+const navegadores=new Navegadores(userWorkspace, proxies);
+const metaTestador=new MetaTestador();
 const notificacoesCache = new WeakMap();
 // Rodada de campanha e total de views do dono: falha de aviso nunca derruba publicação ou sincronização.
 async function avisarConta(owner, estudio, ctx, servico = pushDono) {
@@ -745,6 +754,145 @@ function rotas(ref, dependencies = {}) {
             const [status, corpo] = await rotaHydra({ m, seg, userId: user.id, admin: admin.ehAdmin(user.email), body: m === "POST" ? await lerJSONCorpo(req) : {}, q: (k) => url.searchParams.get(k) || "", origin: process.env.SITE_URL || ((process.env.VERCEL === "1" ? "https://" : "http://") + req.headers.host), carteira: hydraCarteira, smsbear, registrar: (evento, dados) => admin.registrar(evento, ipDe(req), user.id, dados) });
             return responder(res, status, corpo);
           }
+          // Pool de proxies: cadastro, lote, teste de alcance, rotação de sessão e queima.
+          // O segredo do proxy não sai daqui; a tela recebe só o endereço mascarado.
+          if (seg[0] === "proxies") {
+            try {
+              res.setHeader("Cache-Control", "no-store, private");
+              const corpo = m === "POST" || m === "PUT" ? await lerJSONCorpo(req, 128 * 1024) : {};
+              if (m === "GET" && seg.length === 1) return responder(res, 200, await proxies.listar(user.id));
+              if (m === "GET" && seg[1] === "roteamento") return responder(res, 200, await proxies.roteamento(user.id));
+              if (m === "PUT" && seg[1] === "roteamento") return responder(res, 200, await proxies.salvarRoteamento(user.id, corpo));
+              if (m === "POST" && seg[1] === "importar") {
+                const r = await proxies.importar(user.id, corpo.texto);
+                admin.registrar("proxies.importar", ipDe(req), user.id, { adicionadas: r.adicionadas, repetidas: r.repetidas });
+                return responder(res, 200, r);
+              }
+              if (m === "POST" && seg[1] === "limpar-queimadas") {
+                const r = await proxies.limparQueimadas(user.id);
+                admin.registrar("proxies.limpar_queimadas", ipDe(req), user.id, { removidas: r.removidas });
+                return responder(res, 200, r);
+              }
+              if (m === "POST" && seg.length === 1) {
+                const proxy = await proxies.criar(user.id, corpo);
+                admin.registrar("proxies.criar", ipDe(req), user.id, { id: proxy.id });
+                return responder(res, 200, { proxy });
+              }
+              if (m === "POST" && seg.length === 3 && seg[2] === "testar") return responder(res, 200, await proxies.testar(user.id, seg[1]));
+              if (m === "POST" && seg.length === 3 && seg[2] === "rotacionar") {
+                const proxy = await proxies.rotacionar(user.id, seg[1]);
+                admin.registrar("proxies.rotacionar", ipDe(req), user.id, { id: proxy.id });
+                return responder(res, 200, { proxy });
+              }
+              if (m === "POST" && seg.length === 3 && seg[2] === "queimar") return responder(res, 200, { proxy: await proxies.queimar(user.id, seg[1], corpo.motivo) });
+              if (m === "PUT" && seg.length === 2) return responder(res, 200, { proxy: await proxies.atualizar(user.id, seg[1], corpo) });
+              if (m === "DELETE" && seg.length === 2) return responder(res, 200, await proxies.remover(user.id, seg[1]));
+              return responder(res, 404, { erro: "Rota de proxies não encontrada." });
+            } catch (e) {
+              return responder(res, e.status >= 400 && e.status < 600 ? e.status : 503, { erro: e.message || "Não foi possível concluir a ação no pool." });
+            }
+          }
+          // Convite de testador do app: o cookie do Facebook do administrador fica
+          // cifrado no servidor, então as contas criadas por qualquer usuário são
+          // convidadas sem ninguém precisar do Facebook dele. "meta" já é usado pelo
+          // Facebook Login antigo, por isso a rota é /api/testador.
+          if (seg[0] === "testador") {
+            try {
+              res.setHeader("Cache-Control", "no-store, private");
+              const corpo = m === "POST" || m === "PUT" ? await lerJSONCorpo(req, 128 * 1024) : {};
+              const ehAdmin = admin.ehAdmin(user.email);
+              const raiz = seg.length === 1;
+              if (m === "GET" && raiz) return responder(res, 200, {...(await metaTestador.status()), admin: ehAdmin});
+              if (m === "PUT" && raiz) {
+                if (!ehAdmin) return responder(res, 403, {erro: "Só o administrador do app pode salvar o cookie do Facebook."});
+                const r = await metaTestador.salvar(corpo);
+                admin.registrar("testador.salvar", ipDe(req), user.id, {appId: r.appId});
+                return responder(res, 200, {...r, admin: true});
+              }
+              if (m === "DELETE" && raiz) {
+                if (!ehAdmin) return responder(res, 403, {erro: "Só o administrador do app pode remover o cookie do Facebook."});
+                admin.registrar("testador.limpar", ipDe(req), user.id, {});
+                return responder(res, 200, {...(await metaTestador.limpar()), admin: true});
+              }
+              if (m === "POST" && seg[1] === "testar") {
+                if (!ehAdmin) return responder(res, 403, {erro: "Só o administrador do app pode testar a sessão do Facebook."});
+                const r = await metaTestador.testar();
+                admin.registrar("testador.testar", ipDe(req), user.id, {appId: r.appId});
+                return responder(res, 200, r);
+              }
+              if (m === "POST" && seg[1] === "convidar") {
+                const r = await metaTestador.convidar(corpo.username);
+                admin.registrar("testador.convidar", ipDe(req), user.id, {handle: r.handle});
+                return responder(res, 200, r);
+              }
+              return responder(res, 404, {erro: "Rota do convite de testador não encontrada."});
+            } catch (e) {
+              return responder(res, e.status >= 400 && e.status < 600 ? e.status : 503, {erro: e.message || "Não foi possível convidar o testador."});
+            }
+          }
+          // Navegadores anti-detect (Dolphin/AdsPower): configuração local, teste,
+          // criação de perfil com proxy + aparelho, abrir e fechar.
+          if (seg[0] === "navegadores") {
+            try {
+              res.setHeader("Cache-Control", "no-store, private");
+              const corpo = m === "POST" || m === "PUT" ? await lerJSONCorpo(req, 32 * 1024) : {};
+              if (m === "GET" && seg.length === 1) return responder(res, 200, { config: await navegadores.publico(user.id) });
+              if (m === "PUT" && seg.length === 1) return responder(res, 200, { config: await navegadores.salvar(user.id, corpo) });
+              if (m === "POST" && seg[1] === "testar") {
+                const r = await navegadores.testar(user.id, corpo.motor);
+                admin.registrar("navegadores.testar", ipDe(req), user.id, { motor: r.motor, conectado: r.conectado });
+                return responder(res, 200, r);
+              }
+              if (m === "GET" && seg[1] === "perfis") return responder(res, 200, await navegadores.listarPerfis(user.id, url.searchParams.get("motor")));
+              if (m === "POST" && seg[1] === "perfil") {
+                const r = await navegadores.criarPerfil(user.id, corpo);
+                admin.registrar("navegadores.perfil", ipDe(req), user.id, { motor: r.motor });
+                return responder(res, 200, r);
+              }
+              if (m === "POST" && seg[1] === "abrir") return responder(res, 200, await navegadores.abrirPerfil(user.id, corpo));
+              if (m === "POST" && seg[1] === "fechar") return responder(res, 200, await navegadores.fecharPerfil(user.id, corpo));
+              return responder(res, 404, { erro: "Rota de navegadores não encontrada." });
+            } catch (e) {
+              return responder(res, e.status >= 400 && e.status < 600 ? e.status : 503, { erro: e.message || "Não foi possível falar com o navegador." });
+            }
+          }
+          // Criador guiado: a receita (proxy, perfil, story) e o plano do lote.
+          if (seg[0] === "criador") {
+            try {
+              res.setHeader("Cache-Control", "no-store, private");
+              const corpo = m === "POST" || m === "PUT" ? await lerJSONCorpo(req, 256 * 1024) : {};
+              // App ID do Instagram: o convite de testador sai pelo Gerenciador de Apps
+              // usando a sessão do administrador guardada no servidor.
+              if (m === "GET" && seg.length === 1) return responder(res, 200, {
+                receita: await criador.receita(user.id),
+                navegador: await resumoNavegador(navegadores, user.id),
+                convite: {...(await metaTestador.status()), admin: admin.ehAdmin(user.email)},
+              });
+              if (m === "GET" && seg[1] === "imagem") return imagemDeLink(res, url.searchParams.get("url"));
+              if (m === "PUT" && seg.length === 1) return responder(res, 200, { receita: await criador.salvar(user.id, corpo) });
+              if (m === "POST" && seg[1] === "planejar") {
+                const plano = await criador.planejar(user.id, corpo);
+                admin.registrar("criador.planejar", ipDe(req), user.id, { lote: plano.lote, quantidade: plano.quantidade });
+                return responder(res, 200, plano);
+              }
+              if (m === "POST" && seg[1] === "liberar") {
+                const r = await criador.liberar(user.id, corpo);
+                admin.registrar("criador.liberar", ipDe(req), user.id, { liberadas: r.liberadas });
+                return responder(res, 200, r);
+              }
+              // Cloaker do link do Story (desligado por padrão na receita): devolve o
+              // endereço do redirecionador para o destino escolhido.
+              if (m === "POST" && seg[1] === "cloaker") {
+                const bio = new BioPriv(estudio, integracoes, user.id, null);
+                const r = await linkCloakado({ bio, origem: origemPagamentos(req), destino: corpo.destino });
+                admin.registrar("criador.cloaker", ipDe(req), user.id, { slug: r.link.slug });
+                return responder(res, 200, r);
+              }
+              return responder(res, 404, { erro: "Rota do criador não encontrada." });
+            } catch (e) {
+              return responder(res, e.status >= 400 && e.status < 600 ? e.status : 503, { erro: e.message || "Não foi possível concluir o criador." });
+            }
+          }
           if (seg[0] === "admin") {
             const e = user.email; if (!admin.ehAdmin(e)) { admin.registrar("admin.tentativa", ipDe(req), user.id, { caminho: caminho.slice(0, 80) }); return responder(res, 403, { erro: "Só o administrador da plataforma pode fazer isso." }); }
             const b = m === "POST" ? await lerJSONCorpo(req) : {};
@@ -1368,6 +1516,37 @@ function rotas(ref, dependencies = {}) {
       return responder(res, status >= 400 ? status : 500, { erro: e.message || "Erro inesperado.", ...(e.code ? { code: e.code } : {}), ...(e.retryAfter ? { retryAfter: e.retryAfter } : {}), ...(e.conferencia ? { conferencia: e.conferencia } : {}) });
     }
   });
+}
+
+// Foto do Criador: busca o link público no servidor (o navegador esbarra em CORS
+// e em referer) e devolve os bytes. Só https, só imagem, sem host interno.
+const HOST_INTERNO = /^(localhost|0\.0\.0\.0|\[?::1\]?|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/i;
+async function imagemDeLink(res, valor) {
+  let alvo;
+  try { alvo = new URL(String(valor || "")); } catch { return responder(res, 400, { erro: "Endereço de imagem inválido." }); }
+  for (let salto = 0; salto < 3; salto += 1) {
+    if (alvo.protocol !== "https:" || alvo.username || alvo.password || alvo.port || HOST_INTERNO.test(alvo.hostname)) {
+      return responder(res, 400, { erro: "Use um link https:// público para a foto." });
+    }
+    let r;
+    try {
+      r = await fetch(alvo, { redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "User-Agent": "Mozilla/5.0 (compatible; HydraScale/1.0)", Accept: "image/jpeg,image/png,image/webp" } });
+    } catch { return responder(res, 404, { erro: "Não consegui buscar a foto." }); }
+    if (r.status >= 300 && r.status < 400) {
+      const proximo = r.headers.get("location");
+      if (!proximo) return responder(res, 404, { erro: "A foto não respondeu." });
+      try { alvo = new URL(proximo, alvo); } catch { return responder(res, 404, { erro: "A foto não respondeu." }); }
+      continue;
+    }
+    const tipo = String(r.headers.get("content-type") || "").split(";")[0].toLowerCase();
+    if (!r.ok) return responder(res, 404, { erro: "A foto não respondeu." });
+    if (!/^image\/(jpeg|png|webp)$/.test(tipo)) return responder(res, 415, { erro: "O link não devolve uma imagem JPG, PNG ou WebP." });
+    const bytes = Buffer.from(await r.arrayBuffer());
+    if (bytes.length > 8 * 1024 * 1024) return responder(res, 413, { erro: "A foto passa de 8 MB." });
+    res.writeHead(200, { "Content-Type": tipo, "Content-Length": bytes.length, "Cache-Control": "private, max-age=600", "X-Content-Type-Options": "nosniff" });
+    return res.end(bytes);
+  }
+  return responder(res, 404, { erro: "A foto não respondeu." });
 }
 
 export { estudio };

@@ -1,0 +1,1804 @@
+// Criador guiado: Proxy → Perfil (ZIP) → Story → Rotina → Revisão.
+// A receita mora no servidor (workspace) e as mídias no IndexedDB deste navegador.
+// O botão final entrega tudo ao Companion, que cria as contas no Chrome.
+import { pedirMaturador } from "./companion-request.mjs";
+import { convidarConforme } from "./convite-testador.mjs";
+import { seletor, instalarSeletores } from "./seletor.mjs?v=1";
+import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=2";
+// Criações simultâneas com uma única extensão: o auxiliar local abre um Chrome só
+// dele e dá um contêiner isolado (cookie jar próprio) para cada conta.
+import { atualizarProgressoLocal, jobDaFila } from "./maturador-local.mjs";
+import { responderSiriusLocal } from "./maturador-sirius-local.mjs";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const PASSOS = [
+  ["proxy", "Proxy", "Saída, aparelho e lote"],
+  ["perfil", "Perfil", "Identidade e avatares"],
+  ["story", "Story", "Foto, figurinha e link"],
+  ["rotina", "Rotina", "O que a conta faz depois"],
+  ["lote", "Revisão", "Conferir e executar"],
+];
+
+// Kit de figurinhas do Post Easy: o PNG entra na imagem e o texto vai na figurinha do link.
+const STICKERS = [
+  { id: "sticker_1", titulo: "SEGREDINHO", texto: "SEGREDINHO 😘" },
+  { id: "sticker_2", titulo: "POSTEI TUDO AQUI", texto: "POSTEI TUDO AQUI" },
+  { id: "sticker_3", titulo: "VEM ME VER", texto: "VEM ME VER 😍" },
+  { id: "sticker_4", titulo: "PRESENTINHO", texto: "PRESENTINHO 🎁" },
+  { id: "sticker_5", titulo: "NÃO ESPALHA", texto: "NÃO ESPALHA 🤫" },
+];
+
+const SUGESTOES = ["SEGREDINHO 😘", "POSTEI TUDO AQUI", "VEM ME VER 😍", "MELHOR AQUI", "NÃO ESPERA", "LIBERADO HOJE"];
+
+const DISPOSITIVOS = [
+  ["ios", "Celular iOS", "iPhone 15 · perfil de aparelho Apple"],
+  ["macbook", "MacBook", "Apple MacBook Pro · sessão de desktop"],
+  ["android", "Android", "Galaxy S24 · perfil de aparelho Samsung"],
+];
+
+const ROTINAS = [
+  ["criar", "Só criar", "Cadastro, foto, bio e Story. Nada além."],
+  ["leve", "Aquecer", "Navegar 5 min, 2 curtidas e 1 salvamento."],
+  ["ativa", "Aquecer forte", "Navegar, curtir, salvar e seguir os perfis da lista."],
+  ["personalizada", "Personalizar", "Você escolhe cada ação abaixo."],
+];
+
+const H = {
+  carregando: true,
+  erro: "",
+  mensagem: "",
+  ocupado: "",
+  passo: "proxy",
+  receita: null,
+  proxies: [],
+  plano: null,
+  emails: "",
+  senha: "",
+  conectados: false,
+  job: null,
+  // Sessão do Facebook do administrador guardada no servidor (convite de testador).
+  convite: {conectado: false, podeConvidar: false, appId: "", admin: false, em: 0, validoEm: 0},
+  convites: new Set(),
+  raiz: null,
+  api: null,
+  aviso: null,
+  midia: structuredClone(PACOTE_VAZIO),
+  importando: "",
+  arrastando: "",
+  navegador: null,
+  arraste: null,
+  terminal: { linhas: [], ativo: false, ultimaNota: "", conta: -1, falhas: 0, timer: 0 },
+  sms: { comprando: false, erro: "", pedido: "" },
+};
+
+const ROTULO_MODO = { pool: "Automático pelo pool", fixo: "Proxy fixa", direto: "Sem proxy (direto)" };
+const HYDRA = /^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/;
+const ORDEM = ["proxy", "perfil", "story", "rotina", "lote"];
+
+// ── Mídia ────────────────────────────────────────────────────────────────
+function avatares() { return Array.isArray(H.midia.avatares) ? H.midia.avatares : []; }
+function stories() { return Array.isArray(H.midia.stories) ? H.midia.stories : []; }
+function capaAvatar() { return Math.min(Math.max(0, Number(H.midia.capaAvatar) || 0), Math.max(0, avatares().length - 1)); }
+function capaStory() { return Math.min(Math.max(0, Number(H.midia.capaStory) || 0), Math.max(0, stories().length - 1)); }
+function variacoesPerfil() {
+  return Math.max(1, avatares().length) * Math.max(1, stories().length) * Math.max(1, (H.midia.perfis || []).length);
+}
+
+async function gravarMidia(pacote) {
+  H.midia = { ...H.midia, ...pacote };
+  try { await salvarMidias(H.midia); } catch { /* memória segue */ }
+  sincronizarReceita();
+  await salvarReceita(H.aviso, true);
+}
+
+function sincronizarReceita() {
+  if (!H.receita) return;
+  H.receita.midia = {
+    zip: String(H.midia.zip || "").slice(0, 120),
+    perfis: (H.midia.perfis || []).length,
+    avatares: avatares().length,
+    stories: stories().length,
+    videos: Number(H.midia.videos) || 0,
+  };
+}
+
+async function carregarMidias() {
+  H.midia = await lerMidias();
+  sincronizarReceita();
+}
+
+async function importarZip(files, aviso) {
+  const lista = Array.from(files || []);
+  if (!lista.length) return;
+  H.importando = "Lendo o ZIP do perfil…";
+  pintar();
+  try {
+    const pacote = await lerZipPerfil(lista, H.receita.proxy.dispositivo, (texto) => {
+      H.importando = texto;
+      const alvo = document.querySelector("[data-importando]");
+      if (alvo) alvo.textContent = texto;
+    });
+    H.midia = { ...H.midia, ...pacote, capaAvatar: 0, capaStory: 0 };
+    // O primeiro perfil do ZIP define nome, bio e categoria (os outros viram variação).
+    const primeiro = (pacote.perfis || [])[0];
+    if (primeiro) {
+      H.receita.perfil.nome = primeiro.nome || H.receita.perfil.nome;
+      H.receita.perfil.bio = primeiro.bio || H.receita.perfil.bio;
+      H.receita.perfil.categoria = primeiro.categoria || H.receita.perfil.categoria;
+    }
+    await gravarMidia(H.midia);
+    // Repinta primeiro: os campos passam a mostrar o perfil do ZIP, e só então a
+    // receita é gravada (a gravação lê o que está na tela).
+    pintar();
+    await salvarReceita(aviso).catch(() => {});
+    H.mensagem = `ZIP lido: ${pacote.perfis.length} perfil(is), ${pacote.avatares.length} avatar(es), ${pacote.stories.length} story(ies).`;
+    aviso?.(H.mensagem);
+  } catch (e) {
+    H.mensagem = e.message;
+    aviso?.(e.message, true);
+  } finally {
+    H.importando = "";
+    pintar();
+  }
+}
+
+async function adicionarArquivos(files, tipo, aviso) {
+  const lista = Array.from(files || []);
+  if (!lista.length) return;
+  const limite = tipo === "avatar" ? LIMITES_MIDIA.MAX_AVATARES : LIMITES_MIDIA.MAX_STORIES;
+  H.importando = tipo === "avatar" ? "Preparando avatares…" : "Preparando fotos do Story…";
+  pintar();
+  try {
+    let n = tipo === "avatar" ? avatares().length : stories().length;
+    for (const arquivo of lista) {
+      if (n >= limite) break;
+      H.importando = `Preparando ${tipo === "avatar" ? "avatar" : "Story"} ${n + 1}/${limite}… (metadados limpos)`;
+      const alvo = document.querySelector("[data-importando]");
+      if (alvo) alvo.textContent = H.importando;
+      const url = tipo === "avatar" ? await prepararAvatar(arquivo, H.receita.proxy.dispositivo) : await prepararStory(arquivo, H.receita.proxy.dispositivo);
+      H.midia[tipo === "avatar" ? "avatares" : "stories"] = [...(tipo === "avatar" ? avatares() : stories()), url];
+      if (/^(video\/|.*\.(mp4|mov)$)/i.test(arquivo.type || arquivo.name || "")) H.midia.videos = (Number(H.midia.videos) || 0) + 1;
+      n += 1;
+    }
+    await gravarMidia(H.midia);
+  } catch (e) {
+    H.mensagem = e.message;
+    aviso?.(e.message, true);
+  } finally {
+    H.importando = "";
+    pintar();
+  }
+}
+
+// ── Peças de tela ────────────────────────────────────────────────────────
+function resumoPool() {
+  const lista = Array.isArray(H.proxies) ? H.proxies : [];
+  const ativas = lista.filter((p) => p.status === "ativa");
+  const comVaga = ativas.filter((p) => (p.ocupacao ?? 0) < (p.maxContas ?? 0));
+  return { total: lista.length, ativas: ativas.length, comVaga: comVaga.length, vagas: comVaga.reduce((n, p) => n + ((p.maxContas ?? 0) - (p.ocupacao ?? 0)), 0) };
+}
+
+function opcoesProxy(selecionado) {
+  const lista = (H.proxies || []).filter((p) => p.status === "ativa");
+  if (!lista.length) return [];
+  return lista.map((p) => {
+    const cheio = (p.ocupacao ?? 0) >= (p.maxContas ?? 0);
+    return {
+      v: p.id,
+      t: p.nome,
+      sub: `${p.endereco} · ${p.ocupacao ?? 0}/${p.maxContas ?? 0}${cheio ? " · cheia" : ""}`,
+      desabilitado: cheio,
+    };
+  });
+}
+
+function campo(nome, rotulo, valor, opcoes = {}) {
+  const { tipo = "text", placeholder = "", dica = "", limite = 200, min = "", max = "" } = opcoes;
+  return `<label class="campo"><span>${esc(rotulo)}</span>
+    <input name="${nome}" type="${tipo}" value="${esc(valor ?? "")}" placeholder="${esc(placeholder)}" maxlength="${limite}"${min !== "" ? ` min="${min}"` : ""}${max !== "" ? ` max="${max}"` : ""} autocomplete="off" />
+    ${dica ? `<small class="dica">${esc(dica)}</small>` : ""}</label>`;
+}
+
+function chips(nome, opcoes, atual, acao) {
+  return `<div class="chips-linha">${opcoes
+    .map(
+      ([v, t, sub]) => `<button type="button" class="chip-opcao${String(atual) === String(v) ? " ativa" : ""}" data-acao="${acao}" data-valor="${esc(v)}" title="${esc(sub || "")}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</button>`
+    )
+    .join("")}</div>`;
+}
+
+// Aceite de cada moldura. O input escondido vive dentro do dropzone: é ele que
+// abre o seletor do sistema (sem input, clicar na moldura não fazia nada).
+const ACEITA = {
+  zip: ".zip,application/zip,application/json,text/plain,image/jpeg,image/png",
+  avatar: "image/jpeg,image/png,image/webp,video/mp4,video/quicktime",
+  story: "image/jpeg,image/png,image/webp,video/mp4,video/quicktime",
+};
+
+// Dropzone igual ao do Post Easy: uma moldura tracejada, prévia e contador.
+function dropzone({ tipo, titulo, nota, previa, contador, extra = "" }) {
+  const aberto = H.arrastando === tipo;
+  return `<div class="dropzone${aberto ? " sobre" : ""}" data-drop="${tipo}" role="button" tabindex="0" data-acao="abrirArquivo" data-tipo="${tipo}" aria-label="${esc(titulo)}">
+    ${previa ? `<img class="dz-previa" src="${esc(previa)}" alt="" />` : `<span class="dz-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4M7.5 9.5 12 5l4.5 4.5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>`}
+    <div class="dz-texto"><b>${esc(titulo)}</b><small>${esc(nota)}</small></div>
+    ${contador ? `<span class="dz-contador">${esc(contador)}</span>` : ""}
+    ${extra}
+    <input type="file" hidden multiple data-arquivo="${tipo}" accept="${esc(ACEITA[tipo] || "")}" />
+  </div>`;
+}
+
+function gradeMidia(kind) {
+  const lista = kind === "avatar" ? avatares() : stories();
+  if (!lista.length) return "";
+  const capa = kind === "avatar" ? capaAvatar() : capaStory();
+  return `<div class="midia-grade">${lista
+    .map(
+      (url, i) => `<figure class="midia${i === capa ? " capa" : ""}">
+      <button type="button" class="midia-corpo" data-acao="capaMidia" data-tipo="${kind}" data-indice="${i}" title="${i === capa ? "Capa do lote" : "Usar como capa"}">
+        <img src="${esc(url)}" alt="" loading="lazy" />
+        ${i === capa ? `<span class="midia-selo">capa</span>` : ""}
+      </button>
+      <button type="button" class="midia-x" data-acao="removerMidia" data-tipo="${kind}" data-indice="${i}" title="Remover">✕</button>
+    </figure>`
+    )
+    .join("")}</div>`;
+}
+
+function cartaoMidia({ kind, titulo, nota, dica }) {
+  const lista = kind === "avatar" ? avatares() : stories();
+  const capa = kind === "avatar" ? capaAvatar() : capaStory();
+  const lim = kind === "avatar" ? LIMITES_MIDIA.MAX_AVATARES : LIMITES_MIDIA.MAX_STORIES;
+  return `<div class="midia-cartao">
+    <div class="midia-topo"><span class="eyebrow">${esc(titulo)}</span><b>${lista.length} de ${lim}${lista.length ? " · alterna por conta" : ""}</b></div>
+    ${dropzone({
+      tipo: kind,
+      titulo: kind === "avatar" ? "Escolher fotos de perfil" : "Escolher fotos do Story",
+      nota: kind === "avatar" ? "JPG, PNG, WEBP ou vídeo (MP4/MOV). O vídeo vira capa quadrada." : "JPG, PNG, WEBP ou vídeo (MP4/MOV). O vídeo vira capa 9:16.",
+      previa: lista[capa] || "",
+      contador: lista.length ? `(${lista.length} SELECIONADA${lista.length > 1 ? "S" : ""})` : "",
+    })}
+    ${gradeMidia(kind)}
+    <p class="ajuda midia-dica">${esc(dica)}</p>
+  </div>`;
+}
+
+const APARELHO_CENA = {
+  ios: { rotulo: "iPhone 15 Pro", so: "iOS 17.5.1", tela: "430 × 932", densidade: "3x", navegador: "Safari móvel", classe: "ios" },
+  macbook: { rotulo: "MacBook Pro", so: "macOS 14.5", tela: "1512 × 982", densidade: "2x", navegador: "Chrome 126", classe: "macbook" },
+  android: { rotulo: "Galaxy S24", so: "Android 14", tela: "412 × 915", densidade: "2.6x", navegador: "Chrome móvel", classe: "android" },
+};
+
+// "Dash do celular": mostra o aparelho que a conta vai apresentar — tela, SO,
+// navegador e o hash fixo que cada conta carrega.
+function cenaAparelho(id, usuario = "nova.conta") {
+  const a = APARELHO_CENA[id] || APARELHO_CENA.ios;
+  const semente = String(usuario || "conta").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "conta";
+  const exemplo = `${a.classe}-${semente}-${String((semente.length * 7919) % 9000 + 1000)}`;
+  return `<div class="aparelho-cena ${a.classe}">
+    <div class="aparelho-moldura"><div class="aparelho-tela">
+      <span class="aparelho-notch" aria-hidden="true"></span>
+      <div class="aparelho-barra"><span>9:41</span><span aria-hidden="true">▮▮▮ ⌁</span></div>
+      <div class="aparelho-app"><span class="aparelho-avatar" aria-hidden="true"></span><b>@${esc(usuario || "nova.conta")}</b><small>${esc(a.rotulo)} · ${esc(a.so)}</small></div>
+      <div class="aparelho-hash"><span>X-IG-Device-ID</span><code>${esc(exemplo)}</code></div>
+    </div></div>
+    <ul class="aparelho-dados">
+      <li><span>Tela</span><b>${esc(a.tela)}</b></li>
+      <li><span>Densidade</span><b>${esc(a.densidade)}</b></li>
+      <li><span>Navegador</span><b>${esc(a.navegador)}</b></li>
+      <li><span>Hash</span><b>fixo por conta</b></li>
+    </ul>
+  </div>`;
+}
+
+// Navegador anti-detect escolhido (Dolphin/AdsPower/Companion), só leitura aqui.
+function faixaNavegador() {
+  const n = H.navegador;
+  if (!n) return "";
+  const rotulo = n.motor === "dolphin" ? "Dolphin Anty" : n.motor === "adspower" ? "AdsPower" : "Companion (Chrome)";
+  return `<div class="navegador-faixa">
+    <div><span class="eyebrow">Navegador da operação</span><b>${esc(rotulo)}</b>
+      <small>${n.motor === "companion" ? "A conta nasce na aba do seu Chrome, com a extensão." : "Perfil com proxy, fingerprint e extensão injetada."}</small></div>
+    <div class="navegador-faixa-lado">
+      <span class="selo ${n.conectado ? "selo-ok" : "selo-erro"}">${n.conectado ? "Conectado" : "Sem conexão"}</span>
+      <span class="tag-p">${n.extensao ? "extensão" : "sem extensão"}</span>
+      <span class="tag-p">${n.cloaker ? "cloaker ligado" : "cloaker desligado"}</span>
+      <a class="btn fant sm" href="#navegadores">Configurar</a>
+    </div>
+  </div>`;
+}
+
+// ── Passo 1 · Proxy ──────────────────────────────────────────────────────
+function passoProxy(r) {
+  const p = resumoPool();
+  const modo = r.proxy.modo;
+  const quantidade = Number(r.lote.quantidade) || 0;
+  const usuarioExemplo = (H.midia.perfis || [])[0]?.usuario || r.perfil.nome?.toLowerCase().replace(/[^a-z0-9.]+/g, ".") || "nova.conta";
+  return `<section class="passo-criador">
+    <div class="sem-topo"><div><span class="eyebrow">01 / Saída</span><h2>Proxy, aparelho e lote</h2>
+      <p class="ajuda">Cada conta nasce e trabalha no mesmo IP. O pool reserva uma vaga por conta e devolve quando você liberar o lote.</p></div>
+      <span class="selo ${p.comVaga ? "selo-ok" : "selo-erro"}">${p.comVaga} com vaga · ${p.vagas} livres</span></div>
+
+    <div class="modos-proxy">
+      ${["pool", "fixo", "direto"]
+        .map(
+          (m) => `<label class="modo${modo === m ? " ativo" : ""}">
+            <input type="radio" name="proxyModo" value="${m}"${modo === m ? " checked" : ""} />
+            <b>${esc(ROTULO_MODO[m])}</b>
+            <small>${m === "pool" ? "Escolhe a proxy com mais vaga e avisa quando o pool encher." : m === "fixo" ? "Todas as contas saem pela mesma proxy escolhida." : "A conta sai sem proxy, direto pela sua conexão."}</small>
+          </label>`
+        )
+        .join("")}
+    </div>
+
+    ${modo === "fixo" ? `<div class="campo"><span>Proxy fixa</span>${seletor({ nome: "proxyId", valor: r.proxy.proxyId, opcoes: opcoesProxy(r.proxy.proxyId), vazio: "Nenhuma proxy ativa no pool" })}</div>` : ""}
+    ${modo === "pool" && !p.total ? `<p class="aviso-proxy">O pool está vazio. Cadastre uma proxy na aba Proxies ou use o modo sem proxy.</p>` : ""}
+
+    <div class="aparelho-grade">
+      <div class="campo"><span>Aparelho / hash do dispositivo</span>
+        ${chips("dispositivo", DISPOSITIVOS, r.proxy.dispositivo, "dispositivo")}
+        <small class="dica">Define o hash fixo que cada conta apresenta ao Instagram e a etiqueta de aparelho usada nas fotos e nos vídeos.</small>
+      </div>
+      ${cenaAparelho(r.proxy.dispositivo, usuarioExemplo)}
+    </div>
+
+    ${faixaNavegador()}
+
+    <div class="grade-criador-2">
+      <label class="campo"><span>Quantidade de contas</span>
+        <input name="quantidade" type="number" min="0" max="50" value="${quantidade || ""}" placeholder="automático" />
+        <small class="dica">Opcional. Serve para conferir o lote na revisão e comprar e-mails no SMS.</small></label>
+      <div class="campo"><span>Provedor de e-mail</span>
+        ${chips("provedor", [["gmail", "Gmail", "Você cola os e-mails e senhas"], ["sms", "Hydra SMS", "Compra o e-mail e recebe o código pela API"]], r.lote.provedor, "provedor")}
+        <small class="dica">${r.lote.provedor === "sms" ? "O código chega pela API do Hydra SMS — nenhuma caixa de entrada é aberta." : "A caixa Gmail/Outlook precisa estar conectada ou a senha informada."}</small>
+      </div>
+    </div>
+
+    ${simultaneas(r)}
+
+    <div class="linha-acoes"><button class="btn fant sm" data-acao="atualizarPool">Atualizar pool</button>
+      <a class="btn fant sm" href="#proxies">Abrir Proxies</a></div>
+  </section>`;
+}
+
+// Quantas criações rodam ao mesmo tempo. O Companion faz uma por vez no mesmo Chrome
+// (a extensão recusa uma segunda preparação); 2+ só faz sentido com janelas do
+// navegador anti-detect, uma por fila.
+function motorDoNavegador() {
+  const motor = H.navegador?.motor || "companion";
+  return {
+    motor,
+    rotulo: motor === "dolphin" ? "Dolphin Anty" : motor === "adspower" ? "AdsPower" : "Companion",
+    antiDetect: motor === "dolphin" || motor === "adspower",
+  };
+}
+
+function simultaneas(r) {
+  const n = Math.min(5, Math.max(1, Number(r.lote.paralelo) || 1));
+  const { rotulo, antiDetect } = motorDoNavegador();
+  const bloqueado = n > 1 && !antiDetect;
+  const texto =
+    n === 1
+      ? "Uma criação por vez. A fila anda conta a conta na janela do Companion."
+      : `${n} criações lado a lado, cada uma na sua janela — ${n} números em paralelo ou 1 número em fila sincronizada.`;
+  return `<div class="simultaneas${n > 1 ? " ativa" : ""}">
+    <div class="simultaneas-topo">
+      <span class="simultaneas-raio" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg></span>
+      <b>Criações simultâneas</b>
+      <span class="selo ${bloqueado ? "selo-erro" : n > 1 ? "selo-ok" : ""}">${n}× · ${rotulo}</span>
+    </div>
+    <div class="simultaneas-chips">${[1, 2, 3, 4, 5]
+      .map(
+        (v) => `<button type="button" class="simultaneas-chip${v === n ? " ativa" : ""}" data-acao="paralelo" data-valor="${v}" aria-pressed="${v === n}">
+          <b>${v}×</b><small>${v === 1 ? "fila" : "janelas"}</small></button>`
+      )
+      .join("")}</div>
+    <p class="ajuda">${esc(texto)}</p>
+    ${
+      bloqueado
+        ? `<p class="aviso-proxy">Com o ${esc(rotulo)} esta tela roda uma criação por vez: a extensão recusa uma segunda preparação no mesmo Chrome. Para 2 a 5 criações ao mesmo tempo com uma única extensão, use o <b>auxiliar local</b> em “Preparação pela extensão” → Sessões simultâneas; ou ligue o <a href="#navegadores">Dolphin Anty / AdsPower</a>.</p>`
+        : ""
+    }
+  </div>`;
+}
+
+// Usuário provisório do perfil: o do ZIP quando existe, senão o nome vira @.
+function usuarioProvisorio(pf) {
+  const zip = (H.midia.perfis || [])[0]?.usuario || "";
+  if (zip) return zip;
+  const base = String(pf.nome || "nova.conta")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.+|\.+$/g, "")
+    .slice(0, 24);
+  return base || "nova.conta";
+}
+
+// Bio com o spintax resolvido na primeira opção — é assim que a conta nasce.
+function bioVisivel(bio) {
+  return String(bio || "").replace(/\{([^{}]*)\}/g, (_, grupo) => grupo.split("|")[0]);
+}
+
+// Prévia no formato do Instagram: foto, nome, @, categoria, bio e link.
+function previaInstagram(pf) {
+  const foto = avatares()[capaAvatar()] || pf.foto || "";
+  const usuario = usuarioProvisorio(pf);
+  const nome = String(pf.nome || "Nome da conta").trim() || "Nome da conta";
+  const bio = bioVisivel(pf.bio).trim();
+  const categoria = pf.profissional ? pf.categoria || "Criador de conteúdo" : "";
+  return `<div class="ig-perfil">
+    <div class="ig-topo"><span class="ig-voltar" aria-hidden="true">‹</span><b>${esc(usuario)}</b><span class="ig-menu" aria-hidden="true">⋯</span></div>
+    <div class="ig-cabeca">
+      ${foto ? `<img class="ig-avatar" src="${esc(foto)}" alt="" />` : `<span class="ig-avatar ig-vazio" aria-hidden="true">${esc((nome[0] || "?").toUpperCase())}</span>`}
+      <ul class="ig-numeros"><li><b>0</b><span>posts</span></li><li><b>0</b><span>seguidores</span></li><li><b>0</b><span>seguindo</span></li></ul>
+    </div>
+    <div class="ig-dados">
+      <b class="ig-nome">${esc(nome)}</b>
+      ${categoria ? `<span class="ig-categoria">${esc(categoria)}</span>` : ""}
+      ${bio ? `<p class="ig-bio">${esc(bio).replace(/\n/g, "<br />")}</p>` : `<p class="ig-bio ig-vazio-texto">Sem bio ainda.</p>`}
+      ${pf.link ? `<a class="ig-link" href="${esc(pf.link)}" target="_blank" rel="noopener">${esc(pf.link.replace(/^https?:\/\//, ""))}</a>` : ""}
+    </div>
+    <div class="ig-acoes"><span>Editar perfil</span><span>Compartilhar perfil</span></div>
+    <div class="ig-grade" aria-hidden="true">${[1, 2, 3].map((i) => `<span class="ig-post">${i}</span>`).join("")}</div>
+  </div>`;
+}
+
+// ── Passo 2 · Perfil ─────────────────────────────────────────────────────
+function passoPerfil(r) {
+  const pf = r.perfil;
+  const perfisZip = H.midia.perfis || [];
+  return `<section class="passo-criador">
+    <div class="sem-topo"><div><span class="eyebrow">02 / Perfil</span><h2>Perfil que nasce pronto</h2>
+      <p class="ajuda">Preencha à mão ou importe o ZIP da extensão. O ZIP puxa foto, nome, @, bio, categoria profissional e todo o acervo do feed.</p></div>
+      <span class="selo ${H.midia.zip ? "selo-ok" : ""}">${H.midia.zip ? `${perfisZip.length} perfil(is) no ZIP` : "Sem ZIP"}</span></div>
+
+    <div class="zip-caixa">
+      ${dropzone({
+        tipo: "zip",
+        titulo: H.midia.zip || "Arraste o ZIP do perfil aqui",
+        nota: "Um ZIP (ou a pasta inteira). Puxa identidade, avatares e fotos de Story.",
+        previa: avatares()[capaAvatar()] || "",
+        contador: H.midia.zip ? `${avatares().length} avatar(es) · ${stories().length} story(ies)` : "",
+        extra: `<input type="file" hidden data-arquivo="pasta" webkitdirectory directory multiple />`,
+      })}
+      <div class="zip-acoes">
+        <button class="btn prim sm" data-acao="abrirArquivo" data-tipo="zip">Escolher ZIP</button>
+        <button class="btn fant sm" data-acao="abrirArquivo" data-tipo="pasta">Escolher pasta</button>
+        ${H.midia.zip ? `<span class="zip-nome">${esc(H.midia.zip)}</span>` : `<span class="ajuda">Manifesto do Estúdio ou export do Instaloader.</span>`}
+      </div>
+      <p class="ajuda" data-importando>${esc(H.importando)}</p>
+    </div>
+
+    <div class="perfil-grade">
+      <div class="perfil-form">
+        <div class="grade-criador-2">
+          ${campo("nome", "Nome no cadastro", pf.nome, { limite: 80, placeholder: "Lucas Martins", dica: "É o nome que vai no formulário do Instagram." })}
+          ${campo("categoria", "Categoria profissional", pf.categoria, { limite: 80, placeholder: "Blog pessoal" })}
+        </div>
+        <label class="campo campo-linha"><input name="profissional" type="checkbox"${pf.profissional ? " checked" : ""} /><span>Deixar como conta profissional</span></label>
+        ${
+          pf.profissional
+            ? `<div class="campo"><span>Tipo de conta</span>${seletor({
+                nome: "tipo",
+                valor: pf.tipo,
+                opcoes: [
+                  { v: "creator", t: "Criador de conteúdo", sub: "Perfil pessoal com ferramentas de criador" },
+                  { v: "business", t: "Empresa", sub: "Para marcas e negócios" },
+                ],
+              })}</div>`
+            : ""
+        }
+        <label class="campo"><span>Bio (aceita {a|b|c})</span>
+          <textarea name="bio" rows="3" maxlength="150" placeholder="{🚀 Empreendedor digital|🎯 Criador de conteúdo}">${esc(pf.bio)}</textarea>
+          <small class="dica">Até 150 caracteres. Cada conta do lote recebe uma variação do spintax.</small></label>
+        ${campo("linkBio", "Link da bio", pf.link, { limite: 500, placeholder: "https://… (opcional)" })}
+      </div>
+      <aside class="perfil-cena">
+        <span class="eyebrow">Prévia do perfil</span>
+        ${previaInstagram(pf)}
+        <small class="ajuda">É assim que o perfil aparece no Instagram depois do cadastro.</small>
+      </aside>
+    </div>
+
+    ${cartaoMidia({ kind: "avatar", titulo: "Fotos de perfil (avatar)", nota: "", dica: `A primeira é a capa; as contas recebem uma por vez (${avatares().length || "nenhuma"} no acervo). Tudo re-codificado em JPEG 400×400.` })}
+  </section>`;
+}
+
+// ── Passo 3 · Story ──────────────────────────────────────────────────────
+function passoStory(r) {
+  const s = r.story;
+  const f = s.figurinha || {};
+  const posicao = f.livre ? "livre" : ["topo", "meio", "base"].find((p) => Math.abs(Y_POSICAO[p] - Number(f.y)) <= 6) || "base";
+  return `<section class="passo-criador passo-story">
+    <div class="sem-topo"><div><span class="eyebrow">03 / Story</span><h2>Story com link, figurinha e destaque</h2>
+      <p class="ajuda">Escolha as fotos do Story aqui, a figurinha pronta, o link e o título do destaque. A prévia é a mesma composição que vai ao ar.</p></div>
+      <span class="selo ${s.usar ? "selo-ok" : ""}">${s.usar ? "Story ligado" : "Story desligado"}</span></div>
+
+    <label class="campo campo-linha"><input name="usarStory" type="checkbox"${s.usar ? " checked" : ""} /><span>Publicar Story nesta criação</span></label>
+    ${
+      s.usar
+        ? `${cartaoMidia({ kind: "story", titulo: "Fotos do Story", nota: "", dica: `A primeira é a capa; as contas alternam entre elas${stories().length ? ` (${stories().length} no acervo)` : ""}. Sem foto, o Story sai com fundo preto.` })}
+
+          <div class="story-grade">
+            <div class="story-controles">
+              <div class="grade-criador-2">
+                ${campo("linkStory", "Link de destino (Story)", s.link, { limite: 500, placeholder: "https://t.me/seu_bot", dica: "O Instagram exige https:// para o sticker de link." })}
+                ${campo("textoStory", "Texto da figurinha do link", s.texto, { limite: 30, placeholder: "CLIQUE AQUI", dica: "Até 30 caracteres. O Companion desenha a pílula com este texto." })}
+              </div>
+
+              <label class="campo campo-linha"><input name="cloakerLink" type="checkbox"${s.cloaker ? " checked" : ""} /><span>Passar o link pelo cloaker</span></label>
+              <small class="dica">Desligado por padrão: o link vai direto para o destino. Ligado, o Story aponta para o redirecionador da Hydra Priv (/r/…) e exige esse destino salvo na aba Redirecionador.</small>
+
+              <div class="sugestoes">
+                <span class="ajuda">Sugestões prontas — clique para usar, clique de novo para voltar:</span>
+                <div class="sugestoes-linha">${SUGESTOES.map(
+                  (t) => `<button type="button" class="pilula-figurinha${s.texto === t ? " ativa" : ""}" data-acao="sugestao" data-texto="${esc(t)}">${esc(t)}</button>`
+                ).join("")}</div>
+              </div>
+
+              <div class="sticker-bloco">
+                <span class="ajuda">Figurinha PNG pronta (entra na imagem; o link continua clicável):</span>
+                <div class="sticker-linha">${STICKERS.map(
+                  (k) => `<button type="button" class="sticker-preset${s.sticker === k.id ? " ativa" : ""}" data-acao="sticker" data-sticker="${k.id}" aria-pressed="${s.sticker === k.id}" title="${esc(k.titulo)}">
+                    <img src="/img/stickers/${k.id}.png" alt="${esc(k.titulo)}" loading="lazy" />
+                  </button>`
+                ).join("")}</div>
+                <small class="dica">${s.sticker ? `Selecionada: ${esc(STICKERS.find((k) => k.id === s.sticker)?.titulo || s.sticker)}` : "Nenhuma figurinha PNG: o Companion desenha a pílula do link."}</small>
+              </div>
+
+              <div class="story-pessoal">
+                <div class="campo">
+                  <span>Cor da figurinha</span>
+                  <div class="cor-linha">
+                    <input type="color" name="corFigurinha" value="${esc(f.cor || "#ffffff")}" aria-label="Cor da figurinha" />
+                    ${["#ffffff", "#111827", "#ffd166", "#ff4d6d", "#7c5cff", "#22d3a7"]
+                      .map((cor) => `<button type="button" class="cor-chip${String(f.cor).toLowerCase() === cor ? " ativa" : ""}" style="--c:${cor}" data-acao="cor" data-campo="corFigurinha" data-cor="${cor}" aria-label="Usar ${cor}"></button>`)
+                      .join("")}
+                  </div>
+                </div>
+                <div class="campo">
+                  <span>Cor do texto</span>
+                  <div class="cor-linha">
+                    <input type="color" name="corTexto" value="${esc(f.corTexto || "#111827")}" aria-label="Cor do texto" />
+                    ${["#111827", "#ffffff", "#0b3d2e", "#4a044e"]
+                      .map((cor) => `<button type="button" class="cor-chip${String(f.corTexto).toLowerCase() === cor ? " ativa" : ""}" style="--c:${cor}" data-acao="cor" data-campo="corTexto" data-cor="${cor}" aria-label="Usar ${cor}"></button>`)
+                      .join("")}
+                  </div>
+                </div>
+                <label class="campo"><span>Escala · <b data-saida-escopo>${Number(f.escala) || 100}%</b></span>
+                  <input type="range" name="escalaFigurinha" min="70" max="160" step="5" value="${Number(f.escala) || 100}" /></label>
+                <div class="campo"><span>Posição</span>
+                  ${seletor({
+                    nome: "posicaoStory",
+                    valor: posicao,
+                    opcoes: [
+                      { v: "topo", t: "Topo do Story", sub: "Logo abaixo do topo" },
+                      { v: "meio", t: "Meio", sub: "Centro da tela" },
+                      { v: "base", t: "Base", sub: "Perto dos botões" },
+                      { v: "livre", t: "Livre", sub: "Onde você arrastar na prévia" },
+                    ],
+                  })}</div>
+                ${campo("mencaoStory", "Marcar alguém (opcional)", s.mencao ? `@${s.mencao}` : "", { limite: 31, placeholder: "@parceiro", dica: "Só o @usuário — o Companion desenha a menção no Story." })}
+              </div>
+            </div>
+
+            <aside class="story-palco">
+              <div class="story-tela"><canvas data-story-preview width="1080" height="1920" aria-label="Prévia do Story com a figurinha"></canvas></div>
+              <div class="story-tela-legenda"><b>Prévia real</b><small>Arraste a figurinha para mover. Mesma geometria que o Companion usa para publicar.</small></div>
+            </aside>
+          </div>
+
+          <div class="story-extra">
+            <label class="campo campo-linha"><input name="destaque" type="checkbox"${s.destaque ? " checked" : ""} /><span>Todo Story com link vira destaque</span></label>
+            ${s.destaque ? campo("tituloDestaque", "Título do destaque (highlight)", s.titulo, { limite: 16, placeholder: "PRA VOCE 😘" }) : ""}
+
+            <label class="campo campo-linha"><input name="repetirStory" type="checkbox"${s.repetir ? " checked" : ""} /><span>Repetir este Story nas contas a cada 24 horas</span></label>
+            ${
+              s.repetir
+                ? `<div class="grade-criador-2">
+                    <label class="campo"><span>Intervalo da repetição</span><input name="repetirHoras" type="number" min="1" max="168" value="${Number(s.repetirHoras) || 24}" /><small class="dica">Padrão 24 horas. Cada conta republica a mesma composição no intervalo escolhido.</small></label>
+                    <div class="travado"><span class="travado-ponto" aria-hidden="true"></span><div><b>Vale para todas as contas do lote</b><small>A repetição anda junto com a rotina do Companion e para quando o lote for encerrado.</small></div></div>
+                  </div>`
+                : ""
+            }
+          </div>`
+        : `<p class="ajuda">Sem Story a conta nasce só com foto, bio e conta profissional.</p>`
+    }
+  </section>`;
+}
+
+// ── Passo 4 · Rotina ─────────────────────────────────────────────────────
+function passoRotina(r) {
+  const rt = r.rotina;
+  return `<section class="passo-criador">
+    <div class="sem-topo"><div><span class="eyebrow">04 / Rotina</span><h2>O que a conta faz depois do cadastro</h2>
+      <p class="ajuda">A rotina roda na mesma sessão do Companion, com pausas humanas. Quanto mais ações, mais tempo por conta.</p></div>
+      <span class="selo">${Number(r.lote.minutos) || 5} min por conta</span></div>
+
+    <div class="rotina-presets">${ROTINAS.map(
+      ([id, titulo, nota]) => `<button type="button" class="rotina-cartao${rt.preset === id ? " ativa" : ""}" data-acao="presetRotina" data-preset="${id}">
+        <b>${esc(titulo)}</b><small>${esc(nota)}</small></button>`
+    ).join("")}</div>
+
+    <div class="grade-criador-2">
+      <label class="campo"><span>Duração da rotina</span>
+        <input name="minutos" type="number" min="1" max="30" value="${Number(r.lote.minutos) || 5}" />
+        <small class="dica">De 1 a 30 minutos navegando por conta.</small></label>
+      <label class="campo"><span>Intervalo entre contas</span>
+        <input name="intervalo" type="number" min="2" max="60" value="${Number(r.lote.intervalo) || 5}" />
+        <small class="dica">Segundos entre uma conta e a próxima.</small></label>
+    </div>
+
+    <div class="rotina-acoes">
+      <label class="campo campo-linha"><input name="navegar" type="checkbox"${rt.navegar ? " checked" : ""} /><span>Navegar pelo feed</span></label>
+      <div class="grade-criador-3">
+        ${campo("destino", "Onde navegar", rt.destino, { limite: 20, dica: "feed, explorar ou reels" })}
+        ${campo("regiao", "Região", rt.regiao, { limite: 20, dica: "br, us ou global" })}
+        ${campo("limiteCurtidas", "Curtidas (1 a 5)", rt.limiteCurtidas, { tipo: "number", min: 1, max: 5 })}
+      </div>
+      <label class="campo campo-linha"><input name="curtir" type="checkbox"${rt.curtir ? " checked" : ""} /><span>Curtir posts do feed</span></label>
+      <label class="campo campo-linha"><input name="salvarPosts" type="checkbox"${rt.salvarPosts ? " checked" : ""} /><span>Salvar posts</span></label>
+      <label class="campo campo-linha"><input name="seguir" type="checkbox"${rt.seguir ? " checked" : ""} /><span>Seguir perfis escolhidos</span></label>
+      ${rt.seguir ? `<label class="campo"><span>Perfis para seguir (um por linha ou separados por vírgula)</span>
+        <textarea name="perfisSeguir" rows="3" class="mono" placeholder="@perfil1, @perfil2">${esc(rt.perfisSeguir)}</textarea></label>` : ""}
+      <label class="campo campo-linha"><input name="dm" type="checkbox"${rt.dm ? " checked" : ""} /><span>Enviar mensagem para a própria conta</span></label>
+      ${rt.dm ? `<label class="campo"><span>Texto da mensagem</span>
+        <textarea name="dmTexto" rows="2" maxlength="400">${esc(rt.dmTexto)}</textarea></label>` : ""}
+    </div>
+
+    <div class="api-oficial">
+      <label class="campo campo-linha"><input name="testador" type="checkbox"${rt.testador !== false ? " checked" : ""} /><span>Aceitar convite de testador e conectar a API oficial</span></label>
+      <p class="ajuda">O convite é enviado pelo <b>servidor</b>, com a sessão do Facebook do dono do app — quem cria a conta não precisa de acesso a ela. No fim da rotina, o Companion aceita o convite e autoriza a API oficial na própria sessão da conta.</p>
+      <div class="api-oficial-linha">
+        <span class="selo${H.convite.podeConvidar ? " selo-ok" : ""}">${H.convite.podeConvidar ? `convite automático · app ${esc(H.convite.appId)}` : "convite automático desligado"}</span>
+        <button type="button" class="botao-fantasma" data-acao="copiarHandles">Copiar @ do lote</button>
+      </div>
+      <p class="ajuda">${H.convite.podeConvidar
+        ? `As contas do lote são convidadas logo depois do cadastro${H.convite.validoEm ? " · sessão testada" : ""}.`
+        : "Sem a sessão do administrador no servidor, as contas só aceitam o convite quando ele já existir. O administrador conecta em uma vez, abaixo."}</p>
+      ${H.convite.admin ? `<details class="api-oficial-admin">
+        <summary>Sessão do Facebook do administrador</summary>
+        <p class="ajuda">Abra <b>developers.facebook.com</b> logado como administrador do app, copie o <b>Cookie</b> de qualquer requisição (DevTools → Network → Copy → Copy as cURL, ou Application → Cookies) e cole aqui. Fica cifrado no servidor e nunca volta para a tela.</p>
+        <label class="campo"><span>Cookie de developers.facebook.com</span>
+          <textarea id="cookiesMeta" rows="3" class="mono" placeholder="c_user=…; xs=…; datr=…" spellcheck="false"></textarea></label>
+        <div class="api-oficial-linha">
+          <button type="button" class="botao-fantasma" data-acao="salvarConvite">Salvar sessão</button>
+          <button type="button" class="botao-fantasma" data-acao="testarConvite"${H.convite.conectado ? "" : " disabled"}>Testar</button>
+          <button type="button" class="botao-fantasma" data-acao="limparConvite"${H.convite.conectado ? "" : " disabled"}>Remover</button>
+          <small class="dica">${H.convite.em ? `salva ${new Date(H.convite.em).toLocaleString("pt-BR")}` : "nenhuma sessão salva"}</small>
+        </div>
+      </details>` : ""}
+    </div>
+  </section>`;
+}
+
+// ── Passo 5 · Revisão ────────────────────────────────────────────────────
+function passoLote(r) {
+  const linhas = lerLinhas();
+  const quantidade = Number(r.lote.quantidade) || 0;
+  const modo = r.proxy.modo;
+  const sms = r.lote.provedor === "sms";
+  const pronto = H.plano && H.plano.contas.length && H.senha.length >= 8;
+  return `<section class="passo-criador">
+    <div class="sem-topo"><div><span class="eyebrow">05 / Revisão</span><h2>Conferir e executar</h2>
+      <p class="ajuda">${sms ? "Os e-mails comprados no Hydra SMS entram na lista e o código chega pela API." : "Um e-mail por linha. Com a caixa conectada neste Chrome, basta <code>email;@usuario</code>."}</p></div>
+      <span class="selo selo-ok">${linhas.length} conta(s)</span></div>
+
+    <div class="revisao-resumo">
+      <div class="cartao mini"><span class="eyebrow">Contas</span><b>${quantidade || linhas.length || 0}</b><small>${linhas.length} e-mail(s) na lista</small></div>
+      <div class="cartao mini"><span class="eyebrow">Proxy</span><b>${modo === "pool" ? "Pool" : modo === "fixo" ? "Fixa" : "Direto"}</b><small>${modo === "pool" ? `${resumoPool().comVaga} com vaga` : modo === "fixo" ? "uma para o lote" : "IP do servidor"}</small></div>
+      <div class="cartao mini"><span class="eyebrow">Provedor</span><b>${sms ? "SMS" : "Gmail"}</b><small>${sms ? "código pela API" : "caixa conectada ou senha"}</small></div>
+      <div class="cartao mini"><span class="eyebrow">Simultâneas</span><b>${Number(r.lote.paralelo) || 1}×</b><small>${(Number(r.lote.paralelo) || 1) === 1 ? "uma criação por vez" : "janelas lado a lado"}</small></div>
+      <div class="cartao mini"><span class="eyebrow">API oficial</span><b>${r.rotina.testador !== false ? "Auto" : "Off"}</b><small>${r.rotina.testador !== false ? (H.convite.podeConvidar ? "convite no cadastro + aceite no fim" : "aceite no fim · convite manual") : "sem convite de testador"}</small></div>
+      <div class="cartao mini"><span class="eyebrow">Variações</span><b>${variacoesPerfil()}</b><small>${avatares().length} avatar · ${stories().length} story · ${(H.midia.perfis || []).length || 1} perfil</small></div>
+    </div>
+
+    ${
+      sms
+        ? `<div class="sms-caixa">
+            <div><b>E-mails do Hydra SMS</b><small>Cada compra entra na lista como e-mail comprado (código pela API, sem caixa de entrada).</small></div>
+            <button class="btn prim sm" data-acao="comprarSms"${H.sms.comprando ? " disabled" : ""}>${H.sms.comprando ? "Comprando…" : "Comprar 1 e-mail"}</button>
+            ${H.sms.erro ? `<p class="aviso-proxy">${esc(H.sms.erro)}</p>` : ""}
+          </div>`
+        : ""
+    }
+
+    <label class="campo"><span>E-mails do lote</span>
+      <textarea name="emails" rows="6" class="mono" placeholder="conta1@gmail.com;senhaDoEmail;@usuario_final&#10;conta2@mail.com">${esc(H.emails)}</textarea></label>
+    <label class="campo campo-linha"><input name="conectados" type="checkbox"${H.conectados ? " checked" : ""} /><span>Os e-mails já estão conectados neste Chrome (dispensa a senha do e-mail)</span></label>
+    <div class="grade-criador-2">
+      ${campo("senha", "Senha do Instagram", H.senha, { tipo: "password", limite: 200, dica: "De 8 a 200 caracteres, igual para o lote.", min: 8 })}
+      <div class="campo"><span>Padrão de nascimento</span><div class="travado"><span class="travado-ponto" aria-hidden="true"></span><div><b>18+ garantido</b><small>Cada conta recebe uma data entre 19 e 46 anos, fixa no job.</small></div></div></div>
+    </div>
+
+    <div class="plano-criador">
+      <div class="linha-acoes">
+        <button class="btn prim" data-acao="montarPlano">Revisar plano do lote</button>
+        ${H.plano ? `<button class="btn fant" data-acao="liberarLote">Liberar vagas</button>` : ""}
+      </div>
+      ${H.plano ? planoDoLote(H.plano) : ""}
+    </div>
+
+    <div class="terminal" data-terminal aria-live="polite">
+      <div class="terminal-topo"><span class="terminal-luz" aria-hidden="true"></span><b>Execução</b><small>${H.terminal.ativo ? "acompanhando o Companion" : "aguardando o início"}</small></div>
+      <div class="terminal-corpo" data-terminal-corpo>${H.terminal.linhas.map(linhaTerminal).join("") || `<div class="terminal-linha"><span class="terminal-hora">--:--:--</span><span class="terminal-tipo info">info:</span><span>Pronto para iniciar. Revise o plano e clique em Iniciar.</span></div>`}</div>
+    </div>
+
+    <div class="linha-acoes">
+      <button class="btn prim" data-acao="iniciar"${pronto ? "" : " disabled"}>Iniciar em uma tacada</button>
+      <span class="ajuda" data-aviso-criador>${esc(H.mensagem)}</span>
+    </div>
+  </section>`;
+}
+
+function planoDoLote(plano) {
+  const r = plano.resumo || {};
+  return `<div class="plano-caixa">
+    <div class="proxy-resumo">
+      <div class="cartao mini"><span class="eyebrow">Contas</span><b>${plano.quantidade}</b><small>lote ${esc(plano.lote)}</small></div>
+      <div class="cartao mini"><span class="eyebrow">Com proxy</span><b>${r.comProxy ?? 0}</b><small>vagas reservadas</small></div>
+      <div class="cartao mini"><span class="eyebrow">Com story</span><b>${r.comStory ?? 0}</b><small>figurinha + link</small></div>
+      <div class="cartao mini"><span class="eyebrow">Com destaque</span><b>${r.comDestaque ?? 0}</b><small>highlight criado</small></div>
+    </div>
+    ${(plano.avisos || []).length ? `<ul class="avisos-lote">${plano.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
+    <div class="tabela-plano">
+      <div class="linha-plano cabeca"><span>#</span><span>Conta</span><span>Proxy</span><span>Story</span></div>
+      ${plano.contas
+        .map(
+          (c) => `<div class="linha-plano"><span>${c.indice}</span>
+            <span class="plano-conta"><b>@${esc(c.username)}</b><small>${esc(c.email)}</small></span>
+            <span>${c.proxy ? esc(c.proxy) : "<i>sem proxy</i>"}</span>
+            <span>${c.story ? (c.destaque ? "story + destaque" : "story") : "—"}</span></div>`
+        )
+        .join("")}
+    </div>
+  </div>`;
+}
+
+function linhaTerminal(l) {
+  return `<div class="terminal-linha"><span class="terminal-hora">${esc(l.hora)}</span><span class="terminal-tipo ${esc(l.tipo)}">${esc(l.tipo)}:</span><span>${esc(l.texto)}</span></div>`;
+}
+
+function logar(tipo, texto) {
+  const agora = new Date();
+  const hora = [agora.getHours(), agora.getMinutes(), agora.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
+  const linhas = H.terminal.linhas;
+  if (linhas.length && linhas[linhas.length - 1].texto === texto) return;
+  linhas.push({ hora, tipo, texto });
+  if (linhas.length > 120) linhas.splice(0, linhas.length - 120);
+  const corpo = document.querySelector("[data-terminal-corpo]");
+  if (corpo) {
+    corpo.insertAdjacentHTML("beforeend", linhaTerminal(linhas[linhas.length - 1]));
+    corpo.scrollTop = corpo.scrollHeight;
+  }
+}
+
+// ── Cena ─────────────────────────────────────────────────────────────────
+let embutidoAgora = false;
+
+function conf() {
+  if (H.carregando) return `<div class="carregando"><p>Lendo a receita do criador…</p></div>`;
+  if (H.erro) return `<div class="vazio"><h3>Não consegui abrir o criador</h3><p>${esc(H.erro)}</p><button class="btn prim" data-acao="recarregar">Tentar de novo</button></div>`;
+  const r = H.receita;
+  if (!r || !ORDEM.includes(H.passo)) H.passo = "proxy";
+  let conteudo = "";
+  try {
+    conteudo = { proxy: passoProxy, perfil: passoPerfil, story: passoStory, rotina: passoRotina, lote: passoLote }[H.passo](r);
+  } catch (e) {
+    // Um erro de render numa etapa não pode deixar o palco em branco (o clique
+    // parecia "não funcionar"): mostra o motivo e o botão de voltar.
+    console.error("[criador]", H.passo, e);
+    conteudo = `<section class="passo-criador"><div class="vazio"><h3>Não consegui montar a etapa ${esc(H.passo)}</h3><p>${esc(e.message)}</p><button class="btn prim" data-passo="proxy">Voltar ao início</button></div></section>`;
+  }
+  if (embutidoAgora) return `<div class="criador-conteudo">${conteudo}</div>`;
+  return `<nav class="passos-criador" aria-label="Etapas do criador">${PASSOS.map(
+    ([id, titulo, sub]) => `<button class="passo${H.passo === id ? " atual" : ""}" data-passo="${id}">
+      <b>${esc(titulo)}</b><small>${esc(sub)}</small></button>`
+  ).join("")}</nav>${conteudo}`;
+}
+
+export function vCriador({ embutido = false } = {}) {
+  embutidoAgora = embutido;
+  return `<div class="criador-tela${embutido ? " criador-embutido" : ""}" data-criador>
+    ${
+      embutido
+        ? ""
+        : `<div class="sem-topo">
+      <div><span class="eyebrow">Criação</span><h1>Criador de contas</h1>
+        <p class="ajuda">Proxy, perfil e Story na mesma receita. Um lote, uma tacada — as vagas de proxy são reservadas antes de começar.</p></div>
+    </div>`
+    }
+    <div data-criador-conteudo>${conf()}</div>
+  </div>`;
+}
+
+function marcarEtapaDoHero() {
+  for (const botao of document.querySelectorAll("[data-passo-hero]")) {
+    const ativo = botao.dataset.passoHero === H.passo;
+    botao.classList.toggle("atual", ativo);
+    if (ativo) botao.setAttribute("aria-current", "step");
+    else botao.removeAttribute("aria-current");
+  }
+  const indice = ORDEM.indexOf(H.passo);
+  const anterior = document.querySelector("[data-passo-anterior]");
+  if (anterior) anterior.disabled = indice <= 0;
+  const proximo = document.querySelector("[data-passo-proximo]");
+  if (proximo) {
+    proximo.hidden = indice === ORDEM.length - 1;
+    proximo.textContent = indice === ORDEM.length - 2 ? "Ir para a revisão" : "Continuar";
+  }
+}
+
+function pintar() {
+  const alvo = document.querySelector("[data-criador-conteudo]");
+  if (alvo) alvo.innerHTML = conf();
+  marcarEtapaDoHero();
+  atualizarLateral();
+  agendarPrevia();
+}
+
+const Y_POSICAO = { topo: 32, meio: 52, base: 72 };
+function posicaoDe(y) {
+  const alvo = Number(y);
+  if (!Number.isFinite(alvo)) return "base";
+  return ["topo", "meio", "base"].reduce((melhor, p) => (Math.abs(Y_POSICAO[p] - alvo) < Math.abs(Y_POSICAO[melhor] - alvo) ? p : melhor), "base");
+}
+
+function lerReceitaDom() {
+  const q = (n) => document.querySelector(`[data-criador] [name="${n}"]`);
+  const existe = (n) => !!q(n);
+  // Campo ausente (outra etapa aberta) mantém o valor salvo: salvar não apaga.
+  const v = (n, padrao = "") => (existe(n) ? (q(n).value ?? "").trim() : padrao);
+  const bruto = (n, padrao = "") => (existe(n) ? (q(n).value ?? "") : padrao);
+  const m = (n, padrao = false) => (existe(n) ? q(n).checked === true : padrao);
+  const base = H.receita;
+  const baseStory = base.story || {};
+  const baseFig = baseStory.figurinha || {};
+  const baseRotina = base.rotina || {};
+  const posicao = v("posicaoStory") || posicaoDe(baseFig.y);
+  return {
+    proxy: {
+      modo: document.querySelector('[data-criador] [name="proxyModo"]:checked')?.value || base.proxy.modo,
+      proxyId: v("proxyId", base.proxy.proxyId),
+      dispositivo: base.proxy.dispositivo,
+      limparMetadados: true,
+    },
+    perfil: {
+      nome: v("nome", base.perfil.nome) || base.perfil.nome,
+      profissional: m("profissional", base.perfil.profissional),
+      tipo: v("tipo", base.perfil.tipo) || base.perfil.tipo,
+      categoria: v("categoria", base.perfil.categoria) || base.perfil.categoria,
+      bio: bruto("bio", base.perfil.bio),
+      link: v("linkBio", base.perfil.link),
+      foto: base.perfil.foto,
+      avatares: [...(base.perfil.avatares || [])],
+      alternar: avatares().length > 1,
+    },
+    story: {
+      usar: m("usarStory", baseStory.usar),
+      link: v("linkStory", baseStory.link),
+      texto: v("textoStory", baseStory.texto) || "",
+      destaque: m("destaque", baseStory.destaque),
+      titulo: v("tituloDestaque", baseStory.titulo) || baseStory.titulo || "VIP",
+      cloaker: m("cloakerLink", baseStory.cloaker),
+      repetir: m("repetirStory", baseStory.repetir),
+      repetirHoras: Number(v("repetirHoras", baseStory.repetirHoras)) || Number(baseStory.repetirHoras) || 24,
+      foto: baseStory.foto,
+      fotos: [...(baseStory.fotos || [])],
+      sticker: baseStory.sticker || "",
+      tipo: baseStory.tipo || "pilula",
+      figurinha: {
+        cor: v("corFigurinha", baseFig.cor) || "#ffffff",
+        corTexto: v("corTexto", baseFig.corTexto) || "#111827",
+        escala: Number(v("escalaFigurinha", baseFig.escala)) || Number(baseFig.escala) || 100,
+        x: posicao === "livre" ? Number(baseFig.x) || 50 : 50,
+        y: posicao === "livre" ? Number(baseFig.y) || 72 : Y_POSICAO[posicao] ?? 72,
+        livre: posicao === "livre",
+      },
+      mencao: v("mencaoStory", baseStory.mencao ? `@${baseStory.mencao}` : "").replace(/^@/, "").toLowerCase(),
+      alternar: stories().length > 1,
+    },
+    rotina: {
+      preset: baseRotina.preset,
+      navegar: m("navegar", baseRotina.navegar),
+      curtir: m("curtir", baseRotina.curtir),
+      salvarPosts: m("salvarPosts", baseRotina.salvarPosts),
+      seguir: m("seguir", baseRotina.seguir),
+      dm: m("dm", baseRotina.dm),
+      dmTexto: bruto("dmTexto", baseRotina.dmTexto),
+      perfisSeguir: bruto("perfisSeguir", baseRotina.perfisSeguir),
+      destino: v("destino", baseRotina.destino) || baseRotina.destino,
+      regiao: v("regiao", baseRotina.regiao) || baseRotina.regiao,
+      limiteCurtidas: Number(v("limiteCurtidas", baseRotina.limiteCurtidas)) || baseRotina.limiteCurtidas,
+      limiteSalvos: baseRotina.limiteSalvos,
+      testador: m("testador", baseRotina.testador !== false),
+      // O link da API nunca vem do DOM: quem gera é o servidor, na hora do Start.
+      oauthInstagram: baseRotina.oauthInstagram || "",
+    },
+    lote: {
+      intervalo: Number(v("intervalo", base.lote.intervalo)) || base.lote.intervalo,
+      minutos: Number(v("minutos", base.lote.minutos)) || base.lote.minutos,
+      provedor: base.lote.provedor,
+      // Criações simultâneas: o chip grava direto na receita, não há input na tela.
+      paralelo: Math.min(5, Math.max(1, Number(base.lote.paralelo) || 1)),
+      quantidade: existe("quantidade") ? Number(q("quantidade").value) || 0 : Number(base.lote.quantidade) || 0,
+    },
+    midia: H.receita.midia,
+  };
+}
+
+async function carregar() {
+  H.carregando = true;
+  H.erro = "";
+  pintar();
+  try {
+    const [rec, pool] = await Promise.all([H.api("criador"), H.api("proxies")]);
+    H.receita = rec.receita;
+    H.navegador = rec.navegador || null;
+    H.convite = rec.convite || H.convite;
+    H.proxies = Array.isArray(pool?.proxies) ? pool.proxies : [];
+    await carregarMidias();
+  } catch (e) {
+    H.erro = e.message;
+  } finally {
+    H.carregando = false;
+    pintar();
+  }
+}
+
+async function salvarReceita(aviso, silencioso = true) {
+  try {
+    const r = await H.api("criador", { metodo: "PUT", corpo: lerReceitaDom() });
+    const midia = H.midia;
+    H.receita = r.receita;
+    H.midia = midia;
+    if (!silencioso) H.mensagem = "Receita salva.";
+    return true;
+  } catch (e) {
+    H.mensagem = e.message;
+    if (!silencioso) aviso?.(e.message);
+    return false;
+  }
+}
+
+// `email;@usuario` com a caixa conectada; `email;senha;@usuario` sem ela.
+function lerLinhas() {
+  return H.emails
+    .split(/\r?\n/)
+    .map((linha) => linha.trim())
+    .filter(Boolean)
+    .map((linha) => {
+      const partes = linha.split(/[;\t]/).map((x) => x.trim());
+      const email = (partes[0] || "").toLowerCase();
+      if (H.conectados || HYDRA.test(email)) return { email, senha: "", username: (partes[1] || "").replace(/^@/, "").toLowerCase() };
+      return { email, senha: partes[1] || "", username: (partes[2] || "").replace(/^@/, "").toLowerCase() };
+    });
+}
+
+// ── Composição do Story (mesma geometria do Companion) ───────────────────
+function imagemJpeg(url, largura, altura) {
+  return (async () => {
+    const resp = await fetch(`/api/criador/imagem?url=${encodeURIComponent(url)}`, { headers: { "x-estudio": "1" } });
+    if (!resp.ok) {
+      let msg = "Não consegui baixar a foto escolhida.";
+      try {
+        msg = (await resp.json()).erro || msg;
+      } catch {}
+      throw Error(msg);
+    }
+    const bmp = await createImageBitmap(await resp.blob());
+    const tela = document.createElement("canvas");
+    tela.width = largura;
+    tela.height = altura;
+    const ctx = tela.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    const escala = Math.max(largura / bmp.width, altura / bmp.height);
+    const w = bmp.width * escala;
+    const h = bmp.height * escala;
+    ctx.drawImage(bmp, (largura - w) / 2, (altura - h) / 2, w, h);
+    bmp.close?.();
+    return tela.toDataURL("image/jpeg", 0.9);
+  })();
+}
+
+function imagemPreta() {
+  const tela = document.createElement("canvas");
+  tela.width = 1080;
+  tela.height = 1920;
+  const ctx = tela.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 1080, 1920);
+  return tela.toDataURL("image/jpeg", 0.85);
+}
+
+const bitmaps = new Map();
+function bitmapDe(url) {
+  if (bitmaps.has(url)) return bitmaps.get(url);
+  const pedido = new Promise((ok, erro) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => ok(img);
+    img.onerror = () => erro(Error("foto indisponível"));
+    img.src = url;
+  });
+  bitmaps.set(url, pedido);
+  pedido.catch(() => bitmaps.delete(url));
+  return pedido;
+}
+
+async function bitmapRemoto(url) {
+  const resp = await fetch(`/api/criador/imagem?url=${encodeURIComponent(url)}`, { headers: { "x-estudio": "1" } });
+  if (!resp.ok) throw Error("foto indisponível");
+  return await createImageBitmap(await resp.blob());
+}
+
+async function bitmapDaBase(url) {
+  if (/^data:/.test(url)) return bitmapDe(url);
+  return bitmapRemoto(url);
+}
+
+function desenharFigurinha(ctx, s) {
+  const f = s.figurinha || {};
+  const escala = (Number(f.escala) || 100) / 100;
+  const altura = 136 * escala;
+  ctx.font = `700 ${44 * escala}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const largura = Math.min(980, ctx.measureText(String(s.texto || "").trim()).width + 150 * escala);
+  const x = Math.max(largura / 2, Math.min(1080 - largura / 2, (Number(f.x) || 50) * 10.8));
+  const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 72) * 19.2));
+  ctx.fillStyle = f.cor || "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(x - largura / 2, y - altura / 2, largura, altura, altura / 2);
+  ctx.fill();
+  ctx.fillStyle = f.corTexto || "#111827";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillText("↗", x - largura / 2 + 35 * escala, y);
+  ctx.fillText(String(s.texto || "").trim(), x - largura / 2 + 100 * escala, y, Math.max(1, largura - 130 * escala));
+  if (s.mencao) {
+    ctx.font = "700 42px system-ui, -apple-system, sans-serif";
+    const usuario = `@${String(s.mencao).replace(/^@/, "")}`;
+    const mw = Math.min(980, ctx.measureText(usuario).width + 80);
+    const mx = 540;
+    const my = Math.max(50, Math.min(1870, y - altura / 2 - 70));
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(mx - mw / 2, my - 50, mw, 100, 22);
+    ctx.fill();
+    ctx.fillStyle = "#111827";
+    ctx.textAlign = "center";
+    ctx.fillText(usuario, mx, my, mw - 50);
+  }
+}
+
+// Devolve o retângulo normalizado da figurinha (o mesmo que vira o hotspot clicável).
+async function desenharSticker(ctx, sticker, s) {
+  if (!sticker) return null;
+  try {
+    const img = await bitmapDe(`/img/stickers/${sticker}.png`);
+    const escala = (Number(s.figurinha?.escala) || 100) / 100;
+    const largura = Math.min(820, 560 * escala);
+    const altura = (img.height / img.width) * largura;
+    const f = s.figurinha || {};
+    const x = Math.max(largura / 2, Math.min(1080 - largura / 2, (Number(f.x) || 50) * 10.8));
+    const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 72) * 19.2));
+    ctx.drawImage(img, x - largura / 2, y - altura / 2, largura, altura);
+    return { x: x / 1080, y: y / 1920, width: largura / 1080, height: altura / 1920 };
+  } catch {
+    return null;
+  }
+}
+
+let previaToken = 0;
+let previaTimer = 0;
+async function desenharPrevia() {
+  const tela = document.querySelector("[data-story-preview]");
+  if (!tela || !H.receita) return;
+  const token = ++previaToken;
+  const ctx = tela.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 1080, 1920);
+  const foto = stories()[capaStory()] || H.receita.story.foto;
+  if (foto) {
+    try {
+      const bmp = await bitmapDaBase(foto);
+      if (token !== previaToken) return;
+      const escala = Math.max(1080 / bmp.width, 1920 / bmp.height);
+      const w = bmp.width * escala;
+      const h = bmp.height * escala;
+      ctx.drawImage(bmp, (1080 - w) / 2, (1920 - h) / 2, w, h);
+    } catch {
+      /* fundo preto continua */
+    }
+  }
+  if (token !== previaToken) return;
+  const s = storyDoDom();
+  const png = await desenharSticker(ctx, H.receita.story.sticker, s);
+  if (!png) desenharFigurinha(ctx, s);
+}
+function storyDoDom() {
+  const q = (n) => document.querySelector(`[data-criador] [name="${n}"]`);
+  const tem = (n) => !!q(n);
+  const v = (n, padrao = "") => (tem(n) ? (q(n).value ?? "").trim() : padrao);
+  const base = H.receita?.story || {};
+  const baseFig = base.figurinha || {};
+  // O select é só um atalho: em "livre", quem manda é o x/y que o arraste escreveu
+  // na receita — é o que mantém a prévia e o Story na mesma posição.
+  const posicao = String(v("posicaoStory") || (baseFig.livre ? "livre" : posicaoDe(baseFig.y)));
+  return {
+    texto: v("textoStory", base.texto) || base.texto,
+    mencao: v("mencaoStory", base.mencao ? `@${base.mencao}` : "").replace(/^@/, "").toLowerCase(),
+    figurinha: {
+      cor: v("corFigurinha", baseFig.cor) || baseFig.cor || "#ffffff",
+      corTexto: v("corTexto", baseFig.corTexto) || baseFig.corTexto || "#111827",
+      escala: Number(v("escalaFigurinha", baseFig.escala)) || Number(baseFig.escala) || 100,
+      x: posicao === "livre" ? Number(baseFig.x) || 50 : 50,
+      y: posicao === "livre" ? Number(baseFig.y) || 72 : Y_POSICAO[posicao] ?? baseFig.y ?? 72,
+    },
+  };
+}
+function agendarPrevia() {
+  clearTimeout(previaTimer);
+  previaTimer = setTimeout(() => desenharPrevia(), 120);
+}
+
+// Lateral do Maturador: o resumo acompanha o que está sendo montado.
+function atualizarLateral() {
+  const set = (chave, valor) => {
+    for (const el of document.querySelectorAll(`[data-resumo="${chave}"]`)) el.textContent = valor;
+  };
+  if (!H.receita) return;
+  const pool = resumoPool();
+  const story = H.receita.story;
+  const modo = H.receita.proxy.modo;
+  set("contas", String(Number(H.receita.lote.quantidade) || lerLinhas().length));
+  set("proxies", modo === "pool" ? `Pool · ${pool.comVaga} com vaga` : modo === "fixo" ? "Proxy fixa" : "Sem proxy");
+  set("story", story.usar ? (stories().length ? `${stories().length} foto(s)` : "fundo preto") : "Desligado");
+  set("destaque", story.usar && story.destaque ? story.titulo : "—");
+  set("figurinha", story.usar ? story.texto : "—");
+  set("variacoes", String(variacoesPerfil()));
+  set("rotina", H.receita.rotina.preset);
+  set("simultaneas", `${Number(H.receita.lote.paralelo) || 1}×`);
+}
+
+function contasParaEnvio(plano) {
+  const linhas = lerLinhas();
+  return plano.contas.map((c) => {
+    const linha = linhas.find((l) => l.email === c.email) || {};
+    const hydra = HYDRA.test(c.email);
+    return {
+      email: c.email,
+      username: c.username,
+      senha: hydra || H.conectados ? "" : linha.senha || "",
+      ...(hydra || H.conectados ? { pulaLogin: true } : {}),
+    };
+  });
+}
+
+function girar(lista, capa) {
+  if (!lista.length) return [];
+  const n = Math.min(Math.max(0, capa | 0), lista.length - 1);
+  return [...lista.slice(n), ...lista.slice(0, n)];
+}
+
+async function comporStory(base, story) {
+  const tela = document.createElement("canvas");
+  tela.width = 1080;
+  tela.height = 1920;
+  const ctx = tela.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 1080, 1920);
+  if (base) {
+    const bmp = await bitmapDaBase(base);
+    const escala = Math.max(1080 / bmp.width, 1920 / bmp.height);
+    const w = bmp.width * escala;
+    const h = bmp.height * escala;
+    ctx.drawImage(bmp, (1080 - w) / 2, (1920 - h) / 2, w, h);
+  }
+  const geometria = await desenharSticker(ctx, H.receita.story.sticker, story);
+  return { url: tela.toDataURL("image/jpeg", 0.9), geometria };
+}
+
+async function iniciar(aviso) {
+  const linhas = lerLinhas();
+  if (!H.plano || H.plano.contas.length !== linhas.length) throw Error("Revise o plano deste lote antes de iniciar.");
+  if (H.senha.length < 8) throw Error("Informe a senha do Instagram (8 a 200 caracteres).");
+  const contas = contasParaEnvio(H.plano);
+  const faltando = contas.find((c) => !c.pulaLogin && !c.senha);
+  if (faltando) throw Error(`Informe a senha do e-mail de ${faltando.email} (ou marque que a caixa já está conectada).`);
+
+  const receita = H.receita;
+  if (receita.story.usar && !receita.story.link) throw Error("Informe o link do Story (https://) antes de iniciar.");
+
+  // Criações simultâneas: uma fila por janela. O Companion não abre duas no mesmo
+  // Chrome — a própria extensão bloqueia — então 2+ exige navegador anti-detect.
+  const paralelo = Math.min(5, Math.max(1, Number(receita.lote.paralelo) || 1));
+  const navegador = motorDoNavegador();
+  if (paralelo > 1 && !navegador.antiDetect) {
+    throw Error(
+      `Esta tela roda uma criação por vez no ${navegador.rotulo}: a extensão recusa uma segunda preparação no mesmo Chrome. Para ${paralelo} ao mesmo tempo com uma única extensão, use o auxiliar local em “Preparação pela extensão” → Sessões simultâneas; ou ligue o Dolphin/AdsPower em Navegadores.`
+    );
+  }
+
+  H.terminal = { linhas: [], ativo: true, ultimaNota: "", conta: -1, falhas: 0, timer: 0 };
+  const cfg = storyDoDom();
+  logar("info", `receita carregada · ${contas.length} conta(s) · ${receita.proxy.limparMetadados ? "metadados limpos" : ""}`.trim());
+  logar(
+    "info",
+    paralelo > 1
+      ? `${paralelo} criações simultâneas no ${navegador.rotulo} · ${Math.ceil(contas.length / paralelo)} conta(s) por fila`
+      : "uma criação por vez · fila do Companion"
+  );
+  logar("info", receita.proxy.modo === "direto" ? "sem proxy · IP do servidor" : receita.proxy.modo === "fixo" ? "iniciando proxy fixa" : "iniciando proxy do pool");
+  logar("info", `aparelho: ${receita.proxy.dispositivo} · hash fixo por conta`);
+  pintar();
+
+  // API oficial: o link de autorização nasce no servidor, com state assinado para
+  // este usuário, e é usado no fim de cada conta — sem trocar de sessão.
+  let oauthInstagram = "";
+  if (receita.rotina.testador !== false) {
+    logar(H.convite.podeConvidar ? "info" : "warn", H.convite.podeConvidar
+      ? `convite de testador automático: o servidor convida cada @ logo após o cadastro`
+      : "convite de testador automático desligado: o administrador ainda não conectou a sessão do Facebook no servidor");
+    try {
+      const r = await H.api("instagram/auth", { metodo: "POST" });
+      oauthInstagram = /^https:\/\//i.test(r?.url || "") ? r.url : "";
+      logar(oauthInstagram ? "ok" : "warn", oauthInstagram
+        ? "API oficial: cada conta aceita o convite de testador e autoriza a conexão no fim da rotina"
+        : "API oficial sem link nesta sessão: as contas só aceitam o convite de testador");
+    } catch (e) {
+      logar("warn", `API oficial não gerou link: ${e.message}`);
+    }
+  }
+
+  let fotosFeed = girar(avatares(), capaAvatar());
+  let storyFotos = girar(stories(), capaStory());
+  let foto = fotosFeed[0] || "";
+  if (!foto && receita.perfil.foto) {
+    logar("info", "baixando a foto de perfil escolhida");
+    foto = await imagemJpeg(receita.perfil.foto, 1080, 1080).catch(() => "");
+  }
+  if (fotosFeed.length) logar("ok", `avatares prontos: ${fotosFeed.length} (alterna por conta)`);
+
+  let story = null;
+  if (receita.story.usar) {
+    // Cloaker do Story: ligado, o link do Story é o endereço do redirecionador da
+    // Hydra Priv. Desligado (padrão), vai direto para o destino.
+    let linkStory = receita.story.link;
+    if (receita.story.cloaker) {
+      logar("info", "passando o link pelo cloaker do redirecionador");
+      pintar();
+      const cloak = await H.api("criador/cloaker", { metodo: "POST", corpo: { destino: receita.story.link } });
+      linkStory = cloak.url;
+      logar("ok", `link cloakado: ${cloak.url}`);
+    }
+    logar("info", "compondo o Story (figurinha + link)");
+    pintar();
+    let geometriaPng = null;
+    if (storyFotos.length) {
+      const compostos = [];
+      for (const [i, base] of storyFotos.entries()) {
+        logar("info", `compondo Story ${i + 1}/${storyFotos.length}`);
+        const composto = await comporStory(base, cfg);
+        compostos.push(composto.url);
+        geometriaPng = geometriaPng || composto.geometria;
+      }
+      storyFotos = compostos;
+    } else {
+      const composto = await comporStory("", cfg);
+      storyFotos = [composto.url];
+      geometriaPng = composto.geometria;
+    }
+    story = {
+      imageDataUrl: storyFotos[0],
+      link: linkStory,
+      buttonText: String(cfg.texto || "VER MAIS").slice(0, 30),
+      style: { cor: cfg.figurinha.cor, corTexto: cfg.figurinha.corTexto, scale: cfg.figurinha.escala, x: cfg.figurinha.x, y: cfg.figurinha.y },
+      mention: cfg.mencao ? { username: cfg.mencao } : null,
+      ...(geometriaPng ? { stickerPng: true, geometry: geometriaPng } : {}),
+      ...(receita.story.destaque ? { highlight: String(receita.story.titulo || "VIP").slice(0, 16) } : {}),
+    };
+    logar("ok", `Story pronto: ${storyFotos.length} base(s), ${receita.story.destaque ? `destaque "${receita.story.titulo}"` : "sem destaque"}`);
+  }
+
+  const config = {
+    modo: "nova",
+    username: contas[0].username,
+    nome: receita.perfil.nome,
+    bio: receita.perfil.bio,
+    profissional: receita.perfil.profissional,
+    tipo: receita.perfil.tipo,
+    categoria: receita.perfil.categoria,
+    foto,
+    ...(fotosFeed.length ? { fotosFeed, indiceFoto: 0 } : {}),
+    ...(story && storyFotos.length ? { storyFotos } : {}),
+    dispositivo: receita.proxy.dispositivo,
+    limparMetadados: true,
+    publicarStory: receita.story.usar,
+    confirmarStory: receita.story.usar,
+    novoDestaque: receita.story.usar && receita.story.destaque,
+    tituloDestaque: receita.story.titulo,
+    repetirHoras: receita.story.usar && receita.story.repetir ? Number(receita.story.repetirHoras) || 24 : 0,
+    paralelo,
+    intervalo: receita.lote.intervalo,
+    minutos: receita.lote.minutos,
+    navegar: receita.rotina.navegar,
+    curtir: receita.rotina.curtir,
+    salvarPosts: receita.rotina.salvarPosts,
+    seguir: receita.rotina.seguir,
+    dm: receita.rotina.dm,
+    dmTexto: receita.rotina.dmTexto,
+    perfisSeguir: receita.rotina.perfisSeguir,
+    destino: receita.rotina.destino,
+    regiao: receita.rotina.regiao,
+    limiteCurtidas: receita.rotina.limiteCurtidas,
+    limiteSalvos: receita.rotina.limiteSalvos,
+    // Convite de testador do app: aceite na sessão da conta + autorização da API.
+    aceitarTestador: receita.rotina.testador !== false,
+    ...(oauthInstagram ? { oauthInstagram } : {}),
+    comentar: false,
+    conectarZernio: false,
+  };
+  if (story) config.story = story;
+
+  logar("info", "abrindo o Companion e entregando o lote");
+  pintar();
+  const r = await pedirMaturador("ESTUDIO_MAT_START", { config, contas, senha: H.senha, confirmarLista: true }, 120000);
+  H.job = r.job || r.fila || null;
+  logar("ok", `lote entregue ao Companion · ${contas.length} conta(s)`);
+  if (H.job?.id) {
+    logar("info", "acompanhando a criação nesta tela");
+    acompanharJob(H.job.id);
+  }
+  H.mensagem = `Lote entregue ao Companion: ${contas.length} conta(s).`;
+  aviso?.(H.mensagem);
+  sincronizarTerminal();
+}
+
+// Terminal vivo: lê o job no Companion a cada 4 s e escreve o que mudou.
+function acompanharJob(jobId) {
+  clearTimeout(H.terminal.timer);
+  const passo = async () => {
+    if (!H.terminal.ativo || H.job?.id !== jobId) return;
+    try {
+      const r = await pedirMaturador("ESTUDIO_MAT_STATUS", {}, 10000);
+      H.terminal.falhas = 0;
+      const job = r.job;
+      if (job) {
+        if (job.nota && job.nota !== H.terminal.ultimaNota) {
+          H.terminal.ultimaNota = job.nota;
+          logar(job.nivel === "error" ? "erro" : job.nivel === "warn" ? "warn" : job.nivel === "success" ? "ok" : "info", job.nota);
+        }
+        if (typeof job.lote?.indice === "number" && job.lote.indice !== H.terminal.conta) {
+          H.terminal.conta = job.lote.indice;
+          const conta = job.lote.contas?.[job.lote.indice];
+          if (conta) logar("info", `criando conta ${job.lote.indice + 1}/${job.lote.total}: @${conta.username}`);
+        }
+        // Convite de testador: o servidor convida o @ assim que o cadastro confirma.
+        if (H.receita?.rotina.testador !== false) {
+          const cadastro = job.etapas?.find((e) => e.id === "cadastro");
+          convidarConforme(
+            [{username: job.usuarioFinal || job.username, cadastroConcluido: cadastro?.status === "concluido"}],
+            {api: H.api, logar}
+          );
+        }
+        const encerrado = ["concluido", "concluido-com-erros", "cancelado"].includes(job.status);
+        if (encerrado) {
+          logar(job.status === "concluido" ? "ok" : "warn", `fila ${job.status}${job.nota ? ` · ${job.nota}` : ""}`);
+          H.terminal.ativo = false;
+          sincronizarTerminal();
+          return;
+        }
+      }
+    } catch {
+      H.terminal.falhas += 1;
+      if (H.terminal.falhas >= 3) {
+        logar("warn", "Companion não respondeu; acompanhe pela aba Maturador.");
+        H.terminal.ativo = false;
+        sincronizarTerminal();
+        return;
+      }
+    }
+    H.terminal.timer = setTimeout(passo, 4000);
+  };
+  H.terminal.timer = setTimeout(passo, 2500);
+}
+
+function sincronizarTerminal() {
+  const corpo = document.querySelector("[data-terminal-corpo]");
+  if (corpo) {
+    corpo.innerHTML = H.terminal.linhas.map(linhaTerminal).join("");
+    corpo.scrollTop = corpo.scrollHeight;
+  }
+  const topo = document.querySelector("[data-terminal] small");
+  if (topo) topo.textContent = H.terminal.ativo ? "acompanhando o Companion" : "aguardando o início";
+}
+
+// ── Navegação ────────────────────────────────────────────────────────────
+let atalhosHero = false;
+function moverPasso(delta) {
+  const indice = Math.max(0, Math.min(ORDEM.length - 1, ORDEM.indexOf(H.passo) + delta));
+  H.passo = ORDEM[indice];
+  pintar();
+  document.querySelector("[data-criador]")?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+}
+function instalarAtalhosDoHero() {
+  if (atalhosHero) return;
+  atalhosHero = true;
+  document.addEventListener("click", (evento) => {
+    const atalho = evento.target.closest?.("[data-passo-hero]");
+    if (atalho) {
+      H.passo = atalho.dataset.passoHero;
+      pintar();
+      document.querySelector("[data-criador]")?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+      return;
+    }
+    if (evento.target.closest?.("[data-passo-proximo]")) return moverPasso(1);
+    if (evento.target.closest?.("[data-passo-anterior]")) return moverPasso(-1);
+  });
+}
+
+async function comprarEmailSms(aviso) {
+  H.sms.comprando = true;
+  H.sms.erro = "";
+  pintar();
+  try {
+    const chave = crypto.randomUUID();
+    const r = await H.api("hydrasms/email/comprar", { metodo: "POST", corpo: { uso: "cadastro", domain: "mail.com", chave } });
+    let pedido = r;
+    let email = String(r?.email || "").trim();
+    const limite = Date.now() + 90000;
+    while (!email && pedido?.id && Date.now() < limite && ["comprando", "aguardando", "pendente"].includes(String(pedido.status || ""))) {
+      await new Promise((ok) => setTimeout(ok, 3000));
+      pedido = await H.api(`hydrasms/email/pedido/${pedido.id}`);
+      email = String(pedido?.email || "").trim();
+    }
+    if (!email) throw Error(pedido?.mensagem || "O e-mail ainda não chegou. Consulte os pedidos no Hydra SMS.");
+    H.emails = `${H.emails.trim()}\n${email}`.trim();
+    H.plano = null;
+    H.sms.pedido = email;
+    H.mensagem = `E-mail comprado: ${email}`;
+    aviso?.(H.mensagem);
+  } catch (e) {
+    H.sms.erro = e.message;
+    aviso?.(e.message, true);
+  } finally {
+    H.sms.comprando = false;
+    pintar();
+  }
+}
+
+export function montarCriador(S, aviso, api) {
+  H.api = api;
+  H.aviso = aviso;
+  instalarSeletores();
+  instalarAtalhosDoHero();
+  const raiz = document.querySelector("[data-criador]");
+  if (raiz && raiz !== H.raiz) {
+    H.raiz = raiz;
+
+    raiz.addEventListener("click", async (evento) => {
+      // O input de arquivo escondido fica dentro da moldura: sem esta guarda o
+      // clique nele reabriria o seletor em laço.
+      if (evento.target.matches?.('input[type="file"]')) return;
+      const passo = evento.target.closest("[data-passo]");
+      if (passo) {
+        H.passo = passo.dataset.passo;
+        pintar();
+        return;
+      }
+      const botao = evento.target.closest("[data-acao]");
+      if (!botao || !raiz.contains(botao)) return;
+      const acao = botao.dataset.acao;
+      try {
+        if (acao === "recarregar") return await carregar();
+        if (acao === "atualizarPool") {
+          const pool = await api("proxies");
+          H.proxies = Array.isArray(pool?.proxies) ? pool.proxies : [];
+          return pintar();
+        }
+        if (acao === "abrirArquivo") {
+          const tipo = botao.dataset.tipo;
+          raiz.querySelector(`[data-arquivo="${tipo}"]`)?.click();
+          return;
+        }
+        if (acao === "paralelo") {
+          H.receita.lote.paralelo = Math.min(5, Math.max(1, Number(botao.dataset.valor) || 1));
+          pintar(); // muda na hora; a gravação vai atrás
+          salvarReceita(aviso).catch(() => {});
+          return;
+        }
+        if (acao === "dispositivo" || acao === "provedor") {
+          const campo = acao === "dispositivo" ? "proxy" : "lote";
+          const chave = acao === "dispositivo" ? "dispositivo" : "provedor";
+          H.receita[campo][chave] = botao.dataset.valor;
+          pintar(); // muda na hora; a gravação vai atrás
+          agendarPrevia();
+          salvarReceita(aviso).catch(() => {});
+          // O navegador anti-detect usa o mesmo aparelho escolhido aqui.
+          if (acao === "dispositivo" && H.navegador) {
+            H.navegador.aparelho = botao.dataset.valor;
+            api("navegadores", { metodo: "PUT", corpo: { aparelho: botao.dataset.valor } }).catch(() => {});
+          }
+          return;
+        }
+        if (acao === "presetRotina") {
+          const preset = botao.dataset.preset;
+          const r = H.receita.rotina;
+          r.preset = preset;
+          if (preset === "criar") Object.assign(r, { navegar: false, curtir: false, salvarPosts: false, seguir: false, dm: false });
+          if (preset === "leve") Object.assign(r, { navegar: true, curtir: true, salvarPosts: true, seguir: false, dm: false, limiteCurtidas: 2, limiteSalvos: 1 });
+          if (preset === "ativa") Object.assign(r, { navegar: true, curtir: true, salvarPosts: true, seguir: true, dm: false, limiteCurtidas: 3, limiteSalvos: 2 });
+          await salvarReceita(aviso);
+          return pintar();
+        }
+        if (acao === "salvarConvite") {
+          const cookies = document.getElementById("cookiesMeta")?.value || "";
+          if (!cookies.trim()) throw Error("Cole o cookie de developers.facebook.com antes de salvar.");
+          const r = await H.api("testador", { metodo: "PUT", corpo: { cookies } });
+          H.convite = { ...H.convite, ...r };
+          const campo = document.getElementById("cookiesMeta");
+          if (campo) campo.value = "";
+          logar("ok", `sessão do Facebook do administrador salva no servidor · app ${H.convite.appId}`);
+          H.mensagem = "Sessão salva: o convite de testador passa a sair sozinho para todas as contas criadas.";
+          aviso?.(H.mensagem);
+          return pintar();
+        }
+        if (acao === "testarConvite") {
+          const r = await H.api("testador/testar", { metodo: "POST" });
+          H.convite = { ...H.convite, conectado: true, podeConvidar: true, validoEm: Date.now() };
+          logar("ok", `convite de testador validado · app ${r.appId}`);
+          H.mensagem = r.nota || "Sessão do Facebook válida.";
+          aviso?.(H.mensagem);
+          return pintar();
+        }
+        if (acao === "limparConvite") {
+          await H.api("testador", { metodo: "DELETE" });
+          H.convite = { ...H.convite, conectado: false, podeConvidar: false, em: 0, validoEm: 0 };
+          logar("warn", "sessão do Facebook removida: convite automático desligado");
+          H.mensagem = "Sessão do Facebook removida do servidor.";
+          aviso?.(H.mensagem);
+          return pintar();
+        }
+        if (acao === "copiarHandles") {
+          const lista = [...new Set((H.plano?.contas?.length ? H.plano.contas : lerLinhas())
+            .map((c) => String(c.username || "").replace(/^@/, "").trim())
+            .filter(Boolean))];
+          if (!lista.length) throw Error("Cole a lista de e-mails e @ antes de copiar.");
+          const texto = lista.join("\n");
+          try {
+            await navigator.clipboard.writeText(texto);
+          } catch {
+            const area = document.createElement("textarea");
+            area.value = texto;
+            area.style.position = "fixed";
+            area.style.opacity = "0";
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand("copy");
+            area.remove();
+          }
+          H.mensagem = `${lista.length} @ na área de transferência — cole em Funções → Testadores do Instagram.`;
+          logar("ok", `${lista.length} @ copiado(s) para convidar no Gerenciador de Apps da Meta.`);
+          aviso?.(H.mensagem);
+          return;
+        }
+        if (acao === "sugestao") {
+          const texto = botao.dataset.texto;
+          H.receita.story.texto = H.receita.story.texto === texto ? "" : texto;
+          const entrada = raiz.querySelector('[name="textoStory"]');
+          if (entrada) entrada.value = H.receita.story.texto;
+          pintar();
+          agendarPrevia();
+          salvarReceita(aviso).catch(() => {});
+          return;
+        }
+        if (acao === "sticker") {
+          const id = botao.dataset.sticker;
+          const atual = H.receita.story.sticker === id ? "" : id;
+          H.receita.story.sticker = atual;
+          const preset = STICKERS.find((k) => k.id === atual);
+          if (preset) {
+            H.receita.story.texto = preset.texto;
+            const entrada = raiz.querySelector('[name="textoStory"]');
+            if (entrada) entrada.value = preset.texto;
+          }
+          // Sempre repinta antes de gravar: a troca de figurinha aparece na hora,
+          // mesmo que a receita ainda esteja indo para o servidor.
+          pintar();
+          agendarPrevia();
+          salvarReceita(aviso).catch(() => {});
+          return;
+        }
+        if (acao === "cor") {
+          const campoCor = botao.dataset.campo === "corTexto" ? "corTexto" : "cor";
+          H.receita.story.figurinha[campoCor] = botao.dataset.cor;
+          const entrada = raiz.querySelector(`[name="${botao.dataset.campo}"]`);
+          if (entrada) entrada.value = botao.dataset.cor;
+          pintar();
+          agendarPrevia();
+          salvarReceita(aviso).catch(() => {});
+          return;
+        }
+        if (acao === "capaMidia") {
+          const tipo = botao.dataset.tipo;
+          const indice = Number(botao.dataset.indice);
+          if (tipo === "avatar") H.midia.capaAvatar = indice;
+          else H.midia.capaStory = indice;
+          await gravarMidia({});
+          return pintar();
+        }
+        if (acao === "removerMidia") {
+          const tipo = botao.dataset.tipo;
+          const indice = Number(botao.dataset.indice);
+          const lista = tipo === "avatar" ? [...avatares()] : [...stories()];
+          lista.splice(indice, 1);
+          const capa = tipo === "avatar" ? "capaAvatar" : "capaStory";
+          H.midia[capa] = Math.max(0, Math.min(Number(H.midia[capa]) || 0, lista.length - 1));
+          H.midia[tipo === "avatar" ? "avatares" : "stories"] = lista;
+          await gravarMidia({});
+          return pintar();
+        }
+        if (acao === "montarPlano") {
+          if (!(await salvarReceita(aviso, false))) return;
+          const linhas = lerLinhas();
+          if (!linhas.length) throw Error("Cole ao menos um e-mail no lote.");
+          if (!H.conectados) {
+            const semSenha = linhas.find((l) => !HYDRA.test(l.email) && !l.senha);
+            if (semSenha) throw Error(`${semSenha.email}: informe a senha do e-mail ou marque que a caixa já está conectada.`);
+          }
+          if (H.plano) await api("criador/liberar", { metodo: "POST", corpo: { contas: H.plano.contas.map((c) => c.username) } }).catch(() => {});
+          const plano = await api("criador/planejar", { metodo: "POST", corpo: { contas: linhas.map(({ email, username }) => ({ email, username })) } });
+          H.plano = plano;
+          H.mensagem = plano.avisos.length ? `${plano.quantidade} conta(s) no plano, com avisos.` : `Plano pronto: ${plano.quantidade} conta(s).`;
+          logar("ok", `plano pronto · ${plano.quantidade} conta(s)${plano.avisos.length ? ` · ${plano.avisos.length} aviso(s)` : ""}`);
+          return pintar();
+        }
+        if (acao === "liberarLote") {
+          const r = await api("criador/liberar", { metodo: "POST", corpo: { contas: (H.plano?.contas || []).map((c) => c.username) } });
+          H.plano = null;
+          H.mensagem = `${r.liberadas} vaga(s) liberada(s) no pool.`;
+          aviso?.(H.mensagem);
+          return pintar();
+        }
+        if (acao === "comprarSms") return await comprarEmailSms(aviso);
+        if (acao === "iniciar") {
+          H.ocupado = "iniciar";
+          pintar();
+          try {
+            await iniciar(aviso);
+          } finally {
+            H.ocupado = "";
+            pintar();
+            sincronizarTerminal();
+          }
+        }
+      } catch (e) {
+        H.mensagem = e.message;
+        logar("erro", e.message);
+        aviso?.(e.message);
+        pintar();
+      }
+    });
+
+    raiz.addEventListener("change", async (evento) => {
+      const alvo = evento.target;
+      if (alvo.dataset?.arquivo) {
+        const tipo = alvo.dataset.arquivo;
+        if (tipo === "zip" || tipo === "pasta") await importarZip(alvo.files, aviso);
+        else await adicionarArquivos(alvo.files, tipo === "avatar" ? "avatar" : "story", aviso);
+        alvo.value = "";
+        return;
+      }
+      if (alvo.name === "conectados") H.conectados = alvo.checked === true;
+      if (alvo.name === "emails" || alvo.name === "senha") return;
+      const recria = ["proxyModo", "usarStory", "destaque", "profissional", "conectados", "seguir", "dm", "curtir", "repetirStory", "cloakerLink"].includes(alvo.name);
+      if (recria) H.plano = null;
+      if (alvo.name === "posicaoStory" && alvo.value !== "livre" && H.receita) {
+        // Trocar o preset abandona o arraste: a posição volta a ser a do select.
+        H.receita.story.figurinha.livre = false;
+        H.receita.story.figurinha.x = 50;
+      }
+      if (["textoStory", "linkStory", "corFigurinha", "corTexto", "escalaFigurinha", "posicaoStory", "mencaoStory"].includes(alvo.name)) agendarPrevia();
+      await salvarReceita();
+      if (recria) pintar();
+      else atualizarLateral();
+    });
+
+    // Arrastar a figurinha na prévia: pointer events cobrem mouse e toque.
+    let arrastandoFigurinha = false;
+    const posicaoDoPonteiro = (evento, tela) => {
+      const caixa = tela.getBoundingClientRect();
+      const x = ((evento.clientX - caixa.left) / Math.max(1, caixa.width)) * 100;
+      const y = ((evento.clientY - caixa.top) / Math.max(1, caixa.height)) * 100;
+      return { x: Math.min(94, Math.max(6, x)), y: Math.min(96, Math.max(4, y)) };
+    };
+    raiz.addEventListener("pointerdown", (evento) => {
+      const tela = evento.target.closest?.("[data-story-preview]");
+      if (!tela || !H.receita) return;
+      evento.preventDefault();
+      arrastandoFigurinha = true;
+      H.arraste = "figurinha";
+      tela.setPointerCapture?.(evento.pointerId);
+      tela.classList.add("arrastando");
+      const { x, y } = posicaoDoPonteiro(evento, tela);
+      H.receita.story.figurinha = { ...(H.receita.story.figurinha || {}), x, y, livre: true };
+      const select = raiz.querySelector('[name="posicaoStory"]');
+      if (select && select.value !== "livre") select.value = "livre";
+      clearTimeout(previaTimer);
+      desenharPrevia();
+      atualizarLateral();
+    });
+    raiz.addEventListener("pointermove", (evento) => {
+      if (!arrastandoFigurinha) return;
+      const tela = evento.target.closest?.("[data-story-preview]") || raiz.querySelector("[data-story-preview]");
+      if (!tela || !H.receita) return;
+      evento.preventDefault();
+      const { x, y } = posicaoDoPonteiro(evento, tela);
+      H.receita.story.figurinha.x = x;
+      H.receita.story.figurinha.y = y;
+      clearTimeout(previaTimer);
+      desenharPrevia();
+    });
+    const soltarFigurinha = () => {
+      if (!arrastandoFigurinha) return;
+      arrastandoFigurinha = false;
+      H.arraste = null;
+      raiz.querySelector("[data-story-preview]")?.classList.remove("arrastando");
+      salvarReceita(aviso).catch(() => {});
+      atualizarLateral();
+    };
+    raiz.addEventListener("pointerup", soltarFigurinha);
+    raiz.addEventListener("pointercancel", soltarFigurinha);
+
+    raiz.addEventListener("input", (evento) => {
+      const alvo = evento.target;
+      if (alvo.name === "emails") {
+        H.emails = alvo.value;
+        H.plano = null;
+        atualizarLateral();
+      }
+      if (alvo.name === "senha") H.senha = alvo.value;
+      if (["textoStory", "linkStory", "corFigurinha", "corTexto", "escalaFigurinha", "mencaoStory"].includes(alvo.name)) {
+        if (alvo.name === "escalaFigurinha") {
+          const saida = document.querySelector("[data-saida-escopo]");
+          if (saida) saida.textContent = `${alvo.value}%`;
+        }
+        agendarPrevia();
+      }
+    });
+
+    // Arrastar e soltar nas molduras do ZIP e das fotos.
+    const tipos = ["zip", "avatar", "story"];
+    for (const tipo of tipos) {
+      raiz.addEventListener("dragover", (evento) => {
+        const zona = evento.target.closest?.(`[data-drop="${tipo}"]`);
+        if (!zona) return;
+        evento.preventDefault();
+        if (H.arrastando !== tipo) { H.arrastando = tipo; zona.classList.add("sobre"); }
+      });
+      raiz.addEventListener("dragleave", (evento) => {
+        const zona = evento.target.closest?.(`[data-drop="${tipo}"]`);
+        if (!zona) return;
+        H.arrastando = "";
+        zona.classList.remove("sobre");
+      });
+      raiz.addEventListener("drop", async (evento) => {
+        const zona = evento.target.closest?.(`[data-drop="${tipo}"]`);
+        if (!zona) return;
+        evento.preventDefault();
+        H.arrastando = "";
+        zona.classList.remove("sobre");
+        const files = evento.dataTransfer?.files;
+        if (!files?.length) return;
+        if (tipo === "zip") await importarZip(files, aviso);
+        else await adicionarArquivos(files, tipo, aviso);
+      });
+    }
+  }
+  if (H.carregando) carregar();
+  else {
+    carregarMidias().then(() => pintar());
+  }
+}

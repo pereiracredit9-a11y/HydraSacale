@@ -1,0 +1,254 @@
+/* Maturador — tela nova, montada do zero.
+   Herói com os mascotes, trilha de quatro etapas, palco da receita e lateral
+   com o resumo vivo. Tudo nos tokens do tema: vale no escuro e no claro. */
+
+.matp {
+  --matp-raio: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 26px 10px 64px;
+}
+
+/* ── Cabeçalho ─────────────────────────────────────────────────────────── */
+.matp .matp-preparacao { display: flex; flex-direction: column; gap: 14px; }
+.matp .matp-preparacao .mat-wrap { max-width: none; margin: 0; padding: 0; }
+.matp .matp-cabeca {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 20px;
+  align-items: center;
+  padding: 30px 32px;
+  border-radius: 22px;
+  border: 1px solid var(--linha);
+  background:
+    radial-gradient(120% 150% at 100% 0%, color-mix(in srgb, var(--marca) 18%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, var(--superficie-2), var(--superficie, var(--superficie-2)));
+  overflow: hidden;
+}
+.matp .matp-cabeca-texto { display: flex; flex-direction: column; gap: 10px; min-width: 0; z-index: 1; }
+.matp .matp-cabeca h1 {
+  margin: 0;
+  font: 600 clamp(34px, 4vw, 52px)/1.02 var(--f-titulo);
+  letter-spacing: -.025em;
+  color: var(--texto);
+}
+.matp .matp-cabeca h1 span { color: var(--marca); }
+.matp .matp-cabeca p { margin: 0; max-width: 56ch; color: var(--texto-2); font-size: 14.5px; line-height: 1.55; }
+.matp .matp-atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+.matp .matp-cabeca-cena { position: relative; display: grid; place-items: center; min-height: 170px; }
+.matp .matp-cabeca-lado { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.matp .matp-cabeca-lado .mat-account-picker { display: flex; flex-direction: column; gap: 6px; }
+.matp .matp-cabeca-lado .mat-account-picker > span { font: 600 9.5px var(--f-mono); letter-spacing: .08em; color: var(--texto-3); }
+.matp .matp-cabeca-lado .mat-account-picker .sel { width: 100%; }
+.matp .matp-cabeca-bot { position: relative; z-index: 1; display: grid; place-items: center; animation: matp-flutua 6s ease-in-out infinite; }
+.matp .matp-cabeca-bot-sombra { position: absolute; bottom: 14px; display: grid; place-items: center; opacity: .35; filter: blur(.4px); }
+@keyframes matp-flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+/* ── Trilha de etapas ──────────────────────────────────────────────────── */
+.matp .matp-trilha {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid var(--linha);
+  border-radius: var(--matp-raio);
+  background: var(--superficie-2);
+  overflow: hidden;
+}
+.matp .matp-etapa {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease;
+}
+.matp .matp-etapa + .matp-etapa { border-left: 1px solid var(--linha); }
+.matp .matp-etapa::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0 14px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transition: background .16s ease;
+}
+.matp .matp-etapa:hover { background: color-mix(in srgb, var(--texto) 4%, transparent); }
+.matp .matp-etapa:focus-visible { outline: 2px solid var(--marca); outline-offset: -3px; }
+.matp .matp-etapa-bot { display: grid; place-items: center; }
+.matp .matp-etapa-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.matp .matp-etapa-texto b { font-size: 14.5px; font-weight: 650; color: var(--texto); }
+.matp .matp-etapa-texto small { font-size: 12px; color: var(--texto-3); }
+.matp .matp-etapa-num { font: 600 11px var(--f-mono); letter-spacing: .08em; color: var(--texto-3); }
+.matp .matp-etapa.atual { background: color-mix(in srgb, var(--marca) 10%, transparent); }
+.matp .matp-etapa.atual::after { background: var(--marca); }
+.matp .matp-etapa.atual .matp-etapa-num { color: var(--marca); }
+
+/* ── Grade do palco + lateral ──────────────────────────────────────────── */
+/* Sem caixa dentro de caixa: o palco fica direto na página e só a lateral
+   vira cartão. As etapas e os campos dão a estrutura. */
+.matp .matp-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 22px;
+  align-items: start;
+}
+.matp .matp-palco { display: flex; flex-direction: column; min-width: 0; padding: 2px 0 0; }
+.matp .matp-palco .criador-tela { gap: 0; }
+.matp .matp-palco .criador-conteudo { display: flex; flex-direction: column; gap: 18px; }
+.matp .matp-palco .proxy-resumo .cartao.mini { border: 1px solid var(--linha); background: var(--superficie-2); padding: 12px 14px; border-radius: 12px; }
+.matp .matp-palco .sem-topo { align-items: flex-start; gap: 14px; }
+.matp .matp-palco .sem-topo h2 { font-size: 23px; letter-spacing: -.01em; margin: 3px 0 4px; }
+.matp .matp-palco .sem-topo .ajuda { max-width: 66ch; margin: 0; }
+
+.matp .matp-rodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--linha);
+}
+.matp .matp-rodape-dica { flex: 1; font-size: 12px; color: var(--texto-3); text-align: center; }
+.matp .matp-rodape [data-passo-anterior][disabled] { opacity: .45; }
+
+/* ── Lateral ───────────────────────────────────────────────────────────── */
+.matp .matp-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 22px;
+  border: 1px solid var(--linha);
+  border-radius: var(--matp-raio);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--marca) 8%, var(--superficie-2)), var(--superficie-2));
+  position: sticky;
+  top: 12px;
+}
+.matp .matp-lateral-cena {
+  display: grid;
+  place-items: center;
+  padding: 6px 0 2px;
+  background: radial-gradient(60% 60% at 50% 55%, color-mix(in srgb, var(--marca) 20%, transparent), transparent 70%);
+}
+.matp .matp-lateral-bot { display: grid; place-items: center; animation: matp-flutua 7s ease-in-out infinite; }
+.matp .matp-lateral h2 { margin: 0; font: 600 27px/1.12 var(--f-titulo); letter-spacing: -.02em; color: var(--texto); }
+.matp .matp-lateral p { margin: 0; color: var(--texto-2); font-size: 13.5px; line-height: 1.5; }
+.matp .matp-resumo { margin-top: 6px; display: flex; flex-direction: column; gap: 8px; }
+.matp .matp-resumo dl { margin: 0; display: flex; flex-direction: column; }
+.matp .matp-resumo dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--linha);
+}
+.matp .matp-resumo dt { color: var(--texto-3); font-size: 12.5px; }
+.matp .matp-resumo dd {
+  margin: 0;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto);
+  font: 600 12.5px var(--f-mono);
+}
+.matp .matp-lateral-link {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--linha);
+  color: var(--marca);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.matp .matp-lateral-link:hover { text-decoration: underline; }
+
+/* ── Story: controles, cores e prévia ──────────────────────────────────── */
+.story-grade { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.story-controles { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.story-pessoal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cor-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cor-linha input[type="color"] {
+  width: 46px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid var(--linha);
+  border-radius: 9px;
+  background: var(--superficie);
+  cursor: pointer;
+}
+.cor-chip {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--linha);
+  background: var(--c);
+  cursor: pointer;
+  transition: transform .14s ease, border-color .14s ease;
+}
+.cor-chip:hover { transform: scale(1.08); }
+.cor-chip.ativa { border-color: var(--marca); box-shadow: 0 0 0 2px var(--marca-borda); }
+.story-pessoal input[type="range"] { width: 100%; accent-color: var(--marca); }
+
+.story-palco { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 12px; }
+.story-tela {
+  position: relative;
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto;
+  aspect-ratio: 9 / 16;
+  border-radius: 20px;
+  border: 1px solid var(--linha);
+  background: #000;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
+}
+.story-tela canvas { width: 100%; height: 100%; display: block; }
+.story-tela-legenda { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.story-tela-legenda b { font-size: 12.5px; color: var(--texto); }
+.story-tela-legenda small { font-size: 11.5px; color: var(--texto-3); }
+
+/* ── Responsivo ────────────────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .matp .matp-cabeca { grid-template-columns: minmax(0, 1fr); }
+  .matp .matp-cabeca-lado { flex-direction: row; align-items: center; justify-content: space-between; }
+  .matp .matp-cabeca-cena { min-height: 120px; }
+}
+@media (max-width: 1080px) {
+  .matp .matp-grade { grid-template-columns: minmax(0, 1fr); }
+  .matp .matp-lateral { position: static; }
+  .matp .matp-lateral-link { margin-top: 0; }
+  .matp .matp-lateral-cena { display: none; }
+  .story-grade { grid-template-columns: minmax(0, 1fr); }
+  .story-palco { position: static; }
+  .story-tela { max-width: 240px; }
+}
+@media (max-width: 900px) {
+  .matp .matp-trilha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .matp .matp-etapa:nth-child(odd) { border-left: 0; }
+  .matp .matp-etapa:nth-child(n + 3) { border-top: 1px solid var(--linha); }
+  .matp .matp-cabeca { grid-template-columns: minmax(0, 1fr); }
+  .matp .matp-cabeca-cena { display: none; }
+}
+@media (max-width: 720px) {
+  .matp { padding: 16px 2px 48px; gap: 14px; }
+  .matp .matp-cabeca { padding: 20px 16px; border-radius: 18px; }
+  .matp .matp-palco { padding: 0; }
+  .story-pessoal { grid-template-columns: minmax(0, 1fr); }
+  .matp .matp-rodape-dica { display: none; }
+  .matp .matp-chip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .matp .matp-cabeca-bot,
+  .matp .matp-lateral-bot { animation: none; }
+}
