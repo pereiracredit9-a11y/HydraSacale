@@ -163,15 +163,15 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 
   assert.match(html, /data-aba="criador"/);
-  assert.match(html, /\/css\/criador\.css\?v=8/);
-  assert.match(html, /\/css\/seletor\.css\?v=1/);
+  assert.match(html, /\/css\/criador\.css\?v=9/);
+  assert.match(html, /\/css\/seletor\.css\?v=2/);
   assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
   assert.match(app, /criador: \(\) => vCriador\(\)/);
   assert.match(app, /S\.aba === "criador"\) montarCriador/);
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=1', '/css/criador.css?v=8', '/css/maturador-criar.css?v=4', '/js/seletor.mjs?v=1', '/js/criador-midia.mjs?v=2', '/js/criador.mjs?v=17', '/js/maturador-view.mjs?v=6']) {
+  for (const url of ['/css/seletor.css?v=2', '/css/criador.css?v=9', '/css/maturador-criar.css?v=4', '/js/seletor.mjs?v=2', '/js/criador-midia.mjs?v=3', '/js/criador.mjs?v=19', '/js/maturador-view.mjs?v=6']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -513,4 +513,74 @@ test('a tela liga o aceite do convite e copia os @ para o Gerenciador de Apps', 
   assert.match(tela, /aceitarTestador: receita\.rotina\.testador !== false/, 'vai no config do Start');
   assert.match(tela, /api\("instagram\/auth", \{ metodo: "POST" \}\)/, 'o link vem do servidor no Start');
   assert.match(css, /\.api-oficial/);
+});
+
+test('perfil: a prévia acompanha o formulário e mostra o feed que veio no ZIP', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  assert.match(tela, /data-ig-previa/, 'a prévia é um bloco que pode ser repintado sozinho');
+  assert.match(tela, /function atualizarPreviaPerfil/);
+  assert.match(tela, /\[\"nome\", \"bio\", \"categoria\", \"linkBio\"\]\.includes\(alvo\.name\)/, 'digitar repinta a prévia');
+  assert.match(tela, /H\.midia\.posts/, 'a grade usa as miniaturas do ZIP');
+});
+
+test('ZIP: toda foto vira Story, o feed ganha miniaturas e o avatar não corta o rosto', async () => {
+  const midia = await readFile(new URL('../public/js/criador-midia.mjs', import.meta.url), 'utf8');
+  assert.match(midia, /const MAX_POSTS = 9/);
+  assert.match(midia, /avatarDeBitmap[\s\S]{0,140}?0\.15/, 'recorte encostado no topo');
+  assert.doesNotMatch(midia, /proporcao >= 1\.5/, 'foto em pé também vale no Story');
+  assert.match(midia, /stories\.push\(recortar\(bmp/);
+  assert.match(midia, /posts\.push\(thumbDeBitmap/);
+  assert.match(midia, /nomeDoUsuario\(usuario\)/, 'sem nome no acervo, o @ vira nome de exibição');
+});
+
+test('story: a prévia passa sozinha e cada foto guarda a própria figurinha', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  assert.match(tela, /function tocarPrevia/);
+  assert.match(tela, /function cfgDaFoto/);
+  assert.match(tela, /name="stickerFoto"/);
+  assert.match(tela, /data-acao="figurinhaTodas"/);
+  assert.match(tela, /comporStory\(stories\(\)\[indice\], cfgDaFoto\(indice\)\)/, 'cada foto vai ao ar com a figurinha dela');
+});
+
+test('rotina: chaves de ligar, país com bandeira e campanha que inicia sozinha', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  assert.match(tela, /class="chave"/);
+  assert.match(tela, /data-acao="destino"/, 'feed, explorar e reels em chips');
+  assert.match(tela, /seletor\(\{ nome: "regiao"/);
+  assert.match(tela, /iso \}\)/, 'cada país carrega a bandeira');
+  assert.match(tela, /nome: "campanha"/);
+  assert.match(tela, /async function vincularCampanha/);
+  assert.match(tela, /adicionarContasACampanha/, 'entrega a campanha sem abrir a Biblioteca');
+});
+
+test('receita guarda a campanha do lote e a figurinha de cada foto', async () => {
+  const {criador} = montar();
+  const salva = await criador.salvar(dono, base({
+    lote: {intervalo: 5, minutos: 5, campanha: 'c0a8012e-1111-4a2b-8c3d-9e0f1a2b3c4d', campanhaNome: 'Lançamento'},
+    story: {...base().story, usar: true, link: 'https://t.me/bot', sticker: 'sticker_1', figurinhas: [{sticker: 'sticker_3', texto: 'VEM ME VER'}]},
+  }));
+  assert.equal(salva.lote.campanha, 'c0a8012e-1111-4a2b-8c3d-9e0f1a2b3c4d');
+  assert.equal(salva.lote.campanhaNome, 'Lançamento');
+  assert.deepEqual(salva.story.figurinhas, [{sticker: 'sticker_3', texto: 'VEM ME VER'}]);
+});
+
+test('países: o mundo inteiro, com bandeira e rota de exploração', async () => {
+  const {PAISES, rotaDoPais} = await import('../public/js/paises.mjs');
+  assert.ok(PAISES.length >= 190, `lista com o mundo inteiro (${PAISES.length})`);
+  assert.ok(PAISES.some(([iso]) => iso === 'JP'));
+  assert.equal(rotaDoPais('br'), '/explore/tags/brasil/');
+  assert.equal(rotaDoPais('us'), '/explore/tags/unitedstates/');
+  assert.equal(rotaDoPais('global'), '/explore/');
+});
+
+
+test('campanha da Rotina usa a mesma Biblioteca que a aba já carregou', async () => {
+  const app = await readFile(new URL('../public/js/app.mjs', import.meta.url), 'utf8');
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const lib = await readFile(new URL('../public/js/library-studio.mjs', import.meta.url), 'utf8');
+  const versao = app.match(/library-studio\.mjs\?v=([\w.-]+)/)?.[1];
+  assert.ok(versao, 'a aba importa a Biblioteca com versão');
+  assert.ok(tela.includes('./library-studio.mjs?v=' + versao), 'o Criador reusa a MESMA instância do módulo');
+  assert.match(lib, /export async function adicionarContasACampanha/);
+  assert.match(lib, /adicionarContasACampanha\(c\.id,novos\)/, 'o botão da Biblioteca usa a mesma função');
 });

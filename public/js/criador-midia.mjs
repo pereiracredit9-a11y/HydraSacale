@@ -10,6 +10,7 @@ const ST = 'midias';
 const CHAVE = 'atual';
 const MAX_AVATARES = 20;
 const MAX_STORIES = 20;
+const MAX_POSTS = 9;
 
 function abrir() {
   return new Promise((ok, erro) => {
@@ -33,7 +34,7 @@ async function operacao(modo, fn) {
   });
 }
 
-export const PACOTE_VAZIO = { versao: 1, zip: '', perfis: [], avatares: [], stories: [], videos: 0 };
+export const PACOTE_VAZIO = { versao: 1, zip: '', perfis: [], avatares: [], stories: [], posts: [], videos: 0 };
 
 export async function lerMidias() {
   try {
@@ -121,8 +122,9 @@ function bytesParaBase64(bytes) {
 }
 
 // Re-codifica em JPEG, injeta o APP1 de aparelho e devolve o data URL pronto.
-function jpegFinal(tela, qualidade, dispositivo) {
+function jpegFinal(tela, qualidade, dispositivo, comExif = true) {
   const cru = tela.toDataURL('image/jpeg', qualidade);
+  if (!comExif) return cru;
   try {
     const bytes = base64ParaBytes(cru);
     const app1 = exifApp1(dispositivo);
@@ -136,9 +138,11 @@ function jpegFinal(tela, qualidade, dispositivo) {
   }
 }
 
-// Capa quadrada (avatar) ou 9:16 (story) com micro-crop de 93,5–97,2% e variação
-// sutil de brilho/contraste: dois recortes da mesma foto não saem com o mesmo hash.
-function recortar(bmp, largura, altura, qualidade = 0.9, dispositivo = 'android') {
+// Capa quadrada (avatar), 9:16 (story) ou miniatura do feed com micro-crop de
+// 93,5–97,2% e variação sutil de brilho/contraste: dois recortes da mesma foto não
+// saem com o mesmo hash. "foco" é onde o recorte encosta na vertical: 0 = topo,
+// 0.5 = centro. Avatar usa perto do topo para não cortar o rosto de foto em pé.
+function recortar(bmp, largura, altura, qualidade = 0.9, dispositivo = 'android', foco = 0.5, comExif = true) {
   const tela = document.createElement('canvas');
   tela.width = largura;
   tela.height = altura;
@@ -151,9 +155,9 @@ function recortar(bmp, largura, altura, qualidade = 0.9, dispositivo = 'android'
   const brilho = 1 + (Math.random() - 0.5) * 0.03;
   const contraste = 1 + (Math.random() - 0.5) * 0.03;
   ctx.filter = `brightness(${brilho.toFixed(3)}) contrast(${contraste.toFixed(3)})`;
-  ctx.drawImage(bmp, (largura - w) / 2, (altura - h) / 2, w, h);
+  ctx.drawImage(bmp, (largura - w) / 2, (altura - h) * foco, w, h);
   ctx.filter = 'none';
-  return jpegFinal(tela, qualidade, dispositivo);
+  return jpegFinal(tela, qualidade, dispositivo, comExif);
 }
 
 async function capaDoVideo(blob) {
@@ -209,9 +213,16 @@ async function abrirMidia(arquivo, dispositivo) {
   return { bitmap: bmp, largura: bmp.width, altura: bmp.height, video: false };
 }
 
-// Avatar: quadrado 400 px, com o mesmo micro-crop e EXIF do Story.
+// Avatar: quadrado 400 px, com o mesmo micro-crop e EXIF do Story. O recorte
+// encosta no topo (foco 0.15) porque foto de corpo inteiro tem o rosto na parte
+// de cima — centralizado, o círculo do Instagram comia a cabeça.
 function avatarDeBitmap(bitmap, dispositivo = 'android') {
-  return recortar(bitmap, 400, 400, 0.9, dispositivo);
+  return recortar(bitmap, 400, 400, 0.9, dispositivo, 0.15);
+}
+
+// Miniatura quadrada do feed para a prévia do perfil (sem EXIF: é só visual).
+function thumbDeBitmap(bitmap, dispositivo = 'android') {
+  return recortar(bitmap, 320, 320, 0.82, dispositivo, 0.42, false);
 }
 
 export async function prepararAvatar(arquivo, dispositivo = 'android') {
@@ -225,20 +236,34 @@ export async function prepararStory(arquivo, dispositivo = 'android') {
   try { return recortar(bitmap, 1080, 1920, 0.88, dispositivo); } finally { bitmap.close?.(); }
 }
 
-// ZIP do perfil: identidade + acervo. Fotos 16:9 (ou mais largas) viram Story;
-// todas as fotos viram avatar. Só o primeiro perfil define nome/bio.
+// Nome de exibição quando o acervo não traz full_name: @carol_paiva.s vira
+// "Carol Paiva S", em vez de sobrar o nome da receita anterior na tela.
+function nomeDoUsuario(usuario) {
+  const partes = String(usuario || '')
+    .replace(/^@/, '')
+    .split(/[._\-]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return partes.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(' ').slice(0, 80);
+}
+
+// ZIP do perfil: identidade + acervo. Toda foto do ZIP vira avatar E Story (foto em
+// pé é o material natural do Story), os posts do feed viram miniatura da prévia e
+// só o primeiro perfil define nome, bio e categoria.
 export async function lerZipPerfil(files, dispositivo = 'android', progresso = () => {}) {
   const pacotes = await organizarPerfis(files);
   if (!pacotes.length) throw Error('Não encontrei nenhum perfil no ZIP.');
   const avatares = [];
   const stories = [];
+  const posts = [];
   let videos = 0;
   const perfis = [];
   for (const [indice, pacote] of pacotes.entries()) {
     const p = pacote.perfil || {};
+    const usuario = String(p.usuario || '').replace(/^@/, '').toLowerCase();
     perfis.push({
-      usuario: String(p.usuario || '').replace(/^@/, '').toLowerCase(),
-      nome: String(p.nome || '').slice(0, 80),
+      usuario,
+      nome: String(p.nome || nomeDoUsuario(usuario)).slice(0, 80),
       bio: String(p.bio || '').slice(0, 150),
       categoria: String(p.categoria || p.category || '').slice(0, 80),
     });
@@ -250,29 +275,44 @@ export async function lerZipPerfil(files, dispositivo = 'android', progresso = (
       if (avatares.length >= MAX_AVATARES && stories.length >= MAX_STORIES) break;
       let arquivo;
       try { arquivo = await pacote.abrir(nome); } catch { continue; }
-      const ehVideo = tipoVideo(arquivo);
-      if (ehVideo) {
+      // Vídeo: limpa os átomos e usa o mesmo quadro para avatar e Story.
+      if (tipoVideo(arquivo)) {
         videos += 1;
-        if (avatares.length >= MAX_AVATARES) continue;
-        progresso(`Preparando mídia ${avatares.length + 1}…`);
-        try { avatares.push(await prepararAvatar(arquivo, dispositivo)); } catch { /* segue */ }
+        progresso(`Preparando vídeo ${videos}…`);
+        let bitmap;
+        try { bitmap = (await abrirMidia(arquivo, dispositivo)).bitmap; } catch { continue; }
+        try {
+          if (avatares.length < MAX_AVATARES) avatares.push(avatarDeBitmap(bitmap, dispositivo));
+          if (stories.length < MAX_STORIES) stories.push(recortar(bitmap, 1080, 1920, 0.88, dispositivo));
+        } catch { /* segue */ } finally { bitmap.close?.(); }
         continue;
       }
       if (!tipoFoto(arquivo)) continue;
       let bmp;
       try { bmp = await createImageBitmap(arquivo); } catch { continue; }
-      const proporcao = bmp.width / bmp.height;
       if (avatares.length < MAX_AVATARES) {
         progresso(`Preparando avatar ${avatares.length + 1}/${MAX_AVATARES}…`);
         try { avatares.push(avatarDeBitmap(bmp, dispositivo)); } catch { /* segue */ }
       }
-      // Paisagem/16:9 é material de Story; retrato fica só no avatar.
-      if (proporcao >= 1.5 && stories.length < MAX_STORIES) {
+      if (stories.length < MAX_STORIES) {
         progresso(`Preparando Story ${stories.length + 1}/${MAX_STORIES}…`);
         try { stories.push(recortar(bmp, 1080, 1920, 0.88, dispositivo)); } catch { /* segue */ }
       }
       bmp.close?.();
     }
+  }
+  // Miniaturas do feed: é o que a prévia do perfil mostra na grade de posts.
+  const primeiro = pacotes[0];
+  for (const post of primeiro.posts || []) {
+    if (posts.length >= MAX_POSTS) break;
+    if (post.tipo && post.tipo !== 'post') continue;
+    const nome = (post.midias || []).find((n) => tipoFoto({ name: n }));
+    if (!nome) continue;
+    let arquivo;
+    try { arquivo = await primeiro.abrir(nome); } catch { continue; }
+    let bmp;
+    try { bmp = await createImageBitmap(arquivo); } catch { continue; }
+    try { posts.push(thumbDeBitmap(bmp, dispositivo)); } catch { /* segue */ } finally { bmp.close?.(); }
   }
   return {
     versao: 1,
@@ -280,8 +320,9 @@ export async function lerZipPerfil(files, dispositivo = 'android', progresso = (
     perfis,
     avatares,
     stories,
+    posts,
     videos,
   };
 }
 
-export const LIMITES_MIDIA = { MAX_AVATARES, MAX_STORIES };
+export const LIMITES_MIDIA = { MAX_AVATARES, MAX_STORIES, MAX_POSTS };

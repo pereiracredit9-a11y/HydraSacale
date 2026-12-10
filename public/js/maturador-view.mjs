@@ -1,7 +1,7 @@
 import {lembrarPainelAvancado} from './maturador-painel-estado.mjs';
 import {vPreparacaoInstagram,instalarPreparacaoInstagram} from './maturador-instagram.mjs?v=1.2.0';
 import {vContaPublicacao} from './maturador-dashboard.mjs';
-import {vCriador, montarCriador} from './criador.mjs?v=17';
+import {vCriador, montarCriador} from './criador.mjs?v=19';
 import {arquivosDoRoteiro} from './maturador-media.mjs';
 import {uploadDireto,tipoArquivo} from './media-upload.mjs';
 const chave=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');

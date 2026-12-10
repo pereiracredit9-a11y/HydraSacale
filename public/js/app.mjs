@@ -1,5 +1,5 @@
 import {escolherContextoConta} from './account-switcher.mjs';
-import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261209-dia4';
+import {vBibliotecaConteudo,instalarBibliotecaConteudo} from './library-studio.mjs?v=20261210-rotina2';
 import {instalarSincronizacaoFotos} from './account-photo-sync.mjs';
 import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERVALO_FEED} from './ritmo.mjs';
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
@@ -24,7 +24,7 @@ import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius8";
 import { vProxies, montarProxies } from "./proxies.mjs?v=1";
 import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=1";
-import { vCriador, montarCriador } from "./criador.mjs?v=17";
+import { vCriador, montarCriador } from "./criador.mjs?v=19";
 import { vReelsMassa, montarReelsMassa } from "./reels-massa.mjs?v=1";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";

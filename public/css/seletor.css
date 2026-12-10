@@ -27,6 +27,9 @@
 .sel-rotulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .sel-seta { width: 16px; height: 16px; flex: 0 0 auto; color: var(--texto-3); transition: transform .18s ease, color .15s ease; }
 .sel[data-aberto="1"] .sel-seta { transform: rotate(180deg); color: var(--texto); }
+/* Bandeira de país dentro do seletor (opção e botão fechado). */
+.sel-bandeira { width: 20px; height: 14px; border-radius: 2px; object-fit: cover; flex: 0 0 auto; box-shadow: 0 0 0 1px rgb(0 0 0 / 28%); }
+.sel-botao .sel-rotulo { flex: 1; }
 
 .sel-lista[hidden] { display: none; }
 .sel-lista {

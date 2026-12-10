@@ -1,7 +1,7 @@
 // Navegadores anti-detect: Dolphin Anty e AdsPower na API local da máquina.
 // A tela configura porta/token (o token nunca volta inteiro), testa a conexão,
 // cria o perfil já com o proxy do pool e o fingerprint do aparelho, e abre/fecha.
-import { seletor, instalarSeletores } from "./seletor.mjs?v=1";
+import { seletor, instalarSeletores } from "./seletor.mjs?v=2";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 

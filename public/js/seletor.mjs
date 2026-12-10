@@ -5,13 +5,19 @@
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// opcoes: [{v, t, sub?, desabilitado?}]
+// opcoes: [{v, t, sub?, desabilitado?, iso?}] — "iso" desenha a bandeira do país.
+const bandeira = (iso) =>
+  iso
+    ? `<img class="sel-bandeira" src="https://flagcdn.com/w40/${String(iso).toLowerCase()}.png" width="20" height="14" alt="" loading="lazy" onerror="this.remove()" />`
+    : "";
+
 export function seletor({ nome, valor = "", opcoes = [], vazio = "Nenhuma opção", classe = "", id = "" }) {
   const lista = Array.isArray(opcoes) ? opcoes : [];
   const atual = lista.find((o) => String(o.v) === String(valor)) || lista.find((o) => !o.desabilitado);
   const rotulo = atual ? atual.t : vazio;
   return `<div class="sel ${classe}" data-sel data-aberto="0">
     <button type="button" class="sel-botao" aria-haspopup="listbox" aria-expanded="false">
+      ${bandeira(atual?.iso)}
       <span class="sel-rotulo">${esc(rotulo)}</span>
       <svg class="sel-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
@@ -21,6 +27,7 @@ export function seletor({ nome, valor = "", opcoes = [], vazio = "Nenhuma opçã
         .map(
           (o) =>
             `<li role="option" class="sel-opcao" data-v="${esc(o.v)}" aria-selected="${o === atual}"${o.desabilitado ? ' aria-disabled="true"' : ""}>
+              ${bandeira(o.iso)}
               <span class="sel-texto"><b>${esc(o.t)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</span>
               <svg class="sel-marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
             </li>`
@@ -68,6 +75,13 @@ function escolher(op) {
   for (const o of opcoes) o.setAttribute("aria-selected", String(o === op));
   input.value = op.dataset.v || "";
   rotulo.textContent = op.querySelector(".sel-texto b")?.textContent || op.textContent.trim();
+  // A bandeira do país acompanha a escolha (some quando a opção não tem bandeira).
+  const botao = sel.querySelector(".sel-botao");
+  if (botao) {
+    botao.querySelector(".sel-bandeira")?.remove();
+    const nova = op.querySelector("img.sel-bandeira");
+    if (nova) botao.insertAdjacentHTML("afterbegin", nova.outerHTML);
+  }
   fechar();
   sel.querySelector(".sel-botao")?.focus({ preventScroll: true });
   // Avisa quem escutava o <select>: mesmo evento "change", mesmo nome de campo.

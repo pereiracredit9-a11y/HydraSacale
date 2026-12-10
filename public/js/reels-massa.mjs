@@ -2,7 +2,7 @@
 // com ritmo próprio, legenda variada e Reels de teste alternando com normais.
 // O envio usa o mesmo caminho da importação de perfil (rascunho → mídia →
 // finalizar → agendar), com a conta trocada pelos cabeçalhos x-estudio-*.
-import { seletor, instalarSeletores } from "./seletor.mjs?v=1";
+import { seletor, instalarSeletores } from "./seletor.mjs?v=2";
 import { uploadDireto, tipoArquivo } from "./media-upload.mjs";
 import { variarLegenda } from "./caption-variations.mjs";
 

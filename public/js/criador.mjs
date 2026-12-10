@@ -3,8 +3,9 @@
 // O botão final entrega tudo ao Companion, que cria as contas no Chrome.
 import { pedirMaturador } from "./companion-request.mjs";
 import { convidarConforme, limparConvites } from "./convite-testador.mjs";
-import { seletor, instalarSeletores } from "./seletor.mjs?v=1";
-import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=2";
+import { seletor, instalarSeletores } from "./seletor.mjs?v=2";
+import { PAISES, NOME_DO_PAIS, rotaDoPais } from "./paises.mjs?v=1";
+import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=3";
 // Criações simultâneas com uma única extensão: o auxiliar local abre um Chrome só
 // dele e dá um contêiner isolado (cookie jar próprio) para cada conta.
 import { atualizarProgressoLocal, jobDaFila } from "./maturador-local.mjs";
@@ -60,6 +61,10 @@ const H = {
   // Sessão do Facebook do administrador guardada no servidor (convite de testador).
   convite: {conectado: false, podeConvidar: false, appId: "", admin: false, em: 0, validoEm: 0},
   convites: new Set(),
+  // Foto que a prévia do Story está mostrando (não é a capa do lote).
+  previaIndice: 0,
+  // Campanhas da Biblioteca que podem receber as contas criadas.
+  campanhas: [],
   raiz: null,
   api: null,
   aviso: null,
@@ -120,6 +125,7 @@ async function importarZip(files, aviso) {
       if (alvo) alvo.textContent = texto;
     });
     H.midia = { ...H.midia, ...pacote, capaAvatar: 0, capaStory: 0 };
+    H.previaIndice = 0;
     // O primeiro perfil do ZIP define nome, bio e categoria (os outros viram variação).
     const primeiro = (pacote.perfis || [])[0];
     if (primeiro) {
@@ -421,18 +427,23 @@ function bioVisivel(bio) {
   return String(bio || "").replace(/\{([^{}]*)\}/g, (_, grupo) => grupo.split("|")[0]);
 }
 
-// Prévia no formato do Instagram: foto, nome, @, categoria, bio e link.
+// Prévia no formato do Instagram: foto, nome, @, categoria, bio, link e a grade
+// com as miniaturas do feed que vieram no ZIP.
 function previaInstagram(pf) {
   const foto = avatares()[capaAvatar()] || pf.foto || "";
   const usuario = usuarioProvisorio(pf);
   const nome = String(pf.nome || "Nome da conta").trim() || "Nome da conta";
   const bio = bioVisivel(pf.bio).trim();
   const categoria = pf.profissional ? pf.categoria || "Criador de conteúdo" : "";
+  const feed = (H.midia.posts || []).slice(0, 9);
+  const grade = feed.length
+    ? feed.map((src) => `<img class="ig-post" src="${esc(src)}" alt="" />`).join("")
+    : [1, 2, 3].map((i) => `<span class="ig-post">${i}</span>`).join("");
   return `<div class="ig-perfil">
     <div class="ig-topo"><span class="ig-voltar" aria-hidden="true">‹</span><b>${esc(usuario)}</b><span class="ig-menu" aria-hidden="true">⋯</span></div>
     <div class="ig-cabeca">
       ${foto ? `<img class="ig-avatar" src="${esc(foto)}" alt="" />` : `<span class="ig-avatar ig-vazio" aria-hidden="true">${esc((nome[0] || "?").toUpperCase())}</span>`}
-      <ul class="ig-numeros"><li><b>0</b><span>posts</span></li><li><b>0</b><span>seguidores</span></li><li><b>0</b><span>seguindo</span></li></ul>
+      <ul class="ig-numeros"><li><b>${feed.length}</b><span>posts</span></li><li><b>0</b><span>seguidores</span></li><li><b>0</b><span>seguindo</span></li></ul>
     </div>
     <div class="ig-dados">
       <b class="ig-nome">${esc(nome)}</b>
@@ -441,8 +452,16 @@ function previaInstagram(pf) {
       ${pf.link ? `<a class="ig-link" href="${esc(pf.link)}" target="_blank" rel="noopener">${esc(pf.link.replace(/^https?:\/\//, ""))}</a>` : ""}
     </div>
     <div class="ig-acoes"><span>Editar perfil</span><span>Compartilhar perfil</span></div>
-    <div class="ig-grade" aria-hidden="true">${[1, 2, 3].map((i) => `<span class="ig-post">${i}</span>`).join("")}</div>
+    <div class="ig-grade" aria-hidden="true">${grade}</div>
   </div>`;
+}
+
+// A prévia acompanha o formulário: digitar nome, bio, categoria ou link repinta só
+// o cartão do Instagram, sem recriar os campos (o cursor não salta de lugar).
+function atualizarPreviaPerfil() {
+  const alvo = document.querySelector("[data-ig-previa]");
+  if (!alvo || !H.receita) return;
+  alvo.innerHTML = previaInstagram(lerReceitaDom().perfil);
 }
 
 // ── Passo 2 · Perfil ─────────────────────────────────────────────────────
@@ -497,7 +516,7 @@ function passoPerfil(r) {
       </div>
       <aside class="perfil-cena">
         <span class="eyebrow">Prévia do perfil</span>
-        ${previaInstagram(pf)}
+        <div data-ig-previa>${previaInstagram(pf)}</div>
         <small class="ajuda">É assim que o perfil aparece no Instagram depois do cadastro.</small>
       </aside>
     </div>
@@ -548,6 +567,26 @@ function passoStory(r) {
                 <small class="dica">${s.sticker ? `Selecionada: ${esc(STICKERS.find((k) => k.id === s.sticker)?.titulo || s.sticker)}` : "Nenhuma figurinha PNG: o Companion desenha a pílula do link."}</small>
               </div>
 
+              <div class="figurinha-foto">
+                <div class="figurinha-foto-topo"><b>Figurinha por foto</b><span class="contador" data-previa-contador>1/${stories().length || 1}</span></div>
+                <p class="ajuda">A prévia passa sozinha pelas fotos do ZIP. O que você escolher aqui vale só para a foto que está na tela.</p>
+                <div class="grade-criador-2">
+                  <label class="campo"><span>Figurinha desta foto</span>
+                    <select name="stickerFoto">
+                      <option value="">Usar a figurinha geral</option>
+                      ${STICKERS.map((k) => `<option value="${k.id}">${esc(k.titulo)}</option>`).join("")}
+                    </select>
+                  </label>
+                  <label class="campo"><span>Texto desta foto</span>
+                    <input name="textoFoto" maxlength="30" placeholder="usa o texto geral" />
+                  </label>
+                </div>
+                <div class="chips-linha">
+                  <button type="button" class="botao-fantasma" data-acao="figurinhaTodas">Aplicar esta figurinha em todas</button>
+                  <button type="button" class="botao-fantasma" data-acao="figurinhaLimpar">Voltar à figurinha geral</button>
+                </div>
+              </div>
+
               <div class="story-pessoal">
                 <div class="campo">
                   <span>Cor da figurinha</span>
@@ -586,7 +625,14 @@ function passoStory(r) {
 
             <aside class="story-palco">
               <div class="story-tela"><canvas data-story-preview width="1080" height="1920" aria-label="Prévia do Story com a figurinha"></canvas></div>
-              <div class="story-tela-legenda"><b>Prévia real</b><small>Arraste a figurinha para mover. Mesma geometria que o Companion usa para publicar.</small></div>
+              <div class="story-tela-legenda"><b>Prévia real</b><small>Passa sozinha pelas fotos. Arraste a figurinha para mover — mesma geometria que o Companion usa para publicar.</small>
+                <div class="previa-passos">
+                  <button type="button" class="botao-fantasma" data-acao="previaAnterior" aria-label="Foto anterior">‹</button>
+                  <span class="previa-contador" data-previa-contador>1/${stories().length || 1}</span>
+                  <button type="button" class="botao-fantasma" data-acao="previaProxima" aria-label="Próxima foto">›</button>
+                  <button type="button" class="botao-fantasma" data-acao="previaPlay" aria-pressed="true" data-previa-play>Passando automático</button>
+                </div>
+              </div>
             </aside>
           </div>
 
@@ -612,44 +658,91 @@ function passoStory(r) {
 // ── Passo 4 · Rotina ─────────────────────────────────────────────────────
 function passoRotina(r) {
   const rt = r.rotina;
+  const campanha = (H.campanhas || []).find((c) => c.id === r.lote.campanha);
+  const regioes = [
+    { v: "global", t: "Global", sub: "Sem país definido" },
+    ...PAISES.map(([iso, nome]) => ({ v: iso.toLowerCase(), t: nome, sub: iso, iso })),
+  ];
   return `<section class="passo-criador">
     <div class="sem-topo"><div><span class="eyebrow">04 / Rotina</span><h2>O que a conta faz depois do cadastro</h2>
-      <p class="ajuda">A rotina roda na mesma sessão do Companion, com pausas humanas. Quanto mais ações, mais tempo por conta.</p></div>
-      <span class="selo">${Number(r.lote.minutos) || 5} min por conta</span></div>
+      <p class="ajuda">Escolha uma rotina pronta e ajuste só a agenda: quanto tempo a conta fica ativa e o intervalo entre uma conta e a próxima.</p></div>
+      <span class="selo">${Number(r.lote.minutos) || 5} min por conta · ${Number(r.lote.intervalo) || 5}s de intervalo</span></div>
 
     <div class="rotina-presets">${ROTINAS.map(
       ([id, titulo, nota]) => `<button type="button" class="rotina-cartao${rt.preset === id ? " ativa" : ""}" data-acao="presetRotina" data-preset="${id}">
         <b>${esc(titulo)}</b><small>${esc(nota)}</small></button>`
     ).join("")}</div>
 
-    <div class="grade-criador-2">
-      <label class="campo"><span>Duração da rotina</span>
-        <input name="minutos" type="number" min="1" max="30" value="${Number(r.lote.minutos) || 5}" />
-        <small class="dica">De 1 a 30 minutos navegando por conta.</small></label>
-      <label class="campo"><span>Intervalo entre contas</span>
-        <input name="intervalo" type="number" min="2" max="60" value="${Number(r.lote.intervalo) || 5}" />
-        <small class="dica">Segundos entre uma conta e a próxima.</small></label>
+    <div class="rotina-caixa">
+      <div class="rotina-caixa-topo"><b>Agenda das contas</b><small>Vale para o lote inteiro: cada conta entra na sua vez e cumpre a própria rotina.</small></div>
+      <div class="grade-criador-3">
+        <label class="campo"><span>Duração da rotina</span>
+          <input name="minutos" type="number" min="1" max="30" value="${Number(r.lote.minutos) || 5}" />
+          <small class="dica">1 a 30 minutos por conta.</small></label>
+        <label class="campo"><span>Intervalo entre contas</span>
+          <input name="intervalo" type="number" min="2" max="60" value="${Number(r.lote.intervalo) || 5}" />
+          <small class="dica">Diferença em segundos de uma conta para a próxima.</small></label>
+        <label class="campo"><span>Curtidas por conta</span>
+          <input name="limiteCurtidas" type="number" min="1" max="5" value="${Number(rt.limiteCurtidas) || 3}" />
+          <small class="dica">1 a 5, quando curtir estiver ligado.</small></label>
+      </div>
     </div>
 
-    <div class="rotina-acoes">
-      <label class="campo campo-linha"><input name="navegar" type="checkbox"${rt.navegar ? " checked" : ""} /><span>Navegar pelo feed</span></label>
-      <div class="grade-criador-3">
-        ${campo("destino", "Onde navegar", rt.destino, { limite: 20, dica: "feed, explorar ou reels" })}
-        ${campo("regiao", "Região", rt.regiao, { limite: 20, dica: "br, us ou global" })}
-        ${campo("limiteCurtidas", "Curtidas (1 a 5)", rt.limiteCurtidas, { tipo: "number", min: 1, max: 5 })}
+    <div class="rotina-caixa">
+      <div class="rotina-caixa-topo"><b>Navegação</b><small>Por onde a conta anda depois do cadastro.</small></div>
+      <label class="chave"><input name="navegar" type="checkbox"${rt.navegar ? " checked" : ""} /><span class="chave-trilho" aria-hidden="true"></span><span class="chave-texto"><b>Navegar pelo Instagram</b><small>Curtir, salvar e seguir usam esta navegação.</small></span></label>
+      ${
+        rt.navegar
+          ? `<div class="chips-linha">${[["feed", "Feed"], ["explorar", "Explorar"], ["reels", "Reels"]]
+              .map(([v, t]) => `<button type="button" class="pilula-figurinha${rt.destino === v ? " ativa" : ""}" data-acao="destino" data-destino="${v}" aria-pressed="${rt.destino === v}">${t}</button>`)
+              .join("")}</div>
+            <div class="grade-criador-2">
+              <div class="campo"><span>País da navegação</span>${seletor({ nome: "regiao", valor: rt.regiao, opcoes: regioes })}<small class="dica">Em Explorar, o país escolhe as etiquetas que a conta visita.</small></div>
+              <div class="travado"><span class="travado-ponto" aria-hidden="true"></span><div><b>${rt.regiao && rt.regiao !== "global" ? esc(NOME_DO_PAIS[String(rt.regiao).toUpperCase()] || rt.regiao) : "Global"}</b><small>${rt.destino === "explorar" ? `Rota: ${esc(rotaDoPais(rt.regiao))}` : "Troque para Explorar para usar o país."}</small></div></div>
+            </div>`
+          : ""
+      }
+    </div>
+
+    <div class="rotina-caixa">
+      <div class="rotina-caixa-topo"><b>Ações na conta</b><small>Ligue só o que faz sentido para este lote.</small></div>
+      <div class="rotina-chaves">
+        <label class="chave"><input name="curtir" type="checkbox"${rt.curtir ? " checked" : ""} /><span class="chave-trilho" aria-hidden="true"></span><span class="chave-texto"><b>Curtir posts do feed</b><small>Até ${Number(rt.limiteCurtidas) || 3} por conta.</small></span></label>
+        <label class="chave"><input name="salvarPosts" type="checkbox"${rt.salvarPosts ? " checked" : ""} /><span class="chave-trilho" aria-hidden="true"></span><span class="chave-texto"><b>Salvar posts</b><small>Guardar publicações no acervo da conta.</small></span></label>
+        <label class="chave"><input name="seguir" type="checkbox"${rt.seguir ? " checked" : ""} /><span class="chave-trilho" aria-hidden="true"></span><span class="chave-texto"><b>Seguir perfis escolhidos</b><small>Usa a lista abaixo.</small></span></label>
+        <label class="chave"><input name="dm" type="checkbox"${rt.dm ? " checked" : ""} /><span class="chave-trilho" aria-hidden="true"></span><span class="chave-texto"><b>Mensagem para a própria conta</b><small>Deixa uma mensagem na caixa da conta.</small></span></label>
       </div>
-      <label class="campo campo-linha"><input name="curtir" type="checkbox"${rt.curtir ? " checked" : ""} /><span>Curtir posts do feed</span></label>
-      <label class="campo campo-linha"><input name="salvarPosts" type="checkbox"${rt.salvarPosts ? " checked" : ""} /><span>Salvar posts</span></label>
-      <label class="campo campo-linha"><input name="seguir" type="checkbox"${rt.seguir ? " checked" : ""} /><span>Seguir perfis escolhidos</span></label>
       ${rt.seguir ? `<label class="campo"><span>Perfis para seguir (um por linha ou separados por vírgula)</span>
         <textarea name="perfisSeguir" rows="3" class="mono" placeholder="@perfil1, @perfil2">${esc(rt.perfisSeguir)}</textarea></label>` : ""}
-      <label class="campo campo-linha"><input name="dm" type="checkbox"${rt.dm ? " checked" : ""} /><span>Enviar mensagem para a própria conta</span></label>
       ${rt.dm ? `<label class="campo"><span>Texto da mensagem</span>
         <textarea name="dmTexto" rows="2" maxlength="400">${esc(rt.dmTexto)}</textarea></label>` : ""}
     </div>
 
+    <div class="rotina-caixa">
+      <div class="rotina-caixa-topo"><b>Campanha desta conta</b><small>Quando o cadastro e a conexão com a API terminarem, a conta entra nesta campanha e começa a publicar sozinha.</small></div>
+      <div class="grade-criador-2">
+        <div class="campo"><span>Campanha da Biblioteca</span>
+          ${seletor({
+            nome: "campanha",
+            valor: r.lote.campanha,
+            vazio: "Nenhuma campanha agora",
+            opcoes: [
+              { v: "", t: "Nenhuma campanha agora", sub: "A conta nasce sem fila de publicação" },
+              ...(H.campanhas || []).map((c) => ({ v: c.id, t: c.nome, sub: `${Number(c.posts) || 0} post(s) · ${Number(c.contas) || 0} conta(s)` })),
+            ],
+          })}
+          <small class="dica">${campanha
+            ? `“${esc(campanha.nome)}” já está em andamento: a conta criada entra nela ao conectar.`
+            : (H.campanhas || []).length
+              ? "Só aparecem campanhas já enviadas (agendadas ou em andamento)."
+              : "Nenhuma campanha em andamento na Biblioteca — crie e envie uma para atribuir aqui."}</small>
+        </div>
+        <div class="travado"><span class="travado-ponto" aria-hidden="true"></span><div><b>Início automático</b><small>O painel acompanha a conexão da conta e chama a campanha sem você abrir a Biblioteca.</small></div></div>
+      </div>
+    </div>
+
     <div class="api-oficial">
-      <label class="campo campo-linha"><input name="testador" type="checkbox"${rt.testador !== false ? " checked" : ""} /><span>Aceitar convite de testador e conectar a API oficial</span></label>
+      <label class="chave"><input name="testador" type="checkbox"${rt.testador !== false ? " checked" : ""} /><span class="chave-trilho" aria-hidden="true"></span><span class="chave-texto"><b>Aceitar convite de testador e conectar a API oficial</b><small>O aceite roda no fim da rotina, na própria sessão da conta.</small></span></label>
       <p class="ajuda">O convite é enviado pelo <b>servidor</b>, com a sessão do Facebook do dono do app — quem cria a conta não precisa de acesso a ela. No fim da rotina, o Companion aceita o convite e autoriza a API oficial na própria sessão da conta.</p>
       <div class="api-oficial-linha">
         <span class="selo${H.convite.podeConvidar ? " selo-ok" : ""}">${H.convite.podeConvidar ? `convite automático · app ${esc(H.convite.appId)}` : "convite automático desligado"}</span>
@@ -693,6 +786,7 @@ function passoLote(r) {
       <div class="cartao mini"><span class="eyebrow">Provedor</span><b>${sms ? "SMS" : "Gmail"}</b><small>${sms ? "código pela API" : "caixa conectada ou senha"}</small></div>
       <div class="cartao mini"><span class="eyebrow">Simultâneas</span><b>${Number(r.lote.paralelo) || 1}×</b><small>${(Number(r.lote.paralelo) || 1) === 1 ? "uma criação por vez" : "janelas lado a lado"}</small></div>
       <div class="cartao mini"><span class="eyebrow">API oficial</span><b>${r.rotina.testador !== false ? "Auto" : "Off"}</b><small>${r.rotina.testador !== false ? (H.convite.podeConvidar ? "convite no cadastro + aceite no fim" : "aceite no fim · convite manual") : "sem convite de testador"}</small></div>
+      <div class="cartao mini"><span class="eyebrow">Campanha</span><b>${r.lote.campanha ? "Sim" : "—"}</b><small>${r.lote.campanha ? esc(r.lote.campanhaNome || "campanha em andamento") : "nasce sem fila de publicação"}</small></div>
       <div class="cartao mini"><span class="eyebrow">Variações</span><b>${variacoesPerfil()}</b><small>${avatares().length} avatar · ${stories().length} story · ${(H.midia.perfis || []).length || 1} perfil</small></div>
     </div>
 
@@ -837,6 +931,9 @@ function pintar() {
   if (alvo) alvo.innerHTML = conf();
   marcarEtapaDoHero();
   atualizarLateral();
+  sincronizarFigurinhaFoto();
+  if (document.querySelector("[data-story-preview]")) tocarPrevia();
+  else pararPrevia();
   agendarPrevia();
 }
 
@@ -925,6 +1022,9 @@ function lerReceitaDom() {
       // Criações simultâneas: o chip grava direto na receita, não há input na tela.
       paralelo: Math.min(5, Math.max(1, Number(base.lote.paralelo) || 1)),
       quantidade: existe("quantidade") ? Number(q("quantidade").value) || 0 : Number(base.lote.quantidade) || 0,
+      // Campanha em andamento que recebe a conta assim que ela conectar na API.
+      campanha: v("campanha", base.lote.campanha) || "",
+      campanhaNome: (H.campanhas || []).find((c) => c.id === (v("campanha", base.lote.campanha) || ""))?.nome || base.lote.campanhaNome || "",
     },
     midia: H.receita.midia,
   };
@@ -935,11 +1035,16 @@ async function carregar() {
   H.erro = "";
   pintar();
   try {
-    const [rec, pool] = await Promise.all([H.api("criador"), H.api("proxies")]);
-    H.receita = rec.receita;
-    H.navegador = rec.navegador || null;
-    H.convite = rec.convite || H.convite;
-    H.proxies = Array.isArray(pool?.proxies) ? pool.proxies : [];
+    const [rec, pool, bib] = await Promise.allSettled([H.api("criador"), H.api("proxies"), H.api("biblioteca")]);
+    if (rec.status === "rejected") throw rec.reason;
+    H.receita = rec.value.receita;
+    H.navegador = rec.value.navegador || null;
+    H.convite = rec.value.convite || H.convite;
+    H.proxies = Array.isArray(pool.value?.proxies) ? pool.value.proxies : [];
+    // A Rotina só oferece campanha já enviada: rascunho não tem fila para receber a conta.
+    H.campanhas = (bib.value?.campanhas || [])
+      .filter((c) => ["agendada", "parcial"].includes(c.status))
+      .map((c) => ({ id: c.id, nome: c.nome, posts: (c.posts || []).length, contas: (c.destinos || []).length }));
     await carregarMidias();
   } catch (e) {
     H.erro = e.message;
@@ -1100,7 +1205,7 @@ async function desenharPrevia() {
   const ctx = tela.getContext("2d");
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, 1080, 1920);
-  const foto = stories()[capaStory()] || H.receita.story.foto;
+  const foto = stories()[Math.min(H.previaIndice || 0, Math.max(0, stories().length - 1))] || H.receita.story.foto;
   if (foto) {
     try {
       const bmp = await bitmapDaBase(foto);
@@ -1114,8 +1219,8 @@ async function desenharPrevia() {
     }
   }
   if (token !== previaToken) return;
-  const s = storyDoDom();
-  const png = await desenharSticker(ctx, H.receita.story.sticker, s);
+  const s = cfgDaFoto(Math.min(H.previaIndice || 0, Math.max(0, stories().length - 1)));
+  const png = await desenharSticker(ctx, s.sticker, s);
   if (!png) desenharFigurinha(ctx, s);
 }
 function storyDoDom() {
@@ -1142,6 +1247,81 @@ function storyDoDom() {
 function agendarPrevia() {
   clearTimeout(previaTimer);
   previaTimer = setTimeout(() => desenharPrevia(), 120);
+}
+
+// Figurinha por foto: cada Story pode usar um PNG/texto próprio; vazio herda a geral.
+function figurinhasPorFoto() {
+  const lista = H.receita?.story?.figurinhas;
+  return Array.isArray(lista) ? lista : [];
+}
+
+function cfgDaFoto(indice) {
+  const cfg = storyDoDom();
+  const item = figurinhasPorFoto()[indice] || {};
+  return {
+    ...cfg,
+    texto: item.texto || cfg.texto,
+    sticker: item.sticker || H.receita?.story?.sticker || "",
+  };
+}
+
+function definirFigurinhaFoto(campo, valor) {
+  if (!H.receita) return;
+  const lista = Array.isArray(H.receita.story.figurinhas) ? [...H.receita.story.figurinhas] : [];
+  const indice = Math.min(H.previaIndice || 0, Math.max(0, stories().length - 1));
+  const atual = { ...(lista[indice] || {}) };
+  if (valor) atual[campo] = valor;
+  else delete atual[campo];
+  lista[indice] = atual;
+  H.receita.story.figurinhas = lista;
+}
+
+// Contador e os dois campos da foto que está na prévia acompanham o índice.
+function sincronizarFigurinhaFoto() {
+  const total = Math.max(1, stories().length);
+  const indice = Math.min(Math.max(0, H.previaIndice || 0), total - 1);
+  for (const el of document.querySelectorAll("[data-previa-contador]")) el.textContent = `${indice + 1}/${total}`;
+  const item = figurinhasPorFoto()[indice] || {};
+  const sel = document.querySelector('[data-criador] [name="stickerFoto"]');
+  if (sel && sel.value !== (item.sticker || "")) sel.value = item.sticker || "";
+  const txt = document.querySelector('[data-criador] [name="textoFoto"]');
+  if (txt && document.activeElement !== txt && txt.value !== (item.texto || "")) txt.value = item.texto || "";
+}
+
+function irParaFoto(indice) {
+  const total = stories().length;
+  if (!total) return;
+  H.previaIndice = ((indice % total) + total) % total;
+  sincronizarFigurinhaFoto();
+  agendarPrevia();
+}
+
+// A prévia passa sozinha pelas fotos do ZIP (2,8 s cada). Segue rodando ao trocar de
+// etapa? Não: some o canvas, o laço se encerra sozinho e o botão volta ao normal.
+let previaAuto = 0;
+let previaRodando = false;
+function pararPrevia() {
+  previaRodando = false;
+  clearInterval(previaAuto);
+  const botao = document.querySelector("[data-previa-play]");
+  if (botao) {
+    botao.setAttribute("aria-pressed", "false");
+    botao.textContent = "Retomar automático";
+  }
+}
+function tocarPrevia() {
+  if (previaRodando || !document.querySelector("[data-story-preview]") || stories().length < 2) return;
+  previaRodando = true;
+  clearInterval(previaAuto);
+  previaAuto = setInterval(() => {
+    if (!document.querySelector("[data-story-preview]")) return pararPrevia();
+    irParaFoto((Math.min(H.previaIndice || 0, stories().length - 1) + 1) % stories().length);
+  }, 2800);
+  const botao = document.querySelector("[data-previa-play]");
+  if (botao) {
+    botao.setAttribute("aria-pressed", "true");
+    botao.textContent = "Passando automático";
+  }
 }
 
 // Lateral do Maturador: o resumo acompanha o que está sendo montado.
@@ -1183,6 +1363,14 @@ function girar(lista, capa) {
   return [...lista.slice(n), ...lista.slice(0, n)];
 }
 
+// A mesma ordem do "girar", mas devolvendo os índices: é o que liga cada foto à
+// figurinha que o usuário escolheu só para ela.
+function ordemGirando(lista, capa) {
+  if (!lista.length) return [];
+  const n = Math.min(Math.max(0, capa | 0), lista.length - 1);
+  return [...lista.slice(n).map((_, i) => n + i), ...lista.slice(0, n).map((_, i) => i)];
+}
+
 async function comporStory(base, story) {
   const tela = document.createElement("canvas");
   tela.width = 1080;
@@ -1197,7 +1385,7 @@ async function comporStory(base, story) {
     const h = bmp.height * escala;
     ctx.drawImage(bmp, (1080 - w) / 2, (1920 - h) / 2, w, h);
   }
-  const geometria = await desenharSticker(ctx, H.receita.story.sticker, story);
+  const geometria = await desenharSticker(ctx, story.sticker ?? H.receita.story.sticker, story);
   return { url: tela.toDataURL("image/jpeg", 0.9), geometria };
 }
 
@@ -1254,7 +1442,8 @@ async function iniciar(aviso) {
   }
 
   let fotosFeed = girar(avatares(), capaAvatar());
-  let storyFotos = girar(stories(), capaStory());
+  const ordemStory = ordemGirando(stories(), capaStory());
+  let storyFotos = ordemStory.map((indice) => stories()[indice]);
   let foto = fotosFeed[0] || "";
   if (!foto && receita.perfil.foto) {
     logar("info", "baixando a foto de perfil escolhida");
@@ -1279,9 +1468,9 @@ async function iniciar(aviso) {
     let geometriaPng = null;
     if (storyFotos.length) {
       const compostos = [];
-      for (const [i, base] of storyFotos.entries()) {
+      for (const [i, indice] of ordemStory.entries()) {
         logar("info", `compondo Story ${i + 1}/${storyFotos.length}`);
-        const composto = await comporStory(base, cfg);
+        const composto = await comporStory(stories()[indice], cfgDaFoto(indice));
         compostos.push(composto.url);
         geometriaPng = geometriaPng || composto.geometria;
       }
@@ -1333,6 +1522,7 @@ async function iniciar(aviso) {
     perfisSeguir: receita.rotina.perfisSeguir,
     destino: receita.rotina.destino,
     regiao: receita.rotina.regiao,
+    ...(receita.rotina.destino === "explorar" ? { rotaNavegacao: rotaDoPais(receita.rotina.regiao) } : {}),
     limiteCurtidas: receita.rotina.limiteCurtidas,
     limiteSalvos: receita.rotina.limiteSalvos,
     // Convite de testador do app: aceite na sessão da conta + autorização da API.
@@ -1358,6 +1548,54 @@ async function iniciar(aviso) {
 }
 
 // Terminal vivo: lê o job no Companion a cada 4 s e escreve o que mudou.
+// Campanha atribuída na Rotina: quando o lote termina, procura as contas criadas no
+// registro de contas conectadas e entrega a campanha a elas pela mesma rotina da
+// Biblioteca (as novas recebem o conteúdo inteiro e já começam a publicar). Sem
+// conexão, fica o aviso no terminal e nada quebra.
+const ESPERAS_CAMPANHA = [0, 30000, 60000, 120000, 240000];
+
+async function vincularCampanha(job, logar) {
+  const id = H.receita?.lote?.campanha;
+  if (!id) return;
+  const nome = H.receita?.lote?.campanhaNome || id;
+  const alvos = new Set();
+  for (const c of job?.lote?.contas || []) if (c?.username) alvos.add(String(c.username).toLowerCase());
+  if (job?.usuarioFinal) alvos.add(String(job.usuarioFinal).toLowerCase());
+  if (!alvos.size) return;
+  logar("info", `campanha “${nome}”: esperando a conta aparecer conectada na API`);
+  let biblioteca;
+  try {
+    // Mesmo módulo que a Biblioteca já usa: o envio é o mesmo, sem abrir a tela.
+    biblioteca = await import("./library-studio.mjs?v=20261210-rotina2");
+  } catch (e) {
+    logar("warn", `campanha “${nome}”: a Biblioteca não carregou (${e.message})`);
+    return;
+  }
+  for (const espera of ESPERAS_CAMPANHA) {
+    if (espera) await new Promise((ok) => setTimeout(ok, espera));
+    let contas;
+    try {
+      contas = (await H.api("clonador"))?.contas || [];
+    } catch (e) {
+      logar("warn", `campanha “${nome}”: não consegui ler as contas conectadas (${e.message})`);
+      return;
+    }
+    const chaves = [...new Set(contas
+      .filter((c) => c?.rede === "instagram" && alvos.has(String(c.usuario || "").toLowerCase()))
+      .map((c) => `${c.integracao}/${c.conta}`))];
+    if (!chaves.length) continue;
+    try {
+      const r = await biblioteca.adicionarContasACampanha(id, chaves);
+      if (r?.erro) logar("warn", `campanha “${nome}”: ${r.erro}`);
+      else logar("ok", `campanha “${nome}”: ${r.contas} conta(s) entraram, ${r.publicacoes} publicação(ões) agendadas`);
+    } catch (e) {
+      logar("warn", `campanha “${nome}”: ${e.message}`);
+    }
+    return;
+  }
+  logar("warn", `campanha “${nome}”: a conta ainda não apareceu conectada; atribua pela Biblioteca quando conectar`);
+}
+
 function acompanharJob(jobId) {
   clearTimeout(H.terminal.timer);
   const passo = async () => {
@@ -1389,6 +1627,8 @@ function acompanharJob(jobId) {
           logar(job.status === "concluido" ? "ok" : "warn", `fila ${job.status}${job.nota ? ` · ${job.nota}` : ""}`);
           H.terminal.ativo = false;
           sincronizarTerminal();
+          // Campanha da Rotina: entra sozinha assim que a conta conectar na API.
+          vincularCampanha(job, logar).catch(() => {});
           return;
         }
       }
@@ -1531,8 +1771,18 @@ export function montarCriador(S, aviso, api) {
           if (preset === "criar") Object.assign(r, { navegar: false, curtir: false, salvarPosts: false, seguir: false, dm: false });
           if (preset === "leve") Object.assign(r, { navegar: true, curtir: true, salvarPosts: true, seguir: false, dm: false, limiteCurtidas: 2, limiteSalvos: 1 });
           if (preset === "ativa") Object.assign(r, { navegar: true, curtir: true, salvarPosts: true, seguir: true, dm: false, limiteCurtidas: 3, limiteSalvos: 2 });
+          // Repinta antes de gravar: a gravação lê as chaves da tela, e elas acabaram
+          // de mudar junto com o preset.
+          pintar();
           await salvarReceita(aviso);
-          return pintar();
+          return;
+        }
+        if (acao === "destino") {
+          // Feed, Explorar ou Reels: o mesmo campo que o Companion lê.
+          H.receita.rotina.destino = botao.dataset.destino;
+          pintar();
+          await salvarReceita(aviso);
+          return;
         }
         if (acao === "salvarConvite") {
           const cookies = document.getElementById("cookiesMeta")?.value || "";
@@ -1633,11 +1883,46 @@ export function montarCriador(S, aviso, api) {
           salvarReceita(aviso).catch(() => {});
           return;
         }
+        if (acao === "previaProxima" || acao === "previaAnterior") {
+          pararPrevia();
+          irParaFoto((H.previaIndice || 0) + (acao === "previaProxima" ? 1 : -1));
+          return;
+        }
+        if (acao === "previaPlay") {
+          if (previaRodando) pararPrevia();
+          else tocarPrevia();
+          return;
+        }
+        if (acao === "figurinhaTodas") {
+          // Leva a escolha da foto atual para a figurinha geral de todas.
+          const atual = cfgDaFoto(Math.min(H.previaIndice || 0, Math.max(0, stories().length - 1)));
+          H.receita.story.sticker = atual.sticker || "";
+          H.receita.story.texto = atual.texto || H.receita.story.texto;
+          H.receita.story.figurinhas = [];
+          H.previaIndice = 0;
+          pintar();
+          agendarPrevia();
+          salvarReceita(aviso).catch(() => {});
+          aviso?.("Figurinha aplicada em todas as fotos.");
+          return;
+        }
+        if (acao === "figurinhaLimpar") {
+          const lista = [...(H.receita.story.figurinhas || [])];
+          lista[Math.min(H.previaIndice || 0, Math.max(0, stories().length - 1))] = {};
+          H.receita.story.figurinhas = lista;
+          sincronizarFigurinhaFoto();
+          agendarPrevia();
+          salvarReceita(aviso).catch(() => {});
+          return;
+        }
         if (acao === "capaMidia") {
           const tipo = botao.dataset.tipo;
           const indice = Number(botao.dataset.indice);
           if (tipo === "avatar") H.midia.capaAvatar = indice;
-          else H.midia.capaStory = indice;
+          else {
+            H.midia.capaStory = indice;
+            H.previaIndice = indice;
+          }
           await gravarMidia({});
           return pintar();
         }
@@ -1649,6 +1934,7 @@ export function montarCriador(S, aviso, api) {
           const capa = tipo === "avatar" ? "capaAvatar" : "capaStory";
           H.midia[capa] = Math.max(0, Math.min(Number(H.midia[capa]) || 0, lista.length - 1));
           H.midia[tipo === "avatar" ? "avatares" : "stories"] = lista;
+          if (tipo !== "avatar") H.previaIndice = Math.min(H.previaIndice || 0, Math.max(0, lista.length - 1));
           await gravarMidia({});
           return pintar();
         }
@@ -1704,7 +1990,25 @@ export function montarCriador(S, aviso, api) {
         return;
       }
       if (alvo.name === "conectados") H.conectados = alvo.checked === true;
+      if (alvo.name === "stickerFoto" || alvo.name === "textoFoto") {
+        pararPrevia();
+        definirFigurinhaFoto(alvo.name === "stickerFoto" ? "sticker" : "texto", alvo.value.trim());
+        agendarPrevia();
+        await salvarReceita(aviso);
+        sincronizarFigurinhaFoto();
+        return;
+      }
       if (alvo.name === "emails" || alvo.name === "senha") return;
+      // Região e campanha repintam a tela inteira (o resumo e a rota mudam), mas
+      // não invalidam o plano: o lote continua revisado.
+      if (alvo.name === "regiao" || alvo.name === "campanha") {
+        if (alvo.name === "campanha") {
+          H.receita.lote.campanha = alvo.value || "";
+          H.receita.lote.campanhaNome = (H.campanhas || []).find((c) => c.id === alvo.value)?.nome || "";
+        }
+        await salvarReceita(aviso);
+        return pintar();
+      }
       const recria = ["proxyModo", "usarStory", "destaque", "profissional", "conectados", "seguir", "dm", "curtir", "repetirStory", "cloakerLink"].includes(alvo.name);
       if (recria) H.plano = null;
       if (alvo.name === "posicaoStory" && alvo.value !== "livre" && H.receita) {
@@ -1730,6 +2034,8 @@ export function montarCriador(S, aviso, api) {
       const tela = evento.target.closest?.("[data-story-preview]");
       if (!tela || !H.receita) return;
       evento.preventDefault();
+      // Arrastar a figurinha manda; o automático espera o botão.
+      pararPrevia();
       arrastandoFigurinha = true;
       H.arraste = "figurinha";
       tela.setPointerCapture?.(evento.pointerId);
@@ -1772,6 +2078,12 @@ export function montarCriador(S, aviso, api) {
         atualizarLateral();
       }
       if (alvo.name === "senha") H.senha = alvo.value;
+      // Perfil: nome, bio, categoria e link aparecem na prévia enquanto digita.
+      if (["nome", "bio", "categoria", "linkBio"].includes(alvo.name)) atualizarPreviaPerfil();
+      if (alvo.name === "textoFoto") {
+        definirFigurinhaFoto("texto", alvo.value.trim());
+        agendarPrevia();
+      }
       if (["textoStory", "linkStory", "corFigurinha", "corTexto", "escalaFigurinha", "mencaoStory"].includes(alvo.name)) {
         if (alvo.name === "escalaFigurinha") {
           const saida = document.querySelector("[data-saida-escopo]");

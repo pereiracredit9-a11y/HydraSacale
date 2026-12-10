@@ -1,7 +1,7 @@
 ﻿// Pool de proxies do painel: cadastro, importação em lote, teste de alcance,
 // rotação de sessão e queima. O servidor devolve o endereço mascarado — a senha
 // do proxy nunca chega ao navegador depois de salva.
-import { seletor, instalarSeletores } from "./seletor.mjs?v=1";
+import { seletor, instalarSeletores } from "./seletor.mjs?v=2";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
