@@ -115,10 +115,12 @@ test('a tela convida pelo servidor depois do cadastro, sem depender do Facebook 
   assert.match(convite, /MAX = 3/);
 
   const criador = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
-  assert.match(criador, /import \{ convidarConforme \}/);
+  assert.match(criador, /import \{ convidarConforme/);
   assert.match(criador, /convidarConforme\(/);
   assert.match(criador, /data-acao="salvarConvite"/);
   assert.match(criador, /data-acao="testarConvite"/);
+  assert.match(criador, /data-acao="convidarPendentes"/, 'reconvida o lote pelo servidor sem repetir a rotina');
+  assert.match(criador, /limparConvites\(\)/);
   assert.match(criador, /testador", \{ metodo: "PUT"/);
 
   const local = await readFile(new URL('../public/js/maturador-local.mjs', import.meta.url), 'utf8');

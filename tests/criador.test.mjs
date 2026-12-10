@@ -171,7 +171,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=1', '/css/criador.css?v=8', '/css/maturador-criar.css?v=4', '/js/seletor.mjs?v=1', '/js/criador-midia.mjs?v=2', '/js/criador.mjs?v=16', '/js/maturador-view.mjs?v=6']) {
+  for (const url of ['/css/seletor.css?v=1', '/css/criador.css?v=8', '/css/maturador-criar.css?v=4', '/js/seletor.mjs?v=1', '/js/criador-midia.mjs?v=2', '/js/criador.mjs?v=17', '/js/maturador-view.mjs?v=6']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 

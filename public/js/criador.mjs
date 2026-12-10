@@ -2,7 +2,7 @@
 // A receita mora no servidor (workspace) e as mídias no IndexedDB deste navegador.
 // O botão final entrega tudo ao Companion, que cria as contas no Chrome.
 import { pedirMaturador } from "./companion-request.mjs";
-import { convidarConforme } from "./convite-testador.mjs";
+import { convidarConforme, limparConvites } from "./convite-testador.mjs";
 import { seletor, instalarSeletores } from "./seletor.mjs?v=1";
 import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=2";
 // Criações simultâneas com uma única extensão: o auxiliar local abre um Chrome só
@@ -654,6 +654,7 @@ function passoRotina(r) {
       <div class="api-oficial-linha">
         <span class="selo${H.convite.podeConvidar ? " selo-ok" : ""}">${H.convite.podeConvidar ? `convite automático · app ${esc(H.convite.appId)}` : "convite automático desligado"}</span>
         <button type="button" class="botao-fantasma" data-acao="copiarHandles">Copiar @ do lote</button>
+        ${H.convite.podeConvidar ? `<button type="button" class="botao-fantasma" data-acao="convidarPendentes">Convidar pendentes</button>` : ""}
       </div>
       <p class="ajuda">${H.convite.podeConvidar
         ? `As contas do lote são convidadas logo depois do cadastro${H.convite.validoEm ? " · sessão testada" : ""}.`
@@ -1560,6 +1561,17 @@ export function montarCriador(S, aviso, api) {
           H.mensagem = "Sessão do Facebook removida do servidor.";
           aviso?.(H.mensagem);
           return pintar();
+        }
+        if (acao === "convidarPendentes") {
+          if (!H.convite.podeConvidar) throw Error("O administrador ainda não conectou a sessão do Facebook no servidor.");
+          const contas = (H.plano?.contas?.length ? H.plano.contas : lerLinhas())
+            .map((c) => ({username: c.username, cadastroConcluido: true}))
+            .filter((c) => c.username);
+          if (!contas.length) throw Error("Monte o plano do lote antes de convidar.");
+          limparConvites();
+          convidarConforme(contas, {api: H.api, logar, aviso});
+          logar("info", `pedindo ${contas.length} convite(s) de testador ao servidor`);
+          return;
         }
         if (acao === "copiarHandles") {
           const lista = [...new Set((H.plano?.contas?.length ? H.plano.contas : lerLinhas())

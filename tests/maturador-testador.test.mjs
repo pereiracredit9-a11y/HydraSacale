@@ -46,6 +46,15 @@ test('link de autorização que não é https é descartado', async () => {
   }
 });
 
+test('a extensão espera o convite aparecer antes de desistir', async () => {
+  const content = await readFile(new URL('../extensao-story/maturador-content.js', import.meta.url), 'utf8');
+  assert.match(content, /const ESPERAS_MAX = 12/, 'recarrega a tela de permissões por ~1 minuto');
+  assert.match(content, /Esperando o convite de testador chegar \(\$\{esperas \+ 1\}\/\$\{ESPERAS_MAX\}\)/);
+  assert.match(content, /setTimeout\(\(\) => location\.reload\(\), 4000\)/);
+  // Depois de esgotar as esperas, ainda cai no aviso e nunca derruba a conta.
+  assert.match(content, /Nenhum convite de testador pendente nesta conta\./);
+});
+
 test('a extensão aceita o convite na própria conta e autoriza a API na sequência', async () => {
   const content = await readFile(new URL('../extensao-story/maturador-content.js', import.meta.url), 'utf8');
   assert.match(content, /testador:aceitarTestador/, 'a etapa está no despacho do Maturador');

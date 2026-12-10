@@ -646,6 +646,13 @@
   const chaveTestador = (m) => CHAVE_TESTADOR + ':' + String(m.jobId || '') + ':' + String(m.config?.username || '');
   const faseTestador = (m) => { try { return sessionStorage.getItem(chaveTestador(m)) || ''; } catch { return ''; } };
   const marcarTestador = (m, fase) => { try { if (fase) sessionStorage.setItem(chaveTestador(m), fase); else sessionStorage.removeItem(chaveTestador(m)); } catch {} };
+  // O convite sai do servidor logo depois do cadastro, mas o Instagram pode demorar
+  // para listá-lo. Em vez de desistir, a tela de permissões recarrega algumas vezes.
+  const CHAVE_ESPERA = 'hydra-testador-espera';
+  const chaveEspera = (m) => CHAVE_ESPERA + ':' + String(m.jobId || '') + ':' + String(m.config?.username || '');
+  const esperaTestador = (m) => { try { return Number(sessionStorage.getItem(chaveEspera(m))) || 0; } catch { return 0; } };
+  const marcarEspera = (m, n) => { try { if (n) sessionStorage.setItem(chaveEspera(m), String(n)); else sessionStorage.removeItem(chaveEspera(m)); } catch {} };
+  const ESPERAS_MAX = 12;
   async function aceitarTestador(m) {
     const autorizacao = String(m.config?.oauthInstagram || '');
     const naAutorizacao = (() => { try { const u = new URL(autorizacao); return u.host === location.host && u.pathname === location.pathname; } catch { return false; } })();
@@ -688,11 +695,22 @@
     const aceitar = clicaveis().find((b) => /^(aceitar|accept)$/i.test(rotulo(b)))
       || clicaveis().find((b) => /aceitar|accept/i.test(rotulo(b)) && !negarConvite.test(rotulo(b)));
     if (!aceitar) {
-      if (autorizacao) { marcarTestador(m, 'api'); return {andamento: true, nota: 'Nenhum convite de testador pendente. Abrindo a autorização da API oficial…'}; }
+      // Sem convite listado ainda: o servidor pode estar enviando agora. Recarrega a
+      // própria tela de permissões por até ~1 minuto antes de desistir.
+      const esperas = esperaTestador(m);
+      if (esperas < ESPERAS_MAX) {
+        marcarEspera(m, esperas + 1);
+        marcarTestador(m, 'convite');
+        setTimeout(() => location.reload(), 4000);
+        return {andamento: true, nota: `Esperando o convite de testador chegar (${esperas + 1}/${ESPERAS_MAX})…`};
+      }
+      marcarEspera(m, 0);
+      if (autorizacao) { marcarTestador(m, 'api'); return {andamento: true, nota: 'O convite não apareceu. Abrindo a autorização da API oficial…'}; }
       marcarTestador(m, 'fim');
       setTimeout(() => location.assign('https://www.instagram.com/'), 150);
       return {concluido: true, aviso: true, nota: 'Nenhum convite de testador pendente nesta conta.'};
     }
+    marcarEspera(m, 0);
     marcarTestador(m, 'api');
     aceitar.click();
     await espera(1500);
