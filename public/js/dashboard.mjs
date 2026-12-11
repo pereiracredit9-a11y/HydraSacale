@@ -1,4 +1,13 @@
 import {appearanceOwner,vAppearance} from './workspace-appearance.mjs?v=4.191.0';
+import {idioma} from './idioma.mjs?v=1';
+
+// Troca rápida de idioma, no topo da dashboard: PT/EN em um toque, sem entrar em Ajustes.
+function vIdioma(){
+ const pt=idioma()!=='en';
+ return '<div class="dash-idioma" role="group" aria-label="Idioma da plataforma">'+
+  '<button type="button" data-acao="idioma" data-l="pt" aria-pressed="'+pt+'" title="Português">PT</button>'+
+  '<button type="button" data-acao="idioma" data-l="en" aria-pressed="'+(!pt)+'" title="English">EN</button></div>';
+}
 import {progressoCampanha,tempoRestante} from './library-plans.mjs?v=4.192.0-saidas1';
 import {mascote,cenaHeroi} from './mascote.mjs?v=4.191.0';
 import {pararCampanha,resumoParada,forcarCampanha,resumoForcar,reporAutomatico,removerContaCampanha,textoRemoverConta,errosPorConta} from './campaign-control.mjs?v=repor2';

@@ -35,6 +35,7 @@ async function appIndisponivel(usuario = null) {
     setTimeout() {}, setInterval() {},
     ResizeObserver: class { observe() {} },
     iniciarPainelVendasPush() {}, instalarLixeiraToque() {}, iniciarPwa() {}, instalarMaturador() {},
+    instalarIdioma() {}, definirIdioma: (v) => v, idioma: () => "pt", traduzir() {},
     instalarImportadorPerfil(){},vMachine(){return "";},instalarMachine(){},carregarMachine(){},instalarEditorBio(){},instalarRedirecionador(){return {garantir(){},sair(){}};},vRedirecionador(){return "";},instalarPainelPagamentos(){},instalarEditorStory() {}, capturarPublicacao(){return null;}, restaurarPublicacao(){},
     instalarSincronizacaoFotos(){},instalarBibliotecaConteudo(){},instalarPostarTodoDia(){},instalarRankingGeral(){},vBibliotecaConteudo: () => "<h1>Biblioteca de conteúdo</h1>",
     mostrarBoasVindas(u) { boasVindas.push(u); }, secaoEdicaoLocal: () => "<section>Editor local</section>",
@@ -78,7 +79,7 @@ test("503 na inicialização mantém cada aba navegável sem acessar estado nulo
   const antes = app.requisicoes.length;
   for (const [hash, aba, titulo] of [
     ["#semana", "semana", "Dashboard"], ["#pauta", "semana", "Dashboard"],
-    ["#posts", "posts", "Posts"], ["#mensagens", "direct", "Conversas"],
+    ["#posts", "posts", "Posts"], ["#mensagens", "semana", "Dashboard"],
     ["#resultados", "semana", "Dashboard"], ["#ajustes", "ajustes", "Ajustes"],
     ["#storylink", "storylink", "Story com link"],
   ]) {

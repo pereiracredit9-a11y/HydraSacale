@@ -241,3 +241,9 @@ html:root[data-theme] #dashRaiz .dash-kpis>article .hb .mb-bot{filter:drop-shado
 .dash-edit-user-form button[type=submit]{background:#fff;color:#111;border-color:#fff}
 .dash-edit-user-form button:disabled{opacity:.6;cursor:progress}
 .dash-edit-user-form small{opacity:.65;font-size:11px;line-height:1.4}
+
+/* Troca de idioma no topo da dashboard: PT/EN em um toque, sem abrir Ajustes. */
+.dash-idioma{display:flex;gap:3px;padding:3px;border-radius:11px;background:#ffffff0d;border:1px solid var(--dash-line)}
+.dash-idioma button{flex:1;min-width:38px;padding:7px 8px;border:0;border-radius:8px;background:none;color:var(--dash-muted);font:800 11px/1 var(--f-texto);letter-spacing:.08em;cursor:pointer;transition:background .15s,color .15s}
+.dash-idioma button:hover{color:#edf0f5}
+.dash-idioma button[aria-pressed="true"]{background:var(--dash-accent);color:#1a1a17}

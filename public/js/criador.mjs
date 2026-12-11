@@ -21,6 +21,37 @@ const PASSOS = [
   ["lote", "Revisão", "Conferir e executar"],
 ];
 
+// Cor de cada etapa: é o que marca a aberta no meio dos cartões (e pinta o bot).
+const CORES_PASSO = { proxy: "#ffc93c", perfil: "#2f80f5", story: "#e547c4", rotina: "#f29100", lote: "#7c5cff" };
+
+// Quantas criações ao mesmo tempo. Acima de 5 quem abre as janelas é o auxiliar
+// local (um Chrome por conta no seu computador), não o Companion.
+const MAX_PARALELO = 50;
+const AUXILIAR_ZIP = "/HydraScale-Maturador-Local-4.194.0.zip";
+
+function estLocal() {
+  return (H.local ??= { conectado: false, mensagem: "", fila: null, consultando: false });
+}
+
+// Pergunta ao auxiliar (via extensão) se está conectado e como anda a fila.
+async function consultarAuxiliar() {
+  const l = estLocal();
+  if (l.consultando) return l;
+  l.consultando = true;
+  try {
+    const r = await pedirMaturador("ESTUDIO_MAT_LOCAL_STATUS", { ownerKey: H.owner || "" }, 10000);
+    l.conectado = r?.ok !== false;
+    l.fila = r?.fila || null;
+    l.mensagem = r?.nota || "";
+  } catch (e) {
+    l.conectado = false;
+    l.mensagem = e.message;
+  } finally {
+    l.consultando = false;
+  }
+  return l;
+}
+
 // Kit de figurinhas do Post Easy: o PNG entra na imagem e o texto vai na figurinha do link.
 // As "en" usam o mesmo modelo (pílula branca, link azul, emoji) com texto em inglês;
 // a última desenha a pílula com o texto que o usuário escrever.
@@ -408,9 +439,12 @@ function motorDoNavegador() {
 }
 
 function simultaneas(r) {
-  const n = Math.min(5, Math.max(1, Number(r.lote.paralelo) || 1));
+  const n = Math.min(MAX_PARALELO, Math.max(1, Number(r.lote.paralelo) || 1));
   const { rotulo, antiDetect } = motorDoNavegador();
-  const bloqueado = n > 1 && !antiDetect;
+  const l = estLocal();
+  // Com o auxiliar conectado, a tela abre quantas janelas quiser; sem ele, o
+  // Companion continua com uma criação por vez.
+  const bloqueado = n > 1 && !antiDetect && !l.conectado;
   const texto =
     n === 1
       ? "Uma criação por vez. A fila anda conta a conta na janela do Companion."
@@ -419,18 +453,37 @@ function simultaneas(r) {
     <div class="simultaneas-topo">
       <span class="simultaneas-raio" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5Z"/></svg></span>
       <b>Criações simultâneas</b>
-      <span class="selo ${bloqueado ? "selo-erro" : n > 1 ? "selo-ok" : ""}">${n}× · ${rotulo}</span>
+      <span class="selo ${bloqueado ? "selo-erro" : n > 1 ? "selo-ok" : ""}">${n}× · ${n > 1 && l.conectado ? "Auxiliar" : rotulo}</span>
     </div>
     <div class="simultaneas-chips">${[1, 2, 3, 4, 5]
       .map(
         (v) => `<button type="button" class="simultaneas-chip${v === n ? " ativa" : ""}" data-acao="paralelo" data-valor="${v}" aria-pressed="${v === n}">
           <b>${v}×</b><small>${v === 1 ? "fila" : "janelas"}</small></button>`
       )
-      .join("")}</div>
+      .join("")}
+      <label class="simultaneas-livre${n > 5 ? " ativa" : ""}" title="Quantas janelas o auxiliar local abre por vez">
+        <span>quantas quiser</span>
+        <input type="number" name="paraleloLivre" min="1" max="${MAX_PARALELO}" value="${n}" inputmode="numeric" aria-label="Criações ao mesmo tempo" />
+        <small>×</small>
+      </label>
+    </div>
     <p class="ajuda">${esc(texto)}</p>
+    <div class="auxiliar-local">
+      <div class="auxiliar-local-topo"><b>Auxiliar local</b>
+        <span class="selo ${l.conectado ? "selo-ok" : "selo-erro"}">${l.conectado ? "conectado" : "desconectado"}</span></div>
+      <p class="ajuda">Abre uma janela por conta no seu computador — até ${MAX_PARALELO} por vez, sem precisar do Dolphin. Instale a extensão, abra o auxiliar e cole o código que aparece na janela.</p>
+      <div class="auxiliar-local-linha">
+        <a class="botao-fantasma" href="${AUXILIAR_ZIP}" download>Baixar auxiliar</a>
+        <input name="auxiliarCodigo" inputmode="numeric" maxlength="8" placeholder="código de 8 dígitos" aria-label="Código do auxiliar" autocomplete="off" />
+        <button type="button" class="botao-fantasma" data-acao="auxiliarConectar">Conectar</button>
+        <button type="button" class="botao-fantasma" data-acao="auxiliarEstado">Atualizar status</button>
+      </div>
+      ${l.mensagem ? `<p class="auxiliar-local-msg">${esc(l.mensagem)}</p>` : ""}
+      ${l.fila ? `<p class="auxiliar-local-msg">Fila ${esc(String(l.fila.status || ""))} · ${(l.fila.itens || []).filter((i) => ["concluido", "concluido-com-erros", "cancelado"].includes(i.status)).length}/${(l.fila.itens || []).length} conta(s)</p>` : ""}
+    </div>
     ${
       bloqueado
-        ? `<p class="aviso-proxy">Com o ${esc(rotulo)} esta tela roda uma criação por vez: a extensão recusa uma segunda preparação no mesmo Chrome. Para 2 a 5 criações ao mesmo tempo, ligue o <a href="#navegadores">Dolphin Anty / AdsPower</a> — cada janela leva a sua conta.</p>`
+        ? `<p class="aviso-proxy">Com o ${esc(rotulo)} esta tela roda uma criação por vez: a extensão recusa uma segunda preparação no mesmo Chrome. Conecte o <b>auxiliar local</b> acima para ${n} janelas ao mesmo tempo, ou ligue o <a href="#navegadores">Dolphin Anty / AdsPower</a>.</p>`
         : ""
     }
   </div>`;
@@ -601,12 +654,13 @@ function passoStory(r) {
                 <div class="figurinha-foto-topo"><b>Figurinha por foto</b><span class="contador" data-previa-contador>1/${stories().length || 1}</span></div>
                 <p class="ajuda">A prévia passa sozinha pelas fotos do ZIP. O que você escolher aqui vale só para a foto que está na tela.</p>
                 <div class="grade-criador-2">
-                  <label class="campo"><span>Figurinha desta foto</span>
-                    <select name="stickerFoto">
-                      <option value="">Usar a figurinha geral</option>
-                      ${STICKERS.map((k) => `<option value="${k.id}">${esc(k.titulo)}</option>`).join("")}
-                    </select>
-                  </label>
+                  <div class="campo"><span>Figurinha desta foto</span>
+                    ${seletor({
+                      nome: "stickerFoto",
+                      valor: figurinhasPorFoto()[Math.min(H.previaIndice || 0, Math.max(0, stories().length - 1))]?.sticker || "",
+                      opcoes: [{ v: "", t: "Usar a figurinha geral" }, ...STICKERS.map((k) => ({ v: k.id, t: k.titulo }))],
+                    })}
+                  </div>
                   <label class="campo"><span>Texto desta foto</span>
                     <input name="textoFoto" maxlength="30" placeholder="usa o texto geral" />
                   </label>
@@ -923,8 +977,10 @@ function conf() {
   }
   if (embutidoAgora) return `<div class="criador-conteudo">${conteudo}</div>`;
   return `<nav class="passos-criador" aria-label="Etapas do criador">${PASSOS.map(
-    ([id, titulo, sub]) => `<button class="passo${H.passo === id ? " atual" : ""}" data-passo="${id}">
-      <b>${esc(titulo)}</b><small>${esc(sub)}</small></button>`
+    ([id, titulo, sub], i) => `<button class="passo${H.passo === id ? " atual" : ""}" data-passo="${id}" style="--cor:${CORES_PASSO[id] || "var(--marca)"}"${H.passo === id ? ' aria-current="step"' : ""}>
+      <span class="passo-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+      <span class="passo-txt"><b>${esc(titulo)}</b><small>${esc(sub)}</small></span>
+      <i class="passo-bot" aria-hidden="true"></i></button>`
   ).join("")}</nav>${conteudo}`;
 }
 
@@ -971,7 +1027,7 @@ function pintar() {
   agendarPrevia();
 }
 
-const Y_POSICAO = { topo: 32, meio: 52, base: 72 };
+const Y_POSICAO = { topo: 18, meio: 50, base: 86 };
 function posicaoDe(y) {
   const alvo = Number(y);
   if (!Number.isFinite(alvo)) return "base";
@@ -1379,8 +1435,18 @@ function sincronizarFigurinhaFoto() {
   const indice = Math.min(Math.max(0, H.previaIndice || 0), total - 1);
   for (const el of document.querySelectorAll("[data-previa-contador]")) el.textContent = `${indice + 1}/${total}`;
   const item = figurinhasPorFoto()[indice] || {};
-  const sel = document.querySelector('[data-criador] [name="stickerFoto"]');
-  if (sel && sel.value !== (item.sticker || "")) sel.value = item.sticker || "";
+  const sel = document.querySelector('[data-criador] [data-sel] input[name="stickerFoto"]');
+  if (sel && sel.value !== (item.sticker || "")) {
+    // Sincroniza sem disparar "change": quem manda no estado é a receita.
+    const raiz = sel.closest("[data-sel]");
+    const opcao = raiz?.querySelector(`.sel-opcao[data-v="${item.sticker || ""}"]`);
+    if (opcao && raiz) {
+      for (const o of raiz.querySelectorAll(".sel-opcao")) o.setAttribute("aria-selected", String(o === opcao));
+      sel.value = item.sticker || "";
+      const rotulo = raiz.querySelector(".sel-rotulo");
+      if (rotulo) rotulo.textContent = opcao.querySelector(".sel-texto b")?.textContent || opcao.textContent.trim();
+    }
+  }
   const txt = document.querySelector('[data-criador] [name="textoFoto"]');
   if (txt && document.activeElement !== txt && txt.value !== (item.texto || "")) txt.value = item.texto || "";
 }
@@ -1498,12 +1564,14 @@ async function iniciar(aviso) {
   if (receita.story.usar && !receita.story.link) throw Error("Informe o link do Story (https://) antes de iniciar.");
 
   // Criações simultâneas: uma fila por janela. O Companion não abre duas no mesmo
-  // Chrome — a própria extensão bloqueia — então 2+ exige navegador anti-detect.
-  const paralelo = Math.min(5, Math.max(1, Number(receita.lote.paralelo) || 1));
+  // Chrome — quem resolve isso é o auxiliar local, que abre um Chrome por conta.
+  const paralelo = Math.min(MAX_PARALELO, Math.max(1, Number(receita.lote.paralelo) || 1));
   const navegador = motorDoNavegador();
-  if (paralelo > 1 && !navegador.antiDetect) {
+  const local = paralelo > 1 && !navegador.antiDetect ? await consultarAuxiliar() : estLocal();
+  const usaAuxiliar = paralelo > 1 && !navegador.antiDetect && local.conectado;
+  if (paralelo > 1 && !navegador.antiDetect && !local.conectado) {
     throw Error(
-      `Esta tela roda uma criação por vez no ${navegador.rotulo}: a extensão recusa uma segunda preparação no mesmo Chrome. Para ${paralelo} ao mesmo tempo, ligue o Dolphin Anty ou o AdsPower em Navegadores.`
+      `Para ${paralelo} criações ao mesmo tempo, conecte o auxiliar local em “Criações simultâneas” (ele abre uma janela por conta) ou ligue o Dolphin Anty / AdsPower em Navegadores.`
     );
   }
 
@@ -1513,7 +1581,7 @@ async function iniciar(aviso) {
   logar(
     "info",
     paralelo > 1
-      ? `${paralelo} criações simultâneas no ${navegador.rotulo} · ${Math.ceil(contas.length / paralelo)} conta(s) por fila`
+      ? `${paralelo} criações simultâneas ${usaAuxiliar ? "no auxiliar local" : `no ${navegador.rotulo}`} · ${Math.ceil(contas.length / paralelo)} conta(s) por fila`
       : "uma criação por vez · fila do Companion"
   );
   logar("info", receita.proxy.modo === "direto" ? "sem proxy · IP do servidor" : receita.proxy.modo === "fixo" ? "iniciando proxy fixa" : "iniciando proxy do pool");
@@ -1630,16 +1698,28 @@ async function iniciar(aviso) {
   };
   if (story) config.story = story;
 
-  logar("info", "abrindo o Companion e entregando o lote");
+  logar("info", usaAuxiliar ? "abrindo o auxiliar local e entregando o lote" : "abrindo o Companion e entregando o lote");
   pintar();
-  const r = await pedirMaturador("ESTUDIO_MAT_START", { config, contas, senha: H.senha, confirmarLista: true }, 120000);
+  const r = usaAuxiliar
+    ? await pedirMaturador(
+        "ESTUDIO_MAT_LOCAL_START",
+        { ownerKey: H.owner || "", config: { ...config, paralelo }, contas, senha: H.senha, limite: paralelo, confirmarLista: true },
+        180000
+      )
+    : await pedirMaturador("ESTUDIO_MAT_START", { config, contas, senha: H.senha, confirmarLista: true }, 120000);
+  if (r?.ok === false) throw Error(r.nota || "A extensão recusou o lote.");
   H.job = r.job || r.fila || null;
-  logar("ok", `lote entregue ao Companion · ${contas.length} conta(s)`);
-  if (H.job?.id) {
-    logar("info", "acompanhando a criação nesta tela");
-    acompanharJob(H.job.id);
+  if (usaAuxiliar) {
+    logar("ok", `lote no auxiliar local · ${paralelo} janela(s) · ${contas.length} conta(s)`);
+    acompanharLocal();
+  } else {
+    logar("ok", `lote entregue ao Companion · ${contas.length} conta(s)`);
+    if (H.job?.id) {
+      logar("info", "acompanhando a criação nesta tela");
+      acompanharJob(H.job.id);
+    }
   }
-  H.mensagem = `Lote entregue ao Companion: ${contas.length} conta(s).`;
+  H.mensagem = `Lote entregue ${usaAuxiliar ? "ao auxiliar local" : "ao Companion"}: ${contas.length} conta(s).`;
   aviso?.(H.mensagem);
   sincronizarTerminal();
 }
@@ -1691,6 +1771,35 @@ async function vincularCampanha(job, logar) {
     return;
   }
   logar("warn", `campanha “${nome}”: a conta ainda não apareceu conectada; atribua pela Biblioteca quando conectar`);
+}
+
+// Auxiliar local: a fila é dele, então quem conta as contas é o status dele (a
+// cada 3 s), não o job do Companion.
+function acompanharLocal() {
+  clearTimeout(H.terminal.timer);
+  clearInterval(H.localTimer);
+  let visto = "";
+  H.localTimer = setInterval(async () => {
+    if (!H.terminal?.ativo) {
+      clearInterval(H.localTimer);
+      return;
+    }
+    const l = await consultarAuxiliar().catch(() => null);
+    const fila = l?.fila;
+    if (!fila?.itens) return;
+    const itens = fila.itens;
+    const fim = itens.filter((i) => ["concluido", "concluido-com-erros", "cancelado"].includes(i.status)).length;
+    const resumo = `${fila.status}:${fim}/${itens.length}`;
+    if (resumo === visto) return;
+    visto = resumo;
+    logar(fim === itens.length && itens.length ? "ok" : "info", `auxiliar · ${fila.status} · ${fim}/${itens.length} conta(s)`);
+    if (fim === itens.length && itens.length) {
+      clearInterval(H.localTimer);
+      H.terminal.ativo = false;
+      H.mensagem = `Auxiliar concluiu ${itens.length} conta(s).`;
+      pintar();
+    }
+  }, 3000);
 }
 
 function acompanharJob(jobId) {
@@ -1810,6 +1919,8 @@ async function comprarEmailSms(aviso) {
 export function montarCriador(S, aviso, api) {
   H.api = api;
   H.aviso = aviso;
+  // Contexto do painel para o auxiliar local (mesma chave que a extensão usa).
+  H.owner = [S.loginUsuario?.id || "local", S.integracaoId || "local", S.contaId || "local"].join("/");
   instalarSeletores();
   instalarAtalhosDoHero();
   const raiz = document.querySelector("[data-criador]");
@@ -1842,9 +1953,25 @@ export function montarCriador(S, aviso, api) {
           return;
         }
         if (acao === "paralelo") {
-          H.receita.lote.paralelo = Math.min(5, Math.max(1, Number(botao.dataset.valor) || 1));
+          H.receita.lote.paralelo = Math.min(MAX_PARALELO, Math.max(1, Number(botao.dataset.valor) || 1));
           pintar(); // muda na hora; a gravação vai atrás
           salvarReceita(aviso).catch(() => {});
+          return;
+        }
+        if (acao === "auxiliarConectar") {
+          const codigo = String(raiz.querySelector('[name="auxiliarCodigo"]')?.value || "").replace(/\D/g, "");
+          if (codigo.length < 6) throw Error("Cole o código de 8 dígitos que aparece na janela do auxiliar.");
+          await pedirMaturador("ESTUDIO_MAT_LOCAL_PAIR", { codigo }, 40000);
+          const l = await consultarAuxiliar();
+          l.mensagem = l.conectado ? "Auxiliar conectado. Escolha quantas janelas e inicie." : l.mensagem || "O auxiliar respondeu, mas não confirmou a conexão.";
+          aviso(l.mensagem, !l.conectado);
+          pintar();
+          return;
+        }
+        if (acao === "auxiliarEstado") {
+          const l = await consultarAuxiliar();
+          if (!l.mensagem) l.mensagem = l.conectado ? "Auxiliar conectado." : "Auxiliar não conectado.";
+          pintar();
           return;
         }
         if (acao === "dispositivo" || acao === "provedor") {
@@ -2087,6 +2214,14 @@ export function montarCriador(S, aviso, api) {
         return;
       }
       if (alvo.name === "conectados") H.conectados = alvo.checked === true;
+      if (alvo.name === "paraleloLivre") {
+        // Campo livre: qualquer número de janelas entre 1 e o teto do auxiliar.
+        const n = Math.min(MAX_PARALELO, Math.max(1, Number(alvo.value) || 1));
+        H.receita.lote.paralelo = n;
+        pintar();
+        salvarReceita(aviso).catch(() => {});
+        return;
+      }
       if (alvo.name === "stickerFoto" || alvo.name === "textoFoto") {
         pararPrevia();
         definirFigurinhaFoto(alvo.name === "stickerFoto" ? "sticker" : "texto", alvo.value.trim());

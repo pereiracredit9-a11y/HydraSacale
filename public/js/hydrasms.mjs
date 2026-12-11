@@ -21,7 +21,7 @@ const FAVS = "hydrasms-fav-v1";
 const lerFavs = () => { try { const a = JSON.parse(localStorage.getItem(FAVS) || "[]"); return Array.isArray(a) ? a.filter((x) => typeof x === "string").slice(0, 50) : []; } catch { return []; } };
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: [], admin: false, carteira: null, recarga: null, recebedor: "", integracoes: [], timer: null, instalado: false, api: null, sirius: null, srvSel: 1, filtro: "todos", buscaPed: "", tick: null, qtd: 1, periodo: "todo", buscaServ: "" };
+const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "instagram.com", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: [], admin: false, carteira: null, recarga: null, recebedor: "", integracoes: [], timer: null, instalado: false, api: null, sirius: null, srvSel: 1, filtro: "todos", buscaPed: "", tick: null, qtd: 1, periodo: "todo", buscaServ: "" };
 const final = (p) => (FINAIS[p.tipo] || []).includes(p.status);
 
 // ---------- Gmail do Sirius Mail (pago do saldo) e painel de pedidos ----------
@@ -145,7 +145,7 @@ function seletorPais() {
 function corpo() {
   if (H.estado && H.estado.sirius === false) return `<section class="cartao secao hs-vazio"><h2>Falta conectar o Sirius Mail</h2><p>Gere a chave em <b>siriusmail.com.br → API → Gerar chave</b> e salve-a na Vercel como variável <code>SIRIUS_API_KEY</code>. Depois publique de novo. A chave nunca fica no navegador nem no código.</p></section>`;
   const lista = pedidosFiltrados(), ativos = lista.filter((p) => !final(p)), concluidos = lista.filter(final), sms = false;
-  return `<div class="hs-topo"><div class="hs-saldo"><span>Compre Gmail para verificação de contas do Instagram</span></div><button type="button" class="btn sm" data-hs="atualizar">${H.carregando === "saldo" ? "Atualizando…" : "Atualizar"}</button><button type="button" class="hs-saldo-pill" data-hs="ir-recarga" aria-label="Recarregar saldo">Carteira pública <b>${(H.sirius?.saldoSirius == null ? "—" : brl(H.sirius.saldoSirius))}</b><i>+</i></button></div>
+  return `<div class="hs-topo"><div class="hs-saldo"><span>SMS Bear · conta pública</span><strong>${H.saldo == null ? (H.saldoConfigurado === false ? "sem token" : "—") : brl(H.saldo)}</strong><small>saldo único da conta do SMS Bear: todo mundo compra dele</small></div><button type="button" class="btn sm" data-hs="atualizar">Atualizar</button><button type="button" class="hs-saldo-pill" data-hs="ir-recarga" aria-label="Recarregar a carteira pública">Carteira pública <b>${(H.sirius?.saldoSirius == null ? "—" : brl(H.sirius.saldoSirius))}</b><i>+</i></button></div>
   ${H.erro ? `<p class="hs-erro" role="alert">${esc(H.erro)}</p>` : ""}${H.aviso ? `<p class="hs-ok" role="status">${esc(H.aviso)}</p>` : ""}
   <div class="hs-grade"><div class="hs-esq">${tabelaServicos()}${vCarteira({ saldo: H.carteira?.saldo, recarga: H.recarga, admin: H.admin, integracoes: H.integracoes, recebedor: H.recebedor }, esc)}</div><div class="hs-dir">${cartaoSirius()}</div></div>
   <h2 class="hs-titulo-sec">Início</h2>${painelInicio()}
@@ -170,7 +170,12 @@ function desenhar() {
 function msg(erro, aviso = "") { H.erro = erro || ""; H.aviso = aviso; desenhar(); }
 const maxReais = () => { const t = String(document.getElementById("hsMax")?.value || "").trim().replace(",", "."); if (!t) return undefined; const n = Number(t); return Number.isFinite(n) && n > 0 ? n : NaN; };
 
-async function carregarSaldo() { H.carregando = "saldo"; desenhar(); try { const r = await H.api("hydrasms/saldo"); H.saldo = r.centavos; H.erro = ""; } catch (e) { H.erro = e.message; } H.carregando = ""; desenhar(); }
+async function carregarSaldo() {
+  // Conta pública do SMS Bear: todo mundo lê o mesmo saldo (o token fica no servidor).
+  try { const r = await H.api("hydrasms/saldo"); H.saldo = r.centavos; H.saldoEm = r.em || ""; H.saldoConfigurado = r.configurado !== false; H.erro = ""; }
+  catch (e) { H.saldo = null; H.erro = e.message; }
+  desenhar();
+}
 function qrDe(codigo) {
   try { const q = window.qrcode(0, "M"); q.addData(codigo); q.make(); return q.createDataURL(4, 8); } catch { return ""; }
 }
@@ -222,7 +227,7 @@ async function atualizarPedidos() {
     if (p.status === "sms_received" || p.status === "received") novos.push(p); else if (final(p)) await carregarCarteira().catch(() => {});
   }
   if (novos.length) window.foxSom?.("success");
-  desenhar(); if (novos.length && H.admin) carregarSaldo();
+  desenhar(); if (novos.length) carregarSaldo();
 }
 // Relógio dos pedidos do Sirius: atualiza só o número, sem redesenhar a tela.
 function agendarRelogio() { clearInterval(H.tick); H.tick = setInterval(() => { if (!document.getElementById("hsRaiz")) { clearInterval(H.tick); H.tick = null; return; } for (const n of document.querySelectorAll("[data-hs-cont]")) n.textContent = contagem({ criadoEm: n.dataset.hsCont }); }, 1000); }
@@ -278,7 +283,7 @@ async function acao(el) {
       const corpoCompra = email ? { site: H.siteSel, domain: l.domain } : { service: l.service, country: l.country }; if (max) corpoCompra.maxPrice = max;
       const novo = await H.api(`hydrasms/${email ? "email" : "sms"}/comprar`, { metodo: "POST", corpo: corpoCompra });
       H.pedidos.unshift(novo);
-      msg("", email ? "E-mail comprado. Use no site e aguarde o código aqui." : "Número comprado. Use no site e aguarde o código aqui."); if (H.admin) carregarSaldo(); else await carregarCarteira().catch(() => {}); desenhar(); atualizarPedidos();
+      msg("", email ? "E-mail comprado. Use no site e aguarde o código aqui." : "Número comprado. Use no site e aguarde o código aqui."); carregarSaldo(); await carregarCarteira().catch(() => {}); desenhar(); atualizarPedidos();
     } catch (e) { msg(/saldo insuficiente/i.test(e.message) ? "Saldo insuficiente. Faça uma recarga por Pix acima." : e.message); }
     return;
   }
@@ -289,7 +294,7 @@ async function acao(el) {
     try {
       if (a === "cancelar") { await H.api(`hydrasms/${p.tipo}/cancelar/${encodeURIComponent(p.id)}`, { metodo: "POST" }); await carregarPedidos(); msg("", "Cancelado. O valor volta para o saldo."); }
       else { const novo = await H.api(`hydrasms/email/reutilizar/${encodeURIComponent(p.id)}`, { metodo: "POST" }); H.pedidos.unshift({ ...novo }); msg("", "Pedido de nova mensagem criado."); }
-      if (H.admin) carregarSaldo(); else await carregarCarteira(); desenhar();
+      carregarSaldo(); await carregarCarteira(); desenhar();
     } catch (e) { msg(e.message); }
   }
 }
@@ -302,7 +307,7 @@ export function montarHydraSms(S, aviso, api) {
     document.addEventListener("change", (ev) => { const el = ev.target.closest("[data-hs-change]"); if (!el || !document.getElementById("hsRaiz")) return; if (el.dataset.hsChange === "pais") { H.pais = el.value; H.busca = ""; carregarCatalogo(); } });
     document.addEventListener("input", (ev) => { const el = ev.target.closest("[data-hs-input]"); if (!el || !document.getElementById("hsRaiz")) return; if (el.dataset.hsInput === "busca-pedidos") { H.buscaPed = el.value; desenhar(); return; } if (el.dataset.hsInput === "periodo") { H.periodo = el.value; desenhar(); return; } if (el.dataset.hsInput === "busca-serv") { H.buscaServ = el.value; desenhar(); return; } if (el.dataset.hsInput === "busca") { H.busca = el.value; H.confirmar = ""; const l = document.getElementById("hsLista"); if (l) l.innerHTML = listaServicos(); } });
   }
-  const iniciar = async () => { H.aba = "email"; await carregarCarteira().catch((e) => msg(e.message)); await carregarPedidos().catch((e) => msg(e.message)); desenhar(); carregarSirius(); atualizarPedidos(); };
+  const iniciar = async () => { H.aba = "email"; await carregarSaldo().catch(() => {}); await carregarCarteira().catch((e) => msg(e.message)); await carregarPedidos().catch((e) => msg(e.message)); desenhar(); carregarSirius(); atualizarPedidos(); if (!H.precos) carregarDominios("instagram.com").catch(() => {}); };
   if (H.estado === null) {
     H.estado = {};
     api("hydrasms/estado").then((r) => { H.estado = r; H.admin = !!r.admin; desenhar(); if (r.sirius) iniciar(); }).catch((e) => { H.estado = { configurado: true }; msg(e.message); });

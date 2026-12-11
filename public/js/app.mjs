@@ -23,7 +23,7 @@ import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius8";
 import { vProxies, montarProxies } from "./proxies.mjs?v=1";
 import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=2";
-import { vCriador, montarCriador } from "./criador.mjs?v=21";
+import { vCriador, montarCriador } from "./criador.mjs?v=23";
 import { instalarIdioma, definirIdioma, idioma, traduzir } from "./idioma.mjs?v=1";
 import { vReelsMassa, montarReelsMassa } from "./reels-massa.mjs?v=1";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
@@ -61,7 +61,7 @@ import { definirPadraoStory } from "./story-padrao.mjs?v=1";
 import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=3";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs?v=cofre1";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
-import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.5-recusa5";
+import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.6-idioma";
 import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261205-moedas1";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import {procurarBotao} from './story-botao.mjs?v=1';
@@ -2522,18 +2522,17 @@ const abasPriv = (atual) => `<nav class="priv-abas" aria-label="Hydra Priv">${[[
 
 function irPara(hash) {
   let [aba, id] = hash.replace(/^#/, "").split("/");
-  // Conversas: #comentarios e #direct (respostas automáticas) são as duas partes da mesma aba
-  if (["comentarios", "direct", "mensagens"].includes(aba)) {
-    S.convParte = aba === "mensagens" ? "dms" : aba === "comentarios" ? "comentarios" : "respostas";
-    gravarLocal("estudio-conversas", S.convParte);
-    aba = "direct";
+  // Conversas e Importar perfil saíram do menu: link antigo cai no Dashboard.
+  if (["comentarios", "direct", "mensagens", "importar-perfil"].includes(aba)) {
+    aba = "semana";
+    id = undefined;
   }
   if (aba === "feed") aba = "posts";
   if (aba === "maturador") aba = "criador"; // a criação inteira vive na tela cheia do criador
   if (["pauta", "canvas", "resultados", "ranking"].includes(aba)) aba = "semana"; // telas retiradas do menu
   if(["bio-priv","priv-painel","remarketing","clientes","redirecionador"].includes(aba) && !S.modoHot)aba="semana";
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "bio-priv", "redirecionador", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "bio-priv", "redirecionador", "priv-painel", "remarketing", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {
     if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     checarExtensaoCompanion().then(()=>Promise.all([carregarCofreStory(),carregarAgendamentosStory()])).then(()=>{if(S.aba==="storylink"&&S.estado)render();});

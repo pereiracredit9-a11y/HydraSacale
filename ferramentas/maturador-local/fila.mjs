@@ -5,7 +5,7 @@ import {canonicoEmail} from '../../public/js/maturador-lote.mjs';
 // routine can overlap the next registration after the identity was confirmed.
 export class FilaLocal {
   constructor({limite,contas,executar,agora=Date.now,intervaloConfirmacoesMs=3000}) {
-    if(!Number.isInteger(limite)||limite<1||limite>5)throw Error('Escolha de 1 a 5 sessões.');
+    if(!Number.isInteger(limite)||limite<1||limite>50)throw Error('Escolha de 1 a 50 sessões.');
     this.id=randomUUID();this.limite=limite;this.executar=executar;this.agora=agora;
     this.itens=contas.map((c,i)=>({id:randomUUID(),indice:i,email:c.email,username:c.username,status:'pendente',nota:'Na fila',job:null}));
     this.ativos=new Map();this.caixas=new Map();this.caixasBloqueadas=new Set();this.encerrada=false;this.pausada=false;

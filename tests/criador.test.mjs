@@ -164,7 +164,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 
   assert.match(html, /data-aba="criador"/);
-  assert.match(html, /\/css\/criador\.css\?v=11/);
+  assert.match(html, /\/css\/criador\.css\?v=13/);
   assert.match(html, /\/css\/seletor\.css\?v=3/);
   assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
   assert.match(app, /criador: \(\) => vCriador\(\)/);
@@ -172,7 +172,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=11', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=3', '/js/criador.mjs?v=21']) {
+  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=13', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=3', '/js/criador.mjs?v=23']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -661,4 +661,42 @@ test('a troca de idioma está nos Ajustes e vale para a tela inteira', async () 
   assert.match(sw, /'\/js\/idioma\.mjs\?v=1'/, 'o módulo de idioma entra no cache do service worker');
   assert.match(css, /\.tema-previa\.idioma-previa/);
 });
+
+test('etapas do criador no desenho Mono Bots e sem seletor nativo', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+
+  // Cada etapa tem número, texto e bot; a aberta leva aria-current e a cor da etapa.
+  assert.match(tela, /passo-num/);
+  assert.match(tela, /passo-bot/);
+  assert.match(tela, /aria-current="step"/);
+  assert.match(tela, /CORES_PASSO/);
+  assert.match(css, /\.passos-criador \.passo\.atual,[\s\S]{0,80}\[aria-current="step"\]/);
+  assert.match(css, /\.botao-fantasma \{/, 'botão secundário não pode ficar no cinza nativo');
+
+  // Nada de <select> do sistema dentro do criador.
+  assert.doesNotMatch(tela, /<select/);
+  assert.match(tela, /nome: "stickerFoto"/);
+});
+
+test('auxiliar local abre quantas janelas quiser, até o teto de 50', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+  const servidor = await readFile(new URL('../ferramentas/maturador-local/servidor.mjs', import.meta.url), 'utf8');
+  const fila = await readFile(new URL('../ferramentas/maturador-local/fila.mjs', import.meta.url), 'utf8');
+
+  assert.match(tela, /const MAX_PARALELO = 50/);
+  assert.match(tela, /name="paraleloLivre"/);
+  assert.match(tela, /ESTUDIO_MAT_LOCAL_START/);
+  assert.match(tela, /ESTUDIO_MAT_LOCAL_PAIR/);
+  assert.match(tela, /ESTUDIO_MAT_LOCAL_STATUS/);
+  assert.match(tela, /function consultarAuxiliar/);
+  assert.match(tela, /function acompanharLocal/);
+  assert.match(tela, /limite: paralelo/);
+  assert.match(css, /\.auxiliar-local \{/);
+  assert.match(css, /\.simultaneas-livre/);
+  assert.match(servidor, /d\.limite>50/, 'o auxiliar aceita mais de 5 sessões');
+  assert.match(fila, /limite>50/);
+});
+
 

@@ -39,7 +39,7 @@ export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100
         if(fila&&!['concluido','concluido-com-erros','cancelado'].includes(fila.resumo().status))throw Error('Conclua ou cancele a fila atual.');
         const erros=validarLote(d.contas,{senhaPadrao:d.senha});if(erros.length)throw Error(erros[0]);
         if(d.confirmarLista!==true||d.config?.modo!=='nova'||d.contas.some(c=>!c.pulaLogin||c.tempTf||c.hydra&&!d.config.sirius)||d.config.sirius&&d.contas.some(c=>!c.hydra||!/@gmail\.com$/.test(c.email)))throw Error('Use Gmail/Outlook próprios já conectados e confirme a lista.');
-        if(!Number.isInteger(d.limite)||d.limite<1||d.limite>5)throw Error('Escolha de 1 a 5 sessões.');
+        if(!Number.isInteger(d.limite)||d.limite<1||d.limite>50)throw Error('Escolha de 1 a 50 sessões.');
         browser=browser||await abrirBrowser();abort=new AbortController();owner=d.ownerKey;entrada={config:d.config,senha:d.senha,confirmarLista:true};
         await Promise.allSettled([...handles.values()].map(h=>h.fecharContexto?.()));handles.clear();pedidos.clear();respostas.clear();
         fila=new FilaLocal({limite:d.limite,contas:d.contas,agora,executar:(item,f)=>rodar({browser,item,fila:f,entrada,mailbox,signal:abort.signal,reterSessoes:true,aoCriar:h=>handles.set(item.id,h)})});
