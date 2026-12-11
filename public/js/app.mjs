@@ -5,7 +5,6 @@ import {painelLocal,vencido,criarAtividade,criarRecuo,INTERVALO_SINCRONIA,INTERV
 import {vCampanhas,vRanking,vPerfilRanking,instalarGrowthTools} from './growth-tools.mjs';
 import {instalarRankingGeral} from './ranking-flutuante.mjs?v=7';
 import {vPainelPagamentos,instalarPainelPagamentos,carregarPagamentos} from './payments-view.mjs?v=2';
-import {vMaturador,instalarMaturador,carregarMaturador} from './maturador-view.mjs?v=6';
 import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mjs?v=4.192.0-r9';
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
@@ -23,8 +22,9 @@ import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mj
 import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius8";
 import { vProxies, montarProxies } from "./proxies.mjs?v=1";
-import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=1";
-import { vCriador, montarCriador } from "./criador.mjs?v=19";
+import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=2";
+import { vCriador, montarCriador } from "./criador.mjs?v=21";
+import { instalarIdioma, definirIdioma, idioma, traduzir } from "./idioma.mjs?v=1";
 import { vReelsMassa, montarReelsMassa } from "./reels-massa.mjs?v=1";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
@@ -207,14 +207,14 @@ function bioAutoSalvar(){
   },1500);
 }
 const redirecionadorPainel=instalarRedirecionador({S,api,render,aviso});
+instalarIdioma(); // antes de tudo: o idioma salvo vale para a tela inteira
 instalarEditorBio(()=>S.bioPriv,m=>{if(m)aviso(m,true);bioAutoSalvar();},api,render);
 instalarPainelPagamentos(S,api,render,aviso);
 if(typeof instalarGrowthTools==='function')instalarGrowthTools(()=>({owner:S.loginUsuario?.id||'local',integracao:S.integracaoId,conta:S.contaId}),api,render);
 instalarBibliotecaConteudo(()=>({owner:S.loginUsuario?.id||'local',integracaoId:S.integracaoId||'local',contaId:S.contaId||'local'}),api,render);
 instalarPostarTodoDia({getS:()=>S,render,aviso:m=>typeof aviso==='function'?aviso(m):0});
 import('./companion-atualizar-aviso.mjs?v=1').then(m=>m.instalarAvisoAtualizacao()).catch(()=>{});
-instalarSincronizacaoFotos(S,api,{atualizar:()=>{if(S.aba!=='maturador')render();},aviso});
-instalarMaturador(S,api,render,aviso,trocarContexto);
+instalarSincronizacaoFotos(S,api,{atualizar:()=>{if(S.aba!=='criador')render();},aviso});
 instalarMachine(S,api,render,aviso);
 const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
 async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+encodeURIComponent(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
@@ -2385,6 +2385,13 @@ function vAjustes() {
         ${[["dark", "Azul noturno", "O visual original, escuro com brilho azul.", "azul"], ["foxpriv", "Vermelho e preto", "Grafite e preto, com detalhes em vermelho.", "vermelho"], ["monobots", "Mono Bots", "Preto e branco, com bonequinhos coloridos.", "mono"]].map(([v, t, d, c]) => `<button type="button" class="tema-card" data-acao="tema" data-t="${v}" aria-pressed="${S.tema === v}"><span class="tema-previa ${c}" aria-hidden="true"><i></i><b></b></span><strong>${t}</strong><small>${d}</small></button>`).join("")}
       </div>
     </section>
+    <section class="cartao secao" id="config-idioma">
+      <h2>Idioma da plataforma</h2>
+      <p class="desc">Português ou inglês. A escolha vale para a plataforma inteira neste aparelho.</p>
+      <div class="tema-cards" role="group" aria-label="Idioma">
+        ${[["pt", "Português", "Português (Brasil)", "BR"], ["en", "English", "English (US)", "US"]].map(([v, t, d, sigla]) => `<button type="button" class="tema-card" data-acao="idioma" data-l="${v}" aria-pressed="${idioma() === v}"><span class="tema-previa idioma-previa" aria-hidden="true">${sigla}</span><strong>${t}</strong><small>${d}</small></button>`).join("")}
+      </div>
+    </section>
     <section class="cartao secao" id="config-sons">
       <h2>Sons e lembretes</h2>
       <p class="desc">Sons de toque e um lembrete amigável quando você fica um tempo sem mexer no Hydra Scale. Tudo é opcional e fica salvo neste aparelho.</p>
@@ -2424,7 +2431,7 @@ function render() {
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), maturador:()=>vMaturador(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, campanhas:vCampanhas, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   limparPrivVisual();
@@ -2496,7 +2503,6 @@ if (S.aba === "proxies") montarProxies(S, aviso, api);
   if (S.aba === "navegadores") montarNavegadores(S, aviso, api);
   if (S.aba === "reels-massa") montarReelsMassa(S, api, render, aviso);
   if (S.aba === "criador") montarCriador(S, aviso, api);
-  if (S.aba === "maturador") montarCriador(S, aviso, api);
   if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();
@@ -2506,7 +2512,6 @@ if (S.aba === "proxies") montarProxies(S, aviso, api);
   if(S.aba==="bio-priv" && S.bioBots===undefined)carregarBotsEntrega();
   if(S.aba==="bio-priv" && S.bioPriv && !S.bioPriv.carregando && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||(!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro)))carregarPagamentos(S,api,render);
   if(S.aba==="integracoes" && (S.pagamentos==null||S.pagamentos.owner!==(S.loginUsuario?.id||"local")||!S.pagamentos.integracoes&&!S.pagamentos.carregando&&!S.pagamentos.erro))carregarPagamentos(S,api,render);
-  if(S.aba==='maturador'&&(!S.maturador||S.maturador.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.maturador.dados&&!S.maturador.carregando&&!S.maturador.erro))carregarMaturador(S,api,render);
   if(S.aba==='machine'&&(!S.machine||S.machine.chave!==[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/')||!S.machine.cfg&&!S.machine.carregando&&!S.machine.erro))carregarMachine(S,api,render);
   if(S.aba==="clientes" && S.clientes===null)carregarClientes();
   if(S.aba==="clientes" && S.clientes && !S.clientes.carregando && !S.clientes.erro)desenharCalorBio(S.clientes,S.clientesFoco);
@@ -2524,10 +2529,11 @@ function irPara(hash) {
     aba = "direct";
   }
   if (aba === "feed") aba = "posts";
+  if (aba === "maturador") aba = "criador"; // a criação inteira vive na tela cheia do criador
   if (["pauta", "canvas", "resultados", "ranking"].includes(aba)) aba = "semana"; // telas retiradas do menu
   if(["bio-priv","priv-painel","remarketing","clientes","redirecionador"].includes(aba) && !S.modoHot)aba="semana";
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
-  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "maturador", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "bio-priv", "redirecionador", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "direct", "resultados", "biblioteca", "campanhas", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "bio-priv", "redirecionador", "priv-painel", "remarketing", "importar-perfil", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {
     if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     checarExtensaoCompanion().then(()=>Promise.all([carregarCofreStory(),carregarAgendamentosStory()])).then(()=>{if(S.aba==="storylink"&&S.estado)render();});
@@ -2895,6 +2901,14 @@ document.addEventListener("click", async (ev) => {
     return salvarGrade(dias.flatMap((dia) => horas.map((hora) => ({ dia, hora }))));
   }
   if (a === "tema") { definirTema(el.dataset.t); render(); return; }
+  if (a === "idioma") {
+    const alvo = el.dataset.l === "en" ? "en" : "pt";
+    // Inglês: liga o tradutor, redesenha e traduz o que já está na tela.
+    // Português: recarrega, porque a troca de texto não é reversível.
+    if (alvo === "en") { definirIdioma(alvo); instalarIdioma(); render(); traduzir(document.body); }
+    else { definirIdioma(alvo); location.reload(); }
+    return;
+  }
   if (a === "clnModo") { if (el.dataset.modo !== (S.clonador?.modo || "fixo")) salvarClonador({ modo: el.dataset.modo === "aleatorio" ? "aleatorio" : "fixo" }); return; }
   if (a === "sairConta") {
     return comBotao(el, async () => {

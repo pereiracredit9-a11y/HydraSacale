@@ -114,6 +114,8 @@ html select[multiple], html select[size]:not([size="1"]) { background-image: non
 .tema-previa.mono { --c: #fff; background: #000; }
 .tema-previa.mono i { background: radial-gradient(circle at 50% 24%, #2f80f5 0 9px, transparent 10px), radial-gradient(circle at 50% 54%, #2bb24c 0 9px, transparent 10px), radial-gradient(circle at 50% 82%, #9a55e8 0 9px, transparent 10px), #151518; }
 .tema-card strong { font-size: 14px; }
+/* Prévia do idioma: a sigla do país no lugar do desenho do tema. */
+.tema-previa.idioma-previa { height: 64px; display: grid; place-items: center; font: 800 22px var(--f-titulo, inherit); letter-spacing: .1em; color: var(--texto); background: linear-gradient(140deg, rgb(255 255 255 / 9%), transparent 65%), #0c0c11; }
 .tema-card small { color: var(--texto-3); font-size: 12px; }
 .fx-linha { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--linha); }
 .fx-linha:last-of-type { border-bottom: 0; }

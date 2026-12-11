@@ -3,7 +3,7 @@
 // O botão final entrega tudo ao Companion, que cria as contas no Chrome.
 import { pedirMaturador } from "./companion-request.mjs";
 import { convidarConforme, limparConvites } from "./convite-testador.mjs";
-import { seletor, instalarSeletores } from "./seletor.mjs?v=2";
+import { seletor, instalarSeletores } from "./seletor.mjs?v=3";
 import { PAISES, NOME_DO_PAIS, rotaDoPais } from "./paises.mjs?v=1";
 import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=3";
 // Criações simultâneas com uma única extensão: o auxiliar local abre um Chrome só
@@ -22,13 +22,30 @@ const PASSOS = [
 ];
 
 // Kit de figurinhas do Post Easy: o PNG entra na imagem e o texto vai na figurinha do link.
+// As "en" usam o mesmo modelo (pílula branca, link azul, emoji) com texto em inglês;
+// a última desenha a pílula com o texto que o usuário escrever.
 const STICKERS = [
   { id: "sticker_1", titulo: "SEGREDINHO", texto: "SEGREDINHO 😘" },
   { id: "sticker_2", titulo: "POSTEI TUDO AQUI", texto: "POSTEI TUDO AQUI" },
   { id: "sticker_3", titulo: "VEM ME VER", texto: "VEM ME VER 😍" },
   { id: "sticker_4", titulo: "PRESENTINHO", texto: "PRESENTINHO 🎁" },
   { id: "sticker_5", titulo: "NÃO ESPALHA", texto: "NÃO ESPALHA 🤫" },
+  { id: "sticker_en_1", titulo: "SECRET LINK", texto: "SECRET LINK 👀", idioma: "en", arquivo: "/img/stickers/sticker_en_1.svg" },
+  { id: "sticker_en_2", titulo: "MY LAST POST", texto: "MY LAST POST 🔥", idioma: "en", arquivo: "/img/stickers/sticker_en_2.svg" },
+  { id: "sticker_en_3", titulo: "COME SEE ME", texto: "COME SEE ME 😈", idioma: "en", arquivo: "/img/stickers/sticker_en_3.svg" },
+  { id: "sticker_en_4", titulo: "FREE GIFT", texto: "FREE GIFT 🎁", idioma: "en", arquivo: "/img/stickers/sticker_en_4.svg" },
+  { id: "sticker_en_5", titulo: "DON'T SHARE", texto: "DON'T SHARE 🤫", idioma: "en", arquivo: "/img/stickers/sticker_en_5.svg" },
+  { id: "sticker_en_6", titulo: "CLICK HERE", texto: "CLICK HERE 👉", idioma: "en", arquivo: "/img/stickers/sticker_en_6.svg" },
+  { id: "sticker_custom", titulo: "Seu texto", texto: "", idioma: "custom", arquivo: null },
 ];
+
+// Caminho do desenho de cada figurinha (PNG do kit ou SVG "gringa"). O texto livre
+// (sticker_custom) é desenhado na hora, então não tem arquivo.
+function arquivoDoSticker(id) {
+  const kit = STICKERS.find((k) => k.id === id);
+  if (kit) return kit.arquivo === null ? "" : kit.arquivo || `/img/stickers/${kit.id}.png`;
+  return `/img/stickers/${String(id || "").replace(/[^a-z0-9_]/gi, "")}.png`;
+}
 
 const SUGESTOES = ["SEGREDINHO 😘", "POSTEI TUDO AQUI", "VEM ME VER 😍", "MELHOR AQUI", "NÃO ESPERA", "LIBERADO HOJE"];
 
@@ -281,13 +298,24 @@ function cenaAparelho(id, usuario = "nova.conta") {
   const a = APARELHO_CENA[id] || APARELHO_CENA.ios;
   const semente = String(usuario || "conta").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "conta";
   const exemplo = `${a.classe}-${semente}-${String((semente.length * 7919) % 9000 + 1000)}`;
+  const arroba = String(usuario || "nova.conta").replace(/^@/, "") || "nova.conta";
   return `<div class="aparelho-cena ${a.classe}">
-    <div class="aparelho-moldura"><div class="aparelho-tela">
-      <span class="aparelho-notch" aria-hidden="true"></span>
-      <div class="aparelho-barra"><span>9:41</span><span aria-hidden="true">▮▮▮ ⌁</span></div>
-      <div class="aparelho-app"><span class="aparelho-avatar" aria-hidden="true"></span><b>@${esc(usuario || "nova.conta")}</b><small>${esc(a.rotulo)} · ${esc(a.so)}</small></div>
-      <div class="aparelho-hash"><span>X-IG-Device-ID</span><code>${esc(exemplo)}</code></div>
-    </div></div>
+    <span class="aparelho-glow" aria-hidden="true"></span>
+    <div class="aparelho-moldura">
+      <span class="aparelho-botao silencioso" aria-hidden="true"></span>
+      <span class="aparelho-botao volume" aria-hidden="true"></span>
+      <span class="aparelho-botao power" aria-hidden="true"></span>
+      <div class="aparelho-tela">
+        <span class="aparelho-notch" aria-hidden="true"></span>
+        <div class="aparelho-barra"><span>9:41</span><span aria-hidden="true">▮▮▮ ⌁</span></div>
+        <div class="aparelho-app">
+          <span class="aparelho-avatar" aria-hidden="true"></span>
+          <span class="aparelho-app-texto"><b>@${esc(arroba)}</b><small>${esc(a.rotulo)} · ${esc(a.so)}</small></span>
+        </div>
+        <div class="aparelho-hash"><span>X-IG-Device-ID</span><code>${esc(exemplo)}</code></div>
+        <span class="aparelho-home" aria-hidden="true"></span>
+      </div>
+    </div>
     <ul class="aparelho-dados">
       <li><span>Tela</span><b>${esc(a.tela)}</b></li>
       <li><span>Densidade</span><b>${esc(a.densidade)}</b></li>
@@ -402,7 +430,7 @@ function simultaneas(r) {
     <p class="ajuda">${esc(texto)}</p>
     ${
       bloqueado
-        ? `<p class="aviso-proxy">Com o ${esc(rotulo)} esta tela roda uma criação por vez: a extensão recusa uma segunda preparação no mesmo Chrome. Para 2 a 5 criações ao mesmo tempo com uma única extensão, use o <b>auxiliar local</b> em “Preparação pela extensão” → Sessões simultâneas; ou ligue o <a href="#navegadores">Dolphin Anty / AdsPower</a>.</p>`
+        ? `<p class="aviso-proxy">Com o ${esc(rotulo)} esta tela roda uma criação por vez: a extensão recusa uma segunda preparação no mesmo Chrome. Para 2 a 5 criações ao mesmo tempo, ligue o <a href="#navegadores">Dolphin Anty / AdsPower</a> — cada janela leva a sua conta.</p>`
         : ""
     }
   </div>`;
@@ -559,11 +587,13 @@ function passoStory(r) {
 
               <div class="sticker-bloco">
                 <span class="ajuda">Figurinha PNG pronta (entra na imagem; o link continua clicável):</span>
-                <div class="sticker-linha">${STICKERS.map(
-                  (k) => `<button type="button" class="sticker-preset${s.sticker === k.id ? " ativa" : ""}" data-acao="sticker" data-sticker="${k.id}" aria-pressed="${s.sticker === k.id}" title="${esc(k.titulo)}">
-                    <img src="/img/stickers/${k.id}.png" alt="${esc(k.titulo)}" loading="lazy" />
-                  </button>`
-                ).join("")}</div>
+                <div class="sticker-linha">${STICKERS.map((k) => {
+                  const ativa = s.sticker === k.id;
+                  const desenho = arquivoDoSticker(k.id);
+                  return `<button type="button" class="sticker-preset${ativa ? " ativa" : ""}${k.id === "sticker_custom" ? " sticker-preset-texto" : ""}" data-acao="sticker" data-sticker="${k.id}" aria-pressed="${ativa}" title="${esc(k.titulo)}">
+                    ${desenho ? `<img src="${esc(desenho)}" alt="${esc(k.titulo)}" loading="lazy" />` : `<span class="sticker-tile-texto">${esc((s.texto || "SEU TEXTO").toUpperCase().slice(0, 24))}</span>`}
+                  </button>`;
+                }).join("")}</div>
                 <small class="dica">${s.sticker ? `Selecionada: ${esc(STICKERS.find((k) => k.id === s.sticker)?.titulo || s.sticker)}` : "Nenhuma figurinha PNG: o Companion desenha a pílula do link."}</small>
               </div>
 
@@ -620,6 +650,10 @@ function passoStory(r) {
                     ],
                   })}</div>
                 ${campo("mencaoStory", "Marcar alguém (opcional)", s.mencao ? `@${s.mencao}` : "", { limite: 31, placeholder: "@parceiro", dica: "Só o @usuário — o Companion desenha a menção no Story." })}
+                <div class="mencao-figurinha${s.mencao ? "" : " vazia"}" data-mencao-preview aria-live="polite">
+                  <span class="mencao-figurinha-pilula">${esc(s.mencao ? `@${s.mencao}` : "@parceiro")}</span>
+                  <small>${s.mencao ? "É assim que a menção aparece no Story." : "A menção aparece no Story assim que você digitar o @."}</small>
+                </div>
               </div>
             </div>
 
@@ -1145,6 +1179,79 @@ async function bitmapDaBase(url) {
   return bitmapRemoto(url);
 }
 
+// Pílula branca com o link azul e o texto do usuário — o mesmo modelo das
+// figurinhas do kit (SECRET LINK 👀), mas com qualquer texto de até 30 letras.
+const AZUL_FIGURINHA = "#1a7fe8";
+
+function pilulaDoTexto(texto) {
+  const tela = document.createElement("canvas");
+  tela.width = 1024;
+  tela.height = 256;
+  const c = tela.getContext("2d");
+  c.fillStyle = "#ffffff";
+  c.beginPath();
+  c.roundRect(6, 6, 1012, 244, 60);
+  c.fill();
+  c.strokeStyle = AZUL_FIGURINHA;
+  c.lineWidth = 17;
+  c.lineCap = "round";
+  for (const passo of [0, 48]) {
+    c.save();
+    c.translate(194 + passo, 128);
+    c.rotate((-30 * Math.PI) / 180);
+    c.beginPath();
+    c.roundRect(-44, -34, 88, 68, 34);
+    c.stroke();
+    c.restore();
+  }
+  c.fillStyle = AZUL_FIGURINHA;
+  c.font = '800 84px Inter, "Segoe UI", Arial, sans-serif';
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(String(texto || "").trim().toUpperCase().slice(0, 30) || "SEU TEXTO", 560, 132, 740);
+  return tela;
+}
+
+// Menção do Story: pílula branca logo acima da figurinha — igual ao que o
+// Companion publica, só que desenhada aqui para a prévia mostrar na hora.
+function desenharMencao(ctx, s, referencia) {
+  const usuario = `@${String(s.mencao || "").trim().replace(/^@/, "")}`;
+  if (usuario === "@") return null;
+  const escala = (Number(s.figurinha?.escala) || 100) / 100;
+  ctx.font = `700 ${42 * escala}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const largura = Math.min(940, ctx.measureText(usuario).width + 84 * escala);
+  const altura = 100 * escala;
+  const centroY = referencia?.y ?? (Number(s.figurinha?.y) || 72) * 19.2;
+  const acima = (referencia?.altura ?? 136 * escala) / 2 + 28 * escala;
+  const y = Math.max(altura / 2 + 8, Math.min(1920 - altura / 2, centroY - acima - altura / 2));
+  const x = 540;
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.roundRect(x - largura / 2, y - altura / 2, largura, altura, 26 * escala);
+  ctx.fill();
+  ctx.fillStyle = "#111827";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(usuario, x, y, largura - 60 * escala);
+  return { x: x / 1080, y: y / 1920, width: largura / 1080, height: altura / 1920 };
+}
+
+// Chip que mostra, no formulário, como a menção vai sair no Story.
+function atualizarMencaoNaTela(valor) {
+  const caixa = document.querySelector("[data-mencao-preview]");
+  if (!caixa) return;
+  const usuario = String(valor || "").trim().replace(/^@/, "").toLowerCase();
+  caixa.classList.toggle("vazia", !usuario);
+  const pilula = caixa.querySelector(".mencao-figurinha-pilula");
+  if (pilula) pilula.textContent = `@${usuario || "parceiro"}`;
+  const nota = caixa.querySelector("small");
+  if (nota) {
+    nota.textContent = usuario
+      ? "É assim que a menção aparece no Story."
+      : "A menção aparece no Story assim que você digitar o @.";
+  }
+}
+
 function desenharFigurinha(ctx, s) {
   const f = s.figurinha || {};
   const escala = (Number(f.escala) || 100) / 100;
@@ -1162,31 +1269,18 @@ function desenharFigurinha(ctx, s) {
   ctx.textAlign = "left";
   ctx.fillText("↗", x - largura / 2 + 35 * escala, y);
   ctx.fillText(String(s.texto || "").trim(), x - largura / 2 + 100 * escala, y, Math.max(1, largura - 130 * escala));
-  if (s.mencao) {
-    ctx.font = "700 42px system-ui, -apple-system, sans-serif";
-    const usuario = `@${String(s.mencao).replace(/^@/, "")}`;
-    const mw = Math.min(980, ctx.measureText(usuario).width + 80);
-    const mx = 540;
-    const my = Math.max(50, Math.min(1870, y - altura / 2 - 70));
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.roundRect(mx - mw / 2, my - 50, mw, 100, 22);
-    ctx.fill();
-    ctx.fillStyle = "#111827";
-    ctx.textAlign = "center";
-    ctx.fillText(usuario, mx, my, mw - 50);
-  }
+  if (s.mencao) desenharMencao(ctx, s, { y, altura });
 }
 
 // Devolve o retângulo normalizado da figurinha (o mesmo que vira o hotspot clicável).
 async function desenharSticker(ctx, sticker, s) {
   if (!sticker) return null;
+  const f = s.figurinha || {};
+  const escala = (Number(f.escala) || 100) / 100;
+  const largura = Math.min(820, 560 * escala);
   try {
-    const img = await bitmapDe(`/img/stickers/${sticker}.png`);
-    const escala = (Number(s.figurinha?.escala) || 100) / 100;
-    const largura = Math.min(820, 560 * escala);
+    const img = sticker === "sticker_custom" ? pilulaDoTexto(s.texto) : await bitmapDe(arquivoDoSticker(sticker));
     const altura = (img.height / img.width) * largura;
-    const f = s.figurinha || {};
     const x = Math.max(largura / 2, Math.min(1080 - largura / 2, (Number(f.x) || 50) * 10.8));
     const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 72) * 19.2));
     ctx.drawImage(img, x - largura / 2, y - altura / 2, largura, altura);
@@ -1222,6 +1316,9 @@ async function desenharPrevia() {
   const s = cfgDaFoto(Math.min(H.previaIndice || 0, Math.max(0, stories().length - 1)));
   const png = await desenharSticker(ctx, s.sticker, s);
   if (!png) desenharFigurinha(ctx, s);
+  // Com figurinha PNG/texto livre a imagem composta não leva a menção (o Companion
+  // desenha a dele); na prévia ela aparece para conferir o @.
+  else if (s.mencao) desenharMencao(ctx, s, { y: png.y * 1920, altura: png.height * 1920 });
 }
 function storyDoDom() {
   const q = (n) => document.querySelector(`[data-criador] [name="${n}"]`);
@@ -1406,7 +1503,7 @@ async function iniciar(aviso) {
   const navegador = motorDoNavegador();
   if (paralelo > 1 && !navegador.antiDetect) {
     throw Error(
-      `Esta tela roda uma criação por vez no ${navegador.rotulo}: a extensão recusa uma segunda preparação no mesmo Chrome. Para ${paralelo} ao mesmo tempo com uma única extensão, use o auxiliar local em “Preparação pela extensão” → Sessões simultâneas; ou ligue o Dolphin/AdsPower em Navegadores.`
+      `Esta tela roda uma criação por vez no ${navegador.rotulo}: a extensão recusa uma segunda preparação no mesmo Chrome. Para ${paralelo} ao mesmo tempo, ligue o Dolphin Anty ou o AdsPower em Navegadores.`
     );
   }
 
@@ -2089,6 +2186,7 @@ export function montarCriador(S, aviso, api) {
           const saida = document.querySelector("[data-saida-escopo]");
           if (saida) saida.textContent = `${alvo.value}%`;
         }
+        if (alvo.name === "mencaoStory") atualizarMencaoNaTela(alvo.value);
         agendarPrevia();
       }
     });

@@ -1,7 +1,7 @@
 // Navegadores anti-detect: Dolphin Anty e AdsPower na API local da máquina.
 // A tela configura porta/token (o token nunca volta inteiro), testa a conexão,
 // cria o perfil já com o proxy do pool e o fingerprint do aparelho, e abre/fecha.
-import { seletor, instalarSeletores } from "./seletor.mjs?v=2";
+import { seletor, instalarSeletores } from "./seletor.mjs?v=3";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -18,16 +18,20 @@ const H = {
   raiz: null,
 };
 
-const MOTORES = [
-  ["companion", "Companion", "Extensão no seu Chrome. Sem navegador externo."],
-  ["dolphin", "Dolphin Anty", "API local em 127.0.0.1:3001 com token pessoal."],
-  ["adspower", "AdsPower", "API local em 127.0.0.1:50325 com API Key."],
-];
-
 const RETENCAO = [
   ["keep", "Manter o perfil salvo", "Abre de novo quando quiser; reserva uma vaga no navegador."],
   ["close", "Apagar depois do lote", "Fecha e remove o perfil para liberar espaço."],
 ];
+
+// Sem seletor de "tipo": o motor é o que estiver conectado nesta máquina.
+function motorAtivo() {
+  const c = H.config || {};
+  if (c.motor === "dolphin" && c.dolphin?.conectado) return "dolphin";
+  if (c.motor === "adspower" && c.adspower?.conectado) return "adspower";
+  if (c.dolphin?.conectado) return "dolphin";
+  if (c.adspower?.conectado) return "adspower";
+  return "companion";
+}
 
 function aparelhos() {
   const lista = H.config?.aparelhos || {};
@@ -40,13 +44,16 @@ function selo(on, textoOk, textoOff) {
 
 function cartaoMotor() {
   const c = H.config || {};
+  const motor = motorAtivo();
+  const rotulo = motor === "dolphin" ? "Dolphin Anty" : motor === "adspower" ? "AdsPower" : "Companion";
   return `<section class="cartao">
     <div class="sem-topo"><div><span class="eyebrow">Motor da operação</span><h2>Onde a conta nasce</h2>
-      <p class="ajuda">O Companion continua sendo o cérebro. Dolphin e AdsPower entram como o navegador que carrega o fingerprint, o proxy e a extensão.</p></div>
-      ${selo(c.motor === "companion" || (c.motor === "dolphin" ? c.dolphin?.conectado : c.adspower?.conectado), "Pronto", "Sem conexão")}</div>
-    <div class="chips-linha">${MOTORES.map(
-      ([id, titulo, nota]) => `<button type="button" class="chip-opcao${c.motor === id ? " ativa" : ""}" data-acao="motor" data-valor="${id}" title="${esc(nota)}"><b>${esc(titulo)}</b><small>${esc(nota)}</small></button>`
-    ).join("")}</div>
+      <p class="ajuda">${
+        motor === "companion"
+          ? "A conta nasce na aba do seu Chrome, com a extensão do Companion. Conecte o Dolphin Anty ou o AdsPower abaixo para abrir cada conta no próprio perfil."
+          : `A conta nasce no perfil do ${esc(rotulo)}, com proxy, fingerprint e extensão — o Companion conduz o cadastro na janela aberta.`
+      }</p></div>
+      <span class="selo selo-ok">${esc(rotulo)}</span></div>
     <div class="campo"><span>Aparelho / fingerprint</span>${`<div class="chips-linha">${aparelhos()
       .map(([id, titulo, nota]) => `<button type="button" class="chip-opcao${c.aparelho === id ? " ativa" : ""}" data-acao="aparelho" data-valor="${id}"><b>${esc(titulo)}</b><small>${esc(nota)}</small></button>`)
       .join("")}</div>`}</div>
@@ -60,7 +67,7 @@ function cartaoMotor() {
 
 function cartaoDolphin() {
   const d = H.config?.dolphin || {};
-  const automacao = H.config?.motor === "dolphin";
+  const automacao = motorAtivo() === "dolphin";
   return `<section class="cartao navegador-caixa${automacao ? " ativa" : ""}">
     <div class="navegador-topo">
       <div><span class="eyebrow">Dolphin Anty · local</span><h3>API do seu computador</h3>
@@ -80,7 +87,7 @@ function cartaoDolphin() {
 
 function cartaoAdsPower() {
   const a = H.config?.adspower || {};
-  const automacao = H.config?.motor === "adspower";
+  const automacao = motorAtivo() === "adspower";
   return `<section class="cartao navegador-caixa${automacao ? " ativa" : ""}">
     <div class="navegador-topo">
       <div><span class="eyebrow">AdsPower · local</span><h3>Local API</h3>
@@ -105,12 +112,11 @@ function cartaoAdsPower() {
 }
 
 function cartaoPerfis() {
-  const c = H.config || {};
-  const motor = ["dolphin", "adspower"].includes(H.motorPerfis) ? H.motorPerfis : c.motor === "dolphin" || c.motor === "adspower" ? c.motor : "";
-  if (!motor) {
+  const motor = motorAtivo();
+  if (motor === "companion") {
     return `<section class="cartao">
       <div class="sem-topo"><div><span class="eyebrow">Perfis</span><h2>Criar e abrir perfis</h2></div></div>
-      <p class="ajuda">Escolha Dolphin Anty ou AdsPower como motor para criar perfis com proxy e fingerprint. No Companion, a conta nasce na aba do seu Chrome.</p>
+      <p class="ajuda">Conecte o Dolphin Anty ou o AdsPower acima para criar perfis com proxy e fingerprint. No Companion, a conta nasce na aba do seu Chrome.</p>
     </section>`;
   }
   const proxies = (H.proxies || []).filter((p) => p.status === "ativa");
@@ -217,10 +223,6 @@ export function montarNavegadores(S, aviso, api) {
       const acao = botao.dataset.acao;
       try {
         if (acao === "recarregar") return await carregar();
-        if (acao === "motor") {
-          await salvar({ motor: botao.dataset.valor }, `Motor: ${botao.dataset.valor}.`);
-          return;
-        }
         if (acao === "aparelho") {
           await salvar({ aparelho: botao.dataset.valor }, `Aparelho: ${botao.dataset.valor}.`);
           return;

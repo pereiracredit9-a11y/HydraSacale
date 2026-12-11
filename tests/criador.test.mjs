@@ -11,6 +11,7 @@ import {AREAS} from '../public/js/mono-bots.mjs';
 import {exifApp1} from '../public/js/criador-midia.mjs';
 import {Navegadores} from '../lib/navegadores.mjs';
 import {linkCloakado} from '../lib/cloaker-link.mjs';
+import {FRASES, idioma, definirIdioma} from '../public/js/idioma.mjs';
 
 function workspaceFalso() {
   const dados = new Map();
@@ -163,15 +164,15 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 
   assert.match(html, /data-aba="criador"/);
-  assert.match(html, /\/css\/criador\.css\?v=9/);
-  assert.match(html, /\/css\/seletor\.css\?v=2/);
+  assert.match(html, /\/css\/criador\.css\?v=11/);
+  assert.match(html, /\/css\/seletor\.css\?v=3/);
   assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
   assert.match(app, /criador: \(\) => vCriador\(\)/);
   assert.match(app, /S\.aba === "criador"\) montarCriador/);
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=2', '/css/criador.css?v=9', '/css/maturador-criar.css?v=4', '/js/seletor.mjs?v=2', '/js/criador-midia.mjs?v=3', '/js/criador.mjs?v=19', '/js/maturador-view.mjs?v=6']) {
+  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=11', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=3', '/js/criador.mjs?v=21']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -179,28 +180,20 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.equal(cores.filter((c) => c === AREAS.criador[1]).length, 1, 'cor exclusiva da área');
 });
 
-test('o maturador abre pelo criar conta, sem o bloco de operação antigo', async () => {
-  const view = await readFile(new URL('../public/js/maturador-view.mjs', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../public/css/maturador-criar.css', import.meta.url), 'utf8');
+test('a criação inteira vive na tela cheia do criador, sem o maturador paralelo', async () => {
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-
-  assert.match(view, /matp-cabeca/);
-  assert.match(view, /matp-trilha/);
-  assert.match(view, /matp-lateral/);
-  assert.match(view, /data-resumo="figurinha"/);
-  assert.match(view, /vCriador\(\{\s*embutido:\s*true\s*\}\)/);
-  assert.match(view, /matp-etapa/);
-  assert.doesNotMatch(view, /matp-operacao/, 'operação antiga saiu do palco');
-  assert.doesNotMatch(view, /vDashboard\(/, 'dashboard antigo não é mais renderizado');
-  assert.match(view, /vContaPublicacao/);
-  assert.match(view, /"rotina", "04", "Rotina"/);
-  assert.match(view, /import \{vCriador, montarCriador\} from '\.\/criador\.mjs/);
-  assert.match(css, /\.matp \.matp-cabeca/);
-  assert.doesNotMatch(css, /\.matp \.matp-operacao/);
-  assert.match(html, /\/css\/maturador-criar\.css\?v=4/);
-
   const app = await readFile(new URL('../public/js/app.mjs', import.meta.url), 'utf8');
-  assert.match(app, /S\.aba === "maturador"\) montarCriador/, 'a criação também monta dentro do maturador');
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+
+  // Um único caminho de criação: a aba Maturador saiu do menu e o link antigo cai no criador.
+  assert.doesNotMatch(html, /data-aba="maturador"/);
+  assert.doesNotMatch(html, /maturador-criar\.css/);
+  assert.match(html, /data-aba="criador"/);
+  assert.match(app, /if \(aba === "maturador"\) aba = "criador"/);
+  assert.doesNotMatch(app, /maturador-view\.mjs/);
+  assert.doesNotMatch(app, /vMaturador|instalarMaturador|carregarMaturador/);
+  assert.doesNotMatch(tela, /Prepara[çc][ãa]o pela extens[ãa]o/, 'a receita não manda mais para a preparação pela extensão');
+  assert.match(tela, /Dolphin Anty \/ AdsPower/);
 });
 
 test('figurinha do story guarda cor, texto, escala e posição validados', async () => {
@@ -430,6 +423,37 @@ test('a tela do criador mostra ZIP, prévia do perfil, aparelho e repetição', 
   assert.match(css, /touch-action: none/);
 });
 
+test('figurinhas: kit gringo no mesmo modelo, texto livre e menção em pílula', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+
+  // Kit em inglês com arquivo próprio (SVG) + a figurinha que desenha o texto do usuário.
+  assert.match(tela, /sticker_en_1/);
+  assert.match(tela, /\/img\/stickers\/sticker_en_1\.svg/);
+  assert.match(tela, /id: "sticker_custom"/);
+  assert.match(tela, /function arquivoDoSticker/);
+  assert.match(tela, /function pilulaDoTexto/);
+  assert.match(tela, /sticker === "sticker_custom" \? pilulaDoTexto/);
+  assert.doesNotMatch(tela, /\/img\/stickers\/\$\{sticker\}\.png/, 'cada figurinha resolve o próprio arquivo');
+
+  // Menção aparece na tela como pílula, além de ir para a prévia.
+  assert.match(tela, /class="mencao-figurinha/);
+  assert.match(tela, /function atualizarMencaoNaTela/);
+  assert.match(tela, /function desenharMencao/);
+  assert.match(css, /\.mencao-figurinha-pilula/);
+  assert.match(css, /\.sticker-tile-texto/);
+});
+
+test('seletor longo abre com lupa para pesquisar', () => {
+  const html = seletor({ nome: 'regiao', opcoes: Array.from({ length: 30 }, (_, i) => ({ v: 'p' + i, t: 'País ' + i, iso: 'BR' })) });
+  assert.match(html, /data-busca="1"/);
+  assert.match(html, /class="sel-filtro"/);
+  assert.match(html, /class="sel-menu"/);
+  assert.match(html, /sel-vazio/);
+  const curto = seletor({ nome: 'x', opcoes: [{ v: 'a', t: 'A' }] });
+  assert.doesNotMatch(curto, /sel-filtro/);
+});
+
 test('cloaker do Story só devolve link que existe e está publicado no redirecionador', async () => {
   const bio = (extra = {}) => ({
     config: async () => ({
@@ -584,3 +608,57 @@ test('campanha da Rotina usa a mesma Biblioteca que a aba já carregou', async (
   assert.match(lib, /export async function adicionarContasACampanha/);
   assert.match(lib, /adicionarContasACampanha\(c\.id,novos\)/, 'o botão da Biblioteca usa a mesma função');
 });
+
+test('idioma da plataforma: PT por padrão e inglês no menu, no criador e nos ajustes', async () => {
+  // O dicionário cobre as frases visíveis: menu, topo, criador, navegadores e ajustes.
+  for (const frase of ['Dashboard', 'Criador', 'Navegadores', 'Ajustes', 'Criações simultâneas', 'País da navegação', 'Onde a conta nasce', 'Mono Bots', 'Idioma da plataforma']) {
+    assert.ok(FRASES[frase], 'falta tradução para: ' + frase);
+  }
+  for (const [pt, en] of Object.entries(FRASES)) {
+    assert.ok(en.trim().length > 0, 'tradução vazia: ' + pt);
+  }
+  // Palavras que já são iguais nos dois idiomas continuam no dicionário de propósito.
+  assert.equal(FRASES["Criador"], "Creator");
+  assert.equal(FRASES["Criações simultâneas"], "Simultaneous creations");
+
+  // Sem escolha salva, a plataforma abre em português.
+  assert.equal(idioma(), 'pt');
+  // Guardado como "en", a leitura devolve inglês (o storage pode não existir fora do navegador).
+  const antes = globalThis.localStorage;
+  const guardado = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (guardado.has(k) ? guardado.get(k) : null),
+    setItem: (k, v) => guardado.set(k, String(v)),
+  };
+  try {
+    definirIdioma('en');
+    assert.equal(idioma(), 'en');
+    definirIdioma('pt');
+    assert.equal(idioma(), 'pt');
+    definirIdioma('qualquer');
+    assert.equal(idioma(), 'pt', 'valor inválido volta para português');
+  } finally {
+    if (antes === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = antes;
+  }
+});
+
+test('a troca de idioma está nos Ajustes e vale para a tela inteira', async () => {
+  const app = await readFile(new URL('../public/js/app.mjs', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/foxpriv-ui.css', import.meta.url), 'utf8');
+
+  assert.match(app, /import \{ instalarIdioma, definirIdioma, idioma, traduzir \} from "\.\/idioma\.mjs/);
+  assert.match(app, /instalarIdioma\(\);/, 'o idioma salvo liga já na abertura');
+  assert.match(app, /id="config-idioma"/);
+  assert.match(app, /data-acao="idioma" data-l="\$\{v\}"/);
+  assert.match(app, /if \(a === "idioma"\)/);
+  assert.match(app, /definirIdioma\(alvo\); location\.reload\(\)/, 'voltar para PT recarrega a tela');
+  assert.match(app, /render\(\); traduzir\(document\.body\)/, 'inglês traduz o que já está na tela');
+
+  assert.match(html, /foxpriv-ui\.css\?v=4/);
+  assert.match(sw, /'\/js\/idioma\.mjs\?v=1'/, 'o módulo de idioma entra no cache do service worker');
+  assert.match(css, /\.tema-previa\.idioma-previa/);
+});
+
