@@ -175,3 +175,56 @@ test("css público: oferta rola dentro do cartão, esconde o Gerar após o Pix e
   const ed = await readFile(new URL("../public/css/bio-editor.css", import.meta.url), "utf8");
   assert.match(ed, /@media\(min-width:1101px\)\{\s*\.bio-studio-workspace\{grid-template-columns:minmax\(460px,1\.4fr\) minmax\(330px,\.6fr\)/);
 });
+
+test("cloaker do Criador cria o destino no redirecionador e publica sozinho", async (t) => {
+  const raiz = await mkdtemp(path.join(os.tmpdir(), "estudio-bio-cloaker-"));
+  t.after(() => rm(raiz, { recursive: true, force: true }));
+  const e = new Estudio(pastas(raiz)), manager = { base: pastas(raiz), cloud: false };
+  const b = new BioPriv(e, manager, "dono");
+  await b.salvar(config());
+
+  // Página nunca publicada e destino fora do redirecionador: o lote não pode parar.
+  const primeiro = await linkCloakado({ bio: b, origem: "https://painel.exemplo.com/", destino: "https://t.me/meu_bot?start=1" });
+  assert.equal(primeiro.criado, true);
+  assert.match(primeiro.url, /^https:\/\/painel\.exemplo\.com\/r\/r[0-9a-z]{1,12}\/[a-z0-9-]+$/);
+  assert.equal(primeiro.link.cloaker, true);
+
+  const cfg = await b.config();
+  assert.equal(cfg.redirecionadores.length, 1);
+  assert.equal(cfg.redirecionadores[0].destino, "https://t.me/meu_bot?start=1");
+  assert.equal(cfg.redirecionadores[0].cloaker.ativo, true, "criado já com o cloaker ligado");
+  assert.ok(cfg.publicada, "a página foi publicada para o link abrir");
+
+  // Repetir o mesmo destino reaproveita o link, sem duplicar e sem republicar.
+  const denovo = await linkCloakado({ bio: b, origem: "https://painel.exemplo.com", destino: "https://t.me/meu_bot?start=1/#topo" });
+  assert.equal(denovo.criado, undefined);
+  assert.equal(denovo.url, primeiro.url);
+  assert.equal((await b.config()).redirecionadores.length, 1);
+
+  // Outro destino entra ao lado do primeiro.
+  await linkCloakado({ bio: b, origem: "https://painel.exemplo.com", destino: "https://example.com/checkout" });
+  assert.equal((await b.config()).redirecionadores.length, 2);
+
+  // Destino inválido continua recusado com mensagem clara.
+  await assert.rejects(() => linkCloakado({ bio: b, origem: "https://painel.exemplo.com", destino: "javascript:alert(1)" }), /https:\/\/|tg:\/\//);
+});import {linkCloakado} from '../lib/cloaker-link.mjs';
+
+test("sem a bio pronta, o cloaker publica só o redirecionador e segue o lote", async (t) => {
+  const raiz = await mkdtemp(path.join(os.tmpdir(), "estudio-bio-so-redir-"));
+  t.after(() => rm(raiz, { recursive: true, force: true }));
+  const e = new Estudio(pastas(raiz)), manager = { base: pastas(raiz), cloud: false };
+  const b = new BioPriv(e, manager, "dono");
+  const antes = await b.config();
+  assert.equal(antes.publicada, null);
+  await assert.rejects(() => b.publicar(), /Pix/, "a bio pronta ainda não passa (falta a chave Pix)");
+
+  const r = await linkCloakado({ bio: b, origem: "https://painel.exemplo.com", destino: "https://t.me/meu_bot?start=9" });
+  assert.equal(r.criado, true);
+  const depois = await b.config();
+  assert.ok(depois.publicada, "publicou sem exigir a bio pronta");
+  assert.deepEqual(depois.rascunho.botoes.map(x => x.id), antes.rascunho.botoes.map(x => x.id), "o rascunho do dono não foi trocado");
+
+  const pagina = await BioPriv.redirecionadoresPublicos(manager, r.url.split("/r/")[1].split("/")[0]);
+  assert.ok(pagina, "o /r/ responde pela página publicada");
+  assert.equal(pagina.links[0].destino, "https://t.me/meu_bot?start=9");
+});

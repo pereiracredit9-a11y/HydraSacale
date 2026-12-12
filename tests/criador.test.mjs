@@ -206,7 +206,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=18', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=38']) {
+  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=18', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=39']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -513,7 +513,7 @@ test('seletor longo abre com lupa para pesquisar', () => {
   assert.doesNotMatch(curto, /sel-filtro/);
 });
 
-test('cloaker do Story só devolve link que existe e está publicado no redirecionador', async () => {
+test('cloaker do Story usa o link existente e, sem ele, cria o destino no redirecionador', async () => {
   const bio = (extra = {}) => ({
     config: async () => ({
       rascunho: {id: extra.id || 'pagina-1'},
@@ -528,10 +528,12 @@ test('cloaker do Story só devolve link que existe e está publicado no redireci
   const ok = await linkCloakado({bio: bio(), origem: 'https://painel.exemplo.com/', destino: destino + '/#topo'});
   assert.match(ok.url, /^https:\/\/painel\.exemplo\.com\/r\/r[0-9a-z]{1,12}\/oferta$/);
   assert.equal(ok.link.cloaker, true);
+  assert.equal(ok.criado, undefined);
 
+  // Sem o link salvo e sem como criar (bio de teste), a recusa continua clara.
   await assert.rejects(() => linkCloakado({bio: bio(), origem: 'https://x.com', destino: 'https://outro.com'}), /não está no redirecionador/);
+  await assert.rejects(() => linkCloakado({bio: bio(), origem: 'https://x.com', destino: 'https://outro.com', automatico: false}), /não está no redirecionador/);
   await assert.rejects(() => linkCloakado({bio: bio({publicada: false}), origem: 'https://x.com', destino}), /Publique a página/);
-  await assert.rejects(() => linkCloakado({bio: bio({redirecionadores: []}), origem: 'https://x.com', destino}), /redirecionador está vazio/);
   await assert.rejects(() => linkCloakado({bio: bio(), origem: 'https://x.com', destino: '   '}), /Informe o link do Story/);
 });
 

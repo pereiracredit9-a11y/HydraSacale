@@ -1946,7 +1946,7 @@ async function iniciar(aviso) {
       pintar();
       const cloak = await H.api("criador/cloaker", { metodo: "POST", corpo: { destino: receita.story.link } });
       linkStory = cloak.url;
-      logar("ok", `link cloakado: ${cloak.url}`);
+      logar("ok", cloak.criado ? `destino salvo no redirecionador com cloaker: ${cloak.url}` : `link cloakado: ${cloak.url}`);
     }
     logar("info", "compondo o Story (figurinha + link)");
     pintar();
