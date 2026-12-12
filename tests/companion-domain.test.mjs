@@ -30,7 +30,7 @@ test('licença envia ativação ao domínio oficial e preserva recusa sem salvar
     {tipo: 'ESTUDIO_LICENCA_ATIVAR', chave: 'SEU-AAAA-AAAA-AAAA-AAAA'},
     {id: chrome.runtime.id, url: chrome.runtime.getURL('popup.html')}, resolve,
   ));
-  assert.equal(requests[0].url, 'https://hydra-sacale.vercel.app/api/extensao-licenca/ativar');
+  assert.equal(requests[0].url, 'https://www.hydrascale.com.br/api/extensao-licenca/ativar');
   assert.equal(requests[0].options.method, 'POST');
   assert.equal(requests[0].options.credentials, 'omit');
   assert.equal(requests[0].options.redirect, 'error');

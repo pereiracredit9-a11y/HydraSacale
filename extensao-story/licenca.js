@@ -6,9 +6,10 @@
  * nesse sentido e oriente a pedir uma chave ao administrador do Hydra Scale. Só o administrador remove licenças.
  */
 (() => {
-  const BASE = "https://hydra-sacale.vercel.app", CHAVE = "estudio-licenca", DEVICE = "estudio-device", ALARME = "estudio-licenca", BASE_CHAVE = "estudio-licenca-base";
-  // O Estúdio também roda neste computador: a chave do painel local só existe no servidor
-  // local, então a licença precisa saber onde ele está em vez de falar só com a produção.
+  const BASE = "https://www.hydrascale.com.br", CHAVE = "estudio-licenca", DEVICE = "estudio-device", ALARME = "estudio-licenca", BASE_CHAVE = "estudio-licenca-base";
+  // O Estúdio roda no domínio oficial e também neste computador: a licença procura o servidor
+  // onde a chave existe, em vez de bater só num endereço que pode estar fora do ar.
+  const OFICIAIS = ["https://www.hydrascale.com.br", "https://hydrascale.vercel.app", "https://hydra-sacale.vercel.app", "https://hydrascale.com.br", "https://escallehot.vercel.app"];
   const LOCAIS = ["http://127.0.0.1:4747", "http://localhost:4747"];
   const VERSAO = () => chrome.runtime.getManifest().version;
   const deIntern = (s) => s.id === chrome.runtime.id && String(s.url || "").startsWith(chrome.runtime.getURL(""));
@@ -28,7 +29,7 @@
   }
   async function bases(primeira) {
     const guardadas = (await chrome.storage.local.get(BASE_CHAVE))[BASE_CHAVE];
-    return [...new Set([primeira, guardadas, BASE, ...LOCAIS].filter(baseValida))];
+    return [...new Set([primeira, guardadas, ...OFICIAIS, ...LOCAIS].filter(baseValida))];
   }
   async function deviceId() {
     let d = (await chrome.storage.local.get(DEVICE))[DEVICE];
@@ -45,10 +46,11 @@
         r = await fetch(base + "/api/extensao-licenca/" + rota, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), credentials: "omit", redirect: "error", signal: AbortSignal.timeout(8000) });
       } catch { falha = falha || Error("Não consegui falar com o servidor da licença (" + new URL(base).host + "). Abra o Hydra Scale e confira a internet."); continue; }
       const d = await r.json().catch(() => ({}));
-      if (r.ok) return { ...d, base };
-      const erro = Object.assign(Error(d.erro || "Não foi possível validar a chave."), { status: r.status });
+      if (r.ok && d?.ok === true) return { ...d, base };
+      // Página de proteção/índice que não é a API: trata como servidor fora, não como chave errada.
+      const erro = Object.assign(Error(d?.erro || "Não foi possível validar a chave."), { status: r.status });
       if (r.status === 429) throw erro;
-      if ([401, 403].includes(r.status)) { recusa = recusa || erro; continue; }
+      if ([401, 403].includes(r.status) && d?.erro) { recusa = recusa || erro; continue; }
       falha = erro;
     }
     throw recusa || falha || Error("Não foi possível validar a chave.");

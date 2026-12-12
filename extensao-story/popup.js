@@ -23,7 +23,7 @@ async function baseDoEstudio() {
     const [t] = await chrome.tabs.query({ active: true, currentWindow: true }), u = new URL(t?.url || "");
     if (["localhost", "127.0.0.1"].includes(u.hostname) || /(^|\.)(hydrascale\.com\.br|hydrascale\.vercel\.app|hydra-sacale\.vercel\.app|escallehot\.vercel\.app)$/.test(u.hostname)) return u.origin;
   } catch {}
-  return "https://hydra-sacale.vercel.app";
+  return "https://www.hydrascale.com.br";
 }
 async function abrirNoEstudio(rota) { abrir((await baseDoEstudio()) + rota); }
 
