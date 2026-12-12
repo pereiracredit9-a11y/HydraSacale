@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '1.1.5', locks = new Map(), segredos = new Map();
+  const VERSAO = '1.1.6', locks = new Map(), segredos = new Map();
   const rotaNavegacao = c => c.destino==='explorar'
     ? (c.rotaNavegacao || {br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
     : c.destino==='reels'?'/reels/':'/';
@@ -514,6 +514,31 @@
       item.hydra=true;
       if(cofre){cofre.contas[i]={...cofre.contas[i],email,hydra:true,pulaLogin:true,senha:''};await EstudioCadastro.guardar(j.id,cofre.contas,cofre.senha,cofre.seguranca);}
       item.email=email;j.config.email=email;delete j.precisaEmail;delete j.gmail;j.status='ativo';j.revisao=(j.revisao||0)+1;j.inicioConta=Date.now();j.nivel='info';j.nota='E-mail '+email+' pronto. Abrindo o cadastro…';
+      await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
+    }
+    // Número refundado pelo fornecedor: o painel compra outro e manda aqui. O cadastro
+    // desta conta volta para a estaca zero com o número novo, na mesma aba.
+    if(m.tipo==='ESTUDIO_MAT_TROCA_NUMERO'){
+      const numero=String(m.numero||'').replace(/\D/g,'');
+      if(!j.lote)throw Error('A troca de número vale só para conta da fila.');
+      if(m.indice!==j.lote.indice)throw Error('Este número pertence a outra conta da fila.');
+      if(!/^55\d{10,11}$/.test(numero))throw Error('Informe um número brasileiro no formato 55 + DDD + número.');
+      if(C.finalizados.includes(j.status))throw Error('Esta preparação já terminou.');
+      const cadastro=j.etapas.find(e=>e.id==='cadastro');
+      if(!cadastro||cadastro.status==='concluido')throw Error('O cadastro desta conta já foi confirmado; o número não pode mais ser trocado.');
+      const i=j.lote.indice,item=j.lote.contas[i];
+      const cofre=await EstudioCadastro.ler(j.id);
+      if(cofre?.contas?.[i])await EstudioCadastro.guardar(j.id,cofre.contas.map((c,k)=>k===i?{...c,email:numero,senha:'',pulaLogin:true,sms:true}:c),cofre.senha,cofre.seguranca||'');
+      item.email=numero;item.numero=numero;item.sms=true;
+      j.config.email=numero;
+      cadastro.status='pendente';cadastro.resultado='';delete cadastro.fonte;
+      delete j.cadastroEnviado;delete j.emailPendente;delete j.confirmacaoEmail;delete j.gmail;
+      delete j.acesso;delete j.intent;delete j.verificarEtapa;delete j.bloqueioInstagram;delete j.preparaCadastro;
+      j.status='ativo';j.revisao=(j.revisao||0)+1;j.autoTentativas=0;j.tentativasGmail=0;j.avancos=0;
+      j.falhasComunicacao=0;j.nivel='info';j.inicioConta=Date.now();
+      j.nota='Número '+numero+' ligado a esta conta. Recomeçando o cadastro do zero.';
+      segredos.delete(j.id);
+      await chrome.tabs.update(j.tabId,{url:'https://www.instagram.com/accounts/emailsignup/',autoDiscardable:false}).catch(()=>null);
       await gravar(k,j);agendar(k);return {ok:true,job:C.resumo(j)};
     }
     if(m.tipo==='ESTUDIO_MAT_GMAIL_OPEN'){if(!j.lote||C.finalizados.includes(j.status))throw Error('Esta rotina não tem e-mail vinculado.');const tab=await EstudioCadastro.abrir(j);await gravar(k,j);await chrome.tabs.update(tab.id,{active:true});return {ok:true,job:C.resumo(j)};}

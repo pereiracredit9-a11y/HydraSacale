@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Hydra Scale Companion",
-  "version": "1.1.5",
-  "version_name": "1.1.5 OFICIAL",
+  "version": "1.1.6",
+  "version_name": "1.1.6 OFICIAL",
   "description": "Stories e Maturador do Instagram, Tracker e transferência de imagens e vídeos entre grupos do Telegram.",
   "action": {
     "default_icon": {

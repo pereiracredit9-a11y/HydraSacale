@@ -1,0 +1,64 @@
+/* Navegação Hydra Scale e revisão do Companion */
+.topo {--nav-line:#ffffff15;--nav-ink:#d2d2e3;--nav-orbit:#b6a3ff}
+html:root body .topo .marca-identidade {letter-spacing:-.02em}
+html:root .topo .marca-sub {color:#ada9c2!important;font-size:11px}
+html:root .topo .op-status {border-radius:14px!important;background:#66ebbe08!important;border:1px solid #65e4ba24!important}
+html:root .topo .op-status[data-estado=ok] i {background:#63dfb0!important;box-shadow:0 0 0 5px #63dfb014!important}
+html:root .topo .sidebar-recolher {border-radius:12px!important;background:#ffffff08!important;color:var(--nav-ink)!important}
+html:root .topo #menuLateral {scrollbar-width:thin;scrollbar-color:#494755 transparent;overscroll-behavior:contain;gap:4px}
+html:root .topo #menuLateral .nav-grupo {color:#a4a1ba!important;font-weight:650;letter-spacing:.12em}
+html:root .topo #menuLateral .aba {
+  position:relative;min-height:44px;flex-shrink:0;border:1px solid transparent!important;
+  color:var(--nav-ink)!important;border-radius:13px!important;background:transparent!important;
+  font-size:13px;line-height:1.4;font-weight:540;box-shadow:none!important
+}
+#menuLateral [data-grupo=inicio]{--group:#b9a3ff}
+#menuLateral [data-grupo=criar]{--group:#68dfca}
+#menuLateral [data-grupo=automatizar]{--group:#80c2ff}
+#menuLateral [data-grupo=negocio]{--group:#f1acff}
+#menuLateral [data-grupo=conta]{--group:#fac878}
+html:root .topo #menuLateral .aba:hover {background:#ffffff09!important;color:white!important}
+html:root .topo #menuLateral .aba[aria-selected=true] {
+  background:linear-gradient(105deg,color-mix(in srgb,var(--group,#b6a3ff) 17%,#12121c),#1a1924)!important;
+  border-color:color-mix(in srgb,var(--group,#b6a3ff) 28%,transparent)!important;color:white!important;font-weight:660
+}
+html:root .topo #menuLateral .aba[aria-selected=true]::before {background:var(--group,#b6a3ff)!important;left:0;top:13px;bottom:13px;width:3px}
+html:root .topo #menuLateral .aba-beta {font:600 9px/1.3 system-ui;color:#d2bfff!important;background:#ab84ff21!important;padding:2px 6px;border-radius:6px}
+html:root .topo #menuLateral .aba .cont {background:#a88bff21!important;color:#d9ceff!important}
+html:root .topo :is(button,a,summary):focus-visible {outline:2px solid var(--nav-orbit)!important;outline-offset:-2px}
+html:root .topo #contaAtiva .conta-card {border-radius:15px!important;border-color:var(--nav-line)!important;background:#171720!important}
+html:root .topo #contaAtiva .conta-desconectada .btn {background:#c2aeff!important;color:#181124!important;border:0!important;border-radius:10px!important}
+html:root .topo #chipDemo {color:#f8d291!important;background:#ffbb4d0b!important;border:1px solid #ffc86425!important;border-radius:9px!important}
+@media(min-width:801px){
+  html:root body .topo {background:linear-gradient(172deg,#191724 0,#0e0e15 26%,#0a0a10 96%)!important;
+    border:1px solid var(--nav-line)!important;border-radius:23px!important;box-shadow:0 16px 48px #0005!important}
+  html:root body .topo .topo-in {padding:12px 9px;gap:7px;min-height:0}
+  html:root body .topo #menuLateral {min-height:0;overflow-y:auto;overflow-x:hidden}
+  html:root body .topo .topo-dir {border-color:var(--nav-line)!important;padding-top:9px}
+  html:root body.menu-auto .topo:not(:hover):not(:focus-within) #contaAtiva .conta-desconectada {padding:0!important;border:none!important}
+  html:root body.menu-auto .topo:not(:hover):not(:focus-within) #contaAtiva .conta-desconectada a.btn {width:38px;min-width:0;height:38px;font-size:0!important;gap:0;padding:0!important;margin:auto}
+  body.menu-auto .topo:not(:hover):not(:focus-within) .conta-desconectada a::before {content:"+";font:500 22px/1 system-ui}
+  html:root body.menu-auto .topo:not(:hover):not(:focus-within) #chipDemo {font-size:0!important;padding:4px 7px;line-height:1}
+  body.menu-auto .topo:not(:hover):not(:focus-within) #chipDemo::after {content:"Demo";font:600 10px/1.35 system-ui}
+}
+@media(max-width:800px){
+  html:root body .topo #menuLateral,html:root body .topo .topo-dir {background:#101018!important}
+  html:root .topo #menuLateral .aba {min-height:48px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .topo #menuLateral .aba .mb-bot {transition:transform .18s ease}
+  .topo #menuLateral .aba:hover .mb-bot {transform:rotate(-7deg) scale(1.09)}
+}
+#tela .plano-caixa .proxy-resumo {gap:12px;margin-block:14px}
+#tela .plano-caixa .cartao.mini {--stat:#bca8ff;border-radius:16px!important;padding:16px!important;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--stat) 8%,#101015),#101015)!important;border:1px solid #ffffff14!important}
+#tela .plano-caixa .mini:nth-child(2){--stat:#67d2ff}
+#tela .plano-caixa .mini:nth-child(3){--stat:#ffa9dc}
+#tela .plano-caixa .mini:nth-child(4){--stat:#79e6be}
+#tela .plano-caixa .mini .eyebrow {color:var(--stat)!important;letter-spacing:.08em}
+#tela .plano-caixa .mini b {font-size:26px;font-variant-numeric:tabular-nums}
+#tela .plano-caixa .mini small {color:#abaabb!important;overflow-wrap:anywhere}
+#tela .plano-caixa .tabela-plano,#tela [data-terminal] {border:1px solid #ffffff19!important;border-radius:16px!important;background:#0d0e14!important}
+#tela .plano-caixa .linha-plano.cabeca {background:#191924!important;color:#b8b8ce!important}
+#tela .plano-caixa .linha-plano:not(.cabeca):hover {background:#ffffff06}
+#tela [data-terminal-corpo] {padding:14px 16px;line-height:1.75;scrollbar-width:thin;scrollbar-color:#424251 transparent}

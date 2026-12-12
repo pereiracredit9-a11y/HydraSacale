@@ -143,9 +143,6 @@ $("importarPerfil").addEventListener("click", () => abrir(chrome.runtime.getURL(
 $("trackerPerfil").addEventListener("click", async () => { const t = await abaAtiva(), win = await EstudioPopupBrowserWindowId(); const u = new URL(chrome.runtime.getURL("importar.html")); u.searchParams.set("origem", win); if (t?.id) u.searchParams.set("tab", t.id); await abrir(u.href); });
 $("abrirCodigos").addEventListener("click",()=>abrir(chrome.runtime.getURL("email-codes.html")));
 $("abrirMaturador").addEventListener("click", () => abrirNoEstudio("/painel#maturador"));
-$("permitirGmail").addEventListener("click",()=>abrir(chrome.runtime.getURL('email-access.html')+'?provedor=gmail'));
-$("permitirZernio").addEventListener("click",async()=>{try{const ok=await chrome.permissions.request({origins:['https://zernio.com/*']});mostrarStatus(ok?'Zernio permitida: cadastro, chave privada e conexão da dupla.':'Permissão Zernio não concedida.');}catch{mostrarStatus('Não foi possível habilitar a Zernio.',true);}});
-$("permitirOutlook").addEventListener("click",()=>abrir(chrome.runtime.getURL('email-access.html')+'?provedor=outlook'));
 
 // Etapa do funil, baixar só o código e limpar a captura.
 $("tgSecao").addEventListener("change", async (e) => { try { const t = await abaAtiva(); if (new URL(t.url).hostname !== "web.telegram.org") throw Error("Abra o Telegram Web."); await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "secao", sec: e.target.value }); status2("Etapa marcada."); } catch (err) { status2(err.message, true); } });

@@ -30,7 +30,7 @@ const CORES_PASSO = { proxy: "#ffc93c", perfil: "#2f80f5", story: "#e547c4", rot
 const MAX_PARALELO = 50;
 const AUXILIAR_ZIP = "/HydraScale-Maturador-Local-4.196.0.zip";
 // Protocolo da ponte do auxiliar: a fila nova exige esta versão (cloaker + proxy).
-const PONTE_AUXILIAR = "1.1.5";
+const PONTE_AUXILIAR = "1.1.6";
 
 function estLocal() {
   return (H.local ??= { conectado: false, desatualizado: false, mensagem: "", fila: null, consultando: false });
@@ -133,8 +133,14 @@ const H = {
   arrastando: "",
   navegador: null,
   arraste: null,
-  terminal: { linhas: [], ativo: false, ultimaNota: "", conta: -1, falhas: 0, timer: 0 },
-  sms: { comprando: false, erro: "", pedido: "", consultadoEm: 0, encerrado: "", codigos: new Set() },
+  terminal: { linhas: [], ativo: false, pausado: false, ultimaNota: "", conta: -1, falhas: 0, timer: 0 },
+  // Cancelar pede um segundo clique (sem diálogo nativo): o botão vira "Confirmar cancelamento".
+  confirmarCancelar: false,
+  // Versão do Companion que respondeu: comandos novos só rodam nela.
+  extensaoVersao: "",
+  // `trocas` guarda quantos números já foram recomprados por conta (job:índice):
+  // o fornecedor refundar não pode virar compra infinita.
+  sms: { comprando: false, erro: "", pedido: "", consultadoEm: 0, encerrado: "", codigos: new Set(), trocas: {}, trocando: "" },
   // Último link cloakado resolvido para o Story: fica na tela e sobrevive a fechar a aba.
   cloak: null,
   cloakGerando: false,
@@ -253,6 +259,18 @@ function baseUsuarioDoPerfil(nome) {
     .slice(0, 20);
 }
 
+// Final sorteado do @ gerado pelo painel. O dono escolhe na etapa do lote:
+// números (lucas730), letras (lucasab) ou os dois (lucas730a).
+function finalDoUsuario() {
+  const estilo = H.receita?.lote?.sufixo || "numeros";
+  const letras = "abcdefghijklmnopqrstuvwxyz";
+  const letra = () => letras[Math.floor(Math.random() * letras.length)];
+  const numero = () => Math.floor(Math.random() * 10);
+  if (estilo === "letras") return `${letra()}${letra()}`;
+  if (estilo === "misto") return `${numero()}${numero()}${numero()}${letra()}`;
+  return String(Math.floor(Math.random() * 900) + 100);
+}
+
 // ── Mídia ────────────────────────────────────────────────────────────────
 function avatares() { return Array.isArray(H.midia.avatares) ? H.midia.avatares : []; }
 function stories() { return Array.isArray(H.midia.stories) ? H.midia.stories : []; }
@@ -298,12 +316,25 @@ async function importarZip(files, aviso) {
     });
     H.midia = { ...H.midia, ...pacote, capaAvatar: 0, capaStory: 0 };
     H.previaIndice = 0;
-    // O primeiro perfil do ZIP define nome, bio e categoria (os outros viram variação).
+    // O primeiro perfil do ZIP define nome, bio e categoria — mas nunca passa por cima
+    // do que já foi digitado na tela: importar o ZIP depois de escrever o nome não troca
+    // o nome, e o @ do lote continua saindo do que o dono configurou.
     const primeiro = (pacote.perfis || [])[0];
+    const vazio = (v) => !String(v ?? "").trim();
+    const doZip = [];
     if (primeiro) {
-      H.receita.perfil.nome = primeiro.nome || H.receita.perfil.nome;
-      H.receita.perfil.bio = primeiro.bio || H.receita.perfil.bio;
-      H.receita.perfil.categoria = primeiro.categoria || H.receita.perfil.categoria;
+      if (vazio(H.receita.perfil.nome) && primeiro.nome) {
+        H.receita.perfil.nome = primeiro.nome;
+        doZip.push("nome");
+      }
+      if (vazio(H.receita.perfil.bio) && primeiro.bio) {
+        H.receita.perfil.bio = primeiro.bio;
+        doZip.push("bio");
+      }
+      if (vazio(H.receita.perfil.categoria) && primeiro.categoria) {
+        H.receita.perfil.categoria = primeiro.categoria;
+        doZip.push("categoria");
+      }
     }
     // Repinta ANTES de gravar: salvarReceita lê os campos da tela, então o nome,
     // a bio e a categoria do ZIP precisam já estar neles. Gravando antes, a receita
@@ -311,12 +342,13 @@ async function importarZip(files, aviso) {
     pintar();
     await gravarMidia(H.midia);
     await salvarReceita(aviso).catch(() => {});
-    const achou = [
-      primeiro?.nome ? "nome" : "",
-      primeiro?.bio ? "bio" : "",
-      primeiro?.categoria ? "categoria" : "",
+    const achou = doZip;
+    const mantidos = [
+      primeiro?.nome && !doZip.includes("nome") ? "nome" : "",
+      primeiro?.bio && !doZip.includes("bio") ? "bio" : "",
+      primeiro?.categoria && !doZip.includes("categoria") ? "categoria" : "",
     ].filter(Boolean);
-    H.mensagem = `ZIP lido: ${pacote.perfis.length} perfil(is), ${pacote.avatares.length} avatar(es), ${pacote.stories.length} story(ies).${achou.length ? ` Puxei ${achou.join(", ")} do perfil.` : " O ZIP não trouxe nome nem bio."}`;
+    H.mensagem = `ZIP lido: ${pacote.perfis.length} perfil(is), ${pacote.avatares.length} avatar(es), ${pacote.stories.length} story(ies).${achou.length ? ` Puxei ${achou.join(", ")} do perfil.` : primeiro ? " O ZIP não trouxe nome nem bio." : ""}${mantidos.length ? ` Mantive o que você já tinha escrito (${mantidos.join(", ")}).` : ""}`;
     aviso?.(H.mensagem);
   } catch (e) {
     H.mensagem = e.message;
@@ -563,7 +595,7 @@ function passoProxy(r) {
   const p = resumoPool();
   const modo = r.proxy.modo;
   const quantidade = Number(r.lote.quantidade) || 0;
-  const usuarioExemplo = (H.midia.perfis || [])[0]?.usuario || r.perfil.nome?.toLowerCase().replace(/[^a-z0-9.]+/g, ".") || "nova.conta";
+  const usuarioExemplo = usuarioProvisorio(r.perfil);
   return `<section class="passo-criador">
     <div class="sem-topo"><div><span class="eyebrow">01 / Saída</span><h2>Proxy, aparelho e lote</h2>
       <p class="ajuda">Cada conta nasce e trabalha no mesmo IP. O pool reserva uma vaga por conta e devolve quando você liberar o lote.</p></div>
@@ -676,18 +708,17 @@ function simultaneas(r) {
   </div>`;
 }
 
-// Usuário provisório do perfil: o do ZIP quando existe, senão o nome vira @.
+// Usuário provisório do perfil: o nome digitado manda; o @ do ZIP só entra sem nome.
 function usuarioProvisorio(pf) {
-  const zip = (H.midia.perfis || [])[0]?.usuario || "";
-  if (zip) return zip;
-  const base = String(pf.nome || "nova.conta")
+  const base = String(pf.nome || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ".")
     .replace(/^\.+|\.+$/g, "")
     .slice(0, 24);
-  return base || "nova.conta";
+  if (base) return base;
+  return (H.midia.perfis || [])[0]?.usuario || "nova.conta";
 }
 
 // Bio com o spintax resolvido na primeira opção — é assim que a conta nasce.
@@ -1136,6 +1167,19 @@ function passoLote(r) {
     <label class="campo"><span>Contas do lote</span>
       <textarea name="emails" rows="6" class="mono" placeholder="${smsBear ? "5516988350139;@usuario_final&#10;5516988350140;@outro_usuario" : "conta1@gmail.com;senhaDoEmail;@usuario_final&#10;conta2@mail.com"}">${esc(H.emails)}</textarea></label>
     <label class="campo campo-linha"><input name="conectados" type="checkbox"${H.conectados ? " checked" : ""} /><span>Os e-mails já estão conectados neste Chrome (dispensa a senha do e-mail)</span></label>
+    <div class="campo"><span>Final do @ gerado</span>
+      ${chips(
+        "sufixo",
+        [
+          ["numeros", "Números", "lucas730"],
+          ["letras", "Letras", "lucasab"],
+          ["misto", "Números + letra", "lucas730a"],
+        ],
+        r.lote.sufixo || "numeros",
+        "sufixo"
+      )}
+      <small class="dica">Vale só para o @ que o painel gera sozinho (contas sem @ na lista). O @ digitado na lista nunca muda.</small>
+    </div>
     <div class="grade-criador-2">
       ${campo("senha", "Senha do Instagram", H.senha, { tipo: "password", limite: 200, dica: "De 8 a 200 caracteres, igual para o lote.", min: 8 })}
       <div class="campo"><span>Padrão de nascimento</span><div class="travado"><span class="travado-ponto" aria-hidden="true"></span><div><b>18+ garantido</b><small>Cada conta recebe uma data entre 19 e 46 anos, fixa no job.</small></div></div></div>
@@ -1150,12 +1194,14 @@ function passoLote(r) {
     </div>
 
     <div class="terminal" data-terminal aria-live="polite">
-      <div class="terminal-topo"><span class="terminal-luz" aria-hidden="true"></span><b>Execução</b><small>${H.terminal.ativo ? "acompanhando o Companion" : "aguardando o início"}</small></div>
+      <div class="terminal-topo"><span class="terminal-luz" aria-hidden="true"></span><b>Execução</b><small>${rotuloDoTerminal()}</small></div>
       <div class="terminal-corpo" data-terminal-corpo>${H.terminal.linhas.map(linhaTerminal).join("") || `<div class="terminal-linha"><span class="terminal-hora">--:--:--</span><span class="terminal-tipo info">info:</span><span>Pronto para iniciar. Revise o plano e clique em Iniciar.</span></div>`}</div>
     </div>
 
     <div class="linha-acoes">
       <button class="btn prim" data-acao="iniciar"${pronto ? "" : " disabled"}>Iniciar em uma tacada</button>
+      ${H.terminal.ativo ? `<button class="btn fant" data-acao="pararLote">Parar</button><button class="btn fant perigo" data-acao="cancelarLote">${H.confirmarCancelar ? "Confirmar cancelamento" : "Cancelar"}</button>` : ""}
+      ${!H.terminal.ativo && H.terminal.pausado ? `<button class="btn prim" data-acao="continuarLote">Continuar de onde parou</button>` : ""}
       <span class="ajuda" data-aviso-criador>${esc(H.mensagem)}</span>
     </div>
   </section>`;
@@ -1386,6 +1432,8 @@ function lerReceitaDom() {
       // Campanha em andamento que recebe a conta assim que ela conectar na API.
       campanha: v("campanha", base.lote.campanha) || "",
       campanhaNome: (H.campanhas || []).find((c) => c.id === (v("campanha", base.lote.campanha) || ""))?.nome || base.lote.campanhaNome || "",
+      // Final do @ gerado (chip): números, letras ou os dois. O @ digitado na lista manda.
+      sufixo: ["numeros", "letras", "misto"].includes(base.lote.sufixo) ? base.lote.sufixo : "numeros",
     },
     midia: H.receita.midia,
   };
@@ -1892,6 +1940,11 @@ async function iniciar(aviso) {
   const contas = contasParaEnvio(H.plano);
   const faltando = contas.find((c) => !c.pulaLogin && !c.senha);
   if (faltando) throw Error(`Informe a senha do e-mail de ${faltando.email} (ou marque que a caixa já está conectada).`);
+  // Lote novo começa do zero nos controles: sem "continuar" pendente nem cancelar armado.
+  H.terminal.pausado = false;
+  H.confirmarCancelar = false;
+  H.sms.encerrado = "";
+  H.sms.trocas = {};
 
   const receita = H.receita;
   if (receita.story.usar && !receita.story.link) throw Error("Informe o link do Story (https://) antes de iniciar.");
@@ -2237,12 +2290,92 @@ async function entregarCodigoSms(job) {
   }
   if (r?.encerrado) {
     const chave = `${job.id}:${job.lote.indice}`;
-    if (H.sms.encerrado !== chave) {
-      H.sms.encerrado = chave;
-      logar("erro", r.nota);
-    }
+    if (H.sms.encerrado !== chave) H.sms.encerrado = chave;
+    // Número refundado/cancelado pelo fornecedor: em vez de esperar para sempre por
+    // um SMS que não vem, compra outro e manda o Companion recomeçar o cadastro.
+    await trocarNumeroMorto(job, numero, r.nota, chave);
   }
   return null;
+}
+
+// Quantos números o painel recompra sozinho para a mesma conta antes de desistir.
+const TROCAS_MAX = 3;
+
+// A troca de número é um comando novo do Companion (1.1.6+). Extensão antiga não
+// entende o pedido: nesse caso não gasta compra, só avisa que precisa atualizar.
+const VERSAO_TROCA = "1.1.6";
+function extensaoEntendeTroca() {
+  const v = String(H.extensaoVersao || "").trim();
+  if (!v) return true; // versão desconhecida: tenta e o erro aparece na tela
+  const num = (s) => String(s).split(/[^\d]+/).filter(Boolean).map(Number);
+  const [a, b, c] = num(v);
+  const [x, y, z] = num(VERSAO_TROCA);
+  if (a !== x) return a > x;
+  if (b !== y) return b > y;
+  return (c || 0) >= (z || 0);
+}
+
+// Atualiza a lista do lote: o número antigo sai, o novo entra no mesmo lugar e o
+// @ digitado pela pessoa continua intocado.
+function trocarNumeroDaLista(antigo, novo) {
+  const velho = String(antigo || "").replace(/\D/g, "");
+  const linhas = H.emails.split(/\r?\n/).map((linha) => {
+    const bruto = linha.trim();
+    if (!bruto) return linha;
+    const partes = bruto.split(/[;\t]/);
+    const campo = String(partes[0] || "").replace(/\D/g, "");
+    if (campo !== velho) return linha;
+    partes[0] = novo;
+    return partes.join(";");
+  });
+  H.emails = linhas.join("\n");
+  const texto = document.querySelector('[name="emails"]');
+  if (texto) texto.value = H.emails;
+}
+
+// Compra outro número e devolve a conta ao cadastro, sem perder o @ do lote.
+async function trocarNumeroMorto(job, antigo, nota, chave) {
+  const feitas = Number(H.sms.trocas?.[chave] || 0);
+  if (feitas >= TROCAS_MAX) {
+    if (H.sms.encerrado !== `${chave}:fim`) {
+      H.sms.encerrado = `${chave}:fim`;
+      logar("erro", `${nota} Já troquei ${feitas} número(s) nesta conta; confira a fila e compre outro manualmente.`);
+    }
+    return null;
+  }
+  // Extensão antiga: sem comprar nada, só pede para atualizar (uma vez por conta).
+  if (!extensaoEntendeTroca()) {
+    if (H.sms.encerrado !== `${chave}:versao`) {
+      H.sms.encerrado = `${chave}:versao`;
+      logar("erro", `${nota} Atualize o Companion (1.1.6 ou mais novo) para o painel comprar outro número e recomeçar a conta sozinho.`);
+    }
+    return null;
+  }
+  // Uma troca por vez: o acompanhamento lê o job a cada 4 s e não pode comprar em dobro.
+  if (H.sms.trocando) return null;
+  H.sms.trocando = chave;
+  H.sms.trocas[chave] = feitas + 1;
+  logar("warn", `${nota} Comprando outro número e recomeçando o cadastro desta conta (${feitas + 1}/${TROCAS_MAX}).`);
+  try {
+    const novo = await comprarNumero({ api: H.api, chave: crypto.randomUUID() });
+    const numero = String(novo?.numero || "").replace(/\D/g, "");
+    if (!/^55\d{10,11}$/.test(numero)) throw Error("o fornecedor não devolveu um número válido");
+    trocarNumeroDaLista(antigo, numero);
+    await pedirMaturador(
+      "ESTUDIO_MAT_TROCA_NUMERO",
+      { ownerKey: H.owner || "", jobId: job.id, indice: job.lote.indice, numero },
+      30000
+    );
+    // A consulta do código recomeça no número novo; o antigo fica para o relatório.
+    H.sms.consultadoEm = 0;
+    logar("ok", `número ${numero} comprado e ligado à mesma conta · cadastro recomeçando com ele`);
+    return numero;
+  } catch (e) {
+    logar("erro", `não consegui trocar o número desta conta: ${e.message}`);
+    return null;
+  } finally {
+    H.sms.trocando = "";
+  }
 }
 
 // Volta na tela com o lote que já estava rodando quando a aba foi fechada.
@@ -2255,6 +2388,7 @@ async function retomarJob() {
     return; // sem Companion nesta aba: a tela segue normal
   }
   const job = r?.job;
+  if (r?.versao) H.extensaoVersao = String(r.versao);
   if (!job?.id || ["concluido", "concluido-com-erros", "cancelado"].includes(job.status)) return;
   H.job = job;
   H.terminal.ativo = true;
@@ -2274,6 +2408,65 @@ async function retomarJob() {
   acompanharJob(job.id);
 }
 
+// ── Controle da execução: Parar / Continuar / Cancelar ──────────────────
+// Fala com o Companion — ou com o auxiliar local, quando é ele quem está com a
+// fila. Nada do que já foi feito é desfeito.
+async function controlarLote(acao) {
+  const noAuxiliar = !!H.local?.conectado && !!H.local?.fila;
+  const jobId = H.job?.id || "";
+  if (!jobId && !noAuxiliar) throw Error("Não há lote em execução para controlar.");
+  const ownerKey = H.owner || "";
+  if (noAuxiliar && H.local.fila?.id) {
+    await pedirMaturador("ESTUDIO_MAT_LOCAL_CONTROL", { ownerKey, filaId: H.local.fila.id, acao }, 30000);
+    return;
+  }
+  const tipo = acao === "cancelar" ? "ESTUDIO_MAT_CANCEL" : acao === "pausar" ? "ESTUDIO_MAT_PAUSE" : "ESTUDIO_MAT_RESUME";
+  await pedirMaturador(tipo, { ownerKey, jobId }, 30000);
+}
+
+async function pararLote(aviso) {
+  await controlarLote("pausar");
+  clearTimeout(H.terminal.timer);
+  H.terminal.ativo = false;
+  H.terminal.pausado = true;
+  H.confirmarCancelar = false;
+  logar("warn", "Lote parado. O que já foi feito está salvo; use Continuar para seguir de onde parou.");
+  H.mensagem = "Lote parado.";
+  aviso?.(H.mensagem);
+  pintar();
+}
+
+async function continuarLote(aviso) {
+  await controlarLote("continuar");
+  H.terminal.pausado = false;
+  H.terminal.ativo = true;
+  H.terminal.ultimaNota = "";
+  logar("info", "Retomando o lote da etapa pendente…");
+  H.mensagem = "Lote retomado.";
+  aviso?.(H.mensagem);
+  pintar();
+  if (H.job?.id) acompanharJob(H.job.id);
+}
+
+async function cancelarLote(aviso) {
+  // Cancelar encerra a fila e não volta atrás: o primeiro clique só arma o aviso.
+  if (!H.confirmarCancelar) {
+    H.confirmarCancelar = true;
+    H.mensagem = "Clique em Confirmar cancelamento para encerrar o lote.";
+    aviso?.(H.mensagem);
+    return pintar();
+  }
+  await controlarLote("cancelar");
+  clearTimeout(H.terminal.timer);
+  H.terminal.ativo = false;
+  H.terminal.pausado = false;
+  H.confirmarCancelar = false;
+  logar("warn", "Lote cancelado. As contas já criadas continuam salvas.");
+  H.mensagem = "Lote cancelado.";
+  aviso?.(H.mensagem);
+  pintar();
+}
+
 function acompanharJob(jobId) {
   clearTimeout(H.terminal.timer);
   const passo = async () => {
@@ -2281,6 +2474,7 @@ function acompanharJob(jobId) {
     try {
       const r = await pedirMaturador("ESTUDIO_MAT_STATUS", { ownerKey: H.owner || "" }, 10000);
       H.terminal.falhas = 0;
+      if (r?.versao) H.extensaoVersao = String(r.versao);
       const job = r.job;
       if (job) {
         if (job.nota && job.nota !== H.terminal.ultimaNota) {
@@ -2306,6 +2500,8 @@ function acompanharJob(jobId) {
         if (encerrado) {
           logar(job.status === "concluido" ? "ok" : "warn", `fila ${job.status}${job.nota ? ` · ${job.nota}` : ""}`);
           H.terminal.ativo = false;
+          H.terminal.pausado = false;
+          H.confirmarCancelar = false;
           sincronizarTerminal();
           // Campanha da Rotina: entra sozinha assim que a conta conectar na API.
           vincularCampanha(job, logar).catch(() => {});
@@ -2333,7 +2529,13 @@ function sincronizarTerminal() {
     corpo.scrollTop = corpo.scrollHeight;
   }
   const topo = document.querySelector("[data-terminal] small");
-  if (topo) topo.textContent = H.terminal.ativo ? "acompanhando o Companion" : "aguardando o início";
+  if (topo) topo.textContent = rotuloDoTerminal();
+}
+
+function rotuloDoTerminal() {
+  if (H.terminal.ativo) return "acompanhando o Companion";
+  if (H.terminal.pausado) return "parado · progresso salvo";
+  return "aguardando o início";
 }
 
 // ── Navegação ────────────────────────────────────────────────────────────
@@ -2413,7 +2615,7 @@ async function comprarNumeros(aviso) {
     for (let i = 0; i < alvo; i += 1) {
       const r = await comprarNumero({ api: H.api, chave: crypto.randomUUID() });
       let nome;
-      do nome = `${base}${Math.floor(Math.random() * 900) + 100}`; while (usados.has(nome));
+      do nome = `${base}${finalDoUsuario()}`; while (usados.has(nome));
       usados.add(nome);
       novas.push(`${r.numero};@${nome}`);
       H.sms.pedido = r.numero;
@@ -2530,10 +2732,12 @@ export function montarCriador(S, aviso, api) {
           pintar();
           return;
         }
-        if (acao === "dispositivo" || acao === "provedor") {
+        if (acao === "dispositivo" || acao === "provedor" || acao === "sufixo") {
           const campo = acao === "dispositivo" ? "proxy" : "lote";
-          const chave = acao === "dispositivo" ? "dispositivo" : "provedor";
+          const chave = acao === "dispositivo" ? "dispositivo" : acao === "provedor" ? "provedor" : "sufixo";
           H.receita[campo][chave] = botao.dataset.valor;
+          // O final do @ entra no plano: revisar de novo depois de trocar.
+          if (acao === "sufixo") H.plano = null;
           pintar(); // muda na hora; a gravação vai atrás
           agendarPrevia();
           salvarReceita(aviso).catch(() => {});
@@ -2746,6 +2950,9 @@ export function montarCriador(S, aviso, api) {
         if (acao === "comprarSms") return await comprarEmailSms(aviso);
         if (acao === "comprarNumeros") return await comprarNumeros(aviso);
         if (acao === "atualizarProvedores") return await consultarProvedores();
+        if (acao === "pararLote") return await pararLote(aviso);
+        if (acao === "continuarLote") return await continuarLote(aviso);
+        if (acao === "cancelarLote") return await cancelarLote(aviso);
         if (acao === "iniciar") {
           H.ocupado = "iniciar";
           pintar();

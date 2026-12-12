@@ -3,7 +3,7 @@
 (()=>{
   const BASE='http://127.0.0.1:4777',KEY='hydra-auxiliar-local',caixas=new Map();let ocupado=false;
   // Protocolo da ponte, não a versão do pacote: o auxiliar novo responde "ponte".
-  const PONTE='1.1.5';
+  const PONTE='1.1.6';
   let iniciando=false;
   const terminou=status=>['concluido','concluido-com-erros','cancelado'].includes(status);
   globalThis.EstudioMaturadorAuxiliar={temFilaAtiva:async()=>iniciando||!!(await chrome.storage.session.get(KEY))[KEY]?.filaAtiva};

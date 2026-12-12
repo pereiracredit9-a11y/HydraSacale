@@ -23,7 +23,7 @@ import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius9";
 import { vProxies, montarProxies } from "./proxies.mjs?v=1";
 import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=2";
-import { vCriador, montarCriador } from "./criador.mjs?v=41";
+import { vCriador, montarCriador } from "./criador.mjs?v=44";
 import { instalarIdioma, definirIdioma, idioma, traduzir } from "./idioma.mjs?v=1";
 import { vReelsMassa, montarReelsMassa } from "./reels-massa.mjs?v=1";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
@@ -164,7 +164,7 @@ async function carregarCofreStory() {
 async function testarConexaoStory() {
   await checarExtensaoCompanion();
   if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
-  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1.5 OFICIAL e recarregue o Estúdio.');
+  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1.6 OFICIAL e recarregue o Estúdio.');
   await carregarCofreStory();
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();

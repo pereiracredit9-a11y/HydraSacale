@@ -304,10 +304,71 @@
 .rotina-acoes { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; border-top: 1px solid var(--linha); }
 
 /* Revisão e SMS. */
-.revisao-resumo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.proxy-resumo .cartao.mini, .revisao-resumo .cartao.mini { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--linha); border-radius: 12px; background: var(--superficie-2); }
-.proxy-resumo .cartao.mini b, .revisao-resumo .cartao.mini b { font: 600 22px/1.15 var(--f-titulo); color: var(--texto); }
-.proxy-resumo .cartao.mini small, .revisao-resumo .cartao.mini small { color: var(--texto-3); font-size: 12px; }
+/* Resumo da revisão e do plano do lote: colunas iguais, sem cartão esticado
+   sobrando, alturas iguais e o idioma Mono Bots — rótulo mono apagado, número
+   grande, micro-nota curta. A revisão fixa 4 colunas porque são 7 cartões:
+   4 + 3 sempre fica equilibrado (auto-fit deixava um cartão sozinho na última
+   linha). O plano do lote, com 4 cartões, acompanha com auto-fit.
+   Só vale dentro do criador: .cartao.mini continua livre fora daqui. */
+.criador-tela .revisao-resumo,
+.criador-tela .proxy-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-auto-rows: 1fr;
+  align-items: stretch;
+  gap: 10px;
+}
+.criador-tela .revisao-resumo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.criador-tela .revisao-resumo .cartao.mini,
+.criador-tela .proxy-resumo .cartao.mini {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 104px;
+  padding: 14px 16px 14px 18px;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--texto) 4%, var(--superficie-2)), var(--superficie-2));
+  box-shadow: none;
+  overflow: hidden;
+  transition: border-color .15s ease, transform .15s ease;
+}
+/* Fio da cor da etapa na revisão: o mesmo detalhe do menu, aqui só como
+   realce discreto. No plano do lote o acento por cartão já vem do tema. */
+.criador-tela .revisao-resumo .cartao.mini::before {
+  content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 0 2px 2px 0;
+  background: var(--cor-etapa, var(--marca)); opacity: .38;
+  transition: opacity .15s ease;
+}
+.criador-tela .revisao-resumo .cartao.mini:hover,
+.criador-tela .proxy-resumo .cartao.mini:hover {
+  border-color: color-mix(in srgb, var(--cor-etapa, var(--marca)) 46%, var(--linha));
+  transform: translateY(-1px);
+}
+.criador-tela .revisao-resumo .cartao.mini:hover::before { opacity: .85; }
+.criador-tela .revisao-resumo .cartao.mini .eyebrow,
+.criador-tela .proxy-resumo .cartao.mini .eyebrow {
+  font: 700 10px/1.2 var(--f-mono);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+}
+.criador-tela .revisao-resumo .cartao.mini b,
+.criador-tela .proxy-resumo .cartao.mini b {
+  font: 650 24px/1.08 var(--f-titulo);
+  letter-spacing: -.015em;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.criador-tela .revisao-resumo .cartao.mini small,
+.criador-tela .proxy-resumo .cartao.mini small {
+  color: var(--texto-3);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
 .sms-caixa { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie-2); }
 .sms-caixa > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 200px; }
 .sms-caixa b { font-size: 13px; color: var(--texto); }
@@ -319,14 +380,42 @@
 .plano-criador { margin: 6px 0 4px; }
 .plano-caixa { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
 .avisos-lote { margin: 0; padding-left: 18px; color: var(--erro); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
-.tabela-plano { border: 1px solid var(--linha); border-radius: 12px; overflow: hidden; }
-.linha-plano { display: grid; grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; align-items: center; padding: 9px 12px; font-size: 13px; color: var(--texto-2); }
-.linha-plano + .linha-plano { border-top: 1px solid var(--linha); }
-.linha-plano.cabeca { background: var(--superficie-2); font: 600 10.5px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--texto-3); }
-.plano-conta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.plano-conta b { color: var(--texto); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-.plano-conta small { color: var(--texto-3); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
-.linha-plano i { color: var(--texto-3); }
+/* Tabela do plano: cabeçalho mono em caixa alta, linhas com respiro e hover
+   discreto. Em tela estreita a tabela rola dentro do contêiner, sem estourar. */
+.criador-tela .tabela-plano {
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: color-mix(in srgb, var(--texto) 2%, var(--superficie-2));
+}
+.criador-tela .linha-plano {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  font-size: 13px;
+  color: var(--texto-2);
+  transition: background .14s ease;
+}
+.criador-tela .linha-plano + .linha-plano { border-top: 1px solid var(--linha); }
+.criador-tela .linha-plano.cabeca {
+  padding-block: 8px;
+  background: color-mix(in srgb, var(--texto) 5%, var(--superficie-2));
+  border-bottom: 1px solid var(--linha);
+  font: 700 10px/1.4 var(--f-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+}
+.criador-tela .linha-plano:not(.cabeca):hover { background: color-mix(in srgb, var(--texto) 4%, transparent); }
+.criador-tela .linha-plano > :first-child { font: 600 11px var(--f-mono); font-variant-numeric: tabular-nums; color: var(--texto-3); }
+.criador-tela .linha-plano.cabeca > :first-child { font: inherit; color: inherit; }
+.criador-tela .plano-conta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.criador-tela .plano-conta b { color: var(--texto); font-size: 13px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+.criador-tela .plano-conta small { color: var(--texto-3); font: 11px var(--f-mono); overflow: hidden; text-overflow: ellipsis; }
+.criador-tela .linha-plano i { color: var(--texto-3); font-style: italic; }
 
 /* Terminal de execução. */
 .terminal { display: flex; flex-direction: column; border-radius: 14px; border: 1px solid var(--linha); background: #0b0f14; overflow: hidden; }
@@ -347,10 +436,24 @@
 @media (max-width: 900px) {
   .passos-criador { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grade-criador-2, .grade-criador-3, .fonte-perfil { grid-template-columns: minmax(0, 1fr); }
-  .rotina-presets, .revisao-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rotina-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .criador-tela .revisao-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .provedor-grade { grid-template-columns: minmax(0, 1fr); }
-  .linha-plano { grid-template-columns: 28px minmax(0, 1.6fr) minmax(0, 1fr); }
-  .linha-plano > :last-child { display: none; }
+  .criador-tela .linha-plano { grid-template-columns: 30px minmax(0, 1.7fr) minmax(0, 1fr); }
+  .criador-tela .linha-plano > :last-child { display: none; }
+}
+/* Resumo e plano: 2 colunas no tablet estreito, 1 no celular. A tabela do
+   plano mantém uma largura mínima e rola dentro do contêiner. */
+@media (max-width: 720px) {
+  .criador-tela .revisao-resumo,
+  .criador-tela .proxy-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .criador-tela .linha-plano { min-width: 430px; }
+}
+@media (max-width: 460px) {
+  .criador-tela .revisao-resumo,
+  .criador-tela .proxy-resumo { grid-template-columns: minmax(0, 1fr); }
+  .criador-tela .revisao-resumo .cartao.mini,
+  .criador-tela .proxy-resumo .cartao.mini { min-height: 0; }
 }
 
 /* ── Aparelho: "dash do celular" no passo 1 ─────────────────────────────── */

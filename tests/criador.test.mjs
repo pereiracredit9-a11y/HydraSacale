@@ -198,7 +198,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 
   assert.match(html, /data-aba="criador"/);
-  assert.match(html, /\/css\/criador\.css\?v=19/);
+  assert.match(html, /\/css\/criador\.css\?v=20/);
   assert.match(html, /\/css\/seletor\.css\?v=3/);
   assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
   assert.match(app, /criador: \(\) => vCriador\(\)/);
@@ -206,7 +206,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=19', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=41']) {
+  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=20', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=44']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -859,4 +859,60 @@ test("destino que já é link do redirecionador não é cloakado duas vezes", as
 
   // Site de terceiro com /r/ continua sendo cloakado: não é o nosso redirecionador.
   await assert.rejects(() => linkCloakado({ bio, origem: "https://painel.exemplo.com", destino: "https://outro-site.com/r/abc/def" }), /não está no redirecionador/);
+});
+
+test('final do @ gerado: números, letras ou os dois, escolhido na receita', async () => {
+  const {criador} = montar();
+  // Receita: só os três estilos valem; qualquer outra coisa cai em números.
+  const letras = await criador.salvar(dono, base({lote: {intervalo: 5, minutos: 5, sufixo: 'letras'}}));
+  assert.equal(letras.lote.sufixo, 'letras');
+  const torto = await criador.salvar(dono, base({lote: {intervalo: 5, minutos: 5, sufixo: 'emoji'}}));
+  assert.equal(torto.lote.sufixo, 'letras', 'estilo desconhecido mantém o que já estava escolhido');
+
+  // Mesmo e-mail duas vezes no lote: o segundo @ nasce com o final escolhido.
+  await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}, lote: {intervalo: 5, minutos: 5, sufixo: 'letras'}}));
+  const plano = await criador.planejar(dono, {contas: [{email: EMAIL}, {email: EMAIL}]});
+  assert.equal(plano.contas[0].username, 'ana.souza');
+  assert.match(plano.contas[1].username, /^ana\.souza[a-z]{2}$/, 'o segundo @ termina em duas letras');
+
+  await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}, lote: {intervalo: 5, minutos: 5, sufixo: 'misto'}}));
+  const misto = await criador.planejar(dono, {contas: [{email: EMAIL}, {email: EMAIL}]});
+  assert.match(misto.contas[1].username, /^ana\.souza\d{3}[a-z]$/, 'mistura três números e uma letra');
+
+  // O @ digitado na lista nunca ganha final.
+  await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}, lote: {intervalo: 5, minutos: 5, sufixo: 'misto'}}));
+  const digitado = await criador.planejar(dono, {contas: [{email: EMAIL, username: '@meu.nome'}, {email: 'bia@outlook.com', username: '@outro.nome'}]});
+  assert.equal(digitado.contas[0].username, 'meu.nome');
+  assert.equal(digitado.contas[1].username, 'outro.nome');
+});
+
+test('ZIP não passa por cima do nome digitado e os botões de controle existem', async () => {
+  const painel = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const fundo = await readFile(new URL('../extensao-story/maturador-background.js', import.meta.url), 'utf8');
+
+  // Importar o ZIP depois de escrever o nome mantém o nome escrito.
+  assert.ok(painel.includes('if (vazio(H.receita.perfil.nome) && primeiro.nome)'), 'o ZIP só preenche o nome vazio');
+  assert.ok(painel.includes('Mantive o que você já tinha escrito'), 'a tela avisa o que foi preservado');
+  // O @ gerado pelo painel usa o final escolhido.
+  assert.ok(painel.includes('function finalDoUsuario()'), 'o painel sorteia o final escolhido');
+  assert.ok(painel.includes('`${base}${finalDoUsuario()}`'), 'o número comprado usa o final configurado');
+  // @ digitado na lista é o que vai para o Companion.
+  assert.ok(painel.includes('username: c.username'), 'o @ do plano viaja intacto');
+
+  // Parar e Cancelar falam com o Companion e com o auxiliar local.
+  assert.ok(painel.includes('data-acao="pararLote"') && painel.includes('data-acao="cancelarLote"'));
+  assert.ok(painel.includes('ESTUDIO_MAT_PAUSE') && painel.includes('ESTUDIO_MAT_CANCEL') && painel.includes('ESTUDIO_MAT_RESUME'));
+  assert.ok(painel.includes('ESTUDIO_MAT_LOCAL_CONTROL'), 'a fila do auxiliar local também para');
+  // Cancelar pede confirmação antes de encerrar a fila.
+  assert.ok(painel.includes('Confirmar cancelamento'));
+
+  // Número refundado: o Companion aceita o número novo e devolve o cadastro ao início.
+  assert.ok(fundo.includes("m.tipo==='ESTUDIO_MAT_TROCA_NUMERO'"));
+  assert.ok(fundo.includes("item.email=numero;item.numero=numero;item.sms=true;"));
+  assert.ok(fundo.includes("cadastro.status='pendente'"), 'o cadastro recomeça do zero');
+  assert.ok(fundo.includes("delete j.cadastroEnviado"), 'o formulário é preenchido de novo');
+  // O painel recompra até 3 vezes e nunca compra em dobro.
+  assert.ok(painel.includes('const TROCAS_MAX = 3'));
+  assert.ok(painel.includes('function trocarNumeroDaLista('), 'a lista do lote troca o número');
+  assert.ok(painel.includes('"ESTUDIO_MAT_TROCA_NUMERO"'), 'o painel avisa o Companion');
 });

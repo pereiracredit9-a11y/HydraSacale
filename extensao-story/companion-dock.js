@@ -1,6 +1,6 @@
 // Isolated UI: only receives the safe, tab-scoped routine summary from the worker.
 (() => {
-  const VERSION='1.1.5';
+  const VERSION='1.1.6';
   if(globalThis.EstudioCompanionDock?.versao===VERSION)return;
   globalThis.EstudioCompanionDock?.destruir?.();
   let host,root,timer,closed=false,opened=false,busy=false,last=null,signature='',scene;
@@ -27,6 +27,40 @@
       .queue-status{font-size:11px;color:#a6a3b3;margin:12px 0}.queue-failures{font-size:10px;color:#d7af99;margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}.email-code{margin:14px 0;padding:16px;border:1px solid #ffffff24;border-radius:16px;background:#ffffff05}.code-head{display:flex;gap:10px;align-items:center}.code-icon{width:35px;height:35px;border-radius:10px;display:grid;place-items:center;background:#ffffff0a;color:#dbcba9;font-size:21px}.code-title{display:block;font-size:14px;margin-top:3px}.code-email{color:#bfbacb;font-size:11px;margin:11px 0;overflow-wrap:anywhere}.code-digits{display:block;font:500 27px/1.4 ui-monospace,monospace;letter-spacing:7px;text-align:center;padding:12px 6px;border:1px solid #ffffff13;border-radius:10px;background:#09090d;color:#eee}.email-code[data-state="aguardando"] .code-digits{color:#817a8f;border-style:dashed}.code-detail{font-size:11px;color:#b0aabb;line-height:1.6;margin:10px 0 0}.email-code[data-state="recebido"],.email-code[data-state="enviando"],.email-code[data-state="confirmado"]{border-color:#b8d4bc55}.email-code[data-state="erro"]{border-color:#d7af9955}.panel .note{line-height:1.65}.panel li p[hidden]{display:none!important}
       .next{width:100%;margin:4px 0 8px;padding:10px;border:1px solid #9be3c488;border-radius:12px;background:#264536;color:#d9ffe9;font-weight:650}.next:disabled{opacity:.5}
       @media(prefers-reduced-motion:reduce){.fill{transition:none}}
+
+      .dock{font-family:"Segoe UI",system-ui,sans-serif;gap:8px}
+      .dock .panel{width:min(364px,calc(100vw - 80px));max-height:min(86vh,760px);padding:0 16px 16px;
+        background:#0d0d14;border-color:#393745;border-radius:21px;scrollbar-width:thin;scrollbar-color:#484459 transparent;overscroll-behavior:contain}
+      .panel header{position:sticky;top:0;z-index:4;background:linear-gradient(112deg,#231c34,#13131c);margin:0 -16px 13px;
+        padding:15px 17px;border-bottom:1px solid #ffffff12}
+      .panel header strong{font-size:18px;letter-spacing:-.5px}
+      .panel small{font-size:9px;font-weight:650;color:#bca9f9;letter-spacing:1.1px}
+      .panel header small:before{content:"";display:inline-block;width:6px;height:6px;background:#68e5bc;border-radius:50%;margin-right:7px;vertical-align:1px}
+      .panel .close{border:1px solid #ffffff13;border-radius:50%;color:#eee}
+      .panel .queue-status,.panel .code-email{font-size:11px;color:#b5b4ca;line-height:1.5;margin:9px 0}
+      .panel .email-code{background:#16161f;border-radius:15px;padding:13px;margin:12px 0;border-color:#ffffff17}
+      .panel .code-icon{background:#b198ff16;color:#c5b0ff}
+      .panel .code-digits{background:#0d0d14;color:#e1d5ff;padding:9px 3px;font:600 clamp(14px,5vw,23px)/1.35 ui-monospace,monospace;letter-spacing:.18em}
+      .panel .code-detail,.panel .note{color:#bcbcd0;font-size:12px;line-height:1.5}
+      .panel .mp-cena{border:1px solid #ad94ff24;border-radius:16px;background:radial-gradient(circle at 16% 20%,#342453,transparent 45%),#171520;padding:10px;gap:9px}
+      .panel .mp-legenda{min-width:0}
+      .panel .mp-legenda small{font-size:8px;letter-spacing:1px}
+      .panel .track{height:5px;background:#ffffff0d}
+      .panel .fill{background:linear-gradient(90deg,#a18af9,#78e4c6)}
+      .panel ol{gap:4px;margin:12px 0}
+      .panel li{padding:7px 10px;align-items:center;background:none;border:1px solid transparent;color:#b1afc5}
+      .panel li.active{background:#b39cff12;color:#e4dcff;border-color:#b39cff3b}
+      .panel li.ok{color:#83ebc5}.panel li.error,.panel li.warn{color:#ffb499}
+      .panel .next{background:#c5b3ff;border:none;color:#1b132d}.panel .pause{background:#1a1923;color:#e4e0fa;border-color:#ffffff18}
+      .dock .rail{background:#14141e;border:1px solid #b6a5ff46;border-radius:18px;width:46px;height:106px;gap:8px}
+      .rail .badge{background:#b6a5ff22;color:#deceff;font-weight:650;font-variant-numeric:tabular-nums}
+      .dock button:hover:not(:disabled){filter:brightness(1.22);border-color:#cbbaff80}
+      @media(prefers-reduced-motion:no-preference){
+        .panel:not([hidden]){animation:hs-panel .2s ease-out}
+        @keyframes hs-panel{from{opacity:.5;transform:translateX(6px)}}
+        .dock button{transition:filter .15s,border-color .15s}
+      }
+      @media(max-width:390px){.dock .panel{padding-inline:11px}.panel header{margin-inline:-11px}.panel .mp-cena{flex-wrap:wrap}}
     </style><div class="dock"><section class="panel" aria-label="Etapas da rotina" hidden><header><div><small>Companion · ao vivo</small><strong>Seu progresso</strong></div><button class="close" aria-label="Recolher etapas">×</button></header><p class="note" role="status" aria-live="polite"></p><div class="track"><div class="fill"></div></div><ol></ol><button class="next" type="button">Próxima etapa</button><button class="pause" type="button">Pausar preparação</button><p class="hint">Resultados salvos automaticamente · Hydra Scale</p></section><button class="rail" type="button" aria-label="Ver etapas da rotina Hydra Scale" aria-expanded="false"><span class="logo">H</span><span class="badge">•••</span><span class="dots">⋮</span></button></div>`;
     root.querySelector('.rail').onclick=()=>abrir(!opened,true);
     root.querySelector('.close').onclick=()=>abrir(false,true);

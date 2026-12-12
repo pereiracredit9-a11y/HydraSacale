@@ -8,7 +8,7 @@ import {validarLote,canonicoEmail} from '../../public/js/maturador-lote.mjs';
 export const VERSAO_AUXILIAR='4.196.0';
 // Protocolo da ponte (extensão ↔ auxiliar). Só muda quando o formato do /iniciar
 // muda; a extensão compara este número, não a versão do pacote.
-export const PONTE_AUXILIAR='1.1.5';
+export const PONTE_AUXILIAR='1.1.6';
 const iguais=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100000000)),agora=Date.now,rodar=executarWorker}={}){
   let token='',origin='',pareado=false,tentativas=0,fila=null,entrada=null,browser=null,heartbeat=0,owner='',abort=new AbortController();

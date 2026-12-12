@@ -86,7 +86,7 @@ function carregarLicenca({ respostas = {}, guardado = {} } = {}) {
   const src = fs.readFileSync(new URL("../extensao-story/licenca.js", import.meta.url), "utf8");
   const store = { ...guardado }, chamadas = [], ouvintes = [];
   const chrome = {
-    runtime: { id: "ext", getURL: (p) => "chrome-extension://ext/" + p, getManifest: () => ({ version: "1.1.5" }), onMessage: { addListener: (f) => ouvintes.push(f) }, onStartup: { addListener() {} }, onInstalled: { addListener() {} } },
+    runtime: { id: "ext", getURL: (p) => "chrome-extension://ext/" + p, getManifest: () => ({ version: "1.1.6" }), onMessage: { addListener: (f) => ouvintes.push(f) }, onStartup: { addListener() {} }, onInstalled: { addListener() {} } },
     storage: { local: { get: async (k) => ({ [k]: store[k] }), set: async (o) => Object.assign(store, o), remove: async (k) => { delete store[k]; } } },
     alarms: { onAlarm: { addListener() {} }, get: async () => null, create() {} },
   };
