@@ -91,8 +91,33 @@ test('queima, contabiliza e limpa as queimadas', async () => {
   assert.equal(r.total, 1);
 });
 
-test('roteamento tem padrão e aceita alteração parcial', async () => {
+// A conta nasce em um IP; se o lote seguinte a mandar por outro endereço, o
+// Instagram enxerga duas pessoas diferentes para o mesmo perfil.
+test('a conta fixa a saída de IP e volta para ela no lote seguinte', async () => {
   const pool = new Proxies(workspaceFalso());
+  const a = await pool.criar(dono, {nome: 'A', proxy: '10.0.0.1:8000', maxContas: 1});
+  await pool.criar(dono, {nome: 'B', proxy: '10.0.0.2:8000', maxContas: 1});
+  const c = await pool.criar(dono, {nome: 'C', proxy: '10.0.0.3:8000', maxContas: 1});
+
+  const primeira = await pool.reservar(dono, {conta: 'ana'});
+  await pool.liberar(dono, {conta: 'ana'});
+  assert.equal((await pool.listar(dono)).proxies.reduce((n, p) => n + p.ocupacao, 0), 0, 'a vaga volta livre');
+
+  const segunda = await pool.reservar(dono, {conta: 'ana'});
+  assert.equal(segunda.id, primeira.id, 'mesma conta, mesmo endereço');
+
+  const outra = await pool.reservar(dono, {conta: 'bia'});
+  assert.notEqual(outra.id, primeira.id, 'a vaga ocupada manda a conta nova para outra saída');
+
+  await pool.queimar(dono, primeira.id, 'franquia esgotada');
+  await pool.liberar(dono, {conta: 'ana'});
+  const depois = await pool.reservar(dono, {conta: 'ana'});
+  assert.notEqual(depois.id, primeira.id, 'proxy queimada solta o vínculo');
+  assert.equal((await pool.reservar(dono, {conta: 'ana'})).id, depois.id, 'e a conta fixa na saída nova');
+  assert.ok([a.id, c.id].includes(depois.id), 'a saída nova é uma proxy ativa do pool');
+});
+
+test('roteamento tem padrão e aceita alteração parcial', async () => {  const pool = new Proxies(workspaceFalso());
   assert.deepEqual(await pool.roteamento(dono), {modo: 'proxy', usarProxyCriacao: true, rotearGraphApi: true, fallbackPool: true});
 
   const novo = await pool.salvarRoteamento(dono, {modo: 'direto', fallbackPool: false});
@@ -139,7 +164,7 @@ test('proxies está no menu, na whitelist da SPA e tem cor própria no Mono Bots
 
   assert.match(html, /data-aba="proxies"/);
   assert.match(app, /import \{ ?vProxies, montarProxies ?\} from "\.\/proxies\.mjs/);
-  assert.match(app, /"proxies",\s*"criador",\s*"admin"\]\.includes\(aba\)/, 'entra na whitelist de abas');
+  assert.match(app, /"proxies",\s*(?:"[a-z-]+",\s*)*"criador",\s*"admin"\]\.includes\(aba\)/, 'entra na whitelist de abas');
   assert.match(app, /proxies: \(\) => vProxies\(\)/, 'entra no mapa de views');
   assert.match(app, /S\.aba === "proxies"\) montarProxies/, 'monta os listeners da tela');
 

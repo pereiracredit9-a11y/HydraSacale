@@ -2,7 +2,7 @@
 // (a receita no servidor só guarda contagens). Toda imagem sai daqui re-codificada
 // em JPEG — o canvas descarta EXIF/GPS — e todo vídeo passa pela limpeza de átomos
 // antes de virar capa. É o mesmo caminho para avatar, story e vídeo.
-import { organizarPerfis } from './profile-archive.mjs';
+import { organizarPerfis } from './profile-archive.mjs?v=2';
 import { prepararMetadadosVideo, APARELHO_CRIADOR } from './video-metadata-options.mjs';
 
 const DB = 'estudio-criador-midia';

@@ -73,7 +73,7 @@ test('Direct: começa em 45 s, recua sem novidade e para sem atividade',async()=
 test('Hydra SMS consulta a cada 12 s, mas mantém 6 s com recarga Pix aberta',()=>{
   const linha=ler('hydrasms.mjs').split(/\r?\n/).find(l=>l.startsWith('function agendarPolling'));
   let tique,chamadas=0;const H={recarga:null};
-  vm.runInNewContext(linha+';agendarPolling();',{H,clearInterval(){},setInterval:(f,ms)=>{assert.equal(ms,6000);tique=f;return 1;},document:{hidden:false,getElementById:()=>({})},atualizarPedidos:()=>chamadas++});
+  vm.runInNewContext(linha+';agendarPolling();',{H,clearInterval(){},setInterval:(f,ms)=>{assert.equal(ms,6000);tique=f;return 1;},document:{hidden:false,getElementById:()=>({})},atualizarPedidos:()=>chamadas++,agendarRelogio(){}});
   for(let i=0;i<10;i++)tique();assert.equal(chamadas,5);
   H.recarga={id:'r'};chamadas=0;for(let i=0;i<10;i++)tique();assert.equal(chamadas,10);
 });

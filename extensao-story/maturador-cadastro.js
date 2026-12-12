@@ -2,7 +2,9 @@
 // exposed to content scripts, reports, autosave or the website status response.
 (() => {
   const PREFIX='estudio-cadastro-secret:', origins=['https://mail.google.com/*','https://accounts.google.com/*'];
-  const provedor=email=>/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':/^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/.test(String(email).toLowerCase())?'hydra':null;
+  // Número comprado no SMS Bear (55 + DDD + número): o código chega por SMS, pela API do painel.
+  const numeroSms=v=>{const d=String(v||'').replace(/\D/g,'');return /^55\d{10,11}$/.test(d)?d:'';};
+  const provedor=email=>numeroSms(email)?'sms':/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/.test(String(email).toLowerCase())?'gmail':/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/.test(String(email).toLowerCase())?'outlook':/^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/.test(String(email).toLowerCase())?'hydra':null;
   const user=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
   function validar(contas,senha){
     if(!Array.isArray(contas)||!contas.length||contas.length>50)throw Error('Informe de 1 a 50 contas nesta lista.');
@@ -10,7 +12,14 @@
     const emails=new Map(),usuarios=new Set();
     return contas.map((item,i)=>{
       const email=String(item.email||'').trim().toLowerCase(),username=user(item.username);
-      if(!provedor(email))throw Error('Linha '+(i+1)+': informe um Gmail ou Outlook/Hotmail válido.');
+      const numero=numeroSms(email);
+      if(numero){
+        if(!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username)||username.includes('..'))throw Error('Linha '+(i+1)+': confira o usuário do Instagram.');
+        if(usuarios.has(username))throw Error('Cada conta precisa de um usuário diferente.');usuarios.add(username);
+        // Número do SMS Bear: sem caixa de entrada e sem senha de e-mail; o código chega pela API do painel.
+        return {email:numero,username,senha:'',pulaLogin:true,sms:true};
+      }
+      if(!provedor(email))throw Error('Linha '+(i+1)+': informe um Gmail, Outlook/Hotmail ou número comprado no SMS Bear.');
       const canonical=provedor(email)==='gmail'?email.split('@')[0].split('+')[0].replaceAll('.',''):'outlook:'+email.split('@')[0].split('+')[0]+'@'+email.split('@')[1];
       emails.set(canonical,(emails.get(canonical)||0)+1);if(emails.get(canonical)>5)throw Error('A lista permite até 5 cadastros por e-mail.');
       if(!/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username)||username.includes('..'))throw Error('Linha '+(i+1)+': confira o usuário do Instagram.');
@@ -29,7 +38,7 @@
   }
   const ler=async id=>(await chrome.storage.session.get(PREFIX+id))[PREFIX+id];
   const apagar=async id=>chrome.storage.session?.remove(PREFIX+id);
-  async function permitido(email,comprado=false){if(comprado||provedor(email)==='hydra')return true;return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
+  async function permitido(email,comprado=false){if(comprado||provedor(email)==='hydra'||provedor(email)==='sms')return true;return chrome.permissions.contains({origins:provedor(email)==='outlook'?EstudioOutlook.origins:origins});}
   const destino=email=>'https://mail.google.com/mail/u/?authuser='+encodeURIComponent(email);
   const canonicoGmail=email=>String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
   function identificarGmail(){
@@ -73,6 +82,9 @@
     j.gmail={...(j.gmail||{}),tabId:tab.id,pulaLogin:!!credencial?.pulaLogin};return tab;
   }
   async function passo(j,credencial,buscarCodigo=false){
+    // Número do SMS Bear: o código não passa por caixa nenhuma — o painel consulta o
+    // pedido no fornecedor e entrega ao Companion. Nada de abrir e-mail ou login.
+    if(provedor(j.config.email)==='sms'||j.lote?.contas?.[j.lote.indice]?.sms===true){j.gmail=j.gmail||{};return buscarCodigo?{esperar:true,sms:true,nota:'Aguardando o SMS do Instagram no número comprado. Mantenha esta tela do Seu Estúdio aberta.'}:{pronto:true,nota:'Número do SMS Bear pronto. Abrindo o cadastro…'};}
     if(provedor(j.config.email)==='hydra'||j.lote?.contas?.[j.lote.indice]?.hydra===true){j.gmail=j.gmail||{};return buscarCodigo?{esperar:true,hydra:true,nota:'Aguardando o código do e-mail comprado via API. Mantenha esta tela do Seu Estúdio aberta.'}:{pronto:true,nota:'E-mail comprado via API pronto. Abrindo o cadastro…'};}
     const tab=await abrir(j,credencial),g=j.gmail;
     // Gmail keeps connections open and a background tab can stay "loading"; after 15 s read it anyway.

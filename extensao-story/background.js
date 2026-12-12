@@ -6,7 +6,7 @@ importScripts("account-vault.js", "story-offscreen.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js", "telegram-funil-originais.js");
 importScripts("maturador-local.js");
 importScripts("story-padrao.js");
-const VERSAO = "1.1.3";
+const VERSAO = "1.1.4";
 importScripts('profile-capture-background.js', 'instagram-workspace.js');
 // Ícone da barra no tema do painel.
 const vestirIcone = (tema) => { const icone = (tema || "monobots") === "monobots" ? "mono-icone.png" : "logo.png"; globalThis.chrome?.action?.setIcon?.({ path: { 128: icone } })?.catch?.(() => {}); };

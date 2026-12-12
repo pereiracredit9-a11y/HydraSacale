@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '1.1.3', locks = new Map(), segredos = new Map();
+  const VERSAO = '1.1.4', locks = new Map(), segredos = new Map();
   const rotaNavegacao = c => c.destino==='explorar'
     ? (c.rotaNavegacao || {br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
     : c.destino==='reels'?'/reels/':'/';
@@ -36,6 +36,23 @@
   }
   // Ritmo humano: pausa variável entre as etapas (1,4–3,4 s) e, de vez em quando, uma pausa maior, como quem para para olhar a tela.
   function agendar(k) {const base=1400+Math.random()*2000,olhar=Math.random()<0.15?1500+Math.random()*2500:0;setTimeout(()=>tick(k).catch(()=>{}),Math.round(base+olhar));}
+  // Pausa declarada (aquecimento da conta): reavalia sozinha, sem depender da tela.
+  function agendarEm(k,ms){setTimeout(()=>tick(k).catch(()=>{}),Math.max(1000,Math.round(ms)));}
+  // Story logo depois do cadastro é o cenário clássico de descarte silencioso.
+  // O aquecimento espera a conta esfriar (minutos), configurável no painel.
+  const esperaDoStory = j => Math.min(30,Math.max(0,Math.round(Number(j.config?.esperaStoryMin)||0)))*60000;
+  // Guarda a sessão no cofre assim que o cadastro termina: a conta deixa de depender
+  // da aba aberta e pode publicar de novo depois, mesmo com o contexto fechado.
+  async function guardarSessao(j){
+    const cofre=globalThis.EstudioContaCofre;
+    if(!cofre?.importarDaAba)return false;
+    try{
+      await cofre.definirDispositivo?.(j.config.dispositivo||'android');
+      const conta=await cofre.importarDaAba(j.tabId);
+      if(conta?.username){j.cofre=conta.username;delete j.cofreErro;return true;}
+    }catch(e){j.cofreErro=String(e?.message||e).slice(0,160);}
+    return false;
+  }
   async function identificar(j){
     try{return await EstudioStoryTransport.identity(j.config.username);}catch(e){
       if(/conta.*mudou|sessão.*não confirmada|entre no instagram|login_required|challenge|checkpoint/i.test(e.message))throw e;
@@ -112,7 +129,7 @@
     const mesmoEmail=String(j.config?.email||'').trim().toLowerCase()===String(item.email||'').trim().toLowerCase()&&!!j.gmail?.pronto;
     await globalThis.EstudioEmailUsage?.conferir(k,[item]);item.nascimento=item.nascimento||C.nascimentoAdulto();const plan=C.validar({...j.lote.modelo,email:item.email,username:item.username,nascimento:item.nascimento,indiceFoto:(Number(j.lote.modelo.indiceFoto)||0)+n});
     Object.assign(j,{config:plan.config,etapas:plan.etapas,tempoSegundos:0,roladas:0,interacoes:[],seguimentos:[],eventos:[],inicioConta:Date.now(),revisao:revisao+1,nivel:'info',nota:'Iniciando conta '+(n+1)+' de '+j.lote.contas.length+': @'+item.username+(mesmoEmail?'. E-mail já conectado, indo direto ao Instagram…':'.')});
-    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail','siriusPronto','siriusReenvioPronto','siriusForcarReenvio','autoTentativas'];
+    const chaves=['zernio','rota','intent','verificarEtapa','cadastroEnviado','emailPendente','storyPhase','identity','precisaSenha','precisaCredenciais','falhasComunicacao','tentativas','avancos','tentativasGmail','acaoEtapa','ultimoEvento','bloqueioInstagram','precisaEmail','rotaMenu','rotaMenuPasso','trocaTentativas','trocaConta','confirmacaoEmail','siriusPronto','siriusReenvioPronto','siriusForcarReenvio','autoTentativas','aquecerAte','aquecido','cofre','cofreErro'];
     if(!mesmoEmail)chaves.push('gmail');
     for(const key of chaves)delete j[key];
     if(mesmoEmail&&j.gmail){delete j.gmail.buscaAberta;delete j.gmail.carregandoDesde;}
@@ -259,6 +276,20 @@
       if(j.lote&&(!j.gmail?.pronto||j.emailPendente)){await acompanharGmail(k,j,!!j.emailPendente);return;}
       const step=j.etapas.find(s=>!C.terminada(s));
       if(!step){j.status=j.etapas.some(s=>s.status==='erro'||s.aviso)||(j.interacoes||[]).some(i=>i.estado==='indefinido')?'concluido-com-erros':'concluido';j.nivel=j.status==='concluido'?'success':'warn';j.nota=j.status==='concluido'?'Rotina concluída. Todas as etapas foram confirmadas.':'Rotina finalizada. Há avisos ou erros; confira os resultados no relatório.';await finalizar(k,j);return;}
+      // Aquecimento antes do Story: conta recém-criada publicando nos primeiros
+      // segundos é descartada pelo Instagram com frequência.
+      if(step.id==='story'&&!j.aquecido){
+        const espera=esperaDoStory(j);
+        if(espera>0){
+          j.aquecerAte=j.aquecerAte||Date.now()+espera;
+          const falta=j.aquecerAte-Date.now();
+          if(falta>0){
+            j.nota='Conta em aquecimento: o Story entra em '+Math.ceil(falta/60000)+' min. Isso evita o descarte de Story em conta recém-criada.';
+            j.nivel='info';await gravar(k,j);agendarEm(k,Math.min(falta+1000,60000));return;
+          }
+        }
+        j.aquecido=true;
+      }
       if(step.id==='zernio'){
         // This stage owns a separate OAuth tab; never navigate the Instagram routine tab.
         await identificar(j);const revision=j.revisao||0,index=j.lote?.indice||0;
@@ -325,24 +356,28 @@
       }else if(step.id==='story'){
         if(j.storyPhase==='sending')r={erro:true,nota:'Story com envio sem confirmação. Confira o Instagram; não será publicado novamente.'};
         else{
-          const composition=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STORY_COMPOSE',jobId:j.id,config:j.config,identity});
+          // Conta nova às vezes não tem o sticker de link. Mandar o sticker assim mesmo
+          // faz o Instagram descartar o Story inteiro; sem ele, Story e destaque sobem.
+          const semLink=!!j.config.story?.link&&identity&&identity.temLink===false;
+          const storyConfig=semLink?{...j.config.story,semLink:true,link:'',buttonText:''}:j.config.story;
+          const composition=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STORY_COMPOSE',jobId:j.id,config:{...j.config,story:storyConfig},identity});
           if(!composition?.ok)r={erro:true,nota:composition?.nota||'Não foi possível preparar o Story.'};
           else{
             const draftId=j.lote?j.id+'-'+j.lote.indice:j.id;
-            await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...j.config.story,...composition.composed}});
+            await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...storyConfig,...composition.composed}});
             j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
             j.storyPhase='sending';j.nota='Imagem preparada. Publicando o Story autorizado na revisão…';j=await gravar(k,j);if(j.status!=='ativo')return;
             const published=await EstudioStoryTransport.publish('routine',{draftId,expectedUsername:j.config.username});
             if(published.published){
-              const pendentes=[...(published.linkVerified!==true?['link']:[]),...(j.config.story.mention&&published.mentionVerified!==true?['menção']:[])];
-              r={concluido:true,aviso:pendentes.length>0,nota:pendentes.length?'Story publicado pelo Instagram. Conferência pendente: '+pendentes.join(' e ')+'. Confira no visualizador; o Story não será reenviado.':published.note};
+              const pendentes=[...(published.semLink!==true&&published.linkVerified!==true?['link']:[]),...(j.config.story.mention&&published.mentionVerified!==true?['menção']:[])];
+              r={concluido:true,aviso:pendentes.length>0||published.semLink===true,nota:pendentes.length?'Story publicado pelo Instagram. Conferência pendente: '+pendentes.join(' e ')+'. Confira no visualizador; o Story não será reenviado.':published.note};
               // Repetição do Story: a mesma composição volta a cada N horas usando o
               // agendador durável da extensão (alarme do Chrome, sobrevive a fechar a aba).
               const horas=Math.min(168,Math.max(1,Number(j.config.repetirHoras)||0));
               if(horas>0&&globalThis.EstudioStoryScheduler){
                 try{
                   const draftId=j.lote?`${j.id}-${j.lote.indice}-rep`:`${j.id}-rep`;
-                  await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...j.config.story,...composition.composed}});
+                  await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...storyConfig,...composition.composed}});
                   await EstudioStoryScheduler.schedule({ownerOrigin:'https://criador.hydra',ownerKey:String(j.id),tabId:j.tabId,draftId,expectedUsername:j.config.username,when:Date.now()+horas*3600000,repeatEveryMs:horas*3600000,campaignId:String(j.id),campaignName:'Criador'});
                   r.nota=(r.nota?r.nota+' ':'')+`Story repetindo a cada ${horas} h nesta conta.`;
                 }catch(e){r.aviso=true;r.nota=(r.nota?r.nota+' ':'')+'Não consegui agendar a repetição: '+String(e.message||e).slice(0,120);}
@@ -374,7 +409,7 @@
       if(r?.recarregar){j.verificarEtapa=true;j.nota=r.nota;j.nivel='info';await gravar(k,j);await chrome.tabs.reload(j.tabId);agendar(k);return;}
       if(r?.tentarNovamente){if(verificar)j.verificarEtapa=true;j.tentativas=(j.tentativas||0)+1;if(j.tentativas<=12){j.nota=r.nota||'Aguardando o carregamento da etapa…';j.nivel='info';await gravar(k,j);agendar(k);return;}r={erro:true,nota:'A página não disponibilizou os controles desta etapa após as tentativas de carregamento.'};}
       if(r?.erro&&await pularConta(k,j,r.nota||'Esta conta falhou. A fila continuou.'))return;
-      if(r?.concluido){if(step.id==='cadastro'&&j.confirmacaoEmail)estadoCodigo(j,'confirmado');if(step.id==='cadastro'&&j.cadastroEnviado){await identificar(j);await globalThis.EstudioEmailUsage?.registrar(k,{email:j.config.email,username:j.config.username,registro:j.id+':'+(j.lote?.indice||0)});}atual.status='concluido';atual.aviso=r.aviso===true;atual.resultado=r.nota;j.nivel=r.aviso?'warn':'success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;}await gravar(k,j);agendar(k);}
+      if(r?.concluido){if(step.id==='cadastro'&&j.confirmacaoEmail)estadoCodigo(j,'confirmado');if(step.id==='cadastro'&&j.cadastroEnviado){await identificar(j);j.aquecerAte=Date.now()+esperaDoStory(j);await guardarSessao(j);await globalThis.EstudioEmailUsage?.registrar(k,{email:j.config.email,username:j.config.username,registro:j.id+':'+(j.lote?.indice||0)});}atual.status='concluido';atual.aviso=r.aviso===true;atual.resultado=r.nota;j.nivel=r.aviso?'warn':'success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){const anterior=j.config.username;j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;try{await globalThis.EstudioContaCofre?.renomear?.(anterior,j.usuarioFinal);}catch{}}await gravar(k,j);agendar(k);}
       else if(r?.andamento){atual.status='executando';j.nivel='info';j.nota=r.nota||j.nota||'Executando…';if(step.id!=='navegacao')j.avancos=(j.avancos||0)+1;if(j.avancos>24){if(await pularConta(k,j,'A etapa '+step.nome+' não foi confirmada após as tentativas. A fila continuou.'))return;atual.status='erro';atual.resultado='A etapa não foi confirmada após as tentativas.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;}await gravar(k,j);if(step.id!=='navegacao')agendar(k);}
       else if(r?.bloqueado||step.id==='cadastro'){atual.status='aguardando';j.status='aguardando';j.nivel='warn';j.nota=r?.nota||'O Instagram pediu uma confirmação.';j.precisaSenha=!!r?.precisaSenha;await gravar(k,j);}
       else{if(await pularConta(k,j,r?.nota||'Etapa sem confirmação.'))return;atual.status='erro';atual.resultado=r?.nota||'Etapa sem confirmação.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;await gravar(k,j);agendar(k);}

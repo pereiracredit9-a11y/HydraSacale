@@ -109,10 +109,11 @@ main { max-width: 1440px; margin: 0 auto; padding: 22px 20px 60px; }
 .comeco h2 { font-size: 18px; margin-bottom: 4px; }
 .comeco p { margin: 0; color: var(--texto-2); font-size: 14px; }
 .passos { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
-.passo { display: flex; gap: 7px; align-items: center; color: var(--texto-2); }
-.passo b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--superficie); border: 1px solid var(--linha); color: var(--texto); }
-.passo.feito b { background: var(--ok); border-color: var(--ok); color: #fff; }
-.passo.feito { color: var(--texto); }
+/* Trilha de números do GHL. Escopado em .passos para não pegar o .passo do Criador. */
+.passos .passo { display: flex; gap: 7px; align-items: center; color: var(--texto-2); }
+.passos .passo b { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--superficie); border: 1px solid var(--linha); color: var(--texto); }
+.passos .passo.feito b { background: var(--ok); border-color: var(--ok); color: #fff; }
+.passos .passo.feito { color: var(--texto); }
 
 /* ---------- semana ---------- */
 .sem-topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }

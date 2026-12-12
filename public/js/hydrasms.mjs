@@ -21,7 +21,7 @@ const FAVS = "hydrasms-fav-v1";
 const lerFavs = () => { try { const a = JSON.parse(localStorage.getItem(FAVS) || "[]"); return Array.isArray(a) ? a.filter((x) => typeof x === "string").slice(0, 50) : []; } catch { return []; } };
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "instagram.com", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: [], admin: false, carteira: null, recarga: null, recebedor: "", integracoes: [], timer: null, instalado: false, api: null, sirius: null, srvSel: 1, filtro: "todos", buscaPed: "", tick: null, qtd: 1, periodo: "todo", buscaServ: "" };
+const H = { favs: lerFavs(), estado: null, saldo: null, aba: "sms", pais: "brazil", paises: null, catalogo: null, busca: "", visiveis: [], precos: null, siteSel: "instagram.com", erro: "", aviso: "", carregando: "", confirmar: "", pedidos: [], admin: false, carteira: null, recarga: null, recebedor: "", integracoes: [], timer: null, instalado: false, api: null, sirius: null, srvSel: 1, filtro: "todos", buscaPed: "", tick: null, qtd: 1, periodo: "todo", buscaServ: "", chaves: {} };
 const final = (p) => (FINAIS[p.tipo] || []).includes(p.status);
 
 // ---------- Gmail do Sirius Mail (pago do saldo) e painel de pedidos ----------
@@ -280,11 +280,19 @@ async function acao(el) {
     H.confirmar = ""; const max = maxReais(); if (Number.isNaN(max)) return msg("Preço máximo inválido.");
     H.erro = "";
     try {
-      const corpoCompra = email ? { site: H.siteSel, domain: l.domain } : { service: l.service, country: l.country }; if (max) corpoCompra.maxPrice = max;
+      // A mesma chave em qualquer retentativa desta compra: rede caiu, clique repetido, nada cobra duas vezes.
+      const idem = (H.chaves[chave] ||= crypto.randomUUID());
+      const corpoCompra = email ? { site: H.siteSel, domain: l.domain, chave: idem } : { service: l.service, country: l.country, chave: idem }; if (max) corpoCompra.maxPrice = max;
       const novo = await H.api(`hydrasms/${email ? "email" : "sms"}/comprar`, { metodo: "POST", corpo: corpoCompra });
+      delete H.chaves[chave];
       H.pedidos.unshift(novo);
       msg("", email ? "E-mail comprado. Use no site e aguarde o código aqui." : "Número comprado. Use no site e aguarde o código aqui."); carregarSaldo(); await carregarCarteira().catch(() => {}); desenhar(); atualizarPedidos();
-    } catch (e) { msg(/saldo insuficiente/i.test(e.message) ? "Saldo insuficiente. Faça uma recarga por Pix acima." : e.message); }
+    } catch (e) {
+      // Recusa do fornecedor (400/409) não cobrou nada: o próximo clique começa uma compra nova.
+      // 502/429 e queda de rede são incertos: a chave fica, para a retentativa não cobrar duas vezes.
+      if (e && e.status && e.status !== 502 && e.status !== 429) delete H.chaves[chave];
+      msg(/saldo insuficiente/i.test(e.message) ? "Saldo insuficiente. Faça uma recarga por Pix acima." : e.message);
+    }
     return;
   }
   if (a === "cancelar" || a === "reutilizar") {

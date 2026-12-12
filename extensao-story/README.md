@@ -1,8 +1,12 @@
-## 1.1.3 OFICIAL — Story com link que realmente aparece
+## 1.1.4 OFICIAL — Story com link que realmente aparece
 
 - Story de vídeo agora envia também a capa (mesmo upload_id). Sem ela o Instagram aceitava o envio e descartava o Story em silêncio.
 - "Publicado" só aparece depois que o Story é encontrado na lista de Stories da própria conta (até ~1 min para vídeo). Se não aparecer, a mensagem diz isso, em vez de um falso sucesso.
 - O último envio fica registrado em storyUltimoEnvio (id da mídia, se apareceu, quantas leituras), sem senha nem token.
+- **Sessão do cadastro vai para o cofre**: ao terminar o cadastro, a conta entra no Cofre com a sessão viva e acompanha o @ quando ele muda na Central de Contas. A conta deixa de depender da aba aberta.
+- **Destaque com repetição e conferência**: o create_reel é repetido até 3× e, antes de repetir, confere a bandeja de destaques para não criar dois com o mesmo título.
+- **Conta sem sticker de link**: quando o Instagram não libera o link para a conta, o Story é publicado sem o botão (em vez de ser descartado inteiro) e o destaque continua sendo criado; a nota avisa.
+- **Aquecimento antes do Story**: o painel espera alguns minutos (padrão 3, configurável no Criador) depois do cadastro antes de publicar, reduzindo o descarte de Story em conta recém-criada.
 
 ## 1.1.2 OFICIAL — Código da Sirius sem travar o lote
 

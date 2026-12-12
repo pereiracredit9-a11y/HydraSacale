@@ -5,7 +5,10 @@ import {FilaLocal} from './fila.mjs';
 import {executarWorker} from './worker.mjs';
 import {abrirChromium} from './chromium.mjs';
 import {validarLote,canonicoEmail} from '../../public/js/maturador-lote.mjs';
-export const VERSAO_AUXILIAR='4.191.0';
+export const VERSAO_AUXILIAR='4.196.0';
+// Protocolo da ponte (extensão ↔ auxiliar). Só muda quando o formato do /iniciar
+// muda; a extensão compara este número, não a versão do pacote.
+export const PONTE_AUXILIAR='1.1.4';
 const iguais=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100000000)),agora=Date.now,rodar=executarWorker}={}){
   let token='',origin='',pareado=false,tentativas=0,fila=null,entrada=null,browser=null,heartbeat=0,owner='',abort=new AbortController();
@@ -16,7 +19,7 @@ export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100
     const t=setTimeout(()=>{pedidos.delete(id);respostas.delete(id);resolve({bloqueado:true,nota:'O painel principal não respondeu. Confira a extensão e continue.'});},30000);
     pedidos.set(id,{id,itemId:item.id,...dados});respostas.set(id,r=>{clearTimeout(t);resolve(r);});
   });
-  const responder=(res,status,d)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({versao:VERSAO_AUXILIAR,...d}));};
+  const responder=(res,status,d)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify({versao:VERSAO_AUXILIAR,ponte:PONTE_AUXILIAR,...d}));};
   async function ler(req){let size=0,s='';for await(const c of req){size+=c.length;if(size>25*1024*1024)throw Error('Solicitação muito grande.');s+=c;}return s?JSON.parse(s):{};}
   const server=http.createServer(async(req,res)=>{
     const origem=req.headers.origin||'';
@@ -33,6 +36,7 @@ export function criarAuxiliar({abrirBrowser,codigo=String(randomInt(10000000,100
       }
       if(origem!==origin||!token||!iguais(req.headers.authorization,'Bearer '+token)){responder(res,401,{erro:'Pareie o auxiliar novamente.'});return;}
       if(typeof d.ownerKey!=='string'||!d.ownerKey||d.ownerKey.length>240)throw Error('Contexto do painel inválido.');
+      if(req.url==='/ponte'){responder(res,200,{ok:true});return;}
       if(req.url!=='/iniciar'&&owner&&d.ownerKey!==owner){responder(res,403,{erro:'Esta fila pertence a outro contexto do painel.'});return;}
       heartbeat=agora();
       if(req.url==='/iniciar'){

@@ -1,5 +1,5 @@
 (() => {
-  const VERSAO = "1.1.3", BUILD = "session-transport-250-runner";
+  const VERSAO = "1.1.4", BUILD = "session-transport-250-runner";
   if (globalThis.__ESTUDIO_INSTAGRAM__?.build === BUILD && globalThis.__ESTUDIO_INSTAGRAM__?.versao === VERSAO) return;
   const estado = globalThis.__ESTUDIO_INSTAGRAM__ = { versao: VERSAO, build: BUILD, draftId: null, ocupado: false, enviado: false };
   function visible(e) {
@@ -60,26 +60,29 @@
     } finally { video.removeAttribute("src"); video.load(); URL.revokeObjectURL(url); }
   }
   async function compose(draft) {
+    const semLink = draft?.semLink === true;
     if(draft?.mediaType==='video/mp4'){
-      const valid=EstudioStoryDraft.validar({mimeType:'video/mp4',size:Math.floor((draft.imageDataUrl?.length||0)*.75),width:draft.width,height:draft.height,duration:draft.duration,link:draft.link,buttonText:draft.buttonText,mention:draft.mention});
+      const valid=EstudioStoryDraft.validar({mimeType:'video/mp4',size:Math.floor((draft.imageDataUrl?.length||0)*.75),width:draft.width,height:draft.height,duration:draft.duration,...(semLink?{semLink:true}:{link:draft.link,buttonText:draft.buttonText}),mention:draft.mention});
       if(!valid.ok)throw Error(valid.errors.join(' '));
+      const mention=draft.mention?{username:String(draft.mention.username).replace(/^@/,'').toLowerCase(),x:number(draft.mention.x,50,5,95)/100,y:number(draft.mention.y,45,5,95)/100,width:.3,height:.052}:null;
+      const capa=await capaDoVideo(draft.imageDataUrl);
+      if(semLink)return {imageDataUrl:draft.imageDataUrl,mediaType:'video/mp4',width:draft.width,height:draft.height,duration:draft.duration,coverDataUrl:capa,geometry:null,mention};
       const style=draft.style||{},scale=number(style.scale,100,70,160)/100,c=document.createElement('canvas').getContext('2d');c.font=`700 ${44*scale}px system-ui`;
       const width=Math.min(980,c.measureText(draft.buttonText.trim()).width+150*scale),height=136*scale,x=Math.max(width/2,Math.min(1080-width/2,number(style.x,50,0,100)*10.8)),y=Math.max(height/2,Math.min(1920-height/2,number(style.y,70,0,100)*19.2));
-      const mention=draft.mention?{username:String(draft.mention.username).replace(/^@/,'').toLowerCase(),x:number(draft.mention.x,50,5,95)/100,y:number(draft.mention.y,45,5,95)/100,width:.3,height:.052}:null;
-      return {imageDataUrl:draft.imageDataUrl,mediaType:'video/mp4',width:draft.width,height:draft.height,duration:draft.duration,coverDataUrl:await capaDoVideo(draft.imageDataUrl),geometry:{x:x/1080,y:y/1920,width:width/1080,height:height/1920},mention};
+      return {imageDataUrl:draft.imageDataUrl,mediaType:'video/mp4',width:draft.width,height:draft.height,duration:draft.duration,coverDataUrl:capa,geometry:{x:x/1080,y:y/1920,width:width/1080,height:height/1920},mention};
     }
     if (!/^data:image\/jpeg;base64,/.test(draft?.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
     const blob = await (await fetch(draft.imageDataUrl)).blob(), bitmap = await createImageBitmap(blob);
-    const valid = EstudioStoryDraft.validar({ mimeType: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height, link: draft.link, buttonText: draft.buttonText,mention:draft.mention });
+    const valid = EstudioStoryDraft.validar({ mimeType: blob.type, size: blob.size, width: bitmap.width, height: bitmap.height, ...(semLink ? { semLink: true } : { link: draft.link, buttonText: draft.buttonText }), mention:draft.mention });
     if (!valid.ok) { bitmap.close(); throw Error(valid.errors.join(" ")); }
     const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1920;
     const ctx = canvas.getContext("2d"); ctx.drawImage(bitmap, 0, 0, 1080, 1920); bitmap.close();
     const style = draft.style || {}, scale = number(style.scale, 100, 70, 160) / 100, height = 136 * scale;
-    let geometry = draft.stickerPng === true ? draft.geometry : null;
+    let geometry = !semLink && draft.stickerPng === true ? draft.geometry : null;
     if (geometry) {
       // Figurinha PNG já queimada na imagem: não redesenha a pílula; o hotspot é o retângulo dela.
       geometry = { x: Number(geometry.x), y: Number(geometry.y), width: Number(geometry.width), height: Number(geometry.height) };
-    } else {
+    } else if (!semLink) {
       ctx.font = `700 ${44 * scale}px system-ui`;
       const width = Math.min(980, ctx.measureText(draft.buttonText.trim()).width + 150 * scale);
       const x = Math.max(width / 2, Math.min(1080 - width / 2, number(style.x, 50, 0, 100) * 10.8));

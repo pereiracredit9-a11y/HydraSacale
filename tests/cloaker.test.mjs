@@ -17,6 +17,27 @@ const INSTAGRAM_APP = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.
 const FACEBOOK_BOT = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)";
 const IG_PREVIEW = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 320.0.0.42.101 (like FacebookExternalHit/1.1)";
 
+// O que um Chrome de verdade manda ao abrir uma página. É o mínimo que o cloaker
+// passou a exigir: UA sozinho qualquer robô copia.
+const CAB_CHROME = {
+  "user-agent": CHROME,
+  "accept-language": "pt-BR,pt;q=0.9,en;q=0.8",
+  accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+  "accept-encoding": "gzip, deflate, br, zstd",
+  "sec-ch-ua": '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+  "sec-ch-ua-mobile": "?1",
+  "sec-fetch-mode": "navigate",
+  "sec-fetch-dest": "document",
+  "x-forwarded-proto": "https",
+};
+// Navegador interno do Instagram: Chrome sem client hints, como o app entrega.
+const CAB_INSTAGRAM_APP = { ...CAB_CHROME, "user-agent": INSTAGRAM_APP };
+delete CAB_INSTAGRAM_APP["sec-ch-ua"];
+
+// Sinais que o JavaScript da verificação mede: sem webdriver, 2 idiomas, 5 plugins,
+// 8 núcleos e 900ms na página.
+const sinaisOk = () => Buffer.from(JSON.stringify({ w: 0, l: 2, p: 5, h: 8, m: 900 })).toString("base64url");
+
 test("robôs de verdade são identificados; o navegador do Instagram não é", () => {
   assert.equal(classificar({ ua: FACEBOOK_BOT }).bot, true);
   assert.equal(classificar({ ua: FACEBOOK_BOT }).rede, "meta");
@@ -25,16 +46,24 @@ test("robôs de verdade são identificados; o navegador do Instagram não é", (
   assert.equal(classificar({ ua: "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)" }).bot, true);
   assert.equal(classificar({ ua: "curl/8.4.0" }).bot, true);
   assert.equal(classificar({ ua: "" }).bot, true);
-  assert.equal(classificar({ ua: INSTAGRAM_APP, cabecalhos: { "accept-language": "pt-BR" } }).bot, false, "navegador interno do Instagram é gente");
-  assert.equal(classificar({ ua: CHROME, cabecalhos: { "accept-language": "pt-BR,pt;q=0.9" } }).bot, false);
+  assert.equal(classificar({ ua: INSTAGRAM_APP, cabecalhos: CAB_INSTAGRAM_APP }).bot, false, "navegador interno do Instagram é gente");
+  assert.equal(classificar({ ua: CHROME, cabecalhos: CAB_CHROME }).bot, false);
+  // UA de Chrome copiado sem os cabeçalhos que o navegador sempre manda.
+  assert.equal(classificar({ ua: CHROME, cabecalhos: { "user-agent": CHROME } }).bot, true, "UA copiado não basta");
+  assert.equal(classificar({ ua: CHROME, cabecalhos: { ...CAB_CHROME, accept: "*/*" } }).bot, true, "Accept de biblioteca");
+  assert.equal(classificar({ ua: CHROME, cabecalhos: { ...CAB_CHROME, "accept-encoding": "" } }).bot, true, "sem compressão");
+  assert.equal(classificar({ ua: CHROME, cabecalhos: { ...CAB_CHROME, "sec-ch-ua": "" } }).bot, true, "Chrome https sem client hints");
+  assert.equal(classificar({ ua: CHROME, cabecalhos: { ...CAB_CHROME, "sec-fetch-mode": "cors" } }).bot, true, "pré-busca por fetch");
+  assert.equal(classificar({ ua: CHROME, cabecalhos: CAB_CHROME, metodo: "POST" }).bot, true, "método de robô");
 });
+
 
 test("faixas de rastreio batem por IP mesmo com user-agent de navegador", () => {
   assert.equal(redeDoIp("57.141.12.4"), "meta");
   assert.equal(redeDoIp("66.249.66.1"), "google");
   assert.equal(redeDoIp("40.77.167.30"), "bing");
   assert.equal(redeDoIp("189.34.10.7"), null);
-  const r = classificar({ ua: CHROME, ip: "57.141.12.4", cabecalhos: { "accept-language": "pt-BR" } });
+  const r = classificar({ ua: CHROME, ip: "57.141.12.4", cabecalhos: CAB_CHROME });
   assert.equal(r.bot, true);
   assert.match(r.motivo, /meta/);
 });
@@ -97,22 +126,51 @@ test("com cloaker: robô vê página neutra, navegador vê verificação e só o
   assert.doesNotMatch(bot.corpo, /t\.me\/canal/);
   assert.equal(bot.cabecalhos["Cache-Control"], "private, no-store");
 
-  const humano = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { "user-agent": CHROME, "accept-language": "pt-BR" }, ip: "189.34.10.7" });
+  const humano = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: CAB_CHROME, ip: "189.34.10.7" });
   assert.equal(humano.status, 200);
   assert.match(humano.corpo, /\/r\/_c\/pagina\/oferta/);
   assert.doesNotMatch(humano.corpo, /t\.me\/canal/);
 
-  const verificacao = await r.atender({ metodo: "GET", caminho: "/r/_c/pagina/oferta", cabecalhos: { "user-agent": CHROME }, ip: "189.34.10.7" });
+  // Sem os sinais medidos pelo JS não sai cookie nenhum.
+  const semSinais = await r.atender({ metodo: "GET", caminho: "/r/_c/pagina/oferta", cabecalhos: CAB_CHROME, ip: "189.34.10.7" });
+  assert.equal(semSinais.status, 204);
+  assert.equal(semSinais.cabecalhos["Set-Cookie"], undefined, "verificação sem sinais não assina");
+
+  const verificacao = await r.atender({ metodo: "GET", caminho: `/r/_c/pagina/oferta?s=${sinaisOk()}`, cabecalhos: CAB_CHROME, ip: "189.34.10.7" });
   assert.equal(verificacao.status, 204);
   const cookie = String(verificacao.cabecalhos["Set-Cookie"] || "");
   assert.match(cookie, new RegExp("^" + COOKIE + "="));
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /Path=\/r\/pagina\/oferta/);
   const token = decodeURIComponent(cookie.split(";")[0].split("=")[1]);
+  assert.equal(token.split(".").length, 3, "token carrega validade, resumo dos sinais e assinatura");
 
-  const real = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { "user-agent": CHROME, "accept-language": "pt-BR", cookie: `${COOKIE}=${token}` }, ip: "189.34.10.7" });
+  const real = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { ...CAB_CHROME, cookie: `${COOKIE}=${token}` }, ip: "189.34.10.7" });
   assert.equal(real.status, 200);
   assert.match(real.corpo, /t\.me\/canal/);
+
+  // O mesmo cookie em outro IP (outra rede /24) não vale.
+  const outroIp = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { ...CAB_CHROME, cookie: `${COOKIE}=${token}` }, ip: "201.17.99.5" });
+  assert.equal(outroIp.status, 200);
+  assert.doesNotMatch(outroIp.corpo, /t\.me\/canal/);
+  assert.match(outroIp.corpo, /\/r\/_c\/pagina\/oferta/);
+
+  // Robô que finge sinais de navegador (webdriver ligado) também não recebe cookie.
+  const roboComSinais = await r.atender({ metodo: "GET", caminho: `/r/_c/pagina/oferta?s=${Buffer.from(JSON.stringify({ w: 1, l: 2, p: 5, h: 8, m: 900 })).toString("base64url")}`, cabecalhos: CAB_CHROME, ip: "189.34.10.7" });
+  assert.equal(roboComSinais.cabecalhos["Set-Cookie"], undefined, "webdriver ligado não assina");
+
+  // O fetch() da própria página de verificação manda cabeçalhos de subrecurso
+  // (mode same-origin, dest empty). Esse pedido também precisa assinar o cookie.
+  const doFetch = await r.atender({
+    metodo: "GET",
+    caminho: `/r/_c/pagina/oferta?s=${sinaisOk()}`,
+    cabecalhos: { ...CAB_CHROME, "sec-fetch-mode": "same-origin", "sec-fetch-dest": "empty" },
+    ip: "189.34.10.1",
+  });
+  assert.match(String(doFetch.cabecalhos["Set-Cookie"] || ""), new RegExp("^" + COOKIE + "="), "fetch da verificação assina igual");
+  const doFetchToken = decodeURIComponent(String(doFetch.cabecalhos["Set-Cookie"]).split(";")[0].split("=")[1]);
+  const mesmoBloco = await r.atender({ metodo: "GET", caminho: "/r/pagina/oferta", cabecalhos: { ...CAB_CHROME, cookie: `${COOKIE}=${doFetchToken}` }, ip: "189.34.10.2" });
+  assert.match(mesmoBloco.corpo, /t\.me\/canal/, "IP que só muda o último octeto continua valendo");
 
   const painel = await r.painel(env.bio);
   const salvo = painel.links[0];

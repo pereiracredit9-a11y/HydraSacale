@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 import { webcrypto } from "node:crypto";
 
-async function fixture({ username = "ana", failPublish = false, linkFromFeed = false,mentionFound=true,mentionReturned=true,failDm=false,storyMissing=false,feedFails=false } = {}) {
+async function fixture({ username = "ana", failPublish = false, linkFromFeed = false,mentionFound=true,mentionReturned=true,failDm=false,storyMissing=false,feedFails=false,highlightFalhas=0,highlightSemId=false } = {}) {
   const values = {}, calls = [], rules = [];
   const storage = { get: async key => key===null?{...values}:({ [key]: values[key] }), set: async data => Object.assign(values, data), remove:async key=>{delete values[key];} };
   const chrome = { runtime: { id: "extension-test" }, cookies: { get: async ({ name }) => ({ value: { sessionid: "123:test-only", ds_user_id: "123", csrftoken: "test-only" }[name] }) }, storage: { local: storage, session: storage }, declarativeNetRequest: { updateSessionRules: async data => rules.push(data) } };
@@ -13,6 +13,11 @@ async function fixture({ username = "ana", failPublish = false, linkFromFeed = f
     if (url.startsWith("data:")) return { blob: async () => new Blob(["test-media"], { type: url.startsWith('data:video/')?'video/mp4':'image/jpeg' }) };
     calls.push({ url, options });
     if(url.includes('/direct_v2/threads/broadcast/text/')){if(failDm)throw Error('request outcome unknown');return json({status:'ok',payload:{item_id:'dm1',thread_id:'thread1'}});}
+    if(url.includes('highlights/create_reel/')){
+      if(highlightFalhas>0){highlightFalhas--;throw Error('Instagram (500): tente de novo');}
+      return highlightSemId?json({status:'ok'}):json({status:'ok',reel:{id:'hl-1'}});
+    }
+    if(url.includes('highlights_tray/'))return json({status:'ok',tray:highlightSemId?[{id:'hl-9',title:'VIP'}]:[]});
     if (url.includes("current_user")) return json({ status: "ok", user: { pk: "123", username } });
     if(url.includes('/usernameinfo/'))return json({status:'ok',user:mentionFound?{pk:'456',username:'parceiro'}:{pk:'999',username:'outro'}});
     if (url.includes("validate_reel_url")) return json({ status: "ok", is_valid: true });
@@ -133,4 +138,37 @@ test('mensagem de teste é enviada só ao próprio ID autenticado e não repete 
 });
 test('DM sem confirmação fica bloqueada para reenvio e outra conta não recebe mensagem',async()=>{
   const f=await fixture({failDm:true});assert.equal((await f.transport.selfMessage('op-2','ana','Meu teste')).uncertain,true);await f.transport.selfMessage('op-2','ana','Meu teste');assert.equal(f.calls.filter(c=>c.url.includes('broadcast/text')).length,1);const outra=await fixture({username:'outra'});await assert.rejects(outra.transport.selfMessage('op-3','ana','Meu teste'),/conta conectada mudou/);assert.ok(!outra.calls.some(c=>c.url.includes('broadcast/text')));
+});
+test('conta sem sticker de link publica o Story sem o botão e confirma o destaque',async()=>{
+  const f=await fixture(),d=draft();
+  Object.assign(d.draft,{semLink:true,link:'',buttonText:'',geometry:null,highlight:'VIP'});
+  const p=await f.transport.prepare(11,d);
+  assert.equal(p.linkValidated,false,'não valida um link que não vai sair');
+  assert.ok(!f.calls.some(c=>c.url.includes('validate_reel_url')));
+  const r=await f.transport.publish(11,d);
+  assert.equal(r.published,true);
+  assert.equal(r.semLink,true);
+  assert.equal(r.linkVerified,null);
+  assert.match(r.note,/sem o botão/);
+  const call=f.calls.find(c=>c.url.includes('configure_to_story'));
+  const body=JSON.parse(call.options.body.get('signed_body').slice('SIGNATURE.'.length));
+  assert.equal(body.story_sticker_ids,undefined,'sem sticker de link no envio');
+  assert.equal(body.tap_models,undefined);
+  assert.equal(r.destaque.ok,true);
+});
+test('destaque que falha é repetido e confirmado sem criar duplicado',async()=>{
+  const f=await fixture({highlightFalhas:2}),d=draft();
+  d.draft.highlight='VIP';
+  await f.transport.prepare(11,d);
+  const r=await f.transport.publish(11,d);
+  assert.equal(r.destaque.ok,true);
+  assert.equal(r.destaque.tentativas,3);
+  assert.equal(f.calls.filter(c=>c.url.includes('highlights/create_reel/')).length,3);
+
+  const semId=await fixture({highlightSemId:true});
+  await semId.transport.prepare(11,d);
+  const achado=await semId.transport.publish(11,d);
+  assert.equal(achado.destaque.ok,true);
+  assert.equal(achado.destaque.verificado,true);
+  assert.equal(semId.calls.filter(c=>c.url.includes('highlights/create_reel/')).length,1,'não repete o pedido que já criou');
 });

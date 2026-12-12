@@ -5,11 +5,12 @@ import { pedirMaturador } from "./companion-request.mjs";
 import { convidarConforme, limparConvites } from "./convite-testador.mjs";
 import { seletor, instalarSeletores } from "./seletor.mjs?v=3";
 import { PAISES, NOME_DO_PAIS, rotaDoPais } from "./paises.mjs?v=1";
-import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=3";
+import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=4";
 // Criações simultâneas com uma única extensão: o auxiliar local abre um Chrome só
 // dele e dá um contêiner isolado (cookie jar próprio) para cada conta.
 import { atualizarProgressoLocal, jobDaFila } from "./maturador-local.mjs";
 import { responderSiriusLocal } from "./maturador-sirius-local.mjs";
+import { PROVEDORES, NOME_PROVEDOR, precoDo, totalDo, reais, lerProvedores, comprarNumero } from "./criador-provedores.mjs?v=1";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -27,10 +28,12 @@ const CORES_PASSO = { proxy: "#ffc93c", perfil: "#2f80f5", story: "#e547c4", rot
 // Quantas criações ao mesmo tempo. Acima de 5 quem abre as janelas é o auxiliar
 // local (um Chrome por conta no seu computador), não o Companion.
 const MAX_PARALELO = 50;
-const AUXILIAR_ZIP = "/HydraScale-Maturador-Local-4.194.0.zip";
+const AUXILIAR_ZIP = "/HydraScale-Maturador-Local-4.196.0.zip";
+// Protocolo da ponte do auxiliar: a fila nova exige esta versão (cloaker + proxy).
+const PONTE_AUXILIAR = "1.1.4";
 
 function estLocal() {
-  return (H.local ??= { conectado: false, mensagem: "", fila: null, consultando: false });
+  return (H.local ??= { conectado: false, desatualizado: false, mensagem: "", fila: null, consultando: false });
 }
 
 // Pergunta ao auxiliar (via extensão) se está conectado e como anda a fila.
@@ -42,7 +45,11 @@ async function consultarAuxiliar() {
     const r = await pedirMaturador("ESTUDIO_MAT_LOCAL_STATUS", { ownerKey: H.owner || "" }, 10000);
     l.conectado = r?.ok !== false;
     l.fila = r?.fila || null;
-    l.mensagem = r?.nota || "";
+    // O auxiliar antigo não abre com cloaker nem proxy; a tela pede o download novo.
+    l.desatualizado = l.conectado && r?.ponte !== PONTE_AUXILIAR;
+    l.mensagem = l.desatualizado
+      ? "Auxiliar desatualizado: baixe o auxiliar novo aqui em cima para ele abrir com cloaker e proxy."
+      : r?.nota || "";
   } catch (e) {
     l.conectado = false;
     l.mensagem = e.message;
@@ -52,25 +59,30 @@ async function consultarAuxiliar() {
   return l;
 }
 
-// Kit de figurinhas do Post Easy: o PNG entra na imagem e o texto vai na figurinha do link.
-// As "en" usam o mesmo modelo (pílula branca, link azul, emoji) com texto em inglês;
-// a última desenha a pílula com o texto que o usuário escrever.
+// Kit de figurinhas em PNG, no mesmo desenho do kit original (pílula branca com
+// anel cinza, link azul, texto Bebas Neue e emoji Apple). As "en" repetem o
+// modelo com texto em inglês; a última desenha a pílula com o texto do usuário.
 const STICKERS = [
-  { id: "sticker_1", titulo: "SEGREDINHO", texto: "SEGREDINHO 😘" },
-  { id: "sticker_2", titulo: "POSTEI TUDO AQUI", texto: "POSTEI TUDO AQUI" },
-  { id: "sticker_3", titulo: "VEM ME VER", texto: "VEM ME VER 😍" },
-  { id: "sticker_4", titulo: "PRESENTINHO", texto: "PRESENTINHO 🎁" },
-  { id: "sticker_5", titulo: "NÃO ESPALHA", texto: "NÃO ESPALHA 🤫" },
-  { id: "sticker_en_1", titulo: "SECRET LINK", texto: "SECRET LINK 👀", idioma: "en", arquivo: "/img/stickers/sticker_en_1.svg" },
-  { id: "sticker_en_2", titulo: "MY LAST POST", texto: "MY LAST POST 🔥", idioma: "en", arquivo: "/img/stickers/sticker_en_2.svg" },
-  { id: "sticker_en_3", titulo: "COME SEE ME", texto: "COME SEE ME 😈", idioma: "en", arquivo: "/img/stickers/sticker_en_3.svg" },
-  { id: "sticker_en_4", titulo: "FREE GIFT", texto: "FREE GIFT 🎁", idioma: "en", arquivo: "/img/stickers/sticker_en_4.svg" },
-  { id: "sticker_en_5", titulo: "DON'T SHARE", texto: "DON'T SHARE 🤫", idioma: "en", arquivo: "/img/stickers/sticker_en_5.svg" },
-  { id: "sticker_en_6", titulo: "CLICK HERE", texto: "CLICK HERE 👉", idioma: "en", arquivo: "/img/stickers/sticker_en_6.svg" },
+  { id: "sticker_1", titulo: "SEGREDINHO", texto: "SEGREDINHO", arquivo: "/img/stickers/sticker_1.png" },
+  { id: "sticker_2", titulo: "POSTEI TUDO AQUI", texto: "POSTEI TUDO AQUI", arquivo: "/img/stickers/sticker_2.png" },
+  { id: "sticker_3", titulo: "VEM ME VER", texto: "VEM ME VER", arquivo: "/img/stickers/sticker_3.png" },
+  { id: "sticker_4", titulo: "PRESENTINHO", texto: "PRESENTINHO", arquivo: "/img/stickers/sticker_4.png" },
+  { id: "sticker_5", titulo: "NÃO ESPALHA", texto: "NÃO ESPALHA", arquivo: "/img/stickers/sticker_5.png" },
+  { id: "sticker_6", titulo: "SÓ PRA VOCÊ", texto: "SÓ PRA VOCÊ", arquivo: "/img/stickers/sticker_6.png" },
+  { id: "sticker_7", titulo: "CAI DENTRO", texto: "CAI DENTRO", arquivo: "/img/stickers/sticker_7.png" },
+  { id: "sticker_8", titulo: "TÁ QUENTE", texto: "TÁ QUENTE", arquivo: "/img/stickers/sticker_8.png" },
+  { id: "sticker_9", titulo: "ME CHAMA", texto: "ME CHAMA", arquivo: "/img/stickers/sticker_9.png" },
+  { id: "sticker_10", titulo: "ACABEI DE POSTAR", texto: "ACABEI DE POSTAR", arquivo: "/img/stickers/sticker_10.png" },
+  { id: "sticker_en_1", titulo: "SECRET LINK", texto: "SECRET LINK", idioma: "en", arquivo: "/img/stickers/sticker_en_1.png" },
+  { id: "sticker_en_2", titulo: "MY LAST POST", texto: "MY LAST POST", idioma: "en", arquivo: "/img/stickers/sticker_en_2.png" },
+  { id: "sticker_en_3", titulo: "COME SEE ME", texto: "COME SEE ME", idioma: "en", arquivo: "/img/stickers/sticker_en_3.png" },
+  { id: "sticker_en_4", titulo: "FREE GIFT", texto: "FREE GIFT", idioma: "en", arquivo: "/img/stickers/sticker_en_4.png" },
+  { id: "sticker_en_5", titulo: "DON'T SHARE", texto: "DON'T SHARE", idioma: "en", arquivo: "/img/stickers/sticker_en_5.png" },
+  { id: "sticker_en_6", titulo: "CLICK HERE", texto: "CLICK HERE", idioma: "en", arquivo: "/img/stickers/sticker_en_6.png" },
   { id: "sticker_custom", titulo: "Seu texto", texto: "", idioma: "custom", arquivo: null },
 ];
 
-// Caminho do desenho de cada figurinha (PNG do kit ou SVG "gringa"). O texto livre
+// Caminho do desenho de cada figurinha (PNG do kit). O texto livre
 // (sticker_custom) é desenhado na hora, então não tem arquivo.
 function arquivoDoSticker(id) {
   const kit = STICKERS.find((k) => k.id === id);
@@ -123,11 +135,44 @@ const H = {
   arraste: null,
   terminal: { linhas: [], ativo: false, ultimaNota: "", conta: -1, falhas: 0, timer: 0 },
   sms: { comprando: false, erro: "", pedido: "" },
+  // Preço e estoque do provedor do código (SMS Bear, e-mail do Hydra).
+  provedores: null,
+  provedoresCarregando: false,
 };
 
 const ROTULO_MODO = { pool: "Automático pelo pool", fixo: "Proxy fixa", direto: "Sem proxy (direto)" };
 const HYDRA = /^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/;
 const ORDEM = ["proxy", "perfil", "story", "rotina", "lote"];
+
+// Número comprado no SMS Bear (55 + DDD + número). A lista aceita número no lugar do e-mail.
+const NUMERO_SMS = /^55\d{10,11}$/;
+const ehNumeroLinha = (valor) => NUMERO_SMS.test(String(valor ?? "").replace(/\D/g, ""));
+
+// Preço e estoque do fornecedor escolhido. Falha de rede não derruba a tela: mostra "—".
+async function consultarProvedores() {
+  if (H.provedoresCarregando) return H.provedores;
+  H.provedoresCarregando = true;
+  pintar();
+  try {
+    H.provedores = await lerProvedores(H.api);
+  } catch (e) {
+    H.provedores = H.provedores || null;
+  } finally {
+    H.provedoresCarregando = false;
+    pintar();
+  }
+  return H.provedores;
+}
+
+// @ sugerido para as contas compradas: nome do perfil + três números.
+function baseUsuarioDoPerfil(nome) {
+  return String(nome ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, 20);
+}
 
 // ── Mídia ────────────────────────────────────────────────────────────────
 function avatares() { return Array.isArray(H.midia.avatares) ? H.midia.avatares : []; }
@@ -181,12 +226,18 @@ async function importarZip(files, aviso) {
       H.receita.perfil.bio = primeiro.bio || H.receita.perfil.bio;
       H.receita.perfil.categoria = primeiro.categoria || H.receita.perfil.categoria;
     }
-    await gravarMidia(H.midia);
-    // Repinta primeiro: os campos passam a mostrar o perfil do ZIP, e só então a
-    // receita é gravada (a gravação lê o que está na tela).
+    // Repinta ANTES de gravar: salvarReceita lê os campos da tela, então o nome,
+    // a bio e a categoria do ZIP precisam já estar neles. Gravando antes, a receita
+    // antiga voltava por cima e o perfil do ZIP desaparecia da tela.
     pintar();
+    await gravarMidia(H.midia);
     await salvarReceita(aviso).catch(() => {});
-    H.mensagem = `ZIP lido: ${pacote.perfis.length} perfil(is), ${pacote.avatares.length} avatar(es), ${pacote.stories.length} story(ies).`;
+    const achou = [
+      primeiro?.nome ? "nome" : "",
+      primeiro?.bio ? "bio" : "",
+      primeiro?.categoria ? "categoria" : "",
+    ].filter(Boolean);
+    H.mensagem = `ZIP lido: ${pacote.perfis.length} perfil(is), ${pacote.avatares.length} avatar(es), ${pacote.stories.length} story(ies).${achou.length ? ` Puxei ${achou.join(", ")} do perfil.` : " O ZIP não trouxe nome nem bio."}`;
     aviso?.(H.mensagem);
   } catch (e) {
     H.mensagem = e.message;
@@ -374,6 +425,61 @@ function faixaNavegador() {
 }
 
 // ── Passo 1 · Proxy ──────────────────────────────────────────────────────
+// Cartão de um provedor: nome, preço certo e estoque agora. É a escolha de quem
+// entrega o código do cadastro (número SMS ou e-mail comprado).
+function cartaoProvedor(r, p) {
+  const dados = H.provedores;
+  const ativo = r.lote.provedor === p.id;
+  const preco = precoDo(p.id, dados);
+  const bear = p.id === "smsbear" ? dados?.smsbear : null;
+  const hydra = p.id === "sms" ? dados?.hydraEmail : null;
+  const linha = [];
+  if (p.id === "gmail") {
+    linha.push(`<b>sem custo</b><small>o código chega na caixa que você já tem</small>`);
+  } else if (bear) {
+    if (!bear.configurado) linha.push(`<b class="sem-preco">token do SMS Bear não configurado</b><small>aba Hydra SMS · configuração do servidor</small>`);
+    else {
+      linha.push(`<b>${preco === null ? "consultando…" : `${reais(preco)} <em>por número</em>`}</b>`);
+      linha.push(
+        `<small>${bear.estoque === null ? "estoque indisponível" : `<b class="estoque">${bear.estoque.toLocaleString("pt-BR")}</b> em estoque`} · saldo do SMS Bear ${bear.saldo === null ? "—" : reais(bear.saldo)}</small>`
+      );
+    }
+  } else if (hydra) {
+    if (!hydra.configurado) linha.push(`<b class="sem-preco">Hydra SMS não configurado</b><small>defina o token no servidor</small>`);
+    else if (!hydra.disponivel) linha.push(`<b class="sem-preco">sem e-mail disponível agora</b><small>tente de novo em instantes</small>`);
+    else linha.push(`<b>${preco === null ? "—" : `${reais(preco)} <em>por e-mail</em>`}</b><small>mail.com · código pela API</small>`);
+  }
+  const indisponivel = (p.id === "smsbear" && bear && (!bear.configurado || preco === null)) || (p.id === "sms" && hydra && (!hydra.configurado || !hydra.disponivel));
+  return `<label class="provedor${ativo ? " ativo" : ""}">
+      <input type="radio" name="provedorCodigo" value="${p.id}"${ativo ? " checked" : ""} data-acao="provedor" data-valor="${p.id}"${indisponivel ? " disabled" : ""} />
+      <span class="provedor-icone" data-tipo="${p.id}" aria-hidden="true">${p.id === "smsbear" ? "SMS" : p.id === "sms" ? "@" : "OK"}</span>
+      <span class="provedor-texto"><b>${esc(p.nome)}</b><small>${esc(p.resumo)}</small>${linha.join("")}</span>
+    </label>`;
+}
+
+function blocoProvedor(r) {
+  const quantidade = Number(r.lote.quantidade) || 0;
+  const total = totalDo(r.lote.provedor, H.provedores, quantidade);
+  const detalhe = H.provedoresCarregando
+    ? "Consultando preço e estoque no fornecedor…"
+    : r.lote.provedor === "gmail"
+      ? "Cada conta usa um e-mail seu: a caixa precisa estar conectada neste Chrome ou a senha informada na revisão."
+      : r.lote.provedor === "smsbear"
+        ? "O número entra na lista no lugar do e-mail; o Instagram manda o código por SMS e o painel entrega sozinho ao auxiliar."
+        : "O e-mail comprado entra na lista e o código chega pela API do Hydra SMS.";
+  return `<div class="provedor-bloco">
+    <div class="provedor-topo">
+      <div><span class="eyebrow">Quem entrega o código</span><h3>Provedor do cadastro</h3></div>
+      <div class="provedor-topo-lado">
+        ${quantidade && total !== null ? `<span class="selo selo-ok">${quantidade} × ${reais(precoDo(r.lote.provedor, H.provedores))} = ${reais(total)}</span>` : ""}
+        <button type="button" class="botao-fantasma" data-acao="atualizarProvedores"${H.provedoresCarregando ? " disabled" : ""}>${H.provedoresCarregando ? "Consultando…" : "Atualizar preço e estoque"}</button>
+      </div>
+    </div>
+    <div class="provedor-grade">${PROVEDORES.map((p) => cartaoProvedor(r, p)).join("")}</div>
+    <p class="ajuda">${esc(detalhe)}</p>
+  </div>`;
+}
+
 function passoProxy(r) {
   const p = resumoPool();
   const modo = r.proxy.modo;
@@ -412,12 +518,14 @@ function passoProxy(r) {
     <div class="grade-criador-2">
       <label class="campo"><span>Quantidade de contas</span>
         <input name="quantidade" type="number" min="0" max="50" value="${quantidade || ""}" placeholder="automático" />
-        <small class="dica">Opcional. Serve para conferir o lote na revisão e comprar e-mails no SMS.</small></label>
-      <div class="campo"><span>Provedor de e-mail</span>
-        ${chips("provedor", [["gmail", "Gmail", "Você cola os e-mails e senhas"], ["sms", "Hydra SMS", "Compra o e-mail e recebe o código pela API"]], r.lote.provedor, "provedor")}
-        <small class="dica">${r.lote.provedor === "sms" ? "O código chega pela API do Hydra SMS — nenhuma caixa de entrada é aberta." : "A caixa Gmail/Outlook precisa estar conectada ou a senha informada."}</small>
+        <small class="dica">Opcional. Serve para conferir o lote na revisão e comprar os números do SMS Bear.</small></label>
+      <div class="campo"><span>Custo deste lote</span>
+        <div class="custo-provedor"><b>${quantidade && totalDo(r.lote.provedor, H.provedores, quantidade) !== null ? reais(totalDo(r.lote.provedor, H.provedores, quantidade)) : "—"}</b>
+          <small>${esc(NOME_PROVEDOR[r.lote.provedor] || "—")}${quantidade ? ` · ${quantidade} conta(s)` : " · informe a quantidade"}</small></div>
       </div>
     </div>
+
+    ${blocoProvedor(r)}
 
     ${simultaneas(r)}
 
@@ -470,8 +578,8 @@ function simultaneas(r) {
     <p class="ajuda">${esc(texto)}</p>
     <div class="auxiliar-local">
       <div class="auxiliar-local-topo"><b>Auxiliar local</b>
-        <span class="selo ${l.conectado ? "selo-ok" : "selo-erro"}">${l.conectado ? "conectado" : "desconectado"}</span></div>
-      <p class="ajuda">Abre uma janela por conta no seu computador — até ${MAX_PARALELO} por vez, sem precisar do Dolphin. Instale a extensão, abra o auxiliar e cole o código que aparece na janela.</p>
+        <span class="selo ${l.conectado ? (l.desatualizado ? "selo-erro" : "selo-ok") : "selo-erro"}">${l.conectado ? (l.desatualizado ? "atualize" : "conectado") : "desconectado"}</span></div>
+      <p class="ajuda">Abre uma janela por conta no seu computador — até ${MAX_PARALELO} por vez, sem precisar do Dolphin. O auxiliar aplica o cloaker (impressão digital do aparelho) e sai pelo proxy reservado de cada conta. Instale a extensão, abra o auxiliar e cole o código que aparece na janela.</p>
       <div class="auxiliar-local-linha">
         <a class="botao-fantasma" href="${AUXILIAR_ZIP}" download>Baixar auxiliar</a>
         <input name="auxiliarCodigo" inputmode="numeric" maxlength="8" placeholder="código de 8 dígitos" aria-label="Código do auxiliar" autocomplete="off" />
@@ -630,6 +738,9 @@ function passoStory(r) {
 
               <label class="campo campo-linha"><input name="cloakerLink" type="checkbox"${s.cloaker ? " checked" : ""} /><span>Passar o link pelo cloaker</span></label>
               <small class="dica">Desligado por padrão: o link vai direto para o destino. Ligado, o Story aponta para o redirecionador da Hydra Priv (/r/…) e exige esse destino salvo na aba Redirecionador.</small>
+              <small class="dica">${s.link && !r.perfil.profissional
+                ? "⚠ A conta está marcada como pessoal. O Instagram só libera o sticker de link em conta profissional e costuma descartar o Story: marque “Deixar como conta profissional” no passo Perfil."
+                : "O sticker de link exige conta profissional — o Criador já cria a conta como profissional por padrão."}</small>
 
               <div class="sugestoes">
                 <span class="ajuda">Sugestões prontas — clique para usar, clique de novo para voltar:</span>
@@ -639,7 +750,7 @@ function passoStory(r) {
               </div>
 
               <div class="sticker-bloco">
-                <span class="ajuda">Figurinha PNG pronta (entra na imagem; o link continua clicável):</span>
+                <span class="ajuda">Figurinha pronta (entra na imagem; o link continua clicável):</span>
                 <div class="sticker-linha">${STICKERS.map((k) => {
                   const ativa = s.sticker === k.id;
                   const desenho = arquivoDoSticker(k.id);
@@ -647,7 +758,7 @@ function passoStory(r) {
                     ${desenho ? `<img src="${esc(desenho)}" alt="${esc(k.titulo)}" loading="lazy" />` : `<span class="sticker-tile-texto">${esc((s.texto || "SEU TEXTO").toUpperCase().slice(0, 24))}</span>`}
                   </button>`;
                 }).join("")}</div>
-                <small class="dica">${s.sticker ? `Selecionada: ${esc(STICKERS.find((k) => k.id === s.sticker)?.titulo || s.sticker)}` : "Nenhuma figurinha PNG: o Companion desenha a pílula do link."}</small>
+                <small class="dica">${s.sticker ? `Selecionada: ${esc(STICKERS.find((k) => k.id === s.sticker)?.titulo || s.sticker)}` : "Nenhuma figurinha: o Companion desenha a pílula do link."}</small>
               </div>
 
               <div class="figurinha-foto">
@@ -725,6 +836,10 @@ function passoStory(r) {
           </div>
 
           <div class="story-extra">
+            <div class="grade-criador-2">
+              <label class="campo"><span>Aquecimento antes do Story</span><input name="esperaStory" type="number" min="0" max="30" value="${Number(s.espera ?? 3)}" /><small class="dica">Minutos de espera depois do cadastro. Padrão 3; 0 publica na hora. Conta nova publicando rápido é a maior causa de Story descartado.</small></label>
+              <div class="travado"><span class="travado-ponto" aria-hidden="true"></span><div><b>Por que esperar</b><small>O Instagram aceita o Story e o joga fora quando a conta acabou de nascer. A espera roda sozinha e o destaque continua sendo criado.</small></div></div>
+            </div>
             <label class="campo campo-linha"><input name="destaque" type="checkbox"${s.destaque ? " checked" : ""} /><span>Todo Story com link vira destaque</span></label>
             ${s.destaque ? campo("tituloDestaque", "Título do destaque (highlight)", s.titulo, { limite: 16, placeholder: "PRA VOCE 😘" }) : ""}
 
@@ -757,8 +872,8 @@ function passoRotina(r) {
       <span class="selo">${Number(r.lote.minutos) || 5} min por conta · ${Number(r.lote.intervalo) || 5}s de intervalo</span></div>
 
     <div class="rotina-presets">${ROTINAS.map(
-      ([id, titulo, nota]) => `<button type="button" class="rotina-cartao${rt.preset === id ? " ativa" : ""}" data-acao="presetRotina" data-preset="${id}">
-        <b>${esc(titulo)}</b><small>${esc(nota)}</small></button>`
+      ([id, titulo, nota]) => `<button type="button" class="rotina-cartao${rt.preset === id ? " ativa" : ""}" data-acao="presetRotina" data-preset="${id}" aria-pressed="${rt.preset === id}">
+        <b>${esc(titulo)}</b><small>${esc(nota)}</small><i class="rotina-bot" aria-hidden="true"></i></button>`
     ).join("")}</div>
 
     <div class="rotina-caixa">
@@ -862,16 +977,25 @@ function passoLote(r) {
   const quantidade = Number(r.lote.quantidade) || 0;
   const modo = r.proxy.modo;
   const sms = r.lote.provedor === "sms";
+  const smsBear = r.lote.provedor === "smsbear";
+  const numeros = linhas.filter((l) => ehNumeroLinha(l.email)).length;
+  const alvo = Math.max(1, (quantidade || linhas.length) - numeros);
+  const preco = precoDo("smsbear", H.provedores);
   const pronto = H.plano && H.plano.contas.length && H.senha.length >= 8;
+  const ajuda = smsBear
+    ? "O número comprado entra na lista no lugar do e-mail e o código do Instagram chega por SMS, entregue sozinho ao auxiliar local."
+    : sms
+      ? "Os e-mails comprados no Hydra SMS entram na lista e o código chega pela API."
+      : "Um e-mail por linha. Com a caixa conectada neste Chrome, basta <code>email;@usuario</code>.";
   return `<section class="passo-criador">
     <div class="sem-topo"><div><span class="eyebrow">05 / Revisão</span><h2>Conferir e executar</h2>
-      <p class="ajuda">${sms ? "Os e-mails comprados no Hydra SMS entram na lista e o código chega pela API." : "Um e-mail por linha. Com a caixa conectada neste Chrome, basta <code>email;@usuario</code>."}</p></div>
+      <p class="ajuda">${ajuda}</p></div>
       <span class="selo selo-ok">${linhas.length} conta(s)</span></div>
 
     <div class="revisao-resumo">
-      <div class="cartao mini"><span class="eyebrow">Contas</span><b>${quantidade || linhas.length || 0}</b><small>${linhas.length} e-mail(s) na lista</small></div>
+      <div class="cartao mini"><span class="eyebrow">Contas</span><b>${quantidade || linhas.length || 0}</b><small>${linhas.length} linha(s) na lista${smsBear ? ` · ${numeros} número(s)` : ""}</small></div>
       <div class="cartao mini"><span class="eyebrow">Proxy</span><b>${modo === "pool" ? "Pool" : modo === "fixo" ? "Fixa" : "Direto"}</b><small>${modo === "pool" ? `${resumoPool().comVaga} com vaga` : modo === "fixo" ? "uma para o lote" : "IP do servidor"}</small></div>
-      <div class="cartao mini"><span class="eyebrow">Provedor</span><b>${sms ? "SMS" : "Gmail"}</b><small>${sms ? "código pela API" : "caixa conectada ou senha"}</small></div>
+      <div class="cartao mini"><span class="eyebrow">Provedor</span><b>${esc(NOME_PROVEDOR[r.lote.provedor] || "—")}</b><small>${r.lote.provedor === "gmail" ? "caixa conectada ou senha" : `${preco === null ? "preço indisponível" : reais(preco)} por conta`}</small></div>
       <div class="cartao mini"><span class="eyebrow">Simultâneas</span><b>${Number(r.lote.paralelo) || 1}×</b><small>${(Number(r.lote.paralelo) || 1) === 1 ? "uma criação por vez" : "janelas lado a lado"}</small></div>
       <div class="cartao mini"><span class="eyebrow">API oficial</span><b>${r.rotina.testador !== false ? "Auto" : "Off"}</b><small>${r.rotina.testador !== false ? (H.convite.podeConvidar ? "convite no cadastro + aceite no fim" : "aceite no fim · convite manual") : "sem convite de testador"}</small></div>
       <div class="cartao mini"><span class="eyebrow">Campanha</span><b>${r.lote.campanha ? "Sim" : "—"}</b><small>${r.lote.campanha ? esc(r.lote.campanhaNome || "campanha em andamento") : "nasce sem fila de publicação"}</small></div>
@@ -879,17 +1003,23 @@ function passoLote(r) {
     </div>
 
     ${
-      sms
+      smsBear
         ? `<div class="sms-caixa">
-            <div><b>E-mails do Hydra SMS</b><small>Cada compra entra na lista como e-mail comprado (código pela API, sem caixa de entrada).</small></div>
-            <button class="btn prim sm" data-acao="comprarSms"${H.sms.comprando ? " disabled" : ""}>${H.sms.comprando ? "Comprando…" : "Comprar 1 e-mail"}</button>
+            <div><b>Números do SMS Bear</b><small>${numeros} número(s) na lista · ${preco === null ? "preço indisponível agora" : `${reais(preco)} por número`}${H.provedores?.smsbear?.estoque !== null && H.provedores?.smsbear?.estoque !== undefined ? ` · ${Number(H.provedores.smsbear.estoque).toLocaleString("pt-BR")} em estoque` : ""}${H.provedores?.smsbear?.saldo !== null && H.provedores?.smsbear?.saldo !== undefined ? ` · saldo ${reais(H.provedores.smsbear.saldo)}` : ""}</small></div>
+            <button class="btn prim sm" data-acao="comprarNumeros"${H.sms.comprando || preco === null ? " disabled" : ""}>${H.sms.comprando ? "Comprando…" : `Comprar ${alvo} número(s)${preco === null ? "" : ` · ${reais(preco * alvo)}`}`}</button>
             ${H.sms.erro ? `<p class="aviso-proxy">${esc(H.sms.erro)}</p>` : ""}
           </div>`
-        : ""
+        : sms
+          ? `<div class="sms-caixa">
+              <div><b>E-mails do Hydra SMS</b><small>Cada compra entra na lista como e-mail comprado (código pela API, sem caixa de entrada).</small></div>
+              <button class="btn prim sm" data-acao="comprarSms"${H.sms.comprando ? " disabled" : ""}>${H.sms.comprando ? "Comprando…" : "Comprar 1 e-mail"}</button>
+              ${H.sms.erro ? `<p class="aviso-proxy">${esc(H.sms.erro)}</p>` : ""}
+            </div>`
+          : ""
     }
 
-    <label class="campo"><span>E-mails do lote</span>
-      <textarea name="emails" rows="6" class="mono" placeholder="conta1@gmail.com;senhaDoEmail;@usuario_final&#10;conta2@mail.com">${esc(H.emails)}</textarea></label>
+    <label class="campo"><span>Contas do lote</span>
+      <textarea name="emails" rows="6" class="mono" placeholder="${smsBear ? "5516988350139;@usuario_final&#10;5516988350140;@outro_usuario" : "conta1@gmail.com;senhaDoEmail;@usuario_final&#10;conta2@mail.com"}">${esc(H.emails)}</textarea></label>
     <label class="campo campo-linha"><input name="conectados" type="checkbox"${H.conectados ? " checked" : ""} /><span>Os e-mails já estão conectados neste Chrome (dispensa a senha do e-mail)</span></label>
     <div class="grade-criador-2">
       ${campo("senha", "Senha do Instagram", H.senha, { tipo: "password", limite: 200, dica: "De 8 a 200 caracteres, igual para o lote.", min: 8 })}
@@ -975,13 +1105,17 @@ function conf() {
     console.error("[criador]", H.passo, e);
     conteudo = `<section class="passo-criador"><div class="vazio"><h3>Não consegui montar a etapa ${esc(H.passo)}</h3><p>${esc(e.message)}</p><button class="btn prim" data-passo="proxy">Voltar ao início</button></div></section>`;
   }
-  if (embutidoAgora) return `<div class="criador-conteudo">${conteudo}</div>`;
+  // A etapa pinta os próprios controles com a cor dela (é o "tema" daquela tela):
+  // proxy amarelo, story rosa, rotina laranja... Assim o selecionado nunca fica cinza.
+  const corEtapa = CORES_PASSO[H.passo] || "var(--marca)";
+  const corpo = `<div class="criador-conteudo" style="--cor-etapa:${corEtapa}">${conteudo}</div>`;
+  if (embutidoAgora) return corpo;
   return `<nav class="passos-criador" aria-label="Etapas do criador">${PASSOS.map(
     ([id, titulo, sub], i) => `<button class="passo${H.passo === id ? " atual" : ""}" data-passo="${id}" style="--cor:${CORES_PASSO[id] || "var(--marca)"}"${H.passo === id ? ' aria-current="step"' : ""}>
       <span class="passo-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
       <span class="passo-txt"><b>${esc(titulo)}</b><small>${esc(sub)}</small></span>
       <i class="passo-bot" aria-hidden="true"></i></button>`
-  ).join("")}</nav>${conteudo}`;
+  ).join("")}</nav>${corpo}`;
 }
 
 export function vCriador({ embutido = false } = {}) {
@@ -1073,6 +1207,7 @@ function lerReceitaDom() {
       cloaker: m("cloakerLink", baseStory.cloaker),
       repetir: m("repetirStory", baseStory.repetir),
       repetirHoras: Number(v("repetirHoras", baseStory.repetirHoras)) || Number(baseStory.repetirHoras) || 24,
+      espera: v("esperaStory", baseStory.espera ?? 3) === "" ? 0 : Math.min(30, Math.max(0, Math.round(Number(v("esperaStory", baseStory.espera ?? 3)) || 0))),
       foto: baseStory.foto,
       fotos: [...(baseStory.fotos || [])],
       sticker: baseStory.sticker || "",
@@ -1136,6 +1271,7 @@ async function carregar() {
       .filter((c) => ["agendada", "parcial"].includes(c.status))
       .map((c) => ({ id: c.id, nome: c.nome, posts: (c.posts || []).length, contas: (c.destinos || []).length }));
     await carregarMidias();
+    consultarProvedores().catch(() => {});
   } catch (e) {
     H.erro = e.message;
   } finally {
@@ -1168,7 +1304,8 @@ function lerLinhas() {
     .map((linha) => {
       const partes = linha.split(/[;\t]/).map((x) => x.trim());
       const email = (partes[0] || "").toLowerCase();
-      if (H.conectados || HYDRA.test(email)) return { email, senha: "", username: (partes[1] || "").replace(/^@/, "").toLowerCase() };
+      // Número do SMS Bear e e-mail comprado não pedem senha: o código vem pela API.
+      if (H.conectados || HYDRA.test(email) || ehNumeroLinha(email)) return { email, senha: "", username: (partes[1] || "").replace(/^@/, "").toLowerCase() };
       return { email, senha: partes[1] || "", username: (partes[2] || "").replace(/^@/, "").toLowerCase() };
     });
 }
@@ -1235,36 +1372,88 @@ async function bitmapDaBase(url) {
   return bitmapRemoto(url);
 }
 
-// Pílula branca com o link azul e o texto do usuário — o mesmo modelo das
-// figurinhas do kit (SECRET LINK 👀), mas com qualquer texto de até 30 letras.
-const AZUL_FIGURINHA = "#1a7fe8";
-
-function pilulaDoTexto(texto) {
-  const tela = document.createElement("canvas");
-  tela.width = 1024;
-  tela.height = 256;
-  const c = tela.getContext("2d");
-  c.fillStyle = "#ffffff";
-  c.beginPath();
-  c.roundRect(6, 6, 1012, 244, 60);
-  c.fill();
-  c.strokeStyle = AZUL_FIGURINHA;
-  c.lineWidth = 17;
-  c.lineCap = "round";
-  for (const passo of [0, 48]) {
-    c.save();
-    c.translate(194 + passo, 128);
-    c.rotate((-30 * Math.PI) / 180);
-    c.beginPath();
-    c.roundRect(-44, -34, 88, 68, 34);
-    c.stroke();
-    c.restore();
+// Pílula branca com o link azul e o texto do usuário — o mesmo desenho das
+// figurinhas do kit (canvas 1080×208, anel cinza, Bebas Neue), com qualquer texto.
+const AZUL_FIGURINHA = "#008bfc";
+let fonteFigurinha = null;
+function carregarFonteFigurinha() {
+  if (!fonteFigurinha) {
+    fonteFigurinha = new FontFace("BebasFigurinha", "url(/fonts/bebas-neue.woff2)")
+      .load()
+      .then((face) => {
+        document.fonts.add(face);
+        return true;
+      })
+      .catch(() => false);
   }
+  return fonteFigurinha;
+}
+
+async function pilulaDoTexto(texto) {
+  const larguraTela = 1080;
+  const alturaTela = 208;
+  const pilula = 150;
+  const anel = 7;
+  const icone = 121;
+  const gapIcone = 38;
+  const padEsq = 21;
+  const padDir = 40;
+  const limite = 600;
+
+  const tela = document.createElement("canvas");
+  tela.width = larguraTela;
+  tela.height = alturaTela;
+  const c = tela.getContext("2d");
+  await carregarFonteFigurinha();
+
+  const conteudo = String(texto || "").trim().toUpperCase().slice(0, 30) || "SEU TEXTO";
+  let fonte = 126;
+  const fonteCanvas = () => (c.font = `${fonte}px BebasFigurinha, "Bebas Neue", Inter, sans-serif`);
+  fonteCanvas();
+  let larguraTexto = c.measureText(conteudo).width;
+  if (larguraTexto > limite) {
+    fonte = (fonte * limite) / larguraTexto;
+    fonteCanvas();
+    larguraTexto = c.measureText(conteudo).width;
+  }
+
+  const largura = padEsq + icone + gapIcone + larguraTexto + padDir;
+  const x0 = (larguraTela - largura) / 2;
+  const y0 = (alturaTela - pilula) / 2;
+
+  // Anel cinza com sombra, depois a pílula branca — igual ao PNG do kit.
+  c.save();
+  c.shadowColor = "rgba(0,0,0,.34)";
+  c.shadowBlur = 12;
+  c.shadowOffsetY = 7;
+  c.fillStyle = "#a9a8a7";
+  c.beginPath();
+  c.roundRect(x0 - anel, y0 - anel, largura + anel * 2, pilula + anel * 2, 46);
+  c.fill();
+  c.restore();
+  c.fillStyle = "#fdfdfd";
+  c.beginPath();
+  c.roundRect(x0, y0, largura, pilula, 40);
+  c.fill();
+
+  try {
+    const img = await bitmapDe("/img/stickers/icone-link.png");
+    c.drawImage(img, x0 + padEsq, alturaTela / 2 - icone / 2, icone, icone);
+  } catch {
+    /* sem o ícone, a pílula continua legível */
+  }
+
+  const cap = c.measureText("H").actualBoundingBoxAscent;
+  const tx = x0 + padEsq + icone + gapIcone;
+  const ty = alturaTela / 2 + cap / 2;
   c.fillStyle = AZUL_FIGURINHA;
-  c.font = '800 84px Inter, "Segoe UI", Arial, sans-serif';
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.fillText(String(texto || "").trim().toUpperCase().slice(0, 30) || "SEU TEXTO", 560, 132, 740);
+  c.strokeStyle = AZUL_FIGURINHA;
+  c.lineWidth = Math.max(1.2, fonte * 0.02);
+  c.lineJoin = "round";
+  c.textAlign = "left";
+  c.textBaseline = "alphabetic";
+  c.strokeText(conteudo, tx, ty);
+  c.fillText(conteudo, tx, ty);
   return tela;
 }
 
@@ -1335,7 +1524,7 @@ async function desenharSticker(ctx, sticker, s) {
   const escala = (Number(f.escala) || 100) / 100;
   const largura = Math.min(820, 560 * escala);
   try {
-    const img = sticker === "sticker_custom" ? pilulaDoTexto(s.texto) : await bitmapDe(arquivoDoSticker(sticker));
+    const img = sticker === "sticker_custom" ? await pilulaDoTexto(s.texto) : await bitmapDe(arquivoDoSticker(sticker));
     const altura = (img.height / img.width) * largura;
     const x = Math.max(largura / 2, Math.min(1080 - largura / 2, (Number(f.x) || 50) * 10.8));
     const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 72) * 19.2));
@@ -1511,11 +1700,17 @@ function contasParaEnvio(plano) {
   return plano.contas.map((c) => {
     const linha = linhas.find((l) => l.email === c.email) || {};
     const hydra = HYDRA.test(c.email);
+    const numero = ehNumeroLinha(c.email);
     return {
       email: c.email,
       username: c.username,
-      senha: hydra || H.conectados ? "" : linha.senha || "",
-      ...(hydra || H.conectados ? { pulaLogin: true } : {}),
+      senha: hydra || numero || H.conectados ? "" : linha.senha || "",
+      ...(hydra || numero || H.conectados ? { pulaLogin: true } : {}),
+      // Número do SMS Bear: o auxiliar abre o cadastro com ele e pede o código ao painel.
+      ...(numero || c.sms ? { numero: c.numero || c.email, sms: true } : {}),
+      // A proxy reservada no plano viaja por id; a tela só recebe a URL na hora de
+      // entregar o lote ao auxiliar local.
+      ...(c.proxyId ? { proxyId: c.proxyId } : {}),
     };
   });
 }
@@ -1565,17 +1760,54 @@ async function iniciar(aviso) {
 
   // Criações simultâneas: uma fila por janela. O Companion não abre duas no mesmo
   // Chrome — quem resolve isso é o auxiliar local, que abre um Chrome por conta.
+  // Número do SMS Bear também exige o auxiliar: é ele que pede o código do SMS ao painel.
   const paralelo = Math.min(MAX_PARALELO, Math.max(1, Number(receita.lote.paralelo) || 1));
+  const provedorSms = receita.lote.provedor === "smsbear";
   const navegador = motorDoNavegador();
-  const local = paralelo > 1 && !navegador.antiDetect ? await consultarAuxiliar() : estLocal();
-  const usaAuxiliar = paralelo > 1 && !navegador.antiDetect && local.conectado;
-  if (paralelo > 1 && !navegador.antiDetect && !local.conectado) {
+  const precisaAuxiliar = paralelo > 1 || provedorSms;
+  const local = precisaAuxiliar && !navegador.antiDetect ? await consultarAuxiliar() : estLocal();
+  const usaAuxiliar = precisaAuxiliar && !navegador.antiDetect && local.conectado;
+  if (precisaAuxiliar && !navegador.antiDetect && !local.conectado) {
     throw Error(
-      `Para ${paralelo} criações ao mesmo tempo, conecte o auxiliar local em “Criações simultâneas” (ele abre uma janela por conta) ou ligue o Dolphin Anty / AdsPower em Navegadores.`
+      provedorSms
+        ? "Com número do SMS Bear, o lote criação roda no auxiliar local (é ele que recebe o código do SMS): conecte o auxiliar em “Criações simultâneas” ou escolha outro provedor."
+        : `Para ${paralelo} criações ao mesmo tempo, conecte o auxiliar local em “Criações simultâneas” (ele abre uma janela por conta) ou ligue o Dolphin Anty / AdsPower em Navegadores.`
+    );
+  }
+
+  if (paralelo > 1 && !navegador.antiDetect && local.desatualizado) {
+    throw Error(
+      "O auxiliar conectado é antigo e não abre com cloaker nem proxy. Baixe o auxiliar novo no cartão “Auxiliar local”, encerre o que está aberto e conecte o código novo."
     );
   }
 
   H.terminal = { linhas: [], ativo: true, ultimaNota: "", conta: -1, falhas: 0, timer: 0 };
+  // O auxiliar aplica proxy e cloaker sozinho, mas precisa da URL da proxy reservada
+  // para cada conta — o plano só carrega o id, o segredo vem do servidor aqui.
+  if (usaAuxiliar && receita.proxy.modo !== "direto") {
+    const ids = [...new Set(contas.map((c) => c.proxyId).filter(Boolean))];
+    const urls = ids.length
+      ? await H.api("criador/proxies", { metodo: "POST", corpo: { ids } })
+          .then((r) => r?.urls || {})
+          .catch((e) => {
+            logar("warn", `proxies do auxiliar: ${e.message}`);
+            return {};
+          })
+      : {};
+    let quantas = 0;
+    for (const c of contas) {
+      if (c.proxyId && urls[c.proxyId]) {
+        c.proxy = urls[c.proxyId];
+        quantas++;
+      }
+    }
+    logar(
+      quantas ? "ok" : "warn",
+      quantas
+        ? `saída do auxiliar: ${quantas} conta(s) com proxy própria e cloaker do aparelho`
+        : "auxiliar sem proxy: o pool não devolveu as reservas deste lote"
+    );
+  }
   const cfg = storyDoDom();
   logar("info", `receita carregada · ${contas.length} conta(s) · ${receita.proxy.limparMetadados ? "metadados limpos" : ""}`.trim());
   logar(
@@ -1675,6 +1907,8 @@ async function iniciar(aviso) {
     novoDestaque: receita.story.usar && receita.story.destaque,
     tituloDestaque: receita.story.titulo,
     repetirHoras: receita.story.usar && receita.story.repetir ? Number(receita.story.repetirHoras) || 24 : 0,
+    // Aquecimento entre o cadastro e o Story (minutos). 0 desliga.
+    esperaStoryMin: receita.story.usar ? Math.min(30, Math.max(0, Math.round(Number(receita.story.espera) || 0))) : 0,
     paralelo,
     intervalo: receita.lote.intervalo,
     minutos: receita.lote.minutos,
@@ -1916,6 +2150,44 @@ async function comprarEmailSms(aviso) {
   }
 }
 
+// Números do SMS Bear para o lote: uma compra por conta, com chave própria em cada
+// pedido. Cada número entra na lista com um @ novo, pronto para o auxiliar.
+async function comprarNumeros(aviso) {
+  if (H.sms.comprando) return;
+  H.sms.comprando = true;
+  H.sms.erro = "";
+  pintar();
+  try {
+    if (!H.provedores) H.provedores = await lerProvedores(H.api);
+    const quantidade = Number(H.receita?.lote?.quantidade) || 0;
+    const linhas = lerLinhas();
+    const existentes = linhas.filter((l) => ehNumeroLinha(l.email)).length;
+    const alvo = Math.max(1, (quantidade || linhas.length || 1) - existentes);
+    const usados = new Set(linhas.map((l) => l.username).filter(Boolean));
+    const base = baseUsuarioDoPerfil(H.receita?.perfil?.nome) || "conta";
+    const novas = [];
+    for (let i = 0; i < alvo; i += 1) {
+      const r = await comprarNumero({ api: H.api, chave: crypto.randomUUID() });
+      let nome;
+      do nome = `${base}${Math.floor(Math.random() * 900) + 100}`; while (usados.has(nome));
+      usados.add(nome);
+      novas.push(`${r.numero};@${nome}`);
+      H.sms.pedido = r.numero;
+      pintar();
+    }
+    H.emails = [H.emails.trim(), ...novas].filter(Boolean).join("\n");
+    H.plano = null;
+    H.mensagem = `${novas.length} número(s) do SMS Bear: ${novas.map((n) => n.split(";")[0]).join(", ")}`;
+    aviso?.(H.mensagem);
+  } catch (e) {
+    H.sms.erro = e.message;
+    aviso?.(e.message, true);
+  } finally {
+    H.sms.comprando = false;
+    pintar();
+  }
+}
+
 export function montarCriador(S, aviso, api) {
   H.api = api;
   H.aviso = aviso;
@@ -2084,11 +2356,14 @@ export function montarCriador(S, aviso, api) {
           const id = botao.dataset.sticker;
           const atual = H.receita.story.sticker === id ? "" : id;
           H.receita.story.sticker = atual;
+          // A figurinha PNG já traz o texto desenhado: o campo é do link (e do
+          // texto livre), então só preenche quando está vazio — nunca apaga o
+          // que foi digitado, nem ao escolher "Seu texto".
           const preset = STICKERS.find((k) => k.id === atual);
-          if (preset) {
+          const entrada = raiz.querySelector('[name="textoStory"]');
+          if (preset && preset.id !== "sticker_custom" && preset.texto && entrada && !entrada.value.trim()) {
             H.receita.story.texto = preset.texto;
-            const entrada = raiz.querySelector('[name="textoStory"]');
-            if (entrada) entrada.value = preset.texto;
+            entrada.value = preset.texto;
           }
           // Sempre repinta antes de gravar: a troca de figurinha aparece na hora,
           // mesmo que a receita ainda esteja indo para o servidor.
@@ -2167,7 +2442,7 @@ export function montarCriador(S, aviso, api) {
           const linhas = lerLinhas();
           if (!linhas.length) throw Error("Cole ao menos um e-mail no lote.");
           if (!H.conectados) {
-            const semSenha = linhas.find((l) => !HYDRA.test(l.email) && !l.senha);
+            const semSenha = linhas.find((l) => !HYDRA.test(l.email) && !ehNumeroLinha(l.email) && !l.senha);
             if (semSenha) throw Error(`${semSenha.email}: informe a senha do e-mail ou marque que a caixa já está conectada.`);
           }
           if (H.plano) await api("criador/liberar", { metodo: "POST", corpo: { contas: H.plano.contas.map((c) => c.username) } }).catch(() => {});
@@ -2185,6 +2460,8 @@ export function montarCriador(S, aviso, api) {
           return pintar();
         }
         if (acao === "comprarSms") return await comprarEmailSms(aviso);
+        if (acao === "comprarNumeros") return await comprarNumeros(aviso);
+        if (acao === "atualizarProvedores") return await consultarProvedores();
         if (acao === "iniciar") {
           H.ocupado = "iniciar";
           pintar();
@@ -2317,6 +2594,13 @@ export function montarCriador(S, aviso, api) {
         agendarPrevia();
       }
       if (["textoStory", "linkStory", "corFigurinha", "corTexto", "escalaFigurinha", "mencaoStory"].includes(alvo.name)) {
+        // Digitar guarda no estado na hora: qualquer repintura (clique numa
+        // figurinha, troca de etapa) mantém o que está no campo.
+        if (H.receita?.story) {
+          if (alvo.name === "textoStory") H.receita.story.texto = alvo.value;
+          if (alvo.name === "linkStory") H.receita.story.link = alvo.value.trim();
+          if (alvo.name === "mencaoStory") H.receita.story.mencao = alvo.value.replace(/^@/, "").trim().toLowerCase();
+        }
         if (alvo.name === "escalaFigurinha") {
           const saida = document.querySelector("[data-saida-escopo]");
           if (saida) saida.textContent = `${alvo.value}%`;

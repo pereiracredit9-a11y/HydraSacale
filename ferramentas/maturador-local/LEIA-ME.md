@@ -3,7 +3,7 @@
 Requisitos: Windows, Google Chrome instalado e Node.js 22 ou mais recente. Não há dependências npm nem download de outro navegador.
 
 1. Extraia o ZIP inteiro para uma pasta e abra **Iniciar auxiliar do Maturador.cmd**. Mantenha essa janela aberta.
-2. No seu Chrome habitual, instale/atualize e ative o Companion 4.191.0. Entre no Hydra Scale uma vez.
+2. No seu Chrome habitual, instale/atualize e ative o Companion desta versão. Entre no Hydra Scale uma vez.
 3. Abra seu Gmail/Outlook nesse mesmo Chrome e permita o acesso pela extensão.
 4. No Maturador, escolha a caixa e a quantidade de contas. Em **Trabalhe em paralelo**, selecione de 2 a 5 sessões.
 5. Abra **Conectar auxiliar local** e cole o código de conexão de oito dígitos exibido na janela. Esse é um código do auxiliar, não o código recebido por e-mail.
@@ -36,7 +36,23 @@ Não reinicie como novo cadastro um usuário que já tenha sido criado; confira 
 - Se o painel/licença/extensão deixar de responder por 45 segundos, o auxiliar pausa a fila. Reconecte o painel e continue após conferir.
 - Ao terminar, encerre a janela do auxiliar. Um novo início gera outro código de conexão. O pareamento fica somente na sessão do Chrome.
 
-O servidor aceita apenas conexões locais em 127.0.0.1:4777, com origem de extensão, pareamento de uso único e token. Senhas, códigos de confirmação e o armazenamento dos motores ficam em memória; não são escritos em arquivos nem logs. O Chrome pode manter arquivos técnicos temporários, removidos ao encerrar normalmente. Não são usados proxy, alteração de impressão digital ou opções para contornar verificações.
+O servidor aceita apenas conexões locais em 127.0.0.1:4777, com origem de extensão, pareamento de uso único e token. Senhas, códigos de confirmação e o armazenamento dos motores ficam em memória; não são escritos em arquivos nem logs. A única exceção são os cookies de sessão de cada conta, guardados em disco para a conta continuar logada (veja **Cookies e sessão**). O Chrome pode manter arquivos técnicos temporários, removidos ao encerrar normalmente.
+
+## Cookies e sessão (4.196.0)
+
+- Cada conta tem um pote de cookies próprio em `%LOCALAPPDATA%\HydraMaturador\cookies`, com um arquivo por conta (e-mail + @). O pote é gravado ao fim de cada navegação, a cada 15 segundos e ao fechar a sessão.
+- O Chrome do auxiliar continua usando perfil temporário por execução, mas os cookies da conta são restaurados no contexto novo. Fechar o auxiliar, fechar o Chrome ou reiniciar o computador não desloga mais a conta criada.
+- Contas diferentes não compartilham o pote: o arquivo é derivado do e-mail e do nome de usuário. Apagar os cookies de uma conta (`clearCookies`) apaga também o arquivo dela.
+- O que fica em disco é somente o cookie (incluindo `sessionid`, que é a sessão). Senha, código de e-mail e conteúdo dos formulários continuam apenas em memória.
+- No fluxo do Companion, a sessão também já era guardada no Cofre de contas (`chrome.storage.local`) assim que o cadastro termina; ela sobrevive ao fechamento do navegador do mesmo jeito.
+
+## Cloaker e proxy (4.195.0)
+
+Cada conta abre com o aparelho escolhido no Criador (iOS, MacBook ou Android): user-agent, tela, toque, idioma, fuso, núcleos, memória, WebGL, canvas, áudio e WebRTC vêm de um perfil estável derivado da própria conta. A mesma conta mantém a mesma impressão digital ao retomar a sessão; contas diferentes não compartilham perfil.
+
+Quando o lote reserva proxy no pool, o auxiliar abre o Chrome da conta com essa saída e responde o desafio de senha do proxy. Sem proxy no plano (modo direto), a conta usa a conexão do computador. O painel só entrega a URL da proxy reservada; o endereço não fica no histórico nem no relatório da fila.
+
+Quem já tinha o auxiliar antigo precisa baixar o ZIP 4.196.0 no cartão **Auxiliar local**, encerrar a janela anterior e conectar o código novo. O painel e o Companion avisam quando o auxiliar conectado não é dessa versão.
 
 ## Estado de validação desta entrega
 

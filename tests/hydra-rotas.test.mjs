@@ -8,10 +8,11 @@ const montar = () => {
   const chamar = (m, rota, { admin = false, body = {}, q = {} } = {}) => rotaHydra({ m, seg: rota.split("/"), userId: "u1", admin, body, q: (k) => q[k] || "", origin: "https://x.test", carteira, smsbear, registrar: () => {} });
   return { chamar, chamadas };
 };
-test("saldo do fornecedor só para o administrador", async () => {
+test("saldo do SMS Bear é uma conta só: todos veem o valor real, sem dado sigiloso", async () => {
   const s = montar();
-  assert.deepEqual(await s.chamar("GET", "hydrasms/saldo"), [200, { centavos: null }]);
-  assert.deepEqual(await s.chamar("GET", "hydrasms/saldo", { admin: true }), [200, { centavos: 9999 }]);
+  for (const admin of [false, true]) assert.deepEqual((await s.chamar("GET", "hydrasms/saldo", { admin }))[1].centavos, 9999);
+  const [, d] = await s.chamar("GET", "hydrasms/saldo");
+  assert.deepEqual([d.publico, d.configurado], [true, true]);
 });
 test("recebedor é recusado para quem não é administrador", async () => {
   const s = montar(); assert.equal((await s.chamar("POST", "hydrasms/carteira/recebedor", { body: { integracaoId: "i" } }))[0], 403); assert.equal(s.chamadas.length, 0);

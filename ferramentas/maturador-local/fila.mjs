@@ -7,7 +7,7 @@ export class FilaLocal {
   constructor({limite,contas,executar,agora=Date.now,intervaloConfirmacoesMs=3000}) {
     if(!Number.isInteger(limite)||limite<1||limite>50)throw Error('Escolha de 1 a 50 sessões.');
     this.id=randomUUID();this.limite=limite;this.executar=executar;this.agora=agora;
-    this.itens=contas.map((c,i)=>({id:randomUUID(),indice:i,email:c.email,username:c.username,status:'pendente',nota:'Na fila',job:null}));
+    this.itens=contas.map((c,i)=>({id:randomUUID(),indice:i,email:c.email,username:c.username,proxy:String(c.proxy||'').slice(0,400),dispositivo:String(c.dispositivo||'').slice(0,20),status:'pendente',nota:'Na fila',job:null}));
     this.ativos=new Map();this.caixas=new Map();this.caixasBloqueadas=new Set();this.encerrada=false;this.pausada=false;
     this.proximaConfirmacao=new Map();this.intervaloConfirmacoesMs=intervaloConfirmacoesMs;
   }
@@ -41,6 +41,6 @@ export class FilaLocal {
       });
     }
   }
-  resumo(){return {id:this.id,limite:this.limite,status:this.encerrada?'cancelado':this.itens.every(i=>['concluido','concluido-com-erros','cancelado'].includes(i.status))?(this.itens.some(i=>i.status==='concluido-com-erros')?'concluido-com-erros':'concluido'):this.pausada?'pausado':'ativo',itens:this.itens.map(({id,indice,email,username,status,nota,job,sessaoMantida})=>({id,indice,email,username,status,nota,job,sessaoMantida:!!sessaoMantida})),atualizadoEm:this.agora()};}
+  resumo(){return {id:this.id,limite:this.limite,status:this.encerrada?'cancelado':this.itens.every(i=>['concluido','concluido-com-erros','cancelado'].includes(i.status))?(this.itens.some(i=>i.status==='concluido-com-erros')?'concluido-com-erros':'concluido'):this.pausada?'pausado':'ativo',itens:this.itens.map(({id,indice,email,username,status,nota,job,sessaoMantida,cloaker})=>({id,indice,email,username,status,nota,job,sessaoMantida:!!sessaoMantida,cloaker:cloaker||null})),atualizadoEm:this.agora()};}
   cancelar(){this.encerrada=true;for(const i of this.itens)if(i.status==='pendente')i.status='cancelado';}
 }

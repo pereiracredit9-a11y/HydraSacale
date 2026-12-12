@@ -19,6 +19,10 @@
     // Rotação do Story: uma base por conta, no mesmo índice da foto de perfil.
     if(input.storyFotos!==undefined){if(!Array.isArray(input.storyFotos)||input.storyFotos.length>20||input.storyFotos.some(f=>typeof f!=='string'||!/^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(f)||f.length>15*1024*1024))throw Error('As fotos do Story precisam ser JPEG válidas.');if(input.storyFotos.length){c.storyFotos=input.storyFotos;c.indiceFoto=Math.max(0,Math.floor(Number(input.indiceFoto)||0));}}
     c.dispositivo=['ios','macbook','android'].includes(input.dispositivo)?input.dispositivo:'android';c.limparMetadados=input.limparMetadados!==false;c.sirius=input.sirius===true;c.travarUsuario=input.travarUsuario===true;c.fallbackReels=input.fallbackReels!==false;
+    // Aquecimento antes do Story: conta recém-criada publicando nos primeiros
+    // segundos é descartada com frequência. 0 desliga; o padrão são 3 minutos.
+    const esperaPedida=Number(input.esperaStoryMin);
+    c.esperaStoryMin=c.publicarStory?Math.min(30,Math.max(0,Math.round(Number.isFinite(esperaPedida)?esperaPedida:(c.modo==='nova'?3:0)))):0;
     // Rota de exploração vinda do painel (país escolhido na Rotina). Só caminho interno.
     c.rotaNavegacao=typeof input.rotaNavegacao==='string'&&/^\/[a-z0-9][a-z0-9/_-]{0,80}$/i.test(input.rotaNavegacao.trim())?input.rotaNavegacao.trim():'';
     if (!/^[a-z0-9._]{1,30}$/.test(c.username)) throw Error('Informe o @usuário do Instagram que será preparado.');

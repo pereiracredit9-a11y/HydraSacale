@@ -65,6 +65,16 @@ test('link do story, intervalo e nome são validados antes de salvar', async () 
   assert.equal(ok.story.link, 'https://exemplo.com/oferta');
 });
 
+test('aquecimento do Story: 3 min por padrão, 0 desliga e o teto é 30', async () => {
+  const {criador} = montar();
+  assert.equal((await criador.receita(dono)).story.espera, 3);
+  const desligado = await criador.salvar(dono, base({story: {...base().story, usar: true, link: 'https://exemplo.com/oferta', espera: 0}}));
+  assert.equal(desligado.story.espera, 0);
+  const teto = await criador.salvar(dono, base({story: {...base().story, usar: true, link: 'https://exemplo.com/oferta', espera: 90}}));
+  assert.equal(teto.story.espera, 30);
+  assert.equal(criador.payload({}, teto).esperaStoryMin, 30);
+});
+
 test('foto fora da lista e link que não é imagem são recusados', async () => {
   const {criador} = montar();
   await assert.rejects(
@@ -92,6 +102,30 @@ test('plano gera o @ a partir do e-mail e reserva uma vaga por conta', async () 
 
   const poolDepois = await pool.listar(dono);
   assert.equal(poolDepois.proxies.reduce((n, p) => n + p.ocupacao, 0), 2);
+});
+
+test('número do SMS Bear entra no plano como conta por telefone, sem senha de e-mail', async () => {
+  const {criador} = montar();
+  await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}}));
+  const plano = await criador.planejar(dono, {contas: [{email: '5516988350139', username: '@ana.sms'}]});
+  const conta = plano.contas[0];
+  assert.equal(conta.email, '5516988350139');
+  assert.equal(conta.numero, '5516988350139');
+  assert.equal(conta.sms, true);
+  assert.equal(conta.pulaLogin, true);
+  assert.equal(conta.username, 'ana.sms');
+  assert.equal(conta.provedor, 'sms');
+
+  await assert.rejects(
+    () => criador.planejar(dono, {contas: [{email: '5516988350139'}]}),
+    /informe o @ da conta do número/
+  );
+  await assert.rejects(
+    () => criador.planejar(dono, {contas: [{email: '5516988350139', username: 'a.um'}, {email: '+55 16 98835-0139', username: 'a.dois'}]}),
+    /já está em outra conta/
+  );
+  // Número curto continua sendo "e-mail inválido", não vira telefone.
+  await assert.rejects(() => criador.planejar(dono, {contas: [{email: '5516988350'}]}), /Gmail, Outlook/);
 });
 
 test('e-mail repetido, provedor estranho e @ duplicado são barrados no plano', async () => {
@@ -164,7 +198,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 
   assert.match(html, /data-aba="criador"/);
-  assert.match(html, /\/css\/criador\.css\?v=13/);
+  assert.match(html, /\/css\/criador\.css\?v=17/);
   assert.match(html, /\/css\/seletor\.css\?v=3/);
   assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
   assert.match(app, /criador: \(\) => vCriador\(\)/);
@@ -172,7 +206,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=13', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=3', '/js/criador.mjs?v=23']) {
+  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=17', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=1', '/js/criador.mjs?v=33']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -285,7 +319,7 @@ test('aparelho, provedor, figurinha PNG, quantidade e mídia entram na receita',
   assert.equal(salva.lote.quantidade, 7);
   assert.deepEqual(salva.midia, {zip: 'perfil.zip', perfis: 2, avatares: 6, stories: 3, videos: 1});
 
-  const invalido = await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: '', dispositivo: 'geladeira'}, story: {...base().story, sticker: 'sticker_9'}}));
+  const invalido = await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: '', dispositivo: 'geladeira'}, story: {...base().story, sticker: 'sticker_99'}}));
   assert.equal(invalido.proxy.dispositivo, 'macbook', 'aparelho inválido mantém o anterior');
   assert.equal(invalido.story.sticker, 'sticker_3', 'figurinha inválida mantém a anterior');
 
@@ -294,6 +328,20 @@ test('aparelho, provedor, figurinha PNG, quantidade e mídia entram na receita',
   assert.equal(p.dispositivo, 'android');
   assert.equal(p.provedor, 'gmail');
   assert.equal(p.limiteCurtidas, 3);
+});
+
+test('todo o kit de figurinhas da tela é aceito pela receita', async () => {
+  const {criador} = montar();
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const ids = [...new Set([...tela.matchAll(/id: "(sticker_[a-z0-9_]+)"/g)].map((m) => m[1]))];
+  assert.ok(ids.length >= 17, `kit completo na tela (achei ${ids.length})`);
+  assert.ok(ids.includes('sticker_custom'), 'figurinha de texto livre');
+  for (const id of ids) {
+    const salva = await criador.salvar(dono, base({story: {...base().story, sticker: id}}));
+    assert.equal(salva.story.sticker, id, `${id} precisa ser aceita`);
+  }
+  const invalido = await criador.salvar(dono, base({story: {...base().story, sticker: 'sticker_99'}}));
+  assert.equal(invalido.story.sticker, ids[ids.length - 1], 'fora do kit mantém a anterior');
 });
 
 test('a foto sai com APP1 de aparelho e micro-crop anti-hash', () => {
@@ -326,8 +374,14 @@ test('a tela do criador usa as molduras de mídia, as figurinhas e o terminal', 
     assert.ok(css.includes(alvo), alvo);
   }
   assert.match(midia, /prepararMetadadosVideo/, 'vídeo passa pela limpeza antes da capa');
-  for (const arquivo of ['sticker_1', 'sticker_2', 'sticker_3', 'sticker_4', 'sticker_5']) {
-    assert.ok((await readFile(new URL(`../public/img/stickers/${arquivo}.png`, import.meta.url))).length > 1000, arquivo);
+  const kit = ['sticker_1', 'sticker_2', 'sticker_3', 'sticker_4', 'sticker_5', 'sticker_6', 'sticker_7', 'sticker_8', 'sticker_9', 'sticker_10', 'sticker_en_1', 'sticker_en_2', 'sticker_en_3', 'sticker_en_4', 'sticker_en_5', 'sticker_en_6'];
+  for (const arquivo of kit) {
+    const png = await readFile(new URL(`../public/img/stickers/${arquivo}.png`, import.meta.url));
+    assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG', arquivo);
+    assert.equal(png.readUInt32BE(16), 1080, `${arquivo}: mesma largura`);
+    assert.equal(png.readUInt32BE(20), 208, `${arquivo}: mesma altura`);
+    assert.ok(png.length > 20000, `${arquivo}: desenho completo`);
+    assert.match(js, new RegExp(`/img/stickers/${arquivo}\\.png`), `${arquivo} ligado na tela`);
   }
 });
 
@@ -427,14 +481,19 @@ test('figurinhas: kit gringo no mesmo modelo, texto livre e menção em pílula'
   const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
   const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
 
-  // Kit em inglês com arquivo próprio (SVG) + a figurinha que desenha o texto do usuário.
+  // Kit em inglês com arquivo próprio (PNG) + a figurinha que desenha o texto do usuário.
   assert.match(tela, /sticker_en_1/);
-  assert.match(tela, /\/img\/stickers\/sticker_en_1\.svg/);
+  assert.match(tela, /\/img\/stickers\/sticker_en_1\.png/);
   assert.match(tela, /id: "sticker_custom"/);
   assert.match(tela, /function arquivoDoSticker/);
-  assert.match(tela, /function pilulaDoTexto/);
-  assert.match(tela, /sticker === "sticker_custom" \? pilulaDoTexto/);
+  assert.match(tela, /async function pilulaDoTexto/);
+  assert.match(tela, /sticker === "sticker_custom" \? await pilulaDoTexto/);
+  assert.match(tela, /bebas-neue\.woff2/, 'texto livre usa a fonte do kit');
+  assert.match(tela, /const larguraTela = 1080;/, 'texto livre usa o canvas do kit');
   assert.doesNotMatch(tela, /\/img\/stickers\/\$\{sticker\}\.png/, 'cada figurinha resolve o próprio arquivo');
+  // Trocar de figurinha não apaga o texto digitado: só preenche campo vazio.
+  assert.match(tela, /!entrada\.value\.trim\(\)/, 'clique na figurinha preserva o texto');
+  assert.match(tela, /if \(alvo\.name === "textoStory"\) H\.receita\.story\.texto = alvo\.value/, 'digitar guarda no estado');
 
   // Menção aparece na tela como pílula, além de ir para a prévia.
   assert.match(tela, /class="mencao-figurinha/);

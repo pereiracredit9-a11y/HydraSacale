@@ -188,7 +188,7 @@ test('lista exige autorização e permissão Google; mantém a sessão do Instag
   assert.match((await x.start({contas:Array.from({length:6},(_,i)=>({email:i%2?'a.na@gmail.com':'ana+x@gmail.com',username:'perfil'+i,senha:'s'}))})).nota,/5 cadastros/);
   assert.match((await x.start({contas:[{email:'a@gmail.com',username:'igual',senha:'s'},{email:'b@gmail.com',username:'igual',senha:'s'}]})).nota,/usuário diferente/);
   assert.match((await x.start({senha:'curta'})).nota,/8 a 200/);
-  assert.match((await x.start({contas:[{email:'a@yahoo.com',username:'a',senha:'s'}]})).nota,/Gmail ou Outlook\/Hotmail válido/);
+  assert.match((await x.start({contas:[{email:'a@yahoo.com',username:'a',senha:'s'}]})).nota,/Gmail, Outlook\/Hotmail ou número comprado no SMS Bear/);
   assert.equal(Object.keys(x.session).length,0);assert.equal(x.tabs.length,0);
   const sem=await fixture({perm:false});assert.match((await sem.start()).nota,/Permitir acesso ao Gmail/);assert.equal(sem.tabs.length,0);
   // Modo Criar conta com Instagram conectado: encerra só a sessão (sessionid) e abre o cadastro direto.

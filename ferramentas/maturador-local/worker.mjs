@@ -1,6 +1,8 @@
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 import {fonte,paginaIsolada} from './navegador.mjs';
+import {perfilDaConta,proxyDaConta} from './cloaker.mjs';
+import {chaveDaConta,renomearCookies} from './cofre-cookies.mjs';
 const clone=x=>x===undefined?undefined:structuredClone(x);
 // Serialize only creation of the CDP target and Companion startup. Once started,
 // each account continues independently; mailbox requests keep their own lock.
@@ -10,7 +12,19 @@ async function reservarInicio(browser){const anterior=inicializacoes.get(browser
 export async function executarWorker({browser,item,fila,entrada,mailbox,signal,aoCriar,criarPagina=paginaIsolada,temporizar=setTimeout,reterSessoes=false}){
   if(signal.aborted){item.status='cancelado';return;}
   item.envioIniciado=false;
-  const liberarInicio=await reservarInicio(browser);if(signal.aborted){liberarInicio();item.status='cancelado';return;}item.nota='Preparando o navegador desta conta…';let context;try{context=await browser.newContext({locale:'pt-BR'});}catch(e){liberarInicio();throw e;}const listeners=[],timers=new Set();let pagina,fechado=false;
+  const chaveCookies=chaveDaConta(item.email||item.id,item.username||'');
+  const liberarInicio=await reservarInicio(browser);if(signal.aborted){liberarInicio();item.status='cancelado';return;}item.nota='Preparando o navegador desta conta…';let context;try{
+    // Cloaker e proxy resolvidos aqui, no auxiliar: cada conta abre com a impressão
+    // digital do aparelho escolhido e sai pelo proxy reservado no plano. A chave do
+    // perfil é a conta (e-mail ou número), não o id do trabalho: retomar a sessão
+    // amanhã devolve exatamente o mesmo aparelho, tela, placa e fuso.
+    const perfil=perfilDaConta(item.email||item.id,{dispositivo:item.dispositivo||entrada.config?.dispositivo||'auto',fuso:item.fuso||''});
+    const proxy=proxyDaConta(item.proxy);
+    item.cloaker={aparelho:perfil.chave,fuso:perfil.fuso,proxy:!!proxy};
+    // O pote de cookies é por conta e fica em disco: fechar o auxiliar (ou o
+    // computador) não desloga mais a conta já criada.
+    context=await browser.newContext({locale:'pt-BR',fingerprint:perfil,proxy,cookiesKey:chaveCookies});
+  }catch(e){liberarInicio();throw e;}const listeners=[],timers=new Set();let pagina,fechado=false;
   let fechamento=null;
   const fecharContexto=()=>{item.sessaoMantida=false;return fechamento||(fechamento=context.close());};
   const local={},session={},sender={url:'https://hydrascale.vercel.app/painel',tab:{id:100}},owner='local/'+item.id;
@@ -84,6 +98,6 @@ export async function executarWorker({browser,item,fila,entrada,mailbox,signal,a
       await new Promise(resolve=>{const t=setTimeout(resolve,500);signal.addEventListener('abort',()=>{clearTimeout(t);resolve();},{once:true,signal:AbortSignal.timeout(600)});});
     }
     if(signal.aborted){item.status='cancelado';item.nota='Cancelado por você.';}
-  }finally{liberarInicio();fechado=true;for(const t of timers)clearTimeout(t);timers.clear();if(!reterSessoes||signal.aborted)await fecharContexto();else item.sessaoMantida=true;for(const k of Object.keys(session))delete session[k];}
+  }finally{liberarInicio();fechado=true;for(const t of timers)clearTimeout(t);timers.clear();if(!reterSessoes||signal.aborted)await fecharContexto();else item.sessaoMantida=true;if(!item.sessaoMantida){const final=chaveDaConta(item.email||item.id,last?.username||item.username||'');if(final!==chaveCookies)await renomearCookies(chaveCookies,final).catch(()=>{});}for(const k of Object.keys(session))delete session[k];}
   return last;
 }

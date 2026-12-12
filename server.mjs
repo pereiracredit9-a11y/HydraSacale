@@ -50,7 +50,7 @@ import {HydraSirius} from './lib/hydra-sirius.mjs';
 import {rotaHydra} from './lib/hydra-rotas.mjs';
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
-import {criarRedirecionador,salvarMidia} from "./lib/bio-redirect.mjs";
+import {criarRedirecionador,salvarMidia,renderIndisponivel} from "./lib/bio-redirect.mjs";
 import {classificar as classificarCloaker} from "./lib/cloaker.mjs";
 import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
@@ -295,7 +295,9 @@ function rotas(ref, dependencies = {}) {
         return res.end(req.method==="HEAD"?undefined:html);
       }
       if(caminho.startsWith("/bio-img/")&&["GET","HEAD"].includes(req.method)){
-        const [,,slugImg,nomeImg]=caminho.split("/"),v=/^[a-z0-9-]{3,60}$/.test(slugImg||"")?await bioCache.obter(slugImg):null,img=v?.imagens.get(nomeImg||"");
+        const [,,slugImg,nomeImg]=caminho.split("/");
+        let v=null;try{v=/^[a-z0-9-]{3,60}$/.test(slugImg||"")?await bioCache.obter(slugImg):null;}catch(e){console.error("[bio-img]",e.message);return responder(res,503,{erro:"Imagem temporariamente indisponível."});}
+        const img=v?.imagens.get(nomeImg||"");
         if(!img)return responder(res,404,{erro:"Imagem não encontrada."});
         res.writeHead(200,{"Content-Type":img.tipo,"Content-Length":img.bytes.length,"Cache-Control":CACHE_VERSIONADO,"X-Content-Type-Options":"nosniff"});
         return res.end(req.method==="HEAD"?undefined:img.bytes);
@@ -306,7 +308,9 @@ function rotas(ref, dependencies = {}) {
       }
       if(caminho.startsWith("/bio/")){
         if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
-        const v=await bioCache.obter(caminho.slice(5));
+        // Uma falha momentânea da nuvem devolve a página de indisponível, não um JSON de erro na cara de quem só clicou no link.
+        let v;try{v=await bioCache.obter(caminho.slice(5));}
+        catch(e){console.error("[bio]",e.message);res.writeHead(503,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":"noindex"});return res.end(req.method==="HEAD"?undefined:renderIndisponivel());}
         if(!v)return responder(res,404,{erro:"Esta bio não está publicada."});
         const cab={"Cache-Control":"public, max-age=0, s-maxage=20, stale-while-revalidate=120","ETag":v.etag,"X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"};
         if(req.headers["if-none-match"]===v.etag){res.writeHead(304,cab);return res.end();}
@@ -886,6 +890,13 @@ function rotas(ref, dependencies = {}) {
                 const bio = new BioPriv(estudio, integracoes, user.id, null);
                 const r = await linkCloakado({ bio, origem: origemPagamentos(req), destino: corpo.destino });
                 admin.registrar("criador.cloaker", ipDe(req), user.id, { slug: r.link.slug });
+                return responder(res, 200, r);
+              }
+              // Material do auxiliar local: a URL da proxy reservada (com credencial)
+              // para o Chrome de cada conta sair pelo endereço certo.
+              if (m === "POST" && seg[1] === "proxies") {
+                const r = await criador.materialProxies(user.id, corpo);
+                admin.registrar("criador.proxies", ipDe(req), user.id, { quantidade: r.quantidade });
                 return responder(res, 200, r);
               }
               return responder(res, 404, { erro: "Rota do criador não encontrada." });

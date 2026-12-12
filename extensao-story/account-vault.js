@@ -140,6 +140,34 @@
     return { username: info.username, uid: info.uid, temLink: info.temLink, nome: info.nome };
   }
 
+  // Sessão viva de uma aba do Instagram → cofre. O Criador chama logo depois do
+  // cadastro para a conta sobreviver ao fim da aba, do contexto isolado e do lote.
+  async function importarDaAba(tabId) {
+    if (!chrome.cookies?.getAll) throw Error("A extensão não consegue ler os cookies desta janela.");
+    const lojas = await chrome.cookies.getAllCookieStores().catch(() => []);
+    const loja = tabId != null && (lojas || []).find(s => (s.tabIds || []).includes(tabId));
+    const cookies = await chrome.cookies.getAll({ domain: "instagram.com", ...(loja ? { storeId: loja.id } : {}) });
+    const valor = nome => String((cookies || []).find(c => c.name === nome && c.value)?.value || "");
+    const sessionid = valor("sessionid"), uid = valor("ds_user_id"), csrftoken = valor("csrftoken");
+    if (!sessionid) throw Error("A aba do Instagram não tem uma sessão para guardar.");
+    return importar({ sessionid, uid, csrftoken });
+  }
+
+  // O @ muda pela Central de Contas: a sessão guardada acompanha o nome novo,
+  // senão a conta fica no cofre com um @ que não existe mais.
+  async function renomear(de, para) {
+    const antigo = limpo(de), novo = limpo(para);
+    if (!antigo || !novo || antigo === novo) return null;
+    const m = await mapa();
+    if (!m[antigo]) return null;
+    if (m[novo]) return { username: novo, existente: true };
+    m[novo] = { ...m[antigo], username: novo };
+    delete m[antigo];
+    await gravar(m);
+    if ((await selecionada()) === antigo) await chrome.storage.local.set({ [SELECIONADA]: novo });
+    return { username: novo };
+  }
+
   async function listar() {
     const m = await mapa(), sel = await selecionada();
     return Object.values(m)
@@ -179,5 +207,5 @@
     return { username: info.username, uid: info.uid, temLink: info.temLink };
   }
 
-  globalThis.EstudioContaCofre = { importar, listar, selecionar, remover, verificar, obter, sessao, selecionada, extrairCookies, definirDispositivo, carregarDispositivo };
+  globalThis.EstudioContaCofre = { importar, importarDaAba, renomear, listar, selecionar, remover, verificar, obter, sessao, selecionada, extrairCookies, definirDispositivo, carregarDispositivo };
 })();

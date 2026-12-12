@@ -5,11 +5,14 @@ import {emailHydra} from './maturador-hydra.mjs';
 export const MAX_CONTAS=50;
 const GMAIL=/^[a-z0-9.+_-]+@(?:gmail|googlemail)\.com$/;
 const OUTLOOK=/^[a-z0-9.+_-]+@(?:(?:outlook|hotmail)\.com(?:\.br)?|live\.com|msn\.com)$/;
-export const provedorEmail=email=>GMAIL.test(String(email||'').trim().toLowerCase())?'gmail':OUTLOOK.test(String(email||'').trim().toLowerCase())?'outlook':emailHydra(email)?'hydra':null;
+// Número comprado no SMS Bear: 55 + DDD + número, só dígitos.
+const NUMERO_SMS=/^55\d{10,11}$/;
+export const numeroSms=valor=>{const digitos=String(valor??'').replace(/\D/g,'');return NUMERO_SMS.test(digitos)?digitos:'';};
+export const provedorEmail=email=>numeroSms(email)?'sms':GMAIL.test(String(email||'').trim().toLowerCase())?'gmail':OUTLOOK.test(String(email||'').trim().toLowerCase())?'outlook':emailHydra(email)?'hydra':null;
 const USUARIO=/^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/;
 export const limparUsuario=s=>String(s||'').trim().replace(/^@/,'').toLowerCase();
 export const canonicoGmail=email=>String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replaceAll('.','');
-export const canonicoEmail=email=>{email=String(email||'').trim().toLowerCase();return provedorEmail(email)==='gmail'?'gmail:'+canonicoGmail(email):email.split('@')[0].split('+')[0]+'@'+email.split('@')[1];};
+export const canonicoEmail=email=>{email=String(email||'').trim().toLowerCase();const numero=numeroSms(email);if(numero)return 'sms:'+numero;return provedorEmail(email)==='gmail'?'gmail:'+canonicoGmail(email):email.split('@')[0].split('+')[0]+'@'+email.split('@')[1];};
 export function sugerirUsuario(email,usados=new Set()){
   let base=String(email||'').trim().toLowerCase().split('@')[0].split('+')[0].replace(/[^a-z0-9._]/g,'').replace(/\.{2,}/g,'.').replace(/^\.+|\.+$/g,'').slice(0,26)||'conta';
   let nome=base,n=1;while(usados.has(nome)){n++;nome=base.slice(0,26)+n;}return nome;

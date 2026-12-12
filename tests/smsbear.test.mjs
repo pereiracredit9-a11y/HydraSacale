@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SmsBear } from "../lib/smsbear.mjs";
 const resp = (corpo, status = 200) => ({ ok: status < 400, status, json: async () => corpo });
-function cliente(handler, env = { SMSBEAR_API_TOKEN: "token-de-teste" }) {
+function cliente(handler, env = { SMSBEAR_API_TOKEN: "token-de-teste" }, extra = {}) {
   const chamadas = [];
-  return { c: new SmsBear({ env, fetchImpl: async (url, init) => { chamadas.push({ url: String(url), init }); return handler(String(url), init); } }), chamadas };
+  return { c: new SmsBear({ env, ...extra, fetchImpl: async (url, init) => { chamadas.push({ url: String(url), init }); return handler(String(url), init); } }), chamadas };
 }
 test("sem token configurado, nada é chamado e o erro orienta a configurar", async () => {
   const { c, chamadas } = cliente(() => resp({}), {});
@@ -50,12 +50,34 @@ test("chave e webhook seguem na compra", async () => {
 });
 
 test("erro incerto só quando não dá para saber se cobrou", async () => {
-  const comprar = (h) => cliente(h).c.comprarEmail({ site: "instagram.com", domain: "outlook.com" });
+  const semEspera = { espera: () => Promise.resolve() };
+  const comprar = (h) => cliente(h, undefined, semEspera).c.comprarEmail({ site: "instagram.com", domain: "outlook.com" });
   await assert.rejects(comprar(() => resp({}, 503)), (e) => e.incerto === true);
   await assert.rejects(comprar(() => resp({}, 429)), (e) => e.incerto === true);
   await assert.rejects(comprar(() => { throw new Error("rede"); }), (e) => e.incerto === true);
   await assert.rejects(comprar(() => resp({ id: "INSUFFICIENT_BALANCE" }, 400)), (e) => !e.incerto && e.codigo === "INSUFFICIENT_BALANCE");
   await assert.rejects(comprar(() => resp({ success: false, code: "NO_STOCK" })), (e) => !e.incerto && e.codigo === "NO_STOCK");
+});
+
+test("rede, 429 e 5xx são repetidos com a mesma chave; 4xx de negócio não", async () => {
+  const semEspera = { espera: () => Promise.resolve() };
+  // Cai duas vezes e volta: a terceira tentativa devolve o número, sem cobrança dupla.
+  let n = 0;
+  const { c, chamadas } = cliente(() => (++n < 3 ? resp({}, 503) : resp({ success: true, id: "69890e63f1ffd44e3472665d", number: "5521979051582", status: "awaiting_sms", cost: 132 })), undefined, semEspera);
+  const r = await c.comprarSms({ service: "whatsapp", country: "brazil" });
+  assert.equal(r.numero, "5521979051582");
+  assert.equal(chamadas.length, 3);
+  const chaves = new Set(chamadas.map((x) => x.init.headers["Idempotency-Key"]));
+  assert.equal(chaves.size, 1);
+  // 429 também repete e respeita o limite de tentativas.
+  let m = 0;
+  const { c: c2, chamadas: ch2 } = cliente(() => (m++, resp({ success: false, code: "NO_STOCK" }, 400)), undefined, semEspera);
+  await assert.rejects(c2.comprarSms({ service: "whatsapp", country: "brazil" }), (e) => e.codigo === "NO_STOCK");
+  assert.equal(ch2.length, 1);
+  let k = 0;
+  const { c: c3, chamadas: ch3 } = cliente(() => (k++, resp({ id: "SERVICE_BUSY" }, 429)), undefined, semEspera);
+  await assert.rejects(c3.saldo(), (e) => e.incerto === true && e.status === 429);
+  assert.equal(ch3.length, 3);
 });
 
 test("resposta sem número de pedido é incerta, nunca vira pedido", async () => {

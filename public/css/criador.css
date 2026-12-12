@@ -8,6 +8,13 @@
 .criador-tela > div[data-criador-conteudo] { display: flex; flex-direction: column; gap: 16px; }
 .criador-conteudo { display: flex; flex-direction: column; gap: 18px; }
 .passo-criador { display: flex; flex-direction: column; gap: 16px; }
+/* Cor da etapa aberta: é ela que pinta todo controle interativo da tela
+   (selecionado, chave ligada, pílula, figurinha). Sem --cor-etapa cai na marca. */
+.criador-conteudo, .passo-criador {
+  --acento: var(--cor-etapa, var(--marca));
+  --acento-borda: color-mix(in srgb, var(--acento) 45%, var(--linha));
+  --acento-suave: color-mix(in srgb, var(--acento) 14%, var(--superficie-2));
+}
 .criador-tela .campo { display: flex; flex-direction: column; gap: 6px; }
 .criador-tela .campo > span,
 .criador-tela .campo > label { font-size: 13px; font-weight: 600; color: var(--texto-2); }
@@ -17,19 +24,55 @@
 .criador-tela .campo textarea.mono { font-family: var(--f-mono); font-size: 13px; }
 .criador-tela .campo .dica { font-size: 12px; color: var(--texto-3); }
 .criador-tela .campo-linha { flex-direction: row; align-items: center; gap: 9px; }
-.criador-tela .campo-linha input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--marca); }
+.criador-tela .campo-linha input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--acento, var(--marca)); }
 .criador-tela .campo-linha span { font-weight: 500; color: var(--texto-2); }
 .grade-criador-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .grade-criador-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+/* Provedor do código (etapa 1): cartão por fornecedor com preço, estoque e saldo
+   consultados agora. O rádio é o próprio cartão; desabilitado quando não há token. */
+.provedor-bloco { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--superficie-2); border: 1px solid var(--linha); }
+.provedor-topo { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.provedor-topo h3 { margin: 2px 0 0; font-size: 16px; color: var(--texto); }
+.provedor-topo-lado { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.provedor-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.provedor {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: flex-start; gap: 10px;
+  padding: 12px; border-radius: 14px; cursor: pointer; text-align: left;
+  background: color-mix(in srgb, var(--superficie) 70%, var(--fundo));
+  border: 1px solid color-mix(in srgb, var(--texto) 12%, var(--linha));
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.provedor:hover { border-color: color-mix(in srgb, var(--acento, var(--marca)) 42%, var(--linha)); }
+.provedor.ativo { border-color: var(--acento, var(--marca)); background: var(--acento-suave, color-mix(in srgb, var(--acento, var(--marca)) 12%, var(--superficie-2))); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acento, var(--marca)) 35%, transparent); }
+.provedor input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.provedor:has(input:disabled) { cursor: not-allowed; opacity: .62; }
+.provedor-icone {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 10px;
+  font: 800 11px var(--f-texto); letter-spacing: .02em; color: var(--acento, var(--marca));
+  background: color-mix(in srgb, var(--acento, var(--marca)) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acento, var(--marca)) 38%, transparent);
+}
+.provedor-icone[data-tipo="smsbear"] { letter-spacing: 0; }
+.provedor-texto { display: grid; gap: 3px; min-width: 0; }
+.provedor-texto > b { font-size: 13.5px; color: var(--texto); }
+.provedor-texto > small { font-size: 11.5px; color: var(--texto-3); line-height: 1.35; }
+.provedor-texto b em { font-style: normal; font-weight: 500; color: var(--texto-3); font-size: 11.5px; }
+.provedor-texto small b { color: var(--texto-2); font-weight: 650; }
+.provedor-texto small b.estoque { color: var(--acento, var(--marca)); }
+.provedor-texto b.sem-preco { color: var(--texto-3); font-weight: 600; font-size: 12.5px; }
+.custo-provedor { display: flex; flex-direction: column; gap: 1px; padding: 9px 11px; border-radius: 10px; background: var(--superficie-2); border: 1px solid var(--linha); }
+.custo-provedor b { font: 650 18px/1.2 var(--f-texto); color: var(--texto); }
+.custo-provedor small { font-size: 11.5px; color: var(--texto-3); }
 
 /* Etapas: trilha no desenho Mono Bots — número, nome e um bot da cor da etapa.
    A etapa aberta fica com fundo e borda na cor cheia, para não sumir no cinza do cartão. */
 .passos-criador { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .passos-criador .passo {
   --cor: var(--marca);
-  position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
-  padding: 11px 13px; border-radius: 16px; cursor: pointer; text-align: left;
-  background: color-mix(in srgb, var(--superficie-2) 82%, #000);
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px;
+  padding: 11px 34px 12px 12px; border-radius: 16px; cursor: pointer; text-align: left;
+  background: color-mix(in srgb, var(--superficie-2) 82%, var(--fundo));
   border: 1px solid color-mix(in srgb, var(--texto) 14%, var(--linha));
   color: var(--texto-2);
   transition: border-color .16s ease, background .16s ease, transform .16s ease, box-shadow .16s ease;
@@ -43,29 +86,31 @@
 .passos-criador .passo-txt { display: grid; gap: 1px; min-width: 0; }
 .passos-criador .passo-txt b { font-size: 14px; font-weight: 650; color: var(--texto); }
 .passos-criador .passo-txt small { font-size: 11.5px; color: var(--texto-3); line-height: 1.3; }
-/* Bot da etapa: bolha da cor com olhinhos, igual aos monobots do menu. */
+/* Bot da etapa: bolha da cor com olhinhos, igual aos monobots do menu.
+   Fica no canto de cima, na linha do nome, sem passar por cima da descrição. */
 .passos-criador .passo-bot {
-  position: relative; width: 26px; height: 26px; flex: none; border-radius: 50%;
-  background: radial-gradient(circle at 34% 40%, #fff 0 3px, transparent 3.5px), radial-gradient(circle at 66% 40%, #fff 0 3px, transparent 3.5px), var(--cor);
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 18%);
-  opacity: .85;
+  position: absolute; right: 9px; top: 9px; width: 20px; height: 20px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 42%, #fff 0 2.4px, transparent 2.8px), radial-gradient(circle at 66% 42%, #fff 0 2.4px, transparent 2.8px), var(--cor);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 18%);
+  opacity: .6; transition: opacity .16s ease, transform .16s ease;
 }
 .passos-criador .passo:hover { border-color: color-mix(in srgb, var(--cor) 55%, transparent); transform: translateY(-1px); }
-.passos-criador .passo:hover .passo-bot { opacity: 1; }
+.passos-criador .passo:hover .passo-bot { opacity: 1; transform: translateY(-2px); }
+@keyframes passo-bot-ok { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-4px) scale(1.08, .94); } }
 .passos-criador .passo.atual,
 .passos-criador .passo[aria-current="step"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 30%, #0a0a0d), color-mix(in srgb, var(--cor) 14%, #0a0a0d));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 30%, var(--fundo)), color-mix(in srgb, var(--cor) 14%, var(--fundo)));
   border-color: var(--cor);
   box-shadow: 0 0 0 1px var(--cor), 0 10px 24px color-mix(in srgb, var(--cor) 26%, transparent);
 }
 .passos-criador .passo.atual .passo-txt b,
-.passos-criador .passo[aria-current="step"] .passo-txt b { color: #fff; }
+.passos-criador .passo[aria-current="step"] .passo-txt b { color: var(--texto); }
 .passos-criador .passo.atual .passo-txt small,
-.passos-criador .passo[aria-current="step"] .passo-txt small { color: color-mix(in srgb, #fff 78%, transparent); }
+.passos-criador .passo[aria-current="step"] .passo-txt small { color: color-mix(in srgb, var(--texto) 78%, transparent); }
 .passos-criador .passo.atual .passo-num,
 .passos-criador .passo[aria-current="step"] .passo-num { background: var(--cor); color: #0a0a0d; box-shadow: none; }
 .passos-criador .passo.atual .passo-bot,
-.passos-criador .passo[aria-current="step"] .passo-bot { opacity: 1; }
+.passos-criador .passo[aria-current="step"] .passo-bot { opacity: 1; animation: passo-bot-ok .85s ease .05s 2; }
 
 /* Botão secundário do Criador: nada de cinza nativo do sistema. */
 .botao-fantasma {
@@ -76,10 +121,10 @@
   color: var(--texto-2); font: 600 12.5px var(--f-texto); line-height: 1.2;
   transition: border-color .15s ease, color .15s ease, background .15s ease, transform .15s ease;
 }
-.botao-fantasma:hover { border-color: color-mix(in srgb, var(--marca) 60%, transparent); color: var(--texto); transform: translateY(-1px); }
+.botao-fantasma:hover { border-color: color-mix(in srgb, var(--acento, var(--marca)) 60%, transparent); color: var(--texto); transform: translateY(-1px); }
 .botao-fantasma:active { transform: none; }
-.botao-fantasma[aria-pressed="true"] { border-color: var(--marca); color: var(--marca-clara, var(--marca)); background: color-mix(in srgb, var(--marca) 14%, transparent); }
-.botao-fantasma:focus-visible { outline: 2px solid var(--marca-clara, var(--marca)); outline-offset: 2px; }
+.botao-fantasma[aria-pressed="true"] { border-color: var(--acento, var(--marca)); color: var(--acento, var(--marca)); background: color-mix(in srgb, var(--acento, var(--marca)) 14%, transparent); }
+.botao-fantasma:focus-visible { outline: 2px solid var(--acento, var(--marca)); outline-offset: 2px; }
 .botao-fantasma:disabled { opacity: .45; cursor: not-allowed; transform: none; }
 
 /* Modo da proxy: lista corrida, sem caixa dentro de caixa. */
@@ -106,11 +151,11 @@
 }
 .modos-proxy .modo + .modo { border-top: 1px solid var(--linha); }
 .modos-proxy .modo:hover { background: color-mix(in srgb, var(--texto) 4%, transparent); }
-.modos-proxy .modo input { position: static; opacity: 1; pointer-events: auto; width: 16px; height: 16px; margin: 0; grid-row: 1 / span 2; accent-color: var(--marca); }
+.modos-proxy .modo input { position: static; opacity: 1; pointer-events: auto; width: 16px; height: 16px; margin: 0; grid-row: 1 / span 2; accent-color: var(--acento, var(--marca)); }
 .modos-proxy .modo b { grid-column: 2; font-size: 13.5px; color: var(--texto); }
 .modos-proxy .modo small { grid-column: 2; font-size: 12px; color: var(--texto-3); line-height: 1.35; }
-.modos-proxy .modo.ativo { background: color-mix(in srgb, var(--marca) 9%, transparent); }
-.modos-proxy .modo.ativo b { color: var(--marca); }
+.modos-proxy .modo.ativo { background: color-mix(in srgb, var(--acento, var(--marca)) 9%, transparent); }
+.modos-proxy .modo.ativo b { color: var(--acento, var(--marca)); }
 
 /* Chips de escolha (aparelho, provedor). */
 .chips-linha { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -123,8 +168,8 @@
 .chip-opcao b { font-size: 13px; color: var(--texto); }
 .chip-opcao small { font-size: 11.5px; color: var(--texto-3); }
 .chip-opcao:hover { border-color: color-mix(in srgb, var(--texto) 22%, var(--linha)); }
-.chip-opcao.ativa { border-color: var(--marca-borda); background: color-mix(in srgb, var(--marca) 14%, var(--superficie-2)); }
-.chip-opcao.ativa b { color: var(--marca); }
+.chip-opcao.ativa { border-color: var(--acento-borda, var(--marca-borda)); background: color-mix(in srgb, var(--acento, var(--marca)) 14%, var(--superficie-2)); }
+.chip-opcao.ativa b { color: var(--acento, var(--marca)); }
 
 /* Item travado (metadados sempre limpos, 18+). */
 .travado { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--linha); background: color-mix(in srgb, var(--ok, #22c55e) 8%, var(--superficie-2)); }
@@ -137,7 +182,7 @@
 .fonte-cartao { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie-2); opacity: .6; }
 .fonte-cartao b { font-size: 13px; color: var(--texto); }
 .fonte-cartao small { font-size: 11.5px; color: var(--texto-3); }
-.fonte-cartao.ativa { opacity: 1; border-color: var(--marca-borda); background: color-mix(in srgb, var(--marca) 8%, var(--superficie-2)); }
+.fonte-cartao.ativa { opacity: 1; border-color: var(--acento-borda, var(--marca-borda)); background: color-mix(in srgb, var(--acento, var(--marca)) 8%, var(--superficie-2)); }
 
 /* Moldura de mídia: tracejado, prévia e contador (mesmo padrão do Post Easy). */
 .dropzone {
@@ -147,10 +192,10 @@
   background: color-mix(in srgb, var(--texto) 2%, transparent);
   transition: border-color .15s ease, background .15s ease;
 }
-.dropzone:hover { border-color: var(--marca-borda); background: color-mix(in srgb, var(--marca) 5%, transparent); }
-.dropzone.sobre { border-color: var(--marca); background: color-mix(in srgb, var(--marca) 12%, transparent); }
+.dropzone:hover { border-color: var(--acento-borda, var(--marca-borda)); background: color-mix(in srgb, var(--acento, var(--marca)) 5%, transparent); }
+.dropzone.sobre { border-color: var(--acento, var(--marca)); background: color-mix(in srgb, var(--acento, var(--marca)) 12%, transparent); }
 .dz-previa { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; border: 1px solid var(--linha); background: var(--superficie-2); }
-.dz-icone { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; flex: 0 0 auto; background: color-mix(in srgb, var(--marca) 12%, transparent); color: var(--marca); }
+.dz-icone { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 13px; flex: 0 0 auto; background: color-mix(in srgb, var(--acento, var(--marca)) 12%, transparent); color: var(--acento, var(--marca)); }
 .dz-icone svg { width: 22px; height: 22px; }
 .dz-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dz-texto b { font-size: 13.5px; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -166,8 +211,8 @@
 .midia-corpo { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .midia img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s ease; }
 .midia-corpo:hover img { transform: scale(1.04); }
-.midia.capa { border-color: var(--marca-borda); box-shadow: 0 0 0 2px var(--marca-borda); }
-.midia-selo { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: var(--marca); color: #fff; font: 700 9.5px var(--f-mono); letter-spacing: .05em; text-transform: uppercase; }
+.midia.capa { border-color: var(--acento-borda, var(--marca-borda)); box-shadow: 0 0 0 2px var(--acento-borda, var(--marca-borda)); }
+.midia-selo { position: absolute; left: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: var(--acento, var(--marca)); color: #fff; font: 700 9.5px var(--f-mono); letter-spacing: .05em; text-transform: uppercase; }
 .midia-x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 11px; cursor: pointer; display: grid; place-items: center; }
 .midia-x:hover { background: var(--erro); }
 .midia-dica { margin: 0; font-size: 12px; }
@@ -177,13 +222,13 @@
 .sugestoes-linha { display: flex; flex-wrap: wrap; gap: 8px; }
 .pilula-figurinha { border: 1px solid var(--linha); background: var(--superficie-2); color: var(--texto-2); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .14s ease, background .14s ease, color .14s ease; }
 .pilula-figurinha:hover { border-color: color-mix(in srgb, var(--texto) 22%, var(--linha)); color: var(--texto); }
-.pilula-figurinha.ativa { background: color-mix(in srgb, var(--marca) 26%, var(--superficie-2)); border-color: var(--marca); color: var(--texto); }
+.pilula-figurinha.ativa { background: color-mix(in srgb, var(--acento, var(--marca)) 26%, var(--superficie-2)); border-color: var(--acento, var(--marca)); color: var(--texto); }
 .sticker-bloco { display: flex; flex-direction: column; gap: 8px; }
 .sticker-linha { display: flex; flex-wrap: wrap; gap: 8px; }
-.sticker-preset { padding: 0; width: 92px; height: 46px; border-radius: 11px; border: 1px solid var(--linha); background: var(--superficie-2); cursor: pointer; overflow: hidden; transition: border-color .14s ease, background .14s ease, transform .14s ease; }
+.sticker-preset { padding: 0; width: 116px; height: 38px; border-radius: 11px; border: 1px solid var(--linha); background: var(--superficie-2); cursor: pointer; overflow: hidden; transition: border-color .14s ease, background .14s ease, transform .14s ease; }
 .sticker-preset img { width: 100%; height: 100%; object-fit: contain; display: block; padding: 4px; box-sizing: border-box; }
-.sticker-preset:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--marca) 50%, var(--linha)); }
-.sticker-preset.ativa { border-color: var(--marca); background: color-mix(in srgb, var(--marca) 16%, var(--superficie-2)); box-shadow: 0 0 0 2px var(--marca-borda); }
+.sticker-preset:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--acento, var(--marca)) 50%, var(--linha)); }
+.sticker-preset.ativa { border-color: var(--acento, var(--marca)); background: color-mix(in srgb, var(--acento, var(--marca)) 16%, var(--superficie-2)); box-shadow: 0 0 0 2px var(--acento-borda, var(--marca-borda)); }
 /* Figurinha de texto livre: o desenho é gerado com o texto do usuário. */
 .sticker-preset-texto { display: grid; place-items: center; padding: 4px; }
 .sticker-tile-texto { display: block; width: 100%; padding: 4px 6px; border-radius: 7px; background: #fff; color: #1a7fe8; font: 800 9.5px var(--f-texto); letter-spacing: .02em; text-align: center; line-height: 1.2; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 0 0 2px rgba(26, 127, 232, .4); }
@@ -195,13 +240,26 @@
 
 /* Rotina. */
 .rotina-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.rotina-cartao { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie-2); cursor: pointer; transition: border-color .14s ease, background .14s ease, box-shadow .14s ease; position: relative; }
+.rotina-cartao { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 12px 42px 13px 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie-2); cursor: pointer; transition: border-color .14s ease, background .14s ease, box-shadow .14s ease, transform .14s ease; position: relative; }
 .rotina-cartao b { font-size: 13px; color: var(--texto); }
 .rotina-cartao small { font-size: 11.5px; color: var(--texto-3); line-height: 1.35; }
-.rotina-cartao:hover { border-color: color-mix(in srgb, var(--texto) 22%, var(--linha)); }
-.rotina-cartao.ativa { border-color: var(--marca); background: color-mix(in srgb, var(--marca) 26%, var(--superficie-2)); box-shadow: 0 0 0 2px var(--marca-borda), 0 10px 26px color-mix(in srgb, var(--marca) 22%, transparent); }
-.rotina-cartao.ativa b { color: var(--marca); }
-.rotina-cartao.ativa::after { content: "✓"; position: absolute; top: 7px; right: 9px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: var(--fundo, #0b0d12); background: var(--marca); }
+.rotina-cartao:hover { border-color: color-mix(in srgb, var(--acento, var(--marca)) 45%, var(--linha)); transform: translateY(-1px); }
+.rotina-cartao.ativa { border-color: var(--acento, var(--marca)); background: color-mix(in srgb, var(--acento, var(--marca)) 22%, var(--superficie-2)); box-shadow: 0 0 0 2px var(--acento-borda, var(--marca-borda)), 0 10px 26px color-mix(in srgb, var(--acento, var(--marca)) 22%, transparent); }
+.rotina-cartao.ativa b { color: var(--acento, var(--marca)); }
+/* O selecionado ganha um monobot, o mesmo do menu e da trilha de etapas. */
+.rotina-bot {
+  position: absolute; top: 10px; right: 11px; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 42%, #fff 0 2.6px, transparent 3px), radial-gradient(circle at 66% 42%, #fff 0 2.6px, transparent 3px), color-mix(in srgb, var(--texto) 24%, var(--superficie-2));
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 18%);
+  opacity: .45; transform: scale(.86); transition: opacity .16s ease, transform .16s ease, background .16s ease;
+}
+.rotina-cartao:hover .rotina-bot { opacity: .8; transform: scale(.94); }
+.rotina-cartao.ativa .rotina-bot {
+  opacity: 1; transform: none;
+  background: radial-gradient(circle at 34% 42%, #fff 0 2.6px, transparent 3px), radial-gradient(circle at 66% 42%, #fff 0 2.6px, transparent 3px), var(--acento, var(--marca));
+  animation: rotina-bot-ok .8s ease .05s 2;
+}
+@keyframes rotina-bot-ok { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-3px) scale(1.07, .94); } }
 
 /* Rotina: caixas de agenda, navegação, ações e campanha. */
 .rotina-caixa { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--linha); background: color-mix(in srgb, var(--texto) 3%, var(--superficie-2)); }
@@ -214,13 +272,12 @@
 .chave input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .chave-trilho { width: 34px; height: 20px; border-radius: 999px; background: color-mix(in srgb, var(--texto) 16%, var(--superficie-2)); border: 1px solid var(--linha); flex: 0 0 auto; position: relative; transition: background .16s ease, border-color .16s ease; }
 .chave-trilho::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--texto-2); transition: transform .16s ease, background .16s ease; }
-.chave input:checked + .chave-trilho { background: var(--marca); border-color: var(--marca); }
+.chave input:checked + .chave-trilho { background: var(--acento, var(--marca)); border-color: var(--acento, var(--marca)); }
 .chave input:checked + .chave-trilho::after { transform: translateX(14px); background: #fff; }
-.chave input:focus-visible + .chave-trilho { box-shadow: 0 0 0 3px var(--marca-borda); }
+.chave input:focus-visible + .chave-trilho { box-shadow: 0 0 0 3px var(--acento-borda, var(--marca-borda)); }
 .chave-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .chave-texto b { font-size: 13px; }
 .chave-texto small { font-size: 11.5px; color: var(--texto-3); }
-.rotina-cartao.ativa b { color: var(--marca); }
 .rotina-acoes { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; border-top: 1px solid var(--linha); }
 
 /* Revisão e SMS. */
@@ -267,6 +324,7 @@
   .passos-criador { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grade-criador-2, .grade-criador-3, .fonte-perfil { grid-template-columns: minmax(0, 1fr); }
   .rotina-presets, .revisao-resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .provedor-grade { grid-template-columns: minmax(0, 1fr); }
   .linha-plano { grid-template-columns: 28px minmax(0, 1.6fr) minmax(0, 1fr); }
   .linha-plano > :last-child { display: none; }
 }
@@ -345,15 +403,30 @@
 img.ig-post { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
 
 /* ── Story: prévia arrastável e extras ──────────────────────────────────── */
-.story-tela canvas { touch-action: none; cursor: grab; }
+/* Mesma grade do perfil: controles à esquerda, celular à direita. Sem isso a
+   prévia virava um canvas de 1080×1920 esticado e tomava a tela inteira. */
+.story-grade { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr); gap: 18px; align-items: start; }
+.story-grade > * { min-width: 0; }
+.story-controles { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+.story-pessoal { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; border-top: 1px solid var(--linha); }
+.story-palco { display: flex; flex-direction: column; gap: 8px; position: sticky; top: 12px; }
+.story-tela {
+  position: relative; width: min(100%, 300px); aspect-ratio: 9 / 16; margin-inline: auto;
+  border-radius: 20px; overflow: hidden; background: #000;
+  border: 1px solid color-mix(in srgb, var(--texto) 12%, transparent);
+  box-shadow: 0 18px 36px color-mix(in srgb, #000 45%, transparent);
+}
+.story-tela canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .story-tela canvas.arrastando { cursor: grabbing; }
+.story-tela-legenda { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; line-height: 1.4; color: var(--texto-3); }
+.story-tela-legenda b { font-size: 12.5px; color: var(--texto); }
 /* A prévia passa sozinha pelas fotos: setas, contador e o botão do automático. */
 .previa-passos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .previa-passos .botao-fantasma { padding: 4px 10px; font-size: 12px; }
-.previa-passos .botao-fantasma[aria-pressed="true"] { border-color: var(--marca); color: var(--marca); }
+.previa-passos .botao-fantasma[aria-pressed="true"] { border-color: var(--acento, var(--marca)); color: var(--acento, var(--marca)); }
 .previa-contador { font: 12px var(--f-mono); color: var(--texto-2); min-width: 46px; text-align: center; }
 /* Figurinha por foto: escolha do PNG e do texto para a foto que está na prévia. */
-.figurinha-foto { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--linha-forte, var(--linha)); background: color-mix(in srgb, var(--marca) 7%, var(--superficie-2)); }
+.figurinha-foto { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--linha-forte, var(--linha)); background: color-mix(in srgb, var(--acento, var(--marca)) 7%, var(--superficie-2)); }
 .figurinha-foto-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .figurinha-foto-topo b { font-size: 13px; }
 .figurinha-foto .contador { font: 11px var(--f-mono); padding: 3px 9px; border-radius: 999px; background: var(--superficie-2); color: var(--texto-2); border: 1px solid var(--linha); }
@@ -362,9 +435,10 @@ img.ig-post { display: block; width: 100%; height: 100%; object-fit: cover; obje
 .story-extra .campo-linha { margin: 0; }
 
 @media (max-width: 900px) {
-  .aparelho-grade, .perfil-grade { grid-template-columns: minmax(0, 1fr); }
+  .aparelho-grade, .perfil-grade, .story-grade { grid-template-columns: minmax(0, 1fr); }
   .aparelho-cena { width: 100%; }
-  .perfil-cena { position: static; }
+  .perfil-cena, .story-palco { position: static; }
+  .story-tela { width: min(100%, 280px); }
 }
 @media (max-width: 520px) {
   .aparelho-moldura { width: 176px; height: 352px; }

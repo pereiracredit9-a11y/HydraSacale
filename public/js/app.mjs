@@ -20,10 +20,10 @@ import {nomeDiferente} from './nome-perfil.mjs';
 const nomesUsadosPorPerfil=new WeakMap();   // por perfil de origem: cada conta de destino recebe um nome diferente
 import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mjs?v=20261208-separacao1";
 import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
-import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius8";
+import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius9";
 import { vProxies, montarProxies } from "./proxies.mjs?v=1";
 import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=2";
-import { vCriador, montarCriador } from "./criador.mjs?v=23";
+import { vCriador, montarCriador } from "./criador.mjs?v=33";
 import { instalarIdioma, definirIdioma, idioma, traduzir } from "./idioma.mjs?v=1";
 import { vReelsMassa, montarReelsMassa } from "./reels-massa.mjs?v=1";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
@@ -164,7 +164,7 @@ async function carregarCofreStory() {
 async function testarConexaoStory() {
   await checarExtensaoCompanion();
   if(!S.storyLink.extensaoInstalada) throw Error("O Companion não respondeu nesta página. Clique em Verificar instalação ou recarregue o Estúdio após instalar a extensão.");
-  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1.3 OFICIAL e recarregue o Estúdio.');
+  if(S.storyLink.extensaoVersao!==VERSAO_COMPANION) throw Error('Atualize a extensão para 1.1.4 OFICIAL e recarregue o Estúdio.');
   await carregarCofreStory();
   const contexto=S.integracaoId+"/"+S.contaId, d=S.storyLink;
   d.conexaoTestando=true; render();
@@ -2704,10 +2704,14 @@ document.addEventListener("click", async (ev) => {
   if(a==="rmExportar"){const lista=contatosDoSegmento(S.remarketing,S.rmSeg);if(!lista.length)return;const u=URL.createObjectURL(new Blob([csvRemarketing(lista)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Remarketing-Hydra-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
   if(a==="privPeriodo"){S.privDias=el.dataset.dias||7;S.privPainel=null;return carregarPrivPainel();}
   if(a==="privAtualizar"){S.privPainel=null;return carregarPrivPainel();}
-  if(a==="clientesPagina"){if(!el.dataset.id||el.dataset.id===S.bioPaginaId&&S.clientes?.atual===el.dataset.id)return;S.bioPaginaId=el.dataset.id;S.bioPriv=null;S.clientesFoco=null;S.clientes=null;return carregarClientes();}
+  // "clientesPagina" tem dois usos: trocar a página rastreada (data-id) e paginar a tabela (data-pagina).
+  if(a==="clientesPagina"){
+    if(el.dataset.pagina!==undefined){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
+    if(!el.dataset.id||el.dataset.id===S.bioPaginaId&&S.clientes?.atual===el.dataset.id)return;
+    S.bioPaginaId=el.dataset.id;S.bioPriv=null;S.clientesFoco=null;S.clientes=null;return carregarClientes();
+  }
   if(a==="clientesAtualizar")return carregarClientes();
   if(a==="clientesExportar"){if(!S.clientes?.clientes)return;const u=URL.createObjectURL(new Blob([csvClientes(S.clientes)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Clientes-Bio-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
-  if(a==="clientesPagina"){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}
   if(a==="clientesFiltrar"){S.clientesBusca=document.getElementById("clientesBusca")?.value||"";S.clientesPagina=0;render();return;}
   if(a==="clienteEntregue")return comBotao(el,async()=>{await api(bioUrl("clientes/entregue"),{metodo:"POST",corpo:{visitante:el.dataset.visitante}});await carregarClientes();});
   if (a === "ajusteAba") { S.ajusteAba = el.dataset.g; render(); document.querySelector(".ajustes")?.scrollIntoView({ block: "start" }); return; }
