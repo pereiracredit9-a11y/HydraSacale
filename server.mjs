@@ -303,7 +303,9 @@ function rotas(ref, dependencies = {}) {
         return res.end(req.method==="HEAD"?undefined:img.bytes);
       }
       if(caminho.startsWith("/r/")){
-        const r=await redirecionador.atender({metodo:req.method,caminho,cabecalhos:req.headers,ip:ipDe(req)});
+        // O caminho roteado perde a query; a verificação do cloaker assina o cookie
+        // com os sinais medidos em ?s= — sem isso o link fica preso em "Verificando…".
+        const r=await redirecionador.atender({metodo:req.method,caminho:url.pathname+(url.search||""),cabecalhos:req.headers,ip:ipDe(req)});
         res.writeHead(r.status,r.cabecalhos);return res.end(req.method==="HEAD"?undefined:r.corpo);
       }
       if(caminho.startsWith("/bio/")){

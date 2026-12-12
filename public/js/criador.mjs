@@ -135,6 +135,10 @@ const H = {
   arraste: null,
   terminal: { linhas: [], ativo: false, ultimaNota: "", conta: -1, falhas: 0, timer: 0 },
   sms: { comprando: false, erro: "", pedido: "", consultadoEm: 0, encerrado: "", codigos: new Set() },
+  // Último link cloakado resolvido para o Story: fica na tela e sobrevive a fechar a aba.
+  cloak: null,
+  cloakGerando: false,
+  cloakErro: "",
   // Etapas que já foram conferidas: ficam marcadas e não somem ao trocar de tela.
   feitos: new Set(),
   // Preço e estoque do provedor do código (SMS Bear, e-mail do Hydra).
@@ -153,6 +157,17 @@ function chaveDoEstado() {
   return `criador-estado:${H.owner || "local"}`;
 }
 
+// Comparação de link para saber se o cloak salvo ainda vale para o destino atual.
+function normalUrl(u) {
+  return String(u || "").trim().replace(/#.*$/, "").replace(/\/+$/, "").toLowerCase();
+}
+
+// Link cloakado que corresponde ao destino que está na tela, se houver.
+function cloakDoLink(link) {
+  const destino = normalUrl(link);
+  return destino && H.cloak && normalUrl(H.cloak.destino) === destino ? H.cloak : null;
+}
+
 let estadoTimer = 0;
 function guardarEstado() {
   clearTimeout(estadoTimer);
@@ -165,6 +180,7 @@ function guardarEstado() {
           emails: H.emails,
           conectados: H.conectados,
           feitos: [...(H.feitos || [])],
+          cloak: H.cloak || null,
           em: Date.now(),
         })
       );
@@ -183,6 +199,7 @@ function lerEstado() {
       if (typeof salvo.emails === "string") H.emails = salvo.emails;
       H.conectados = salvo.conectados === true;
       H.feitos = new Set((Array.isArray(salvo.feitos) ? salvo.feitos : []).filter((p) => ORDEM.includes(p)));
+      if (salvo.cloak && typeof salvo.cloak.url === "string" && salvo.cloak.url) H.cloak = salvo.cloak;
     }
     const senha = globalThis.sessionStorage?.getItem(`${chaveDoEstado()}:senha`);
     if (senha) H.senha = senha;
@@ -777,6 +794,32 @@ function passoPerfil(r) {
 }
 
 // ── Passo 3 · Story ──────────────────────────────────────────────────────
+// Caixa do link cloakado: mostra o endereço que vai ao ar e permite criá-lo antes do lote.
+function caixaCloak(s) {
+  const pronto = cloakDoLink(s.link);
+  const destino = String(s.link || "").trim();
+  return `<div class="sms-caixa cloak-caixa">
+    <div>
+      <b>${pronto ? "O Story vai com este link" : "O cloaker cria o link sozinho no início do lote"}</b>
+      <small class="mono">${esc(pronto ? pronto.url : destino ? "endereço /r/… do redirecionador" : "cole o link de destino acima")}</small>
+    </div>
+    ${pronto ? `<a class="btn fant sm" href="${esc(pronto.url)}" target="_blank" rel="noopener">Abrir</a>` : ""}
+    <button type="button" class="btn ${pronto ? "fant" : "prim"} sm" data-acao="gerarCloak"${H.cloakGerando ? " disabled" : ""}>${H.cloakGerando ? "Gerando…" : pronto ? "Atualizar link" : "Gerar agora"}</button>
+    ${H.cloakErro ? `<p class="aviso-proxy">${esc(H.cloakErro)}</p>` : ""}
+  </div>`;
+}
+
+// Repinta só a caixa do cloak enquanto o link é digitado — sem tirar o foco do campo.
+function atualizarCaixaCloak() {
+  const caixa = H.raiz?.querySelector?.(".cloak-caixa") || document.querySelector(".cloak-caixa");
+  if (!caixa || !H.receita?.story) return;
+  const html = caixaCloak(H.receita.story).trim();
+  const modelo = document.createElement("template");
+  modelo.innerHTML = html;
+  const nova = modelo.content.firstElementChild;
+  if (nova) caixa.replaceWith(nova);
+}
+
 function passoStory(r) {
   const s = r.story;
   const f = s.figurinha || {};
@@ -799,7 +842,8 @@ function passoStory(r) {
               </div>
 
               <label class="campo campo-linha"><input name="cloakerLink" type="checkbox"${s.cloaker ? " checked" : ""} /><span>Passar o link pelo cloaker</span></label>
-              <small class="dica">Desligado por padrão: o link vai direto para o destino. Ligado, o Story aponta para o redirecionador da Hydra Priv (/r/…) e exige esse destino salvo na aba Redirecionador.</small>
+              <small class="dica">Desligado por padrão: o link vai direto para o destino. Ligado, o Story aponta para o redirecionador da Hydra Priv (/r/…) e o link é criado na hora, já com o cloaker marcado, se ainda não existir lá.</small>
+              ${s.cloaker ? caixaCloak(s) : ""}
               <small class="dica">${s.link && !r.perfil.profissional
                 ? "⚠ A conta está marcada como pessoal. O Instagram só libera o sticker de link em conta profissional e costuma descartar o Story: marque “Deixar como conta profissional” no passo Perfil."
                 : "O sticker de link exige conta profissional — o Criador já cria a conta como profissional por padrão."}</small>
@@ -1044,6 +1088,7 @@ function passoLote(r) {
   const alvo = Math.max(1, (quantidade || linhas.length) - numeros);
   const preco = precoDo("smsbear", H.provedores);
   const pronto = lotePronto();
+  const cloakStory = r.story.usar ? cloakDoLink(r.story.link) : null;
   const ajuda = smsBear
     ? "O número comprado entra na lista no lugar do e-mail e o código do Instagram chega por SMS: o painel busca a compra e entrega ao Companion sozinho."
     : sms
@@ -1063,6 +1108,14 @@ function passoLote(r) {
       <div class="cartao mini"><span class="eyebrow">Campanha</span><b>${r.lote.campanha ? "Sim" : "—"}</b><small>${r.lote.campanha ? esc(r.lote.campanhaNome || "campanha em andamento") : "nasce sem fila de publicação"}</small></div>
       <div class="cartao mini"><span class="eyebrow">Variações</span><b>${variacoesPerfil()}</b><small>${avatares().length} avatar · ${stories().length} story · ${(H.midia.perfis || []).length || 1} perfil</small></div>
     </div>
+
+    ${r.story.usar
+      ? `<p class="ajuda revisao-story">Story vai com ${cloakStory
+        ? `o link cloakado <span class="mono">${esc(cloakStory.url)}</span>`
+        : r.story.cloaker
+          ? "o link do redirecionador (criado com cloaker no início do lote)"
+          : `o link direto <span class="mono">${esc(r.story.link)}</span>`}.</p>`
+      : ""}
 
     ${
       smsBear
@@ -1946,7 +1999,13 @@ async function iniciar(aviso) {
       pintar();
       const cloak = await H.api("criador/cloaker", { metodo: "POST", corpo: { destino: receita.story.link } });
       linkStory = cloak.url;
-      logar("ok", cloak.criado ? `destino salvo no redirecionador com cloaker: ${cloak.url}` : `link cloakado: ${cloak.url}`);
+      H.cloak = { destino: receita.story.link, url: cloak.url, em: Date.now() };
+      guardarEstado();
+      logar("ok", cloak.jaEra
+        ? `link do redirecionador usado como está: ${cloak.url}`
+        : cloak.criado
+          ? `destino salvo no redirecionador com cloaker: ${cloak.url}`
+          : `link cloakado: ${cloak.url}`);
     }
     logar("info", "compondo o Story (figurinha + link)");
     pintar();
@@ -2028,7 +2087,7 @@ async function iniciar(aviso) {
         { ownerKey: H.owner || "", config: { ...config, paralelo }, contas, senha: H.senha, limite: paralelo, confirmarLista: true },
         180000
       )
-    : await pedirMaturador("ESTUDIO_MAT_START", { config, contas, senha: H.senha, confirmarLista: true }, 120000);
+    : await pedirMaturador("ESTUDIO_MAT_START", { ownerKey: H.owner || "", config, contas, senha: H.senha, confirmarLista: true }, 120000);
   if (r?.ok === false) throw Error(r.nota || "A extensão recusou o lote.");
   H.job = r.job || r.fila || null;
   if (usaAuxiliar) {
@@ -2162,7 +2221,7 @@ async function entregarCodigoSms(job) {
     if (H.sms.codigos.has(chave)) return null;
     H.sms.codigos.add(chave);
     try {
-      await pedirMaturador("ESTUDIO_MAT_RESUME", { jobId: job.id, indice: job.lote.indice, codigo: r.codigo }, 20000);
+      await pedirMaturador("ESTUDIO_MAT_RESUME", { ownerKey: H.owner || "", jobId: job.id, indice: job.lote.indice, codigo: r.codigo }, 20000);
     } catch (e) {
       // O Companion recusou: mantém a consulta viva e avisa uma vez só.
       const falha = `${chave}:falha`;
@@ -2191,7 +2250,7 @@ async function retomarJob() {
   if (H.terminal.ativo) return;
   let r;
   try {
-    r = await pedirMaturador("ESTUDIO_MAT_STATUS", {}, 8000);
+    r = await pedirMaturador("ESTUDIO_MAT_STATUS", { ownerKey: H.owner || "" }, 8000);
   } catch {
     return; // sem Companion nesta aba: a tela segue normal
   }
@@ -2220,7 +2279,7 @@ function acompanharJob(jobId) {
   const passo = async () => {
     if (!H.terminal.ativo || H.job?.id !== jobId) return;
     try {
-      const r = await pedirMaturador("ESTUDIO_MAT_STATUS", {}, 10000);
+      const r = await pedirMaturador("ESTUDIO_MAT_STATUS", { ownerKey: H.owner || "" }, 10000);
       H.terminal.falhas = 0;
       const job = r.job;
       if (job) {
@@ -2411,6 +2470,33 @@ export function montarCriador(S, aviso, api) {
           return;
         }
         if (acao === "passoAnterior") return moverPasso(-1);
+        if (acao === "gerarCloak") {
+          // Cria o link no redirecionador antes do lote: dá para abrir e conferir o
+          // endereço que vai no Story sem esperar a primeira conta começar.
+          const destino = String(raiz.querySelector('[data-criador] [name="linkStory"]')?.value ?? H.receita?.story?.link ?? "").trim();
+          if (!/^(https:\/\/|tg:\/\/)/i.test(destino)) throw Error("Cole o link do Story (https://) para gerar o cloak.");
+          H.cloakGerando = true;
+          H.cloakErro = "";
+          pintar();
+          try {
+            const cloak = await api("criador/cloaker", { metodo: "POST", corpo: { destino } });
+            H.cloak = { destino, url: cloak.url, em: Date.now() };
+            logar("ok", cloak.jaEra
+              ? `link do redirecionador usado como está: ${cloak.url}`
+              : cloak.criado
+                ? `destino salvo no redirecionador com cloaker: ${cloak.url}`
+                : `link cloakado: ${cloak.url}`);
+            aviso?.(`Link cloakado pronto: o Story vai com ${cloak.url}`);
+          } catch (e) {
+            H.cloakErro = e.message;
+            throw e;
+          } finally {
+            H.cloakGerando = false;
+            guardarEstado();
+            pintar();
+          }
+          return;
+        }
         if (acao === "recarregar") return await carregar();
         if (acao === "atualizarPool") {
           const pool = await api("proxies");
@@ -2803,7 +2889,11 @@ export function montarCriador(S, aviso, api) {
         // figurinha, troca de etapa) mantém o que está no campo.
         if (H.receita?.story) {
           if (alvo.name === "textoStory") H.receita.story.texto = alvo.value;
-          if (alvo.name === "linkStory") H.receita.story.link = alvo.value.trim();
+          if (alvo.name === "linkStory") {
+            H.receita.story.link = alvo.value.trim();
+            H.cloakErro = "";
+            atualizarCaixaCloak();
+          }
           if (alvo.name === "mencaoStory") H.receita.story.mencao = alvo.value.replace(/^@/, "").trim().toLowerCase();
         }
         if (alvo.name === "escalaFigurinha") {

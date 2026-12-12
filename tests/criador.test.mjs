@@ -198,7 +198,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   const sw = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
 
   assert.match(html, /data-aba="criador"/);
-  assert.match(html, /\/css\/criador\.css\?v=17/);
+  assert.match(html, /\/css\/criador\.css\?v=19/);
   assert.match(html, /\/css\/seletor\.css\?v=3/);
   assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
   assert.match(app, /criador: \(\) => vCriador\(\)/);
@@ -206,7 +206,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=18', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=39']) {
+  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=19', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=41']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -542,6 +542,14 @@ test('a tela do criador resolve o link cloakado antes de compor o Story', async 
   assert.match(tela, /criador\/cloaker/);
   assert.match(tela, /let linkStory = receita\.story\.link/);
   assert.match(tela, /link: linkStory/);
+  // O endereço que vai ao ar aparece na etapa Story (e não só no log) e pode ser criado antes do lote.
+  assert.match(tela, /function caixaCloak/);
+  assert.match(tela, /data-acao="gerarCloak"/);
+  assert.match(tela, /O Story vai com este link/);
+  assert.match(tela, /Story vai com \$\{cloakStory/);
+  // Fechar a aba não apaga o link cloakado que já foi resolvido.
+  assert.match(tela, /cloak: H\.cloak \|\| null/);
+  assert.match(tela, /if \(salvo\.cloak && typeof salvo\.cloak\.url === "string"/);
 });
 
 test('criações simultâneas: 1 a 5, padrão 1 e presa no limite', async () => {
@@ -775,7 +783,10 @@ test('número do SMS Bear cria conta sem depender do auxiliar local', async () =
   assert.match(tela, /function entregarCodigoSms/);
   assert.match(tela, /codigoDoNumero\(\{ api: H\.api, numero \}\)/);
   assert.match(tela, /ehNumeroLinha\(conta\?\.email\)/, 'o lote guarda o número no lugar do e-mail');
-  assert.match(tela, /"ESTUDIO_MAT_RESUME", \{ jobId: job\.id, indice: job\.lote\.indice, codigo: r\.codigo \}/);
+  assert.match(tela, /"ESTUDIO_MAT_RESUME", \{ ownerKey: H\.owner \|\| "", jobId: job\.id, indice: job\.lote\.indice, codigo: r\.codigo \}/);
+  // Todo pedido direto ao Companion leva o ownerKey: sem ele a extensão recusa o fluxo.
+  assert.match(tela, /"ESTUDIO_MAT_START", \{ ownerKey: H\.owner \|\| "", config/);
+  assert.doesNotMatch(tela, /pedirMaturador\("ESTUDIO_MAT_(START|STATUS|RESUME)", \{(?! ownerKey)/, "nenhum pedido ao Companion fica sem ownerKey");
   assert.match(tela, /entregarCodigoSms\(job\)\.catch/, 'o acompanhamento chama a entrega do código');
   // Só entrega quando a tela do código está pedindo: foto, senha e verificação ficam de fora.
   assert.match(tela, /job\.emailPendente !== true/, 'a entrega espera a tela do código');
@@ -837,4 +848,15 @@ test('Companion aceita o número e o painel entrega o SMS na hora certa', async 
   // O campo "Número de celular ou email" recebe o número em E.164.
   assert.ok(conteudo.includes("'+'+c.email"), 'o número vai com + no formulário');
   assert.ok(conteudo.includes('Aguardando o código enviado por SMS'), 'o aviso fala de SMS, não de e-mail');
+});
+test("destino que já é link do redirecionador não é cloakado duas vezes", async () => {
+  const bio = { config: async () => ({ rascunho: { id: "pagina-1" }, publicada: { slug: "x" }, redirecionadores: [] }) };
+  const url = "https://hydrascale.com.br/r/r1soe3i5ik/hydrascale-com-br-r";
+  const r = await linkCloakado({ bio, origem: "https://painel.exemplo.com", destino: url });
+  assert.equal(r.url, url, "usa o link existente como está");
+  assert.equal(r.jaEra, true);
+  assert.equal(r.criado, undefined);
+
+  // Site de terceiro com /r/ continua sendo cloakado: não é o nosso redirecionador.
+  await assert.rejects(() => linkCloakado({ bio, origem: "https://painel.exemplo.com", destino: "https://outro-site.com/r/abc/def" }), /não está no redirecionador/);
 });

@@ -313,6 +313,7 @@
 .sms-caixa b { font-size: 13px; color: var(--texto); }
 .sms-caixa small { font-size: 11.5px; color: var(--texto-3); }
 .sms-caixa .aviso-proxy { flex-basis: 100%; margin: 0; }
+.cloak-caixa small.mono { font-family: var(--f-mono); font-size: 12px; word-break: break-all; color: var(--texto-2); }
 
 /* Revisão do lote. */
 .plano-criador { margin: 6px 0 4px; }

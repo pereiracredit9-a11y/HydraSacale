@@ -211,3 +211,14 @@ test("o editor do painel mostra o cloaker, a página neutra e o teste de user-ag
   assert.match(html, /data-redir-acao="testarCloaker"/);
   assert.match(html, /data-redir-acao="exemploRobo"/);
 });
+
+test("link do redirecionador apontando para ele mesmo não vira loop", async (t) => {
+  const [link] = normalizarLinks([{ nome: "Loop", destino: "https://hydrascale.com.br/r/pagina/loop", slug: "loop", cloaker: { ativo: true } }]);
+  const env = ambiente([link]);
+  t.after(() => env.restaurar());
+  const v = await env.redirector.atender({ metodo: "GET", caminho: `/r/_c/pagina/loop?s=${sinaisOk()}`, cabecalhos: CAB_CHROME, ip: "189.34.10.7" });
+  const token = decodeURIComponent(String(v.cabecalhos["Set-Cookie"]).split(";")[0].split("=")[1]);
+  const real = await env.redirector.atender({ metodo: "GET", caminho: "/r/pagina/loop", cabecalhos: { ...CAB_CHROME, cookie: `${COOKIE}=${token}` }, ip: "189.34.10.7" });
+  assert.equal(real.status, 404, "não redireciona para o próprio link");
+  assert.doesNotMatch(real.corpo, /r\/pagina\/loop/, "a página não devolve o endereço em loop");
+});

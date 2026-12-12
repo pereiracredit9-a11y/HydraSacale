@@ -360,6 +360,8 @@ test("servidor, vercel e painel estão ligados ao redirecionador",async()=>{
   const ler=f=>readFile(new URL("../"+f,import.meta.url),"utf8");
   const [servidor,vercel,app,html]=await Promise.all(["server.mjs","vercel.json","public/js/app.mjs","public/index.html"].map(ler));
   assert.match(servidor,/caminho\.startsWith\("\/r\/"\)/);assert.match(servidor,/seg\[1\]==="redirecionadores"/);
+  // A query (?s=…) da verificação do cloaker precisa chegar ao redirecionador: url.pathname sozinho a perde.
+  assert.match(servidor,/caminho:url\.pathname\+\(url\.search\|\|""\)/);
   assert.ok(JSON.parse(vercel).routes.some(r=>r.src==="/r/(.*)"&&r.dest==="/server.mjs"));
   assert.match(app,/\["redirecionador", "Redirecionador"\]/);assert.match(html,/css\/bio-redirect\.css/);
 });
