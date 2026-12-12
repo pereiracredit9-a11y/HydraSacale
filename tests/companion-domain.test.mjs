@@ -20,7 +20,7 @@ test('licença envia ativação ao domínio oficial e preserva recusa sem salvar
     alarms: {get: async () => ({}), onAlarm: {addListener() {}}},
   };
   vm.runInNewContext(await source('licenca.js'), {
-    chrome, navigator: {platform: 'test'}, AbortSignal, Date, Promise,
+    chrome, navigator: {platform: 'test'}, AbortSignal, Date, Promise, URL,
     fetch: async (url, options) => {
       requests.push({url, options});
       return {ok: false, status: 401, json: async () => ({erro: 'Chave recusada pelo servidor.'})};

@@ -10,7 +10,7 @@ import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, P
 // dele e dá um contêiner isolado (cookie jar próprio) para cada conta.
 import { atualizarProgressoLocal, jobDaFila } from "./maturador-local.mjs";
 import { responderSiriusLocal } from "./maturador-sirius-local.mjs";
-import { PROVEDORES, NOME_PROVEDOR, precoDo, totalDo, reais, lerProvedores, comprarNumero } from "./criador-provedores.mjs?v=1";
+import { PROVEDORES, NOME_PROVEDOR, precoDo, totalDo, reais, lerProvedores, comprarNumero, codigoDoNumero } from "./criador-provedores.mjs?v=2";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -30,7 +30,7 @@ const CORES_PASSO = { proxy: "#ffc93c", perfil: "#2f80f5", story: "#e547c4", rot
 const MAX_PARALELO = 50;
 const AUXILIAR_ZIP = "/HydraScale-Maturador-Local-4.196.0.zip";
 // Protocolo da ponte do auxiliar: a fila nova exige esta versão (cloaker + proxy).
-const PONTE_AUXILIAR = "1.1.4";
+const PONTE_AUXILIAR = "1.1.5";
 
 function estLocal() {
   return (H.local ??= { conectado: false, desatualizado: false, mensagem: "", fila: null, consultando: false });
@@ -134,7 +134,9 @@ const H = {
   navegador: null,
   arraste: null,
   terminal: { linhas: [], ativo: false, ultimaNota: "", conta: -1, falhas: 0, timer: 0 },
-  sms: { comprando: false, erro: "", pedido: "" },
+  sms: { comprando: false, erro: "", pedido: "", consultadoEm: 0, encerrado: "", codigos: new Set() },
+  // Etapas que já foram conferidas: ficam marcadas e não somem ao trocar de tela.
+  feitos: new Set(),
   // Preço e estoque do provedor do código (SMS Bear, e-mail do Hydra).
   provedores: null,
   provedoresCarregando: false,
@@ -143,6 +145,66 @@ const H = {
 const ROTULO_MODO = { pool: "Automático pelo pool", fixo: "Proxy fixa", direto: "Sem proxy (direto)" };
 const HYDRA = /^[a-z0-9.+_-]+@(?:mail|email|yandex|icloud)\.com$/;
 const ORDEM = ["proxy", "perfil", "story", "rotina", "lote"];
+
+// ── Estado que sobrevive a fechar a aba ─────────────────────────────────
+// A receita já mora no servidor; aqui ficam a lista do lote, a etapa aberta e as
+// etapas conferidas. A senha do Instagram fica só nesta sessão do navegador.
+function chaveDoEstado() {
+  return `criador-estado:${H.owner || "local"}`;
+}
+
+let estadoTimer = 0;
+function guardarEstado() {
+  clearTimeout(estadoTimer);
+  estadoTimer = setTimeout(() => {
+    try {
+      globalThis.localStorage?.setItem(
+        chaveDoEstado(),
+        JSON.stringify({
+          passo: H.passo,
+          emails: H.emails,
+          conectados: H.conectados,
+          feitos: [...(H.feitos || [])],
+          em: Date.now(),
+        })
+      );
+    } catch {
+      /* navegador sem armazenamento: a tela segue sem persistir */
+    }
+  }, 250);
+}
+
+function lerEstado() {
+  try {
+    const bruto = globalThis.localStorage?.getItem(chaveDoEstado());
+    const salvo = bruto ? JSON.parse(bruto) : null;
+    if (salvo) {
+      if (ORDEM.includes(salvo.passo)) H.passo = salvo.passo;
+      if (typeof salvo.emails === "string") H.emails = salvo.emails;
+      H.conectados = salvo.conectados === true;
+      H.feitos = new Set((Array.isArray(salvo.feitos) ? salvo.feitos : []).filter((p) => ORDEM.includes(p)));
+    }
+    const senha = globalThis.sessionStorage?.getItem(`${chaveDoEstado()}:senha`);
+    if (senha) H.senha = senha;
+  } catch {
+    /* estado antigo ou corrompido: segue com o padrão */
+  }
+}
+
+function guardarSenha() {
+  try {
+    const chave = `${chaveDoEstado()}:senha`;
+    if (H.senha) globalThis.sessionStorage?.setItem(chave, H.senha);
+    else globalThis.sessionStorage?.removeItem(chave);
+  } catch {
+    /* ignora */
+  }
+}
+
+// O lote só pode começar com o plano montado e a senha do Instagram escolhida.
+function lotePronto() {
+  return !!(H.plano && H.plano.contas?.length && String(H.senha || "").length >= 8);
+}
 
 // Número comprado no SMS Bear (55 + DDD + número). A lista aceita número no lugar do e-mail.
 const NUMERO_SMS = /^55\d{10,11}$/;
@@ -465,7 +527,7 @@ function blocoProvedor(r) {
     : r.lote.provedor === "gmail"
       ? "Cada conta usa um e-mail seu: a caixa precisa estar conectada neste Chrome ou a senha informada na revisão."
       : r.lote.provedor === "smsbear"
-        ? "O número entra na lista no lugar do e-mail; o Instagram manda o código por SMS e o painel entrega sozinho ao auxiliar."
+        ? "O número entra na lista no lugar do e-mail; o Instagram manda o código por SMS e o painel entrega ao Companion sozinho."
         : "O e-mail comprado entra na lista e o código chega pela API do Hydra SMS.";
   return `<div class="provedor-bloco">
     <div class="provedor-topo">
@@ -981,9 +1043,9 @@ function passoLote(r) {
   const numeros = linhas.filter((l) => ehNumeroLinha(l.email)).length;
   const alvo = Math.max(1, (quantidade || linhas.length) - numeros);
   const preco = precoDo("smsbear", H.provedores);
-  const pronto = H.plano && H.plano.contas.length && H.senha.length >= 8;
+  const pronto = lotePronto();
   const ajuda = smsBear
-    ? "O número comprado entra na lista no lugar do e-mail e o código do Instagram chega por SMS, entregue sozinho ao auxiliar local."
+    ? "O número comprado entra na lista no lugar do e-mail e o código do Instagram chega por SMS: o painel busca a compra e entrega ao Companion sozinho."
     : sms
       ? "Os e-mails comprados no Hydra SMS entram na lista e o código chega pela API."
       : "Um e-mail por linha. Com a caixa conectada neste Chrome, basta <code>email;@usuario</code>.";
@@ -1110,12 +1172,32 @@ function conf() {
   const corEtapa = CORES_PASSO[H.passo] || "var(--marca)";
   const corpo = `<div class="criador-conteudo" style="--cor-etapa:${corEtapa}">${conteudo}</div>`;
   if (embutidoAgora) return corpo;
+  const indice = Math.max(0, ORDEM.indexOf(H.passo));
+  const ultimo = indice === ORDEM.length - 1;
+  const feitos = H.feitos || new Set();
+  // Barra fixa: a etapa se confirma e avança sem precisar procurar o botão lá
+  // embaixo. No fim da trilha ela vira o botão de iniciar o lote.
+  const barra = `<div class="criador-barra" data-criador-barra>
+    <button type="button" class="btn fant" data-acao="passoAnterior"${indice <= 0 ? " disabled" : ""}>Voltar</button>
+    <span class="criador-barra-nota">Etapa ${indice + 1} de ${ORDEM.length} · ${esc(PASSOS[indice][1])}${
+      feitos.has(H.passo) ? " · conferida" : ""
+    }</span>
+    ${
+      ultimo
+        ? `<button type="button" class="btn prim" data-acao="iniciar"${lotePronto() ? "" : " disabled"}>Iniciar em uma tacada</button>`
+        : `<button type="button" class="btn prim" data-acao="proximoPasso">Próxima etapa</button>`
+    }
+  </div>`;
   return `<nav class="passos-criador" aria-label="Etapas do criador">${PASSOS.map(
-    ([id, titulo, sub], i) => `<button class="passo${H.passo === id ? " atual" : ""}" data-passo="${id}" style="--cor:${CORES_PASSO[id] || "var(--marca)"}"${H.passo === id ? ' aria-current="step"' : ""}>
-      <span class="passo-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
-      <span class="passo-txt"><b>${esc(titulo)}</b><small>${esc(sub)}</small></span>
-      <i class="passo-bot" aria-hidden="true"></i></button>`
-  ).join("")}</nav>${corpo}`;
+    ([id, titulo, sub], i) => {
+      const atual = H.passo === id;
+      const feito = feitos.has(id) && !atual;
+      return `<button class="passo${atual ? " atual" : ""}${feito ? " feito" : ""}" data-passo="${id}" style="--cor:${CORES_PASSO[id] || "var(--marca)"}"${atual ? ' aria-current="step"' : ""}>
+      <span class="passo-num" aria-hidden="true">${feito ? "✓" : String(i + 1).padStart(2, "0")}</span>
+      <span class="passo-txt"><b>${esc(titulo)}</b><small>${esc(feito ? "conferida" : sub)}</small></span>
+      <i class="passo-bot" aria-hidden="true"></i></button>`;
+    }
+  ).join("")}</nav>${corpo}${barra}`;
 }
 
 export function vCriador({ embutido = false } = {}) {
@@ -1159,6 +1241,7 @@ function pintar() {
   if (document.querySelector("[data-story-preview]")) tocarPrevia();
   else pararPrevia();
   agendarPrevia();
+  guardarEstado();
 }
 
 const Y_POSICAO = { topo: 18, meio: 50, base: 86 };
@@ -1272,6 +1355,8 @@ async function carregar() {
       .map((c) => ({ id: c.id, nome: c.nome, posts: (c.posts || []).length, contas: (c.destinos || []).length }));
     await carregarMidias();
     consultarProvedores().catch(() => {});
+    // Um lote que já estava rodando volta para a tela: fechar a aba não perde nada.
+    retomarJob().catch(() => {});
   } catch (e) {
     H.erro = e.message;
   } finally {
@@ -1760,28 +1845,31 @@ async function iniciar(aviso) {
 
   // Criações simultâneas: uma fila por janela. O Companion não abre duas no mesmo
   // Chrome — quem resolve isso é o auxiliar local, que abre um Chrome por conta.
-  // Número do SMS Bear também exige o auxiliar: é ele que pede o código do SMS ao painel.
-  const paralelo = Math.min(MAX_PARALELO, Math.max(1, Number(receita.lote.paralelo) || 1));
-  const provedorSms = receita.lote.provedor === "smsbear";
+  // Sem o auxiliar (e sem navegador anti-detect) o lote NÃO trava: ele roda em
+  // fila única no Companion. Número do SMS Bear também não exige o auxiliar: o
+  // painel consulta a compra e entrega o código ao Companion.
+  const paraleloPedido = Math.min(MAX_PARALELO, Math.max(1, Number(receita.lote.paralelo) || 1));
   const navegador = motorDoNavegador();
-  const precisaAuxiliar = paralelo > 1 || provedorSms;
-  const local = precisaAuxiliar && !navegador.antiDetect ? await consultarAuxiliar() : estLocal();
-  const usaAuxiliar = precisaAuxiliar && !navegador.antiDetect && local.conectado;
-  if (precisaAuxiliar && !navegador.antiDetect && !local.conectado) {
-    throw Error(
-      provedorSms
-        ? "Com número do SMS Bear, o lote criação roda no auxiliar local (é ele que recebe o código do SMS): conecte o auxiliar em “Criações simultâneas” ou escolha outro provedor."
-        : `Para ${paralelo} criações ao mesmo tempo, conecte o auxiliar local em “Criações simultâneas” (ele abre uma janela por conta) ou ligue o Dolphin Anty / AdsPower em Navegadores.`
-    );
-  }
+  const precisaAuxiliar = paraleloPedido > 1 && !navegador.antiDetect;
+  const local = precisaAuxiliar ? await consultarAuxiliar() : estLocal();
+  const usaAuxiliar = precisaAuxiliar && local.conectado;
+  const paralelo = usaAuxiliar || !precisaAuxiliar ? paraleloPedido : 1;
+  const semAuxiliar = precisaAuxiliar && !usaAuxiliar;
 
-  if (paralelo > 1 && !navegador.antiDetect && local.desatualizado) {
+  if (usaAuxiliar && local.desatualizado) {
     throw Error(
       "O auxiliar conectado é antigo e não abre com cloaker nem proxy. Baixe o auxiliar novo no cartão “Auxiliar local”, encerre o que está aberto e conecte o código novo."
     );
   }
 
   H.terminal = { linhas: [], ativo: true, ultimaNota: "", conta: -1, falhas: 0, timer: 0 };
+  if (semAuxiliar) {
+    logar(
+      "warn",
+      `auxiliar local não conectado: o lote segue uma conta por vez no Companion (${paraleloPedido} ao mesmo tempo pediria o auxiliar)`
+    );
+  }
+
   // O auxiliar aplica proxy e cloaker sozinho, mas precisa da URL da proxy reservada
   // para cada conta — o plano só carrega o id, o segredo vem do servidor aqui.
   if (usaAuxiliar && receita.proxy.modo !== "direto") {
@@ -2036,6 +2124,97 @@ function acompanharLocal() {
   }, 3000);
 }
 
+// Código que chega por SMS no número do SMS Bear. O painel consulta a compra no
+// Hydra SMS e devolve o código ao Instagram — é o que dispensa o auxiliar local
+// para criar conta com número.
+async function entregarCodigoSms(job) {
+  const conta = job?.lote?.contas?.[job.lote.indice];
+  // O lote do Companion guarda o número como "email" da conta; o flag sms pode
+  // não vir, então o formato do número também vale.
+  const numero = String(conta?.numero || (conta?.sms || ehNumeroLinha(conta?.email) ? conta?.email : "") || "").trim();
+  // Só quando o Instagram está pedindo o código: fora disso "aguardando" é foto,
+  // senha ou verificação, e o SMS não serve para nenhuma delas.
+  if (!numero || job.status !== "aguardando" || job.emailPendente !== true) return null;
+  const pendente = (job.etapas || []).find((e) => !["concluido", "concluido-com-erros", "cancelado"].includes(e.status));
+  if (pendente?.id !== "cadastro") return null;
+  // Uma consulta a cada 6 s: o fornecedor é cobrado por consulta.
+  const agora = Date.now();
+  if (agora - (H.sms.consultadoEm || 0) < 6000) return null;
+  H.sms.consultadoEm = agora;
+  let r;
+  try {
+    r = await codigoDoNumero({ api: H.api, numero });
+  } catch (e) {
+    logar("warn", `SMS do número ${numero}: ${e.message}`);
+    return null;
+  }
+  if (r?.codigo) {
+    // O Instagram usa seis dígitos; outro tamanho é código de outro serviço no mesmo número.
+    if (!/^\d{6}$/.test(String(r.codigo))) {
+      const aviso = `${job.id}:${job.lote.indice}:aviso`;
+      if (!H.sms.codigos.has(aviso)) {
+        H.sms.codigos.add(aviso);
+        logar("warn", `o SMS do número ${numero} não parece ser o código do Instagram (${r.codigo}).`);
+      }
+      return null;
+    }
+    const chave = `${job.id}:${job.lote.indice}:${r.codigo}`;
+    if (H.sms.codigos.has(chave)) return null;
+    H.sms.codigos.add(chave);
+    try {
+      await pedirMaturador("ESTUDIO_MAT_RESUME", { jobId: job.id, indice: job.lote.indice, codigo: r.codigo }, 20000);
+    } catch (e) {
+      // O Companion recusou: mantém a consulta viva e avisa uma vez só.
+      const falha = `${chave}:falha`;
+      if (!H.sms.codigos.has(falha)) {
+        H.sms.codigos.add(falha);
+        logar("erro", `código ${r.codigo} recebido no número ${numero}, mas o Companion não aceitou: ${e.message}`);
+      }
+      H.sms.codigos.delete(chave);
+      return null;
+    }
+    logar("ok", `código do SMS recebido no número ${numero} e entregue ao Instagram`);
+    return r.codigo;
+  }
+  if (r?.encerrado) {
+    const chave = `${job.id}:${job.lote.indice}`;
+    if (H.sms.encerrado !== chave) {
+      H.sms.encerrado = chave;
+      logar("erro", r.nota);
+    }
+  }
+  return null;
+}
+
+// Volta na tela com o lote que já estava rodando quando a aba foi fechada.
+async function retomarJob() {
+  if (H.terminal.ativo) return;
+  let r;
+  try {
+    r = await pedirMaturador("ESTUDIO_MAT_STATUS", {}, 8000);
+  } catch {
+    return; // sem Companion nesta aba: a tela segue normal
+  }
+  const job = r?.job;
+  if (!job?.id || ["concluido", "concluido-com-erros", "cancelado"].includes(job.status)) return;
+  H.job = job;
+  H.terminal.ativo = true;
+  H.terminal.ultimaNota = job.nota || "";
+  const etapas = job.etapas || [];
+  const feitas = etapas.filter((e) => e.status === "concluido").length;
+  logar("ok", `retomando o lote que já estava rodando · ${feitas}/${etapas.length} etapa(s) confirmadas`);
+  const pendente = etapas.find((e) => e.status !== "concluido");
+  if (pendente) logar("info", `seguindo na etapa ${pendente.nome}`);
+  if (typeof job.lote?.indice === "number") {
+    H.terminal.conta = job.lote.indice;
+    const conta = job.lote.contas?.[job.lote.indice];
+    if (conta) logar("info", `conta ${job.lote.indice + 1}/${job.lote.total}: @${conta.username}`);
+  }
+  H.passo = "lote";
+  pintar();
+  acompanharJob(job.id);
+}
+
 function acompanharJob(jobId) {
   clearTimeout(H.terminal.timer);
   const passo = async () => {
@@ -2054,6 +2233,8 @@ function acompanharJob(jobId) {
           const conta = job.lote.contas?.[job.lote.indice];
           if (conta) logar("info", `criando conta ${job.lote.indice + 1}/${job.lote.total}: @${conta.username}`);
         }
+        // Número do SMS Bear: o painel entrega o código, o Companion continua sozinho.
+        entregarCodigoSms(job).catch(() => {});
         // Convite de testador: o servidor convida o @ assim que o cadastro confirma.
         if (H.receita?.rotina.testador !== false) {
           const cadastro = job.etapas?.find((e) => e.id === "cadastro");
@@ -2102,7 +2283,11 @@ function moverPasso(delta) {
   const indice = Math.max(0, Math.min(ORDEM.length - 1, ORDEM.indexOf(H.passo) + delta));
   H.passo = ORDEM[indice];
   pintar();
-  document.querySelector("[data-criador]")?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  // Só sobe a tela quando a trilha ficou acima da vista: trocar de etapa não pode
+  // jogar o painel inteiro para o topo.
+  const trilha = document.querySelector("[data-criador] .passos-criador") || document.querySelector("[data-criador]");
+  const caixa = trilha?.getBoundingClientRect?.();
+  if (caixa && caixa.top < 0) trilha.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 function instalarAtalhosDoHero() {
   if (atalhosHero) return;
@@ -2193,6 +2378,11 @@ export function montarCriador(S, aviso, api) {
   H.aviso = aviso;
   // Contexto do painel para o auxiliar local (mesma chave que a extensão usa).
   H.owner = [S.loginUsuario?.id || "local", S.integracaoId || "local", S.contaId || "local"].join("/");
+  // Uma vez por sessão: devolve etapa, lista e etapas conferidas de onde parou.
+  if (!H.restaurado) {
+    lerEstado();
+    H.restaurado = true;
+  }
   instalarSeletores();
   instalarAtalhosDoHero();
   const raiz = document.querySelector("[data-criador]");
@@ -2213,6 +2403,14 @@ export function montarCriador(S, aviso, api) {
       if (!botao || !raiz.contains(botao)) return;
       const acao = botao.dataset.acao;
       try {
+        if (acao === "proximoPasso") {
+          // A etapa fica marcada como conferida e a próxima abre no lugar.
+          H.feitos.add(H.passo);
+          guardarEstado();
+          moverPasso(1);
+          return;
+        }
+        if (acao === "passoAnterior") return moverPasso(-1);
         if (acao === "recarregar") return await carregar();
         if (acao === "atualizarPool") {
           const pool = await api("proxies");
@@ -2490,7 +2688,10 @@ export function montarCriador(S, aviso, api) {
         alvo.value = "";
         return;
       }
-      if (alvo.name === "conectados") H.conectados = alvo.checked === true;
+      if (alvo.name === "conectados") {
+        H.conectados = alvo.checked === true;
+        guardarEstado();
+      }
       if (alvo.name === "paraleloLivre") {
         // Campo livre: qualquer número de janelas entre 1 e o teto do auxiliar.
         const n = Math.min(MAX_PARALELO, Math.max(1, Number(alvo.value) || 1));
@@ -2585,8 +2786,12 @@ export function montarCriador(S, aviso, api) {
         H.emails = alvo.value;
         H.plano = null;
         atualizarLateral();
+        guardarEstado();
       }
-      if (alvo.name === "senha") H.senha = alvo.value;
+      if (alvo.name === "senha") {
+        H.senha = alvo.value;
+        guardarSenha();
+      }
       // Perfil: nome, bio, categoria e link aparecem na prévia enquanto digita.
       if (["nome", "bio", "categoria", "linkBio"].includes(alvo.name)) atualizarPreviaPerfil();
       if (alvo.name === "textoFoto") {

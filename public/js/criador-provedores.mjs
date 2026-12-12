@@ -120,7 +120,9 @@ export async function codigoDoNumero({ api, numero }) {
   }
   const detalhe = await api(`hydrasms/sms/pedido/${encodeURIComponent(pedido.id)}`);
   const lista = Array.isArray(detalhe.codigos) ? detalhe.codigos : [];
-  const codigo = String(lista.at(-1)?.codigo || detalhe.codigo || "").trim();
+  // O mesmo número pode receber SMS de outros serviços: prefere a mensagem do Instagram.
+  const doInstagram = lista.filter((c) => /instagram|threads/i.test(String(c?.texto || "")));
+  const codigo = String((doInstagram.length ? doInstagram : lista).at(-1)?.codigo || detalhe.codigo || "").trim();
   if (/^\d{4,8}$/.test(codigo)) return { codigo, pedido: detalhe.id, numero: alvo };
   return { esperando: true, pedido: detalhe.id, numero: alvo, nota: `Aguardando o SMS do Instagram para o número ${alvo}…` };
 }

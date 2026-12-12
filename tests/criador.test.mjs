@@ -206,7 +206,7 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=17', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=1', '/js/criador.mjs?v=33']) {
+  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=18', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=38']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -563,7 +563,8 @@ test('a tela tem o seletor de criações simultâneas e trava 2+ sem anti-detect
   assert.match(tela, /Criações simultâneas/);
   assert.match(tela, /data-acao="paralelo"/);
   assert.match(tela, /function motorDoNavegador/);
-  assert.match(tela, /paralelo > 1 && !navegador\.antiDetect/, '2+ exige navegador anti-detect');
+  assert.match(tela, /paraleloPedido > 1 && !navegador\.antiDetect/, '2+ exige auxiliar ou navegador anti-detect');
+  assert.match(tela, /const paralelo = usaAuxiliar \|\| !precisaAuxiliar \? paraleloPedido : 1;/, 'sem auxiliar o lote não trava: vira fila única');
   assert.match(tela, /recusa uma segunda preparação no mesmo Chrome/);
   assert.match(tela, /<span class="eyebrow">Simultâneas<\/span>/, 'aparece na revisão');
   assert.match(css, /\.simultaneas-chip/);
@@ -759,3 +760,79 @@ test('auxiliar local abre quantas janelas quiser, até o teto de 50', async () =
 });
 
 
+
+test('número do SMS Bear cria conta sem depender do auxiliar local', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  // O auxiliar só é exigido para criar em paralelo; o número não força mais nada.
+  assert.match(tela, /const precisaAuxiliar = paraleloPedido > 1 && !navegador\.antiDetect;/);
+  assert.match(tela, /const paralelo = usaAuxiliar \|\| !precisaAuxiliar \? paraleloPedido : 1;/, 'sem auxiliar o lote roda em fila única');
+  assert.match(tela, /auxiliar local não conectado: o lote segue uma conta por vez/);
+  assert.doesNotMatch(tela, /provedorSms/, 'número não é mais desculpa para exigir o auxiliar');
+  assert.doesNotMatch(tela, /escolha outro provedor/);
+  // O painel consulta a compra do número e entrega o código ao Companion.
+  assert.match(tela, /function entregarCodigoSms/);
+  assert.match(tela, /codigoDoNumero\(\{ api: H\.api, numero \}\)/);
+  assert.match(tela, /ehNumeroLinha\(conta\?\.email\)/, 'o lote guarda o número no lugar do e-mail');
+  assert.match(tela, /"ESTUDIO_MAT_RESUME", \{ jobId: job\.id, indice: job\.lote\.indice, codigo: r\.codigo \}/);
+  assert.match(tela, /entregarCodigoSms\(job\)\.catch/, 'o acompanhamento chama a entrega do código');
+  // Só entrega quando a tela do código está pedindo: foto, senha e verificação ficam de fora.
+  assert.match(tela, /job\.emailPendente !== true/, 'a entrega espera a tela do código');
+  assert.match(tela, /if \(pendente\?\.id !== "cadastro"\) return null;/);
+  assert.ok(tela.includes('/^\\d{6}$/.test(String(r.codigo))'), 'só entrega código de seis dígitos');
+  assert.match(tela, /H\.sms\.codigos\.delete\(chave\)/, 'recusa do Companion não perde o código');
+});
+
+test('barra fixa com próxima etapa e etapa conferida ao avançar', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../public/css/criador.css', import.meta.url), 'utf8');
+
+  assert.match(tela, /data-acao="proximoPasso"/);
+  assert.match(tela, /data-acao="passoAnterior"/);
+  assert.match(css, /\.criador-barra \{[\s\S]{0,120}position: sticky/);
+  // Avançar marca a etapa como conferida e a trilha mostra o ✓.
+  assert.match(tela, /H\.feitos\.add\(H\.passo\)/);
+  assert.match(tela, /feito \? "✓"/);
+  assert.match(css, /\.passos-criador \.passo\.feito \.passo-num/);
+  // Trocar de etapa não joga a tela para o topo sem motivo.
+  assert.match(tela, /if \(caixa && caixa\.top < 0\) trilha\.scrollIntoView/);
+});
+
+test('fechar a aba não perde a etapa, a lista nem o lote que está rodando', async () => {
+  const tela = await readFile(new URL('../public/js/criador.mjs', import.meta.url), 'utf8');
+  assert.match(tela, /function guardarEstado/);
+  assert.match(tela, /function lerEstado/);
+  assert.match(tela, /function retomarJob/);
+  assert.match(tela, /globalThis\.localStorage\?\.setItem/);
+  assert.match(tela, /emails: H\.emails/);
+  assert.match(tela, /feitos: \[\.\.\.\(H\.feitos \|\| \[\]\)\]/);
+  assert.match(tela, /if \(!H\.restaurado\) \{/);
+  assert.match(tela, /retomarJob\(\)\.catch/, 'a tela volta no lote que já estava rodando');
+  assert.match(tela, /retomando o lote que já estava rodando/);
+  assert.match(tela, /H\.passo = "lote";/);
+  // A senha não vai para o disco: fica só na sessão do navegador.
+  assert.match(tela, /globalThis\.sessionStorage\?\.setItem\(chave, H\.senha\)/);
+});
+test('Companion aceita o número e o painel entrega o SMS na hora certa', async () => {
+  const core = await readFile(new URL('../extensao-story/maturador-core.js', import.meta.url), 'utf8');
+  const fundo = await readFile(new URL('../extensao-story/maturador-background.js', import.meta.url), 'utf8');
+  const conteudo = await readFile(new URL('../extensao-story/maturador-content.js', import.meta.url), 'utf8');
+
+  // O validador do Companion aceita 55 + DDD + número no lugar do e-mail.
+  assert.ok(core.includes("c.sms = /^55\\d{10,11}$/"), 'o config aceita o número comprado');
+  await import('../extensao-story/maturador-core.js');
+  const C = globalThis.EstudioMaturadorCore;
+  const base = {modo: 'nova', username: 'conta_teste', nome: 'Conta Teste', nascimento: '1990-01-01', foto: '', publicarStory: false, navegar: false};
+  const numero = C.validar({...base, email: '5516988000000'});
+  assert.equal(numero.config.email, '5516988000000');
+  assert.equal(numero.config.sms, true);
+  assert.equal(C.validar({...base, email: 'conta@gmail.com'}).config.sms, false);
+  assert.throws(() => C.validar({...base, email: 'sem-arroba'}), /confirma/i, 'e-mail torto continua recusado');
+
+  // Espera do SMS vira "aguardando" em vez de gastar as tentativas do e-mail.
+  assert.ok(fundo.includes("if(r.sms){fresh.status='aguardando'"), 'espera o painel entregar o código');
+  assert.ok(fundo.includes('emailPendente:fresh.emailPendente===true'), 'o status diz que a tela do código está aberta');
+
+  // O campo "Número de celular ou email" recebe o número em E.164.
+  assert.ok(conteudo.includes("'+'+c.email"), 'o número vai com + no formulário');
+  assert.ok(conteudo.includes('Aguardando o código enviado por SMS'), 'o aviso fala de SMS, não de e-mail');
+});

@@ -100,6 +100,19 @@ test('código do número sai do pedido do SMS Bear e pedido encerrado pede núme
   });
   assert.equal(esperando.esperando, true);
   assert.match(esperando.nota, new RegExp(NUMERO));
+
+  // Outro serviço mandou SMS para o mesmo número depois do Instagram: o código é o do Instagram.
+  const misturado = await codigoDoNumero({
+    api: async (rota) =>
+      rota === 'hydrasms/pedidos'
+        ? {pedidos: [{id: 'ped-1', numero: NUMERO, tipo: 'sms', status: 'aguardando', criadoEm: '2026-12-11T10:00:00.000Z'}]}
+        : {id: 'ped-1', codigos: [
+            {codigo: '482915', texto: 'Seu código do Instagram é 482915.'},
+            {codigo: '771204', texto: 'Seu código do Uber é 771204.'},
+          ]},
+    numero: NUMERO,
+  });
+  assert.equal(misturado.codigo, '482915', 'ignora o SMS de outro serviço');
 });
 
 test('número precisa estar no formato 55 + DDD e ter compra registrada', async () => {

@@ -119,7 +119,7 @@ const fonte=await readFile(new URL('../extensao-story/maturador-local.js',import
 
 function ponte({ponteValida=true}={}){
   const session={},listeners=[],iniciados=[];let comPonte=ponteValida;
-  const resposta=()=>({versao:'4.195.0',...(comPonte?{ponte:'1.1.4'}:{})});
+  const resposta=()=>({versao:'4.195.0',...(comPonte?{ponte:'1.1.5'}:{})});
   const sandbox={
     chrome:{runtime:{onMessage:{addListener:f=>listeners.push(f)}},storage:{local:{get:async()=>({})},session:{get:async k=>({[k]:structuredClone(session[k])}),set:async v=>Object.assign(session,structuredClone(v))}}},
     URL,AbortSignal,

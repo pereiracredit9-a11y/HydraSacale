@@ -1,10 +1,12 @@
 (() => {
   globalThis.__ESTUDIO_BRIDGE__?.dispose?.();
-  const VERSAO = "1.1.4";
+  const VERSAO = "1.1.5";
   const origemPermitida = ["https://escallehot.vercel.app", "https://hydrascale.vercel.app", "https://hydra-sacale.vercel.app", "https://hydrascale.com.br", "https://www.hydrascale.com.br"].includes(location.origin) ||
     (location.protocol === "http:" && ["localhost", "127.0.0.1"].includes(location.hostname));
 
   window.__ESTUDIO_COMPANION__ = { instalada: true, versao: VERSAO };
+  // Diz à licença em que endereço este painel está aberto: a chave vale no servidor que a criou.
+  try { if (origemPermitida) chrome.runtime.sendMessage({ tipo: "ESTUDIO_LICENCA_BASE", origem: location.origin })?.catch?.(() => {}); } catch {}
   const marcarInstalacao = () => { if (document.documentElement) document.documentElement.dataset.estudioCompanion = VERSAO; };
   marcarInstalacao();
   if (!document.documentElement) document.addEventListener("DOMContentLoaded", marcarInstalacao, { once: true });

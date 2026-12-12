@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '1.1.4', locks = new Map(), segredos = new Map();
+  const VERSAO = '1.1.5', locks = new Map(), segredos = new Map();
   const rotaNavegacao = c => c.destino==='explorar'
     ? (c.rotaNavegacao || {br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
     : c.destino==='reels'?'/reels/':'/';
@@ -147,6 +147,10 @@
     const fresh=await ler(k);if(fresh.status!=='ativo'||(fresh.revisao||0)!==rev)return;
     fresh.gmail=j.gmail;if(buscar&&!r.codigo){estadoCodigo(fresh,'aguardando');const cadastro=fresh.etapas.find(e=>e.id==='cadastro');if(cadastro&&!C.terminada(cadastro))cadastro.status='aguardando';}fresh.nota=r.nota;fresh.nivel=r.bloqueado?'warn':(r.codigo||r.pronto)?'success':'info';
     if(r.hydra){fresh.status='aguardando';await gravar(k,fresh);return;}
+    // Número do SMS Bear: o código vem do painel, não de caixa nenhuma. A conta fica
+    // em espera (e o painel consegue entregar o código pela RESUME) em vez de gastar
+    // as tentativas do e-mail e ser encerrada antes do SMS chegar.
+    if(r.sms){fresh.status='aguardando';fresh.gmail=fresh.gmail||{};fresh.nota=r.nota||'Aguardando o SMS do Instagram no número comprado.';await gravar(k,fresh);return;}
     if(r.pronto){fresh.gmail.pronto=true;fresh.tentativasGmail=0;}
     if(r.codigo){guardarCodigo(fresh,r.codigo);fresh.gmail.codigosUsados=[...(fresh.gmail.codigosUsados||[]),r.codigo].slice(-20);delete fresh.emailPendente;fresh.tentativasGmail=0;}
     if(r.bloqueado){fresh.status='aguardando';fresh.precisaCredenciais=!!r.credenciais;}
@@ -602,7 +606,7 @@
       }
       if(m.tipo==='ESTUDIO_MAT_DOCK_NEXT'){const result=await pularEtapaManual(k,j,m);if(!result.ok)return result;}
       const fresh=await ler(k);
-      return {ok:true,job:{id:fresh.id,username:fresh.config.username,status:fresh.status,nota:fresh.nota,dockAberto:fresh.dockAberto===true,atualizadoEm:fresh.atualizadoEm,lote:C.resumo(fresh).lote,confirmacaoEmail:fresh.confirmacaoEmail?{...fresh.confirmacaoEmail,codigo:codigoDaDock(fresh)}:null,etapas:fresh.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado,aviso:e.aviso===true}))}};
+      return {ok:true,job:{id:fresh.id,username:fresh.config.username,status:fresh.status,nota:fresh.nota,dockAberto:fresh.dockAberto===true,atualizadoEm:fresh.atualizadoEm,emailPendente:fresh.emailPendente===true,cadastroEnviado:fresh.cadastroEnviado===true,precisaCredenciais:fresh.precisaCredenciais===true,precisaSenha:fresh.precisaSenha===true,lote:C.resumo(fresh).lote,confirmacaoEmail:fresh.confirmacaoEmail?{...fresh.confirmacaoEmail,codigo:codigoDaDock(fresh)}:null,etapas:fresh.etapas.map(e=>({id:e.id,nome:e.nome,status:e.status,resultado:e.resultado,aviso:e.aviso===true}))}};
     })().then(r,e=>r({ok:false,nota:e.message}));return true;
   });
   chrome.runtime.onMessage.addListener((m,s,r)=>{

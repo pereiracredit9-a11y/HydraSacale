@@ -45,7 +45,12 @@
     if(c.publicarStory){const s=input.story;if(input.confirmarStory!==true||!s||!/^data:image\/jpeg;base64,/.test(s.imageDataUrl||'')||s.imageDataUrl.length>15*1024*1024)throw Error('Escolha um rascunho de Story e confirme sua publicação na revisão.');let u;try{u=new URL(s.link);}catch{}if(!u||u.protocol!=='https:'||u.username||u.password||!s.buttonText?.trim()||s.buttonText.length>30)throw Error('Complete o link HTTPS e o texto do Story salvo antes de usar na rotina.');const destaque=String(s.highlight||'').trim().slice(0,16);c.story={imageDataUrl:s.imageDataUrl,link:s.link,buttonText:s.buttonText,style:s.style||{},mention:s.mention||null,...(destaque?{highlight:destaque}:{})};c.repetirHoras=Math.min(168,Math.max(0,Math.round(Number(input.repetirHoras)||0)));const geo=s.geometry;if(s.stickerPng===true&&geo&&[geo.x,geo.y,geo.width,geo.height].every(n=>Number.isFinite(Number(n))&&Number(n)>0&&Number(n)<=1)){c.story.stickerPng=true;c.story.geometry={x:Number(geo.x),y:Number(geo.y),width:Number(geo.width),height:Number(geo.height)};}if(c.storyFotos?.length){c.story.imageDataUrl=c.storyFotos[c.indiceFoto%c.storyFotos.length];}}
     if (c.modo === 'nova') {
       c.email = String(input.email || '').trim().toLowerCase(); c.nome = String(input.nome || '').trim(); c.nascimento = String(input.nascimento || '');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) || c.email.length > 254) throw Error('Informe o e-mail que receberá a confirmação.');
+      // Número comprado no SMS Bear (55 + DDD + número): o telefone entra no lugar do
+      // e-mail e o código chega por SMS, entregue pelo painel.
+      const numero = c.email.replace(/\D/g, '');
+      c.sms = /^55\d{10,11}$/.test(numero);
+      if (c.sms) c.email = numero;
+      if (!c.sms && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email) || c.email.length > 254)) throw Error('Informe o e-mail que receberá a confirmação.');
       if (!c.nome || c.nome.length > 80) throw Error('Informe seu nome para o cadastro.');
       const d = new Date(c.nascimento + 'T12:00:00Z');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(c.nascimento) || !Number.isFinite(d.getTime()) || d.toISOString().slice(0,10) !== c.nascimento || d > new Date() || d.getUTCFullYear() < 1900) throw Error('Informe uma data de nascimento válida.');

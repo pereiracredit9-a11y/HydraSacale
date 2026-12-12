@@ -79,3 +79,66 @@ test("portão da extensão bloqueia mensagens sem licença e libera com chave va
     assert.equal((await enviar("ESTUDIO_LICENCA_STATUS")).licenca, true);
   }
 });
+
+// A extensão fala com o Estúdio onde ele está aberto: painel local x produção. Sem isso a
+// chave mostrada em Story com link era recusada (a produção está fora do ar).
+function carregarLicenca({ respostas = {}, guardado = {} } = {}) {
+  const src = fs.readFileSync(new URL("../extensao-story/licenca.js", import.meta.url), "utf8");
+  const store = { ...guardado }, chamadas = [], ouvintes = [];
+  const chrome = {
+    runtime: { id: "ext", getURL: (p) => "chrome-extension://ext/" + p, getManifest: () => ({ version: "1.1.5" }), onMessage: { addListener: (f) => ouvintes.push(f) }, onStartup: { addListener() {} }, onInstalled: { addListener() {} } },
+    storage: { local: { get: async (k) => ({ [k]: store[k] }), set: async (o) => Object.assign(store, o), remove: async (k) => { delete store[k]; } } },
+    alarms: { onAlarm: { addListener() {} }, get: async () => null, create() {} },
+  };
+  const fetch = async (url) => {
+    const { origin, pathname } = new URL(url); chamadas.push(origin + pathname);
+    const resposta = respostas[origin];
+    if (resposta === undefined) throw Error("rede fora");
+    return { ok: resposta.status === 200, status: resposta.status, json: async () => resposta.corpo };
+  };
+  const ctx = vm.createContext({ chrome, fetch, crypto, navigator: { platform: "Win32" }, AbortSignal, Date, Promise, URL, Error, console });
+  ctx.globalThis = ctx;
+  vm.runInContext(src, ctx);
+  const enviar = (msg, remetente = { id: "ext", url: "chrome-extension://ext/popup.html" }) =>
+    new Promise((resolve) => { for (const f of ouvintes) { let resp; const r = f(msg, remetente, (x) => { resp = x; resolve(x); }); if (resp) return; if (r === true) return; } resolve(undefined); });
+  return { store, chamadas, enviar };
+}
+
+test("a chave é validada no endereço do painel aberto, e o local atende quando a produção cai", async () => {
+  const { store, chamadas, enviar } = carregarLicenca({
+    respostas: {
+      "https://hydra-sacale.vercel.app": { status: 402, corpo: { erro: "DEPLOYMENT_DISABLED" } },
+      "http://127.0.0.1:4747": { status: 200, corpo: { ok: true, max: 2, usados: 1, titular: "de•••@estudio.com" } },
+    },
+  });
+  // O painel avisa onde está; endereço estranho é ignorado.
+  await enviar({ tipo: "ESTUDIO_LICENCA_BASE", origem: "http://127.0.0.1:4747" }, { url: "http://127.0.0.1:4747/painel" });
+  await enviar({ tipo: "ESTUDIO_LICENCA_BASE", origem: "https://exemplo-malicioso.com" }, { url: "https://exemplo-malicioso.com/" });
+  assert.equal(store["estudio-licenca-base"], "http://127.0.0.1:4747");
+
+  const r = await enviar({ tipo: "ESTUDIO_LICENCA_ATIVAR", chave: "SEU-KUFY-NL56-DRNK-7NNY", manter: true });
+  assert.equal(r.liberado, true);
+  assert.equal(r.titular, "de•••@estudio.com");
+  assert.equal(store["estudio-licenca"].base, "http://127.0.0.1:4747", "guarda o servidor que aceitou a chave");
+  assert.ok(chamadas.includes("http://127.0.0.1:4747/api/extensao-licenca/ativar"));
+
+  // Revalidação usa o mesmo servidor, sem voltar para a produção.
+  chamadas.length = 0;
+  const v = await enviar({ tipo: "ESTUDIO_LICENCA_VALIDAR" });
+  assert.equal(v.liberado, true);
+  assert.equal(chamadas[0].startsWith("http://127.0.0.1:4747/"), true);
+});
+
+test("chave recusada em todos os endereços não libera a extensão", async () => {
+  const { store, enviar } = carregarLicenca({
+    respostas: {
+      "https://hydra-sacale.vercel.app": { status: 401, corpo: { erro: "Chave inválida." } },
+      "http://127.0.0.1:4747": { status: 401, corpo: { erro: "Chave inválida." } },
+      "http://localhost:4747": { status: 401, corpo: { erro: "Chave inválida." } },
+    },
+  });
+  const r = await enviar({ tipo: "ESTUDIO_LICENCA_ATIVAR", chave: "SEU-AAAA-AAAA-AAAA-AAAA", manter: true });
+  assert.equal(r.ok, false);
+  assert.match(r.erro, /Chave inválida/);
+  assert.equal(store["estudio-licenca"], undefined, "nada fica guardado");
+});

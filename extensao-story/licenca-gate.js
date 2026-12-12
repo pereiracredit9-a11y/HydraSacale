@@ -14,7 +14,7 @@
 (() => {
   if (globalThis.EstudioLicenca) return;
   const CHAVE = "estudio-licenca", TOLERANCIA = 3 * 86400000;
-  const MSG = "Extensão bloqueada. Clique no ícone da extensão e entre com a sua chave do Hydra Scale.";
+  const MSG = "Extensão bloqueada. Clique no ícone da extensão e entre com a sua chave do Hydra Scale (Story com link).";
   const bloqueio = { ok: false, licenca: "bloqueada", erro: MSG, nota: MSG, note: MSG, published: false };
   let limite = 0, carregado = false, carga = null;
   const avaliar = (r) => { limite = r && r.ok && r.chave && r.deviceId ? Number(r.validadoEm || 0) + TOLERANCIA : 0; carregado = true; return Date.now() < limite; };

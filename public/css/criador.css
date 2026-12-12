@@ -111,6 +111,29 @@
 .passos-criador .passo[aria-current="step"] .passo-num { background: var(--cor); color: #0a0a0d; box-shadow: none; }
 .passos-criador .passo.atual .passo-bot,
 .passos-criador .passo[aria-current="step"] .passo-bot { opacity: 1; animation: passo-bot-ok .85s ease .05s 2; }
+/* Etapa já conferida: fica com o ✓ na cor dela, sem apagar a trilha. */
+.passos-criador .passo.feito .passo-num { background: var(--cor); color: #0a0a0d; box-shadow: none; font-size: 14px; }
+.passos-criador .passo.feito .passo-bot { opacity: 1; }
+.passos-criador .passo.feito { border-color: color-mix(in srgb, var(--cor) 34%, var(--linha)); }
+
+/* Barra fixa do Criador: "Próxima etapa" sempre à mão, sem rolar até o fim. */
+.criador-barra {
+  position: sticky; bottom: 10px; z-index: 8;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 16px;
+  background: color-mix(in srgb, var(--fundo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid color-mix(in srgb, var(--texto) 16%, var(--linha));
+  box-shadow: 0 16px 38px rgb(0 0 0 / 34%);
+}
+.criador-barra .criador-barra-nota { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--texto-3); }
+.criador-barra .btn { flex: 0 0 auto; min-width: 148px; justify-content: center; }
+.criador-barra .btn:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 620px) {
+  .criador-barra { flex-wrap: wrap; bottom: 6px; }
+  .criador-barra .criador-barra-nota { order: 3; width: 100%; }
+  .criador-barra .btn { flex: 1 1 0; min-width: 0; }
+}
 
 /* Botão secundário do Criador: nada de cinza nativo do sistema. */
 .botao-fantasma {

@@ -1,6 +1,6 @@
 // Isolated UI: only receives the safe, tab-scoped routine summary from the worker.
 (() => {
-  const VERSION='1.1.4';
+  const VERSION='1.1.5';
   if(globalThis.EstudioCompanionDock?.versao===VERSION)return;
   globalThis.EstudioCompanionDock?.destruir?.();
   let host,root,timer,closed=false,opened=false,busy=false,last=null,signature='',scene;
