@@ -55,10 +55,10 @@ test('editor: seletor "Como cobrar" grava pix/link no formato atual e mostra chi
  assert.equal(modoCobrancaPlano(pix),'pix');
  assert.equal(modoCobrancaPlano(gateway),'gateway');
  assert.equal(modoCobrancaPlano({tipo:'whatsapp'}),'');
- assert.equal(rotuloModoCobranca(pix),'Pix na tela · NxGate');
- assert.equal(rotuloModoCobranca(gateway),'Checkout do gateway · buy.stripe.com');
- assert.match(vChipModoCobranca(pix),/data-modo="pix"[^>]*>Pix na tela · NxGate</);
- assert.match(vChipModoCobranca(gateway),/data-modo="gateway"[^>]*>Checkout do gateway/);
+ assert.equal(rotuloModoCobranca(pix),'Pix na tela');
+ assert.equal(rotuloModoCobranca(gateway),'Checkout seguro · buy.stripe.com');
+ assert.match(vChipModoCobranca(pix),/data-modo="pix"[^>]*>Pix na tela</);
+ assert.match(vChipModoCobranca(gateway),/data-modo="gateway"[^>]*>Checkout seguro/);
  assert.equal(vChipModoCobranca({tipo:'whatsapp'}),'');
  assert.doesNotMatch(vChipModoCobranca({tipo:'link',url:'https://x.com/<script>'}),/<script>/);
 });
@@ -84,7 +84,7 @@ test('modo Pix mostra QR, código, status e "Já paguei" quando há verificaçã
  const a=ambiente([pix],{resposta:{metodo:'pix',codigo:'000201pix',pedido:'ped-1',acesso:'acesso-1',status:'waiting',centavos:1990}});
  assert.equal(a.clicar(undefined,'pix1',{pix:true}),true);
  assert.equal(a.dialog.open,true);
- assert.equal(a.els.bioCheckoutModoTexto.textContent,'Pix na tela · NxGate');
+ assert.equal(a.els.bioCheckoutModoTexto.textContent,'Pix na tela');
  assert.equal(a.els.bioCheckoutGatewayBloco.hidden,true);
  await a.els.bioCheckoutContinuar.ouvintes.click[0]({preventDefault(){}});
  assert.equal(a.els.bioCheckoutPix.hidden,false);
@@ -139,8 +139,8 @@ test('editor: o plano mostra o seletor de dois modos e o chip do modo no resumo'
  assert.match(html, /value="link" data-bio-pay="1" checked/, 'plano de checkout abre com o gateway marcado');
  assert.match(html, /data-bio-summary-title>Acesso 30 dias<\/b><span class="bio-oferta-modo" data-modo="pix"/);
  assert.match(html, /data-bio-summary-title>Plano internacional<\/b><span class="bio-oferta-modo" data-modo="gateway"/);
- assert.match(html, /Pix na tela · NxGate/);
- assert.match(html, /Checkout do gateway · buy\.stripe\.com/);
+ assert.match(html, /Pix na tela/);
+ assert.match(html, /Checkout seguro · buy\.stripe\.com/);
 });
 
 test('editor: sem gateway conectado o Pix marcado cai na chave do vendedor', () => {

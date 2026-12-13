@@ -43,7 +43,8 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
   texto('bioCheckoutModoTexto',rotulo||'');
   const selo=el('bioCheckoutModo');if(selo){selo.dataset.modo=modo||'';selo.hidden=!rotulo;}
  }
- function statusPix(estado,t){
+ function amigavel(msg){const s=String(msg||'');if(/permiss|nxgate|savage|gateway|chave|credencia|integra[cç][aã]o|api/i.test(s))return 'O pagamento desta página está indisponível agora. Avise quem te enviou o link: nenhuma cobrança foi feita.';return s;}
+function statusPix(estado,t){
   const n=el('bioCheckoutPixStatus');
   if(n){n.textContent=t;n.dataset.estado=estado;}
  }
@@ -94,7 +95,7 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
    if(token!==seq||!dialog.open)return;
    if(doc.hidden){timer=agendar(consultar,5000);return;}
    try{const proximo=await post('pagamento-status',{pedido:j.pedido,acesso:j.acesso});if(token!==seq)return;pago(proximo);if(proximo.status==='paid')return;}
-   catch(e){if(token===seq)aviso(e.message+' O pedido não será duplicado.');}
+   catch(e){if(token===seq)aviso(amigavel(e.message)+' O pedido não será duplicado.');}
    if(Date.now()-inicio<15*60*1000)timer=agendar(consultar,5000);
    else aviso('A confirmação ainda não chegou. Consulte o pedido antes de pagar novamente.');
   };
@@ -105,7 +106,7 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
   const caixa=by('bioCheckoutPix'),qr=by('bioCheckoutPixQR');caixa.hidden=false;by('bioCheckoutPixCodigo').value=j.codigo;qr.replaceChildren();
   desenharQrPix(qr,j.codigo,{doc});
   if(atual){atual.pedido=j.pedido;atual.acesso=j.acesso;atual.pix=true;}
-  marcarModo('pix','Pix na tela'+(by('bioCheckoutGateway')?.textContent?' · '+by('bioCheckoutGateway').textContent:''));
+  marcarModo('pix','Pix na tela');
   exibir('bioCheckoutGatewayBloco',false);
   exibir('bioCheckoutPixVerificar',!!(j.pedido&&j.acesso));
   statusPix(j.status==='paid'?'pago':'aguardando',j.status==='paid'?'Pagamento confirmado. Seu acesso está sendo liberado.':'Aguardando pagamento');
@@ -142,17 +143,17 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
   by('bioCheckoutValor').textContent=valor;by('bioCheckoutMoeda').textContent=plano.moeda;
   by('bioCheckoutPlano').textContent=plano.titulo;by('bioCheckoutItemTitulo').textContent=plano.titulo;by('bioCheckoutMobilePlano').textContent=plano.titulo;by('bioCheckoutBeneficios').textContent=[plano.subtitulo||'Acesso ao conteúdo do plano',...extras.map(b=>'+ '+b.titulo)].join(' · ');
   for(const campo of ['bioCheckoutPreco','bioCheckoutSubtotal','bioCheckoutTotal','bioCheckoutMobileTotal'])by(campo).textContent=valor;
-  const destino=pix?(pagamentoDoPlano(d,plano).gateway==='savagepay'?'SavagePay':'NxGate'):revolut?'Revolut':new URL(link).hostname;
+  const destino=pix?'Pix':revolut?'Revolut':new URL(link).hostname;
   by('bioCheckoutGateway').textContent=destino;
   by('bioCheckoutMetodo').textContent=pix?'Pix':'Cartão ou métodos do provedor';
   by('bioCheckoutBandeiras').hidden=!!pix;
-  by('bioCheckoutInstrucao').textContent=pix?'O Pix será gerado pela integração de pagamento configurada para este plano.':'Seu e-mail e os dados de pagamento serão solicitados pelo provedor seguro na próxima etapa.';
+  by('bioCheckoutInstrucao').textContent=pix?'Toque em Gerar Pix: o QR Code e o código copia e cola aparecem aqui na tela.':'Seu e-mail e os dados de pagamento serão solicitados no ambiente seguro na próxima etapa.';
   by('bioCheckoutPix').hidden=true;by('bioCheckoutPixCodigo').value='';by('bioCheckoutPixQR').replaceChildren();
   exibir('bioCheckoutGatewayBloco',false);exibir('bioCheckoutGatewayFallback',false);
   statusPix('aguardando','Aguardando pagamento');exibir('bioCheckoutPixVerificar',false);exibir('bioCheckoutPixTempo',false);pararTempo();
   by('bioCheckoutContinuar').hidden=false;by('bioCheckoutContinuar').textContent=pix?'Gerar Pix':'Ir para o pagamento seguro →';
   by('bioCheckoutContinuar').href=revolut?'#':link||'#';
-  if(pix)marcarModo('pix','Pix na tela · '+destino);else mostrarGateway(revolut?'revolut':'link',destino,link);
+  if(pix)marcarModo('pix','Pix na tela');else mostrarGateway(revolut?'revolut':'link',destino,link);
   aviso(d.preview||d.teste?'Prévia: o pagamento não será aberto.':'');
   if(!dialog.open)dialog.showModal();
  },true);

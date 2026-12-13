@@ -92,3 +92,57 @@
 }
 .bio-checkout[data-modo=pix] .bio-checkout-cartao{display:none}
 .bio-checkout[data-modo=pix] .bio-checkout-metodo #bioCheckoutMetodo{font-weight:650}
+
+/* Conversão: força nos títulos, selos de segurança, bônus e avatar em destaque */
+.bio-checkout h2,.bio-checkout h3{font-weight:800;letter-spacing:-.02em}
+.bio-checkout-total,.bio-checkout-total b,.bio-checkout-valor{font-weight:800}
+.bio-checkout-continuar,.bio-checkout-pix-gerar{font-weight:800;letter-spacing:-.01em}
+.bio-checkout-bonus{display:flex;align-items:center;gap:10px;margin:16px 0 18px;padding:12px 14px;border-radius:14px;font-weight:700;line-height:1.35;
+ border:1px solid color-mix(in srgb,#25d366 42%,transparent);background:linear-gradient(180deg,#25d3661f,#25d36608);color:color-mix(in srgb,#d8ffe7 78%,#fff)}
+.bio-checkout-bonus b{color:#fff;font-weight:900}
+.bio-checkout-bonus-ico{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#06210f;background:linear-gradient(145deg,#7ef2a5,#22c55e)}
+.bio-checkout-selos{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.bio-checkout-selo{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.01em;
+ color:color-mix(in srgb,#e9f7ef 82%,#fff);border:1px solid #ffffff1f;background:#ffffff0a}
+.bio-checkout-selo svg{width:14px;height:14px;color:#63e08a}
+.bio-checkout-expresso{font-weight:900;letter-spacing:.01em}
+.bio-checkout-cabecalho img{box-shadow:0 0 0 2px #ffffff24,0 8px 22px #0006}
+@media(max-width:520px){.bio-checkout-selos{gap:6px}.bio-checkout-selo{font-size:11px;padding:6px 9px}}
+
+/* Avatar do vendedor: maior, redondo e com aro de destaque */
+.bio-checkout-cabecalho .bio-checkout-identidade img,
+.bio-checkout-cabecalho .bio-checkout-identidade>span{
+ width:46px;height:46px;border-radius:50%;font-size:17px;font-weight:800;
+ box-shadow:0 0 0 2px color-mix(in srgb,var(--marca,#ffb877) 62%,transparent),0 6px 18px #0007;
+}
+.bio-checkout-cabecalho .bio-checkout-identidade{gap:12px}
+.bio-checkout-cabecalho .bio-checkout-identidade b{font-size:16.5px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 2px #0006}
+/* Texto mais firme em toda a tela de pagamento */
+.bio-checkout{font-weight:500}
+.bio-checkout small,.bio-checkout-moeda{font-weight:600;opacity:.92}
+.bio-checkout-dados span{font-weight:600}
+.bio-checkout-pix-tempo,.bio-checkout-pix-status{font-weight:700}
+.bio-checkout-privacidade{font-weight:600;opacity:.86}
+
+/* Legibilidade dos selos e do bônus: chips claros, texto escuro (funciona nos dois temas) */
+.bio-checkout-bonus{margin:14px 0 18px;padding:12px 14px;border-radius:14px;font-weight:700;
+ color:#0f5132;border:1px solid #22c55e55;background:linear-gradient(180deg,#eafaf0,#ddf6e6);box-shadow:0 8px 22px #22c55e14}
+.bio-checkout-bonus b{color:#08341f;font-weight:900}
+.bio-checkout-bonus-ico{background:linear-gradient(145deg,#4ade80,#16a34a);color:#06301a}
+.bio-checkout-selos{gap:8px;margin:16px 0 4px}
+.bio-checkout-selo{color:#24413a;border:1px solid #d7e6e1;background:#f3f7f5;font-weight:700}
+.bio-checkout-selo svg{color:#16a34a;stroke-width:2}
+/* "Pagamento seguro" como selo discreto, não como barra preta */
+.bio-checkout-expresso{height:auto;width:max-content;max-width:100%;margin:0 auto 14px;padding:9px 16px;border-radius:999px;
+ background:#eafaf0;color:#0f5132;border:1px solid #22c55e55;font-size:12.5px;font-weight:800;letter-spacing:0}
+.bio-checkout-cadeado{color:#16a34a;font-size:10px}
+.bio-checkout-pagamento .bio-checkout-separador{gap:10px}
+.bio-checkout-pagamento .bio-checkout-separador span{font-size:11px;font-weight:800;letter-spacing:.08em}
+
+/* O selo "Pagamento seguro" já cumpre o papel: o "OU" sem opção expressa só confunde */
+.bio-checkout .bio-checkout-separador{display:none}
+
+/* Foto do vendedor: nunca cinza, nunca apagada */
+.bio-checkout-cabecalho .bio-checkout-identidade img{width:50px;height:50px}
+.bio-checkout-cabecalho .bio-checkout-identidade>span{width:50px;height:50px;font-size:19px;
+ background:linear-gradient(145deg,#d9a86a,#a06a34);color:#fff;text-shadow:0 1px 2px #0007}
