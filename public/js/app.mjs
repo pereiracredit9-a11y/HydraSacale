@@ -73,9 +73,9 @@ import { vFerramentas } from "./ferramentas-view.mjs?v=2";
 // Área privada: Painel, Hydra Priv, Remarketing, Machine Studio e Bot Telegram
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.
 const HOST = String(location.hostname || "");
-const AREA_PRIVADA = /^privado\./i.test(HOST) || /^\/privado\/?$/i.test(location.pathname || "");
+const AREA_PRIVADA = /^(hydrapriv|privado)\./i.test(HOST) || /^\/privado\/?$/i.test(location.pathname || "");
 const ABAS_PRIVADAS = ["priv-painel", "bio-priv", "redirecionador", "clientes", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
-const HOST_PRINCIPAL = HOST.replace(/^privado\./i, "") || "127.0.0.1";
+const HOST_PRINCIPAL = HOST.replace(/^(hydrapriv|privado)\./i, "") || "127.0.0.1";
 function prepararArea() {
   if (document.documentElement?.dataset) document.documentElement.dataset.area = AREA_PRIVADA ? "privada" : "estudio";
   const menu = document.querySelector("#menuLateral");
