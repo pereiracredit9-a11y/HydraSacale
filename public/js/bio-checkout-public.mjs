@@ -145,8 +145,8 @@ function statusPix(estado,t){
   for(const campo of ['bioCheckoutPreco','bioCheckoutSubtotal','bioCheckoutTotal','bioCheckoutMobileTotal'])by(campo).textContent=valor;
   const destino=pix?'Pix':revolut?'Revolut':new URL(link).hostname;
   by('bioCheckoutGateway').textContent=destino;
-  by('bioCheckoutMetodo').textContent=pix?'Pix':'Cartão ou métodos do provedor';
-  by('bioCheckoutBandeiras').hidden=!!pix;
+  by('bioCheckoutMetodo').textContent=pix?'Pix':'Checkout do gateway';
+  by('bioCheckoutBandeiras').hidden=true;
   by('bioCheckoutInstrucao').textContent=pix?'Toque em Gerar Pix: o QR Code e o código copia e cola aparecem aqui na tela.':'Seu e-mail e os dados de pagamento serão solicitados no ambiente seguro na próxima etapa.';
   by('bioCheckoutPix').hidden=true;by('bioCheckoutPixCodigo').value='';by('bioCheckoutPixQR').replaceChildren();
   exibir('bioCheckoutGatewayBloco',false);exibir('bioCheckoutGatewayFallback',false);

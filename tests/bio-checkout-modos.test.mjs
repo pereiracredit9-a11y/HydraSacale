@@ -28,7 +28,7 @@ test('página pública traz os dois modos com os mesmos elementos de sempre',()=
 test('checkout público nunca pede dados de cartão e o servidor recusa o corpo',async()=>{
  const html=vCheckoutInternacional(pagina());
  assert.doesNotMatch(html,/autocomplete="cc-|name="card|name="cvv|type="tel"[^>]*cart/i);
- assert.match(html,/não pede dados de cartão/);
+ assert.match(html,/nenhum dado de cartão passa por esta página/);
  const pagamentos={async criarNaPagina(){throw Error('não deveria criar cobrança');}};
  const pg={id:'p',usuario_id:'dono',config:{botoes:[pix],pagamento:{provedor:'nxgate',gateway:'nxgate',ambiente:'producao'}}};
  await assert.rejects(sessaoCheckout({pagina:pg,corpo:{plano:'pix1',card_number:'4111111111111111'},pagamentos,origem:'o'}),e=>e.status===400&&/cartão/.test(e.message));
