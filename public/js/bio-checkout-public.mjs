@@ -147,7 +147,7 @@ function statusPix(estado,t){
   const campoDestino=by('bioCheckoutGateway');if(campoDestino)campoDestino.textContent=destino;
   by('bioCheckoutMetodo').textContent=pix?'Pix':'Checkout do gateway';
   by('bioCheckoutBandeiras').hidden=true;
-  by('bioCheckoutInstrucao').textContent=pix?'Toque em Gerar Pix: o QR Code e o código copia e cola aparecem aqui na tela.':'Seu e-mail e os dados de pagamento serão solicitados no ambiente seguro na próxima etapa.';
+  by('bioCheckoutInstrucao').textContent=pix?'Nada para preencher: clique em Gerar Pix, pague no app do seu banco e o acesso é liberado na hora.':'Você vai para o ambiente seguro do gateway para concluir o pagamento.';
   by('bioCheckoutPix').hidden=true;by('bioCheckoutPixCodigo').value='';by('bioCheckoutPixQR').replaceChildren();
   exibir('bioCheckoutGatewayBloco',false);exibir('bioCheckoutGatewayFallback',false);
   statusPix('aguardando','Aguardando pagamento');exibir('bioCheckoutPixVerificar',false);exibir('bioCheckoutPixTempo',false);pararTempo();

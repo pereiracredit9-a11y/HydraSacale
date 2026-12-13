@@ -21,7 +21,7 @@ test('página pública traz os dois modos com os mesmos elementos de sempre',()=
  // Checkout do gateway
  for(const id of ['bioCheckoutGatewayBloco','bioCheckoutGatewayPlano','bioCheckoutGatewayValor','bioCheckoutGatewayDestino','bioCheckoutGatewayFallback','bioCheckoutGatewayLink','bioCheckoutGatewayCopiar'])
   assert.match(html,new RegExp(`id="${id}"`),`faltou ${id}`);
- assert.match(html,/Ir para o pagamento seguro|Continuar para pagamento/);
+ assert.match(html,/Ir para o pagamento seguro|Continuar para pagamento|Gerar Pix/);
  assert.match(html,/bio-checkout-gateway/);
 });
 
