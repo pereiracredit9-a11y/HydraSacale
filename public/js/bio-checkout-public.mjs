@@ -187,7 +187,7 @@ function statusPix(estado,t){
    throw Error('Este plano não oferece cobrança automática. Escolha outro método de pagamento.');
   }catch(err){
    if(token===seq){
-    aviso(err.message);
+    aviso(amigavel(err.message));
     // Link recusado: o comprador continua com um caminho visível para pagar.
     if(atual&&!pix){marcarModo('gateway','Checkout do gateway');fallbackGateway(err.message,'');}
    }
