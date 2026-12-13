@@ -8,6 +8,17 @@ const num = (n) => Number(n || 0).toLocaleString("pt-BR");
 const brl = (c) => (Number(c || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
 const diaCurto = (iso) => { const [, m, d] = String(iso).split("-"); return `${d}/${m}`; };
+// Data e hora do último pagamento, no relógio de Brasília (o servidor roda em UTC).
+function diaEHora(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t - 3 * 3600000), agora = new Date(Date.now() - 3 * 3600000);
+  const dia = d.toISOString().slice(0, 10), hoje = agora.toISOString().slice(0, 10);
+  const ontem = new Date(agora.getTime() - 86400000).toISOString().slice(0, 10);
+  const dd = String(d.getUTCDate()).padStart(2, "0"), mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const rotulo = dia === hoje ? "hoje" : dia === ontem ? "ontem" : `${dd}/${mm}`;
+  return `${rotulo} às ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
 function grafico(serie, esc) {
   if (!serie?.length) return `<div class="pbm-grafico-vazio">${mascote('media', 72)}<p>Os números do período aparecem aqui assim que a sua página receber visitas.</p></div>`;
   const W = 700, H = 280, pad = 28, n = serie.length, max = Math.max(3, ...serie.map((s) => Math.max(s.visitantes, s.pix, s.pagos)));
@@ -38,6 +49,22 @@ export function vPainelPriv(S, esc) {
     </div>
     <div class="pbm-cena" aria-hidden="true">${mascote('views', 104, 'pbm-bot-grande')}${mascote('curtidas', 64, 'pbm-bot-par')}<span class="pbm-fala">${t.ativas ? 'Tudo no ar, sem rodeios.' : 'Publique a primeira página.'}</span></div>
   </header>
+
+  <section class="pbm-ultimo ${d.ultimoPagamento ? "tem" : "sem"}" aria-label="Último pagamento recebido">
+    ${d.ultimoPagamento ? `<span class="pbm-ultimo-icone" aria-hidden="true">${mascote("gosto", 46)}</span>
+    <div class="pbm-ultimo-dados">
+      <span class="pbm-eyebrow">ÚLTIMO PAGAMENTO RECEBIDO</span>
+      <b>${brl(d.ultimoPagamento.centavos)}</b>
+      <small>${esc(diaEHora(d.ultimoPagamento.em))}${d.ultimoPagamento.titulo ? " · " + esc(d.ultimoPagamento.titulo) : ""}${d.ultimoPagamento.pagina ? " · " + esc(d.ultimoPagamento.pagina) : ""}</small>
+    </div>
+    <a class="btn sm" href="#transacoes">Ver extrato</a>` : `<span class="pbm-ultimo-icone" aria-hidden="true">${mascote("tracker", 46)}</span>
+    <div class="pbm-ultimo-dados">
+      <span class="pbm-eyebrow">ÚLTIMO PAGAMENTO RECEBIDO</span>
+      <b>—</b>
+      <small>Nenhum Pix confirmado ainda. A primeira venda cai aqui com data e hora.</small>
+    </div>
+    <a class="btn sm" href="#transacoes">Ver extrato</a>`}
+  </section>
 
   <section class="pbm-kpis" aria-label="Indicadores">
     ${kpi('posts', "Telas ativas", `${num(t.ativas)}<em> / ${num(t.total)}</em>`, t.total ? "páginas publicadas no ar" : "publique sua primeira página", t.ativas ? "ok" : "", "Quantas das suas páginas de venda estão publicadas e abertas ao público.")}

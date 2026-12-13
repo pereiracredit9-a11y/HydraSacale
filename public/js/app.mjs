@@ -9,6 +9,7 @@ import {vMachine,instalarMachine,carregarMachine} from './machine-studio-view.mj
 import { urlEmbedInstagram, ativarEmbedReel } from './instagram-embed.mjs';
 import {vClientesBio,desenharCalorBio,csvClientes} from "./bio-clients-v2.mjs";
 import {vPainelPriv} from "./bio-dashboard-view.mjs";
+import {vTransacoesPriv} from "./bio-transacoes-view.mjs";
 import {iniciarGlobo} from "./bio-globe.mjs?v=2";
 import {iniciarPeriodoPriv} from "./bio-period-picker.mjs";
 const atividade=criarAtividade(),recuoDm=criarRecuo();atividade.observar(window,document);
@@ -74,7 +75,7 @@ import { vFerramentas } from "./ferramentas-view.mjs?v=2";
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.
 const HOST = String(location.hostname || "");
 const AREA_PRIVADA = /^(hydrapriv|privado)\./i.test(HOST) || /^\/privado\/?$/i.test(location.pathname || "");
-const ABAS_PRIVADAS = ["priv-painel", "bio-priv", "redirecionador", "clientes", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
+const ABAS_PRIVADAS = ["priv-painel", "transacoes", "bio-priv", "redirecionador", "clientes", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
 const HOST_PRINCIPAL = HOST.replace(/^(hydrapriv|privado)\./i, "") || "127.0.0.1";
 function prepararArea() {
   if (document.documentElement?.dataset) document.documentElement.dataset.area = AREA_PRIVADA ? "privada" : "estudio";
@@ -97,7 +98,7 @@ function prepararArea() {
   });
   menu.querySelectorAll(".nav-grupo").forEach((g) => (g.style.display = "none"));
   // Painel abre a área: as abas privadas sobem para o topo nesta ordem.
-  const ordem = ["priv-painel", "bio-priv", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
+  const ordem = ["priv-painel", "transacoes", "bio-priv", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
   const abas = ordem.map((a) => menu.querySelector(`.aba[data-aba="${a}"]`)).filter(Boolean);
   abas.forEach((b) => menu.appendChild(b));
   const nome = document.querySelector("#marcaNome");
@@ -147,7 +148,7 @@ const S = {
   },
   storiesFila: [], storyAgendamentos: [], storyAgendamentosErro: "",
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, ftCat:"todas", remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
+  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, transacoes:null, transacoesDias:7, transacoesFiltro:"todos", ftCat:"todas", remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -266,6 +267,7 @@ instalarSincronizacaoFotos(S,api,{atualizar:()=>{if(S.aba!=='criador')render();}
 instalarMachine(S,api,render,aviso);
 const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
 async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+encodeURIComponent(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
+async function carregarTransacoes(){const pedido={carregando:true};S.transacoes=pedido;render();try{const r=await api("bio-priv/transacoes?dias="+encodeURIComponent(S.transacoesDias||7));if(S.transacoes===pedido)S.transacoes=r;}catch(e){if(S.transacoes===pedido)S.transacoes={erro:e.message};}if(S.aba==="transacoes")render();}
 function rmLer(){const dono="foxpriv-rm-"+(S.loginUsuario?.id||"local");if(!S.rmModelos){try{S.rmModelos=JSON.parse(lerLocal(dono+"-msg")||"{}");}catch{S.rmModelos={};}}if(!S.rmFeitos){try{S.rmFeitos=JSON.parse(lerLocal(dono+"-feitos")||"{}");}catch{S.rmFeitos={};}}return dono;}
 async function carregarBotsEntrega(){S.bioBots=null;try{const r=await api("telegram");S.bioBots=(r.bots||[]).map(b=>({id:b.id,nome:b.nome,username:b.username}));}catch{S.bioBots=[];}if(S.aba==="bio-priv")render();}
 async function carregarRemarketing(){rmLer();const pedido={carregando:true};S.remarketing=pedido;render();try{const r=await api("bio-priv/remarketing");if(S.remarketing===pedido)S.remarketing=r;}catch(e){if(S.remarketing===pedido)S.remarketing={erro:e.message};}if(S.aba==="remarketing")render();}
@@ -2467,12 +2469,12 @@ function render() {
   tela.setAttribute?.("data-aba", S.aba);
   pintarStatusOperacao();
   if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Acervo", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", redirecionador:"Redirecionador", "priv-painel":"Painel Priv", remarketing:"Remarketing", ferramentas:"Ferramentas", storylink: "Story com link", "reels-massa": "Biblioteca", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração", proxies: "Proxies", navegadores: "Navegadores anti-detect", criador: "Criador de contas" }[S.aba] || "Hydra Scale";
+    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Acervo", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", redirecionador:"Redirecionador", "priv-painel":"Painel Priv", transacoes:"Transações", remarketing:"Remarketing", ferramentas:"Ferramentas", storylink: "Story com link", "reels-massa": "Biblioteca", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração", proxies: "Proxies", navegadores: "Navegadores anti-detect", criador: "Criador de contas" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),remarketing:()=>vRemarketing(S,esc), ferramentas:()=>vFerramentas(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),transacoes:()=>vTransacoesPriv(S,esc),remarketing:()=>vRemarketing(S,esc), ferramentas:()=>vFerramentas(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   limparPrivVisual();
@@ -2546,6 +2548,7 @@ if (S.aba === "proxies") montarProxies(S, aviso, api);
   if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();
+  if(S.aba==="transacoes" && S.transacoes===null)carregarTransacoes();
   if(S.aba==="redirecionador")redirecionadorPainel.garantir();else redirecionadorPainel.sair();
   if(S.aba==="remarketing" && S.remarketing===null)carregarRemarketing();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
@@ -2763,6 +2766,9 @@ document.addEventListener("click", async (ev) => {
   if(a==="rmExportar"){const lista=contatosDoSegmento(S.remarketing,S.rmSeg);if(!lista.length)return;const u=URL.createObjectURL(new Blob([csvRemarketing(lista)],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");link.href=u;link.download="Remarketing-Hydra-Priv.csv";link.click();setTimeout(()=>URL.revokeObjectURL(u),30000);return;}
   if(a==="privPeriodo"){S.privDias=el.dataset.dias||7;S.privPainel=null;return carregarPrivPainel();}
   if(a==="privAtualizar"){S.privPainel=null;return carregarPrivPainel();}
+  if(a==="transPeriodo"){S.transacoesDias=el.dataset.dias||7;S.transacoes=null;return carregarTransacoes();}
+  if(a==="transFiltro"){S.transacoesFiltro=el.dataset.filtro||"todos";return render();}
+  if(a==="transAtualizar"){S.transacoes=null;return carregarTransacoes();}
   // "clientesPagina" tem dois usos: trocar a página rastreada (data-id) e paginar a tabela (data-pagina).
   if(a==="clientesPagina"){
     if(el.dataset.pagina!==undefined){S.clientesPagina=Math.max(0,Number(el.dataset.pagina)||0);render();return;}

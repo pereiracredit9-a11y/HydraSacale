@@ -49,7 +49,7 @@
     },
     {
       "src": "/",
-      "dest": "/public/conheca-mono.html"
+      "dest": "/server.mjs"
     },
     {
       "src": "/painel/?",

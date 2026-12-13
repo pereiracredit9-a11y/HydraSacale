@@ -185,4 +185,77 @@
   .pbm-mini{grid-template-columns:minmax(0,1fr)}
   .pbm-telas li{grid-template-columns:auto minmax(0,1fr);row-gap:4px}
 }
+/* último pagamento recebido (cartão do painel) */
+.pbm-ultimo{display:flex;align-items:center;gap:16px;padding:16px 20px;border:1.5px solid #ffffff1c;border-radius:22px;background:linear-gradient(118deg,#17171b,#101013 62%)}
+.pbm-ultimo.tem{border-color:#3ecf8e3d;background:linear-gradient(118deg,#13221b,#101013 60%)}
+.pbm-ultimo-icone{flex:none;display:grid;place-items:center}
+.pbm-ultimo-dados{display:grid;gap:2px;min-width:0;flex:1}
+.pbm-ultimo-dados b{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.04em;line-height:1.06;color:#f1f1f4;font-variant-numeric:tabular-nums}
+.pbm-ultimo.tem .pbm-ultimo-dados b{color:#9ff0c8}
+.pbm-ultimo-dados small{font-size:12px;color:#9b9ba6;line-height:1.45;overflow-wrap:anywhere}
+.pbm-ultimo .btn{flex:none;text-decoration:none}
+
+/* transações */
+.trx-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.trx-filtros button{height:38px;padding:0 15px;border:1px solid #ffffff1c;border-radius:999px;background:#141418;color:#b9b9c2;font:700 12.5px/1 inherit;cursor:pointer;transition:background .16s,color .16s,border-color .16s}
+.trx-filtros button:hover{border-color:#ffffff3d;color:#f1f1f4}
+.trx-filtros button.sel{background:#f1f1f4;border-color:#f1f1f4;color:#111114}
+.trx-filtros .trx-refresh{margin-left:auto;width:40px;padding:0;font-size:16px;line-height:1}
+.trx-grafico{max-height:210px}
+.trx-vazio{padding:22px 12px}
+.trx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.trx-chips button{height:32px;padding:0 12px;border:1px solid #ffffff1a;border-radius:999px;background:#ffffff05;color:#a6a6b2;font:700 11.5px/1 inherit;cursor:pointer}
+.trx-chips button:hover{color:#f1f1f4;border-color:#ffffff33}
+.trx-chips button.sel{background:#ffffff14;border-color:#ffffff45;color:#f1f1f4}
+.trx-tabela-caixa{min-width:0}
+.trx-cab-linha,.trx-linha{display:grid;grid-template-columns:78px minmax(0,1.5fr) minmax(0,1fr) 104px 92px 104px;gap:12px;align-items:center}
+.trx-cab-linha{padding:0 12px 8px;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8f8f9b}
+.trx-lista{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.trx-linha{padding:11px 12px;border:1px solid #ffffff12;border-radius:15px;background:#ffffff05;min-width:0}
+.trx-linha.st-pago{border-color:#3ecf8e2e;background:#3ecf8e0d}
+.trx-linha.st-aguardando{border-color:#f2b45a26;background:#f2b45a0a}
+.trx-linha.st-falha,.trx-linha.st-expirado{border-color:#ff6b6b1f;background:#ff6b6b08}
+.trx-quando{display:grid;gap:1px}
+.trx-quando b{font-size:12.5px;font-weight:800;color:#f1f1f4}
+.trx-quando span{font-size:11px;color:#9b9ba6;font-variant-numeric:tabular-nums}
+.trx-plano{display:grid;gap:2px;min-width:0}
+.trx-plano b{font-size:13px;font-weight:700;color:#f1f1f4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trx-plano small,.trx-pagina small{font-size:10.5px;color:#8f8f9b;line-height:1.35}
+.trx-pagina{display:grid;gap:1px;min-width:0}
+.trx-pagina span{font-size:12px;color:#c9c9d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trx-status{display:flex}
+.trx-selo{display:inline-flex;align-items:center;height:24px;padding:0 10px;border:1px solid #ffffff26;border-radius:999px;background:#ffffff0a;font-size:10.5px;font-weight:800;letter-spacing:.03em;color:#cfcfda;white-space:nowrap}
+.trx-selo.pago{border-color:#3ecf8e55;background:#3ecf8e1a;color:#9ff0c8}
+.trx-selo.aguardando{border-color:#f2b45a55;background:#f2b45a14;color:#ffd9a1}
+.trx-selo.falha,.trx-selo.expirado{border-color:#ff6b6b4d;background:#ff6b6b14;color:#ffb8b8}
+.trx-selo.reembolsado{border-color:#c9b6ff4d;background:#c9b6ff14;color:#ded1ff}
+.trx-id code{font-size:11px;color:#8f8f9b;background:none;padding:0}
+.trx-valor{display:flex;align-items:baseline;justify-content:flex-end;gap:4px}
+.trx-valor b{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:14.5px;font-weight:800;color:#f1f1f4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.trx-linha.st-pago .trx-valor b{color:#9ff0c8}
+.trx-valor small{font-size:10px;color:#8f8f9b}
+
+@media(max-width:960px){
+  .trx-cab-linha{display:none}
+  .trx-linha{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"plano valor" "pagina status" "quando id";gap:8px 12px;padding:13px 14px;border-radius:16px}
+  .trx-plano{grid-area:plano}
+  .trx-valor{grid-area:valor}
+  .trx-pagina{grid-area:pagina}
+  .trx-status{grid-area:status;justify-content:flex-end}
+  .trx-quando{grid-area:quando;display:flex;align-items:baseline;gap:5px}
+  .trx-id{grid-area:id;text-align:right}
+  .trx-plano b{white-space:normal}
+}
+@media(max-width:560px){
+  .pbm-ultimo{flex-wrap:wrap;gap:12px;padding:15px 16px}
+  .pbm-ultimo-dados{flex:1 1 calc(100% - 70px)}
+  .pbm-ultimo .btn{width:100%;justify-content:center;text-align:center}
+  .trx-filtros{gap:6px}
+  .trx-filtros button{height:36px;padding:0 12px;font-size:12px;flex:1 1 auto;min-width:0}
+  .trx-filtros .trx-refresh{flex:0 0 40px;margin-left:0}
+  .trx-chips{width:100%}
+  .trx-chips button{flex:1 1 auto;min-width:0;padding:0 10px}
+}
+@media(prefers-reduced-motion:reduce){.trx-filtros button{transition:none}}
+
 @media(prefers-reduced-motion:reduce){.pbm-kpi,.pbm-kpi .hb .mb-bot{transition:none}}

@@ -1333,7 +1333,16 @@ function rotas(ref, dependencies = {}) {
           if(m==="GET" && seg[1]==="dashboard"){
             const filtro=url.searchParams.get("dias")||7,jan=janelaPainel(({1:"24h",7:"7d",30:"30d"})[filtro]||filtro),owner=contextoHTTP.getStore().owner;
             const {pedidos}=await pagamentos.store.dados(owner,jan.desde,{ambiente:"producao",ate:jan.ate});
-            res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.dashboard(owner,filtro,pedidos));
+            const ultimoPagamento=await pagamentos.store.ultimoPago(owner).catch(()=>null);
+            res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.dashboard(owner,filtro,pedidos,{ultimoPagamento}));
+          }
+          if(m==="GET" && seg[1]==="transacoes"){
+            const bruto=String(url.searchParams.get("dias")||7),owner=contextoHTTP.getStore().owner;
+            let filtro=({1:"24h",7:"7d",30:"30d"})[bruto]||bruto;
+            if(bruto==="90"||bruto==="todos"){const fim=new Date(Date.now()-3*3600000).toISOString().slice(0,10),ini=new Date(Date.now()-3*3600000-(bruto==="90"?90:365)*86400000).toISOString().slice(0,10);filtro=ini+".."+fim;}
+            const jan=janelaPainel(filtro);
+            const {pedidos}=await pagamentos.store.dados(owner,jan.desde,{ambiente:"producao",ate:jan.ate});
+            res.setHeader("Cache-Control","no-store, private");return responder(res,200,await bioGrowth.listarTransacoes(owner,{jan,pedidos}));
           }
           if(seg[1]==="redirecionadores"){
             if(m==="POST"&&seg[2]==="midia")return responder(res,201,await salvarMidia(integracoes,contextoHTTP.getStore().owner,String(req.headers["content-type"]||"").split(";")[0],await lerCorpo(req,500*1024)));
