@@ -11,7 +11,6 @@
 :where(:root[data-theme="monobots"]) .phone-3d{background:linear-gradient(155deg,#3c3947 0%,#191820 40%,#090909 100%)}
 :where(:root[data-theme="monobots"]) .phone-notch{background:#040404}
 :where(:root[data-theme="monobots"]) .phone-camera{border-radius:50%;background:#1a1a1a;border:1px solid #2d2d2d}
-:where(:root[data-theme="monobots"]) .ig-avatar{background:linear-gradient(45deg,#f59e0b,#ec4899,#7b7b7b)}
 :where(:root[data-theme="monobots"]) .ig-avatar.micro{background:#545454}
 :where(:root[data-theme="monobots"]) .ig-post-autor span{color:#a2a2a2}
 :where(:root[data-theme="monobots"]) .ig-post-midia{background:linear-gradient(135deg,#222222,#171717);color:#d4d4d4}
@@ -124,6 +123,60 @@
 @media(max-width:860px){:where(:root[data-theme="monobots"]) .adm-nav button[aria-selected=true]{background:#616161}}
 :where(:root[data-theme="monobots"]) .adm-senha-nova{border-radius:12px;background:#1b1b1b;border:1px solid #89898966}
 :where(:root[data-theme="monobots"]) .adm-senha-nova code{background:#0e0e0e}
+:where(:root[data-theme="monobots"]) .navegador-caixa{border:1px solid var(--card-border, #303030)}
+:where(:root[data-theme="monobots"]) .navegador-passos b{color:var(--texto, #eaeaea)}
+:where(:root[data-theme="monobots"]) .sticker-tile-texto{color:#7f7f7f;box-shadow:inset 0 0 0 2px rgba(127,127,127,.4)}
+:where(:root[data-theme="monobots"]) .mencao-figurinha-pilula{color:#181818}
+:where(:root[data-theme="monobots"]) .terminal{background:#0f0f0f}
+:where(:root[data-theme="monobots"]) .terminal-topo small{color:#a2a2a2}
+:where(:root[data-theme="monobots"]) .terminal-linha{color:#d4d4d4}
+:where(:root[data-theme="monobots"]) .terminal-tipo.info{color:#b1b1b1}
+:where(:root[data-theme="monobots"]) .aparelho-cena{background:radial-gradient(120% 90% at 50% 0%, rgba(121,121,121,.13), rgba(255, 255, 255, .02) 62%)}
+:where(:root[data-theme="monobots"]) .aparelho-glow{background:radial-gradient(circle, rgba(121,121,121,.4), transparent 68%)}
+:where(:root[data-theme="monobots"]) .aparelho-moldura{background:linear-gradient(155deg, #4d5468, #1f1f1f 52%, #101010)}
+:where(:root[data-theme="monobots"]) .aparelho-botao{background:linear-gradient(180deg, #5c6479, #2f2f2f)}
+:where(:root[data-theme="monobots"]) .aparelho-tela{background:radial-gradient(120% 80% at 18% 0%, #252525, #0c0c0c 64%)}
+:where(:root[data-theme="monobots"]) .aparelho-notch{background:#050505}
+:where(:root[data-theme="monobots"]) .aparelho-barra{color:#d4d4d4}
+:where(:root[data-theme="monobots"]) .aparelho-avatar{background:linear-gradient(140deg, #7b7b7b, #c1c1c1)}
+:where(:root[data-theme="monobots"]) .aparelho-app-texto b{color:#f4f4f4}
+:where(:root[data-theme="monobots"]) .aparelho-hash code{color:#c8c8c8}
+:where(:root[data-theme="monobots"]) .aparelho-cena.ios .aparelho-hash code{color:#b8b8b8}
+:where(:root[data-theme="monobots"]) .aparelho-dados b{color:#ebebeb}
+:where(:root[data-theme="monobots"]) .ig-perfil{background:#111111}
+:where(:root[data-theme="monobots"]) .ig-topo b{color:#f4f4f4}
+:where(:root[data-theme="monobots"]) .ig-voltar,:where(:root[data-theme="monobots"]) .ig-menu{color:#d4d4d4}
+:where(:root[data-theme="monobots"]) .ig-avatar{background:#111111}
+:where(:root[data-theme="monobots"]) .ig-vazio{color:#d4d4d4;background:linear-gradient(140deg, #2d2d2d, #272727)}
+:where(:root[data-theme="monobots"]) .ig-numeros b{color:#f4f4f4}
+:where(:root[data-theme="monobots"]) .ig-numeros span{color:#a2a2a2}
+:where(:root[data-theme="monobots"]) .ig-nome{color:#f4f4f4}
+:where(:root[data-theme="monobots"]) .ig-categoria{color:#a2a2a2}
+:where(:root[data-theme="monobots"]) .ig-link{color:#c8c8c8}
+:where(:root[data-theme="monobots"]) .ig-post{background:linear-gradient(140deg, #242424, #171717)}
+:where(:root[data-theme="monobots"]) .simultaneas.ativa{background:rgba(121,121,121,.07);border-color:rgba(121,121,121,.32)}
+:where(:root[data-theme="monobots"]) .simultaneas-chip.ativa{background:rgba(121,121,121,.18);border-color:rgba(121,121,121,.55)}
+:where(:root[data-theme="monobots"]) .simultaneas-chip.ativa small{color:#d3d3d3}
+:where(:root[data-theme="monobots"]) .simultaneas .aviso-proxy a{color:#c1c1c1}
+:where(:root[data-theme="monobots"]) .simultaneas-livre input:focus-visible{outline:2px solid rgba(121,121,121,.7);outline-offset:1px}
+:where(:root[data-theme="monobots"]) .simultaneas-livre.ativa{border-color:rgba(121,121,121,.55);background:rgba(121,121,121,.14)}
+:where(:root[data-theme="monobots"]) .api-oficial-admin summary{color:var(--texto-2, #d4d4d4)}
+:where(:root[data-theme="monobots"]) .bib-secao:has(.bib-topo-secao[data-cor="roxo"]){--bib-cor:#989898}
+:where(:root[data-theme="monobots"]) .bib-secao:has(.bib-topo-secao[data-cor="azul"]){--bib-cor:#9d9d9d}
+:where(:root[data-theme="monobots"]) .bib-f-foto::before{background:#9d9d9d}
+:where(:root[data-theme="monobots"]) .bib-f-carrossel::before{background:#a1a1a1}
+:where(:root[data-theme="monobots"]) .bib-rev-cabeca{background:radial-gradient(90% 120% at 100% 0%, #9898981f, transparent 58%),
+    radial-gradient(70% 100% at 0% 100%, #9d9d9d14, transparent 60%),
+    #0e0e10}
+:where(:root[data-theme="monobots"]) .bib-rev-cabeca h1 span{color:#989898}
+:where(:root[data-theme="monobots"]) .bib-hero-fala{background:radial-gradient(120% 120% at 0% 0%, #9898982e, transparent 60%),
+    linear-gradient(180deg, #1a1a1a, #131317)}
+:where(:root[data-theme="monobots"]) .bib-hero-fala h2 small{color:#b8b8b8}
+:where(:root[data-theme="monobots"]) .bib-hero .bib-semana i{background:linear-gradient(180deg, #bdbdbd, #787878)}
+:where(:root[data-theme="monobots"]) .bib-cartao-formato.bib-f-foto{color:#b8b8b8}
+:where(:root[data-theme="monobots"]) .bib-cartao-formato.bib-f-carrossel{color:#b6b6b6}
+:where(:root[data-theme="monobots"]) .bib-ponto.bib-f-foto{background:#9d9d9d}
+:where(:root[data-theme="monobots"]) .bib-ponto.bib-f-carrossel{background:#a1a1a1}
 :where(:root[data-theme="monobots"]) .cln2{--ln:#a5a5a524;--mut:#9b9b9b}
 :where(:root[data-theme="monobots"]) .cln-av{border-radius:50%;background:linear-gradient(135deg,#434343,#212121);border:1px solid #a5a5a540}
 :where(:root[data-theme="monobots"]) .cln-mae{background:radial-gradient(120% 140% at 0 0,#f5c4532e,transparent 55%),linear-gradient(160deg,#1a1608,#101010)}
@@ -721,6 +774,7 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .dash .dash-account-seal{background:#151515}
 :where(:root[data-theme="monobots"]) .dash .dash-account-card footer a{color:#c2c2c2}
 :where(:root[data-theme="monobots"]) .dash-edit-user-form label span:focus-within{border-color:#a8a8a8}
+:where(:root[data-theme="monobots"]) .dash-idioma button:hover{color:#f0f0f0}
 :where(:root[data-theme="monobots"]) .rg{--rg-fraco:#d0d0d0}
 :where(:root[data-theme="monobots"]) .rg-degrau.d2{--rg-luz:rgba(228,228,228,.24)}
 :where(:root[data-theme="monobots"]) .rg-inicial{background:linear-gradient(145deg,#4a4258,#212121)}
@@ -751,7 +805,28 @@ html:where([data-theme="monobots"]){background:#060606}
 :where(:root[data-theme="monobots"]) .lb-studio .lb-variacao select{background:#121212;color:#e7e7e7}
 :where(:root[data-theme="monobots"]) .lb-studio .lb-sep-chip b{color:#ededed}
 :where(:root[data-theme="monobots"]) #dashRaiz .dash-camp-edicao input:focus{outline:2px solid #b1b1b1;outline-offset:1px}
+:where(:root[data-theme="monobots"]) #libraryStudio [data-cor="roxo"]{--cor:#858585}
+:where(:root[data-theme="monobots"]) #libraryStudio [data-cor="azul"]{--cor:#909090}
+:where(:root[data-theme="monobots"]) #libraryStudio .lb-camp-azul{--camp-cor:#909090}
+:where(:root[data-theme="monobots"]) #libraryStudio .lb-camp-pill.azul{background:#90909022;color:#c0c0c0;border-color:#90909055}
+:where(:root[data-theme="monobots"]) #libraryStudio .lb-story-link a{color:#b8b8b8;border-bottom:1px solid #b8b8b844}
+:where(:root[data-theme="monobots"]) #libraryStudio .lb-story-link a:hover{border-bottom-color:#b8b8b8}
+:where(:root[data-theme="monobots"]) #libraryStudio .lb-pilha-rosto{color:#e7e7e7}
 @media (max-width: 599px){:where(:root[data-theme="monobots"]) #dashRaiz .dash-kpis > article:nth-child(1){background:linear-gradient(145deg, #474747, #272727) !important;border-color:#adadad55}}
 @media (max-width: 599px){:where(:root[data-theme="monobots"]) #dashRaiz .dash-kpis > article:nth-child(2){background:linear-gradient(145deg, #474747, #282828) !important;border-color:#9a9a9a55}}
 @media (max-width: 599px){:where(:root[data-theme="monobots"]) #dashRaiz .dash-kpis > article:nth-child(6){background:linear-gradient(145deg, #454545, #282828) !important;border-color:#9c9c9c55}}
 @media (max-width: 599px){:where(:root[data-theme="monobots"]) #dashRaiz .dash-kpis > article > small{color:#dbdbdb}}
+:where(:root[data-theme="monobots"]) .topo{--nav-ink:#d3d3d3;--nav-orbit:#b0b0b0}
+:where(:root[data-theme="monobots"]) #menuLateral [data-grupo=inicio]{--group:#b1b1b1}
+:where(:root[data-theme="monobots"]) #menuLateral [data-grupo=automatizar]{--group:#bcbcbc}
+html:where([data-theme="monobots"]):root .topo #menuLateral .aba[aria-selected=true]{background:linear-gradient(105deg,color-mix(in srgb,var(--group,#b0b0b0) 17%,#131313),#1a1a1a)!important;border-color:color-mix(in srgb,var(--group,#b0b0b0) 28%,transparent)!important}
+html:where([data-theme="monobots"]):root .topo #menuLateral .aba[aria-selected=true]::before{background:var(--group,#b0b0b0)!important}
+html:where([data-theme="monobots"]):root .topo #menuLateral .aba-beta{color:#c9c9c9!important;background:#9a9a9a21!important}
+html:where([data-theme="monobots"]):root .topo #menuLateral .aba .cont{background:#9e9e9e21!important;color:#d4d4d4!important}
+html:where([data-theme="monobots"]):root .topo #contaAtiva .conta-desconectada .btn{background:#bababa!important;color:#141414!important}
+@media(min-width:801px){html:where([data-theme="monobots"]):root body .topo{background:linear-gradient(172deg,#191919 0,#0f0f0f 26%,#0b0b0b 96%)!important}}
+@media(max-width:800px){html:where([data-theme="monobots"]):root body .topo #menuLateral,html:where([data-theme="monobots"]):root body .topo .topo-dir{background:#111111!important}}
+:where(:root[data-theme="monobots"]) #tela .plano-caixa .cartao.mini{--stat:#b4b4b4}
+:where(:root[data-theme="monobots"]) #tela .plano-caixa .mini:nth-child(2){--stat:#c6c6c6}
+:where(:root[data-theme="monobots"]) #tela .plano-caixa .tabela-plano,:where(:root[data-theme="monobots"]) #tela [data-terminal]{background:#0e0e0e!important}
+:where(:root[data-theme="monobots"]) #tela .plano-caixa .linha-plano.cabeca{background:#1a1a1a!important;color:#bababa!important}

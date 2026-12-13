@@ -6,7 +6,7 @@ if(typeof document!=='undefined'&&!globalThis.__cliSeg){globalThis.__cliSeg=true
 const num=n=>Number(n||0).toLocaleString('pt-BR');
 const quando=s=>s?new Date(s).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const statusNome={visitante:'Anônimo',lead:'Contato',a_entregar:'A entregar',entregue:'Entregue',qualificado:'Qualificado'};
-const rotulos={visita:'Entrou na página',clique:'Tocou / clicou',checkout:'Escolheu um plano','foto-perfil':'Abriu a foto',arraste:'Arrastou o dedo / mouse',rolagem:'Rolou a página','oferta-saida':'Viu a oferta de saída'};
+const rotulos={visita:'Entrou na página',clique:'Tocou / clicou',checkout:'Escolheu um plano','foto-perfil':'Abriu a foto',arraste:'Arrastou o dedo / mouse',rolagem:'Rolou a página','oferta-saida':'Viu a oferta de saída',entrada:'Entrou na página',saida:'Saiu da página'};
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function vMimosBio(mimos,esc){
  const validos=(mimos||[]).filter(m=>m.audio||m.mensagem&&!/^000201/.test(m.mensagem.trim())),recebidos=validos.filter(m=>m.confirmado||!m.verificavel),pendentes=validos.filter(m=>m.verificavel&&!m.confirmado),novos=recebidos.filter(m=>m.status==='novo').length;
@@ -20,7 +20,14 @@ export function vClientesBio(S,esc){
   const r=d.resumo,f=d.funil||{visitas:r.visitantes,planos:r.planos,pixGerados:r.pixGerados,pixCopiados:r.pixCopiados},term=String(S.clientesBusca||'').toLowerCase(),filtro=S.clientesFiltro||'todos';
   const lista=d.clientes.filter(c=>(!term||[c.nome,c.contato,c.canal].some(v=>String(v||'').toLowerCase().includes(term)))&&(filtro==='todos'||filtro==='contatos'&&c.contato||filtro==='anonimos'&&!c.contato||filtro==='a_entregar'&&c.status==='a_entregar'));
   const pagina=Math.min(S.clientesPagina||0,Math.max(0,Math.ceil(lista.length/15)-1)),linhas=lista.slice(pagina*15,pagina*15+15);
-  const alvo=a=>a.startsWith('pix-gerado-')?'Gerou Pix':a.startsWith('pix-copiado-')?'Copiou Pix':a==='foto-perfil'?'Foto do perfil':a==='brinde'?'Material gratuito':a==='oferta-saida'?'Oferta de saída':a.startsWith('botao-')?d.pagina.botoes.find(b=>'botao-'+b.id===a)?.titulo||'Plano':a.startsWith('previa-')?'Foto / vídeo':'Página';
+  // Seção da jornada: o evento de entrada/saída chega como "secao-ofertas-origem-utm-instagram"
+  // ou "secao-planos-ultimo-botao-vip". Traduz para o que a pessoa fez, sem mostrar código.
+  const SECAO={perfil:'perfil',ofertas:'planos',feed:'prévias',brinde:'material gratuito',mimo:'mimo',pagina:'página',topo:'topo'};
+  const alvo=a=>{
+    const s=String(a||''),m=/^secao-([a-z0-9-]+?)(?:-origem-([a-z0-9-]+)|-ultimo-([a-z0-9-]+))?$/.exec(s);
+    if(m){const nome=SECAO[m[1]]||m[1];if(m[2])return 'Entrou por '+nome+' · '+m[2];if(m[3])return 'Saiu em '+nome+' · '+m[3];return 'Seção '+nome;}
+    return s.startsWith('pix-gerado-')?'Gerou Pix':s.startsWith('pix-copiado-')?'Copiou Pix':s==='foto-perfil'?'Foto do perfil':s==='brinde'?'Material gratuito':s==='oferta-saida'?'Oferta de saída':s.startsWith('botao-')?d.pagina.botoes.find(b=>'botao-'+b.id===s)?.titulo||'Plano':s.startsWith('previa-')?'Foto / vídeo':'Página';
+  };
   const elementos=Object.entries(d.elementos||{}).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...elementos.map(([,n])=>n));
   return `<div class="clientes-wrap clientes-v2"><header class="clientes-cab"><div><span class="rotulo">HYDRA PRIV / VISÃO GERAL</span><h1>Do primeiro toque ao Pix.</h1><p>Veja o que chama atenção e como as pessoas avançam. ${esc(d.periodoRotulo||"Últimos 30 dias")}.</p></div><div class="acoes"><button class="btn" data-acao="clientesAtualizar">↻ Atualizar</button><button class="btn" data-acao="clientesExportar">Exportar CSV ↗</button></div></header>
   <div class="clientes-metricas clientes-metricas-funil">${[['Visitantes',r.visitantes,'pessoas na sua página'],['Cliques nos planos',r.planos,'aberturas de checkout'],['Pix gerados',r.pixGerados,'códigos gerados · não pagamentos'],['Contatos',r.leads,'enviados pelo formulário']].map(([label,n,note])=>`<article><span>${label}</span><b>${num(n)}</b><small>${note}</small></article>`).join('')}</div>

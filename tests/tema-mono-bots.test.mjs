@@ -10,14 +10,14 @@ const ESCOPO=':root[data-theme="monobots"]';
 test('toda área do menu real tem bonequinho próprio',async()=>{
   const html=await ler('public/index.html');
   const abas=[...html.matchAll(/<button class="aba"[^>]*data-aba="([\w-]+)"/g)].map(m=>m[1]);
-  assert.ok(abas.length>=19); // Pauta, Canvas, Resultados, Ranking e Clientes saíram do menu
+  assert.ok(abas.length>=11); // o Estúdio ficou com as telas do dia a dia; a área privada tem menu próprio em /privado
   for(const a of abas){assert.ok(AREAS[a],a);assert.ok(FORMAS[AREAS[a][0]],a);}
   assert.equal(new Set(abas.map(a=>AREAS[a][1])).size,abas.length,'cada área com sua cor');
   assert.equal(botDaArea('area-nova').length,2);
 });
 
-test('12 formas e 18 cores',()=>{
-  assert.equal(Object.keys(FORMAS).length,12);assert.equal(CORES.length,18);
+test('16 formas e 18 cores',()=>{
+  assert.equal(Object.keys(FORMAS).length,16);assert.equal(CORES.length,18);
 });
 
 test('só estados vazios e de carregamento ganham decoração; área de soltar arquivo não',()=>{

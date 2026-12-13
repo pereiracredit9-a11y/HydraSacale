@@ -93,6 +93,13 @@ objects.push({path:t.path,bytes:4});await lib.salvar('alice',{id:'col',posts:[{i
 const c=await lib.campanha('alice',{id:'k',colecao:'col',posts:[{id:'p',legenda:'a',variacoes:['b','c',7,'x'.repeat(3000)]}],rotina:r,destinos:[],status:'rascunho'});
 assert.deepEqual(c.campanha.posts[0].variacoes,['b','c']);});
 
+test('a campanha guarda o modo de publicação e a graduação do teste',async()=>{const {lib,objects}=fixture(),m={nome:'a.jpg',bytes:4,tipo:'image/jpeg'},t=await lib.upload('alice',{...m,colecao:'col'});
+objects.push({path:t.path,bytes:4});await lib.salvar('alice',{id:'col',posts:[{id:'p',midias:[{...m,path:t.path}]}]});
+const c=await lib.campanha('alice',{id:'k1',colecao:'col',posts:[{id:'p',legenda:'a'}],rotina:r,destinos:[],status:'rascunho',teste:'alternar',graduacao:'SS_PERFORMANCE'});
+assert.equal(c.campanha.teste,'alternar');assert.equal(c.campanha.graduacao,'SS_PERFORMANCE');
+const d=await lib.campanha('alice',{id:'k2',colecao:'col',posts:[{id:'p',legenda:'a'}],rotina:r,destinos:[],status:'rascunho',teste:'qualquer',graduacao:'X'});
+assert.equal(d.campanha.teste,'normal');assert.equal(d.campanha.graduacao,'MANUAL');});
+
 test('resumo do plano: por dia, por conta e em 7 dias',()=>{const dia=(n,h)=>({quando:'2026-12-'+String(n).padStart(2,'0')+'T'+String(h).padStart(2,'0')+':00'});
 const a=[],b=[];for(let d=1;d<=9;d++){a.push(dia(d,8),dia(d,9));b.push(dia(d,8));}
 const r2=resumoPlano(new Map([['i/a',a],['i/b',b]]));

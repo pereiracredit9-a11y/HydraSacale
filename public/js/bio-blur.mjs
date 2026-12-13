@@ -1,4 +1,12 @@
 export function nivelOfuscacao(v){return Math.max(0,Math.min(100,Math.round(Number(v)||0)));}
+// Desfoque do portão de conteúdo pago (public/js/bio-conversao.mjs). Usa a mesma escala de
+// ofuscação das prévias: 0% fica nítido, 100% quase não deixa ver o conteúdo.
+export function filtroDePortao(nivel){
+  const n=nivelOfuscacao(nivel);
+  if(!n)return{filter:"none",escala:1};
+  const raio=(n/100*14).toFixed(2),saturacao=(1-n/220).toFixed(2);
+  return{filter:`blur(${raio}px) saturate(${saturacao})`,escala:Math.round((1+n/100*.05)*1000)/1000};
+}
 export async function prepararPrevia(file,nivel,progresso=()=>{}){
   nivel=nivelOfuscacao(nivel);
   if(!file || file.size>100*1024*1024)throw Error("Escolha uma imagem ou vídeo de até 100 MB.");

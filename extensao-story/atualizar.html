@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atualizar o Companion · Hydra Scale</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 85% 55% at 50% -12%,#1c1730,#0d0d14 62%) fixed,#0d0d14;color:#f4f4f6;font:14px/1.5 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.pagina{width:min(720px,calc(100% - 32px));margin:0 auto;padding:36px 0 56px}
+header{display:flex;gap:16px;align-items:flex-start;margin-bottom:22px}
+.selo{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(140deg,#2a2340,#171422);border:1px solid #c5b3ff55;color:#c5b3ff;font-size:21px;font-weight:700;box-shadow:0 0 26px #c5b3ff26}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:-.3px}
+header p{margin:0;color:#a2a0b6;font-size:13px;max-width:56ch}
+.cartao{border:1px solid #ffffff14;background:#12121b;border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.versoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#0f0f18}
+.versoes div{display:grid;gap:3px;padding:10px 12px;border-radius:12px;border:1px solid #ffffff0f;background:#0c0c14}
+small{font-size:10px;letter-spacing:1.6px;color:#8b899e;font-weight:700}
+.versoes b{font:600 19px/1.2 "JetBrains Mono",ui-monospace,monospace}
+#versaoNova{color:#c5b3ff}
+h2{margin:0 0 8px;font-size:14px;font-weight:700;color:#e9e7f2}
+.pasta{margin:0 0 12px;color:#a2a0b6;font-size:13px;overflow-wrap:anywhere}
+.pasta[data-ok=true]{color:#9ee6bf}
+.acoes{display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;font-size:13px;font-weight:600;border-radius:11px;padding:11px 16px;cursor:pointer;border:1px solid #ffffff26;background:#191925;color:#f4f4f6;transition:filter .15s,border-color .15s,background .15s}
+button:hover:not(:disabled){border-color:#c5b3ff88;background:#1f1d2e}
+button.principal{background:linear-gradient(135deg,#d7c8ff,#c5b3ff 55%,#a892f0);border-color:#c5b3ff;color:#14121c;box-shadow:0 10px 26px #c5b3ff2e}
+button.principal:hover:not(:disabled){filter:brightness(1.06)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.dica{margin:10px 0 0;color:#7f7d92;font-size:12px;line-height:1.55}
+.barra{position:relative;height:8px;border-radius:99px;background:#1e1d2a;overflow:hidden;margin:10px 0 8px}
+.barra i{position:absolute;top:0;bottom:0;left:0;width:0;background:linear-gradient(90deg,#a892f0,#c5b3ff);transition:width .2s}
+.progresso{margin:0;color:#a2a0b6;font-size:12px;font-family:"JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.aviso{margin:6px 0 0;min-height:20px;font-size:13px;color:#c5b3ff;overflow-wrap:anywhere}
+.aviso[data-erro=true]{color:#ff8b8b}
+.ajuda{background:#101019}
+.ajuda summary{cursor:pointer;color:#a2a0b6;font-size:13px}
+.ajuda p{color:#8b899e;font-size:12.5px;line-height:1.6}
+a.link{color:#c5b3ff}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #c5b3ff;outline-offset:2px}
+[hidden]{display:none!important}
+</style></head>
+<body><main class="pagina">
+<header><span class="selo" aria-hidden="true">↑</span><div><h1>Atualizar o Companion</h1><p>Baixa a versão nova e grava direto na pasta da extensão. Sem baixar e descompactar o ZIP na mão.</p></div></header>
+
+<section class="cartao versoes" aria-label="Versões"><div><small>INSTALADA</small><b id="versaoInstalada">—</b></div><div><small>DISPONÍVEL</small><b id="versaoNova">—</b></div></section>
+
+<section class="cartao" aria-labelledby="tituloPasta"><h2 id="tituloPasta">1 · Pasta da extensão</h2>
+<p class="pasta" id="pastaAtual" role="status" aria-live="polite">Nenhuma pasta escolhida ainda.</p>
+<div class="acoes"><button type="button" id="escolherPasta">Escolher a pasta da extensão</button><button type="button" id="atualizar" class="principal" disabled>Baixar e atualizar</button></div>
+<p class="dica">Escolha a mesma pasta que está carregada em <b>chrome://extensions</b> (a que tem o <b>manifest.json</b>). O Chrome pede a permissão uma vez; depois eu reaproveito nas próximas atualizações.</p></section>
+
+<section class="cartao" id="progressoCartao" hidden aria-labelledby="tituloProgresso"><h2 id="tituloProgresso">2 · Gravando os arquivos</h2>
+<div class="barra" id="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barraPreenchida"></i></div>
+<p class="progresso" id="progressoTexto">Preparando o download…</p></section>
+
+<p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+
+<details class="cartao ajuda"><summary>Prefiro baixar o ZIP na mão</summary>
+<p>O ZIP traz os arquivos na raiz: extraia por cima da pasta da extensão e toque em ⟳ Recarregar em chrome://extensions.</p>
+<a class="link" id="baixarZip" href="#" target="_blank" rel="noopener" hidden>Baixar o ZIP da versão nova</a></details>
+</main>
+<script src="atualizacao-check.js"></script>
+<script src="atualizar.js"></script>
+</body></html>

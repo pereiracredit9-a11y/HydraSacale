@@ -14,7 +14,7 @@ test('todo link de pacote que saiu do deploy é gerado pelo servidor', async () 
   const rotas = JSON.parse(await ler('vercel.json')).routes;
   const zips = (await fs.readdir(new URL('../public/', import.meta.url))).filter(n => /^extensao-story.*\.zip$|-Story-Companion-.*\.zip$/.test(n));
   assert.ok(zips.length);
-  for (const n of zips) assert.equal(rotas.find(r => new RegExp('^' + r.src + '$').test('/' + n))?.dest, '/server.mjs', n);
+  for (const n of zips) assert.equal(rotas.find(r => !r.has && new RegExp('^' + r.src + '$').test('/' + n))?.dest, '/server.mjs', n);
 });
 
 test('a função leva de public só o que o servidor lê', async () => {

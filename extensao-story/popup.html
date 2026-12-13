@@ -1,7 +1,17 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="tema.js"></script><title>Hydra Scale · Companion</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="popup-minimal.css"><link rel="stylesheet" href="popup-tracker.css"><link rel="stylesheet" href="licenca.css"><link rel="stylesheet" href="popup-glass.css"><link rel="stylesheet" href="mono-bots.css"><link rel="stylesheet" href="telegram-funil-studio.css"><link rel="stylesheet" href="hydra-ui.css"></head>
-<body><header><img src="mono-marca.svg" alt="Hydra Scale" width="30" height="30"><div><h1>Hydra Scale</h1><small>COMPANION</small></div><b>1.1.6 OFICIAL</b></header>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="tema.js"></script><title>Hydra Scale · Companion</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="popup-minimal.css"><link rel="stylesheet" href="popup-tracker.css"><link rel="stylesheet" href="licenca.css"><link rel="stylesheet" href="popup-glass.css"><link rel="stylesheet" href="mono-bots.css"><link rel="stylesheet" href="telegram-funil-studio.css"><link rel="stylesheet" href="hydra-ui.css"><style>
+/* Versão nova do Companion: linha compacta no topo, sem mexer no resto do popup */
+.cmp-atualizar{display:flex;align-items:center;gap:10px;margin:12px 22px 0;padding:9px 12px;border:1px solid #c5b3ff3d;border-radius:14px;background:linear-gradient(135deg,#1a1630,#121020);color:#f4f4f6}
+.cmp-atualizar div{display:grid;gap:1px;min-width:0}
+.cmp-atualizar b{font-size:11.5px;font-weight:700;color:#d7c8ff}
+.cmp-atualizar small{font-size:10px;color:#a2a0b6;overflow-wrap:anywhere}
+.cmp-atualizar button{margin-left:auto;flex:none;padding:7px 12px;border-radius:999px;border:1px solid #c5b3ff;background:linear-gradient(135deg,#d7c8ff,#c5b3ff);color:#14121c;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer}
+.cmp-atualizar button:hover{filter:brightness(1.06);background:linear-gradient(135deg,#d7c8ff,#c5b3ff);border-color:#e8defc}
+.cmp-atualizar button:focus-visible{outline:2px solid #c5b3ff;outline-offset:2px}
+</style></head>
+<body><header><img src="mono-marca.svg" alt="Hydra Scale" width="30" height="30"><div><h1>Hydra Scale</h1><small>COMPANION</small></div><b>1.1.7 OFICIAL</b></header>
 <nav class="modos" aria-label="Modo da extensão"><button type="button" id="modoBtnCriador" class="sel" data-modo="criador">Criador</button><button type="button" id="modoBtnClonador" data-modo="clonador">Tracker</button></nav>
+<div class="cmp-atualizar" id="atualizarCompanion" hidden><div><b>Nova versão do Companion</b><small id="atualizarVersao">—</small></div><button type="button" id="abrirAtualizarCompanion">Atualizar agora</button></div>
 <div class="mb-palco" data-estado="espera" aria-hidden="true"><span class="mb-vaga"></span><p class="mb-fala">Verificando sua aba…</p></div>
 <div class="corpo" id="modoCriador"><span class="eyebrow">Instagram</span><div class="session" aria-live="polite"><span class="dot" id="sessionDot" aria-hidden="true"></span><div><b id="perfil">Vamos conferir sua conta</b><span id="sessionText">Teste a conexão para identificar a aba e o perfil aberto.</span></div></div>
 <label for="instagramTab">Aba do Instagram</label><select id="instagramTab"><option value="">Nenhuma aba verificada</option></select>

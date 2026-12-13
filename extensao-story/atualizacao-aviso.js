@@ -14,11 +14,15 @@
 b{display:block;font-size:15px;color:#ffe7a3}
 small{display:block;color:#d9caa2;margin-top:2px}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-a.baixar{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:11px;background:linear-gradient(135deg,#f7dc8a,#d4a017 55%,#b8860b);color:#1a1200;font-weight:800;letter-spacing:.02em;text-decoration:none;box-shadow:0 0 22px rgb(212 160 23 / .35)}
-a.baixar:hover{filter:brightness(1.08)}
+button.agora{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:11px;border:1px solid #f7dc8a;background:linear-gradient(135deg,#f7dc8a,#d4a017 55%,#b8860b);color:#1a1200;font:inherit;font-weight:800;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 22px rgb(212 160 23 / .35)}
+button.agora:hover:not(:disabled){border-color:#ffe7a3;filter:brightness(1.08)}
+button.agora:disabled{opacity:.7;cursor:wait}
+a.zip{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:11px;border:1px dashed #5c4a1c;color:#f3e2b3;font:inherit;font-weight:600;text-decoration:none}
+a.zip:hover{border-color:#d4a017}
 button{min-height:40px;padding:0 14px;border-radius:11px;border:1px solid #5c4a1c;background:transparent;color:#f3e2b3;font:inherit;cursor:pointer}
-button:hover{border-color:#d4a017}
+button:hover:not(:disabled){border-color:#d4a017}
 ol{margin:10px 0 0;padding-left:20px;color:#e9dcb8}
+ol b{display:inline;font-weight:700;color:#ffe7a3}
 ol[hidden]{display:none}
 a:focus-visible,button:focus-visible{outline:2px solid #ffe7a3;outline-offset:2px}`;
   let host = null;
@@ -29,9 +33,16 @@ a:focus-visible,button:focus-visible{outline:2px solid #ffe7a3;outline-offset:2p
     host.id = "hydra-companion-atualizacao";
     const raiz = host.attachShadow({ mode: "closed" });
     raiz.innerHTML = `<style>${CSS}</style><div class="caixa" role="alert"><div class="topo"><span class="selo" aria-hidden="true">↑</span><div><b>Nova versão do Companion · ${esc(nova.rotulo)}</b><small>Você está na v${esc(chrome.runtime.getManifest().version)}. Atualize agora para nada dar erro nas suas rotinas.</small></div></div>
-<div class="acoes"><a class="baixar" href="${esc(nova.url)}" target="_blank" rel="noopener">BAIXAR NOVA VERSÃO DA EXTENSÃO</a><button type="button" data-como>Como atualizar</button><button type="button" data-depois>Lembrar em 1 hora</button></div>
-<ol hidden><li>Baixe o ZIP pelo botão dourado.</li><li>Extraia por cima da pasta atual da extensão.</li><li>Abra chrome://extensions e toque em ⟳ Recarregar no Hydra Scale Companion.</li><li>Recarregue esta aba.</li></ol></div>`;
+<div class="acoes"><button type="button" class="agora" data-agora>ATUALIZAR AGORA</button><a class="zip" href="${esc(nova.url)}" target="_blank" rel="noopener">Baixar ZIP</a><button type="button" data-como>Como atualizar</button><button type="button" data-depois>Lembrar em 1 hora</button></div>
+<ol hidden><li>Toque em <b>Atualizar agora</b>: a página do Companion abre no navegador.</li><li>Na primeira vez, escolha a pasta da extensão (a que tem o manifest.json).</li><li>Toque em <b>Baixar e atualizar</b>: ele grava os arquivos e recarrega a extensão sozinho.</li><li>Se preferir o caminho antigo, baixe o ZIP, extraia por cima da pasta e toque em ⟳ Recarregar em chrome://extensions.</li></ol></div>`;
     raiz.querySelector("[data-como]").onclick = () => { const l = raiz.querySelector("ol"); l.hidden = !l.hidden; };
+    // O content script não abre chrome-extension:// sozinho: o background abre a aba da atualização.
+    const agora = raiz.querySelector("[data-agora]");
+    agora.onclick = async () => {
+      agora.disabled = true; agora.textContent = "ABRINDO…";
+      try { await chrome.runtime.sendMessage({ tipo: "ESTUDIO_ABRIR_ATUALIZACAO" }); }
+      catch { agora.disabled = false; agora.textContent = "ATUALIZAR AGORA"; }
+    };
     raiz.querySelector("[data-depois]").onclick = () => { tirar(); chrome.storage.local.set({ [ADIAR]: { versao: nova.versao, ate: Date.now() + UMA_HORA } }).catch(() => {}); };
     (document.body || document.documentElement).append(host);
   }

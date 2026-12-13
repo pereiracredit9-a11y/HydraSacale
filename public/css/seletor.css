@@ -1,6 +1,6 @@
 /* Seletor de lista do painel: botão fechado com a mesma pele dos campos e uma
    lista flutuante legível no tema escuro e no claro. Só aparece onde é usado. */
-.sel { position: relative; display: block; min-width: 0; }
+.sel[data-sel] { position: relative; display: block; min-width: 0; }
 .sel-botao {
   display: flex;
   align-items: center;

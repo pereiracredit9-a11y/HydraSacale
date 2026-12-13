@@ -1,6 +1,6 @@
 (() => {
-  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='1.1.6')return;
-  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'1.1.6',jobId:null,parado:false,navegacao:null,ocupado:false};
+  if(globalThis.__ESTUDIO_MATURADOR__?.versao==='1.1.7')return;
+  const state=globalThis.__ESTUDIO_MATURADOR__={versao:'1.1.7',jobId:null,parado:false,navegacao:null,ocupado:false};
   const visible=e=>!!e && e.getBoundingClientRect().width>0 && e.getBoundingClientRect().height>0 && getComputedStyle(e).visibility!=='hidden';
   const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const text=e=>normal(e?.innerText || e?.getAttribute('aria-label'));
@@ -362,10 +362,15 @@
   }  async function profissional(m){
     const {jobId:id,config:c}=m;const identity=await conta(c);
     const body=normal(document.body.innerText).replace(/\s+/g,' ');
-    const pronto=/sua conta profissional esta pronta|your professional account is ready|creator profile is ready|business profile is ready|perfil de criador esta pronto|(?:teu|seu) perfil de criador(?:\/a)?(?: de conteudos?)? do instagram esta pronto|agora voce tem uma conta profissional|you now have a professional account/.test(body);
-    if(pronto){const fim=botao(/^(concluido|concluir|continuar|continue|done|finish)$/);if(fim)cliqueReal(fim,id);return {concluido:true,nota:'O Instagram confirmou a conta profissional. Configuração concluída.'};}
+    const tipoAtual=Number(identity.accountType)||0;
+    const jaProfissional=tipoAtual>=2;
+    const pronto=/sua conta profissional (esta|foi) pronta|sua conta profissional (criada|confirmada|ativada)|conta profissional (criada|confirmada|ativada)|sua conta agora e profissional|your professional account is ready|creator profile is ready|business profile is ready|perfil de criador esta pronto|(?:teu|seu) perfil de criador(?:\/a)?(?: de conteudos?)? do instagram esta pronto|agora voce tem uma conta profissional|you now have a professional account|you(?:'re| are) now (?:a )?professional/.test(body);
+    const fim=botao(/^(concluido|concluir|continue|continuar|done|finish|ok|entendi|got it)$/);
+    // Tela final: a conta já é profissional e só falta o Concluído/Done. Antes o botão
+    // não era clicado e a etapa terminava como erro.
+    if(pronto||(jaProfissional&&fim&&!/selecione uma categoria|selecionar uma categoria|select a category|choose a category|qual categoria/.test(body))){if(fim)cliqueReal(fim,id);return {concluido:true,nota:'O Instagram confirmou a conta profissional. Configuração concluída.'};}
     const wizard=/convert_to_professional_account/.test(location.pathname);
-    if(!wizard&&Number(identity.accountType)===(c.tipo==='business'?2:3))return {concluido:true,nota:'A conta já é do tipo profissional selecionado.'};
+    if(!wizard&&jaProfissional)return {concluido:true,nota:'A conta já é do tipo profissional selecionado.'};
     // Ao retomar, percorre a etapa visível do assistente; não repete solicitações ocultas.
     // The flow is a wizard: type (creator/business) -> category -> contact info -> done. Each tick answers the screen in view.
     // Cartões de tipo de conta trazem título + descrição juntos (bem mais que 260 caracteres);
@@ -378,10 +383,10 @@
     // Mesma tela repetida: depois de 5 tentativas sem o Instagram avançar, pula a etapa e segue para a próxima.
     const assinatura=tela()+'|'+body.slice(0,160);
     if(assinatura!==state.profAssin){state.profAssin=assinatura;state.profRep=0;}
-    const desistiu=()=>{state.profRep=(state.profRep||0)+1;if(state.profRep>5){state.profRep=0;return {erro:true,nota:'O Instagram não avançou na conta profissional após 5 tentativas. Etapa pulada; confira esta conta depois.'};}return null;};
+    const desistiu=()=>{state.profRep=(state.profRep||0)+1;if(state.profRep>5){state.profRep=0;if(jaProfissional)return {concluido:true,nota:'A conta já está profissional; etapa encerrada.'};return {erro:true,nota:'O Instagram não avançou na conta profissional após 5 tentativas. Etapa pulada; confira esta conta depois.'};}return null;};
     // Modal must take precedence over the category screen behind it.
     const confirmar=[...document.querySelectorAll('[role="dialog"],dialog,[aria-modal="true"]')].filter(visible).find(e=>/(?:mudar|trocar) para (?:um )?(?:perfil|conta) profissional|switch to a professional/.test(text(e)));
-    if(confirmar){const d=desistiu();if(d)return d;const opcoes=[...confirmar.querySelectorAll('button,[role="button"],a,[role="link"],[tabindex],div,span')].filter(e=>visible(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&/^(continuar|continue|mudar|trocar|switch)$/.test(text(e)));const seguir=opcoes.find(e=>/^(BUTTON|A)$/.test(e.tagName)||['button','link'].includes(e.getAttribute('role')))||opcoes.sort((a,b)=>(a.children?.length||0)-(b.children?.length||0))[0];if(cliqueReal(seguir,id))return {andamento:true,nota:'Confirmando a mudança para perfil profissional.'};return pendente('Confira a confirmação de perfil profissional na aba.');}
+    if(confirmar){const d=desistiu();if(d)return d;const opcoes=[...confirmar.querySelectorAll('button,[role="button"],a,[role="link"],[tabindex],div,span')].filter(e=>visible(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&/^(continuar|continue|mudar|trocar|switch|mudar para (?:a )?conta profissional|switch to (?:a )?professional account)$/.test(text(e)));const seguir=opcoes.find(e=>/^(BUTTON|A)$/.test(e.tagName)||['button','link'].includes(e.getAttribute('role')))||opcoes.sort((a,b)=>(a.children?.length||0)-(b.children?.length||0))[0];if(cliqueReal(seguir,id))return {andamento:true,nota:'Confirmando a mudança para perfil profissional.'};return pendente('Confira a confirmação de perfil profissional na aba.');}
     if(/ligar ao facebook|connect to facebook|associar ao facebook/.test(body)){const d=desistiu();if(d)return d;if(cliqueReal(botao(/^(agora nao|not now)$/),id))return {andamento:true,nota:'Continuando sem associar ao Facebook.'};return pendente('Não achei Agora não na etapa de associação ao Facebook.');}
     // 1) Creator / business choice (cards, radios or buttons).
     const tipoRe=c.tipo==='creator'?/criador de conteudo|^criador|creator/:/empresa|comercial|business/;
@@ -428,7 +433,9 @@
       const pular=botao(/^(nao usar|don.?t use|pular|skip|nao compartilhar|agora nao|not now)/)||botao(CTA);
       if(cliqueReal(pular,id))return {andamento:true,nota:'Informações de contato dispensadas. Avançando…'};
     }
-    // 4) Any other intro / confirmation screen of the wizard.
+    // 4) Só falta o Concluído na tela final (o Instagram já converteu a conta).
+    if(jaProfissional){const done=botao(/^(concluido|concluir|done|finish|ok|entendi|got it)$/);if(done){cliqueReal(done,id);return {concluido:true,nota:'Conta profissional confirmada. Configuração concluída.'};}}
+    // 5) Any other intro / confirmation screen of the wizard.
     if(/conta profissional|professional account|ferramentas profissionais|professional tools/.test(body)&&cliqueReal(botao(CTA),id)){state.profTent=0;return {andamento:true,nota:'Avançando na configuração profissional…'};}
     state.profTent++;
     const botoes=[...new Set(itens().map(e=>text(e).slice(0,22)).filter(Boolean))].slice(0,6).join(', ');
@@ -728,7 +735,7 @@
   chrome.runtime.onMessage.addListener((m,s,r)=>{
     if(globalThis.__ESTUDIO_MATURADOR__!==state)return false;
     if(s.id && s.id!==chrome.runtime.id)return false;
-    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'1.1.6'});return false;}
+    if(m.tipo==='ESTUDIO_MAT_PING'){r({ok:true,versao:'1.1.7'});return false;}
     if(m.tipo==='ESTUDIO_MAT_STORY_COMPOSE'){state.jobId=m.jobId;state.identity=m.identity;state.parado=false;(async()=>{await conta(m.config);if(!globalThis.EstudioStoryComposer)throw Error('Recarregue o Instagram depois de atualizar a extensão.');return {ok:true,composed:await EstudioStoryComposer.compose(m.config.story)};})().then(r,e=>r({ok:false,nota:e.message}));return true;}
     if(m.tipo==='ESTUDIO_MAT_STOP'){if(m.jobId===state.jobId){state.parado=true;if(state.navegacao){clearTimeout(state.navegacao.timer);state.navegacao.parada=true;}aviso('Preparação interrompida. Acompanhe no Maturador.',m.jobId,false);}r({ok:true});return false;}
     if(m.tipo==='ESTUDIO_MAT_NAV'){r(abrirPeloMenu(m.rota,m.username));return false;}

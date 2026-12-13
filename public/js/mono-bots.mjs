@@ -22,7 +22,11 @@ export const FORMAS={
   bolha:['Bolha','M29 4C40 6 47 15 44 24C42 31 49 40 38 45C28 50 24 42 15 43C5 44 0 34 5 26C9 20 5 12 14 8C19 5.5 23 3 29 4Z',20,22],
   gota:['Gota','M31 2C32 12 44 18 43 30C42 40 34 47 23 46.5C12 46 4 39 5 29C6 15 22 12 31 2Z',19.5,28],
   nuvem:['Nuvem','M12 43C5 42 1 37 2 31C3 26 6 24 9 23C7 14 14 8 21 11C25 3 39 4 40 15C46 17 49 23 47 29C49 37 43 44 36 42C30 47 18 47 12 43Z',28.5,25],
-  trevo:['Trevo','M23 12C26 0 44 3 41 17C52 20 51 39 38 39C39 50 20 53 16 42C3 47-5 29 7 23C-1 12 12 1 23 12Z',27,25]
+  trevo:['Trevo','M23 12C26 0 44 3 41 17C52 20 51 39 38 39C39 50 20 53 16 42C3 47-5 29 7 23C-1 12 12 1 23 12Z',27,25],
+estrela:['Estrela',arredondado([[24,1],[29.6,16.2],[46.8,16.6],[33.1,27],[38.1,43.4],[24,33.6],[9.9,43.4],[14.9,27],[1.2,16.6],[18.4,16.2]],5),24,24],
+onda:['Onda','M5 17C9 6 19 9 24 6C31 2 43 6 44 16C45 24 51 29 44 38C37 47 28 43 20 45C10 47 1 40 3 30C4 24 1 22 5 17Z',24,23],
+ovo:['Ovo','M24 2C35 2 43 15 43 27C43 39 34 47 24 47C14 47 5 39 5 27C5 15 13 2 24 2Z',24,27],
+coracao:['Coração','M24 45C6 33 1 25 2 16C3 7 12 2 19 6C21.5 7.4 23 9.2 24 11C25 9.2 26.5 7.4 29 6C36 2 45 7 46 16C47 25 42 33 24 45Z',24,20]
 };
 export const CORES=[['Vermelho','#e5484d'],['Laranja','#f76b15'],['Amarelo','#e8ad00'],['Limão','#8fbf14'],['Verde','#2bb24c'],['Esmeralda','#00a878'],['Turquesa','#12b5b0'],['Ciano','#14a8dc'],['Azul','#2f80f5'],['Cobalto','#4a62e8'],['Índigo','#6a55d9'],['Violeta','#9a55e8'],['Magenta','#d344c9'],['Rosa','#f0649f'],['Vinho','#9c2f55'],['Marrom','#96613f'],['Areia','#c9a877'],['Cinza','#8a8f9a']];
 const prontos=new Map();
@@ -49,13 +53,39 @@ function pelo(forma,cor,px){
   prontos.set(chave,tela);return tela;
 }
 let vez=0;
+// Chifres grudados na cabeça: mede a silhueta na altura dos olhos e sobe a ponta.
+// O medidor nasce no primeiro chifre e só no navegador (teste em Node importa este módulo).
+let medidor=null;const topos=new Map();
+function topoDaForma(forma,x){
+  const k=forma+'|'+x;if(topos.has(k))return topos.get(k);
+  if(!medidor){
+    if(typeof document==='undefined'||typeof Path2D==='undefined')return null;
+    medidor=document.createElement('canvas').getContext('2d');
+  }
+  const p=new Path2D(FORMAS[forma][1]);let t=null;
+  for(let y=0;y<52;y+=.5)if(medidor.isPointInPath(p,x,y)){t=y;break;}
+  topos.set(k,t);return t;
+}
+function chifresDe(forma,x,y){
+  const pontas=[-1,1].map(d=>{
+    const cx=x+d*12.5,t=topoDaForma(forma,cx)??y-16;
+    return `M${(cx-d*3.4).toFixed(1)} ${(t+4.2).toFixed(1)} L${(cx+d*4.8).toFixed(1)} ${(t-7.6).toFixed(1)} L${(cx+d*3.4).toFixed(1)} ${(t+4.2).toFixed(1)} Z`;
+  });
+  return `<g fill="#160b11" stroke="#2c1119" stroke-width=".6">${pontas.map(d=>`<path d="${d}"/>`).join('')}</g>`;
+}
 export function criarBot(forma,cor,tam,escuro){
   const [,,x,y]=FORMAS[forma],px=Math.round(tam*Math.min(2,window.devicePixelRatio||1)),n=++vez,passo=(m,min)=>(min+(n*m%97)/97*3).toFixed(2)+'s';
   // Olhos em cápsula inclinada, creme (escuros apenas na marca clara).
-  const olho=cx=>`<g transform="rotate(14 ${cx} ${y})"><rect x="${cx-3}" y="${y-5.6}" width="6" height="13" rx="3" fill="#12001c" opacity=".3"/><rect x="${cx-3}" y="${y-6.5}" width="6" height="13" rx="3" fill="${escuro?'#141416':'#fff3d8'}"/></g>`;
+  // Na área privada o bonequinho fica revoltado: olho vermelho, sobrancelha preta e uns chifres.
+  const bravo=(document.documentElement.dataset.area||"")==="privada",tinta=escuro?'#141416':'#fff3d8';
+  const olho=cx=>bravo
+    ?`<g transform="rotate(26 ${cx} ${y})"><rect x="${cx-3}" y="${y-4.4}" width="6" height="10" rx="3" fill="#12001c" opacity=".45"/><rect x="${cx-3}" y="${y-5.2}" width="6" height="10" rx="3" fill="#ff2f2f"/><rect x="${cx-2.1}" y="${y-4.4}" width="1.7" height="3.2" rx=".85" fill="#ffd7d0" opacity=".85"/></g>`
+    :`<g transform="rotate(14 ${cx} ${y})"><rect x="${cx-3}" y="${y-5.6}" width="6" height="13" rx="3" fill="#12001c" opacity=".3"/><rect x="${cx-3}" y="${y-6.5}" width="6" height="13" rx="3" fill="${tinta}"/></g>`;
+  const sobrancelhas=bravo?`<g stroke="#0c0710" stroke-width="3" stroke-linecap="round" fill="none"><path d="M${x-13.2} ${y-11.8} L${x-4} ${y-8.6}"/><path d="M${x+13.2} ${y-11.8} L${x+4} ${y-8.6}"/></g>`:'';
+  const chifres=bravo&&n%3===0?chifresDe(forma,x,y):'';
   const bot=document.createElement('span');bot.className='mb-bot';bot.setAttribute('aria-hidden','true');
   bot.style.cssText=`width:${tam}px;height:${tam}px;--tb:${passo(37,2.6)};--ab:-${passo(53,0)};--tp:${passo(29,3.6)};--ap:-${passo(71,0)};--tm:${passo(43,6.5)};--am:-${passo(61,0)}`;
-  bot.innerHTML=`<span class="mb-pulo"><span class="mb-balanco"><canvas></canvas><svg viewBox="-2 -2 52 54" focusable="false"><g class="mb-olhar"><g class="mb-mirar"><g class="mb-piscar">${olho(x-6)}${olho(x+6)}</g></g></g></svg></span></span>`;
+  bot.innerHTML=`<span class="mb-pulo"><span class="mb-balanco"><canvas></canvas><svg viewBox="-2 -2 52 54" focusable="false">${chifres}${sobrancelhas}<g class="mb-olhar"><g class="mb-mirar"><g class="mb-piscar">${olho(x-6)}${olho(x+6)}</g></g></g></svg></span></span>`;
   const tela=bot.querySelector('canvas');tela.width=tela.height=px;tela.getContext('2d').drawImage(pelo(forma,cor,px),0,0);
   return bot;
 }
@@ -71,7 +101,7 @@ export function soltar(alvo){for(const b of alvo.querySelectorAll('.mb-bot')){b.
 
 // ---------- painel ----------
 // aba do menu: [forma, cor]
-export const AREAS={semana:['circulo','#2f8cff'],direct:['nuvem','#12b5a5'],pauta:['macio','#f29100'],posts:['quadrado','#8b5cf6'],storylink:['gota','#e547c4'],'reels-massa':['pilula','#ff5f7a'],clonador:['trevo','#22b455'],biblioteca:['pilula','#5b6cff'],'importar-perfil':['triangulo','#00a8e8'],canvas:['losango','#b44cf0'],telegram:['pentagono','#1d9bf0'],machine:['hexagono','#ff7a1a'],resultados:['macio','#00b878'],ranking:['triangulo','#e0a800'],campanhas:['trevo','#d95bf5'],'priv-painel':['hexagono','#7c7cff'],'bio-priv':['circulo','#f05bb5'],remarketing:['gota','#00bcd4'],clientes:['bolha','#8fb800'],cofre:['quadrado','#c99a2e'],integracoes:['losango','#26c6a0'],ajustes:['pilula','#8d99ae'],hydrasms:['nuvem','#3d7bff'],proxies:['hexagono','#ff4d6d'],navegadores:['losango','#26c6a0'],criador:['bolha','#ffc93c'],admin:['pentagono','#a78bfa'],financeiro:['circulo','#14925a']};
+export const AREAS={semana:['circulo','#2f8cff'],direct:['nuvem','#12b5a5'],pauta:['macio','#f29100'],posts:['quadrado','#8b5cf6'],storylink:['gota','#e547c4'],'reels-massa':['pilula','#ff5f7a'],clonador:['trevo','#22b455'],biblioteca:['pilula','#5b6cff'],'importar-perfil':['triangulo','#00a8e8'],canvas:['losango','#b44cf0'],telegram:['pentagono','#1d9bf0'],machine:['hexagono','#ff7a1a'],resultados:['macio','#00b878'],ranking:['triangulo','#e0a800'],campanhas:['trevo','#d95bf5'],'priv-painel':['hexagono','#7c7cff'],'bio-priv':['circulo','#f05bb5'],remarketing:['gota','#00bcd4'],clientes:['bolha','#8fb800'],cofre:['quadrado','#c99a2e'],integracoes:['losango','#26c6a0'],ajustes:['pilula','#8d99ae'],hydrasms:['nuvem','#3d7bff'],proxies:['hexagono','#ff4d6d'],navegadores:['losango','#0f9d8a'],criador:['bolha','#ffc93c'],admin:['pentagono','#a78bfa'],financeiro:['circulo','#14925a'],ferramentas:['onda','#ff9f45']};
 export const botDaArea=aba=>AREAS[aba]||AREAS.semana;
 // Mascote da área: o bonequinho dela já vestido com o acessório do tema.
 export function mascote(area,tam){

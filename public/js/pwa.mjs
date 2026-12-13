@@ -13,7 +13,7 @@ async function animarAbertura() {
     // O limite também cobre uma falha ao baixar o módulo: a entrada nunca prende o painel.
     const seguro = setTimeout(() => splash.remove(), 16000);
     try {
-      const {iniciarAberturaMono} = await import('./mono-abertura.mjs?v=2');
+      const {iniciarAberturaMono} = await import('./mono-abertura.mjs?v=10');
       await iniciarAberturaMono(splash);
       clearTimeout(seguro);
       return;

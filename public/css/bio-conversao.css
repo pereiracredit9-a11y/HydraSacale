@@ -1,0 +1,80 @@
+/* Camada de conversão da página pública: portão de conteúdo pago e oferta de saída.
+   Padrão visual do projeto: cartão #141417, borda 1.5px #ffffff1c, raio 22px,
+   texto #f1f1f4, acento #ffb877 e títulos em Bricolage. */
+
+.bio-portao-area{position:relative;display:block}
+.bio-portao-travada{pointer-events:none;user-select:none;transition:filter .2s ease,transform .2s ease}
+
+.bio-portao{position:absolute;inset:0;display:grid;place-items:center;padding:20px;border-radius:22px;background:radial-gradient(120% 90% at 50% 0%,#0b0b0d99,#0b0b0dcc 70%)}
+.bio-portao-cartao{width:100%;max-width:340px;padding:22px;border:1.5px solid #ffffff1c;border-radius:22px;background:#141417;color:#f1f1f4;box-shadow:0 24px 60px #0009;text-align:center}
+.bio-portao-rotulo{display:block;margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:.14em;color:#ffb877}
+.bio-portao-titulo{margin:0 0 8px;font-family:var(--f-titulo,'Bricolage Grotesque','Manrope',sans-serif);font-size:21px;line-height:1.2;letter-spacing:-.02em;font-weight:800;color:#f1f1f4;overflow-wrap:anywhere}
+.bio-portao-texto{margin:0 0 12px;font-size:12.5px;line-height:1.6;color:#c8c5cf}
+.bio-portao-detalhe{margin:0 0 12px;font-size:11px;line-height:1.5;color:#92909c}
+.bio-portao-urgencia{display:grid;gap:6px;margin:0 0 14px}
+/* [hidden] tem de vencer os display:grid acima, inclusive no Safari antigo. */
+.bio-portao-urgencia[hidden],.bio-conv-urgencia[hidden],.bio-conv-pix[hidden],.bio-conv-detalhe[hidden]{display:none!important}
+.bio-portao-barra{height:6px;border-radius:999px;background:#ffffff14;overflow:hidden}
+.bio-portao-barra>i{display:block;height:100%;width:0;border-radius:999px;background:#ffb877;transition:width 1s linear}
+.bio-portao-relogio{font-size:11px;font-weight:700;color:#ffb877;font-variant-numeric:tabular-nums}
+.bio-portao-cta{display:block;width:100%;min-height:48px;margin:4px 0 8px;padding:13px 18px;border:0;border-radius:999px;background:#ffb877;color:#141417;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.bio-portao-cta:active{transform:translateY(1px)}
+.bio-portao-status{margin:0;min-height:16px;font-size:11.5px;line-height:1.5;color:#ffb877}
+.bio-portao-nota{display:block;margin-top:6px;font-size:10px;line-height:1.5;color:#8c8a95}
+.bio-portao-liberado{margin:12px 0 0;padding:10px 14px;border:1.5px solid #ffffff1c;border-radius:14px;background:#141417;color:#f1f1f4;font-size:12px;font-weight:600;text-align:center}
+
+.bio-conv-dialog{position:relative;width:min(420px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:26px 22px 20px;border:1.5px solid #ffffff1c;border-radius:22px;background:#141417;color:#f1f1f4;box-shadow:0 30px 90px #000a}
+.bio-conv-dialog::backdrop{background:#08080acc;backdrop-filter:blur(6px)}
+.bio-conv-fechar{position:absolute;right:12px;top:10px;width:32px;height:32px;border:0;border-radius:50%;background:#ffffff12;color:#f1f1f4;font-size:20px;line-height:1;cursor:pointer}
+.bio-conv-rotulo{margin:0 0 6px;font-size:10px;font-weight:800;letter-spacing:.14em;color:#ffb877}
+.bio-conv-titulo{margin:0 0 8px;padding-right:26px;font-family:var(--f-titulo,'Bricolage Grotesque','Manrope',sans-serif);font-size:23px;line-height:1.18;letter-spacing:-.02em;font-weight:800;color:#f1f1f4;overflow-wrap:anywhere}
+.bio-conv-texto{margin:0 0 10px;font-size:13px;line-height:1.6;color:#c8c5cf}
+.bio-conv-detalhe{margin:0 0 14px;font-size:11px;line-height:1.5;color:#92909c;overflow-wrap:anywhere}
+.bio-conv-urgencia{display:grid;gap:6px;margin:0 0 14px;padding:10px 12px;border:1.5px solid #ffffff1c;border-radius:14px;background:#1b1b20}
+.bio-conv-barra{height:6px;border-radius:999px;background:#ffffff14;overflow:hidden}
+.bio-conv-barra>i{display:block;height:100%;width:0;border-radius:999px;background:#ffb877;transition:width 1s linear}
+.bio-conv-relogio{font-size:11.5px;font-weight:700;color:#ffb877;font-variant-numeric:tabular-nums}
+.bio-conv-preco{margin:0 0 12px;font-size:17px;font-weight:800;letter-spacing:-.01em;color:#f1f1f4;font-variant-numeric:tabular-nums}
+.bio-conv-cta{display:block;width:100%;min-height:48px;padding:13px 18px;border:0;border-radius:999px;background:#ffb877;color:#141417;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.bio-conv-cta[hidden]{display:none!important}
+.bio-conv-cta:active{transform:translateY(1px)}
+.bio-conv-pix{display:grid;gap:8px;margin:14px 0 0;padding-top:14px;border-top:1.5px solid #ffffff1c}
+.bio-conv-qr{display:grid;place-items:center;padding:10px;border-radius:16px;background:#fff}
+.bio-conv-qr svg{display:block;width:min(210px,100%);height:auto}
+.bio-conv-rotulo-campo{font-size:11px;color:#92909c}
+.bio-conv-codigo{display:block;width:100%;resize:none;padding:10px 12px;border:1.5px solid #ffffff1c;border-radius:12px;background:#0d0d10;color:#f1f1f4;font:10px/1.5 monospace}
+.bio-conv-copiar{min-height:42px;border:1.5px solid #ffffff1c;border-radius:999px;background:transparent;color:#f1f1f4;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.bio-conv-status{margin:12px 0 0;min-height:16px;font-size:11.5px;line-height:1.5;color:#ffb877}
+.bio-conv-sair{display:block;width:100%;margin-top:10px;padding:12px 0;border:0;background:transparent;color:#92909c;font:inherit;font-size:11.5px;font-weight:600;text-decoration:underline;cursor:pointer}
+.bio-conv-nota{display:block;margin-top:8px;font-size:10px;line-height:1.5;color:#8c8a95}
+
+/* Prazo real e caminho mais barato também dentro da oferta antiga (#bioOferta), quando a
+   página ainda usa aquele diálogo. Mantém o mesmo padrão visual. */
+.bio-oferta-urgencia{margin:10px 0 0;padding:9px 12px;border:1.5px solid #ffffff1c;border-radius:12px;background:#141417;font-size:12px;font-weight:600;color:#f1f1f4;text-align:center;font-variant-numeric:tabular-nums}
+.bio-oferta-urgencia[data-estado="expirada"]{color:#92909c;font-weight:500}
+.bio-oferta-downsell{display:block;width:100%;margin-top:10px;padding:12px 16px;border:1.5px solid #ffffff1c;border-radius:999px;background:transparent;color:#f1f1f4;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.bio-oferta-downsell:focus-visible{outline:2px solid #ffb877;outline-offset:2px}
+
+.bio-portao-cta:focus-visible,.bio-conv-cta:focus-visible,.bio-conv-copiar:focus-visible,.bio-conv-sair:focus-visible,.bio-conv-fechar:focus-visible,.bio-conv-codigo:focus-visible{outline:2.5px solid #ffb877;outline-offset:3px}
+
+@media(max-width:420px){
+  .bio-portao{padding:12px}
+  .bio-portao-cartao{padding:18px;border-radius:20px}
+  .bio-portao-titulo{font-size:19px}
+  .bio-conv-dialog{width:calc(100vw - 16px);padding:22px 16px 16px;border-radius:20px}
+  .bio-conv-titulo{font-size:20px}
+  .bio-conv-preco{font-size:16px}
+}
+
+@media(max-width:360px){
+  .bio-portao-cartao{padding:15px}
+  .bio-portao-titulo{font-size:17.5px}
+  .bio-portao-texto{font-size:12px}
+  .bio-conv-dialog{padding:20px 13px 14px}
+  .bio-conv-titulo{font-size:18.5px}
+  .bio-conv-texto{font-size:12.5px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .bio-portao-travada,.bio-conv-barra>i,.bio-portao-barra>i{transition:none}
+}

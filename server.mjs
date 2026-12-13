@@ -51,7 +51,9 @@ import {rotaHydra} from './lib/hydra-rotas.mjs';
 import {BioPriv} from "./lib/bio-priv.mjs";
 import {criarCacheBio} from "./lib/bio-publico-cache.mjs";
 import {criarRedirecionador,salvarMidia,renderIndisponivel} from "./lib/bio-redirect.mjs";
-import {classificar as classificarCloaker} from "./lib/cloaker.mjs";
+import {classificar as classificarCloaker,sinaisDeEntrada,criarToken,tokenValido,lerCookies,paginaSegura,paginaVerificacao,paginaPreviaSocial,previaSocial,cookieTokenBio,CSP_VERIFICACAO,COOKIE_BIO,TTL_MS,redeDoIp,UA_ROBO,estaSuspeito,marcarSuspeito} from "./lib/cloaker.mjs";
+// Guarda do site: IP COLETADO + cloaker do Exu para varredura, robô de IA e assinatura de ataque.
+import {ipConfiavel,estaCondenado,marcarCondenado,golpe,rajadaOk,responderGuarda,ehSondagem,assinaturaDeAtaque,ehRoboIA,paginaGuarda,cabecalhosGuarda,limparMemoriaGuarda} from "./lib/guarda.mjs";
 import {BioEntrega} from "./lib/bio-entrega.mjs";
 import {BioMimos} from "./lib/bio-mimo.mjs";
 import {uploadPrevia,salvarPreviaLocal} from "./lib/bio-media.mjs";
@@ -66,6 +68,7 @@ import {OrionService} from "./lib/orion.mjs";
 import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
+import { camuflarRequisicao } from "./lib/camuflagem-video.mjs";
 import { LIMITE_AUDIO } from "./lib/dm-actions.mjs";
 import { createReadStream, readFileSync, unlinkSync, promises as fs } from "node:fs";
 import path from "node:path";
@@ -143,6 +146,27 @@ const falStudio=new FalStudio({env:process.env,integrations:integracoes});
 const smsbear=new SmsBear({env:process.env});
 const hydraCarteira=new HydraCarteira({store:new HydraStore(integracoes),smsbear,sirius:new HydraSirius({client:siriusMail.client}),pagamentos});
 const ipDe=(req)=>String(req.headers["x-forwarded-for"]||req.socket?.remoteAddress||"?").split(",")[0].trim();
+// Teto por minuto para a página pública: navegador normal abre uma vez, raspador
+// pede em rajada. Antes de qualquer verificação, para não gastar trabalho com rajada.
+const bioRajada=new Map();
+function bioLiberado(ip){
+  const chave=String(ip||"?").slice(0,64),minuto=Math.floor(Date.now()/60000),r=bioRajada.get(chave);
+  if(!r||r.minuto!==minuto){bioRajada.set(chave,{minuto,n:1});if(bioRajada.size>20000)bioRajada.clear();return true;}
+  return ++r.n<=120;
+}
+// Cartão de prévia: só o que o WhatsApp/Instagram mostram no link. Nada do conteúdo da página.
+function origemDaBio(req){
+  const configurado=String(process.env.SITE_URL||"").replace(/\/+$/,"");
+  if(configurado)return configurado;
+  return (/https/i.test(String(req.headers["x-forwarded-proto"]||""))?"https":"http")+"://"+(req.headers.host||"localhost");
+}
+function cartaoDaBio(html,slug,origem){
+  const des=s=>String(s||"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+  const um=re=>{const m=re.exec(html);return m?m[1]:"";};
+  const titulo=des(um(/<title>([\s\S]*?)<\/title>/i)),descricao=des(um(/<meta name="description" content="([^"]*)"/i));
+  const imagem=um(new RegExp('src="(/bio-img/'+slug+'/[^"]+)"'));
+  return {titulo:titulo||"Hydra Priv",descricao,imagem:imagem?origem+imagem:"",url:origem+"/bio/"+slug};
+}
 // Só na prévia local: o navegador compara esta marca e recarrega sozinho quando um arquivo do painel muda.
 let versaoDevCache={t:0,v:""};
 async function versaoDev(){
@@ -218,13 +242,44 @@ async function servirArquivo(req, res, arquivo, cache = "no-cache") {
   createReadStream(arquivo).pipe(res);
 }
 
+const semPorta = h => String(h || "").toLowerCase().replace(/:\d+$/, "");
+// Nomes que a área privada pode usar: hydrapriv.<domínio> (o oficial), privado.<domínio> (atalho
+// antigo) e o que ESTUDIO_HOST_PRIVADO listar (separado por vírgula).
+function hostsPrivados() {
+  const base = new Set(["hydrascale.com.br", "www.hydrascale.com.br"]);
+  let siteHost = ""; try { siteHost = semPorta(new URL(process.env.SITE_URL).host); } catch {}
+  if (siteHost) base.add(siteHost);
+  const nomes = new Set();
+  for (const d of base) {
+    const raiz = d.replace(/^www\./, "");
+    for (const prefixo of ["hydrapriv", "privado"]) {
+      nomes.add(prefixo + "." + raiz);
+      if (raiz !== d) nomes.add(prefixo + "." + d);
+    }
+    // Se o SITE_URL já for o subdomínio privado, a raiz dele também conta.
+    for (const prefixo of ["hydrapriv.", "privado."]) if (d.startsWith(prefixo)) nomes.add(d.slice(prefixo.length));
+  }
+  for (const v of String(process.env.ESTUDIO_HOST_PRIVADO || "").split(",")) {
+    const h = semPorta(v.trim());
+    if (/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/.test(h)) nomes.add(h);
+  }
+  return nomes;
+}
+function ehHostPrivado(host) { return hostsPrivados().has(semPorta(host)); }
+
 // Só aceita pedidos vindos da própria tela: outro site aberto no navegador não consegue mexer no estúdio.
 function origemOk(req, ref) {
   const host = String(req.headers.host || "").toLowerCase();
-  let siteHost = ""; try { siteHost = new URL(process.env.SITE_URL).host; } catch {}
-  const dominiosProprios = new Set(["hydrascale.com.br", "www.hydrascale.com.br"]);
-  const vercel = process.env.VERCEL === "1" && (/\.vercel\.app(:\d+)?$/.test(host) || dominiosProprios.has(host) || (siteHost && host === siteHost));
-  if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host) && !vercel) return false;
+  const conheceCasa = (() => {
+    const base = new Set(["hydrascale.com.br", "www.hydrascale.com.br"]);
+    try { base.add(semPorta(new URL(process.env.SITE_URL).host)); } catch {}
+    return base.has(semPorta(host));
+  })();
+  const conhecido = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(host)
+    || /\.vercel\.app(:\d+)?$/.test(host)
+    || conheceCasa
+    || ehHostPrivado(host);
+  if (!conhecido) return false;
   if (req.method === "GET" || req.method === "HEAD") return true;
   const origem = req.headers.origin;
   if (origem) {
@@ -254,6 +309,54 @@ function rotas(ref, dependencies = {}) {
     try { url = new URL(req.url, `http://${req.headers.host || "127.0.0.1"}`); caminho = decodeURIComponent(url.pathname); }
     catch { return responder(res, 400, { erro: "Endereço inválido." }); }
     if (caminho.startsWith("/api/")) { const t0 = Date.now(); res.on?.("finish", () => admin.contar(res.statusCode, Date.now() - t0)); }
+    // Cabeçalhos para toda resposta. HSTS só quando a conexão é https de verdade.
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=()");
+    if (/https/i.test(String(req.headers["x-forwarded-proto"] || ""))) res.setHeader("Strict-Transport-Security", "max-age=15552000; includeSubDomains");
+    // Armadilha para varredura, robô de IA e assinatura de ataque. Aqui mora a guarda:
+    // nada de versão, framework, JSON ou rota real — só o aviso com IP, hora e caminho.
+    const ipGuarda = ipConfiavel(req), agenteGuarda = String(req.headers["user-agent"] || ""), semCorpo = req.method === "HEAD";
+    {
+      const rotaCron = /^\/api\/(cron|instagram\/cron)(\/|$|\?)/.test(caminho) && cronAutorizado(req);
+      const loopback = /^(127\.|::1|localhost)/i.test(ipGuarda);
+      // 0) Método que navegador não usa (TRACE/TRACK/CONNECT...) não passa daqui.
+      if (!/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(String(req.method || ""))) {
+        try { admin.registrar("guarda.metodo", ipGuarda, null, { metodo: String(req.method || "").slice(0, 20), caminho: caminho.slice(0, 120) }); } catch {}
+        return responderGuarda(res, { status: 405, ip: ipGuarda, caminho, agente: agenteGuarda, motivo: "método não permitido", semCorpo });
+      }
+      // 1) IP condenado: recebe a guarda em qualquer rota até expirar.
+      if (!rotaCron && estaCondenado(ipGuarda)) {
+        try { admin.registrar("guarda.condenado", ipGuarda, null, { caminho: caminho.slice(0, 120) }); } catch {}
+        return responderGuarda(res, { status: 403, ip: ipGuarda, caminho, agente: agenteGuarda, motivo: "ip condenado", semCorpo });
+      }
+      // 2) Fila de pedidos: quem abre centenas de páginas por minuto é robô, não gente.
+      // Arquivos estáticos (js/css/img/mídia) não contam; o cron assinado e o localhost ficam de fora.
+      if (!rotaCron && !loopback && !/^\/(js|css|img|bio-img|bio-midia|fonts|favicon|sw\.js|manifest)/i.test(caminho) && !rajadaOk(ipGuarda)) {
+        try { admin.registrar("guarda.rajada", ipGuarda, null, { caminho: caminho.slice(0, 120) }); } catch {}
+        return responderGuarda(res, { status: 429, ip: ipGuarda, caminho, agente: agenteGuarda, motivo: "excesso de pedidos", semCorpo });
+      }
+      // 3) Link-armadilha invisível nas páginas da guarda: quem segue está varrendo.
+      if (caminho === "/guarda/_t") {
+        const toques = golpe(ipGuarda, "armadilha"); if (toques >= 3 && !loopback) marcarCondenado(ipGuarda, 12 * 3600 * 1000);
+        try { admin.registrar("guarda.armadilha", ipGuarda, null, { caminho, toques }); } catch {}
+        return responderGuarda(res, { status: 404, ip: ipGuarda, caminho, agente: agenteGuarda, motivo: "armadilha", semCorpo });
+      }
+      // 4) Robô de IA não entra em rota nenhuma: nem bio, nem painel, nem API. Cron assinado passa.
+      if (!rotaCron && ehRoboIA(agenteGuarda)) {
+        const toques = golpe(ipGuarda, "ia"); if (toques >= 3 && !loopback) marcarCondenado(ipGuarda, 12 * 3600 * 1000);
+        try { admin.registrar("guarda.ia", ipGuarda, null, { caminho: caminho.slice(0, 120), agente: agenteGuarda.slice(0, 90) }); } catch {}
+        return responderGuarda(res, { status: 403, ip: ipGuarda, caminho, agente: agenteGuarda, motivo: "ia", semCorpo });
+      }
+      // 5) Caminho de varredura ou assinatura de ataque (SQLi, XSS, traversal, template).
+      // Scanner de verdade dispara dezenas; 12 em 10 minutos condena.
+      if (ehSondagem(caminho) || assinaturaDeAtaque(caminho + (url.search || ""))) {
+        const toques = golpe(ipGuarda, "varredura"); if (toques >= 12 && !loopback) marcarCondenado(ipGuarda);
+        try { admin.registrar("scan.honeypot", ipGuarda, null, { caminho: caminho.slice(0, 120) }); } catch {}
+        return responderGuarda(res, { status: 404, ip: ipGuarda, caminho, agente: agenteGuarda, motivo: "varredura", semCorpo });
+      }
+    }
     try {
       if (caminho === '/api/instagram/cron') {
         if (req.method !== 'POST' || !cronAutorizado(req)) return responder(res, 401, { erro: 'Não autorizado.' });
@@ -310,11 +413,43 @@ function rotas(ref, dependencies = {}) {
       }
       if(caminho.startsWith("/bio/")){
         if(!["GET","HEAD"].includes(req.method))return responder(res,405,{erro:"Use GET."});
+        const ipBio=ipDe(req),agenteBio=String(req.headers["user-agent"]||"");
+        // Armadilha invisível das páginas neutras: só raspador segue o link /bio/_t.
+        if(/^\/bio\/_t\/?$/.test(caminho)){marcarSuspeito(ipBio);res.writeHead(204,{"Cache-Control":"no-store"});return res.end();}
+        // Verificação da página pública: assina o cookie só depois de medir o navegador.
+        const verifBio=/^\/bio\/_v\/([a-z0-9-]{3,60})\/?$/.exec(caminho);
+        if(verifBio){
+          if(estaSuspeito(ipBio)||redeDoIp(ipBio)||UA_ROBO.test(agenteBio)){res.writeHead(204,{"Cache-Control":"no-store"});return res.end();}
+          const medido=sinaisDeEntrada(new URLSearchParams(url.search||"").get("s")||"",{ua:agenteBio});
+          if(!medido.valido){res.writeHead(204,{"Cache-Control":"no-store"});return res.end();}
+          const seguroBio=/https/i.test(String(req.headers["x-forwarded-proto"]||""))||process.env.ESTUDIO_FORCAR_SECURE==="1";
+          res.writeHead(204,{"Cache-Control":"no-store","Set-Cookie":cookieTokenBio(verifBio[1],{token:criarToken(verifBio[1],"bio",{ua:agenteBio,ip:ipBio,sinais:medido.texto}),seguro:seguroBio,ttlMs:TTL_MS})});
+          return res.end();
+        }
+        const slugBio=/^\/bio\/([a-z0-9-]{3,60})\/?$/.exec(caminho);
+        if(!slugBio)return responder(res,404,{erro:"Esta bio não está publicada."});
+        if(!bioLiberado(ipBio)){res.writeHead(429,{"Cache-Control":"no-store","Retry-After":"60"});return res.end();}
         // Uma falha momentânea da nuvem devolve a página de indisponível, não um JSON de erro na cara de quem só clicou no link.
-        let v;try{v=await bioCache.obter(caminho.slice(5));}
+        let v;try{v=await bioCache.obter(slugBio[1]);}
         catch(e){console.error("[bio]",e.message);res.writeHead(503,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Robots-Tag":"noindex"});return res.end(req.method==="HEAD"?undefined:renderIndisponivel());}
         if(!v)return responder(res,404,{erro:"Esta bio não está publicada."});
-        const cab={"Cache-Control":"public, max-age=0, s-maxage=20, stale-while-revalidate=120","ETag":v.etag,"X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"};
+        // Rede social confirmada recebe só o cartão de prévia (título, descrição e avatar).
+        // É o que restaura a prévia do link sem entregar a página para raspador.
+        if(previaSocial(agenteBio,ipBio).social){
+          const cartao=cartaoDaBio(v.html,slugBio[1],origemDaBio(req));
+          res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Vary":"User-Agent","X-Robots-Tag":"noindex,nofollow"});
+          return res.end(req.method==="HEAD"?undefined:paginaPreviaSocial(cartao));
+        }
+        const cabBloqueado={"Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Vary":"Cookie, User-Agent","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex,nofollow"};
+        // Robô, faixa de rastreio ou endereço que caiu na armadilha: página neutra, sem oferta.
+        const clsBio=classificarCloaker({ua:agenteBio,cabecalhos:req.headers,ip:ipBio,metodo:req.method});
+        if(clsBio.bot){res.writeHead(200,cabBloqueado);return res.end(req.method==="HEAD"?undefined:paginaSegura({}));}
+        // Navegador de verdade só recebe o HTML com o cookie assinado pela verificação.
+        if(!tokenValido(slugBio[1],"bio",lerCookies(req.headers)[COOKIE_BIO],{ua:agenteBio,ip:ipBio})){
+          res.writeHead(200,{...cabBloqueado,"Content-Security-Policy":CSP_VERIFICACAO});
+          return res.end(req.method==="HEAD"?undefined:paginaVerificacao({pagina:slugBio[1],link:"bio",alvo:`/bio/_v/${slugBio[1]}`}));
+        }
+        const cab={"Cache-Control":"private, no-store","Vary":"Cookie, User-Agent","ETag":v.etag,"X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex,nofollow","Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"};
         if(req.headers["if-none-match"]===v.etag){res.writeHead(304,cab);return res.end();}
         res.writeHead(200,{"Content-Type":"text/html; charset=utf-8",...cab});
         return res.end(req.method==="HEAD"?undefined:v.html);
@@ -449,6 +584,15 @@ function rotas(ref, dependencies = {}) {
         res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff" });
         return res.end(req.method === "HEAD" ? undefined : JSON.stringify(v));
       }
+      // Manifesto de update do Chrome (update_url do manifest). Sem CRX assinado
+      // publicado, ele responde "nenhuma atualização": a atualização real é feita
+      // pela página atualizar.html (pasta da extensão) ou pelo ZIP manual.
+      if (caminho === "/api/extensao-story/update.xml") {
+        if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET." });
+        const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<gupdate xmlns="http://www.google.com/update2/response" protocol="2.0"></gupdate>\n';
+        res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+        return res.end(req.method === "HEAD" ? undefined : xml);
+      }
       if (caminho === "/api/extensao-story/download" || /^\/(?:extensao-story(?:-teste-\d+\.\d+\.\d+)?|(?:HydraScale|Foxpriv|Seu-Estudio)-Story-Companion-\d+\.\d+\.\d+)\.zip$/.test(caminho)) {
         if (!["GET", "HEAD"].includes(req.method)) return responder(res, 405, { erro: "Use GET para baixar a extensão." });
         const pacote = await gerarExtensaoStory();
@@ -509,6 +653,15 @@ function rotas(ref, dependencies = {}) {
           if (m === "GET" && !seg[1]) { const offset=Number(url.searchParams.get("offset"))||0; if(!Number.isSafeInteger(offset)||offset<0)return responder(res,400,{erro:"Página inválida."}); return responder(res,200,await videoLibrary.listar(user.id,offset)); }
           if (m === "POST" && seg[1] === "upload") return responder(res,200,await videoLibrary.upload(user.id,await lerJSONCorpo(req)));
           return responder(res,404,{erro:"Ação de vídeo desconhecida."});
+        }
+
+        // Camuflagem dos vídeos da Biblioteca: recebe o arquivo cru no corpo e devolve o MP4 recodificado.
+        if (seg[0] === "midia" && seg[1] === "camuflar") {
+          if (m !== "POST") return responder(res, 405, { erro: "Use POST." });
+          const user = await usuarioDaRequisicao(req, res);
+          if (!user) return responder(res, 401, { erro: "Entre na sua conta para camuflar os vídeos." });
+          if (ehRestrito(user)) return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" });
+          return camuflarRequisicao(req, res, { nivel: url.searchParams.get("nivel") || "leve", nome: url.searchParams.get("nome") || "video" });
         }
         // ---------- Login de usuários (Supabase Auth) ----------
         if (seg[0] === "auth") {
@@ -1515,7 +1668,34 @@ function rotas(ref, dependencies = {}) {
       }
 
       // a tela
-      const rel = caminho === "/" ? "conheca-mono.html" : /^\/convite\/?$/.test(caminho) ? "convite.html" : /^\/painel\/?$/.test(caminho) ? "index.html" : /^\/ranking\/?$/.test(caminho) ? "ranking.html" : caminho.slice(1);
+      // Área privada: /privado no domínio normal ou raiz de privado.seudominio.
+      const hostDaRequisicao = String(req.headers.host || "").toLowerCase().split(":")[0];
+      const areaPrivada = /^privado\./.test(hostDaRequisicao) || ehHostPrivado(hostDaRequisicao);
+      // Contato de segurança com o aviso na cara: quem lê já sabe que está registrado.
+      if (caminho === "/.well-known/security.txt" || caminho === "/security.txt") {
+        const base = String(process.env.SITE_URL || "https://hydrascale.com.br").replace(/\/+$/, "");
+        const txt = [
+          "# CLOAKER DO EXU — ATIVO.",
+          "# IP COLETADO: todo acesso a este domínio é registrado com hora, caminho e assinatura.",
+          "# Se você avançar, você será infectado pelo Exu Belzebu.",
+          "# Varredura e robô de IA recebem a página da guarda, não o site.",
+          "",
+          "Contact: mailto:seguranca@hydrascale.com.br",
+          "Expires: 2027-12-31T23:59:59.000Z",
+          "Preferred-Languages: pt-BR, en",
+          "Canonical: " + base + "/.well-known/security.txt",
+          "Policy: " + base + "/robots.txt",
+        ].join("\n") + "\n";
+        res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Guarda": "exu" });
+        return res.end(req.method === "HEAD" ? undefined : txt);
+      }
+      // Entrada personalizada (opcional): ESTUDIO_ENTRADA=/hydra-... abre a mesma tela.
+      // ESTUDIO_OCULTAR_PRIVADO=1 tira o /privado do ar; o endereço secreto continua valendo.
+      const entradaSecreta = (() => { const v = String(process.env.ESTUDIO_ENTRADA || "").trim().replace(/\/+$/, ""); return /^\/[a-z0-9][a-z0-9\-\/]{2,79}$/i.test(v) ? v : ""; })();
+      const ocultarPrivado = process.env.ESTUDIO_OCULTAR_PRIVADO === "1";
+      const rel = caminho === "/" ? (areaPrivada ? "index.html" : "conheca-mono.html") : /^\/convite\/?$/.test(caminho) ? "convite.html" : /^\/privado\/?$/.test(caminho) ? (ocultarPrivado ? "" : "index.html") : /^\/painel\/?$/.test(caminho) ? "index.html" : entradaSecreta && caminho === entradaSecreta ? "index.html" : /^\/ranking\/?$/.test(caminho) ? "ranking.html" : caminho.slice(1);
+      if (!rel) return responder(res, 404, { erro: "Não encontrado." });
+      if (rel === "index.html") res.setHeader("X-Robots-Tag", "noindex, nofollow");
       const alvo = path.resolve(P.publico, rel);
       if (!alvo.startsWith(P.publico + path.sep) && alvo !== path.join(P.publico, "index.html")) return responder(res, 404, { erro: "Não encontrado." });
       return servirArquivo(req, res, alvo);

@@ -65,14 +65,18 @@ test('link do story, intervalo e nome são validados antes de salvar', async () 
   assert.equal(ok.story.link, 'https://exemplo.com/oferta');
 });
 
-test('aquecimento do Story: 3 min por padrão, 0 desliga e o teto é 30', async () => {
+test('aquecimento do Story: 20 min por padrão, 0 desliga e o teto é 60', async () => {
   const {criador} = montar();
-  assert.equal((await criador.receita(dono)).story.espera, 3);
+  assert.equal((await criador.receita(dono)).story.espera, 20);
   const desligado = await criador.salvar(dono, base({story: {...base().story, usar: true, link: 'https://exemplo.com/oferta', espera: 0}}));
   assert.equal(desligado.story.espera, 0);
   const teto = await criador.salvar(dono, base({story: {...base().story, usar: true, link: 'https://exemplo.com/oferta', espera: 90}}));
-  assert.equal(teto.story.espera, 30);
-  assert.equal(criador.payload({}, teto).esperaStoryMin, 30);
+  assert.equal(teto.story.espera, 60);
+  assert.equal(criador.payload({}, teto).esperaStoryMin, 60);
+  // Link nativo: automático por padrão (conta nova sai só com o desenho).
+  assert.equal((await criador.receita(dono)).story.linkNativo, 'auto');
+  const sempre = await criador.salvar(dono, base({story: {...base().story, usar: true, link: 'https://exemplo.com/oferta', linkNativo: 'sempre'}}));
+  assert.equal(sempre.story.linkNativo, 'sempre');
 });
 
 test('foto fora da lista e link que não é imagem são recusados', async () => {
@@ -199,14 +203,14 @@ test('criador está no menu, na SPA, no CSS e no cache do service worker', async
 
   assert.match(html, /data-aba="criador"/);
   assert.match(html, /\/css\/criador\.css\?v=20/);
-  assert.match(html, /\/css\/seletor\.css\?v=3/);
+  assert.match(html, /\/css\/seletor\.css\?v=4/);
   assert.match(app, /import \{ ?vCriador, montarCriador ?\} from "\.\/criador\.mjs/);
   assert.match(app, /criador: \(\) => vCriador\(\)/);
   assert.match(app, /S\.aba === "criador"\) montarCriador/);
   assert.match(app, /"criador",\s*"admin"\]\.includes\(aba\)/);
   assert.match(app, /criador: "Criador de contas"/);
 
-  for (const url of ['/css/seletor.css?v=3', '/css/criador.css?v=20', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=44']) {
+  for (const url of ['/css/seletor.css?v=4', '/css/criador.css?v=20', '/js/seletor.mjs?v=3', '/js/criador-midia.mjs?v=4', '/js/criador-provedores.mjs?v=2', '/js/criador.mjs?v=45']) {
     assert.ok(sw.includes(`'${url}'`), url);
   }
 
@@ -385,10 +389,10 @@ test('a tela do criador usa as molduras de mídia, as figurinhas e o terminal', 
   }
 });
 
-test('link sem cloaker por padrão e repetição de 24h configurável', async () => {
+test('link com cloaker por padrão e repetição de 24h configurável', async () => {
   const {criador} = montar();
   const padrao = await criador.receita(dono);
-  assert.equal(padrao.story.cloaker, false, 'link vai direto, sem cloaker');
+  assert.equal(padrao.story.cloaker, true, 'o Story passa pelo redirecionador com cloaker');
   assert.equal(padrao.story.repetir, false, 'repetição desligada por padrão');
   assert.equal(padrao.story.repetirHoras, 24, 'intervalo padrão de 24 horas');
   assert.equal(padrao.story.figurinha.livre, false);
@@ -869,15 +873,21 @@ test('final do @ gerado: números, letras ou os dois, escolhido na receita', asy
   const torto = await criador.salvar(dono, base({lote: {intervalo: 5, minutos: 5, sufixo: 'emoji'}}));
   assert.equal(torto.lote.sufixo, 'letras', 'estilo desconhecido mantém o que já estava escolhido');
 
-  // Mesmo e-mail duas vezes no lote: o segundo @ nasce com o final escolhido.
+  // Mesmo e-mail duas vezes no lote: as duas levam o final, em sequência.
   await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}, lote: {intervalo: 5, minutos: 5, sufixo: 'letras'}}));
   const plano = await criador.planejar(dono, {contas: [{email: EMAIL}, {email: EMAIL}]});
-  assert.equal(plano.contas[0].username, 'ana.souza');
-  assert.match(plano.contas[1].username, /^ana\.souza[a-z]{2}$/, 'o segundo @ termina em duas letras');
+  assert.equal(plano.contas[0].username, 'ana.souzaa');
+  assert.equal(plano.contas[1].username, 'ana.souzab');
 
-  await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}, lote: {intervalo: 5, minutos: 5, sufixo: 'misto'}}));
-  const misto = await criador.planejar(dono, {contas: [{email: EMAIL}, {email: EMAIL}]});
-  assert.match(misto.contas[1].username, /^ana\.souza\d{3}[a-z]$/, 'mistura três números e uma letra');
+  await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}, lote: {intervalo: 5, minutos: 5, sufixo: 'numeros'}}));
+  const numeros = await criador.planejar(dono, {contas: [{email: EMAIL}, {email: EMAIL}, {email: EMAIL}]});
+  assert.equal(numeros.contas[0].username, 'ana.souza01');
+  assert.equal(numeros.contas[1].username, 'ana.souza02');
+  assert.equal(numeros.contas[2].username, 'ana.souza03');
+
+  // Um e-mail único continua gerando o @ limpo, sem final.
+  const unico = await criador.planejar(dono, {contas: [{email: 'carla.mendes@gmail.com'}]});
+  assert.equal(unico.contas[0].username, 'carla.mendes');
 
   // O @ digitado na lista nunca ganha final.
   await criador.salvar(dono, base({proxy: {modo: 'direto', proxyId: ''}, lote: {intervalo: 5, minutos: 5, sufixo: 'misto'}}));
@@ -893,9 +903,9 @@ test('ZIP não passa por cima do nome digitado e os botões de controle existem'
   // Importar o ZIP depois de escrever o nome mantém o nome escrito.
   assert.ok(painel.includes('if (vazio(H.receita.perfil.nome) && primeiro.nome)'), 'o ZIP só preenche o nome vazio');
   assert.ok(painel.includes('Mantive o que você já tinha escrito'), 'a tela avisa o que foi preservado');
-  // O @ gerado pelo painel usa o final escolhido.
-  assert.ok(painel.includes('function finalDoUsuario()'), 'o painel sorteia o final escolhido');
-  assert.ok(painel.includes('`${base}${finalDoUsuario()}`'), 'o número comprado usa o final configurado');
+  // O @ gerado pelo painel usa o final escolhido, em sequência.
+  assert.ok(painel.includes('function finalDoUsuario(ordem)'), 'o painel numera o final escolhido');
+  assert.ok(painel.includes('`${base}${finalDoUsuario(seq)}`'), 'o número comprado usa o final configurado');
   // @ digitado na lista é o que vai para o Companion.
   assert.ok(painel.includes('username: c.username'), 'o @ do plano viaja intacto');
 

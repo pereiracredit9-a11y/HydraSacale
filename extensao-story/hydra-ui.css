@@ -8,7 +8,7 @@
 }
 html:root,html:root body { background:var(--hs-base)!important;color:var(--hs-ink)!important }
 html:root body {font-family:Inter,"Segoe UI",system-ui,sans-serif; line-height:1.5; accent-color:var(--hs-accent)}
-body:has(#modoCriador):not(.janela-livre):not(:has(#modoMidias:not([hidden]))) {width:388px;max-width:100vw}
+body:has(#modoCriador):not(.janela-livre):not(:has(#modoMidias:not([hidden]))) {width:480px;max-width:100vw}
 html:root body>header {
   margin:0;padding:16px 17px 13px;gap:11px;border:0!important;border-radius:0;
   background:radial-gradient(ellipse at 0 0,#39296080,transparent 72%)!important;

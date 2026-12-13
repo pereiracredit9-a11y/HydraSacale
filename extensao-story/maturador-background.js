@@ -1,6 +1,6 @@
 (() => {
   const C = EstudioMaturadorCore, PREFIX = 'estudio-maturador-v1:', ALARM = 'estudio-maturador-tick';
-  const VERSAO = '1.1.6', locks = new Map(), segredos = new Map();
+  const VERSAO = '1.1.7', locks = new Map(), segredos = new Map();
   const rotaNavegacao = c => c.destino==='explorar'
     ? (c.rotaNavegacao || {br:'/explore/tags/brasil/',us:'/explore/tags/unitedstates/'}[c.regiao]||'/explore/')
     : c.destino==='reels'?'/reels/':'/';
@@ -39,8 +39,14 @@
   // Pausa declarada (aquecimento da conta): reavalia sozinha, sem depender da tela.
   function agendarEm(k,ms){setTimeout(()=>tick(k).catch(()=>{}),Math.max(1000,Math.round(ms)));}
   // Story logo depois do cadastro é o cenário clássico de descarte silencioso.
-  // O aquecimento espera a conta esfriar (minutos), configurável no painel.
-  const esperaDoStory = j => Math.min(30,Math.max(0,Math.round(Number(j.config?.esperaStoryMin)||0)))*60000;
+  // O aquecimento espera a conta esfriar (minutos), configurável no painel, com
+  // variação para não repetir o mesmo tempo em todas as contas.
+  const esperaDoStory = j => {
+    const base=Math.min(60,Math.max(0,Math.round(Number(j.config?.esperaStoryMin)||0)));
+    if(!base)return 0;
+    const variacao=Math.round(base*(0.85+Math.random()*0.3));
+    return Math.min(60,Math.max(1,variacao))*60000;
+  };
   // Guarda a sessão no cofre assim que o cadastro termina: a conta deixa de depender
   // da aba aberta e pode publicar de novo depois, mesmo com o contexto fechado.
   async function guardarSessao(j){
@@ -215,6 +221,7 @@
     etapa.status='concluido';etapa.resultado='Cadastro confirmado pela sessão autenticada do Instagram.';
     delete fresh.emailPendente;estadoCodigo(fresh,'confirmado');delete fresh.intent;delete fresh.verificarEtapa;segredos.delete(j.id);
     fresh.identity=identity;fresh.tentativasGmail=0;fresh.avancos=0;fresh.nivel='success';fresh.nota='O Instagram já confirmou esta conta. Continuando a próxima etapa…';
+    await guardarSessao(fresh);
     await globalThis.EstudioEmailUsage?.registrar(k,{email:fresh.config.email,username:fresh.config.username,registro:fresh.id+':'+(fresh.lote?.indice||0)});
     await gravar(k,fresh);agendar(k);return true;
   }
@@ -235,6 +242,7 @@
       if(sessao?.sessionLooksActive&&sessao.username===f.config.username){
         const identity=await identidadeCadastro(f,sessao);
         etapa.status='concluido';etapa.resultado='Cadastro confirmado pela sessão da conta selecionada.';
+        await guardarSessao(f);
         f.identity=identity;f.acesso={...f.acesso,estado:'confirmado'};delete f.emailPendente;delete f.intent;delete f.verificarEtapa;
         estadoCodigo(f,'confirmado');segredos.delete(f.id);codigosDock.delete(f.id);
         await globalThis.EstudioEmailUsage?.registrar(k,{email:f.config.email,username:f.config.username,registro:f.id+':'+(f.lote?.indice||0)});
@@ -360,34 +368,63 @@
       }else if(step.id==='story'){
         if(j.storyPhase==='sending')r={erro:true,nota:'Story com envio sem confirmação. Confira o Instagram; não será publicado novamente.'};
         else{
-          // Conta nova às vezes não tem o sticker de link. Mandar o sticker assim mesmo
-          // faz o Instagram descartar o Story inteiro; sem ele, Story e destaque sobem.
-          const semLink=!!j.config.story?.link&&identity&&identity.temLink===false;
-          const storyConfig=semLink?{...j.config.story,semLink:true,link:'',buttonText:''}:j.config.story;
-          const composition=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STORY_COMPOSE',jobId:j.id,config:{...j.config,story:storyConfig},identity});
-          if(!composition?.ok)r={erro:true,nota:composition?.nota||'Não foi possível preparar o Story.'};
-          else{
-            const draftId=j.lote?j.id+'-'+j.lote.indice:j.id;
-            await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...storyConfig,...composition.composed}});
-            j=await ler(k);if(j.status!=='ativo'||(j.revisao||0)!==revisao)return;
-            j.storyPhase='sending';j.nota='Imagem preparada. Publicando o Story autorizado na revisão…';j=await gravar(k,j);if(j.status!=='ativo')return;
-            const published=await EstudioStoryTransport.publish('routine',{draftId,expectedUsername:j.config.username});
-            if(published.published){
-              const pendentes=[...(published.semLink!==true&&published.linkVerified!==true?['link']:[]),...(j.config.story.mention&&published.mentionVerified!==true?['menção']:[])];
-              r={concluido:true,aviso:pendentes.length>0||published.semLink===true,nota:pendentes.length?'Story publicado pelo Instagram. Conferência pendente: '+pendentes.join(' e ')+'. Confira no visualizador; o Story não será reenviado.':published.note};
-              // Repetição do Story: a mesma composição volta a cada N horas usando o
-              // agendador durável da extensão (alarme do Chrome, sobrevive a fechar a aba).
-              const horas=Math.min(168,Math.max(1,Number(j.config.repetirHoras)||0));
-              if(horas>0&&globalThis.EstudioStoryScheduler){
-                try{
-                  const draftId=j.lote?`${j.id}-${j.lote.indice}-rep`:`${j.id}-rep`;
-                  await EstudioStoryTransport.prepare('routine',{draftId,expectedUsername:j.config.username,draft:{...storyConfig,...composition.composed}});
-                  await EstudioStoryScheduler.schedule({ownerOrigin:'https://criador.hydra',ownerKey:String(j.id),tabId:j.tabId,draftId,expectedUsername:j.config.username,when:Date.now()+horas*3600000,repeatEveryMs:horas*3600000,campaignId:String(j.id),campaignName:'Criador'});
-                  r.nota=(r.nota?r.nota+' ':'')+`Story repetindo a cada ${horas} h nesta conta.`;
-                }catch(e){r.aviso=true;r.nota=(r.nota?r.nota+' ':'')+'Não consegui agendar a repetição: '+String(e.message||e).slice(0,120);}
-              }
-            }else r={erro:true,nota:published.note};
+          // Relê a conta neste instante: a conversão para profissional pode ter acabado
+          // de liberar o sticker, e a leitura anterior não serve para decidir o link.
+          try{const agora=await EstudioStoryTransport.identity(j.config.username);if(agora?.username===j.config.username)identity=agora;}catch{}
+          // Antes de publicar, garante a sessão no cofre: o Story continua saindo depois,
+          // sem a conta logada no navegador e sem a aba do Instagram.
+          if(!j.cofre){const guardou=await guardarSessao(j);if(guardou)j=await gravar(k,j);if(j.status!=='ativo')return;}
+          // O link entra sempre: a figurinha é desenhada na própria imagem e o sticker
+          // nativo do Instagram fica por cima dela. Se o Instagram recusar o sticker, o
+          // mesmo Story sobe com o desenho (e com o destaque), sem perder a conta.
+          const storyBase=j.config.story||{};
+          // Capa do destaque: foto diferente por conta, preparada pelo painel.
+          const capaDestaque=String(j.config.capaDestaques?.[j.lote?.indice||0]||"");
+          const modoLink=['sempre','nunca'].includes(storyBase.linkNativo)?storyBase.linkNativo:'auto';
+          // 'auto' protege a conta nova: o sticker nativo só entra em conta já existente
+          // ou aquecida; a conta criada agora sai com o link só desenhado (mesmo visual).
+          const tentarNativo=!!storyBase.link&&(modoLink==='sempre'||(modoLink==='auto'&&j.config.modo!=='nova'));
+          const draftIdBase=j.lote?j.id+'-'+j.lote.indice:j.id;
+          let composicao=null,configUsada=storyBase;
+          const publicar=async(semLink)=>{
+            configUsada=semLink?{...storyBase,semLink:true,link:'',buttonText:''}:storyBase;
+            const comp=await enviar(j.tabId,{tipo:'ESTUDIO_MAT_STORY_COMPOSE',jobId:j.id,config:{...j.config,story:configUsada},identity});
+            if(!comp?.ok)return {erro:true,nota:comp?.nota||'Não foi possível preparar o Story.'};
+            const draftId=draftIdBase+(semLink?'-semlink':'');
+            try{await EstudioStoryTransport.prepare(j.tabId,{draftId,expectedUsername:j.config.username,draft:{...configUsada,...comp.composed,...(capaDestaque?{highlightCover:capaDestaque}:{})}});}
+            catch(e){return {erro:true,nota:e.message||'Não consegui preparar o Story.'};}
+            const atual=await ler(k);if(atual.status!=='ativo'||(atual.revisao||0)!==revisao)return {parado:true};
+            j=atual;j.storyPhase='sending';j.nota='Imagem preparada. Publicando o Story autorizado na revisão…';j=await gravar(k,j);if(j.status!=='ativo')return {parado:true};
+            const envio=await EstudioStoryTransport.publish(j.tabId,{draftId,expectedUsername:j.config.username});
+            composicao={comp,draftId,...envio};
+            return envio;
+          };
+          let published=await publicar(!tentarNativo);
+          if(published?.parado)return;
+          // Recusa explícita do sticker de link: nada foi publicado, então o mesmo Story
+          // sobe com o link só desenhado (visual igual) e o destaque é criado.
+          if(tentarNativo&&published&&!published.erro&&!published.published&&published.uncertain!==true&&published.naoApareceu!==true){
+            j.storyPhase='';j=await gravar(k,j);
+            const semSticker=await publicar(true);
+            if(semSticker?.parado)return;
+            published=semSticker;
           }
+          if(published?.erro)r=published;
+          else if(published?.published){
+            const pendentes=[...(published.semLink!==true&&published.linkVerified!==true?['link']:[]),...(j.config.story.mention&&published.mentionVerified!==true?['menção']:[])];
+            r={concluido:true,aviso:pendentes.length>0||published.semLink===true,nota:pendentes.length?'Story publicado pelo Instagram. Conferência pendente: '+pendentes.join(' e ')+'. Confira no visualizador; o Story não será reenviado.':published.note};
+            // Repetição do Story: a mesma composição volta a cada N horas usando o
+            // agendador durável da extensão (alarme do Chrome, sobrevive a fechar a aba).
+            const horas=Math.min(168,Math.max(1,Number(j.config.repetirHoras)||0));
+            if(horas>0&&globalThis.EstudioStoryScheduler){
+              try{
+                const draftId=draftIdBase+'-rep'+(configUsada.semLink?'-semlink':'');
+                await EstudioStoryTransport.prepare(j.tabId,{draftId,expectedUsername:j.config.username,draft:{...configUsada,...composicao?.comp?.composed,...(capaDestaque?{highlightCover:capaDestaque}:{})}});
+                await EstudioStoryScheduler.schedule({ownerOrigin:'https://criador.hydra',ownerKey:String(j.id),tabId:j.tabId,draftId,expectedUsername:j.config.username,when:Date.now()+horas*3600000,repeatEveryMs:horas*3600000,campaignId:String(j.id),campaignName:'Criador'});
+                r.nota=(r.nota?r.nota+' ':'')+`Story repetindo a cada ${horas} h nesta conta.`;
+              }catch(e){r.aviso=true;r.nota=(r.nota?r.nota+' ':'')+'Não consegui agendar a repetição: '+String(e.message||e).slice(0,120);}
+            }
+          }else r={erro:true,nota:published?.note||'O Instagram não confirmou o Story.'};
         }
       }else{
         let secret=segredos.get(j.id);if(step.id==='cadastro'&&secret?.codigo){estadoCodigo(j,'enviando');j=await gravar(k,j);if(j.status!=='ativo')return;}
@@ -413,7 +450,7 @@
       if(r?.recarregar){j.verificarEtapa=true;j.nota=r.nota;j.nivel='info';await gravar(k,j);await chrome.tabs.reload(j.tabId);agendar(k);return;}
       if(r?.tentarNovamente){if(verificar)j.verificarEtapa=true;j.tentativas=(j.tentativas||0)+1;if(j.tentativas<=12){j.nota=r.nota||'Aguardando o carregamento da etapa…';j.nivel='info';await gravar(k,j);agendar(k);return;}r={erro:true,nota:'A página não disponibilizou os controles desta etapa após as tentativas de carregamento.'};}
       if(r?.erro&&await pularConta(k,j,r.nota||'Esta conta falhou. A fila continuou.'))return;
-      if(r?.concluido){if(step.id==='cadastro'&&j.confirmacaoEmail)estadoCodigo(j,'confirmado');if(step.id==='cadastro'&&j.cadastroEnviado){await identificar(j);j.aquecerAte=Date.now()+esperaDoStory(j);await guardarSessao(j);await globalThis.EstudioEmailUsage?.registrar(k,{email:j.config.email,username:j.config.username,registro:j.id+':'+(j.lote?.indice||0)});}atual.status='concluido';atual.aviso=r.aviso===true;atual.resultado=r.nota;j.nivel=r.aviso?'warn':'success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){const anterior=j.config.username;j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;try{await globalThis.EstudioContaCofre?.renomear?.(anterior,j.usuarioFinal);}catch{}}await gravar(k,j);agendar(k);}
+      if(r?.concluido){if(step.id==='cadastro'&&j.confirmacaoEmail)estadoCodigo(j,'confirmado');if(step.id==='cadastro'){await identificar(j).catch(()=>{});j.aquecerAte=j.aquecerAte||Date.now()+esperaDoStory(j);const guardou=await guardarSessao(j);if(guardou)r.nota=(r.nota?r.nota+' ':'')+'Sessão guardada no cofre: esta conta publica Story de novo sem precisar logar.';if(j.cadastroEnviado)await globalThis.EstudioEmailUsage?.registrar(k,{email:j.config.email,username:j.config.username,registro:j.id+':'+(j.lote?.indice||0)});}atual.status='concluido';atual.aviso=r.aviso===true;atual.resultado=r.nota;j.nivel=r.aviso?'warn':'success';j.nota=r.nota||step.nome+' confirmada.';j.tentativas=0;j.avancos=0;if(step.id==='foto')j.config.foto='';if(step.id==='story')delete j.config.story;if(step.id==='usuario'&&r.usuarioFinal){const anterior=j.config.username;j.usuarioFinal=r.usuarioFinal;j.config.username=r.usuarioFinal;try{await globalThis.EstudioContaCofre?.renomear?.(anterior,j.usuarioFinal);}catch{}}await gravar(k,j);agendar(k);}
       else if(r?.andamento){atual.status='executando';j.nivel='info';j.nota=r.nota||j.nota||'Executando…';if(step.id!=='navegacao')j.avancos=(j.avancos||0)+1;if(j.avancos>24){if(await pularConta(k,j,'A etapa '+step.nome+' não foi confirmada após as tentativas. A fila continuou.'))return;atual.status='erro';atual.resultado='A etapa não foi confirmada após as tentativas.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;}await gravar(k,j);if(step.id!=='navegacao')agendar(k);}
       else if(r?.bloqueado||step.id==='cadastro'){atual.status='aguardando';j.status='aguardando';j.nivel='warn';j.nota=r?.nota||'O Instagram pediu uma confirmação.';j.precisaSenha=!!r?.precisaSenha;await gravar(k,j);}
       else{if(await pularConta(k,j,r?.nota||'Etapa sem confirmação.'))return;atual.status='erro';atual.resultado=r?.nota||'Etapa sem confirmação.';j.nota=atual.resultado;j.nivel='error';j.avancos=0;await gravar(k,j);agendar(k);}

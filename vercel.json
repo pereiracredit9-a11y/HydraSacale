@@ -14,6 +14,7 @@
           "demo/**",
           "public/js/**",
           "public/*.html",
+          "public/maturador/kit/**",
           "companion/**",
           "companion-perfil/**",
           "ferramentas/**",
@@ -21,7 +22,7 @@
           "extensao-story/**",
           "package.json"
         ],
-        "excludeFiles": "public/{landing-v2,landing-mono,landing,machine-media,img,css,maturador/kit}/**"
+        "excludeFiles": "public/{landing-v2,landing-mono,landing,machine-media,img,css}/**"
       }
     }
   ],
@@ -41,6 +42,10 @@
     {
       "src": "/convite/?",
       "dest": "/public/convite.html"
+    },
+    {
+      "src": "/privado/?",
+      "dest": "/public/index.html"
     },
     {
       "src": "/",
@@ -84,6 +89,38 @@
     },
     {
       "src": "/api/(.*)",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/guarda/(.*)",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/.well-known/(.*)",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/security.txt",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/(?:wp-admin|wp-login\\.php|wp-content|wp-includes|wp-config|xmlrpc\\.php|wp-json|wordpress)(?:/.*)?",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/(?:phpmyadmin|pma|adminer|mysql|sqladmin|dbadmin|pgadmin|myadmin)(?:/.*)?",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/(?:\\.env|\\.git|\\.svn|\\.hg|\\.aws|\\.ssh|\\.docker|\\.kube|\\.npmrc|\\.DS_Store)(?:/.*)?",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/(?:server-status|server-info|phpinfo\\.php|info\\.php|xmlrpc\\.php|composer\\.json|composer\\.lock|Dockerfile|docker-compose\\.ya?ml|telescope|graphql|swagger|openapi|api-docs|actuator|solr|jenkins|cgi-bin|vendor)(?:/.*)?",
+      "dest": "/server.mjs"
+    },
+    {
+      "src": "/(?:admin|administrator|adminpanel|login-admin|backup|backups|db\\.sql|dump\\.sql|database)(?:/.*)?",
       "dest": "/server.mjs"
     },
     {

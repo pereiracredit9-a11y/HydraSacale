@@ -10,6 +10,8 @@ import {
   quantosTeste,
   legendaDoLote,
   quandoDoLote,
+  formatoDoPost,
+  contarFormatos,
   vReelsMassa,
 } from '../public/js/reels-massa.mjs';
 
@@ -22,7 +24,7 @@ const estado = (extra = {}) => ({loginUsuario: {id: 'u1'}, integracoes: contas, 
 test('o postador lista só contas de Instagram ativas e mantém a chave de contexto', () => {
   const lista = contasInstagram(estado());
   assert.deepEqual(lista.map((c) => `${c.integracao}/${c.conta}`), ['i1/c1', 'i2/c3']);
-  const l = {...novoLote(), selecionadas: ['i1/c1', 'i2/c3', 'i2/c4']};
+  const l = {...novoLote(), destinos: ['i1/c1', 'i2/c3', 'i2/c4']};
   assert.deepEqual(contasDoLote(l, estado()).map((c) => c.usuario), ['ana', 'bia']);
 });
 
@@ -53,25 +55,26 @@ test('agendar o lote soma o intervalo de cada conta ao primeiro horário', () =>
   assert.equal(quandoDoLote('', 1, 60), '');
 });
 
-test('a tela traz mídia, formato, teste/normal, contas e resumo do lote', () => {
-  const S = estado({reelsMassa: {chave: 'u1', ...novoLote(), selecionadas: ['i1/c1']}});
+test('a tela traz importação, formato, teste/normal, contas e resumo do lote', () => {
+  const S = estado({reelsMassa: {chave: 'u1', ...novoLote(), destinos: ['i1/c1']}});
   const html = vReelsMassa(S);
-  for (const marca of ['data-reels-massa', 'data-rem="publicar"', 'data-rem="formato"', 'data-rem="teste"', 'data-rem="intervalo"', 'data-rem-conta', 'rem-lateral', 'Reels em massa']) {
+  for (const marca of ['data-reels-massa', 'data-bib="teste"', 'data-bib="duracao"', 'data-bib="ritmo"', 'data-bib="graduacao"', 'data-bib-conta', 'bib-contas', 'Biblioteca']) {
     assert.ok(html.includes(marca), marca);
   }
   assert.match(html, /@ana/);
   assert.match(html, /@bia/);
-  assert.doesNotMatch(html, /@caio/);
-  assert.match(html, /120s · recomendado/);
-  assert.match(html, /Reels de teste<\/dt><dd>0</);
+  assert.match(html, /@caio \(conta desativada\)/);
+  assert.match(html, /Só quando eu decidir/);
+  assert.match(html, /O Instagram decide pelo desempenho/);
+  assert.match(html, /1 de 2 conta\(s\) marcada\(s\)/);
 });
 
-test('no formato Story + link a tela aponta para a figurinha personalizada', () => {
-  const S = estado({reelsMassa: {chave: 'u1', ...novoLote(), formato: 'story', selecionadas: []}});
-  const html = vReelsMassa(S);
-  assert.match(html, /figurinha de verdade/);
-  assert.match(html, /href="#storylink"/);
-  assert.match(html, /Abrir Story com link/);
+test('Story do acervo é reconhecido como Story, não como Reel de teste', () => {
+  const story = {tipo: 'story', midias: [{path: 'a/b.mp4', tipo: 'video/mp4'}]};
+  const foto = {tipo: 'post', midias: [{path: 'a/b.jpg', tipo: 'image/jpeg'}]};
+  assert.equal(formatoDoPost(story), 'story');
+  assert.equal(formatoDoPost(foto), 'foto');
+  assert.deepEqual(contarFormatos([story, foto]), {reel: 0, foto: 1, carrossel: 0, story: 1});
 });
 
 test('o rascunho importado guarda o Reel de teste e recusa configuração inválida', async () => {
@@ -89,11 +92,12 @@ test('o rascunho importado guarda o Reel de teste e recusa configuração invál
 test('o estado do postador nasce limpo e por usuário', () => {
   const S = {};
   const l = loteDe(S);
-  assert.equal(l.formato, 'reels');
   assert.equal(l.teste, 'normal');
-  assert.equal(l.intervalo, 120);
-  l.legenda = 'rascunho';
-  assert.equal(loteDe(S).legenda, 'rascunho');
+  assert.equal(l.duracao, 7);
+  assert.equal(l.ritmo, 60);
+  assert.equal(l.entre, 2);
+  l.legendaPadrao = 'rascunho';
+  assert.equal(loteDe(S).legendaPadrao, 'rascunho');
   const outro = loteDe({loginUsuario: {id: 'u2'}});
-  assert.equal(outro.legenda, '');
+  assert.equal(outro.legendaPadrao, '');
 });

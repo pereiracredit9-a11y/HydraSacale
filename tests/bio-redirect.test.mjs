@@ -13,7 +13,7 @@ import {idiomaDe,TEXTOS,IDIOMAS} from "../public/js/redir-idiomas.mjs";
 import {slugDeNome,slugFeio,destinoTelegram} from "../public/js/redir-regras.mjs";
 import {validarVideo,planoVideo,processarVideo} from "../public/js/redir-video.mjs";
 
-const link=(extra={})=>({nome:"Telegram",slug:"telegram",destino:"https://t.me/meucanal",...extra});
+const link=(extra={})=>({nome:"Telegram",slug:"telegram",destino:"https://t.me/meucanal",cloaker:{ativo:false},...extra});
 
 test("destino aceita só https e tg, e rejeita o resto",()=>{
   assert.equal(destinoRedirect("https://t.me/meucanal"),"https://t.me/meucanal");

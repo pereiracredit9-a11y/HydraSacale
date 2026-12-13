@@ -259,16 +259,22 @@ function baseUsuarioDoPerfil(nome) {
     .slice(0, 20);
 }
 
-// Final sorteado do @ gerado pelo painel. O dono escolhe na etapa do lote:
-// números (lucas730), letras (lucasab) ou os dois (lucas730a).
-function finalDoUsuario() {
-  const estilo = H.receita?.lote?.sufixo || "numeros";
-  const letras = "abcdefghijklmnopqrstuvwxyz";
-  const letra = () => letras[Math.floor(Math.random() * letras.length)];
-  const numero = () => Math.floor(Math.random() * 10);
-  if (estilo === "letras") return `${letra()}${letra()}`;
-  if (estilo === "misto") return `${numero()}${numero()}${numero()}${letra()}`;
-  return String(Math.floor(Math.random() * 900) + 100);
+// Final do @ gerado pelo painel, em sequência: 01, 02… ou a, b…
+// Uma conta sozinha com o mesmo nome não leva final; duas ou mais, todas levam.
+function finalDoUsuario(ordem) {
+  const estilo = H.receita?.lote?.sufixo === "letras" ? "letras" : "numeros";
+  const n = Math.max(1, Number(ordem) || 1);
+  if (estilo === "letras") {
+    let texto = "";
+    let k = n;
+    while (k > 0) {
+      k -= 1;
+      texto = String.fromCharCode(97 + (k % 26)) + texto;
+      k = Math.floor(k / 26);
+    }
+    return texto;
+  }
+  return String(n).padStart(2, "0");
 }
 
 // ── Mídia ────────────────────────────────────────────────────────────────
@@ -873,7 +879,7 @@ function passoStory(r) {
               </div>
 
               <label class="campo campo-linha"><input name="cloakerLink" type="checkbox"${s.cloaker ? " checked" : ""} /><span>Passar o link pelo cloaker</span></label>
-              <small class="dica">Desligado por padrão: o link vai direto para o destino. Ligado, o Story aponta para o redirecionador da Hydra Priv (/r/…) e o link é criado na hora, já com o cloaker marcado, se ainda não existir lá.</small>
+              <small class="dica">Ligado por padrão: o Story aponta para o redirecionador da Hydra Priv (/r/…) e o link é criado na hora, já com o cloaker marcado, se ainda não existir lá. Desligue só se quiser mandar o destino cru.</small>
               ${s.cloaker ? caixaCloak(s) : ""}
               <small class="dica">${s.link && !r.perfil.profissional
                 ? "⚠ A conta está marcada como pessoal. O Instagram só libera o sticker de link em conta profissional e costuma descartar o Story: marque “Deixar como conta profissional” no passo Perfil."
@@ -974,11 +980,24 @@ function passoStory(r) {
 
           <div class="story-extra">
             <div class="grade-criador-2">
-              <label class="campo"><span>Aquecimento antes do Story</span><input name="esperaStory" type="number" min="0" max="30" value="${Number(s.espera ?? 3)}" /><small class="dica">Minutos de espera depois do cadastro. Padrão 3; 0 publica na hora. Conta nova publicando rápido é a maior causa de Story descartado.</small></label>
+              <label class="campo"><span>Aquecimento antes do Story</span><input name="esperaStory" type="number" min="0" max="60" value="${Number(s.espera ?? 20)}" /><small class="dica">Minutos de espera depois do cadastro. Padrão 20; 0 publica na hora. Conta nova publicando rápido é a maior causa de Story descartado e de conta suspensa.</small></label>
               <div class="travado"><span class="travado-ponto" aria-hidden="true"></span><div><b>Por que esperar</b><small>O Instagram aceita o Story e o joga fora quando a conta acabou de nascer. A espera roda sozinha e o destaque continua sendo criado.</small></div></div>
             </div>
             <label class="campo campo-linha"><input name="destaque" type="checkbox"${s.destaque ? " checked" : ""} /><span>Todo Story com link vira destaque</span></label>
             ${s.destaque ? campo("tituloDestaque", "Título do destaque (highlight)", s.titulo, { limite: 16, placeholder: "PRA VOCE 😘" }) : ""}
+            <div class="campo"><span>Link nativo do Instagram no Story</span>
+              ${chips(
+                "linkNativo",
+                [
+                  ["auto", "Automático", "conta nova: só o desenho"],
+                  ["sempre", "Sempre", "sticker nativo em toda conta"],
+                  ["nunca", "Nunca", "só o desenho"],
+                ],
+                s.linkNativo || "auto",
+                "linkNativo"
+              )}
+              <small class="dica">O desenho do botão vai sempre na imagem. O sticker nativo (o toque que abre o link) é o que mais chama atenção do Instagram em conta recém-criada: no automático ele só entra em conta já aquecida.</small>
+            </div>
 
             <label class="campo campo-linha"><input name="repetirStory" type="checkbox"${s.repetir ? " checked" : ""} /><span>Repetir este Story nas contas a cada 24 horas</span></label>
             ${
@@ -1167,18 +1186,17 @@ function passoLote(r) {
     <label class="campo"><span>Contas do lote</span>
       <textarea name="emails" rows="6" class="mono" placeholder="${smsBear ? "5516988350139;@usuario_final&#10;5516988350140;@outro_usuario" : "conta1@gmail.com;senhaDoEmail;@usuario_final&#10;conta2@mail.com"}">${esc(H.emails)}</textarea></label>
     <label class="campo campo-linha"><input name="conectados" type="checkbox"${H.conectados ? " checked" : ""} /><span>Os e-mails já estão conectados neste Chrome (dispensa a senha do e-mail)</span></label>
-    <div class="campo"><span>Final do @ gerado</span>
+    <div class="campo"><span>Final do @ quando o nome se repete</span>
       ${chips(
         "sufixo",
         [
-          ["numeros", "Números", "lucas730"],
-          ["letras", "Letras", "lucasab"],
-          ["misto", "Números + letra", "lucas730a"],
+          ["numeros", "Números", "valdirsamucyck01, 02…"],
+          ["letras", "Letras", "valdirsamucycka, b…"],
         ],
-        r.lote.sufixo || "numeros",
+        r.lote.sufixo === "letras" ? "letras" : "numeros",
         "sufixo"
       )}
-      <small class="dica">Vale só para o @ que o painel gera sozinho (contas sem @ na lista). O @ digitado na lista nunca muda.</small>
+      <small class="dica">O nome no cadastro fica exatamente como você escreveu. Só o @ gerado ganha o final, e só quando duas contas usam o mesmo nome. O @ digitado na lista nunca muda.</small>
     </div>
     <div class="grade-criador-2">
       ${campo("senha", "Senha do Instagram", H.senha, { tipo: "password", limite: 200, dica: "De 8 a 200 caracteres, igual para o lote.", min: 8 })}
@@ -1389,7 +1407,8 @@ function lerReceitaDom() {
       cloaker: m("cloakerLink", baseStory.cloaker),
       repetir: m("repetirStory", baseStory.repetir),
       repetirHoras: Number(v("repetirHoras", baseStory.repetirHoras)) || Number(baseStory.repetirHoras) || 24,
-      espera: v("esperaStory", baseStory.espera ?? 3) === "" ? 0 : Math.min(30, Math.max(0, Math.round(Number(v("esperaStory", baseStory.espera ?? 3)) || 0))),
+      espera: v("esperaStory", baseStory.espera ?? 20) === "" ? 0 : Math.min(60, Math.max(0, Math.round(Number(v("esperaStory", baseStory.espera ?? 20)) || 0))),
+      linkNativo: baseStory.linkNativo || "auto",
       foto: baseStory.foto,
       fotos: [...(baseStory.fotos || [])],
       sticker: baseStory.sticker || "",
@@ -1432,8 +1451,8 @@ function lerReceitaDom() {
       // Campanha em andamento que recebe a conta assim que ela conectar na API.
       campanha: v("campanha", base.lote.campanha) || "",
       campanhaNome: (H.campanhas || []).find((c) => c.id === (v("campanha", base.lote.campanha) || ""))?.nome || base.lote.campanhaNome || "",
-      // Final do @ gerado (chip): números, letras ou os dois. O @ digitado na lista manda.
-      sufixo: ["numeros", "letras", "misto"].includes(base.lote.sufixo) ? base.lote.sufixo : "numeros",
+      // Final do @ gerado: números (01, 02…) ou uma letra (a, b…). O @ digitado manda.
+      sufixo: base.lote.sufixo === "letras" ? "letras" : "numeros",
     },
     midia: H.receita.midia,
   };
@@ -1686,20 +1705,48 @@ function atualizarMencaoNaTela(valor) {
 function desenharFigurinha(ctx, s) {
   const f = s.figurinha || {};
   const escala = (Number(f.escala) || 100) / 100;
-  const altura = 136 * escala;
-  ctx.font = `700 ${44 * escala}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-  const largura = Math.min(980, ctx.measureText(String(s.texto || "").trim()).width + 150 * escala);
+  const altura = 150 * escala;
+  const texto = String(s.texto || "").trim().toUpperCase();
+  ctx.font = `800 ${46 * escala}px Inter, system-ui, -apple-system, "Segoe UI", sans-serif`;
+  const larguraTexto = ctx.measureText(texto).width;
+  const largura = Math.min(980, larguraTexto + 210 * escala);
   const x = Math.max(largura / 2, Math.min(1080 - largura / 2, (Number(f.x) || 50) * 10.8));
-  const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 72) * 19.2));
+  const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 68) * 19.2));
+  // Pílula branca com sombra: mesma linguagem do sticker de link do Instagram.
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,.42)";
+  ctx.shadowBlur = 26;
+  ctx.shadowOffsetY = 11;
   ctx.fillStyle = f.cor || "#ffffff";
   ctx.beginPath();
   ctx.roundRect(x - largura / 2, y - altura / 2, largura, altura, altura / 2);
   ctx.fill();
+  ctx.restore();
+  // Selo azul com o elo da corrente.
+  const raio = altura * 0.34;
+  const cx = x - largura / 2 + 32 * escala + raio;
+  ctx.fillStyle = "#2f6bff";
+  ctx.beginPath();
+  ctx.arc(cx, y, raio, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = Math.max(3, 7 * escala);
+  ctx.lineCap = "round";
+  const elo = raio * 0.52;
+  for (const lado of [-1, 1]) {
+    ctx.save();
+    ctx.translate(cx + lado * elo * 0.5, y);
+    ctx.rotate(-Math.PI / 4);
+    ctx.beginPath();
+    ctx.roundRect(-elo * 0.62, -elo * 0.32, elo * 1.24, elo * 0.64, elo * 0.32);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = f.corTexto || "#111827";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
-  ctx.fillText("↗", x - largura / 2 + 35 * escala, y);
-  ctx.fillText(String(s.texto || "").trim(), x - largura / 2 + 100 * escala, y, Math.max(1, largura - 130 * escala));
+  const tx = cx + raio + 28 * escala;
+  ctx.fillText(texto, tx, y, Math.max(1, x + largura / 2 - 32 * escala - tx));
   if (s.mencao) desenharMencao(ctx, s, { y, altura });
 }
 
@@ -1708,13 +1755,19 @@ async function desenharSticker(ctx, sticker, s) {
   if (!sticker) return null;
   const f = s.figurinha || {};
   const escala = (Number(f.escala) || 100) / 100;
-  const largura = Math.min(820, 560 * escala);
+  const largura = Math.min(900, 620 * escala);
   try {
     const img = sticker === "sticker_custom" ? await pilulaDoTexto(s.texto) : await bitmapDe(arquivoDoSticker(sticker));
     const altura = (img.height / img.width) * largura;
     const x = Math.max(largura / 2, Math.min(1080 - largura / 2, (Number(f.x) || 50) * 10.8));
-    const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 72) * 19.2));
+    const y = Math.max(altura / 2, Math.min(1920 - altura / 2, (Number(f.y) || 68) * 19.2));
+    // Sombra suave: a figurinha ganha corpo e não some em foto clara nem parece colada.
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.42)";
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 12;
     ctx.drawImage(img, x - largura / 2, y - altura / 2, largura, altura);
+    ctx.restore();
     return { x: x / 1080, y: y / 1920, width: largura / 1080, height: altura / 1920 };
   } catch {
     return null;
@@ -1933,6 +1986,27 @@ async function comporStory(base, story) {
   return { url: tela.toDataURL("image/jpeg", 0.9), geometria };
 }
 
+// Capa do destaque: JPEG pequeno da foto escolhida, para o highlight não repetir
+// a imagem do Story em todas as contas.
+async function capaDoDestaque(base) {
+  const tela = document.createElement("canvas");
+  tela.width = 480;
+  tela.height = 854;
+  const ctx = tela.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, 480, 854);
+  try {
+    const bmp = await bitmapDaBase(base);
+    const escala = Math.max(480 / bmp.width, 854 / bmp.height);
+    const w = bmp.width * escala;
+    const h = bmp.height * escala;
+    ctx.drawImage(bmp, (480 - w) / 2, (854 - h) / 2, w, h);
+  } catch {
+    /* fundo preto */
+  }
+  return tela.toDataURL("image/jpeg", 0.82);
+}
+
 async function iniciar(aviso) {
   const linhas = lerLinhas();
   if (!H.plano || H.plano.contas.length !== linhas.length) throw Error("Revise o plano deste lote antes de iniciar.");
@@ -2035,6 +2109,20 @@ async function iniciar(aviso) {
   let fotosFeed = girar(avatares(), capaAvatar());
   const ordemStory = ordemGirando(stories(), capaStory());
   let storyFotos = ordemStory.map((indice) => stories()[indice]);
+  // Capa do destaque: sempre uma foto diferente da que vai no Story, uma por conta.
+  // O Instagram usa a imagem do Story como capa quando nenhuma capa é enviada.
+  let capaDestaques = [];
+  if (receita.story.usar && receita.story.destaque) {
+    const acervo = stories();
+    const total = Math.max(1, contas.length);
+    for (let i = 0; i < total; i += 1) {
+      const base = acervo.length > 1
+        ? acervo[(capaStory() + i + 1) % acervo.length]
+        : (receita.perfil.foto || acervo[0] || "");
+      capaDestaques.push(base ? await capaDoDestaque(base).catch(() => "") : "");
+    }
+    if (capaDestaques.some(Boolean)) logar("ok", `capa do destaque pronta: ${total} foto(s), uma por conta`);
+  }
   let foto = fotosFeed[0] || "";
   if (!foto && receita.perfil.foto) {
     logar("info", "baixando a foto de perfil escolhida");
@@ -2085,6 +2173,8 @@ async function iniciar(aviso) {
       mention: cfg.mencao ? { username: cfg.mencao } : null,
       ...(geometriaPng ? { stickerPng: true, geometry: geometriaPng } : {}),
       ...(receita.story.destaque ? { highlight: String(receita.story.titulo || "VIP").slice(0, 16) } : {}),
+      // Sticker de link nativo: o Companion decide se entra o toque do Instagram.
+      linkNativo: receita.story.linkNativo || "auto",
     };
     logar("ok", `Story pronto: ${storyFotos.length} base(s), ${receita.story.destaque ? `destaque "${receita.story.titulo}"` : "sem destaque"}`);
   }
@@ -2100,6 +2190,7 @@ async function iniciar(aviso) {
     foto,
     ...(fotosFeed.length ? { fotosFeed, indiceFoto: 0 } : {}),
     ...(story && storyFotos.length ? { storyFotos } : {}),
+    ...(capaDestaques.some(Boolean) ? { capaDestaques } : {}),
     dispositivo: receita.proxy.dispositivo,
     limparMetadados: true,
     publicarStory: receita.story.usar,
@@ -2108,7 +2199,9 @@ async function iniciar(aviso) {
     tituloDestaque: receita.story.titulo,
     repetirHoras: receita.story.usar && receita.story.repetir ? Number(receita.story.repetirHoras) || 24 : 0,
     // Aquecimento entre o cadastro e o Story (minutos). 0 desliga.
-    esperaStoryMin: receita.story.usar ? Math.min(30, Math.max(0, Math.round(Number(receita.story.espera) || 0))) : 0,
+    esperaStoryMin: receita.story.usar ? Math.min(60, Math.max(0, Math.round(Number(receita.story.espera) || 0))) : 0,
+    // Ritmo humano: pausas variáveis e digitação pausada em cada ação da conta.
+    ritmoHumano: true,
     paralelo,
     intervalo: receita.lote.intervalo,
     minutos: receita.lote.minutos,
@@ -2177,7 +2270,7 @@ async function vincularCampanha(job, logar) {
   let biblioteca;
   try {
     // Mesmo módulo que a Biblioteca já usa: o envio é o mesmo, sem abrir a tela.
-    biblioteca = await import("./library-studio.mjs?v=20261210-rotina2");
+    biblioteca = await import("./library-studio.mjs?v=20261212-story5");
   } catch (e) {
     logar("warn", `campanha “${nome}”: a Biblioteca não carregou (${e.message})`);
     return;
@@ -2611,11 +2704,24 @@ async function comprarNumeros(aviso) {
     const alvo = Math.max(1, (quantidade || linhas.length || 1) - existentes);
     const usados = new Set(linhas.map((l) => l.username).filter(Boolean));
     const base = baseUsuarioDoPerfil(H.receita?.perfil?.nome) || "conta";
+    // Contas que já usam este nome: o final continua de onde parou (02, 03…).
+    const jaNoLote = linhas.filter((l) => l.username && l.username.startsWith(base)).length;
+    const totalComBase = jaNoLote + alvo;
+    let seq = jaNoLote;
     const novas = [];
     for (let i = 0; i < alvo; i += 1) {
       const r = await comprarNumero({ api: H.api, chave: crypto.randomUUID() });
       let nome;
-      do nome = `${base}${finalDoUsuario()}`; while (usados.has(nome));
+      if (totalComBase > 1) {
+        // Duas ou mais com o mesmo nome: todas levam o final escolhido.
+        do {
+          seq += 1;
+          nome = `${base}${finalDoUsuario(seq)}`;
+        } while (usados.has(nome));
+      } else {
+        nome = base;
+        while (usados.has(nome)) nome = `${base}${finalDoUsuario((seq += 1))}`;
+      }
       usados.add(nome);
       novas.push(`${r.numero};@${nome}`);
       H.sms.pedido = r.numero;
@@ -2732,9 +2838,9 @@ export function montarCriador(S, aviso, api) {
           pintar();
           return;
         }
-        if (acao === "dispositivo" || acao === "provedor" || acao === "sufixo") {
-          const campo = acao === "dispositivo" ? "proxy" : "lote";
-          const chave = acao === "dispositivo" ? "dispositivo" : acao === "provedor" ? "provedor" : "sufixo";
+        if (acao === "dispositivo" || acao === "provedor" || acao === "sufixo" || acao === "linkNativo") {
+          const campo = acao === "dispositivo" ? "proxy" : acao === "provedor" ? "lote" : "story";
+          const chave = acao === "dispositivo" ? "dispositivo" : acao;
           H.receita[campo][chave] = botao.dataset.valor;
           // O final do @ entra no plano: revisar de novo depois de trocar.
           if (acao === "sufixo") H.plano = null;

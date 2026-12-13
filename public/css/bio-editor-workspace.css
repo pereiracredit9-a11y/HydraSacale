@@ -22,8 +22,8 @@
 .bio-workspace-v2 .bio-publicada .btn{padding:5px 10px;min-height:28px;border-radius:8px;font-size:10px;background:none;box-shadow:none}
 .bio-workspace-v2 .bio-studio-workspace{grid-template-columns:minmax(0,1fr) 420px;gap:24px;align-items:start}
 .bio-workspace-v2 .bio-inspector{position:static;overflow:visible;background:none;border:0;border-radius:0}
-.bio-workspace-v2 .bio-studio-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:5px;border:1px solid var(--linha,#ffffff16);border-radius:12px;margin:0 0 14px;background:var(--superficie,#181922)}
-.bio-workspace-v2 .bio-studio-tabs button{padding:11px 3px;font-size:12px;min-height:40px;border-radius:8px;font-family:inherit}
+.bio-workspace-v2 .bio-studio-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:4px;padding:5px;border:1px solid var(--linha,#ffffff16);border-radius:12px;margin:0 0 14px;background:var(--superficie,#181922)}
+.bio-workspace-v2 .bio-studio-tabs button{padding:10px 2px;font-size:11px;min-height:38px;border-radius:8px;font-family:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bio-workspace-v2 .bio-studio-tabs button[aria-pressed=true]{background:color-mix(in srgb,var(--marca,#536ee7) 13%,var(--superficie,#181922));color:var(--marca-clara,#a8b6ff);box-shadow:none}
 .bio-workspace-v2 .bio-inspector-panel{padding:0;max-height:none;overflow:visible}
 .bio-workspace-v2 .bio-inspector-title{margin:0 0 15px;padding:16px 18px;border:1px solid var(--linha);border-radius:12px;background:var(--superficie)}

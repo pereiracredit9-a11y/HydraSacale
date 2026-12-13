@@ -52,10 +52,22 @@ test("rotas de Hydra Priv salvam, publicam, exibem Pix e retiram a página do ar
   const {iniciar}=await import("../server.mjs");const {srv,porta}=await iniciar(0),base=`http://127.0.0.1:${porta}`;
   t.after(async()=>{srv.closeAllConnections();await new Promise(r=>srv.close(r));await rm(raiz,{recursive:true,force:true});delete process.env.ESTUDIO_PASTA;delete process.env.ESTUDIO_SEM_SUPABASE;});
   let r=await fetch(base+"/api/bio-priv",{method:"PUT",headers:{"x-estudio":"1"},body:JSON.stringify(config())});assert.equal(r.status,200,await r.text());
-  r=await fetch(base+"/bio/perfil-teste");assert.equal(r.status,404);
+  const {request}=await import("node:http");
+  // O fetch do Node força Sec-Fetch-Mode: cors; o http cru manda os cabeçalhos do navegador como estão.
+  const navegar=(caminho,cabecalhos={})=>new Promise((ok,falha)=>{const u=new URL(base+caminho),q=request({hostname:u.hostname,port:u.port,path:u.pathname+u.search,method:"GET",headers:cabecalhos},res=>{let b="";res.setEncoding("utf8");res.on("data",d=>b+=d);res.on("end",()=>ok({status:res.statusCode,headers:res.headers,corpo:b}));});q.on("error",falha);q.end();});
+  r=await navegar("/bio/perfil-teste");assert.equal(r.status,404);
   r=await fetch(base+"/api/bio-priv/publicar",{method:"POST",headers:{"x-estudio":"1"}});assert.equal(r.status,200,await r.text());
-  r=await fetch(base+"/bio/perfil-teste");assert.equal(r.status,200);assert.match(r.headers.get("content-security-policy"),/object-src 'none'/);assert.match(await r.text(),/data-bio-pix="pix-1"/);
-  r=await fetch(base+"/api/bio-priv/despublicar",{method:"POST",headers:{"x-estudio":"1"}});assert.equal(r.status,200);assert.equal((await fetch(base+"/bio/perfil-teste")).status,404);
+  // Página pública protegida: navegador real vê a verificação, não o HTML; o cookie assinado libera.
+  const navegador={"user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36","accept-language":"pt-BR,pt;q=0.9,en;q=0.8",accept:"text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8","accept-encoding":"gzip, deflate, br","sec-ch-ua":'"Chromium";v="124", "Google Chrome";v="124"',"sec-fetch-mode":"navigate","sec-fetch-dest":"document"};
+  r=await navegar("/bio/perfil-teste",navegador);assert.equal(r.status,200);assert.match(r.corpo,/\/bio\/_v\/perfil-teste/);
+  const sinais=Buffer.from(JSON.stringify({w:0,l:2,p:5,h:8,m:900})).toString("base64url");
+  r=await navegar("/bio/_v/perfil-teste?s="+sinais,navegador);assert.equal(r.status,204);
+  const cookie=String(r.headers["set-cookie"]||"").split(";")[0];assert.match(cookie,/^hdb=/);
+  r=await navegar("/bio/perfil-teste",{...navegador,cookie});assert.equal(r.status,200);assert.match(r.headers["content-security-policy"],/object-src 'none'/);assert.match(r.corpo,/data-bio-pix="pix-1"/);
+  r=await navegar("/bio/perfil-teste",{"user-agent":"facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"});assert.equal(r.status,200);assert.doesNotMatch(r.corpo,/data-bio-pix/);assert.match(r.corpo,/Conteúdo em atualização/);
+  // Prévia confirmada: UA da Meta + faixa da Meta recebe o cartão (og:title/imagem), nunca o conteúdo.
+  r=await navegar("/bio/perfil-teste",{"user-agent":"facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)","x-forwarded-for":"57.141.12.4"});assert.equal(r.status,200);assert.match(r.corpo,/property="og:title"/);assert.doesNotMatch(r.corpo,/data-bio-pix/);
+  r=await fetch(base+"/api/bio-priv/despublicar",{method:"POST",headers:{"x-estudio":"1"}});assert.equal(r.status,200);assert.equal((await navegar("/bio/perfil-teste")).status,404);
 });
 test("bio: várias páginas por conta, cada uma com seu endereço, e a antiga continua funcionando",async t=>{
   const raiz=await mkdtemp(path.join(os.tmpdir(),"estudio-bio-varias-"));t.after(()=>rm(raiz,{recursive:true,force:true}));

@@ -23,7 +23,7 @@ import {validarLote,sugerirUsuario,usuarioAutomatico,canonicoEmail,provedorEmail
 import {adicionarContaHydra,codigosEnviados,conferirEmailHydra,emailHydra,emailsExpirados,entregarCodigoHydra,escolherPedido,comprarEmailDaVez,contasParaComprar,resumoCompra,precoEmail,comprasPendentes,compradoHydra,loteEmailApi,temLista,listaFixa,liberarRetidosDoLote,vEscolhaEmail,dominioDe,textoCompra,comprarEmailAgora,semProvisorios} from './maturador-hydra.mjs';
 import {previaPerfil,contasParaEnvio,sorteioDe,configParaMaisUma} from './maturador-previa.mjs';
 import {linhasResumo,vResumo,vConferencia,conferenciaDe,tituloStory,buscarFinanceiro,impedimento} from './maturador-resumo.mjs';
-const VERSION='1.1.6',VERSION_LABEL='1.1.6 OFICIAL';
+const VERSION='1.1.7',VERSION_LABEL='1.1.7 OFICIAL';
 // Instagram password of the running list: memory only (never state/storage/HTML), used for the final "Contas criadas" card and file.
 let entrega=null;
 const owner=S=>[S.loginUsuario?.id||'local',S.integracaoId||'local',S.contaId||'local'].join('/');

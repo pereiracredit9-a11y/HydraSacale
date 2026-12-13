@@ -17,7 +17,10 @@ export function iniciarOfertasPos(d){
   const timers=new Map();let pendente=false;
   function preco(t){const p=d.botoes.find(b=>b.id===d[t].botaoId),desc=Number(d[t].desconto)||0,v=Math.max(100,Math.round(p.centavos*(100-desc)/100));return{p,desc,v};}
   function abrir(t){
-    if(d.preview||(!d.teste&&jaMostrou(t)))return;const dlg=byId(PREFIXO[t]);if(!dlg||dlg.open)return;marcar(t);
+    if(d.preview||(!d.teste&&jaMostrou(t)))return;
+    // A camada de conversão pode estar com a oferta de saída aberta: não empilha dois popups.
+    if(document.querySelector?.("[data-bio-conv-dialog][open]"))return;
+    const dlg=byId(PREFIXO[t]);if(!dlg||dlg.open)return;marcar(t);
     const {p,desc,v}=preco(t);byId(PREFIXO[t]+'Preco').textContent=desc>0?'De '+brl(p.centavos)+' por '+brl(v):brl(v);dlg.showModal();
   }
   function parar(t){const x=timers.get(t);if(x)clearTimeout(x);timers.delete(t);}

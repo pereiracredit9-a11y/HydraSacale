@@ -23,7 +23,7 @@ async function interfaceComIntegracoes(ids, { falhar = false } = {}) {
     localStorage: { getItem: k => memoria.get(k) || null, setItem: (k, v) => memoria.set(k, v) },
     location: { hash: "#ajustes" }, somaDias, diaDaSemana,
     clearTimeout() {}, setTimeout() {}, setInterval() {},
-    ResizeObserver: class { observe() {} }, instalarLixeiraToque() {},
+    ResizeObserver: class { observe() {} }, instalarLixeiraToque() {}, instalarIdioma() {},
     instalarSincronizacaoFotos(){},instalarBibliotecaConteudo(){},instalarPostarTodoDia(){},instalarImportadorPerfil(){},vMachine(){return "";},instalarMachine(){},carregarMachine(){},instalarEditorBio(){},instalarRedirecionador(){return {garantir(){},sair(){}};},vRedirecionador(){return "";},instalarPainelPagamentos(){},instalarEditorStory(){},instalarMaturador(){},capturarPublicacao(){return null;},restaurarPublicacao(){},
     fetch: async (url, opts) => {
       chamadas.push({ url, method: opts.method });

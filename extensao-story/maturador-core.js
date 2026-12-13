@@ -1,5 +1,5 @@
 (() => {
-  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário',nome:'Nome do perfil',zernio:'Conectar dupla à Zernio',testador:'Conectar API oficial'};
+  const etapas = {cadastro:'Criar conta',foto:'Foto de perfil',bio:'Biografia',profissional:'Conta profissional',story:'Publicar Story com link + destaque',dm:'Mensagem para você',navegacao:'Navegar e interagir',seguir:'Seguir perfis escolhidos',usuario:'Nome de usuário',nome:'Nome do perfil',zernio:'Conectar dupla à Zernio',testador:'Conectar API oficial'};
   const perfis=texto=>[...new Set(String(texto||'').split(/[\s,;]+/).map(p=>p.replace(/^@/,'').toLowerCase()).filter(Boolean))];
   const comentarios=texto=>String(texto||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
   const finalizados = ['concluido','concluido-com-erros','cancelado'];
@@ -20,9 +20,14 @@
     if(input.storyFotos!==undefined){if(!Array.isArray(input.storyFotos)||input.storyFotos.length>20||input.storyFotos.some(f=>typeof f!=='string'||!/^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(f)||f.length>15*1024*1024))throw Error('As fotos do Story precisam ser JPEG válidas.');if(input.storyFotos.length){c.storyFotos=input.storyFotos;c.indiceFoto=Math.max(0,Math.floor(Number(input.indiceFoto)||0));}}
     c.dispositivo=['ios','macbook','android'].includes(input.dispositivo)?input.dispositivo:'android';c.limparMetadados=input.limparMetadados!==false;c.sirius=input.sirius===true;c.travarUsuario=input.travarUsuario===true;c.fallbackReels=input.fallbackReels!==false;
     // Aquecimento antes do Story: conta recém-criada publicando nos primeiros
-    // segundos é descartada com frequência. 0 desliga; o padrão são 3 minutos.
+    // segundos é descartada com frequência. 0 desliga; o padrão são 20 minutos.
     const esperaPedida=Number(input.esperaStoryMin);
-    c.esperaStoryMin=c.publicarStory?Math.min(30,Math.max(0,Math.round(Number.isFinite(esperaPedida)?esperaPedida:(c.modo==='nova'?3:0)))):0;
+    c.esperaStoryMin=c.publicarStory?Math.min(60,Math.max(0,Math.round(Number.isFinite(esperaPedida)?esperaPedida:(c.modo==='nova'?20:0)))):0;
+    // Capa do destaque: uma foto por conta, sempre diferente da imagem do Story.
+    if(input.capaDestaques!==undefined){
+      const capas=Array.isArray(input.capaDestaques)?input.capaDestaques:[];
+      c.capaDestaques=capas.slice(0,20).map(x=>typeof x==='string'&&/^data:image\/jpeg;base64,/.test(x)&&x.length<2*1024*1024?x:'');
+    }
     // Rota de exploração vinda do painel (país escolhido na Rotina). Só caminho interno.
     c.rotaNavegacao=typeof input.rotaNavegacao==='string'&&/^\/[a-z0-9][a-z0-9/_-]{0,80}$/i.test(input.rotaNavegacao.trim())?input.rotaNavegacao.trim():'';
     if (!/^[a-z0-9._]{1,30}$/.test(c.username)) throw Error('Informe o @usuário do Instagram que será preparado.');
@@ -42,7 +47,7 @@
     for(const n of [c.limiteCurtidas,c.limiteSalvos])if(!Number.isInteger(n)||n<1||n>5)throw Error('Escolha de 1 a 5 posts por ação nesta rotina.');
     if((c.curtir||c.salvarPosts)&&!c.navegar)throw Error('Ative a navegação para curtir ou salvar posts.');
     if(c.dm&&(!c.dmTexto||c.dmTexto.length>400))throw Error('A mensagem para você deve ter de 1 a 400 caracteres.');
-    if(c.publicarStory){const s=input.story;if(input.confirmarStory!==true||!s||!/^data:image\/jpeg;base64,/.test(s.imageDataUrl||'')||s.imageDataUrl.length>15*1024*1024)throw Error('Escolha um rascunho de Story e confirme sua publicação na revisão.');let u;try{u=new URL(s.link);}catch{}if(!u||u.protocol!=='https:'||u.username||u.password||!s.buttonText?.trim()||s.buttonText.length>30)throw Error('Complete o link HTTPS e o texto do Story salvo antes de usar na rotina.');const destaque=String(s.highlight||'').trim().slice(0,16);c.story={imageDataUrl:s.imageDataUrl,link:s.link,buttonText:s.buttonText,style:s.style||{},mention:s.mention||null,...(destaque?{highlight:destaque}:{})};c.repetirHoras=Math.min(168,Math.max(0,Math.round(Number(input.repetirHoras)||0)));const geo=s.geometry;if(s.stickerPng===true&&geo&&[geo.x,geo.y,geo.width,geo.height].every(n=>Number.isFinite(Number(n))&&Number(n)>0&&Number(n)<=1)){c.story.stickerPng=true;c.story.geometry={x:Number(geo.x),y:Number(geo.y),width:Number(geo.width),height:Number(geo.height)};}if(c.storyFotos?.length){c.story.imageDataUrl=c.storyFotos[c.indiceFoto%c.storyFotos.length];}}
+    if(c.publicarStory){const s=input.story;if(input.confirmarStory!==true||!s||!/^data:image\/jpeg;base64,/.test(s.imageDataUrl||'')||s.imageDataUrl.length>15*1024*1024)throw Error('Escolha um rascunho de Story e confirme sua publicação na revisão.');let u;try{u=new URL(s.link);}catch{}if(!u||u.protocol!=='https:'||u.username||u.password||!s.buttonText?.trim()||s.buttonText.length>30)throw Error('Complete o link HTTPS e o texto do Story salvo antes de usar na rotina.');const destaque=String(s.highlight||'').trim().slice(0,16);c.story={imageDataUrl:s.imageDataUrl,link:s.link,buttonText:s.buttonText,style:s.style||{},mention:s.mention||null,linkNativo:['auto','sempre','nunca'].includes(s.linkNativo)?s.linkNativo:'auto',...(destaque?{highlight:destaque}:{})};c.repetirHoras=Math.min(168,Math.max(0,Math.round(Number(input.repetirHoras)||0)));const geo=s.geometry;if(s.stickerPng===true&&geo&&[geo.x,geo.y,geo.width,geo.height].every(n=>Number.isFinite(Number(n))&&Number(n)>0&&Number(n)<=1)){c.story.stickerPng=true;c.story.geometry={x:Number(geo.x),y:Number(geo.y),width:Number(geo.width),height:Number(geo.height)};}if(c.storyFotos?.length){c.story.imageDataUrl=c.storyFotos[c.indiceFoto%c.storyFotos.length];}}
     if (c.modo === 'nova') {
       c.email = String(input.email || '').trim().toLowerCase(); c.nome = String(input.nome || '').trim(); c.nascimento = String(input.nascimento || '');
       // Número comprado no SMS Bear (55 + DDD + número): o telefone entra no lugar do

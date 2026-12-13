@@ -6,7 +6,7 @@ importScripts("account-vault.js", "story-offscreen.js");
 importScripts("aba-selo.js", "story-transport.js", "instagram-session.js", "story-scheduler.js", "maturador-core.js", "maturador-outlook.js", "maturador-email-usage.js", "maturador-cadastro.js", "maturador-zernio.js", "accountcenter-background.js", "maturador-background.js", "telegram-downloads.js", "telegram-direct-background.js", "funil-zip-background.js", "telegram-funil-originais.js");
 importScripts("maturador-local.js");
 importScripts("story-padrao.js");
-const VERSAO = "1.1.6";
+const VERSAO = "1.1.7";
 importScripts('profile-capture-background.js', 'instagram-workspace.js');
 // Ícone da barra no tema do painel.
 const vestirIcone = (tema) => { const icone = (tema || "monobots") === "monobots" ? "mono-icone.png" : "logo.png"; globalThis.chrome?.action?.setIcon?.({ path: { 128: icone } })?.catch?.(() => {}); };
@@ -172,5 +172,16 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
     if(tipo==="ESTUDIO_CONTAS_VERIFICAR") return {ok:true,...await cofre.verificar(msg.username)};
     throw Error("Ação do cofre inválida.");
   })().then(sendResponse,e=>sendResponse({ok:false,erro:e?.message||"Falha no cofre de contas."}));
+  return true;
+});
+
+// Aviso de versão nova nas abas do Instagram/Telegram/Sharkbot: abre a página que baixa e grava
+// a versão nova direto na pasta da extensão (atualizar.html). O content script não pode abrir
+// chrome-extension:// sozinho, então quem abre a aba é o background.
+chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
+  if(msg?.tipo!=="ESTUDIO_ABRIR_ATUALIZACAO") return false;
+  if(sender.id!==chrome.runtime.id) return false;
+  chrome.tabs.create({url:chrome.runtime.getURL("atualizar.html")})
+    .then(tab=>sendResponse({ok:true,tabId:tab?.id}),e=>sendResponse({ok:false,erro:e?.message||"Não foi possível abrir a página de atualização."}));
   return true;
 });

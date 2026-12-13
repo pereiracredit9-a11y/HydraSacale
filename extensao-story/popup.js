@@ -148,3 +148,19 @@ $("abrirMaturador").addEventListener("click", () => abrirNoEstudio("/painel#matu
 $("tgSecao").addEventListener("change", async (e) => { try { const t = await abaAtiva(); if (new URL(t.url).hostname !== "web.telegram.org") throw Error("Abra o Telegram Web."); await chrome.tabs.sendMessage(t.id, { alvo: "estudio", acao: "secao", sec: e.target.value }); status2("Etapa marcada."); } catch (err) { status2(err.message, true); } });
 agir("tgLimpar", async () => { if (!confirm("Limpar a captura deste funil (mensagens e mídias guardadas)?")) return; await pedir("telegram", "limpar"); status2("Captura limpa."); atualizarFunil().catch(() => {}); });
 agir("tgBaixar", async () => { const r = await pedir("telegram", "codigo"); if (!r?.codigo) throw Error("Capture mensagens antes de baixar."); await chrome.downloads.download({ url: "data:text/plain;charset=utf-8," + encodeURIComponent(r.codigo), filename: "fluxo-telegram.txt", saveAs: true }); status2("Arquivo do funil preparado."); });
+
+// Versão nova do Companion: a linha no topo abre a página que baixa e grava os arquivos na pasta.
+(() => {
+  const linha = $("atualizarCompanion"), detalhe = $("atualizarVersao"), botao = $("abrirAtualizarCompanion");
+  if (!linha || !botao) return;
+  const comparar = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; };
+  const instalada = chrome.runtime.getManifest().version;
+  function pintar(nova) {
+    const vale = !!nova?.versao && comparar(nova.versao, instalada) > 0;
+    linha.hidden = !vale;
+    if (vale) detalhe.textContent = "Você está na v" + instalada + " · nova: v" + nova.versao + (nova.rotulo && nova.rotulo !== nova.versao ? " · " + nova.rotulo : "");
+  }
+  try { chrome.storage.local.get("companionAtualizacao").then((r) => pintar(r?.companionAtualizacao)).catch(() => {}); } catch { /* sem armazenamento */ }
+  try { chrome.storage.onChanged.addListener((m, area) => { if (area === "local" && m.companionAtualizacao) pintar(m.companionAtualizacao.newValue); }); } catch { /* ignora */ }
+  botao.addEventListener("click", () => abrir(chrome.runtime.getURL("atualizar.html")));
+})();

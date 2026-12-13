@@ -41,7 +41,7 @@
 
 /* abas (trilho cinza, aba ativa com fundo preto) */
 #tgRaiz .tgx .tgx-tabs { display: inline-flex; align-self: flex-start; align-items: center; height: 40px; max-width: 100%; padding: 4px; overflow-x: auto; border-radius: calc(var(--x-raio) - 2px); background: var(--x-muted); color: var(--x-muted-fg); scrollbar-width: none; }
-#tgRaiz .tgx .tgx-tabs button { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 6px 12px; border: 0; border-radius: calc(var(--x-raio) - 4px); background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: none; transition: all .15s; }
+#tgRaiz .tgx .tgx-tabs button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; height: 32px; padding: 6px 12px; border: 0; border-radius: calc(var(--x-raio) - 4px); background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; box-shadow: none; transition: all .15s; }
 #tgRaiz .tgx .tgx-tabs button:hover { color: var(--x-fg); }
 #tgRaiz .tgx .tgx-tabs button.sel { background: var(--x-bg); color: var(--x-fg); box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
 #tgRaiz .tgx .tgx-secoes { margin-bottom: 0; }

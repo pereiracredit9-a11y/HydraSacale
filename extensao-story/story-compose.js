@@ -30,8 +30,8 @@
       const mentionData = draft.mention ? { username: String(draft.mention.username).replace(/^@/, "").toLowerCase(), x: number(draft.mention.x, 50, 5, 95) / 100, y: number(draft.mention.y, 45, 5, 95) / 100, width: .3, height: .052 } : null;
       const capa = await capaDoVideo(draft.imageDataUrl);
       if (semLink) return { imageDataUrl: draft.imageDataUrl, mediaType: "video/mp4", width: draft.width, height: draft.height, duration: draft.duration, coverDataUrl: capa, geometry: null, mention: mentionData };
-      const style = draft.style || {}, scale = number(style.scale, 100, 70, 160) / 100, c = document.createElement("canvas").getContext("2d"); c.font = `700 ${44 * scale}px system-ui`;
-      const width = Math.min(980, c.measureText(draft.buttonText.trim()).width + 150 * scale), height = 136 * scale, x = Math.max(width / 2, Math.min(1080 - width / 2, number(style.x, 50, 0, 100) * 10.8)), y = Math.max(height / 2, Math.min(1920 - height / 2, number(style.y, 70, 0, 100) * 19.2));
+      const style = draft.style || {}, scale = number(style.scale, 100, 70, 160) / 100, c = document.createElement("canvas").getContext("2d"); c.font = `800 ${46 * scale}px system-ui`;
+      const width = Math.min(980, c.measureText(draft.buttonText.trim()).width + 210 * scale), height = 150 * scale, x = Math.max(width / 2, Math.min(1080 - width / 2, number(style.x, 50, 0, 100) * 10.8)), y = Math.max(height / 2, Math.min(1920 - height / 2, number(style.y, 68, 0, 100) * 19.2));
       return { imageDataUrl: draft.imageDataUrl, mediaType: "video/mp4", width: draft.width, height: draft.height, duration: draft.duration, coverDataUrl: capa, geometry: { x: x / 1080, y: y / 1920, width: width / 1080, height: height / 1920 }, mention: mentionData };
     }
     if (!/^data:image\/jpeg;base64,/.test(draft?.imageDataUrl || "")) throw Error("Selecione uma imagem JPEG.");
@@ -42,16 +42,16 @@
     const ctx = canvas.getContext("2d"); ctx.drawImage(bitmap, 0, 0, 1080, 1920); bitmap.close();
     let geometry = null;
     if (!semLink) {
-      const style = draft.style || {}, scale = number(style.scale, 100, 70, 160) / 100, height = 136 * scale;
-      ctx.font = `700 ${44 * scale}px system-ui`;
-      const width = Math.min(980, ctx.measureText(draft.buttonText.trim()).width + 150 * scale);
+      const style = draft.style || {}, scale = number(style.scale, 100, 70, 160) / 100, height = 150 * scale;
+      ctx.font = `800 ${46 * scale}px system-ui`;
+      const width = Math.min(980, ctx.measureText(draft.buttonText.trim()).width + 210 * scale);
       const x = Math.max(width / 2, Math.min(1080 - width / 2, number(style.x, 50, 0, 100) * 10.8));
-      const y = Math.max(height / 2, Math.min(1920 - height / 2, number(style.y, 70, 0, 100) * 19.2));
+      const y = Math.max(height / 2, Math.min(1920 - height / 2, number(style.y, 68, 0, 100) * 19.2));
       const background = color(style.cor, "#ffffff"), rgb = background.slice(1).match(/../g).map(v => parseInt(v, 16));
       const foreground = color(style.corTexto, rgb[0] * .299 + rgb[1] * .587 + rgb[2] * .114 > 160 ? "#111827" : "#ffffff");
       ctx.fillStyle = background; ctx.beginPath(); ctx.roundRect(x - width / 2, y - height / 2, width, height, height / 2); ctx.fill();
       ctx.fillStyle = foreground; ctx.textBaseline = "middle"; ctx.textAlign = "left";
-      ctx.fillText("↗", x - width / 2 + 35 * scale, y); ctx.fillText(draft.buttonText.trim(), x - width / 2 + 100 * scale, y, Math.max(1, width - 130 * scale));
+      ctx.fillText("↗", x - width / 2 + 45 * scale, y); ctx.fillText(draft.buttonText.trim(), x - width / 2 + 120 * scale, y, Math.max(1, width - 150 * scale));
       geometry = { x: x / 1080, y: y / 1920, width: width / 1080, height: height / 1920 };
     }
     let mention = null;

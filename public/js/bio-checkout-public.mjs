@@ -1,6 +1,7 @@
 import {moedaCheckout,precoCheckout} from './bio-checkout-view.mjs';
 import {pagamentoDoPlano} from './bio-plan-payment.mjs';
 import {pedirCliente,colocarPixel} from './bio-cliente-public.mjs';
+import {desenharQrPix,expiraEmPix,formatarContagem,segundosAte,copiarTexto} from './bio-pix-ui.mjs';
 
 const segura=valor=>{try{const u=new URL(valor);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
 
@@ -10,14 +11,50 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
 },pedirDados=pedirCliente,agendar=setTimeout,cancelar=clearTimeout}={}){
  const dialog=doc.getElementById('bioCheckoutInternacional');if(!dialog)return;
  const by=id=>doc.getElementById(id);
+ // Os painéis novos podem não existir numa página antiga: nunca quebrar por isso.
+ const el=id=>by(id)||null;
+ const texto=(id,t)=>{const n=el(id);if(n)n.textContent=t;};
+ const exibir=(id,v)=>{const n=el(id);if(n)n.hidden=!v;};
  let atual=null,seq=0,timer=null,ocupado=false;const pagos=new Set();
  const uuid=()=>win.crypto?.randomUUID?.()||globalThis.crypto?.randomUUID?.();
  const guardado=(chave)=>{try{return win.sessionStorage?.getItem(chave)||'';}catch{return '';}};
  const guardar=(chave,valor)=>{try{win.sessionStorage?.setItem(chave,valor);}catch{}};
  const remover=chave=>{try{win.sessionStorage?.removeItem(chave);}catch{}};
  const chavePendente='bio-revolut-pendente/'+d.slug;
- function parar(){seq++;if(timer)cancelar(timer);timer=null;ocupado=false;atual=null;}
+ // Contagem honesta: só aparece quando o gateway informa a validade do QR.
+ let tempo=null,expiraPix=0;
+ function pararTempo(){if(tempo!==null)cancelar(tempo);tempo=null;}
+ function iniciarTempo(expira){
+  pararTempo();expiraPix=Number(expira)||0;
+  const alvo=el('bioCheckoutPixTempo');
+  if(!expiraPix){if(alvo){alvo.textContent='';delete alvo.dataset.estado;}exibir('bioCheckoutPixTempo',false);return;}
+  const atualizar=()=>{
+   if(!dialog.open){pararTempo();return;}
+   const s=segundosAte(expiraPix),n=el('bioCheckoutPixTempo');
+   if(s>0){if(n){n.textContent='O QR expira em '+formatarContagem(s);n.dataset.estado='contando';}exibir('bioCheckoutPixTempo',true);tempo=agendar(atualizar,1000);}
+   else{pararTempo();if(n){n.textContent='Este QR pode ter expirado. Se o banco recusar, gere um novo Pix.';n.dataset.estado='expirado';}exibir('bioCheckoutPixTempo',true);}
+  };
+  atualizar();
+ }
+ function parar(){seq++;pararTempo();if(timer)cancelar(timer);timer=null;ocupado=false;atual=null;}
  function fechar(){parar();if(dialog.open)dialog.close();}
+ function marcarModo(modo,rotulo){
+  if(dialog&&typeof dialog.setAttribute==='function')dialog.setAttribute('data-modo',modo||'');
+  texto('bioCheckoutModoTexto',rotulo||'');
+  const selo=el('bioCheckoutModo');if(selo){selo.dataset.modo=modo||'';selo.hidden=!rotulo;}
+ }
+ function statusPix(estado,t){
+  const n=el('bioCheckoutPixStatus');
+  if(n){n.textContent=t;n.dataset.estado=estado;}
+ }
+ function fallbackGateway(motivo,url){
+  exibir('bioCheckoutGatewayBloco',true);
+  exibir('bioCheckoutGatewayFallback',true);
+  texto('bioCheckoutGatewayFallbackTexto',motivo||'Use o endereço abaixo para concluir o pagamento.');
+  const campo=el('bioCheckoutGatewayLink');
+  if(campo)campo.value=url||'';
+  exibir('bioCheckoutGatewayLinkCaixa',!!url);
+ }
  for(const b of dialog.querySelectorAll('[data-bio-checkout-fechar]'))b.addEventListener('click',fechar);
  dialog.addEventListener('click',e=>{if(e.target===dialog)fechar();});
  dialog.addEventListener('close',parar);
@@ -25,6 +62,12 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
  function pago(j){
   if(j.status!=='paid'||pagos.has(j.pedido))return;
   pagos.add(j.pedido);if(atual)atual.pago=true;aviso('Pagamento confirmado. Seu acesso está sendo liberado.');
+  if(atual?.pix||el('bioCheckoutPix')&&!el('bioCheckoutPix').hidden){
+   statusPix('pago','Pagamento confirmado. Seu acesso está sendo liberado.');
+   exibir('bioCheckoutPixVerificar',false);
+   const n=el('bioCheckoutPixTempo');if(n){n.textContent='Pagamento confirmado.';n.dataset.estado='pago';}
+   pararTempo();
+  }
   const Evento=win.CustomEvent||globalThis.CustomEvent;
   if(Evento&&doc.dispatchEvent)doc.dispatchEvent(new Evento('bio-pago',{detail:{pedido:j.pedido,acesso:j.acesso}}));
  }
@@ -60,11 +103,30 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
  function mostrarPix(j,token){
   if(!j.codigo)throw Error('O gateway não devolveu o código Pix.');
   const caixa=by('bioCheckoutPix'),qr=by('bioCheckoutPixQR');caixa.hidden=false;by('bioCheckoutPixCodigo').value=j.codigo;qr.replaceChildren();
-  try{if(globalThis.qrcode){const q=globalThis.qrcode(0,'M');q.addData(j.codigo);q.make();qr.innerHTML=q.createSvgTag({cellSize:4,margin:16,scalable:true});}}catch{}
+  desenharQrPix(qr,j.codigo,{doc});
+  if(atual){atual.pedido=j.pedido;atual.acesso=j.acesso;atual.pix=true;}
+  marcarModo('pix','Pix na tela'+(by('bioCheckoutGateway')?.textContent?' · '+by('bioCheckoutGateway').textContent:''));
+  exibir('bioCheckoutGatewayBloco',false);
+  exibir('bioCheckoutPixVerificar',!!(j.pedido&&j.acesso));
+  statusPix(j.status==='paid'?'pago':'aguardando',j.status==='paid'?'Pagamento confirmado. Seu acesso está sendo liberado.':'Aguardando pagamento');
+  iniciarTempo(expiraEmPix(j));
   by('bioCheckoutContinuar').hidden=true;
   if(j.liveView)colocarPixel(dialog,j.liveView);
   aviso(j.status==='paid'?'Pagamento confirmado. Seu acesso está sendo liberado.':'Pix pronto. Confira o recebedor e o valor no seu banco. Aguardando confirmação…');
   acompanhar(j,token);
+ }
+ function mostrarGateway(modo,gateway,url){
+  marcarModo('gateway','Checkout do gateway');
+  exibir('bioCheckoutPix',false);
+  pararTempo();
+  exibir('bioCheckoutGatewayBloco',true);
+  exibir('bioCheckoutGatewayFallback',false);
+  exibir('bioCheckoutGatewayLinkCaixa',false);
+  texto('bioCheckoutGatewayPlano',atual?.plano?.titulo||'—');
+  texto('bioCheckoutGatewayValor',by('bioCheckoutValor')?.textContent||'—');
+  texto('bioCheckoutGatewayDestino',gateway||'—');
+  if(url){const campo=el('bioCheckoutGatewayLink');if(campo)campo.value=url;}
+  by('bioCheckoutContinuar').textContent='Ir para o pagamento seguro →';
  }
  doc.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button>0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
@@ -80,13 +142,17 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
   by('bioCheckoutValor').textContent=valor;by('bioCheckoutMoeda').textContent=plano.moeda;
   by('bioCheckoutPlano').textContent=plano.titulo;by('bioCheckoutItemTitulo').textContent=plano.titulo;by('bioCheckoutMobilePlano').textContent=plano.titulo;by('bioCheckoutBeneficios').textContent=[plano.subtitulo||'Acesso ao conteúdo do plano',...extras.map(b=>'+ '+b.titulo)].join(' · ');
   for(const campo of ['bioCheckoutPreco','bioCheckoutSubtotal','bioCheckoutTotal','bioCheckoutMobileTotal'])by(campo).textContent=valor;
-  by('bioCheckoutGateway').textContent=pix?(pagamentoDoPlano(d,plano).gateway==='savagepay'?'SavagePay':'NxGate'):revolut?'Revolut':new URL(link).hostname;
+  const destino=pix?(pagamentoDoPlano(d,plano).gateway==='savagepay'?'SavagePay':'NxGate'):revolut?'Revolut':new URL(link).hostname;
+  by('bioCheckoutGateway').textContent=destino;
   by('bioCheckoutMetodo').textContent=pix?'Pix':'Cartão ou métodos do provedor';
   by('bioCheckoutBandeiras').hidden=!!pix;
   by('bioCheckoutInstrucao').textContent=pix?'O Pix será gerado pela integração de pagamento configurada para este plano.':'Seu e-mail e os dados de pagamento serão solicitados pelo provedor seguro na próxima etapa.';
   by('bioCheckoutPix').hidden=true;by('bioCheckoutPixCodigo').value='';by('bioCheckoutPixQR').replaceChildren();
-  by('bioCheckoutContinuar').hidden=false;by('bioCheckoutContinuar').textContent=pix?'Gerar Pix':'Continuar para pagamento →';
+  exibir('bioCheckoutGatewayBloco',false);exibir('bioCheckoutGatewayFallback',false);
+  statusPix('aguardando','Aguardando pagamento');exibir('bioCheckoutPixVerificar',false);exibir('bioCheckoutPixTempo',false);pararTempo();
+  by('bioCheckoutContinuar').hidden=false;by('bioCheckoutContinuar').textContent=pix?'Gerar Pix':'Ir para o pagamento seguro →';
   by('bioCheckoutContinuar').href=revolut?'#':link||'#';
+  if(pix)marcarModo('pix','Pix na tela · '+destino);else mostrarGateway(revolut?'revolut':'link',destino,link);
   aviso(d.preview||d.teste?'Prévia: o pagamento não será aberto.':'');
   if(!dialog.open)dialog.showModal();
  },true);
@@ -109,19 +175,47 @@ export function iniciarCheckoutInternacional(d,{doc=document,win=window,navegar=
    if(token!==seq)return;
    if(j.metodo==='redirect'||j.metodo==='revolut'){
     const url=segura(j.url||j.checkoutUrl||j.checkout_url);
-    if(!url)throw Error('O gateway devolveu um destino inválido.');
+    if(!url)throw Error('O gateway devolveu um destino inválido. Nada foi cobrado.');
     if(j.metodo==='revolut'&&j.pedido&&j.acesso)guardar(chavePendente,JSON.stringify({pedido:j.pedido,acesso:j.acesso,em:Date.now()}));
+    let host='';try{host=new URL(url).hostname;}catch{}
+    mostrarGateway(j.metodo,j.metodo==='revolut'?'Revolut':host,url);
+    aviso('Você vai abrir o checkout seguro do gateway.');
     fechar();navegar(url);return;
    }
    if(j.metodo==='pix'){mostrarPix(j,token);return;}
    throw Error('Este plano não oferece cobrança automática. Escolha outro método de pagamento.');
-  }catch(err){if(token===seq)aviso(err.message);}
+  }catch(err){
+   if(token===seq){
+    aviso(err.message);
+    // Link recusado: o comprador continua com um caminho visível para pagar.
+    if(atual&&!pix){marcarModo('gateway','Checkout do gateway');fallbackGateway(err.message,'');}
+   }
+  }
   finally{if(token===seq)ocupado=false;}
  });
  by('bioCheckoutPixCopiar').addEventListener('click',async()=>{
   const campo=by('bioCheckoutPixCodigo');if(!campo.value)return;
-  try{await win.navigator.clipboard.writeText(campo.value);aviso('Código Pix copiado. Cole no aplicativo do seu banco.');}
-  catch{campo.focus();campo.select();aviso('Selecione e copie o código Pix.');}
+  const copiou=await copiarTexto(campo.value,{win});
+  if(copiou){texto('bioCheckoutPixCopiarRotulo','Código copiado');aviso('Código Pix copiado. Cole no aplicativo do seu banco.');if(campo.select)campo.select();}
+  else{if(campo.focus)campo.focus();if(campo.select)campo.select();aviso('Selecione e copie o código Pix.');}
+ });
+ const verificar=el('bioCheckoutPixVerificar');
+ if(verificar&&verificar.addEventListener)verificar.addEventListener('click',async()=>{
+  if(!atual||!atual.pedido||!atual.acesso||ocupado)return;
+  ocupado=true;statusPix('consultando','Consultando o gateway…');
+  try{
+   const j=await post('pagamento-status',{pedido:atual.pedido,acesso:atual.acesso});
+   if(j.status==='paid')pago(j);
+   else statusPix('aguardando','Ainda aguardando. A confirmação pode levar alguns instantes.');
+  }catch(e){statusPix('aguardando',e.message||'Não foi possível consultar agora.');}
+  finally{ocupado=false;}
+ });
+ const copiarLink=el('bioCheckoutGatewayCopiar');
+ if(copiarLink&&copiarLink.addEventListener)copiarLink.addEventListener('click',async()=>{
+  const campo=el('bioCheckoutGatewayLink');if(!campo||!campo.value)return;
+  const copiou=await copiarTexto(campo.value,{win});
+  if(copiou)aviso('Link seguro copiado.');
+  else{if(campo.focus)campo.focus();if(campo.select)campo.select();aviso('Selecione e copie o link seguro.');}
  });
  retomarRevolut();
 }

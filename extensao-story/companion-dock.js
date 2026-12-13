@@ -1,6 +1,6 @@
 // Isolated UI: only receives the safe, tab-scoped routine summary from the worker.
 (() => {
-  const VERSION='1.1.6';
+  const VERSION='1.1.7';
   if(globalThis.EstudioCompanionDock?.versao===VERSION)return;
   globalThis.EstudioCompanionDock?.destruir?.();
   let host,root,timer,closed=false,opened=false,busy=false,last=null,signature='',scene;
@@ -29,12 +29,12 @@
       @media(prefers-reduced-motion:reduce){.fill{transition:none}}
 
       .dock{font-family:"Segoe UI",system-ui,sans-serif;gap:8px}
-      .dock .panel{width:min(364px,calc(100vw - 80px));max-height:min(86vh,760px);padding:0 16px 16px;
-        background:#0d0d14;border-color:#393745;border-radius:21px;scrollbar-width:thin;scrollbar-color:#484459 transparent;overscroll-behavior:contain}
-      .panel header{position:sticky;top:0;z-index:4;background:linear-gradient(112deg,#231c34,#13131c);margin:0 -16px 13px;
-        padding:15px 17px;border-bottom:1px solid #ffffff12}
-      .panel header strong{font-size:18px;letter-spacing:-.5px}
-      .panel small{font-size:9px;font-weight:650;color:#bca9f9;letter-spacing:1.1px}
+      .dock .panel{width:min(318px,calc(100vw - 76px));max-height:min(74vh,600px);padding:0 13px 13px;
+        background:#0d0d14;border-color:#393745;border-radius:18px;scrollbar-width:thin;scrollbar-color:#484459 transparent;overscroll-behavior:contain}
+      .panel header{position:sticky;top:0;z-index:4;background:linear-gradient(112deg,#231c34,#13131c);margin:0 -13px 11px;
+        padding:12px 14px;border-bottom:1px solid #ffffff12}
+      .panel header strong{font-size:15.5px;letter-spacing:-.4px}
+      .panel small{font-size:8.5px;font-weight:650;color:#bca9f9;letter-spacing:1.1px}
       .panel header small:before{content:"";display:inline-block;width:6px;height:6px;background:#68e5bc;border-radius:50%;margin-right:7px;vertical-align:1px}
       .panel .close{border:1px solid #ffffff13;border-radius:50%;color:#eee}
       .panel .queue-status,.panel .code-email{font-size:11px;color:#b5b4ca;line-height:1.5;margin:9px 0}
@@ -42,17 +42,24 @@
       .panel .code-icon{background:#b198ff16;color:#c5b0ff}
       .panel .code-digits{background:#0d0d14;color:#e1d5ff;padding:9px 3px;font:600 clamp(14px,5vw,23px)/1.35 ui-monospace,monospace;letter-spacing:.18em}
       .panel .code-detail,.panel .note{color:#bcbcd0;font-size:12px;line-height:1.5}
-      .panel .mp-cena{border:1px solid #ad94ff24;border-radius:16px;background:radial-gradient(circle at 16% 20%,#342453,transparent 45%),#171520;padding:10px;gap:9px}
+      .panel .mp-cena{border:1px solid #ad94ff24;border-radius:13px;background:radial-gradient(circle at 16% 20%,#342453,transparent 45%),#171520;padding:8px;gap:8px}
+      .panel .mp-palco{width:92px;height:74px}
+      .panel .mp-ator{left:4px;top:8px;width:54px;height:54px}
+      .panel .mp-sombra{left:6px;bottom:8px;width:54px;height:8px}
+      .panel .mp-ferramenta{left:62px;top:24px;width:28px;height:30px}
+      .panel .mp-sinal{left:42px;min-width:19px;height:19px;font-size:11px}
       .panel .mp-legenda{min-width:0}
-      .panel .mp-legenda small{font-size:8px;letter-spacing:1px}
+      .panel .mp-legenda small{font-size:7.5px;letter-spacing:.1em}
+      .panel .mp-legenda b{font-size:12px}
+      .panel .mp-legenda>span{font-size:9.5px}
       .panel .track{height:5px;background:#ffffff0d}
       .panel .fill{background:linear-gradient(90deg,#a18af9,#78e4c6)}
-      .panel ol{gap:4px;margin:12px 0}
-      .panel li{padding:7px 10px;align-items:center;background:none;border:1px solid transparent;color:#b1afc5}
+      .panel ol{gap:3px;margin:10px 0}
+      .panel li{padding:6px 8px;align-items:center;background:none;border:1px solid transparent;color:#b1afc5;font-size:11.5px}
       .panel li.active{background:#b39cff12;color:#e4dcff;border-color:#b39cff3b}
       .panel li.ok{color:#83ebc5}.panel li.error,.panel li.warn{color:#ffb499}
-      .panel .next{background:#c5b3ff;border:none;color:#1b132d}.panel .pause{background:#1a1923;color:#e4e0fa;border-color:#ffffff18}
-      .dock .rail{background:#14141e;border:1px solid #b6a5ff46;border-radius:18px;width:46px;height:106px;gap:8px}
+      .panel .next{background:#c5b3ff;border:none;color:#1b132d;padding:9px;font-size:12px}.panel .pause{background:#1a1923;color:#e4e0fa;border-color:#ffffff18;padding:8px;font-size:11.5px}
+      .dock .rail{background:#14141e;border:1px solid #b6a5ff46;border-radius:16px;width:42px;height:98px;gap:7px}
       .rail .badge{background:#b6a5ff22;color:#deceff;font-weight:650;font-variant-numeric:tabular-nums}
       .dock button:hover:not(:disabled){filter:brightness(1.22);border-color:#cbbaff80}
       @media(prefers-reduced-motion:no-preference){

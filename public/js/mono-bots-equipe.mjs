@@ -30,7 +30,8 @@ export const OBJETOS={
   criador:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M19 5v8M15 9h8"/>',
   admin:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
   financeiro:'<circle cx="12" cy="12" r="9"/><path d="M15 9c-1.5-2-6-1.5-5.5 1s5.5 1.5 5 4.5-4.5 2.5-6 .5M12 6v12"/>',
-  'reels-massa':'<rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3z"/><path d="M7 9h4M7 13h4"/>'
+  'reels-massa':'<rect x="3" y="5" width="12" height="14" rx="3"/><path d="m15 9 6-3v12l-6-3z"/><path d="M7 9h4M7 13h4"/>',
+  ferramentas:'<path d="M14.5 3.5a4.5 4.5 0 0 0-6 6L3 15v6h6l5.5-5.5a4.5 4.5 0 0 0 6-6l-3 3-3-3z"/>'
 };
 
 // Faixa do topo: uma fala por visita à área.

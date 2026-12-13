@@ -60,6 +60,16 @@ test('Vercel usa as mesmas entradas e mantém API e arquivos estáticos', async 
   assert.equal(destinoVercel('/'), '/public/conheca-mono.html');
   assert.equal(destinoVercel('/painel'), '/public/index.html');
   assert.equal(destinoVercel('/painel/'), '/public/index.html');
+  assert.equal(destinoVercel('/privado'), '/public/index.html');
+  assert.equal(destinoVercel('/privado/'), '/public/index.html');
+  assert.equal(destinoVercel('/guarda/_t'), '/server.mjs');
+  assert.equal(destinoVercel('/.well-known/security.txt'), '/server.mjs');
+  assert.equal(destinoVercel('/.env'), '/server.mjs');
+  assert.equal(destinoVercel('/wp-login.php'), '/server.mjs');
+  assert.equal(destinoVercel('/wp-admin/index.php'), '/server.mjs');
+  assert.equal(destinoVercel('/phpmyadmin/index.php'), '/server.mjs');
+  assert.equal(destinoVercel('/server-status'), '/server.mjs');
+  assert.equal(destinoVercel('/db.sql'), '/server.mjs');
   assert.equal(destinoVercel('/api/auth/estado'), '/server.mjs');
   assert.equal(destinoVercel('/bio/perfil'), '/server.mjs');
   assert.equal(destinoVercel('/landing/estudio.css'), '/public/$1');

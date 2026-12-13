@@ -17,7 +17,7 @@ function grafico(serie,{base=Date.now(),classe="",rotulo="Cliques nas últimas 2
   const barras=lista.map((n,i)=>{const ms=base+i*3600e3;return `<i style="--h:${Math.round((Number(n)||0)/max*100)}%" title="${horaBR(ms)} · ${nBR(n)} ${Number(n)===1?"clique":"cliques"}"></i>`;}).join("");
   return `<div class="redir-spark ${classe}" role="img" aria-label="${esc(rotulo)}">${barras||"<i></i>"}</div>`;
 }
-const novoLink=()=>({nome:"",slug:"",destino:"",titulo:"",frase:"",foto:"",espera:5,ativo:true,cor:COR_PADRAO,maior18:true,assinatura:"",ofuscar:true,video:"",poster:"",videoOfuscado:false,cloakerAtivo:false,cloakerTitulo:"",cloakerTexto:"",cloakerMarca:"",cloakerTesteUa:"",cloakerTeste:null});
+const novoLink=()=>({nome:"",slug:"",destino:"",titulo:"",frase:"",foto:"",espera:5,ativo:true,cor:COR_PADRAO,maior18:true,assinatura:"",ofuscar:true,video:"",poster:"",videoOfuscado:false,cloakerAtivo:true,cloakerTitulo:"",cloakerTexto:"",cloakerMarca:"",cloakerTesteUa:"",cloakerTeste:null});
 
 const livre=(d,base,id)=>{const usados=new Set(d.links.filter(l=>l.id!==id).map(l=>l.slug));let s=base;for(let n=2;s&&usados.has(s);n++)s=base+"-"+n;return s;};
 const slugDoForm=(d,f)=>(pareceUrl(f.slug)?"":slugificar(f.slug).slice(0,40))||livre(d,slugDeNome(f.nome),f.id);
@@ -133,7 +133,7 @@ export function vRedirecionador(S,esc){
   const lista=d.links.map(l=>{
     const completo=baseLink()+`/r/${slugPagina}/${l.slug}`,online=!!d.publicada&&l.ativo,foto=l.foto||d.avatar;
     const feio=slugFeio(l.slug)?(novo=>`<p class="redir-aviso">Este endereço ficou comprido e estranho. <button type="button" class="btn sm" data-redir-acao="trocarSlug" data-novo="${esc(novo)}">Trocar para /${esc(novo)}</button></p>`)(slugSugerido(d,l)):"";
-    const st=l.cloakerStats||{},ligado=!!l.cloaker?.ativo,ultimo=st.ultimoRobo,spark=l.serieCliques?grafico(l.serieCliques,{base:janela.base,classe:"mini",esc,rotulo:`Cliques do link ${l.nome} nas últimas 24 horas`}):"";
+    const st=l.cloakerStats||{},ligado=l.cloaker?.ativo!==false,ultimo=st.ultimoRobo,spark=l.serieCliques?grafico(l.serieCliques,{base:janela.base,classe:"mini",esc,rotulo:`Cliques do link ${l.nome} nas últimas 24 horas`}):"";
     return `<li class="cartao redir-item${online?" no-ar":""}" data-redir-id="${esc(l.id)}" style="--c:${corValida(l.cor)}">
       <div class="redir-item-topo"><span class="redir-ico">${foto?`<img src="${esc(foto)}" alt="">`:ICONE}</span><div class="redir-item-nome"><b>${esc(l.nome)}</b><small>${online?"No ar":l.ativo?"Aguardando publicação":"Desligado"} · ${Number(l.espera)}s de espera${l.video?" · com vídeo":""}${ligado?" · cloaker ligado":""}</small></div><label class="bio-switch"><input type="checkbox" role="switch" data-redir-ativo ${l.ativo?"checked":""} aria-label="Ligar o link ${esc(l.nome)}"><i></i></label></div>
       <code class="redir-url">${esc(completo)}</code><p class="redir-destino" title="${esc(l.destino)}">Vai para ${esc(destinoTelegram(l.destino))}</p>${feio}
@@ -229,7 +229,7 @@ export function instalarRedirecionador({S,api,render,aviso}){
       return render();
     }
     const link=r.dados.links.find(l=>l.id===idDe(el));if(!link)return;
-    if(a==="editar"){const {cliques,cloakerStats,cloaker,...l}=link;return abrir({...novoLink(),...structuredClone(l),cloakerAtivo:!!cloaker?.ativo,cloakerTitulo:cloaker?.titulo||"",cloakerTexto:cloaker?.texto||"",cloakerMarca:cloaker?.marca||"",destino:destinoTelegram(l.destino)});}
+    if(a==="editar"){const {cliques,cloakerStats,cloaker,...l}=link;return abrir({...novoLink(),...structuredClone(l),cloakerAtivo:cloaker?.ativo!==false,cloakerTitulo:cloaker?.titulo||"",cloakerTexto:cloaker?.texto||"",cloakerMarca:cloaker?.marca||"",destino:destinoTelegram(l.destino)});}
     if(a==="trocarSlug"){
       if(!confirm(`Trocar o endereço para /${el.dataset.novo}? O endereço antigo para de funcionar.`))return;
       try{await salvar(r.dados.links.map(l=>l.id===link.id?{...l,slug:el.dataset.novo}:l));aviso("Endereço trocado.");}catch(e){aviso(e.message,true);}

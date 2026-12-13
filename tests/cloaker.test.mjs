@@ -5,7 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import {
   classificar, criarToken, tokenValido, lerCookies, paginaSegura, paginaVerificacao,
-  normalizarCloaker, redeDoIp, COOKIE,
+  normalizarCloaker, redeDoIp, COOKIE, sinaisDeEntrada, cookieTokenBio, COOKIE_BIO,
+  previaSocial, paginaPreviaSocial,
 } from "../lib/cloaker.mjs";
 import { normalizarLinks } from "../lib/bio-redirect-links.mjs";
 import { criarRedirecionador } from "../lib/bio-redirect.mjs";
@@ -90,14 +91,15 @@ test("página neutra não mostra o destino; verificação não mostra oferta", (
   assert.doesNotMatch(verificacao, /t\.me|https:\/\//i);
 });
 
-test("o link guarda o cloaker e aceita campos vazios como padrão", () => {
+test("o link guarda o cloaker e nasce protegido mesmo sem configuração", () => {
   const [l] = normalizarLinks([{ nome: "Oferta", destino: "https://t.me/canal", slug: "oferta", cloaker: { ativo: true, titulo: "  Site em manutenção ", texto: "Volte logo", marca: "Loja" } }]);
   assert.equal(l.cloaker.ativo, true);
   assert.equal(l.cloaker.titulo, "Site em manutenção");
   assert.equal(l.cloaker.marca, "Loja");
-  assert.equal(normalizarCloaker({ ativo: false }), undefined);
+  // Desligar é escolha explícita do dono; ausência de configuração não abre o link.
+  assert.equal(normalizarCloaker({ ativo: false }).ativo, false);
   const [sem] = normalizarLinks([{ nome: "Simples", destino: "https://t.me/canal", slug: "simples" }]);
-  assert.equal(sem.cloaker, undefined);
+  assert.equal(sem.cloaker.ativo, true, "todo link novo nasce com cloaker ligado");
 });
 
 function ambiente(links) {
@@ -182,8 +184,8 @@ test("com cloaker: robô vê página neutra, navegador vê verificação e só o
   assert.match(estat.ultimoRobo.ua, /facebookexternalhit/);
 });
 
-test("sem cloaker o link abre direto, e o endpoint de verificação não assina link sem cloaker", async (t) => {
-  const [link] = normalizarLinks([{ nome: "Direto", destino: "https://t.me/direto", slug: "direto" }]);
+test("sem cloaker (desligado pelo dono) o link abre direto, e o endpoint de verificação não assina", async (t) => {
+  const [link] = normalizarLinks([{ nome: "Direto", destino: "https://t.me/direto", slug: "direto", cloaker: { ativo: false } }]);
   const env = ambiente([link]);
   t.after(() => env.restaurar());
   const r = env.redirector;
@@ -221,4 +223,70 @@ test("link do redirecionador apontando para ele mesmo não vira loop", async (t)
   const real = await env.redirector.atender({ metodo: "GET", caminho: "/r/pagina/loop", cabecalhos: { ...CAB_CHROME, cookie: `${COOKIE}=${token}` }, ip: "189.34.10.7" });
   assert.equal(real.status, 404, "não redireciona para o próprio link");
   assert.doesNotMatch(real.corpo, /r\/pagina\/loop/, "a página não devolve o endereço em loop");
+});
+
+test("link novo, sem configuração salva, já nasce com a página neutra para robô", async (t) => {
+  const [link] = normalizarLinks([{ nome: "Padrão", destino: "https://t.me/padrao", slug: "padrao" }]);
+  assert.equal(link.cloaker.ativo, true);
+  const env = ambiente([link]);
+  t.after(() => env.restaurar());
+  const robo = await env.redirector.atender({ metodo: "GET", caminho: "/r/pagina/padrao", cabecalhos: { "user-agent": FACEBOOK_BOT }, ip: "57.141.12.4" });
+  assert.equal(robo.status, 200);
+  assert.doesNotMatch(robo.corpo, /t\.me\/padrao/);
+  assert.match(robo.corpo, /Conteúdo em atualização/);
+});
+
+test("rastreadores de IA e automação são tratados como robô", () => {
+  for (const ua of [
+    "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.1; +https://openai.com/gptbot)",
+    "Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)",
+    "Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)",
+    "Mozilla/5.0 (compatible; CCBot/2.0; +https://commoncrawl.org/faq/)",
+    "Mozilla/5.0 (compatible; Amazonbot/0.1; +https://developer.amazon.com/support/amazonbot)",
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/124.0.0.0 Safari/537.36",
+    "python-httpx/0.27.0",
+  ]) assert.equal(classificar({ ua }).bot, true, ua);
+  assert.match(classificar({ ua: "Mozilla/5.0 (compatible; GPTBot/1.1)" }).motivo, /GPTBot/i);
+});
+
+test("sinais medidos: webdriver, navegador automatizado e gráfico de software não assinam", () => {
+  const s = (extra) => Buffer.from(JSON.stringify({ w: 0, l: 2, p: 5, h: 8, m: 900, ...extra })).toString("base64url");
+  assert.equal(sinaisDeEntrada(s({}), { ua: CHROME }).valido, true, "medição mínima continua valendo");
+  assert.equal(sinaisDeEntrada(s({ w: 1 }), { ua: CHROME }).valido, false);
+  assert.equal(sinaisDeEntrada(s({ a: 1 }), { ua: CHROME }).valido, false, "global de automação");
+  assert.equal(sinaisDeEntrada(s({ gl: "software" }), { ua: CHROME }).valido, false, "WebGL de software");
+  assert.equal(sinaisDeEntrada(s({ sw: 120 }), { ua: CHROME }).valido, false, "tela impossível");
+  assert.equal(sinaisDeEntrada(s({ tz: 2000 }), { ua: CHROME }).valido, false, "fuso impossível");
+  assert.equal(sinaisDeEntrada(s({ b: 0 }), { ua: CHROME }).valido, false, "Chrome de desktop sem marcas");
+  assert.equal(sinaisDeEntrada(s({ b: 0 }), { ua: INSTAGRAM_APP }).valido, true, "app interno do Instagram não expõe marcas");
+});
+
+test("página neutra carrega a armadilha invisível de raspagem", () => {
+  const html = paginaSegura({});
+  assert.match(html, /href="\/bio\/_t"/);
+  assert.match(html, /class="tp"/);
+  assert.match(html, /aria-hidden="true"/);
+});
+
+test("página pública tem cookie próprio preso ao endereço da bio", () => {
+  const c = cookieTokenBio("minha-bio", { token: "a.b.c" });
+  assert.match(c, new RegExp("^" + COOKIE_BIO + "="));
+  assert.match(c, /Path=\/bio\/minha-bio/);
+  assert.match(c, /HttpOnly/);
+  const v = paginaVerificacao({ pagina: "minha-bio", link: "bio", alvo: "/bio/_v/minha-bio" });
+  assert.match(v, /\/bio\/_v\/minha-bio/);
+  assert.doesNotMatch(v, /t\.me/);
+});
+
+test("prévia de compartilhamento só para rede social confirmada, e só o cartão", () => {
+  assert.equal(previaSocial(FACEBOOK_BOT, "57.141.12.4").social, true);
+  assert.equal(previaSocial(FACEBOOK_BOT, "189.34.10.7").social, false, "UA da Meta fora da faixa não ganha cartão");
+  assert.equal(previaSocial(IG_PREVIEW, "57.141.4.4").social, true);
+  assert.equal(previaSocial(INSTAGRAM_APP, "189.34.10.7").social, false, "navegador interno do Instagram é gente");
+  assert.equal(previaSocial("Mozilla/5.0 (compatible; Twitterbot/1.0)", "189.34.10.7").social, true);
+  assert.equal(previaSocial("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "66.249.66.1").social, false, "buscador não recebe cartão");
+  const html = paginaPreviaSocial({ titulo: "Ana · Hydra Priv", descricao: "Conteúdo exclusivo", imagem: "https://x/bio-img/a/avatar-1.png", url: "https://x/bio/a" });
+  assert.match(html, /property="og:title" content="Ana · Hydra Priv"/);
+  assert.match(html, /og:image/);
+  assert.doesNotMatch(html, /data-bio-pix|<script|href=/);
 });

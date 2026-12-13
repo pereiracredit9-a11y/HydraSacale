@@ -7,6 +7,7 @@ export const ELENCO = {
   contas: ['macio', '#f76b15'], reel: ['triangulo', '#e5484d'], post: ['hexagono', '#2f80f5'], story: ['trevo', '#d344c9'],
   tracker: ['pentagono', '#2bb24c'], ranking: ['losango', '#e8ad00'], ideia: ['gota', '#f76b15'],
   colecao: ['quadrado', '#6a55d9'], campanha: ['bolha', '#f76b15'], upload: ['nuvem', '#2bb24c'],
+  acervo: ['estrela', '#7c5cff'], entrada: ['ovo', '#2f80f5'], pacote: ['onda', '#ff8a3d'], gosto: ['coracao', '#f0649f'],
 };
 
 export function mascote(quem, px = 44, classe = '') {

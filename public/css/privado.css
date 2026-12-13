@@ -1,0 +1,75 @@
+/* Área privada: menu curto, sem grupos, com um caminho de volta para o Estúdio. */
+.topo .privado-voltar{display:flex;align-items:center;gap:8px;margin:10px 10px 14px;padding:10px 12px;border-radius:12px;border:1px solid #ffffff14;color:var(--texto-2,#a7adbb);font-size:13px;font-weight:500;text-decoration:none;background:#ffffff05;white-space:nowrap;overflow:hidden;transition:background .15s,color .15s,border-color .15s}
+.topo .privado-voltar:hover,.topo .privado-voltar:focus-visible{color:var(--texto,#f4f4f5);border-color:#ffffff2e;background:#ffffff0d;outline:none}
+.topo .privado-voltar .pv-seta{font-size:15px;line-height:1}
+.menu-recolhido .topo .privado-voltar{justify-content:center;padding:11px 8px;margin:8px}
+.menu-recolhido .topo .privado-voltar .pv-txt{display:none}
+@media(max-width:800px){.topo .privado-voltar{margin:8px 8px 12px}}
+/* O bonequinho da área privada é o mesmo da plataforma, só que de mau humor. */
+:root[data-area="privada"] .mb-bot{filter:drop-shadow(0 5px 13px #ff4d3d26)}
+:root[data-area="privada"] .mb-deco[data-estado="vazio"] .mb-bot{filter:drop-shadow(0 5px 13px #ff4d3d33) saturate(1.1)}
+
+/* ---- padrão Mono Bots nas telas privadas ----
+   As telas da área privada (Machine, Telegram, Hydra Priv, Remarketing, Clientes,
+   Ferramentas e Painel) usam o mesmo vocabulário: cartão de 1,5px, canto 22,
+   título grande, campos escuros e botão em pílula. Só vale na área privada. */
+:root[data-area="privada"] main{color:#f1f1f4}
+:root[data-area="privada"] .cartao,
+:root[data-area="privada"] section.secao{border:1.5px solid #ffffff1c;border-radius:22px;background:#141417;box-shadow:none}
+:root[data-area="privada"] .cartao:hover{border-color:#ffffff2e}
+:root[data-area="privada"] .sem-topo h1,
+:root[data-area="privada"] section.secao>h1,
+:root[data-area="privada"] .cartao>h1{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:clamp(30px,3.4vw,42px);font-weight:800;letter-spacing:-.04em;line-height:1.05;margin:2px 0 8px}
+:root[data-area="privada"] section.secao>h2,
+:root[data-area="privada"] .cartao>h2{font-family:var(--f-titulo,'Bricolage Grotesque',sans-serif);font-size:23px;font-weight:800;letter-spacing:-.03em}
+:root[data-area="privada"] .rotulo{font-size:11px;font-weight:700;letter-spacing:.14em;color:#8f8f9b}
+:root[data-area="privada"] .ajuda{color:#9b9ba6}
+
+/* botões */
+:root[data-area="privada"] .btn{border-radius:999px;border:1px solid #ffffff24;background:#ffffff0a;color:#f1f1f4;font-weight:700;padding:10px 16px;box-shadow:none;transition:background .15s,border-color .15s,color .15s,transform .15s}
+:root[data-area="privada"] .btn:hover{border-color:#ffffff45;background:#ffffff14}
+:root[data-area="privada"] .btn.prim{background:#f1f1f4;border-color:#f1f1f4;color:#111114}
+:root[data-area="privada"] .btn.prim:hover{background:#fff;color:#000;filter:none}
+:root[data-area="privada"] .btn.perigo{border-color:#ff6b6b55;background:#ff6b6b14;color:#ffb3b3}
+:root[data-area="privada"] .btn.perigo:hover{background:#ff6b6b26;border-color:#ff6b6b88}
+:root[data-area="privada"] .btn.sm{padding:7px 12px;font-size:12px}
+:root[data-area="privada"] .btn:focus-visible,
+:root[data-area="privada"] .aba:focus-visible,
+:root[data-area="privada"] a:focus-visible{outline:2px solid #c9b6ff;outline-offset:2px}
+
+/* campos */
+:root[data-area="privada"] :is(.campo input,.campo select,.campo textarea,.integracao-form input,.integracao-form select,.pagamentos-form input,.pagamentos-form select,.pagamentos-form textarea,input[type="text"],input[type="search"],input[type="url"],input[type="number"],input[type="password"],select,textarea){border:1px solid #ffffff24;border-radius:13px;background:#0e0e11;color:#f1f1f4;font-family:inherit}
+:root[data-area="privada"] :is(input,select,textarea)::placeholder{color:#75757f}
+:root[data-area="privada"] :is(input,select,textarea):focus{border-color:#c9b6ff99;outline:none;box-shadow:0 0 0 3px #7c5cff26}
+:root[data-area="privada"] :is(input,select,textarea):disabled{opacity:.55}
+
+/* etiquetas, avisos e divisórias */
+:root[data-area="privada"] :is(.pill,.pilula,.selo,.chip){border-radius:999px;border:1px solid #ffffff24;background:#ffffff0a;color:#cfcfda;font-weight:700}
+:root[data-area="privada"] .pill.st-publicado,
+:root[data-area="privada"] .pill.ok{border-color:#3ecf8e55;background:#3ecf8e1a;color:#a7f0cd}
+:root[data-area="privada"] .pill.st-rascunho{border-color:#ffffff2e;background:#ffffff0a;color:#bfbfca}
+:root[data-area="privada"] .pill.st-erro{border-color:#ff6b6b55;background:#ff6b6b1a;color:#ffb8b8}
+:root[data-area="privada"] :is(.faixa-in,.aviso,.integracao-destaque){border:1.5px solid #ffffff1c;border-radius:18px;background:#17171b}
+:root[data-area="privada"] hr,
+:root[data-area="privada"] .divisor{border-color:#ffffff14}
+
+/* tabelas e listas */
+:root[data-area="privada"] table{border-collapse:separate;border-spacing:0 6px}
+:root[data-area="privada"] thead th{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8f8f9b;border:0}
+:root[data-area="privada"] tbody tr{background:#ffffff05}
+:root[data-area="privada"] tbody td{border-top:1px solid #ffffff0f;border-bottom:1px solid #ffffff0f;background:transparent}
+:root[data-area="privada"] tbody tr td:first-child{border-left:1px solid #ffffff0f;border-radius:13px 0 0 13px}
+:root[data-area="privada"] tbody tr td:last-child{border-right:1px solid #ffffff0f;border-radius:0 13px 13px 0}
+:root[data-area="privada"] tbody tr:hover td{background:#ffffff08}
+
+/* diálogos */
+:root[data-area="privada"] dialog{border:1.5px solid #ffffff26;border-radius:22px;background:#17171b;color:#f1f1f4;box-shadow:0 30px 90px #000c}
+:root[data-area="privada"] dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
+
+/* o bonequinho de cada área já aparece no menu; aqui só alinhamos o cabeçalho */
+:root[data-area="privada"] #tela>.mb-faixa{margin-bottom:14px}
+@media(max-width:800px){
+  :root[data-area="privada"] .cartao,
+  :root[data-area="privada"] section.secao{border-radius:18px}
+}
+@media(prefers-reduced-motion:reduce){:root[data-area="privada"] .btn{transition:none}}

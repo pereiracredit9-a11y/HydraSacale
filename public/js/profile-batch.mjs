@@ -186,7 +186,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       if(pular(x)){emitir('Já enviado antes de recarregar',{resultado:'enviado',mensagem:'Post '+x.p.id+' já tinha sido enviado; não repetido.'});resultados[n]=prefix+': já enviado antes do recarregamento.';return;}
       emitir('Preparando postagem');let agendando=false;
       try{
-        const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,...(x.repetir?{repetir:true}:{}),...(x.variacao?{variacao:x.variacao,variacaoSemente:x.variacaoSemente}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})}});
+        const p=x.p,r=await send('importacao-perfil/rascunho',{metodo:'POST',corpo:{fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,...(x.repetir?{repetir:true}:{}),...(x.variacao?{variacao:x.variacao,variacaoSemente:x.variacaoSemente}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{}),...(x.trial?{instagram:{trial:true,graduationStrategy:x.graduacao||'MANUAL'}}:{})}});
         if(r.duplicado&&(apenasPreparar||!(x.quando||x.agora)||r.agendado!==false)){if(apenasPreparar)await preparado(x,{id:r.id,duplicado:true});resultados[n]=prefix+': já existente; preservado.';emitir('Já existente',{resultado:'existente',mensagem:'Post '+p.id+' já existe; não foi reenviado.'});await concluido(x);return;}
         if(!r.duplicado){const remotas=new Array(p.midias.length);
         for(const [i,nome] of p.midias.entries()){ // uma mídia por vez: a mesma conta não aceita gravações simultâneas
@@ -265,7 +265,7 @@ export async function executarPlano(plano,api,{confere=()=>true,progresso=()=>{}
       for(const w of esperas){const v=await w.ja.catch(()=>null);if(!v)throw Error('A mídia compartilhada não subiu; esta conta envia a sua.');midias.get(w.x)[w.i]=v;emitir(w.x,w.n,'Mídia reaproveitada de outra conta',{midia:w.i+1,midias:w.x.p.midias.length});}
       // 3. agenda o bloco inteiro numa chamada
       for(const [x,n]of ativos)emitir(x,n,'Agendando postagem');
-      const posts=ativos.map(([x])=>{const p=x.p;return {fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,quando:x.quando,midias:midias.get(x),...(x.repetir?{repetir:true}:{}),...(x.variacao?{variacao:x.variacao,variacaoSemente:x.variacaoSemente}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{})};});
+      const posts=ativos.map(([x])=>{const p=x.p;return {fonte:x.d.perfil.usuario,origemId:p.id,tipo:p.tipo,grupo:p.destaque,data:p.data,titulo:p.legenda.split('\n')[0]||p.id,legenda:p.legenda,quantidade:p.midias.length,quando:x.quando,midias:midias.get(x),...(x.repetir?{repetir:true}:{}),...(x.variacao?{variacao:x.variacao,variacaoSemente:x.variacaoSemente}:{}),...(x.primeiroComentario?{primeiroComentario:x.primeiroComentario}:{}),...(x.trial?{instagram:{trial:true,graduationStrategy:x.graduacao||'MANUAL'}}:{})};});
       respostas=(await send('importacao-perfil/lote',{metodo:'POST',corpo:{posts}})).resultados;
     }catch(e){
       for(const m of minhasDoBloco)if(compartilhadas.get(m.k)){compartilhadas.delete(m.k);m.erro(e);}

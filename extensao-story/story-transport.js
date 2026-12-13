@@ -128,7 +128,7 @@
     }
     const key = storageKey(tabId, msg.draftId);
     await chrome.storage.local.set({ [key + "-image"]: { draft: { ...draft, link }, createdAt: Date.now() } });
-    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, semLink: !link, text: draft.buttonText.trim(), highlightTitle: String(draft.highlight || draft.tituloDestaque || "").trim().slice(0, 16), geometry: draft.geometry,mention,mediaType:draft.mediaType||'image/jpeg',width:draft.width||1080,height:draft.height||1920,duration:draft.duration||0, createdAt: Date.now(), status: "prepared" } });
+    await chrome.storage.session.set({ [key]: { uploadId, username, uid: s.uid, link, semLink: !link, text: draft.buttonText.trim(), highlightTitle: String(draft.highlight || draft.tituloDestaque || "").trim().slice(0, 16), highlightCover: /^data:image\/jpeg;base64,/.test(String(draft.highlightCover || "")) ? draft.highlightCover : "", geometry: draft.geometry,mention,mediaType:draft.mediaType||'image/jpeg',width:draft.width||1080,height:draft.height||1920,duration:draft.duration||0, createdAt: Date.now(), status: "prepared" } });
     return { ok: true, prepared: true, published: false, username, linkValidated: !!link, imageUploaded: true,mentionUsername:mention?.username||null };
   }
 
@@ -148,6 +148,26 @@
     return [...(tray?.tray || []), ...(tray?.highlights || [])].filter(Boolean);
   }
   const mesmoTitulo = (item, titulo) => String(item?.title || "").trim().toLowerCase() === String(titulo || "").trim().toLowerCase();
+  // Capa personalizada do destaque: sobe a foto escolhida e aplica no destaque já criado.
+  // Sem isso o Instagram usa a própria imagem do Story como capa em toda conta.
+  async function aplicarCapaDestaque(s, destaqueId, dataUrl) {
+    if (!/^data:image\/jpeg;base64,/.test(String(dataUrl || ""))) return { ok: false, erro: "capa inválida" };
+    const id = String(destaqueId).split("_")[0];
+    if (!/^\d+$/.test(id)) return { ok: false, erro: "destaque sem id" };
+    const blob = await (await fetch(dataUrl)).blob();
+    if (blob.size > 8 * 1024 * 1024) return { ok: false, erro: "capa acima de 8 MB" };
+    const uploadId = String(Date.now());
+    const entity = `${uploadId}_0_${Math.floor(Math.random() * 9e9 + 1e9)}`;
+    await request(s, `/rupload_igphoto/${entity}`, { blob, timeoutMs: 30000, headers: {
+      "Content-Type": "application/octet-stream", "X-Entity-Type": "image/jpeg", "X-Entity-Name": entity, "X-Entity-Length": String(blob.size), Offset: "0",
+      "X-Instagram-Rupload-Params": JSON.stringify({ upload_id: uploadId, media_type: "1", image_compression: JSON.stringify({ lib_name: "moz", lib_version: "3.1.m", quality: "80" }) }),
+    } });
+    await request(s, `/api/v1/highlights/highlight:${id}/edit_reel/`, { form: {
+      source: "self_profile", creation_id: String(Date.now()), _uid: s.uid, _uuid: s.deviceId,
+      cover: JSON.stringify({ upload_id: uploadId, crop_rect: "[0.0,0.0,1.0,1.0]" }),
+    }, timeoutMs: 20000 });
+    return { ok: true };
+  }
   async function criarDestaque(s, mediaId, titulo) {
     const bruto = String(mediaId).split("_")[0];
     let ultimoErro = "";
@@ -243,20 +263,26 @@
     const mentionVerified=saved.mention?mentionInMedia(confirmedMedia,saved.mention):null;
     // Destaque: só depois de o Story aparecer, com o mesmo media_id, como o Instagram exige.
     const destaque = saved.highlightTitle ? await criarDestaque(s, id, saved.highlightTitle) : null;
+    // Capa personalizada (foto diferente por conta) aplicada no destaque recém-criado.
+    const capaDestaque = destaque?.ok && saved.highlightCover
+      ? await aplicarCapaDestaque(s, destaque.id, saved.highlightCover).catch(e => ({ ok: false, erro: String(e.message || e).slice(0, 100) }))
+      : null;
     await chrome.storage.local.remove(key + "-image");
     const nota = !saved.link
-      ? "O Instagram confirmou o Story. Esta conta ainda não liberou o sticker de link, então o Story saiu sem o botão."
+      ? "O Instagram confirmou o Story com a figurinha do link desenhada na imagem. Esta conta ainda não liberou o sticker clicável do Instagram; o botão continua visível no Story."
       : saved.mention && !mentionVerified
         ? 'O Instagram confirmou o Story. Confira o link e a menção no visualizador; a menção ainda não foi confirmada na leitura.'
         : linkVerified
           ? (saved.mention ? 'O Instagram confirmou o Story, o link e a menção.' : "O Instagram confirmou o Story e o link clicável.")
           : "O Instagram confirmou o Story. Confira o link no visualizador antes de considerar o teste concluído.";
-    const notaDestaque = destaque && !destaque.ok
+    const notaDestaque = (destaque && !destaque.ok
       ? ` O Story está no ar, mas o destaque "${destaque.titulo}" não foi criado: ${destaque.erro}`
       : destaque?.ok
         ? ` Destaque "${destaque.titulo}" criado${destaque.verificado ? " e confirmado na conta" : ""}.`
-        : "";
-    return { ok: true, published: true, mediaId: String(id), linkVerified, mentionVerified, semLink: !saved.link, destaque, note: nota + notaDestaque };
+        : "") + (capaDestaque && !capaDestaque.ok
+          ? ` A capa personalizada não foi aplicada: ${capaDestaque.erro}.`
+          : capaDestaque?.ok ? " Capa personalizada aplicada no destaque." : "");
+    return { ok: true, published: true, mediaId: String(id), linkVerified, mentionVerified, semLink: !saved.link, destaque, capaDestaque, note: nota + notaDestaque };
   }
 
   const busy = new Set();
@@ -267,15 +293,27 @@
     try { return await fn(tabId, msg); } finally { busy.delete(key); }
   };
   async function getPrepared(tabId, draftId) {
-    const key = storageKey(tabId, draftId), saved = (await chrome.storage.session.get(key))[key];
-    const image = (await chrome.storage.local.get(key + "-image"))[key + "-image"];
+    // O preparo pode ter sido feito pelo job da rotina ("routine"), pelo agendador
+    // ("schedule") ou pela aba. Procura nas três chaves antes de recusar: antes a
+    // repetição do Story falhava porque preparo e agendamento usavam nomes diferentes.
+    const chaves = [storageKey(tabId, draftId), storageKey("routine", draftId), storageKey("schedule", draftId)];
+    let saved = null, image = null;
+    for (const k of chaves) {
+      const s = (await chrome.storage.session.get(k))[k];
+      if (!s) continue;
+      const i = (await chrome.storage.local.get(k + "-image"))[k + "-image"];
+      if (s.status === "prepared" && i?.draft) { saved = s; image = i; break; }
+      if (!saved) { saved = s; image = i; }
+    }
     if (saved?.status !== "prepared" || !image?.draft || Date.now() - saved.createdAt > 3600000) throw Error("Prepare e confira o Story novamente antes de agendar.");
     return { ...saved, draft: image.draft };
   }
   async function markScheduled(tabId, draftId) {
-    const key = storageKey(tabId, draftId), saved = (await chrome.storage.session.get(key))[key];
-    if (saved?.status === "prepared") await chrome.storage.session.set({ [key]: { ...saved, status: "scheduled" } });
-    await chrome.storage.local.remove(key + "-image");
+    for (const k of [storageKey(tabId, draftId), storageKey("routine", draftId), storageKey("schedule", draftId)]) {
+      const saved = (await chrome.storage.session.get(k))[k];
+      if (saved?.status === "prepared") await chrome.storage.session.set({ [k]: { ...saved, status: "scheduled" } });
+      await chrome.storage.local.remove(k + "-image");
+    }
   }
   async function identity(expected){const s=await session(expected);let result;try{result=await request(s,'/api/v1/accounts/current_user/?edit=true');}catch(e){if(!globalThis.EstudioInstagramSession)throw e;result=await EstudioInstagramSession.read('/api/v1/accounts/current_user/?edit=true',{actor:s.uid});}const u=result.user;if(!u?.username||String(u.pk||u.pk_id)!==s.uid)throw Error('Sessão do Instagram não confirmada.');if(expected&&clean(u.username)!==clean(expected))throw Error('A conta conectada mudou. Confira o perfil antes de continuar.');return {username:clean(u.username),userId:s.uid,biography:u.biography,accountType:u.account_type,nome:String(u.full_name||'').slice(0,80),fotoUrl:/^https:\/\/[^/]*(?:cdninstagram\.com|fbcdn\.net)\//.test(String(u.profile_pic_url||''))?String(u.profile_pic_url):'',checkedAt:Date.now(),temLink:!!(u.is_business||u.is_professional||u.show_link_sticker||u.link_sticker_available)};}
   const dmLocks=new Set();

@@ -16,6 +16,18 @@ export function bloqueiaTecla(e) {
   return false;
 }
 
+// Endurece a mídia contra salvar, arrastar e picture-in-picture. Exposto para reuso por
+// outros fluxos da página sem iniciar uma segunda cópia dos ouvintes de proteção.
+export function protegerMidia(raiz) {
+  if (!raiz) return;
+  const um = n => {
+    if (n.matches?.("video")) { n.setAttribute("controlsList", "nodownload noremoteplayback noplaybackrate"); n.setAttribute("disablePictureInPicture", ""); n.setAttribute("disableRemotePlayback", ""); }
+    else if (n.matches?.("img")) n.draggable = false;
+  };
+  if (raiz.nodeType === 1) um(raiz);
+  raiz.querySelectorAll?.("video,img").forEach(um);
+}
+
 export function iniciarProtecao(doc = document, win = window) {
   if (doc.documentElement.dataset.bioProtecao === "ligada") return () => {};
   doc.documentElement.dataset.bioProtecao = "ligada";
@@ -31,13 +43,8 @@ export function iniciarProtecao(doc = document, win = window) {
   ouvir(doc, "keydown", e => { if (bloqueiaTecla(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   // Vídeos: sem botão de baixar, sem picture-in-picture e sem transmitir para outra tela. Também os que entram depois.
-  const protegerUm = n => {
-    if (n.matches?.("video")) { n.setAttribute("controlsList", "nodownload noremoteplayback noplaybackrate"); n.setAttribute("disablePictureInPicture", ""); n.setAttribute("disableRemotePlayback", ""); }
-    else if (n.matches?.("img")) n.draggable = false;
-  };
-  const protegerMidia = raiz => raiz.querySelectorAll?.("video,img").forEach(protegerUm);
   protegerMidia(doc);
-  const obs = new win.MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) { protegerUm(n); protegerMidia(n); } });
+  const obs = new win.MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) protegerMidia(n); });
   obs.observe(doc.documentElement, { childList: true, subtree: true });
 
   // Ferramentas de desenvolvedor abertas: cobre a página e pausa os vídeos até fecharem.
