@@ -1,4 +1,4 @@
-import {precoCheckout} from './bio-checkout-view.mjs';
+import {precoCheckout} from './bio-checkout-view.mjs?v=3';
 import {vIdiomasBio} from "./bio-language-view.mjs";
 import {vAvaliacoes} from "./bio-reviews.mjs";
 import {vBrinde} from "./bio-growth-view.mjs";

@@ -1,4 +1,4 @@
-import {moedaCheckout,precoCheckout} from './bio-checkout-view.mjs';
+import {moedaCheckout,precoCheckout} from './bio-checkout-view.mjs?v=3';
 import {pagamentoDoPlano} from './bio-plan-payment.mjs';
 import {pedirCliente,colocarPixel} from './bio-cliente-public.mjs';
 import {desenharQrPix,expiraEmPix,formatarContagem,segundosAte,copiarTexto} from './bio-pix-ui.mjs';

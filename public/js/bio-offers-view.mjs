@@ -1,4 +1,4 @@
-import {precoCheckout,vSeletorCobrancaPlano,vChipModoCobranca} from './bio-checkout-view.mjs';
+import {precoCheckout,vSeletorCobrancaPlano,vChipModoCobranca} from './bio-checkout-view.mjs?v=3';
 const money=(n,moeda)=>n?precoCheckout(n,moeda):'Definir valor';
 // Duas escolhas, um dado só: "Pix na tela" (tipo pix + gateway:ambiente) ou "checkout do gateway" (tipo link).
 // O editor (bio-editor.mjs) já lê esses mesmos valores em escolherPagamentoPlano.

@@ -7,7 +7,7 @@ iniciarAbasX();
 import {pagamentoDoPlano} from './bio-plan-payment.mjs';
 import {iniciarCrescimentoBio} from "./bio-growth-public.mjs?v=7";
 import {iniciarTransicaoBio} from "./bio-transition.mjs";
-import {iniciarCheckoutInternacional} from "./bio-checkout-public.mjs?v=4";
+import {iniciarCheckoutInternacional} from "./bio-checkout-public.mjs?v=5";
 import {iniciarNxGateBio} from "./bio-nxgate-public.mjs";
 import {iniciarConversao} from "./bio-conversao.mjs?v=2";
 import {gerarPix} from "./pix-code.mjs";
