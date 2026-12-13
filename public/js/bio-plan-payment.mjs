@@ -19,9 +19,10 @@ export function planoDaCobranca(config,body={}){
 }
 // Resolve só no servidor a partir da configuração publicada. O corpo recebido
 // do comprador não pode escolher gateway, ambiente ou credenciais.
-export function paginaDaCobranca(pagina,body){
+export function paginaDaCobranca(pagina,body,pagamento){
  const plano=planoDaCobranca(pagina.config,body);
- return plano?{...pagina,config:{...pagina.config,pagamento:plano.tipo==='pix'?pagamentoDoPlano(pagina.config,plano):normalizarPagamento()}}:pagina;
+ const forcado=pagamento&&plano&&plano.tipo==='pix'?normalizarPagamento(pagamento):null;
+ return plano?{...pagina,config:{...pagina.config,pagamento:forcado||(plano.tipo==='pix'?pagamentoDoPlano(pagina.config,plano):normalizarPagamento())}}:pagina;
 }
 export function temGateway(config,gateway){
  const automatico=p=>p.provedor==='nxgate'&&(!gateway||p.gateway===gateway);

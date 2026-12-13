@@ -147,3 +147,24 @@ test('editor: sem gateway conectado o Pix marcado cai na chave do vendedor', () 
  const html = vOfertasBio({modelo:'hydra',botoes:[{id:'p2',ativo:true,tipo:'pix',titulo:'Pix simples',centavos:1990}]}, escT, []);
  assert.match(html, /value="estatico" data-bio-pay="0" checked/);
 });
+
+test('pagina sem provedor escolhido usa a NxGate conectada da conta',async()=>{
+ const simples={id:'p1',ativo:true,tipo:'pix',titulo:'Acesso',centavos:1990};
+ const pg={id:'p',usuario_id:'dono',config:{botoes:[simples]}};
+ let recebeu=null;
+ const pagamentos={async nxgateDaConta(){return{id:'i1',ambiente:'producao'};},async criarNaPagina(page){recebeu=page;return{codigo:'000201pix',pedido:'ped-1',status:'waiting'};}};
+ const r=await sessaoCheckout({pagina:pg,corpo:{plano:'p1'},pagamentos,origem:'https://x'});
+ assert.equal(r.metodo,'pix');
+ assert.equal(r.gateway,'nxgate');
+ assert.equal(recebeu.config.pagamento.provedor,'nxgate');
+});
+
+test('escolha explicita de Pix estatico continua estatica mesmo com NxGate conectada',async()=>{
+ const simples={id:'p1',ativo:true,tipo:'pix',titulo:'Acesso',centavos:1990,pagamento:{provedor:'estatico',ambiente:'producao'}};
+ const pg={id:'p',usuario_id:'dono',config:{botoes:[simples]}};
+ let usouConta=false;
+ const pagamentos={async nxgateDaConta(){usouConta=true;return{id:'i1',ambiente:'producao'};},async criarNaPagina(){throw Error('nao deveria cobrar');}};
+ const r=await sessaoCheckout({pagina:pg,corpo:{plano:'p1'},pagamentos,origem:'https://x'});
+ assert.equal(r.metodo,'pix-estatico');
+ assert.equal(usouConta,false);
+});
