@@ -2580,7 +2580,7 @@ function irPara(hash) {
   if (aba !== pedida && location.hash && !["posts", "feed"].includes(pedida)) history.replaceState(null, "", "#" + aba);
   if (AREA_PRIVADA && !location.hash) history.replaceState(null, "", "#" + (ABAS_PRIVADAS.includes(pedida) ? pedida : "priv-painel"));
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
-  S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "ferramentas", "bio-priv", "redirecionador", "priv-painel", "remarketing", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "ferramentas", "bio-priv", "redirecionador", "priv-painel", "transacoes", "remarketing", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {
     if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     checarExtensaoCompanion().then(()=>Promise.all([carregarCofreStory(),carregarAgendamentosStory()])).then(()=>{if(S.aba==="storylink"&&S.estado)render();});

@@ -73,3 +73,30 @@
   :root[data-area="privada"] section.secao{border-radius:18px}
 }
 @media(prefers-reduced-motion:reduce){:root[data-area="privada"] .btn{transition:none}}
+
+/* ---- menu do celular na área privada: uma folha só, itens compactos ----
+   Antes a lista e o cartão de contas eram dois painéis soltos que se sobrepunham
+   e comiam o "Voltar ao Estúdio". Agora são duas peças alinhadas, com respiro. */
+@media(max-width:800px){
+  :root[data-area="privada"]{--altura-conta-menu:146px}
+  :root[data-area="privada"] .topo .abas{
+    top:calc(var(--altura-menu-mobile) + 8px);
+    bottom:calc(var(--altura-conta-menu) + 16px + env(safe-area-inset-bottom,0px));
+    padding:8px 8px 14px;gap:2px;border:1px solid var(--linha-forte);border-radius:20px;
+    background:#101018;box-shadow:0 20px 46px #000a;
+  }
+  :root[data-area="privada"] .topo .aba{
+    min-height:46px;padding:9px 12px;gap:10px;border-radius:12px;font-size:14px;
+  }
+  :root[data-area="privada"] .topo .aba .mb-bot{width:26px!important;height:26px!important}
+  :root[data-area="privada"] .topo .aba[aria-selected=true]::before{top:12px;bottom:12px}
+  :root[data-area="privada"] .topo .abas .privado-voltar{margin:8px 2px 2px}
+  :root[data-area="privada"] .topo .topo-dir{
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    min-height:0;height:auto;padding:10px;gap:8px;
+    border:1px solid var(--linha-forte);border-radius:20px;background:#101018;
+    box-shadow:0 20px 46px #000a;
+  }
+  :root[data-area="privada"] .topo #contaAtiva .conta-card{border-radius:14px;padding:10px}
+  :root[data-area="privada"] .topo #chipDemo{border-radius:10px}
+}
