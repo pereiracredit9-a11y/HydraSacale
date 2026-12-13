@@ -184,6 +184,14 @@ async function versaoDev(){
   return versaoDevCache.v;
 }
 function origemPagamentos(req){const valor=process.env.SITE_URL||(process.env.VERCEL==='1'?'https://'+(process.env.VERCEL_PROJECT_PRODUCTION_URL||'hydrascale.vercel.app'):'http://'+req.headers.host);const u=new URL(valor);if(process.env.VERCEL==='1'&&u.protocol!=='https:')throw Object.assign(Error('Configure SITE_URL com HTTPS para receber os pagamentos.'),{status:503});return u.origin;}
+// Cada domínio fica na sua casa: quem entra pelo hydrapriv volta para o hydrapriv, quem
+// entra pelo domínio público volta para o público. Só o pagamento usa o endereço canônico.
+const HOSTS_PROPIOS=/^(hydrapriv\.hydrascale\.com\.br|(www\.)?hydrascale\.com\.br|hydrascale\.vercel\.app|localhost|127\.0\.0\.1)$/i;
+function origemTela(req){
+  const host=String(req.headers.host||'').split(':')[0].trim().toLowerCase();
+  if(HOSTS_PROPIOS.test(host))return (/^(localhost|127\.0\.0\.1)$/i.test(host)?'http':'https')+'://'+host;
+  return origemPagamentos(req);
+}
 
 async function responder(res, status, dados) {
   const contexto = contextoHTTP.getStore();
@@ -721,7 +729,7 @@ function rotas(ref, dependencies = {}) {
           if (m === "GET" && seg[1] === "meta" && seg.length === 2) {
             if (!supabaseDisponivel() || process.env.ESTUDIO_META_LOGIN !== "1") return responder(res, 503, { erro: "O login com Meta ainda não está ativado neste estúdio." });
             const base = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-            return responder(res, 200, { url: urlLoginMeta({ supabaseUrl: base, redirectTo: origemPagamentos(req) + "/entrar-meta.html" }) });
+            return responder(res, 200, { url: urlLoginMeta({ supabaseUrl: base, redirectTo: origemTela(req) + "/entrar-meta.html" }) });
           }
           if (m === "POST" && seg[1] === "meta" && seg[2] === "sessao") {
             if (!supabaseDisponivel() || process.env.ESTUDIO_META_LOGIN !== "1") return responder(res, 503, { erro: "O login com Meta ainda não está ativado neste estúdio." });
@@ -1171,7 +1179,7 @@ function rotas(ref, dependencies = {}) {
             if (m === "DELETE" && seg[1] === "conta" && seg.length === 2) return responder(res, 200, await integracoes.desconectarConta(user.id, await lerJSONCorpo(req)));
             if (m === "DELETE" && !seg[1]) return responder(res, 200, await integracoes.remover(user.id, (await lerJSONCorpo(req)).id, principal));
             if (m === "POST" && seg[1] === "conectar") {
-              const b=await lerJSONCorpo(req);const origin=process.env.SITE_URL || ((process.env.VERCEL==="1"?"https://":"http://")+req.headers.host);const voltar=new URL(origin);voltar.searchParams.set("integracaoRetorno",b.id);voltar.searchParams.set("redeRetorno",b.rede);voltar.searchParams.set("voltou","1");
+              const b=await lerJSONCorpo(req);const origin=origemTela(req);const voltar=new URL(origin);voltar.searchParams.set("integracaoRetorno",b.id);voltar.searchParams.set("redeRetorno",b.rede);voltar.searchParams.set("voltou","1");
               return responder(res,200,await integracoes.conectar(user.id,b.id,b.rede,voltar.toString()));
             }
             if (m === 'POST' && seg[1] === 'usuario') return responder(res,200,await integracoes.renomearConta(user.id,await lerJSONCorpo(req,4096)));
@@ -1373,7 +1381,7 @@ function rotas(ref, dependencies = {}) {
         if (m === "POST" && seg[0] === "ajustes") return responder(res, 200, await estudio.ajustes(await lerJSONCorpo(req)));
         if (m === "POST" && seg[0] === "contas") return responder(res, 200, await estudio.atualizarContas());
         if (m === "GET" && seg[0] === "conectar") {
-          const voltar = process.env.VERCEL === "1" ? `${process.env.SITE_URL || "https://" + req.headers.host}/?voltou=1` : `http://127.0.0.1:${porta}/?voltou=1`;
+          const voltar = process.env.VERCEL === "1" ? `${origemTela(req)}/?voltou=1` : `http://127.0.0.1:${porta}/?voltou=1`;
           return responder(res, 200, { url: await estudio.linkConectar(url.searchParams.get("rede"), voltar) });
         }
         if (m === "GET" && seg[0] === "proximo") return responder(res, 200, { quando: await estudio.proximoLivre(url.searchParams.get("item") || undefined) });
