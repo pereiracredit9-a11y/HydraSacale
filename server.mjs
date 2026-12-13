@@ -91,6 +91,7 @@ import { instagramChallenge, receiveInstagramWebhook } from './lib/instagram-web
 import { PushDono } from './lib/push-dono.mjs';
 import { reporConta } from './lib/campaign-repor.mjs';
 import { RankingGeral } from './lib/ranking-geral.mjs';
+import { limparDeploysAntigos, limpezaLigada } from "./lib/vercel-limpeza.mjs";
 
 carregarEnv();
 const supabase = criarSupabase(); // null quando não há variáveis configuradas (modo local)
@@ -608,6 +609,10 @@ function rotas(ref, dependencies = {}) {
         if (!cronAutorizado(req)) return responder(res, 401, { erro: "Não autorizado." });
         return responder(res, 200, await push.cron());
       }
+      if (caminho === "/api/manutencao/limpar-deploys") {
+        if (!cronAutorizado(req)) return responder(res, 401, { erro: "Não autorizado." });
+        return responder(res, 200, await limparDeploysAntigos({ seco: url.searchParams.get("seco") === "1", limite: Number(url.searchParams.get("limite")) || 40 }));
+      }
       if (caminho === "/api/cron") {
         if (!cronAutorizado(req)) return responder(res, 401, { erro: "Não autorizado." });
         // ?indice=1: só grava a agenda de cada conta no índice que o pg_cron lê (rápido; sem sincronizar nada).
@@ -622,7 +627,7 @@ function rotas(ref, dependencies = {}) {
           return responder(res, 200, { indexadas, falhas, completo: Date.now() < prazo });
         }
         // ?pendentes=1 (GitHub Actions, de hora em hora): só contas com pendência no índice; o cron diário da Vercel confere todas.
-        const resultado = await atualizarContextos({ soPendentes: url.searchParams.get("pendentes") === "1" }); resultado.admin = await admin.verificarAlertas().catch((e) => ({ erro: e.message })); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } return responder(res, 200, resultado);
+        const resultado = await atualizarContextos({ soPendentes: url.searchParams.get("pendentes") === "1" }); resultado.admin = await admin.verificarAlertas().catch((e) => ({ erro: e.message })); try { resultado.telegram = await telegram.processarPendentes(origemPagamentos(req)); } catch (e) { resultado.telegram = { erro: e.message }; } try { resultado.deploys = await limparDeploysAntigos(); } catch (e) { resultado.deploys = { erro: e.message }; } return responder(res, 200, resultado);
       }
       if (await instagramRoutes(req, res, url)) return;
 

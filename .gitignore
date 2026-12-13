@@ -20,3 +20,6 @@ companion-telegram/__pycache__/
 /qa-library/
 
 .vercel
+
+.opencode/
+
