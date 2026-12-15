@@ -2651,12 +2651,19 @@ document.addEventListener("click", async (ev) => {
   if (a === "copiarPrompt") return comBotao(el, async () => {
     const texto = el.closest("[data-prompt]")?.dataset.prompt || "";
     if (!texto) throw new Error("Prompt vazio.");
-    try { await navigator.clipboard.writeText(texto); }
-    catch {
+    let copiou = false;
+    if (navigator.clipboard?.writeText) {
+      // Aba em segundo plano pode deixar a promessa pendurada: corre contra o relógio e cai no fallback.
+      try { await Promise.race([navigator.clipboard.writeText(texto).then(() => { copiou = true; }), new Promise((_, rejeitar) => setTimeout(() => rejeitar(new Error("tempo")), 1200))]); } catch {}
+    }
+    if (!copiou) {
       const area = document.createElement("textarea");
       area.value = texto; area.setAttribute("readonly", ""); area.style.cssText = "position:fixed;left:-9999px;top:0";
-      document.body.append(area); area.select(); document.execCommand("copy"); area.remove();
+      document.body.append(area); area.select();
+      try { copiou = document.execCommand("copy"); } catch { copiou = false; }
+      area.remove();
     }
+    if (!copiou) throw new Error("Não foi possível copiar o prompt. Selecione o texto e copie manualmente.");
     el.classList.add("ft-copiado");
     setTimeout(() => el.classList.remove("ft-copiado"), 1600);
     aviso("Prompt copiado. Cole no seu modelo de imagem.");
