@@ -17,3 +17,9 @@ public/extensao-story*.zip
 public/*-Story-Companion-*.zip
 
 qa-library
+
+# artefatos locais do Cloacker (teste e capturas)
+dados-teste-cloacker
+tmp-cloacker-teste.mjs
+.opencode
+.codegraph

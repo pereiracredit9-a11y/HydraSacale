@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cloacker</title>
+<link rel="stylesheet" href="/css/cloacker.css">
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:#08070a;color:#f3f4f8;font:15px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif}
+  body{background-image:radial-gradient(circle at 12% 0%,rgba(124,92,255,.16),transparent 45%),radial-gradient(circle at 90% 100%,rgba(0,200,180,.12),transparent 50%);padding:22px 18px 40px}
+  #clkSaldo{display:none}
+  .rodape{margin:26px auto 0;max-width:1240px;font-size:11px;color:#7d838f;text-align:center}
+  .btn{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:inherit;border-radius:12px;padding:10px 16px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .btn.prim{background:linear-gradient(150deg,#8c7bff,#5b4bd6);border-color:transparent;color:#fff;font-weight:600}
+  .btn.prim:hover{filter:brightness(1.08)}
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <p class="rodape">Cloacker portátil · processa na sua máquina · não envia arquivo nenhum para a internet</p>
+  <script type="module">
+    import { vCloacker, montarCloacker } from "/js/cloacker.mjs";
+    const app = document.getElementById("app");
+    app.innerHTML = vCloacker();
+    montarCloacker(app);
+  </script>
+</body>
+</html>

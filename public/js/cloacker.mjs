@@ -48,6 +48,8 @@ const ST = {
   tipo: "",
   modoVideo: "visualAudio",
   nivel: "medio",
+  portatil: null,
+  ponte: "",
   extras: { capa: null, decoy: null, intro: null, tail: null },
   opcoes: {
     imagem: { categoria: "geral", strength: 6, flip: false, script: "" },
@@ -104,7 +106,7 @@ function opcoesDoJob() {
 }
 
 async function api(caminho, { metodo = "GET", corpo, bruto, tipo } = {}) {
-  const r = await fetch(`/api/${caminho}`, {
+  const r = await fetch(`${ST.ponte}/api/${caminho}`, {
     method: metodo,
     headers: { "x-estudio": "1", ...(corpo !== undefined ? { "Content-Type": "application/json" } : {}), ...(tipo ? { "Content-Type": tipo } : {}) },
     body: bruto ?? (corpo !== undefined ? JSON.stringify(corpo) : undefined),
@@ -305,9 +307,35 @@ function htmlJob(job, destaque = false) {
   </article>`;
 }
 
+function htmlPortatil() {
+  const p = ST.portatil;
+  return `<div class="clk-painel">
+    <div class="clk-form clk-portatil">
+      <div class="clk-marca"><span class="clk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3 4 6v6c0 4.5 3.3 8.2 8 9 4.7-.8 8-4.5 8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <div><h2>O Cloacker roda no seu computador</h2><p>Baixe uma vez e use quantas vezes quiser, sem conta e sem internet.</p></div></div>
+      <ul class="clk-motivos">${(p.motivos || []).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+      <a class="btn prim clk-baixar-app" href="${esc(p.download)}" download>Baixar o Cloacker (${esc(String(p.tamanhoMb || "").replace(".", ","))} MB)</a>
+      <p class="clk-nota">${esc(p.tamanho || "")}. Empacotado com FFmpeg e Node próprios — nada para instalar.</p>
+      <h3>Como abrir</h3>
+      <ol class="clk-passos">${(p.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+    </div>
+    <aside class="clk-lado">
+      <h2>Por que no seu PC</h2>
+      <p class="clk-nota">Processar vídeo exige tempo de máquina e espaço em disco. No servidor do site isso estouraria o limite por requisição e o seu arquivo subiria para a nuvem — aqui ele fica só com você.</p>
+      <h2>O que ele faz</h2>
+      <ul class="clk-motivos">
+        <li>Imagem: zoom, canais deslocados e White Script em mosaico.</li>
+        <li>Áudio: antifase + voz do White Script.</li>
+        <li>Vídeo visual: zoom, ruído, decoy, intro, encerramento e áudio camuflado.</li>
+      </ul>
+    </aside>
+  </div>`;
+}
+
 function corpo() {
   if (ST.carregando && !ST.carregado) return `<div class="clk-carregando">Carregando o Cloacker…</div>`;
   if (ST.erro) return `<div class="clk-erro"><b>Não foi possível abrir o Cloacker.</b><p>${esc(ST.erro)}</p><button class="btn" type="button" data-clk-recarregar>Tentar de novo</button></div>`;
+  if (ST.portatil) return htmlPortatil();
   const ativo = ST.jobAtual ? ST.jobs.find((j) => j.id === ST.jobAtual) : null;
   const form = `${campoTipo()}
     ${ST.arquivo ? `${htmlSaidaNivel(ST.tipo)}${htmlAjustes()}${htmlEnviar()}` : `<p class="clk-dica">Imagem sai com o texto de isca e as cores deslocadas. Áudio e vídeo saem com antifase e White Script. Escolha só o nível e pronto.</p>`}`;
@@ -340,6 +368,10 @@ async function carregar(raiz) {
   try {
     const d = await api("cloacker/painel");
     ST.carregado = true;
+    if (d.modo === "portatil") {
+      ST.portatil = d;
+      return;
+    }
     ST.saldo = d.saldo;
     ST.jobs = d.jobs || [];
     ST.categorias = d.categorias || [];

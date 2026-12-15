@@ -70,7 +70,7 @@ import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
 import { vFerramentas } from "./ferramentas-view.mjs?v=6";
-import { vCloacker, montarCloacker } from "./cloacker.mjs?v=4";
+import { vCloacker, montarCloacker } from "./cloacker.mjs?v=5";
 
 // Área privada: Painel, Hydra Priv, Remarketing, Machine Studio e Bot Telegram
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.
@@ -3805,8 +3805,7 @@ async function iniciar() {
     document.querySelector("[data-bloqueio=sair]")?.addEventListener("click", async () => { try { await fetch("/api/auth/sair", { method: "POST", headers: { "x-estudio": "1" } }); } catch {} location.reload(); });
     return;
   }
-  document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = estadoLogin.admin ? "" : "none"; });
-  S.restrito=!!estadoLogin.usuario?.restrito;S.modoHot=S.restrito||(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);if(S.restrito)aplicarRestrito();
+  document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = estadoLogin.admin ? "" : "none"; });  S.restrito=!!estadoLogin.usuario?.restrito;S.modoHot=S.restrito||(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);if(S.restrito)aplicarRestrito();
   if (estadoLogin.precisaConfigurar || estadoLogin.supabase && !estadoLogin.logado) {
     tela.innerHTML = "";
     document.body.insertAdjacentHTML("beforeend", vLogin());

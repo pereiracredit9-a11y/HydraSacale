@@ -10,6 +10,12 @@ Toda rota confere o dono: o job de uma conta não aparece, não baixa e não é 
 
 Abaixo da saída fica o **Nível do Cloacker**, o único controle do fluxo: **Baixo** (sutil: força 3, zoom 1,015, canais 1 px, ruído 2, decoy 10%, intro 1 s, encerramento 2 s), **Médio** (equilibrado: força 6, zoom 1,035, 2 px, ruído 4, decoy 16%, 1,5 s, 3 s) e **Agressivo** (máximo: força 9, zoom 1,055, 5 px, ruído 8, decoy 28%, 2 s, 4 s). O nível preenche todos os parâmetros de uma vez; mexer em um ajuste fino manualmente solta o seletor e o deixa sem marcação.
 
+## Onde ele roda
+
+No Estúdio aberto na sua máquina, a aba processa direto pelo servidor local (FFmpeg do sistema). No site publicado na Vercel a aba mostra o **Cloacker portátil**: o mesmo motor empacotado com Node e FFmpeg próprios, que a pessoa baixa em um ZIP (85 MB), extrai e abre com `Cloacker.cmd`. Ali o processamento acontece na máquina dela, sem conta e sem internet, e os arquivos ficam em `dados/`, ao lado do executável.
+
+O motivo é técnico: a função da Vercel limita corpo de requisição, disco é efêmero e cada execução tem 60 segundos, o que não cobre upload de vídeo, fila e download. O pacote é gerado por `node ferramentas/cloacker-portable/montar.mjs`, que copia o motor, a interface, o `node.exe` e o `ffmpeg.exe`, e publica `public/Cloacker-Portable.zip`. Sem `ffprobe` no pacote, a leitura do arquivo cai no próprio FFmpeg (`-i`), então o app funciona só com um binário.
+
 ## O que cada modo faz
 
 Imagem: reescala, reenquadra e desloca os canais R e B em direções opostas, espelha se pedido e desenha o White Script em mosaico sobre a arte. Os parâmetros saem de uma semente derivada do id do job, então o mesmo job dá sempre o mesmo resultado e a força (1 a 10) aumenta o efeito de forma monotônica em vez de sortear. A capa opcional é misturada sobre a imagem (46% original, 54% capa) antes dos efeitos.

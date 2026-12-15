@@ -14,8 +14,8 @@ import {
   filtroTexto,
   quebrarTexto,
   custoDe,
+  sondaPeloFFmpeg,
 } from "../lib/cloacker.mjs";
-
 const erroDe = (fn) => {
   try { fn(); } catch (e) { return e; }
   throw new Error("deveria ter dado erro");
@@ -174,6 +174,22 @@ test("cloacker: texto vazio não gera drawtext", () => {
 });
 
 // ---------- estado e dono do job ----------
+
+test("cloacker: sem ffprobe, a sonda sai do próprio FFmpeg", () => {
+  const saida = `Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'entrada.mp4':
+  Duration: 00:00:06.02, start: 0.000000, bitrate: 723 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p, 360x640, 723 kb/s, 25 fps, 25 tbr, 12800 tbn (default)
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, stereo, fltp, 194 kb/s (default)`;
+  const info = sondaPeloFFmpeg(saida);
+  assert.ok(Math.abs(info.format.duration - 6.02) < 0.01);
+  const v = info.streams.find((s) => s.codec_type === "video");
+  const a = info.streams.find((s) => s.codec_type === "audio");
+  assert.equal(v.codec_name, "h264");
+  assert.equal(v.width, 360);
+  assert.equal(v.height, 640);
+  assert.equal(a.codec_name, "aac");
+  assert.equal(sondaPeloFFmpeg("").streams.length, 0);
+});
 
 test("cloacker: saldo inicial, créditos e job de outro usuário não vaza", async (t) => {
   const base = await mkdtemp(path.join(os.tmpdir(), "cloacker-teste-"));

@@ -89,6 +89,16 @@
 .clk-nivel-botoes button:hover{background:rgba(255,255,255,.05)}
 .clk-nivel-botoes button.on{background:linear-gradient(150deg,rgba(124,92,255,.32),rgba(0,200,180,.18));box-shadow:inset 0 0 0 1px rgba(150,130,255,.45)}
 .clk-nivel-botoes button.on small{color:var(--clk-texto);opacity:.8}
+/* Tela do app portátil (a Vercel entrega o download, quem processa é o PC). */
+.clk-portatil{gap:16px}
+.clk-portatil h2{margin:0;font-size:20px;letter-spacing:-.01em}
+.clk-portatil h3{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--clk-fraco)}
+.clk-portatil p{margin:0;font-size:13px;color:var(--clk-fraco)}
+.clk-motivos{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.5;color:var(--clk-fraco)}
+.clk-motivos li::marker{color:#8c7bff}
+.clk-passos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.5}
+.clk-passos li::marker{color:#39d98a;font-weight:700}
+.clk-baixar-app{align-self:flex-start;text-decoration:none;padding:12px 20px;font-size:14px}
 @media (max-width:900px){
   .clk-painel{grid-template-columns:1fr}
   .clk-form,.clk-lado{padding:14px}

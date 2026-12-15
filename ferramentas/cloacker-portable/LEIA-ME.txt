@@ -1,0 +1,49 @@
+CLOACKER PORTÁTIL — Windows 64 bits
+===================================
+
+O que é
+-------
+Um programa que roda na sua máquina e camufla imagem, áudio e vídeo:
+antifase no som, White Script, zoom, deslocamento de canais, ruído,
+intro, encerramento e extensão. Nada é enviado para a internet — o
+arquivo não sai do seu computador.
+
+Como usar
+---------
+1. Clique com o botão direito no arquivo ZIP baixado e escolha "Extrair tudo".
+   Não execute direto de dentro do ZIP.
+2. Abra a pasta extraída e dê dois cliques em "Cloacker.cmd".
+3. O navegador abre sozinho em http://127.0.0.1:8790
+4. Jogue o arquivo na área de envio, escolha o nível (Baixo, Médio ou
+   Agressivo) e toque em proteger.
+5. Quando ficar pronto, clique em "Baixar".
+
+A janela preta que abriu precisa ficar aberta enquanto você usa.
+Para encerrar, feche essa janela.
+
+Requisitos
+----------
+Windows 10 ou 11, 64 bits. Nada para instalar: o Node e o FFmpeg já vêm
+dentro da pasta "bin". O primeiro uso pode ser mais lento porque o
+Windows verifica os executáveis.
+
+Limites
+-------
+Imagem: JPG, PNG, WebP. Áudio: MP3, WAV, M4A, OGG. Vídeo: MP4, MOV, WebM.
+Arquivos até 200 MB. O processamento é um por vez; vídeo longo demora
+mais (mais ou menos o tamanho do vídeo em tempo real).
+
+Onde ficam os arquivos
+----------------------
+Na pasta "dados", ao lado do Cloacker.cmd. Você pode apagar o conteúdo
+dela quando quiser: os jobs antigos saem sozinhos em 24 horas.
+
+Problemas comuns
+----------------
+- "O Windows protegeu o computador": clique em "Mais informações" e
+  depois em "Executar assim mesmo". É o aviso normal para programa
+  baixado da internet.
+- A janela abre e fecha: confira se o antivírus não colocou o
+  node.exe ou o ffmpeg.exe em quarentena e extraia o ZIP de novo.
+- Porta ocupada: o programa troca de porta sozinho; use o endereço que
+  aparecer na janela preta.

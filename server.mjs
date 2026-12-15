@@ -680,6 +680,29 @@ function rotas(ref, dependencies = {}) {
         // Cloacker: imagem, áudio, vídeo e vídeo visual. Toda rota confere o dono do job.
         if (seg[0] === "cloacker") {
           res.setHeader("Cache-Control", "no-store, private");
+          // O Cloacker depende de FFmpeg e disco gravável: na Vercel a aba entrega o
+          // app portátil (mesmo motor) para rodar na máquina da pessoa.
+          if (process.env.VERCEL === "1") {
+            if (m === "GET" && seg[1] === "painel" && !seg[2]) {
+              return responder(res, 200, {
+                modo: "portatil",
+                download: "/Cloacker-Portable.zip",
+                tamanhoMb: 85.7,
+                tamanho: "Windows 10/11, 64 bits",
+                motivos: [
+                  "O arquivo não sai da sua máquina: nada é enviado para a internet.",
+                  "Roda sem instalar nada: o programa, o FFmpeg e o Node já vão na pasta.",
+                  "Mesmo motor do Estúdio: imagem, áudio, vídeo e vídeo visual com antifase e White Script.",
+                ],
+                passos: [
+                  "Baixe o pacote e extraia o ZIP (não execute de dentro dele).",
+                  "Abra a pasta e dê dois cliques em Cloacker.cmd.",
+                  "O navegador abre em 127.0.0.1:8790: jogue o arquivo, escolha o nível e proteja.",
+                ],
+              });
+            }
+            return responder(res, 503, { erro: "Este recurso roda no app portátil do Cloacker.", codigo: "CLOACKER_PORTATIL" });
+          }
           const protegido = process.env.VERCEL === "1" || supabaseDisponivel();
           const conta = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
           if (!conta) return responder(res, 401, { erro: "Entre na sua conta para usar o Cloacker." });
@@ -726,6 +749,7 @@ function rotas(ref, dependencies = {}) {
               faltando: process.env.VERCEL === "1" ? faltando : [],
               logado: !!usuario, metaLogin: supabaseDisponivel() && process.env.ESTUDIO_META_LOGIN === "1", turnstile: turnstileSiteKey(), manutencao: await admin.manutencaoPara(usuario).catch(() => null), admin: !!usuario && admin.ehAdmin(usuario.email), bloqueio: usuario ? await admin.situacao(usuario).then((s) => (s.status === "aprovado" ? null : { status: s.status, motivo: s.motivo })).catch(() => null) : null,
               modo:modoUsuario(usuario || (!supabaseDisponivel() ? usuarioLocal() : null)),
+              cloackerLocal: process.env.VERCEL === "1",
               usuario: usuario ? { id: usuario.id, email: usuario.email, nome: usuario.user_metadata?.nome || "",modo:modoUsuario(usuario),restrito:ehRestrito(usuario), provedores: [usuario.app_metadata?.provider, ...(usuario.app_metadata?.providers || [])].filter((v, i, a) => v && a.indexOf(v) === i) } : null,
             });
           }
