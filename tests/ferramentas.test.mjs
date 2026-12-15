@@ -66,20 +66,20 @@ test('a capa de cada prompt aponta para o bucket público biblioteca-prompts', (
 });
 
 test('a tela mostra carregando, erro e vazio sem quebrar', () => {
-  const carregando = vFerramentas({ ftCat: 'todas' }, esc);
+  const carregando = vFerramentas({ ftAba: 'prompts', ftCat: 'todas' }, esc);
   assert.match(carregando, /Carregando a biblioteca/);
   assert.match(carregando, /551 prompts/);
-  const erro = vFerramentas({ ftCat: 'todas', ftBib: { erro: 'Biblioteca fora do ar.' } }, esc);
+  const erro = vFerramentas({ ftAba: 'prompts', ftCat: 'todas', ftBib: { erro: 'Biblioteca fora do ar.' } }, esc);
   assert.match(erro, /Biblioteca fora do ar\./);
   assert.match(erro, /data-acao="ftRecarregar"/);
-  const vazio = vFerramentas({ ftCat: 'todas', ftBib: BIB, ftBusca: 'zzzznadaaqui' }, esc);
+  const vazio = vFerramentas({ ftAba: 'prompts', ftCat: 'todas', ftBib: BIB, ftBusca: 'zzzznadaaqui' }, esc);
   assert.match(vazio, /Nenhum prompt encontrado/);
   assert.equal(contar(vazio, /class="ft-card"/g), 0);
   assert.match(vazio, /data-acao="ftLimparBusca"/);
 });
 
 test('cada cartão traz a foto, o prompt e o botão de copiar (primeira página de 24)', async () => {
-  const html = vFerramentas({ ftCat: 'todas', ftBib: BIB }, esc);
+  const html = vFerramentas({ ftAba: 'prompts', ftCat: 'todas', ftBib: BIB }, esc);
   assert.equal(contar(html, /class="ft-card"/g), POR_PAGINA);
   assert.equal(contar(html, /data-acao="copiarPrompt"/g), POR_PAGINA);
   for (const p of catalogo.itens.slice(0, POR_PAGINA)) {
@@ -101,7 +101,7 @@ test('cada cartão traz a foto, o prompt e o botão de copiar (primeira página 
 test('o filtro por categoria e a busca mostram só os prompts certos', () => {
   const cat = catalogo.cats[0];
   const daCat = catalogo.itens.filter((p) => p.cat === cat.id);
-  const html = vFerramentas({ ftCat: cat.id, ftBib: BIB }, esc);
+  const html = vFerramentas({ ftAba: 'prompts', ftCat: cat.id, ftBib: BIB }, esc);
   assert.equal(contar(html, /class="ft-card"/g), Math.min(POR_PAGINA, daCat.length));
   assert.match(html, new RegExp(`aria-pressed="true">${cat.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
   assert.match(html, new RegExp(`Mostrando ${Math.min(POR_PAGINA, daCat.length)} de ${cat.n} prompts`));
@@ -110,17 +110,17 @@ test('o filtro por categoria e a busca mostram só os prompts certos', () => {
   const esperado = filtrarPrompts(catalogo.itens, 'todas', q);
   assert.ok(esperado.length > 0 && esperado.length < 551);
   assert.ok(esperado.every((p) => p.texto.toLowerCase().includes(q)));
-  const buscado = vFerramentas({ ftCat: 'todas', ftBib: BIB, ftBusca: q }, esc);
+  const buscado = vFerramentas({ ftAba: 'prompts', ftCat: 'todas', ftBib: BIB, ftBusca: q }, esc);
   assert.match(buscado, new RegExp(`de ${esperado.length} prompts para “${q}”`));
   assert.match(buscado, /data-acao="ftLimparBusca"/);
   assert.equal(contar(buscado, /class="ft-card"/g), Math.min(POR_PAGINA, esperado.length));
 });
 
 test('carregar mais amplia a grade e some quando tudo já está visível', () => {
-  const pagina2 = vFerramentas({ ftCat: 'todas', ftBib: BIB, ftLimite: 48 }, esc);
+  const pagina2 = vFerramentas({ ftAba: 'prompts', ftCat: 'todas', ftBib: BIB, ftLimite: 48 }, esc);
   assert.equal(contar(pagina2, /class="ft-card"/g), 48);
   assert.match(pagina2, /Mostrando 48 de 551 prompts/);
-  const tudo = vFerramentas({ ftCat: 'todas', ftBib: BIB, ftLimite: 2000 }, esc);
+  const tudo = vFerramentas({ ftAba: 'prompts', ftCat: 'todas', ftBib: BIB, ftLimite: 2000 }, esc);
   assert.equal(contar(tudo, /class="ft-card"/g), 551);
   assert.doesNotMatch(tudo, /data-acao="ftMais"/);
 });
@@ -129,7 +129,10 @@ test('o app carrega o catálogo local e responde aos botões da biblioteca', asy
   const app = await ler('public/js/app.mjs');
   assert.match(app, /fetch\("\/biblioteca-prompts\.json"\)/);
   assert.match(app, /fetch\("\/workflows\.json"\)/);
-  assert.match(app, /if\(S\.aba==="ferramentas" && S\.ftBib===null\)carregarFerramentas\(\)/);
+  assert.match(app, /ftAba:"inicio"/, 'Ferramentas abre sem nenhuma opção acessada');
+  assert.match(app, /if\(S\.aba==="ferramentas" && S\.ftAba==="prompts" && S\.ftBib===null\)carregarFerramentas\(\)/);
+  assert.match(app, /if\(S\.aba==="ferramentas" && S\.ftAba==="workflows" && S\.ftWf===null\)carregarWorkflows\(\)/);
+  assert.match(app, /if \(S\.aba === "ferramentas" && abaAnterior !== "ferramentas"\) S\.ftAba = "inicio"/, 'ao abrir pelo menu, volta para a escolha');
   for (const acao of ['ftCategoria', 'ftMais', 'ftBuscar', 'ftLimparBusca', 'ftRecarregar', 'ftAba', 'wfRecarregar', 'copiarWorkflow']) {
     assert.ok(app.includes(`a === "${acao}"`), acao + ': ação ligada');
   }
@@ -156,8 +159,29 @@ test('os workflows são JSONs de ComfyUI válidos e cada cartão aponta para o a
   assert.ok(cats.has('+18'));
 });
 
-test('Ferramentas tem as duas abas, Prompt de IA +18 e Workflows, com carregando e erro', () => {
-  const prompts = vFerramentas({ ftCat: 'todas', ftBib: BIB }, esc);
+test('ao abrir Ferramentas aparece a escolha, com Prompt de IA +18 e Workflows fechados', () => {
+  for (const estado of [{}, { ftAba: 'inicio' }]) {
+    const html = vFerramentas(estado, esc);
+    assert.equal(contar(html, /class="ft-card"/g), 0, 'nenhum prompt aberto');
+    assert.equal(contar(html, /class="wf-card"/g), 0, 'nenhum workflow aberto');
+    assert.doesNotMatch(html, /Carregando/, 'nada é carregado antes de escolher');
+    assert.match(html, /class="ft-opcoes"/);
+    assert.equal(contar(html, /data-acao="ftAba"/g), 2, 'só as duas opções');
+    assert.match(html, /data-acao="ftAba" data-ft-aba="prompts"/);
+    assert.match(html, /data-acao="ftAba" data-ft-aba="workflows"/);
+    assert.match(html, /<h2>Prompt de IA \+18<\/h2>/);
+    assert.match(html, /<h2>Workflows<\/h2>/);
+    assert.match(html, /551 prompts/);
+    assert.match(html, /8 workflows/);
+    assert.doesNotMatch(html, /aria-pressed/, 'nenhuma opção vem marcada como acessada');
+  }
+});
+
+test('abertas as opções, cada uma tem sua aba e o botão de voltar para a escolha', () => {
+  const prompts = vFerramentas({ ftAba: 'prompts', ftCat: 'todas', ftBib: BIB }, esc);
+  assert.match(prompts, /class="ft-voltar" data-acao="ftAba" data-ft-aba="inicio"/);
+  assert.equal(contar(prompts, /class="ft-card"/g), POR_PAGINA);
+  assert.equal(contar(prompts, /class="wf-card"/g), 0);
   assert.match(prompts, /data-acao="ftAba" data-ft-aba="prompts" aria-pressed="true"/);
   assert.match(prompts, /data-acao="ftAba" data-ft-aba="workflows" aria-pressed="false"/);
   assert.match(prompts, /Prompt de IA \+18/);
@@ -190,7 +214,8 @@ test('a área privada tem a aba Ferramentas e a Integrações nos dois endereço
   assert.match(html, /data-aba="ferramentas" data-so-privado hidden/);
   assert.match(html, /data-aba="integracoes"/);
   assert.doesNotMatch(html, /data-aba="integracoes"[^>]*data-so-privado/);
-  assert.match(html, /\/css\/ferramentas\.css\?v=6/);
+  assert.match(html, /\/css\/ferramentas\.css\?v=7/);
+  assert.match(html, /\/js\/app\.mjs\?v=1\.1\.21-cases/);
   const app = await ler('public/js/app.mjs');
   assert.match(app, /const ABAS_PRIVADAS = \[[^\]]*"ferramentas"[^\]]*"integracoes"[^\]]*\]/);
   assert.equal(contar(app, /ferramentas:\(\)=>vFerramentas\(S,esc\)/g), 1);

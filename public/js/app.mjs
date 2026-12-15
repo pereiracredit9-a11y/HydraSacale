@@ -69,7 +69,7 @@ import {procurarBotao} from './story-botao.mjs?v=1';
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
-import { vFerramentas } from "./ferramentas-view.mjs?v=5";
+import { vFerramentas } from "./ferramentas-view.mjs?v=6";
 
 // Área privada: Painel, Hydra Priv, Remarketing, Machine Studio e Bot Telegram
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.
@@ -148,7 +148,7 @@ const S = {
   },
   storiesFila: [], storyAgendamentos: [], storyAgendamentosErro: "",
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, transacoes:null, transacoesDias:7, transacoesFiltro:"todos", ftCat:"todas", ftAba:"prompts", ftBib:null, ftWf:null, ftBusca:"", ftLimite:24, remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
+  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, transacoes:null, transacoesDias:7, transacoesFiltro:"todos", ftCat:"todas", ftAba:"inicio", ftBib:null, ftWf:null, ftBusca:"", ftLimite:24, remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -2571,7 +2571,7 @@ if (S.aba === "proxies") montarProxies(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();
   if(S.aba==="transacoes" && S.transacoes===null)carregarTransacoes();
-  if(S.aba==="ferramentas" && S.ftBib===null)carregarFerramentas();
+  if(S.aba==="ferramentas" && S.ftAba==="prompts" && S.ftBib===null)carregarFerramentas();
   if(S.aba==="ferramentas" && S.ftAba==="workflows" && S.ftWf===null)carregarWorkflows();
   if(S.aba==="redirecionador")redirecionadorPainel.garantir();else redirecionadorPainel.sair();
   if(S.aba==="remarketing" && S.remarketing===null)carregarRemarketing();
@@ -2604,7 +2604,10 @@ function irPara(hash) {
   if (aba !== pedida && location.hash && !["posts", "feed"].includes(pedida)) history.replaceState(null, "", "#" + aba);
   if (AREA_PRIVADA && !location.hash) history.replaceState(null, "", "#" + (ABAS_PRIVADAS.includes(pedida) ? pedida : "priv-painel"));
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
+  const abaAnterior = S.aba;
   S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "ferramentas", "bio-priv", "redirecionador", "priv-painel", "transacoes", "remarketing", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
+  // Ao abrir Ferramentas pelo menu, mostra as opções fechadas; só carrega depois de escolher uma.
+  if (S.aba === "ferramentas" && abaAnterior !== "ferramentas") S.ftAba = "inicio";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {
     if(!S.storyLink.quando){const d=new Date(Date.now()+23*60*60*1000);S.storyLink.quando=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
     checarExtensaoCompanion().then(()=>Promise.all([carregarCofreStory(),carregarAgendamentosStory()])).then(()=>{if(S.aba==="storylink"&&S.estado)render();});
@@ -2685,7 +2688,7 @@ document.addEventListener("click", async (ev) => {
   if (a === "ftBuscar") { S.ftBusca = String(document.getElementById("ftBusca")?.value || "").trim(); S.ftLimite = 24; render(); return; }
   if (a === "ftLimparBusca") { S.ftBusca = ""; S.ftLimite = 24; render(); return; }
   if (a === "ftRecarregar") { S.ftBib = null; return carregarFerramentas(); }
-  if (a === "ftAba") { S.ftAba = el.dataset.ftAba === "workflows" ? "workflows" : "prompts"; render(); return; }
+  if (a === "ftAba") { const alvo = el.dataset.ftAba; S.ftAba = alvo === "workflows" || alvo === "prompts" ? alvo : "inicio"; render(); return; }
   if (a === "wfRecarregar") { S.ftWf = null; return carregarWorkflows(); }
   if (a === "copiarWorkflow") return comBotao(el, async () => {
     const arquivo = String(el.dataset.arquivo || "");

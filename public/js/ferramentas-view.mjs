@@ -88,10 +88,23 @@ const SUBABAS = [
 ];
 
 function abasFerramentas(atual, nPrompts, nWf, esc) {
-  return `<nav class="ft-subabas" aria-label="Seções de Ferramentas">${SUBABAS.map(([id, nome]) => {
+  return `<nav class="ft-subabas" aria-label="Seções de Ferramentas"><button type="button" class="ft-voltar" data-acao="ftAba" data-ft-aba="inicio" title="Voltar às opções" aria-label="Voltar às opções">←</button>${SUBABAS.map(([id, nome]) => {
     const n = id === "prompts" ? nPrompts : nWf;
     return `<button type="button" class="ft-subaba" data-acao="ftAba" data-ft-aba="${id}" aria-pressed="${atual === id}">${esc(nome)}${n ? ` <b>${n}</b>` : ""}</button>`;
   }).join("")}</nav>`;
+}
+
+function topoEscolha(nPrompts, nWf, esc) {
+  const selos = [`${nPrompts} prompts`, `${nWf} workflows`, "Escolha uma opção para abrir"];
+  return `<header class="ft-topo">
+    <div class="ft-topo-txt">
+      <span class="ft-eyebrow">FERRAMENTAS</span>
+      <h1>Escolha o que <em>abrir</em>.</h1>
+      <p>Prompt de IA +18 ou Workflows: os dois ficam fechados até você tocar em um. Ao abrir, só a opção escolhida é carregada.</p>
+      <div class="ft-acoes">${selos.map((s) => `<span class="ft-selo">${s}</span>`).join("")}</div>
+    </div>
+    <div class="ft-cena" aria-hidden="true">${mascote("ideia", 100, "ft-bot-grande")}${mascote("acervo", 64, "ft-bot-par")}<span class="ft-fala">Escolha, abra, use.</span></div>
+  </header>`;
 }
 
 function topoWorkflows(total, esc) {
@@ -141,9 +154,30 @@ function cartaoWorkflow(w, esc) {
 export function vFerramentas(S, esc) {
   const bib = S.ftBib;
   const wf = S.ftWf;
-  const sub = S.ftAba === "workflows" ? "workflows" : "prompts";
+  const sub = S.ftAba === "workflows" ? "workflows" : S.ftAba === "prompts" ? "prompts" : "inicio";
   const totalPrompts = bib && Array.isArray(bib.itens) ? bib.itens.length : 551;
   const totalWf = wf && Array.isArray(wf.itens) ? wf.itens.length : 8;
+
+  if (sub === "inicio")
+    return `<div class="ft">
+      ${topoEscolha(totalPrompts, totalWf, esc)}
+      <section class="ft-opcoes" aria-label="Opções de Ferramentas">
+        <button type="button" class="ft-opcao" data-acao="ftAba" data-ft-aba="prompts">
+          <span class="ft-opcao-selo">PROMPTS · IA +18</span>
+          <h2>Prompt de IA +18</h2>
+          <p>${totalPrompts} prompts com foto de referência, categorias Influencer de I A e +18, busca por palavra e botão de copiar o texto completo.</p>
+          <span class="ft-opcao-rodape"><b>${totalPrompts} prompts</b><span>Abrir prompts →</span></span>
+        </button>
+        <button type="button" class="ft-opcao" data-acao="ftAba" data-ft-aba="workflows">
+          <span class="ft-opcao-selo">FLUXOS · COMFYUI</span>
+          <h2>Workflows</h2>
+          <p>${totalWf} workflows em JSON prontos para copiar ou baixar e importar no ComfyUI/RunningHub: Face Swap, +18, preview e vídeo.</p>
+          <span class="ft-opcao-rodape"><b>${totalWf} workflows</b><span>Abrir workflows →</span></span>
+        </button>
+      </section>
+      <p class="ft-nota">Nada é aberto nem carregado até você escolher uma opção.</p>
+    </div>`;
+
   const abas = abasFerramentas(sub, totalPrompts, totalWf, esc);
 
   if (sub === "workflows") {
