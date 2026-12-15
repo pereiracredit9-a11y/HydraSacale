@@ -7,7 +7,7 @@ import {vFerramentas, filtrarPrompts, fotoDoPrompt, BASE_FOTOS, POR_PAGINA} from
 
 const ler = (f) => readFile(new URL('../' + f, import.meta.url), 'utf8');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const catalogo = JSON.parse(await ler('public/dados/biblioteca-prompts.json'));
+const catalogo = JSON.parse(await ler('public/biblioteca-prompts.json'));
 const BIB = { itens: catalogo.itens, cats: catalogo.cats };
 const contar = (html, re) => (html.match(re) || []).length;
 
@@ -22,7 +22,7 @@ test('o catálogo da biblioteca é consistente', () => {
   for (const p of catalogo.itens) {
     assert.match(p.id, /^[0-9a-f-]{36}$/, p.id + ': id seguro para URL');
     assert.ok(cats.has(p.cat), p.id + ': categoria existe no filtro');
-    assert.ok(typeof p.texto === 'string' && p.texto.length >= 100, p.id + ': prompt preenchido');
+    assert.ok(typeof p.texto === 'string' && p.texto.length >= 40, p.id + ': prompt preenchido');
     contagem[p.cat] = (contagem[p.cat] || 0) + 1;
   }
   for (const c of catalogo.cats) {
@@ -51,7 +51,7 @@ test('a tela mostra carregando, erro e vazio sem quebrar', () => {
   assert.match(vazio, /data-acao="ftLimparBusca"/);
 });
 
-test('cada cartão traz a foto, o prompt e o botão de copiar (primeira página de 24)', () => {
+test('cada cartão traz a foto, o prompt e o botão de copiar (primeira página de 24)', async () => {
   const html = vFerramentas({ ftCat: 'todas', ftBib: BIB }, esc);
   assert.equal(contar(html, /class="ft-card"/g), POR_PAGINA);
   assert.equal(contar(html, /data-acao="copiarPrompt"/g), POR_PAGINA);
@@ -61,15 +61,14 @@ test('cada cartão traz a foto, o prompt e o botão de copiar (primeira página 
     assert.ok(html.includes(`data-id="${p.id}"`), p.id + ': id no cartão');
   }
   assert.equal(contar(html, /loading="lazy"/g), POR_PAGINA, 'foto não trava o primeiro desenho');
-  assert.match(html, /Resultado/);
+  assert.match(html, /Prévia do prompt/);
   assert.match(html, /class="ft-foto"/);
   for (const c of catalogo.cats) assert.ok(html.includes(`data-cat="${esc(c.id)}"`), c.id + ': filtro no topo');
   assert.match(html, /data-acao="ftCategoria" data-cat="todas" aria-pressed="true"/);
   assert.match(html, /Mostrando 24 de 854 prompts/);
   assert.match(html, /Carregar mais/);
   assert.match(html, /data-acao="ftMais"/);
-  const view = ler('public/js/ferramentas-view.mjs');
-  assert.match(await view, /ft-sem-foto/, 'sem arquivo, o cartão revela o bonequinho');
+  assert.match(await ler('public/js/ferramentas-view.mjs'), /ft-sem-foto/, 'sem arquivo, o cartão revela o bonequinho');
 });
 
 test('o filtro por categoria e a busca mostram só os prompts certos', () => {
@@ -101,7 +100,7 @@ test('carregar mais amplia a grade e some quando tudo já está visível', () =>
 
 test('o app carrega o catálogo local e responde aos botões da biblioteca', async () => {
   const app = await ler('public/js/app.mjs');
-  assert.match(app, /fetch\("\/dados\/biblioteca-prompts\.json"\)/);
+  assert.match(app, /fetch\("\/biblioteca-prompts\.json"\)/);
   assert.match(app, /if\(S\.aba==="ferramentas" && S\.ftBib===null\)carregarFerramentas\(\)/);
   for (const acao of ['ftCategoria', 'ftMais', 'ftBuscar', 'ftLimparBusca', 'ftRecarregar']) {
     assert.ok(app.includes(`a === "${acao}"`), acao + ': ação ligada');

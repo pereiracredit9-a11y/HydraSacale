@@ -55,7 +55,7 @@ function cartao(p, esc, etiqueta) {
   </article>`;
 }
 
-function topo(total, qtdCats) {
+function topo(total, qtdCats, esc) {
   const selos = [
     total ? `${total} prompts` : "854 prompts",
     qtdCats ? `${qtdCats} categorias` : "17 categorias",
@@ -80,7 +80,7 @@ export function vFerramentas(S, esc) {
   const bib = S.ftBib;
   if (!bib || bib.carregando)
     return `<div class="ft">
-      ${topo()}
+      ${topo(0, 0, esc)}
       <section class="ft-estado" role="status" aria-live="polite">
         <span class="ft-spin" aria-hidden="true"></span>
         <div><b>Carregando a biblioteca…</b><p>Abrindo o catálogo de prompts e as prévias.</p></div>
@@ -89,7 +89,7 @@ export function vFerramentas(S, esc) {
 
   if (bib.erro)
     return `<div class="ft">
-      ${topo()}
+      ${topo(0, 0, esc)}
       <section class="ft-estado ft-erro" role="alert">
         <div><b>Não foi possível abrir a biblioteca de prompts.</b><p>${esc(bib.erro)}</p></div>
         <button type="button" class="btn prim" data-acao="ftRecarregar">Tentar de novo</button>
@@ -120,7 +120,7 @@ export function vFerramentas(S, esc) {
   const contagem = `Mostrando ${visiveis.length} de ${rotulo}${busca ? ` para “${esc(busca)}”` : ""}${cat !== "todas" ? ` em ${esc(nomes[cat] || cat)}` : ""}`;
 
   return `<div class="ft">
-    ${topo(itens.length, cats.length)}
+    ${topo(itens.length, cats.length, esc)}
     <div class="ft-filtros">
       <label class="ft-campo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>

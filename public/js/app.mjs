@@ -271,7 +271,7 @@ async function carregarTransacoes(){const pedido={carregando:true};S.transacoes=
 async function carregarFerramentas(){
   const pedido={carregando:true}; S.ftBib=pedido; render();
   try {
-    const r=await fetch("/dados/biblioteca-prompts.json");
+    const r=await fetch("/biblioteca-prompts.json");
     if(!r.ok) throw new Error("A biblioteca respondeu "+r.status+".");
     const j=await r.json();
     if(!Array.isArray(j.itens)||!j.itens.length) throw new Error("A biblioteca veio vazia.");
