@@ -69,7 +69,7 @@ import {procurarBotao} from './story-botao.mjs?v=1';
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
-import { vFerramentas } from "./ferramentas-view.mjs?v=3";
+import { vFerramentas } from "./ferramentas-view.mjs?v=4";
 
 // Área privada: Painel, Hydra Priv, Remarketing, Machine Studio e Bot Telegram
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.

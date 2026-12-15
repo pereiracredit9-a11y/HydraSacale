@@ -1,7 +1,7 @@
 import {mascote} from "./mascote.mjs?v=4.191.1";
 // Ferramentas: biblioteca de prompts de imagem. Cada cartão traz a foto de referência,
 // o prompt completo e o botão de copiar; as categorias filtram o catálogo inteiro.
-// O catálogo vive em /dados/biblioteca-prompts.json e as capas no bucket público
+// O catálogo vive em /biblioteca-prompts.json e as capas no bucket público
 // biblioteca-prompts do Supabase (arquivo <id>.webp, 640x800).
 export const BASE_FOTOS = "https://eanjhddndyumninadcbt.supabase.co/storage/v1/object/public/biblioteca-prompts/";
 export const POR_PAGINA = 24;
@@ -57,8 +57,8 @@ function cartao(p, esc, etiqueta) {
 
 function topo(total, qtdCats, esc) {
   const selos = [
-    total ? `${total} prompts` : "854 prompts",
-    qtdCats ? `${qtdCats} categorias` : "17 categorias",
+    total ? `${total} prompts` : "551 prompts",
+    qtdCats ? `${qtdCats} categorias` : "2 categorias",
     "Gemini · ChatGPT · Nano Banana · Flux",
   ];
   return `<header class="ft-topo">

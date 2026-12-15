@@ -1,4 +1,4 @@
-// Ferramentas: biblioteca de prompts da área privada (854 prompts, 17 categorias com item).
+// Ferramentas: biblioteca de prompts da área privada (551 prompts: Influencer de I A e +18; 2 categorias).
 // Cada cartão mostra a prévia, o prompt e o botão de copiar; a tela pagina de 24 em 24.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,9 +12,11 @@ const BIB = { itens: catalogo.itens, cats: catalogo.cats };
 const contar = (html, re) => (html.match(re) || []).length;
 
 test('o catálogo da biblioteca é consistente', () => {
-  assert.equal(catalogo.total, 854);
-  assert.equal(catalogo.itens.length, 854);
-  assert.equal(catalogo.cats.length, 17, '17 categorias com pelo menos um prompt');
+  assert.equal(catalogo.total, 551);
+  assert.equal(catalogo.itens.length, 551);
+  assert.equal(catalogo.cats.length, 2, 'só as duas categorias pedidas');
+  assert.deepEqual(catalogo.cats.map((c) => c.id), ['Influencer de I A', '+18']);
+  assert.ok(catalogo.itens.every((p) => p.cat === 'Influencer de I A' || p.cat === '+18'));
   const ids = catalogo.itens.map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length, 'cada prompt tem id próprio');
   const cats = new Map(catalogo.cats.map((c) => [c.id, c]));
@@ -29,29 +31,26 @@ test('o catálogo da biblioteca é consistente', () => {
     assert.equal(c.n, contagem[c.id], c.id + ': contagem bate com os itens');
     assert.equal(c.nome, c.id);
   }
-  assert.equal(catalogo.cats.reduce((a, c) => a + c.n, 0), 854);
+  assert.equal(catalogo.cats.reduce((a, c) => a + c.n, 0), 551);
 });
 
 test('os prompts antes truncados estão completos e os JSON de prompt fecham', () => {
-  // 840 itens vieram cortados em 220 chars; só 14 já eram curtos na origem (Macro Zoom e Realismo).
-  assert.equal(catalogo.itens.filter((p) => p.texto.length >= 220).length, 840);
-  assert.equal(catalogo.itens.filter((p) => p.texto.length < 220).length, 14);
+  // Os 551 prompts desta seleção estão completos; os 14 curtos da origem eram de Macro Zoom/Realismo.
+  assert.equal(catalogo.itens.filter((p) => p.texto.length >= 220).length, 551);
+  assert.equal(catalogo.itens.filter((p) => p.texto.length < 220).length, 0);
   const tamanhos = catalogo.itens.map((p) => p.texto.length).sort((a, b) => a - b);
-  assert.ok(tamanhos[14] >= 600, 'prompts completados têm tamanho de prompt inteiro');
-  assert.equal(new Set(catalogo.itens.map((p) => p.texto.trim())).size, 854, 'nenhum prompt repetido');
+  assert.ok(tamanhos[0] >= 600, 'prompts completados têm tamanho de prompt inteiro');
+  assert.equal(new Set(catalogo.itens.map((p) => p.texto.trim())).size, 551, 'nenhum prompt repetido');
   const json = catalogo.itens.filter((p) => p.texto.trimStart().startsWith('{'));
-  assert.equal(json.length, 240);
+  assert.equal(json.length, 41);
   const quebrados = [];
   for (const p of json) {
     try { JSON.parse(p.texto); } catch { quebrados.push(p.id); }
   }
-  // Estes 4 já vieram com JSON malformado dentro dos 220 chars de origem (quebra de linha em string etc.);
+  // Este já veio com JSON malformado dentro dos 220 chars de origem (quebra de linha em string etc.);
   // a continuação fecha as chaves, mas JSON.parse não tem como consertar o começo sem alterar o seed.
   const seedsInvalidos = [
-    '33d388e2-6261-4c74-8d84-71192c7ad812',
-    '8a27b0c1-66d6-462e-b6a8-04125ce40448',
     '8d038d79-6c4d-43b5-8726-3d6d80d9ecdc',
-    'db60375f-f8da-4ac2-a76e-3ed741b62351',
   ];
   assert.deepEqual(quebrados.sort(), seedsInvalidos);
   for (const p of catalogo.itens) {
@@ -68,7 +67,7 @@ test('a capa de cada prompt aponta para o bucket público biblioteca-prompts', (
 test('a tela mostra carregando, erro e vazio sem quebrar', () => {
   const carregando = vFerramentas({ ftCat: 'todas' }, esc);
   assert.match(carregando, /Carregando a biblioteca/);
-  assert.match(carregando, /854 prompts/);
+  assert.match(carregando, /551 prompts/);
   const erro = vFerramentas({ ftCat: 'todas', ftBib: { erro: 'Biblioteca fora do ar.' } }, esc);
   assert.match(erro, /Biblioteca fora do ar\./);
   assert.match(erro, /data-acao="ftRecarregar"/);
@@ -92,7 +91,7 @@ test('cada cartão traz a foto, o prompt e o botão de copiar (primeira página 
   assert.match(html, /class="ft-foto"/);
   for (const c of catalogo.cats) assert.ok(html.includes(`data-cat="${esc(c.id)}"`), c.id + ': filtro no topo');
   assert.match(html, /data-acao="ftCategoria" data-cat="todas" aria-pressed="true"/);
-  assert.match(html, /Mostrando 24 de 854 prompts/);
+  assert.match(html, /Mostrando 24 de 551 prompts/);
   assert.match(html, /Carregar mais/);
   assert.match(html, /data-acao="ftMais"/);
   assert.match(await ler('public/js/ferramentas-view.mjs'), /ft-sem-foto/, 'sem arquivo, o cartão revela o bonequinho');
@@ -108,7 +107,7 @@ test('o filtro por categoria e a busca mostram só os prompts certos', () => {
 
   const q = 'photorealistic';
   const esperado = filtrarPrompts(catalogo.itens, 'todas', q);
-  assert.ok(esperado.length > 0 && esperado.length < 854);
+  assert.ok(esperado.length > 0 && esperado.length < 551);
   assert.ok(esperado.every((p) => p.texto.toLowerCase().includes(q)));
   const buscado = vFerramentas({ ftCat: 'todas', ftBib: BIB, ftBusca: q }, esc);
   assert.match(buscado, new RegExp(`de ${esperado.length} prompts para “${q}”`));
@@ -119,9 +118,9 @@ test('o filtro por categoria e a busca mostram só os prompts certos', () => {
 test('carregar mais amplia a grade e some quando tudo já está visível', () => {
   const pagina2 = vFerramentas({ ftCat: 'todas', ftBib: BIB, ftLimite: 48 }, esc);
   assert.equal(contar(pagina2, /class="ft-card"/g), 48);
-  assert.match(pagina2, /Mostrando 48 de 854 prompts/);
+  assert.match(pagina2, /Mostrando 48 de 551 prompts/);
   const tudo = vFerramentas({ ftCat: 'todas', ftBib: BIB, ftLimite: 2000 }, esc);
-  assert.equal(contar(tudo, /class="ft-card"/g), 854);
+  assert.equal(contar(tudo, /class="ft-card"/g), 551);
   assert.doesNotMatch(tudo, /data-acao="ftMais"/);
 });
 
