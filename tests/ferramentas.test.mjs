@@ -8,6 +8,7 @@ import {vFerramentas, filtrarPrompts, fotoDoPrompt, BASE_FOTOS, POR_PAGINA} from
 const ler = (f) => readFile(new URL('../' + f, import.meta.url), 'utf8');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const catalogo = JSON.parse(await ler('public/biblioteca-prompts.json'));
+const workflows = JSON.parse(await ler('public/workflows.json'));
 const BIB = { itens: catalogo.itens, cats: catalogo.cats };
 const contar = (html, re) => (html.match(re) || []).length;
 
@@ -127,12 +128,61 @@ test('carregar mais amplia a grade e some quando tudo já está visível', () =>
 test('o app carrega o catálogo local e responde aos botões da biblioteca', async () => {
   const app = await ler('public/js/app.mjs');
   assert.match(app, /fetch\("\/biblioteca-prompts\.json"\)/);
+  assert.match(app, /fetch\("\/workflows\.json"\)/);
   assert.match(app, /if\(S\.aba==="ferramentas" && S\.ftBib===null\)carregarFerramentas\(\)/);
-  for (const acao of ['ftCategoria', 'ftMais', 'ftBuscar', 'ftLimparBusca', 'ftRecarregar']) {
+  for (const acao of ['ftCategoria', 'ftMais', 'ftBuscar', 'ftLimparBusca', 'ftRecarregar', 'ftAba', 'wfRecarregar', 'copiarWorkflow']) {
     assert.ok(app.includes(`a === "${acao}"`), acao + ': ação ligada');
   }
   assert.match(app, /ev\.target\.id === "ftBusca"/, 'Enter busca no campo de busca');
   assert.match(app, /ferramentas:\(\)=>vFerramentas\(S,esc\)/);
+});
+
+test('os workflows são JSONs de ComfyUI válidos e cada cartão aponta para o arquivo certo', async () => {
+  assert.equal(workflows.total, 8);
+  assert.equal(workflows.itens.length, 8);
+  assert.equal(new Set(workflows.itens.map((w) => w.id)).size, 8, 'cada workflow tem id próprio');
+  const cats = new Set();
+  for (const w of workflows.itens) {
+    assert.match(w.id, /^[a-z0-9.-]+$/);
+    assert.match(w.arquivo, /^workflows\/[a-z0-9.-]+\.json$/);
+    assert.ok(w.nome && w.descricao && w.cat, w.id + ': cartão preenchido');
+    const txt = await ler('public/' + w.arquivo);
+    const j = JSON.parse(txt);
+    assert.ok(Array.isArray(j.nodes) && j.nodes.length > 0, w.id + ': grafo do ComfyUI');
+    assert.equal(w.nodes, j.nodes.length, w.id + ': contagem de nós bate');
+    assert.equal(w.bytes, Buffer.byteLength(txt), w.id + ': tamanho do arquivo bate');
+    cats.add(w.cat);
+  }
+  assert.ok(cats.has('+18'));
+});
+
+test('Ferramentas tem as duas abas, Prompt de IA +18 e Workflows, com carregando e erro', () => {
+  const prompts = vFerramentas({ ftCat: 'todas', ftBib: BIB }, esc);
+  assert.match(prompts, /data-acao="ftAba" data-ft-aba="prompts" aria-pressed="true"/);
+  assert.match(prompts, /data-acao="ftAba" data-ft-aba="workflows" aria-pressed="false"/);
+  assert.match(prompts, /Prompt de IA \+18/);
+  assert.match(prompts, /Workflows/);
+  const carregando = vFerramentas({ ftAba: 'workflows', ftWf: { carregando: true } }, esc);
+  assert.match(carregando, /Carregando os workflows/);
+  assert.match(carregando, /data-acao="ftAba" data-ft-aba="workflows" aria-pressed="true"/);
+  assert.match(carregando, /data-acao="ftAba" data-ft-aba="prompts" aria-pressed="false"/);
+  const erro = vFerramentas({ ftAba: 'workflows', ftWf: { erro: 'Fora do ar.' } }, esc);
+  assert.match(erro, /Fora do ar\./);
+  assert.match(erro, /data-acao="wfRecarregar"/);
+});
+
+test('a aba Workflows lista os 8 cartões com copiar e baixar JSON', () => {
+  const html = vFerramentas({ ftAba: 'workflows', ftWf: { itens: workflows.itens } }, esc);
+  assert.equal(contar(html, /class="wf-card"/g), workflows.itens.length);
+  assert.equal(contar(html, /data-acao="copiarWorkflow"/g), workflows.itens.length);
+  assert.equal(contar(html, /class="btn wf-baixar"/g), workflows.itens.length);
+  assert.equal(contar(html, /class="ft-card"/g), 0, 'a grade de prompts não aparece na aba de workflows');
+  assert.match(html, /Mostrando 8 de 8 workflows/);
+  for (const w of workflows.itens) {
+    assert.ok(html.includes(`data-arquivo="${esc(w.arquivo)}"`), w.id + ': arquivo no botão de copiar');
+    assert.ok(html.includes(`href="/${esc(w.arquivo)}"`), w.id + ': link para baixar');
+    assert.ok(html.includes(esc(w.nome)) && html.includes(esc(w.descricao)), w.id + ': nome e descrição no cartão');
+  }
 });
 
 test('a área privada tem a aba Ferramentas e a Integrações nos dois endereços', async () => {
@@ -140,7 +190,7 @@ test('a área privada tem a aba Ferramentas e a Integrações nos dois endereço
   assert.match(html, /data-aba="ferramentas" data-so-privado hidden/);
   assert.match(html, /data-aba="integracoes"/);
   assert.doesNotMatch(html, /data-aba="integracoes"[^>]*data-so-privado/);
-  assert.match(html, /\/css\/ferramentas\.css\?v=5/);
+  assert.match(html, /\/css\/ferramentas\.css\?v=6/);
   const app = await ler('public/js/app.mjs');
   assert.match(app, /const ABAS_PRIVADAS = \[[^\]]*"ferramentas"[^\]]*"integracoes"[^\]]*\]/);
   assert.equal(contar(app, /ferramentas:\(\)=>vFerramentas\(S,esc\)/g), 1);

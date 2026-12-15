@@ -1,0 +1,3500 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "revision": 0,
+  "last_node_id": 351,
+  "last_link_id": 6602,
+  "nodes": [
+    {
+      "id": 36,
+      "type": "LayerUtility: ImageScaleByAspectRatio V2",
+      "pos": [
+        122.47515106201172,
+        220.49887084960938
+      ],
+      "size": [
+        363.6851501464844,
+        330
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 5714
+        },
+        {
+          "label": "mask",
+          "name": "mask",
+          "shape": 7,
+          "type": "MASK"
+        },
+        {
+          "label": "aspect_ratio",
+          "name": "aspect_ratio",
+          "type": "COMBO",
+          "widget": {
+            "name": "aspect_ratio"
+          }
+        },
+        {
+          "label": "proportional_width",
+          "name": "proportional_width",
+          "type": "INT",
+          "widget": {
+            "name": "proportional_width"
+          }
+        },
+        {
+          "label": "proportional_height",
+          "name": "proportional_height",
+          "type": "INT",
+          "widget": {
+            "name": "proportional_height"
+          }
+        },
+        {
+          "label": "fit",
+          "name": "fit",
+          "type": "COMBO",
+          "widget": {
+            "name": "fit"
+          }
+        },
+        {
+          "label": "method",
+          "name": "method",
+          "type": "COMBO",
+          "widget": {
+            "name": "method"
+          }
+        },
+        {
+          "label": "round_to_multiple",
+          "name": "round_to_multiple",
+          "type": "COMBO",
+          "widget": {
+            "name": "round_to_multiple"
+          }
+        },
+        {
+          "label": "scale_to_side",
+          "name": "scale_to_side",
+          "type": "COMBO",
+          "widget": {
+            "name": "scale_to_side"
+          }
+        },
+        {
+          "label": "scale_to_length",
+          "name": "scale_to_length",
+          "type": "INT",
+          "widget": {
+            "name": "scale_to_length"
+          }
+        },
+        {
+          "label": "background_color",
+          "name": "background_color",
+          "type": "STRING",
+          "widget": {
+            "name": "background_color"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            61,
+            63,
+            73,
+            81,
+            421,
+            422
+          ]
+        },
+        {
+          "label": "mask",
+          "name": "mask",
+          "type": "MASK"
+        },
+        {
+          "label": "original_size",
+          "name": "original_size",
+          "type": "BOX"
+        },
+        {
+          "label": "width",
+          "name": "width",
+          "type": "INT"
+        },
+        {
+          "label": "height",
+          "name": "height",
+          "type": "INT"
+        }
+      ],
+      "title": "TIO JOTA | Scale by Aspect Ratio V2",
+      "properties": {
+        "Node name for S&R": "LayerUtility: ImageScaleByAspectRatio V2",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "original",
+        1,
+        1,
+        "letterbox",
+        "lanczos",
+        "8",
+        "longest",
+        1536,
+        "#000000"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 56,
+      "type": "RMBG",
+      "pos": [
+        123.13762664794922,
+        281.2955322265625
+      ],
+      "size": [
+        360.05572509765625,
+        313.1667785644531
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 86
+        },
+        {
+          "label": "model",
+          "name": "model",
+          "type": "COMBO",
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
+          "label": "sensitivity",
+          "name": "sensitivity",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "sensitivity"
+          }
+        },
+        {
+          "label": "process_res",
+          "name": "process_res",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "process_res"
+          }
+        },
+        {
+          "label": "mask_blur",
+          "name": "mask_blur",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "mask_blur"
+          }
+        },
+        {
+          "label": "mask_offset",
+          "name": "mask_offset",
+          "shape": 7,
+          "type": "INT",
+          "widget": {
+            "name": "mask_offset"
+          }
+        },
+        {
+          "label": "invert_output",
+          "name": "invert_output",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "invert_output"
+          }
+        },
+        {
+          "label": "refine_foreground",
+          "name": "refine_foreground",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "refine_foreground"
+          }
+        },
+        {
+          "label": "background",
+          "name": "background",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "background"
+          }
+        },
+        {
+          "label": "background_color",
+          "name": "background_color",
+          "shape": 7,
+          "type": "COLORCODE",
+          "widget": {
+            "name": "background_color"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            85
+          ]
+        },
+        {
+          "label": "MASK",
+          "name": "MASK",
+          "type": "MASK"
+        },
+        {
+          "label": "MASK_IMAGE",
+          "name": "MASK_IMAGE",
+          "type": "IMAGE"
+        }
+      ],
+      "title": "TIO JOTA | RMBG — Remoção de Fundo",
+      "properties": {
+        "Node name for S&R": "RMBG",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "RMBG-2.0",
+        1,
+        1536,
+        5,
+        0,
+        false,
+        true,
+        "Alpha",
+        "#222222"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 7,
+      "type": "Flux2Scheduler",
+      "pos": [
+        123.37859344482422,
+        456.3710021972656
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 26,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          }
+        },
+        {
+          "label": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 50
+        },
+        {
+          "label": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 51
+        }
+      ],
+      "outputs": [
+        {
+          "label": "SIGMAS",
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            46
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Flux2 Scheduler",
+      "properties": {
+        "Node name for S&R": "Flux2Scheduler",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        4,
+        1024,
+        1024
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 3,
+      "type": "CLIPLoader",
+      "pos": [
+        373.569091796875,
+        215.98947143554688
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "clip_name",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          }
+        },
+        {
+          "label": "type",
+          "name": "type",
+          "type": "COMBO",
+          "widget": {
+            "name": "type"
+          }
+        },
+        {
+          "label": "device",
+          "name": "device",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            59
+          ]
+        }
+      ],
+      "title": "TIO JOTA | CLIP Loader",
+      "properties": {
+        "Node name for S&R": "CLIPLoader",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "qwen_3_8b_fp8mixed.safetensors",
+        "flux2",
+        "default"
+      ],
+      "color": "#4A1B00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 10,
+      "type": "VAELoader",
+      "pos": [
+        380.36993408203125,
+        280.1903991699219
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "vae_name",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "VAE",
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            49,
+            62,
+            70
+          ]
+        }
+      ],
+      "title": "TIO JOTA | VAE Loader",
+      "properties": {
+        "Node name for S&R": "VAELoader",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "flux2-vae.safetensors"
+      ],
+      "color": "#4A1B00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 8,
+      "type": "KSamplerSelect",
+      "pos": [
+        124.37887573242188,
+        678.8085327148438
+      ],
+      "size": [
+        270,
+        58
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "sampler_name",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "SAMPLER",
+          "name": "SAMPLER",
+          "type": "SAMPLER",
+          "links": [
+            45
+          ]
+        }
+      ],
+      "title": "TIO JOTA | KSampler — Euler",
+      "properties": {
+        "Node name for S&R": "KSamplerSelect",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "euler"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 45,
+      "type": "LayerUtility: ImageReelComposit",
+      "pos": [
+        286.0196838378906,
+        400.29071044921875
+      ],
+      "size": [
+        311.5337829589844,
+        190
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 28,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "reel_1",
+          "name": "reel_1",
+          "type": "Reel",
+          "link": 83
+        },
+        {
+          "label": "reel_2",
+          "name": "reel_2",
+          "shape": 7,
+          "type": "Reel"
+        },
+        {
+          "label": "reel_3",
+          "name": "reel_3",
+          "shape": 7,
+          "type": "Reel"
+        },
+        {
+          "label": "reel_4",
+          "name": "reel_4",
+          "shape": 7,
+          "type": "Reel"
+        },
+        {
+          "label": "font_file",
+          "name": "font_file",
+          "type": "COMBO",
+          "widget": {
+            "name": "font_file"
+          }
+        },
+        {
+          "label": "font_size",
+          "name": "font_size",
+          "type": "INT",
+          "widget": {
+            "name": "font_size"
+          }
+        },
+        {
+          "label": "border",
+          "name": "border",
+          "type": "INT",
+          "widget": {
+            "name": "border"
+          }
+        },
+        {
+          "label": "color_theme",
+          "name": "color_theme",
+          "type": "COMBO",
+          "widget": {
+            "name": "color_theme"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "image1",
+          "name": "image1",
+          "type": "IMAGE",
+          "links": [
+            5717
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Image Reel Composit",
+      "properties": {
+        "Node name for S&R": "LayerUtility: ImageReelComposit",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "Alibaba-PuHuiTi-Heavy.ttf",
+        40,
+        32,
+        "light"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 25,
+      "type": "VAEEncode",
+      "pos": [
+        312.76678466796875,
+        508.3628234863281
+      ],
+      "size": [
+        258.5201110839844,
+        46
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 23,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "pixels",
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 69
+        },
+        {
+          "label": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 70
+        }
+      ],
+      "outputs": [
+        {
+          "label": "LATENT",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            68,
+            72
+          ]
+        }
+      ],
+      "title": "TIO JOTA | VAE Encode (máscara)",
+      "properties": {
+        "Node name for S&R": "VAEEncode",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 18,
+      "type": "VAEEncode",
+      "pos": [
+        318.2807312011719,
+        446.08282470703125
+      ],
+      "size": [
+        235.96151733398438,
+        46
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 19,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "pixels",
+          "name": "pixels",
+          "type": "IMAGE",
+          "link": 61
+        },
+        {
+          "label": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 62
+        }
+      ],
+      "outputs": [
+        {
+          "label": "LATENT",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            56,
+            65
+          ]
+        }
+      ],
+      "title": "TIO JOTA | VAE Encode (rosto)",
+      "properties": {
+        "Node name for S&R": "VAEEncode",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 12,
+      "type": "ReferenceLatent",
+      "pos": [
+        317.5818176269531,
+        626.4388427734375
+      ],
+      "size": [
+        240.14511108398438,
+        46
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 55
+        },
+        {
+          "label": "latent",
+          "name": "latent",
+          "shape": 7,
+          "type": "LATENT",
+          "link": 56
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            71
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Reference Latent #1",
+      "properties": {
+        "Node name for S&R": "ReferenceLatent",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 24,
+      "type": "ReferenceLatent",
+      "pos": [
+        302.9388122558594,
+        684.2193603515625
+      ],
+      "size": [
+        240.14511108398438,
+        46
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 30,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 67
+        },
+        {
+          "label": "latent",
+          "name": "latent",
+          "shape": 7,
+          "type": "LATENT",
+          "link": 68
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            53
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Reference Latent #2",
+      "properties": {
+        "Node name for S&R": "ReferenceLatent",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 6,
+      "type": "VAEDecode",
+      "pos": [
+        347.8408508300781,
+        568.495361328125
+      ],
+      "size": [
+        192.39608764648438,
+        46
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 34,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "samples",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 48
+        },
+        {
+          "label": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 49
+        }
+      ],
+      "outputs": [
+        {
+          "label": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            424,
+            5715,
+            5716,
+            6600,
+            6601
+          ]
+        }
+      ],
+      "title": "TIO JOTA | VAE Decode",
+      "properties": {
+        "Node name for S&R": "VAEDecode",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 4,
+      "type": "UNETLoader",
+      "pos": [
+        304.6561584472656,
+        796.3812866210938
+      ],
+      "size": [
+        302.3589782714844,
+        82
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "unet_name",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          }
+        },
+        {
+          "label": "weight_dtype",
+          "name": "weight_dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "weight_dtype"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            52
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Load UNET — Flux 2 Klein 9B",
+      "properties": {
+        "Node name for S&R": "UNETLoader",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "flux-2-klein-9b-nvfp4.safetensors",
+        "default"
+      ],
+      "color": "#4A1B00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 239,
+      "type": "CompressImages",
+      "pos": [
+        626.58837890625,
+        876.7275390625
+      ],
+      "size": [
+        1090.6826171875,
+        106
+      ],
+      "flags": {},
+      "order": 35,
+      "mode": 4,
+      "inputs": [
+        {
+          "label": "images or video_path",
+          "name": "images or video_path",
+          "type": "*",
+          "link": 424
+        },
+        {
+          "label": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        },
+        {
+          "label": "image_format",
+          "name": "image_format",
+          "type": "COMBO",
+          "widget": {
+            "name": "image_format"
+          }
+        },
+        {
+          "label": "password",
+          "name": "password",
+          "shape": 7,
+          "type": "STRING",
+          "widget": {
+            "name": "password"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "zip_filename",
+          "name": "zip_filename",
+          "type": "STRING",
+          "links": [
+            426
+          ]
+        }
+      ],
+      "title": "🔥 TIO JOTA | COMPRESS — +18",
+      "properties": {
+        "Node name for S&R": "CompressImages",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "TIO_JOTA_18_SEM_UPSCALE",
+        "PNG",
+        ""
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 46,
+      "type": "SaveImage",
+      "pos": [
+        1179.5345458984375,
+        212.54156494140625
+      ],
+      "size": [
+        538.789794921875,
+        607.6754760742188
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 31,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 5717
+        },
+        {
+          "label": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "image_urls",
+          "name": "image_urls",
+          "type": "STRING",
+          "links": [
+            425
+          ]
+        },
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE"
+        }
+      ],
+      "title": "🔥 TIO JOTA | SAVE — COLAGEM FINAL",
+      "properties": {
+        "Node name for S&R": "SaveImage",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "TIO_JOTA_COLAGEM"
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#3A1400"
+    },
+    {
+      "id": 240,
+      "type": "SaveImage",
+      "pos": [
+        629.51318359375,
+        215.18118286132812
+      ],
+      "size": [
+        521.8176879882812,
+        604.3778076171875
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 37,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 5716
+        },
+        {
+          "label": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "image_urls",
+          "name": "image_urls",
+          "type": "STRING",
+          "links": [
+            5668
+          ]
+        },
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE"
+        }
+      ],
+      "title": "🔥 TIO JOTA | SAVE — RESULTADO FINAL",
+      "properties": {
+        "Node name for S&R": "SaveImage",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "TIO_JOTA_RESULTADO"
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#3A1400"
+    },
+    {
+      "id": 19,
+      "type": "GetImageSize",
+      "pos": [
+        121.14488983154297,
+        401.6949462890625
+      ],
+      "size": [
+        209.76620483398438,
+        124
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 20,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "link": 63
+        }
+      ],
+      "outputs": [
+        {
+          "label": "width",
+          "name": "width",
+          "type": "INT",
+          "links": [
+            50,
+            57
+          ]
+        },
+        {
+          "label": "height",
+          "name": "height",
+          "type": "INT",
+          "links": [
+            51,
+            58
+          ]
+        },
+        {
+          "label": "batch_size",
+          "name": "batch_size",
+          "type": "INT"
+        }
+      ],
+      "title": "TIO JOTA | Get Image Size",
+      "properties": {
+        "Node name for S&R": "GetImageSize",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "width: 864, height: 1536\n batch size: 1a8d86989d053dd3bdc50c802a8901a6b"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 35,
+      "type": "LayerUtility: ImageScaleByAspectRatio V2",
+      "pos": [
+        117.20391082763672,
+        341.1762390136719
+      ],
+      "size": [
+        363.6851501464844,
+        330
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 18,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 85
+        },
+        {
+          "label": "mask",
+          "name": "mask",
+          "shape": 7,
+          "type": "MASK"
+        },
+        {
+          "label": "aspect_ratio",
+          "name": "aspect_ratio",
+          "type": "COMBO",
+          "widget": {
+            "name": "aspect_ratio"
+          }
+        },
+        {
+          "label": "proportional_width",
+          "name": "proportional_width",
+          "type": "INT",
+          "widget": {
+            "name": "proportional_width"
+          }
+        },
+        {
+          "label": "proportional_height",
+          "name": "proportional_height",
+          "type": "INT",
+          "widget": {
+            "name": "proportional_height"
+          }
+        },
+        {
+          "label": "fit",
+          "name": "fit",
+          "type": "COMBO",
+          "widget": {
+            "name": "fit"
+          }
+        },
+        {
+          "label": "method",
+          "name": "method",
+          "type": "COMBO",
+          "widget": {
+            "name": "method"
+          }
+        },
+        {
+          "label": "round_to_multiple",
+          "name": "round_to_multiple",
+          "type": "COMBO",
+          "widget": {
+            "name": "round_to_multiple"
+          }
+        },
+        {
+          "label": "scale_to_side",
+          "name": "scale_to_side",
+          "type": "COMBO",
+          "widget": {
+            "name": "scale_to_side"
+          }
+        },
+        {
+          "label": "scale_to_length",
+          "name": "scale_to_length",
+          "type": "INT",
+          "widget": {
+            "name": "scale_to_length"
+          }
+        },
+        {
+          "label": "background_color",
+          "name": "background_color",
+          "type": "STRING",
+          "widget": {
+            "name": "background_color"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            69
+          ]
+        },
+        {
+          "label": "mask",
+          "name": "mask",
+          "type": "MASK"
+        },
+        {
+          "label": "original_size",
+          "name": "original_size",
+          "type": "BOX"
+        },
+        {
+          "label": "width",
+          "name": "width",
+          "type": "INT"
+        },
+        {
+          "label": "height",
+          "name": "height",
+          "type": "INT"
+        }
+      ],
+      "title": "TIO JOTA | Scale by Aspect Ratio V2 (máscara)",
+      "properties": {
+        "Node name for S&R": "LayerUtility: ImageScaleByAspectRatio V2",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "original",
+        1,
+        1,
+        "letterbox",
+        "lanczos",
+        "8",
+        "longest",
+        1536,
+        "#000000"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 13,
+      "type": "EmptyFlux2LatentImage",
+      "pos": [
+        121.46904754638672,
+        513.8180541992188
+      ],
+      "size": [
+        270,
+        106
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 27,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 57
+        },
+        {
+          "label": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 58
+        },
+        {
+          "label": "batch_size",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "LATENT",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            47
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Empty Flux2 Latent",
+      "properties": {
+        "Node name for S&R": "EmptyFlux2LatentImage",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        1024,
+        1024,
+        1
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 16,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        126.40644073486328,
+        625.99853515625
+      ],
+      "size": [
+        242.45565795898438,
+        26
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 60
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            55
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Conditional Zero Out",
+      "properties": {
+        "Node name for S&R": "ConditioningZeroOut",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 26,
+      "type": "ReferenceLatent",
+      "pos": [
+        129.29795837402344,
+        798.3182373046875
+      ],
+      "size": [
+        240.14511108398438,
+        46
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 29,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 71
+        },
+        {
+          "label": "latent",
+          "name": "latent",
+          "shape": 7,
+          "type": "LATENT",
+          "link": 72
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            54
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Reference Latent #3",
+      "properties": {
+        "Node name for S&R": "ReferenceLatent",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 44,
+      "type": "LayerUtility: ImageReel",
+      "pos": [
+        286.8297424316406,
+        735.983642578125
+      ],
+      "size": [
+        270,
+        238
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 21,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "image1",
+          "name": "image1",
+          "type": "IMAGE",
+          "link": 80
+        },
+        {
+          "label": "image2",
+          "name": "image2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 81
+        },
+        {
+          "label": "image3",
+          "name": "image3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 421
+        },
+        {
+          "label": "image4",
+          "name": "image4",
+          "shape": 7,
+          "type": "IMAGE"
+        },
+        {
+          "label": "image1_text",
+          "name": "image1_text",
+          "type": "STRING",
+          "widget": {
+            "name": "image1_text"
+          }
+        },
+        {
+          "label": "image2_text",
+          "name": "image2_text",
+          "type": "STRING",
+          "widget": {
+            "name": "image2_text"
+          }
+        },
+        {
+          "label": "image3_text",
+          "name": "image3_text",
+          "type": "STRING",
+          "widget": {
+            "name": "image3_text"
+          }
+        },
+        {
+          "label": "image4_text",
+          "name": "image4_text",
+          "type": "STRING",
+          "widget": {
+            "name": "image4_text"
+          }
+        },
+        {
+          "label": "reel_height",
+          "name": "reel_height",
+          "type": "INT",
+          "widget": {
+            "name": "reel_height"
+          }
+        },
+        {
+          "label": "border",
+          "name": "border",
+          "type": "INT",
+          "widget": {
+            "name": "border"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "reel",
+          "name": "reel",
+          "type": "Reel",
+          "links": [
+            83
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Image Reel",
+      "properties": {
+        "Node name for S&R": "LayerUtility: ImageReel",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "TIO JOTA Rosto",
+        "TIO JOTA Input",
+        "TIO JOTA Output",
+        "image4",
+        512,
+        32
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 11,
+      "type": "CFGGuider",
+      "pos": [
+        341.6475830078125,
+        338.1565856933594
+      ],
+      "size": [
+        270,
+        98
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 32,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 52
+        },
+        {
+          "label": "positive",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 53
+        },
+        {
+          "label": "negative",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 54
+        },
+        {
+          "label": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "GUIDER",
+          "name": "GUIDER",
+          "type": "GUIDER",
+          "links": [
+            44
+          ]
+        }
+      ],
+      "title": "TIO JOTA | CFG Guider",
+      "properties": {
+        "Node name for S&R": "CFGGuider",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        1
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 5,
+      "type": "SamplerCustomAdvanced",
+      "pos": [
+        118.41529846191406,
+        569.2645874023438
+      ],
+      "size": [
+        283.6900329589844,
+        106
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 33,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "noise",
+          "name": "noise",
+          "type": "NOISE",
+          "link": 43
+        },
+        {
+          "label": "guider",
+          "name": "guider",
+          "type": "GUIDER",
+          "link": 44
+        },
+        {
+          "label": "sampler",
+          "name": "sampler",
+          "type": "SAMPLER",
+          "link": 45
+        },
+        {
+          "label": "sigmas",
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 46
+        },
+        {
+          "label": "latent_image",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 47
+        }
+      ],
+      "outputs": [
+        {
+          "label": "output",
+          "name": "output",
+          "type": "LATENT",
+          "links": [
+            48
+          ]
+        },
+        {
+          "label": "denoised_output",
+          "name": "denoised_output",
+          "type": "LATENT"
+        }
+      ],
+      "title": "TIO JOTA | Sampler Custom Advanced",
+      "properties": {
+        "Node name for S&R": "SamplerCustomAdvanced",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 15,
+      "type": "CLIPTextEncode",
+      "pos": [
+        311.7315979003906,
+        858.9490966796875
+      ],
+      "size": [
+        600.2418212890625,
+        200
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 59
+        },
+        {
+          "label": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            60,
+            64
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Prompt — Face + Hair Swap + Tattoo Removal + Full Body Skin Tone Transfer",
+      "properties": {
+        "Node name for S&R": "CLIPTextEncode",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "换头，保持参考图人物的人脸身份高度一致，并将参考图人物的完整头部特征迁移到目标人物，包括发型、发色、发际线、刘海、头发长度、卷曲/直发状态、发量、蓬松度和可见发丝。不要保留目标人物原来的头发；目标人物的头发必须替换为参考图人物的头发，并与头皮、额头、耳朵和颈部自然衔接。自动识别并去除所有可见纹身/刺青，清理皮肤，不留纹身痕迹。将参考图人物的肤色、肤质和色温精准迁移到目标人物的全身皮肤，包括脸部、颈部、肩膀、手臂、手部、胸部、腹部、背部、腿部和脚部。若参考图与目标人物肤色不同，也要保持全身可见皮肤统一、自然、过渡平滑。保持目标人物的身体、姿势、服装、背景、构图和配饰不变。允许并要求改变头发以匹配参考图。保留真实人体结构、光影、细节、皮肤质感和自然发丝。"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 20,
+      "type": "ReferenceLatent",
+      "pos": [
+        130.62527465820312,
+        857.4761352539062
+      ],
+      "size": [
+        240.14511108398438,
+        46
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "conditioning",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 64
+        },
+        {
+          "label": "latent",
+          "name": "latent",
+          "shape": 7,
+          "type": "LATENT",
+          "link": 65
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CONDITIONING",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            67
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Reference Latent #4",
+      "properties": {
+        "Node name for S&R": "ReferenceLatent",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 9,
+      "type": "RandomNoise",
+      "pos": [
+        126.16321563720703,
+        735.8778076171875
+      ],
+      "size": [
+        270,
+        82
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "noise_seed",
+          "name": "noise_seed",
+          "type": "INT",
+          "widget": {
+            "name": "noise_seed"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "NOISE",
+          "name": "NOISE",
+          "type": "NOISE",
+          "links": [
+            43
+          ]
+        }
+      ],
+      "title": "TIO JOTA | Random Noise",
+      "properties": {
+        "Node name for S&R": "RandomNoise",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        999431468959261,
+        "randomize"
+      ],
+      "color": "#3A1400",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 58,
+      "type": "MarkdownNote",
+      "pos": [
+        -1939.2349853515625,
+        73.131103515625
+      ],
+      "size": [
+        689.3695068359375,
+        281.41064453125
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 5,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "⚠️ TIO JOTA — INSTRUÇÕES DE MODO",
+      "properties": {
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.4.1"
+        },
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "# 🔥 TIO JOTA — FACE SWAP\n\n## Workflow personalizado com identidade TIO JOTA\n\n---\n\n# 🔵 IMAGENS NORMAIS → DESATIVE OS SWITCHES VERMELHOS\n\n# 🔴 IMAGENS +18 → DESATIVE OS SWITCHES AZUIS\n\n# ⚠️ CASO DER ERRO \"PORN\" REVISE AS INSTRUÇÕES ACIMA\n\n---\n**Grupo WhatsApp:** <a href=\"https://chat.whatsapp.com/CHONqtJLuu28OIxEWD5raS\">ENTRAR NO GRUPO</a>\n\n*TIO JOTA*"
+      ],
+      "color": "#FF6A00",
+      "bgcolor": "#2B1200"
+    },
+    {
+      "id": 341,
+      "type": "FastNodeBypasser",
+      "pos": [
+        1968.6746826171875,
+        642.9050903320312
+      ],
+      "size": [
+        453.419921875,
+        299.56048583984375
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "bypass_node_0",
+          "name": "bypass_node_0",
+          "type": "*",
+          "link": 6590
+        },
+        {
+          "label": "bypass_node_1",
+          "name": "bypass_node_1",
+          "type": "*"
+        }
+      ],
+      "outputs": [],
+      "title": "🔥 TIO JOTA | MODO FREE",
+      "properties": {
+        "Node name for S&R": "FastNodeBypasser",
+        "matchTitle": "",
+        "sort": "position",
+        "customSortAlphabet": "",
+        "toggleRestriction": "default",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        true
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 342,
+      "type": "SetNode",
+      "pos": [
+        2039.309814453125,
+        749.872802734375
+      ],
+      "size": [
+        210,
+        60
+      ],
+      "flags": {},
+      "order": 38,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "*",
+          "name": "*",
+          "type": "*",
+          "link": 6600
+        }
+      ],
+      "outputs": [
+        {
+          "label": "*",
+          "name": "*",
+          "type": "*"
+        }
+      ],
+      "title": "TIO JOTA | SET OUTPUT",
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "output",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "output"
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 340,
+      "type": "GetNode",
+      "pos": [
+        2216.432861328125,
+        566.1809692382812
+      ],
+      "size": [
+        210,
+        58
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "label": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            6590
+          ]
+        }
+      ],
+      "title": "Get_💰 MODO FREE 💰",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "💰 MODO FREE 💰"
+      ],
+      "color": "#2a363b",
+      "bgcolor": "#3f5159"
+    },
+    {
+      "id": 343,
+      "type": "GetNode",
+      "pos": [
+        2115.43359375,
+        668.062744140625
+      ],
+      "size": [
+        210,
+        60
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "label": "*",
+          "name": "*",
+          "type": "*",
+          "links": [
+            6587
+          ]
+        }
+      ],
+      "title": "Get_output",
+      "properties": {
+        "Node name for S&R": "GetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "output"
+      ]
+    },
+    {
+      "id": 339,
+      "type": "SetNode",
+      "pos": [
+        2041.104736328125,
+        637.66650390625
+      ],
+      "size": [
+        210,
+        34
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 22,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "link": 6589
+        }
+      ],
+      "outputs": [
+        {
+          "label": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE"
+        }
+      ],
+      "title": "TIO JOTA | SET FREE",
+      "properties": {
+        "Node name for S&R": "SetNode",
+        "aux_id": "kijai/ComfyUI-KJNodes",
+        "previousName": "💰 MODO FREE 💰",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "💰 MODO FREE 💰"
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 345,
+      "type": "easy imageChooser",
+      "pos": [
+        2040.95166015625,
+        653.5865478515625
+      ],
+      "size": [
+        411.56689453125,
+        309
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 6588
+        },
+        {
+          "label": "mode",
+          "name": "mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "mode"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            6589
+          ]
+        }
+      ],
+      "title": "🔥 GERAÇÃO FINALIZADA — TIO JOTA",
+      "properties": {
+        "values": [],
+        "Node name for S&R": "easy imageChooser",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "Always Pause",
+        "",
+        ""
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 344,
+      "type": "Switch",
+      "pos": [
+        2185.092041015625,
+        528.336181640625
+      ],
+      "size": [
+        270,
+        434
+      ],
+      "flags": {
+        "collapsed": true
+      },
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Input_1",
+          "name": "Input_1",
+          "shape": 7,
+          "type": "*",
+          "link": 6587
+        },
+        {
+          "label": "Path",
+          "name": "Path",
+          "type": "INT",
+          "widget": {
+            "name": "Path"
+          }
+        },
+        {
+          "label": "Input_2",
+          "name": "Input_2",
+          "type": "*"
+        },
+        {
+          "label": "Input_3",
+          "name": "Input_3",
+          "type": "*"
+        },
+        {
+          "label": "Input_4",
+          "name": "Input_4",
+          "type": "*"
+        },
+        {
+          "label": "Input_5",
+          "name": "Input_5",
+          "type": "*"
+        },
+        {
+          "label": "Input_6",
+          "name": "Input_6",
+          "type": "*"
+        },
+        {
+          "label": "Input_7",
+          "name": "Input_7",
+          "type": "*"
+        },
+        {
+          "label": "Input_8",
+          "name": "Input_8",
+          "type": "*"
+        },
+        {
+          "label": "Input_9",
+          "name": "Input_9",
+          "type": "*"
+        },
+        {
+          "label": "Input_10",
+          "name": "Input_10",
+          "type": "*"
+        },
+        {
+          "label": "Input_11",
+          "name": "Input_11",
+          "type": "*"
+        },
+        {
+          "label": "Input_12",
+          "name": "Input_12",
+          "type": "*"
+        },
+        {
+          "label": "Input_13",
+          "name": "Input_13",
+          "type": "*"
+        },
+        {
+          "label": "Input_14",
+          "name": "Input_14",
+          "type": "*"
+        },
+        {
+          "label": "Input_15",
+          "name": "Input_15",
+          "type": "*"
+        },
+        {
+          "label": "Input_16",
+          "name": "Input_16",
+          "type": "*"
+        },
+        {
+          "label": "Input_17",
+          "name": "Input_17",
+          "type": "*"
+        },
+        {
+          "label": "Input_18",
+          "name": "Input_18",
+          "type": "*"
+        },
+        {
+          "label": "Input_19",
+          "name": "Input_19",
+          "type": "*"
+        },
+        {
+          "label": "Input_20",
+          "name": "Input_20",
+          "type": "*"
+        },
+        {
+          "label": "Input_21",
+          "name": "Input_21",
+          "type": "*",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "output",
+          "name": "output",
+          "type": "*",
+          "links": [
+            6588
+          ]
+        }
+      ],
+      "title": "TIO JOTA | SWITCH",
+      "properties": {
+        "Node name for S&R": "Switch",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        1
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 346,
+      "type": "DuckHideNode",
+      "pos": [
+        2778.2900390625,
+        76.22722625732422
+      ],
+      "size": [
+        269.1499938964844,
+        368
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 39,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 6601
+        },
+        {
+          "label": "audio",
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO"
+        },
+        {
+          "label": "text_input",
+          "name": "text_input",
+          "shape": 7,
+          "type": "STRING"
+        },
+        {
+          "label": "password",
+          "name": "password",
+          "type": "STRING",
+          "widget": {
+            "name": "password"
+          }
+        },
+        {
+          "label": "title",
+          "name": "title",
+          "type": "STRING",
+          "widget": {
+            "name": "title"
+          }
+        },
+        {
+          "label": "fps",
+          "name": "fps",
+          "type": "INT",
+          "widget": {
+            "name": "fps"
+          }
+        },
+        {
+          "label": "compress",
+          "name": "compress",
+          "type": "COMBO",
+          "widget": {
+            "name": "compress"
+          }
+        },
+        {
+          "label": "combine_video",
+          "name": "combine_video",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "combine_video"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "duck_image",
+          "name": "duck_image",
+          "type": "IMAGE",
+          "links": [
+            6592
+          ]
+        }
+      ],
+      "title": "🔥 TIO JOTA",
+      "properties": {
+        "Node name for S&R": "DuckHideNode",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "tiktokotiojota",
+        "TIO JOTA",
+        25,
+        2,
+        true,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 347,
+      "type": "Reroute",
+      "pos": [
+        2868.494384765625,
+        81.13658142089844
+      ],
+      "size": [
+        75,
+        26
+      ],
+      "flags": {},
+      "order": 42,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "",
+          "name": "",
+          "type": "*",
+          "link": 6592
+        }
+      ],
+      "outputs": [
+        {
+          "label": "",
+          "name": "",
+          "type": "IMAGE",
+          "links": [
+            6593,
+            6594
+          ]
+        }
+      ],
+      "title": "TIO JOTA | SAÍDA",
+      "properties": {
+        "showOutputText": false,
+        "horizontal": false,
+        "widget_ue_connectable": {}
+      },
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 350,
+      "type": "MarkdownNote",
+      "pos": [
+        2782.243896484375,
+        -144.025634765625
+      ],
+      "size": [
+        420,
+        150
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "🔓 TIO JOTA",
+      "properties": {
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.4.1"
+        },
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "# TIO JOTA 🔥\n\n• Decoder:\n<a href=\"https://duck.dooo.fun/\">ABRIR DECODIFICADOR</a>\n\n• Grupo WhatsApp:\n<a href=\"https://chat.whatsapp.com/CHONqtJLuu28OIxEWD5raS\">ENTRAR NO GRUPO</a>\n\n**SENHA: tiktokotiojota**"
+      ],
+      "color": "#FF6A00",
+      "bgcolor": "#2B1200"
+    },
+    {
+      "id": 27,
+      "type": "Image Comparer (rgthree)",
+      "pos": [
+        1762.04833984375,
+        215.86764526367188
+      ],
+      "size": [
+        845.2254028320312,
+        1487.198974609375
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 36,
+      "mode": 0,
+      "inputs": [
+        {
+          "dir": 3,
+          "label": "image_a",
+          "name": "image_a",
+          "type": "IMAGE",
+          "link": 73
+        },
+        {
+          "dir": 3,
+          "label": "image_b",
+          "name": "image_b",
+          "type": "IMAGE",
+          "link": 5715
+        }
+      ],
+      "outputs": [
+        {
+          "dir": 4,
+          "label": "image_urls",
+          "name": "image_urls",
+          "shape": 3,
+          "type": "STRING",
+          "links": [
+            5667
+          ]
+        },
+        {
+          "dir": 4,
+          "label": "images",
+          "name": "images",
+          "shape": 3,
+          "type": "IMAGE"
+        }
+      ],
+      "title": "TIO JOTA | ANTES E DEPOIS — Comparativo",
+      "properties": {
+        "comparer_mode": "Slide",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        [
+          {
+            "name": "A",
+            "selected": true,
+            "url": "/view?filename=rgthree.compare._temp_csnba_00001_xrqcu_1790137399.jpg&type=temp&subfolder=&rand=0.03086119300954504&Rh-Comfy-Auth=eyJ1c2VySWQiOiI1MzIyOWMyOWQ2MWNhNmRkMDE4YzQ0ZmVlOGU0MmI0NyIsInNpZ25FeHBpcmUiOjE3OTA3NDE4NTc3NzAsInRzIjoxNzkwMTM3MDU3NzcwLCJzaWduIjoiZDk1NjgyZTQ1OTgzZjQyNDhjZDgxZTE3OWE3Y2I1ZDMifQ==&Rh-Identify=53229c29d61ca6dd018c44fee8e42b47"
+          },
+          {
+            "name": "B",
+            "selected": true,
+            "url": "/view?filename=rgthree.compare._temp_csnba_00002_rphqm_1790137402.jpg&type=temp&subfolder=&rand=0.8064085897090323&Rh-Comfy-Auth=eyJ1c2VySWQiOiI1MzIyOWMyOWQ2MWNhNmRkMDE4YzQ0ZmVlOGU0MmI0NyIsInNpZ25FeHBpcmUiOjE3OTA3NDE4NTc3NzAsInRzIjoxNzkwMTM3MDU3NzcwLCJzaWduIjoiZDk1NjgyZTQ1OTgzZjQyNDhjZDgxZTE3OWE3Y2I1ZDMifQ==&Rh-Identify=53229c29d61ca6dd018c44fee8e42b47"
+          }
+        ]
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#3A1400"
+    },
+    {
+      "id": 60,
+      "type": "FastNodeBypasser",
+      "pos": [
+        -1928.955078125,
+        396.13214111328125
+      ],
+      "size": [
+        322.0506591796875,
+        226.43531799316406
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 40,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "bypass_node_3",
+          "name": "bypass_node_3",
+          "type": "*",
+          "link": 426
+        },
+        {
+          "label": "bypass_node_2",
+          "name": "bypass_node_2",
+          "type": "*"
+        }
+      ],
+      "outputs": [],
+      "title": "🔥 TIO JOTA — MODO +18 🔥",
+      "properties": {
+        "Node name for S&R": "FastNodeBypasser",
+        "matchTitle": "",
+        "sort": "position",
+        "customSortAlphabet": "",
+        "toggleRestriction": "default",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        false
+      ],
+      "color": "#8A2B00",
+      "bgcolor": "#220800"
+    },
+    {
+      "id": 238,
+      "type": "FastNodeBypasser",
+      "pos": [
+        -1566.723876953125,
+        396.6972961425781
+      ],
+      "size": [
+        333.22381591796875,
+        226.39505004882812
+      ],
+      "flags": {
+        "pinned": true,
+        "collapsed": false
+      },
+      "order": 41,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "bypass_node_1",
+          "name": "bypass_node_1",
+          "type": "*",
+          "link": 422
+        },
+        {
+          "label": "bypass_node_2",
+          "name": "bypass_node_2",
+          "type": "*",
+          "link": 425
+        },
+        {
+          "label": "bypass_node_5",
+          "name": "bypass_node_5",
+          "type": "*",
+          "link": 5667
+        },
+        {
+          "label": "bypass_node_6",
+          "name": "bypass_node_6",
+          "type": "*",
+          "link": 5668
+        },
+        {
+          "label": "bypass_node_7",
+          "name": "bypass_node_7",
+          "type": "*"
+        }
+      ],
+      "outputs": [],
+      "title": "📷 TIO JOTA — MODO NORMAL 📷",
+      "properties": {
+        "Node name for S&R": "FastNodeBypasser",
+        "matchTitle": "",
+        "sort": "position",
+        "customSortAlphabet": "",
+        "toggleRestriction": "default",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "color": "#5A2200",
+      "bgcolor": "#160800"
+    },
+    {
+      "id": 23,
+      "type": "LoadImage",
+      "pos": [
+        -1075.0023193359375,
+        219.31924438476562
+      ],
+      "size": [
+        544.3673706054688,
+        811.9893188476562
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          }
+        },
+        {
+          "label": "upload",
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            80,
+            86
+          ]
+        },
+        {
+          "label": "MASK",
+          "name": "MASK",
+          "type": "MASK"
+        }
+      ],
+      "title": "TIO JOTA | ROSTO + CABELO DA SUA MODELO",
+      "properties": {
+        "Node name for S&R": "LoadImage",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "509e44333f083424834a4ac48f4ecbc7f17d8714f36cd2f515b2300f515d76e6.avif",
+        "image"
+      ],
+      "color": "#4A1B00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 17,
+      "type": "LoadImage",
+      "pos": [
+        -497.4327087402344,
+        217.32113647460938
+      ],
+      "size": [
+        548.2442016601562,
+        814.3495483398438
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "image",
+          "name": "image",
+          "type": "COMBO",
+          "widget": {
+            "name": "image"
+          }
+        },
+        {
+          "label": "upload",
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "IMAGE",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            5714
+          ]
+        },
+        {
+          "label": "MASK",
+          "name": "MASK",
+          "type": "MASK"
+        }
+      ],
+      "title": "TIO JOTA | IMAGEM DE REFERÊNCIA",
+      "properties": {
+        "Node name for S&R": "LoadImage",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "5997e3b86374e04639eb4e09a6f922ddc53edf705da790abad9140900444b09a.jpg",
+        "image"
+      ],
+      "color": "#4A1B00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 348,
+      "type": "SaveImageAdvanced",
+      "pos": [
+        3083.3984375,
+        68.5155029296875
+      ],
+      "size": [
+        210,
+        342
+      ],
+      "flags": {
+        "collapsed": false,
+        "pinned": true
+      },
+      "order": 43,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 6593
+        },
+        {
+          "label": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        },
+        {
+          "label": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE"
+        }
+      ],
+      "title": "🔥 TIO JOTA SAVE",
+      "properties": {
+        "Node name for S&R": "SaveImageAdvanced",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "TIO_JOTA",
+        "png",
+        "8-bit",
+        "sRGB"
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    },
+    {
+      "id": 349,
+      "type": "SaveImage",
+      "pos": [
+        2777.200927734375,
+        66.63574981689453
+      ],
+      "size": [
+        283.4618835449219,
+        398.3562927246094
+      ],
+      "flags": {
+        "pinned": true
+      },
+      "order": 44,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 6594
+        },
+        {
+          "label": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "label": "image_urls",
+          "name": "image_urls",
+          "type": "STRING"
+        },
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE"
+        }
+      ],
+      "title": "🔥 TIO JOTA SAVE IMAGE",
+      "properties": {
+        "Node name for S&R": "SaveImage",
+        "widget_ue_connectable": {}
+      },
+      "widgets_values": [
+        "TIO_JOTA"
+      ],
+      "color": "#FF5A00",
+      "bgcolor": "#140700"
+    }
+  ],
+  "links": [
+    [
+      43,
+      9,
+      0,
+      5,
+      0,
+      "NOISE"
+    ],
+    [
+      44,
+      11,
+      0,
+      5,
+      1,
+      "GUIDER"
+    ],
+    [
+      45,
+      8,
+      0,
+      5,
+      2,
+      "SAMPLER"
+    ],
+    [
+      46,
+      7,
+      0,
+      5,
+      3,
+      "SIGMAS"
+    ],
+    [
+      47,
+      13,
+      0,
+      5,
+      4,
+      "LATENT"
+    ],
+    [
+      48,
+      5,
+      0,
+      6,
+      0,
+      "LATENT"
+    ],
+    [
+      49,
+      10,
+      0,
+      6,
+      1,
+      "VAE"
+    ],
+    [
+      50,
+      19,
+      0,
+      7,
+      1,
+      "INT"
+    ],
+    [
+      51,
+      19,
+      1,
+      7,
+      2,
+      "INT"
+    ],
+    [
+      52,
+      4,
+      0,
+      11,
+      0,
+      "MODEL"
+    ],
+    [
+      53,
+      24,
+      0,
+      11,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      54,
+      26,
+      0,
+      11,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      55,
+      16,
+      0,
+      12,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      56,
+      18,
+      0,
+      12,
+      1,
+      "LATENT"
+    ],
+    [
+      57,
+      19,
+      0,
+      13,
+      0,
+      "INT"
+    ],
+    [
+      58,
+      19,
+      1,
+      13,
+      1,
+      "INT"
+    ],
+    [
+      59,
+      3,
+      0,
+      15,
+      0,
+      "CLIP"
+    ],
+    [
+      60,
+      15,
+      0,
+      16,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      61,
+      36,
+      0,
+      18,
+      0,
+      "IMAGE"
+    ],
+    [
+      62,
+      10,
+      0,
+      18,
+      1,
+      "VAE"
+    ],
+    [
+      63,
+      36,
+      0,
+      19,
+      0,
+      "IMAGE"
+    ],
+    [
+      64,
+      15,
+      0,
+      20,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      65,
+      18,
+      0,
+      20,
+      1,
+      "LATENT"
+    ],
+    [
+      67,
+      20,
+      0,
+      24,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      68,
+      25,
+      0,
+      24,
+      1,
+      "LATENT"
+    ],
+    [
+      69,
+      35,
+      0,
+      25,
+      0,
+      "IMAGE"
+    ],
+    [
+      70,
+      10,
+      0,
+      25,
+      1,
+      "VAE"
+    ],
+    [
+      71,
+      12,
+      0,
+      26,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      72,
+      25,
+      0,
+      26,
+      1,
+      "LATENT"
+    ],
+    [
+      73,
+      36,
+      0,
+      27,
+      0,
+      "IMAGE"
+    ],
+    [
+      80,
+      23,
+      0,
+      44,
+      0,
+      "IMAGE"
+    ],
+    [
+      81,
+      36,
+      0,
+      44,
+      1,
+      "IMAGE"
+    ],
+    [
+      83,
+      44,
+      0,
+      45,
+      0,
+      "Reel"
+    ],
+    [
+      85,
+      56,
+      0,
+      35,
+      0,
+      "IMAGE"
+    ],
+    [
+      86,
+      23,
+      0,
+      56,
+      0,
+      "IMAGE"
+    ],
+    [
+      421,
+      36,
+      0,
+      44,
+      2,
+      "IMAGE"
+    ],
+    [
+      422,
+      36,
+      0,
+      238,
+      0,
+      "*"
+    ],
+    [
+      424,
+      6,
+      0,
+      239,
+      0,
+      "*"
+    ],
+    [
+      425,
+      46,
+      0,
+      238,
+      1,
+      "*"
+    ],
+    [
+      426,
+      239,
+      0,
+      60,
+      0,
+      "*"
+    ],
+    [
+      5667,
+      27,
+      0,
+      238,
+      2,
+      "*"
+    ],
+    [
+      5668,
+      240,
+      0,
+      238,
+      3,
+      "*"
+    ],
+    [
+      5714,
+      17,
+      0,
+      36,
+      0,
+      "IMAGE"
+    ],
+    [
+      5715,
+      6,
+      0,
+      27,
+      1,
+      "IMAGE"
+    ],
+    [
+      5716,
+      6,
+      0,
+      240,
+      0,
+      "IMAGE"
+    ],
+    [
+      5717,
+      45,
+      0,
+      46,
+      0,
+      "IMAGE"
+    ],
+    [
+      6587,
+      343,
+      0,
+      344,
+      0,
+      "*"
+    ],
+    [
+      6588,
+      344,
+      0,
+      345,
+      0,
+      "IMAGE"
+    ],
+    [
+      6589,
+      345,
+      0,
+      339,
+      0,
+      "*"
+    ],
+    [
+      6590,
+      340,
+      0,
+      341,
+      0,
+      "*"
+    ],
+    [
+      6592,
+      346,
+      0,
+      347,
+      0,
+      "IMAGE"
+    ],
+    [
+      6593,
+      347,
+      0,
+      348,
+      0,
+      "IMAGE"
+    ],
+    [
+      6594,
+      347,
+      0,
+      349,
+      0,
+      "IMAGE"
+    ],
+    [
+      6600,
+      6,
+      0,
+      342,
+      0,
+      "IMAGE"
+    ],
+    [
+      6601,
+      6,
+      0,
+      346,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 2,
+      "title": "🔥 TIO JOTA — FACE SWAP | Flux 2 + RMBG 2.0",
+      "bounding": [
+        -1175.1917724609375,
+        40.50315856933594,
+        3920.8994140625,
+        1738.8160400390625
+      ],
+      "color": "#FF5A00",
+      "font_size": 50,
+      "flags": {
+        "pinned": true
+      }
+    }
+  ],
+  "config": {},
+  "extra": {
+    "links_added_by_ue": [],
+    "KKvideo_latentpreview": false,
+    "branding_version": "4.0",
+    "0246.VERSION": [
+      0,
+      0,
+      4
+    ],
+    "workflow_name": "TIO JOTA — FACE SWAP FREE CABELO",
+    "workflow_description": "Workflow Face Swap com tema oficial TIO JOTA, incluindo sistema completo de saída, decodificação, modo Free, identidade preto + laranja e integração com a imagem final.",
+    "VHS_latentpreview": false,
+    "ds": {
+      "scale": 0.3073560549142829,
+      "offset": [
+        401.713209150673,
+        505.0892968487682
+      ]
+    },
+    "VHS_KeepIntermediate": true,
+    "workflow_version": "1.0",
+    "customized_by": "TIO JOTA",
+    "ue_links": [],
+    "VHS_MetadataImage": true,
+    "KKvideo_latentpreviewrate": 0,
+    "decoder_password": "tiktokotiojota",
+    "pixaromaGroups": [],
+    "theme_name": "TIO JOTA",
+    "whatsapp_group": "https://chat.whatsapp.com/CHONqtJLuu28OIxEWD5raS",
+    "workflow_author": "TIO JOTA",
+    "VHS_latentpreviewrate": 0,
+    "frontendVersion": "1.23.0",
+    "brand": "TIO JOTA",
+    "tio_jota_system": {
+      "final_image_output": 0,
+      "installed": true,
+      "password": "tiktokotiojota",
+      "filename_prefix": "TIO_JOTA",
+      "system_nodes": [
+        339,
+        340,
+        341,
+        342,
+        343,
+        344,
+        345,
+        346,
+        347,
+        348,
+        349,
+        350
+      ],
+      "set_output_node": 342,
+      "duck_hide_node": 346,
+      "whatsapp_group": "https://chat.whatsapp.com/CHONqtJLuu28OIxEWD5raS",
+      "theme": "preto + laranja",
+      "final_image_source_node": 6,
+      "original_workflow_preserved": true
+    },
+    "theme_palette": {
+      "note": "#FF6A00",
+      "normal": "#5A2200",
+      "accent2": "#FF7B1A",
+      "normal_bg": "#160800",
+      "body2": "#2A0D00",
+      "body": "#140700",
+      "accent": "#FF5A00",
+      "input": "#4A1B00",
+      "input_bg": "#140700",
+      "header": "#3A1400",
+      "adult_bg": "#220800",
+      "note_bg": "#2B1200",
+      "adult": "#8A2B00"
+    }
+  },
+  "version": 0.4
+}

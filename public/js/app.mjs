@@ -69,7 +69,7 @@ import {procurarBotao} from './story-botao.mjs?v=1';
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
-import { vFerramentas } from "./ferramentas-view.mjs?v=4";
+import { vFerramentas } from "./ferramentas-view.mjs?v=5";
 
 // Área privada: Painel, Hydra Priv, Remarketing, Machine Studio e Bot Telegram
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.
@@ -148,7 +148,7 @@ const S = {
   },
   storiesFila: [], storyAgendamentos: [], storyAgendamentosErro: "",
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, transacoes:null, transacoesDias:7, transacoesFiltro:"todos", ftCat:"todas", ftBib:null, ftBusca:"", ftLimite:24, remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
+  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, transacoes:null, transacoesDias:7, transacoesFiltro:"todos", ftCat:"todas", ftAba:"prompts", ftBib:null, ftWf:null, ftBusca:"", ftLimite:24, remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -277,6 +277,17 @@ async function carregarFerramentas(){
     if(!Array.isArray(j.itens)||!j.itens.length) throw new Error("A biblioteca veio vazia.");
     if(S.ftBib===pedido) S.ftBib={itens:j.itens, cats:Array.isArray(j.cats)?j.cats:[]};
   } catch(e){ if(S.ftBib===pedido) S.ftBib={erro:e.message||"Falha ao carregar a biblioteca de prompts."}; }
+  if(S.aba==="ferramentas") render();
+}
+async function carregarWorkflows(){
+  const pedido={carregando:true}; S.ftWf=pedido; render();
+  try {
+    const r=await fetch("/workflows.json");
+    if(!r.ok) throw new Error("Os workflows responderam "+r.status+".");
+    const j=await r.json();
+    if(!Array.isArray(j.itens)||!j.itens.length) throw new Error("Nenhum workflow disponível.");
+    if(S.ftWf===pedido) S.ftWf={itens:j.itens};
+  } catch(e){ if(S.ftWf===pedido) S.ftWf={erro:e.message||"Falha ao carregar os workflows."}; }
   if(S.aba==="ferramentas") render();
 }
 function rmLer(){const dono="foxpriv-rm-"+(S.loginUsuario?.id||"local");if(!S.rmModelos){try{S.rmModelos=JSON.parse(lerLocal(dono+"-msg")||"{}");}catch{S.rmModelos={};}}if(!S.rmFeitos){try{S.rmFeitos=JSON.parse(lerLocal(dono+"-feitos")||"{}");}catch{S.rmFeitos={};}}return dono;}
@@ -2561,6 +2572,7 @@ if (S.aba === "proxies") montarProxies(S, aviso, api);
   if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();
   if(S.aba==="transacoes" && S.transacoes===null)carregarTransacoes();
   if(S.aba==="ferramentas" && S.ftBib===null)carregarFerramentas();
+  if(S.aba==="ferramentas" && S.ftAba==="workflows" && S.ftWf===null)carregarWorkflows();
   if(S.aba==="redirecionador")redirecionadorPainel.garantir();else redirecionadorPainel.sair();
   if(S.aba==="remarketing" && S.remarketing===null)carregarRemarketing();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
@@ -2673,6 +2685,32 @@ document.addEventListener("click", async (ev) => {
   if (a === "ftBuscar") { S.ftBusca = String(document.getElementById("ftBusca")?.value || "").trim(); S.ftLimite = 24; render(); return; }
   if (a === "ftLimparBusca") { S.ftBusca = ""; S.ftLimite = 24; render(); return; }
   if (a === "ftRecarregar") { S.ftBib = null; return carregarFerramentas(); }
+  if (a === "ftAba") { S.ftAba = el.dataset.ftAba === "workflows" ? "workflows" : "prompts"; render(); return; }
+  if (a === "wfRecarregar") { S.ftWf = null; return carregarWorkflows(); }
+  if (a === "copiarWorkflow") return comBotao(el, async () => {
+    const arquivo = String(el.dataset.arquivo || "");
+    if (!/^workflows\/[a-z0-9.-]+\.json$/.test(arquivo)) throw new Error("Workflow inválido.");
+    const r = await fetch("/" + arquivo, { cache: "no-store" });
+    if (!r.ok) throw new Error("O workflow respondeu " + r.status + ".");
+    const texto = await r.text();
+    if (!texto.trim()) throw new Error("Workflow vazio.");
+    let copiou = false;
+    if (navigator.clipboard?.writeText) {
+      // Aba em segundo plano pode deixar a promessa pendurada: corre contra o relógio e cai no fallback.
+      try { await Promise.race([navigator.clipboard.writeText(texto).then(() => { copiou = true; }), new Promise((_, rejeitar) => setTimeout(() => rejeitar(new Error("tempo")), 1200))]); } catch {}
+    }
+    if (!copiou) {
+      const area = document.createElement("textarea");
+      area.value = texto; area.setAttribute("readonly", ""); area.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.append(area); area.select();
+      try { copiou = document.execCommand("copy"); } catch { copiou = false; }
+      area.remove();
+    }
+    if (!copiou) throw new Error("Não foi possível copiar o workflow. Baixe o JSON manualmente.");
+    el.classList.add("ft-copiado");
+    setTimeout(() => el.classList.remove("ft-copiado"), 1600);
+    aviso("Workflow copiado. Importe no ComfyUI ou RunningHub.");
+  });
   if(a==="conectarIntegracaoRede")return comBotao(el,async()=>{const r=await api("integracoes/conectar",{metodo:"POST",corpo:{id:el.dataset.integracao,rede:el.dataset.rede}});const url=new URL(r.url);if(url.protocol!=="https:")throw Error("O provedor não devolveu uma conexão HTTPS.");location.assign(url.toString());});
   if (a === "atualizarIntegracao") return comBotao(el,async()=>{await api("integracoes/atualizar",{metodo:"POST",corpo:{id:el.dataset.integracao}});await carregarIntegracoes();await carregar();render();aviso("Contas da integração atualizadas.");});
   if (a === "cancelarRemocaoIntegracao") { el.closest("dialog")?.remove(); return; }

@@ -76,11 +76,111 @@ function topo(total, qtdCats, esc) {
   </section>`;
 }
 
+const ETAPAS_WF = [
+  ["Escolha o workflow", "Cada cartão é um fluxo do ComfyUI/RunningHub pronto: veja os nós e o tamanho antes de baixar."],
+  ["Copie ou baixe", "Copie o JSON para a área de transferência ou baixe o arquivo. O conteúdo vai inteiro, sem alterações."],
+  ["Importe e rode", "Abra no ComfyUI ou importe no RunningHub, conecte os modelos e os custom nodes citados nas notas do fluxo."],
+];
+
+const SUBABAS = [
+  ["prompts", "Prompt de IA +18"],
+  ["workflows", "Workflows"],
+];
+
+function abasFerramentas(atual, nPrompts, nWf, esc) {
+  return `<nav class="ft-subabas" aria-label="Seções de Ferramentas">${SUBABAS.map(([id, nome]) => {
+    const n = id === "prompts" ? nPrompts : nWf;
+    return `<button type="button" class="ft-subaba" data-acao="ftAba" data-ft-aba="${id}" aria-pressed="${atual === id}">${esc(nome)}${n ? ` <b>${n}</b>` : ""}</button>`;
+  }).join("")}</nav>`;
+}
+
+function topoWorkflows(total, esc) {
+  const selos = [
+    total ? `${total} workflows` : "8 workflows",
+    "ComfyUI · RunningHub",
+    "JSON original",
+  ];
+  return `<header class="ft-topo">
+    <div class="ft-topo-txt">
+      <span class="ft-eyebrow">FERRAMENTAS / WORKFLOWS</span>
+      <h1>Fluxo pronto é <em>atalho</em>.</h1>
+      <p>Workflows em JSON prontos para copiar ou baixar e importar no seu ambiente. Cada cartão diz quantos nós o fluxo tem e o que ele entrega.</p>
+      <div class="ft-acoes">${selos.map((s) => `<span class="ft-selo">${s}</span>`).join("")}</div>
+    </div>
+    <div class="ft-cena" aria-hidden="true">${mascote("ideia", 100, "ft-bot-grande")}${mascote("acervo", 64, "ft-bot-par")}<span class="ft-fala">Copie, importe, rode.</span></div>
+  </header>
+
+  <section class="ft-como" aria-label="Como usar um workflow">
+    ${ETAPAS_WF.map(([t, d], i) => `<div class="ft-passo"><span class="ft-passo-n">0${i + 1}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join("")}
+  </section>`;
+}
+
+function cartaoWorkflow(w, esc) {
+  const arquivo = String(w.arquivo || "").replace(/^\/+/, "");
+  const href = "/" + arquivo.split("/").map(encodeURIComponent).join("/");
+  const nomeArquivo = arquivo.split("/").pop() || "workflow.json";
+  const tamanho = Number(w.bytes) > 0 ? `${(Number(w.bytes) / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} KB` : "";
+  const meta = ["ComfyUI", w.nodes ? `${Number(w.nodes)} nós` : "", tamanho].filter(Boolean).join(" · ");
+  const iconeBaixar = '<span class="ft-copiar-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg></span>';
+  return `<article class="wf-card" data-workflow="${esc(w.id)}">
+    <div class="wf-topo">
+      <span class="wf-selo" data-cat="${esc(w.cat || "")}">${esc(w.cat || "Workflow")}</span>
+      <span class="wf-meta">${esc(meta)}</span>
+    </div>
+    <div class="wf-corpo">
+      <h3>${esc(w.nome || w.id)}</h3>
+      <p>${esc(w.descricao || "")}</p>
+    </div>
+    <div class="wf-acoes">
+      <button type="button" class="btn prim wf-copiar" data-acao="copiarWorkflow" data-arquivo="${esc(arquivo)}">${iconeCopiar()}Copiar workflow</button>
+      <a class="btn wf-baixar" href="${esc(href)}" download="${esc(nomeArquivo)}">${iconeBaixar}Baixar JSON</a>
+    </div>
+  </article>`;
+}
+
 export function vFerramentas(S, esc) {
   const bib = S.ftBib;
+  const wf = S.ftWf;
+  const sub = S.ftAba === "workflows" ? "workflows" : "prompts";
+  const totalPrompts = bib && Array.isArray(bib.itens) ? bib.itens.length : 551;
+  const totalWf = wf && Array.isArray(wf.itens) ? wf.itens.length : 8;
+  const abas = abasFerramentas(sub, totalPrompts, totalWf, esc);
+
+  if (sub === "workflows") {
+    if (!wf || wf.carregando)
+      return `<div class="ft">
+        ${topoWorkflows(0, esc)}
+        ${abas}
+        <section class="ft-estado" role="status" aria-live="polite">
+          <span class="ft-spin" aria-hidden="true"></span>
+          <div><b>Carregando os workflows…</b><p>Abrindo a lista de fluxos em JSON.</p></div>
+        </section>
+      </div>`;
+
+    if (wf.erro)
+      return `<div class="ft">
+        ${topoWorkflows(0, esc)}
+        ${abas}
+        <section class="ft-estado ft-erro" role="alert">
+          <div><b>Não foi possível abrir os workflows.</b><p>${esc(wf.erro)}</p></div>
+          <button type="button" class="btn prim" data-acao="wfRecarregar">Tentar de novo</button>
+        </section>
+      </div>`;
+
+    const workflows = Array.isArray(wf.itens) ? wf.itens : [];
+    return `<div class="ft">
+      ${topoWorkflows(workflows.length, esc)}
+      ${abas}
+      <p class="ft-contagem" role="status">Mostrando ${workflows.length} de ${workflows.length} workflows</p>
+      <div class="wf-grade">${workflows.map((w) => cartaoWorkflow(w, esc)).join("")}</div>
+      <p class="ft-nota">Os arquivos vão completos: o botão Copiar workflow põe o JSON inteiro na área de transferência e Baixar JSON salva o arquivo original. Modelos e custom nodes rodam no seu ComfyUI ou RunningHub.</p>
+    </div>`;
+  }
+
   if (!bib || bib.carregando)
     return `<div class="ft">
       ${topo(0, 0, esc)}
+      ${abas}
       <section class="ft-estado" role="status" aria-live="polite">
         <span class="ft-spin" aria-hidden="true"></span>
         <div><b>Carregando a biblioteca…</b><p>Abrindo o catálogo de prompts e as prévias.</p></div>
@@ -90,6 +190,7 @@ export function vFerramentas(S, esc) {
   if (bib.erro)
     return `<div class="ft">
       ${topo(0, 0, esc)}
+      ${abas}
       <section class="ft-estado ft-erro" role="alert">
         <div><b>Não foi possível abrir a biblioteca de prompts.</b><p>${esc(bib.erro)}</p></div>
         <button type="button" class="btn prim" data-acao="ftRecarregar">Tentar de novo</button>
@@ -121,6 +222,7 @@ export function vFerramentas(S, esc) {
 
   return `<div class="ft">
     ${topo(itens.length, cats.length, esc)}
+    ${abas}
     <div class="ft-filtros">
       <label class="ft-campo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>

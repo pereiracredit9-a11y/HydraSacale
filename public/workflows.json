@@ -1,0 +1,77 @@
+{
+  "total": 8,
+  "itens": [
+    {
+      "id": "remover-roupas-free-2.0",
+      "nome": "Remover Roupas Free 2.0",
+      "cat": "+18",
+      "descricao": "Remove as roupas da foto da modelo com Flux 2 Klein e LoRA +18. Mostra o resultado final antes do loop e exporta pelo decoder indicado nas notas do fluxo.",
+      "arquivo": "workflows/remover-roupas-free-2.0.json",
+      "nodes": 40,
+      "bytes": 47646
+    },
+    {
+      "id": "faceswap-klein-loop",
+      "nome": "Face Swap Klein Loop",
+      "cat": "Face Swap",
+      "descricao": "Troca de rosto com Flux 2 Klein em loop: usa a foto de referência como identidade e repete a geração até você cancelar. Importe o subgraph no ComfyUI.",
+      "arquivo": "workflows/faceswap-klein-loop.json",
+      "nodes": 37,
+      "bytes": 79546
+    },
+    {
+      "id": "faceswap-free",
+      "nome": "FaceSwap Free",
+      "cat": "Face Swap",
+      "descricao": "Face swap com Flux 2 + RMBG 2.0. Tem switches para imagem normal ou +18, máscara de rosto, remoção de fundo e recorte por proporção.",
+      "arquivo": "workflows/faceswap-free.json",
+      "nodes": 45,
+      "bytes": 70325
+    },
+    {
+      "id": "foto-modelo-preview-loop",
+      "nome": "Foto Modelo Preview Loop",
+      "cat": "Foto / Preview",
+      "descricao": "Gera a foto da modelo a partir da foto de referência (opcional) com Flux 2 Klein e mostra o resultado final antes do loop. Tem controles K7 e exportação.",
+      "arquivo": "workflows/foto-modelo-preview-loop.json",
+      "nodes": 39,
+      "bytes": 46038
+    },
+    {
+      "id": "video-upscale-ultra",
+      "nome": "Vídeo Upscale Ultra",
+      "cat": "Vídeo",
+      "descricao": "Faz upscale de vídeo com SeedVR2 7B (1080 ou 1440 no lado menor) e RIFE 60 fps opcional. Por padrão carrega até 450 frames (15 s a 30 fps).",
+      "arquivo": "workflows/video-upscale-ultra.json",
+      "nodes": 14,
+      "bytes": 35016
+    },
+    {
+      "id": "wan22-animate-rapido-loop",
+      "nome": "Wan 2.2 Animate Rápido Loop",
+      "cat": "Vídeo",
+      "descricao": "Anima a foto de uma modelo usando pose e expressão de um vídeo de referência com Wan 2.2 Animate em 4 steps e CFG 1. Mostra o vídeo final antes do loop.",
+      "arquivo": "workflows/wan22-animate-rapido-loop.json",
+      "nodes": 166,
+      "bytes": 271075
+    },
+    {
+      "id": "workflow-a-wan22-troca-video",
+      "nome": "Wan 2.2 — Troca de Personagem no Vídeo",
+      "cat": "Vídeo",
+      "descricao": "Troca o personagem de um vídeo-fonte pela foto da modelo preservando cena, luz e roupa (modo Mix). Inclui extensão de +4,8 s e preview em loop.",
+      "arquivo": "workflows/workflow-a-wan22-troca-video.json",
+      "nodes": 62,
+      "bytes": 92761
+    },
+    {
+      "id": "workflow-b-wan22-foto-para-video",
+      "nome": "Wan 2.2 — Foto para Vídeo",
+      "cat": "Vídeo",
+      "descricao": "Transforma uma foto de referência em vídeo com Wan 2.2 14B I2V (workflow oficial Comfy-Org achatado para RunningHub), com LoRA 4 steps e MP4 em loop.",
+      "arquivo": "workflows/workflow-b-wan22-foto-para-video.json",
+      "nodes": 38,
+      "bytes": 63382
+    }
+  ]
+}
