@@ -1,29 +1,19 @@
-import {CATEGORIAS, PROMPTS} from "./ferramentas-dados.mjs?v=1";
-import {mascote} from "./mascote.mjs?v=4.191.0";
-// Ferramentas de imagem: prompts prontos, com o modelo indicado, dica de uso e botão de copiar.
-const CENAS = {
-  "retrato-estudio": '<circle cx="12" cy="9" r="3.6"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/><path d="M3.5 5.5h4M16.5 5.5h4"/>',
-  "produto-perfume": '<path d="M9 8h6v11a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/><path d="M10.5 8V5.5h3V8M10 3h4"/>',
-  "rua-flash": '<path d="M3 20h18"/><path d="M6 20V9l4-3v14M14 20V7l4 3v10"/><path d="M8 11h.01M16 12h.01"/>',
-  "cafe-flatlay": '<path d="M4 8h11v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M15 10h2.5a2.5 2.5 0 0 1 0 5H15M7 3v2M11 3v2"/>',
-  "moda-editorial": '<path d="M12 3 8 5 4 8l2 3 2-1v11h8V10l2 1 2-3-4-3z"/><path d="M9 5a3 3 0 0 0 6 0"/>',
-  "comida-ad": '<path d="M4 9a8 8 0 0 1 16 0"/><path d="M4 12h16M5 16h14M7 20h10"/>',
-  "academia": '<path d="M4 9v6M8 7v10M16 7v10M20 9v6M8 12h8"/>',
-  "pet-estudio": '<circle cx="8" cy="7" r="2"/><circle cx="16" cy="7" r="2"/><circle cx="5.5" cy="13" r="1.8"/><circle cx="18.5" cy="13" r="1.8"/><path d="M12 11.5c2.6 0 4.6 2 4.6 4.2 0 2.3-2 4.3-4.6 4.3s-4.6-2-4.6-4.3c0-2.2 2-4.2 4.6-4.2Z"/>',
-  "imovel": '<path d="M3 11 12 4l9 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>',
-  "viagem": '<path d="M3 20c4-1 6-5 9-5s4 3 9 2"/><path d="M12 3c3 2 5 4 5 7 0 2-2 3-2 5M12 3C9 5 7 7 7 10c0 2 2 3 2 5"/>',
-  "3d-personagem": '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
-  "antes-depois": '<path d="M12 3v18"/><path d="M4 8h5v8H4zM15 8h5v8h-5z" opacity=".55"/>',
-};
+import {mascote} from "./mascote.mjs?v=4.191.1";
+// Ferramentas: biblioteca de prompts de imagem. Cada cartão traz a foto de referência,
+// o prompt completo e o botão de copiar; as categorias filtram o catálogo inteiro.
+// O catálogo vive em /dados/biblioteca-prompts.json e as capas no bucket público
+// biblioteca-prompts do Supabase (arquivo <id>.webp, 640x800).
+export const BASE_FOTOS = "https://eanjhddndyumninadcbt.supabase.co/storage/v1/object/public/biblioteca-prompts/";
+export const POR_PAGINA = 24;
+export const fotoDoPrompt = (id) => `${BASE_FOTOS}${encodeURIComponent(id)}.webp`;
+
 const ETAPAS = [
-  ["Abrir o modelo", "Gemini, ChatGPT, Nano Banana, Flux ou Midjourney. A etiqueta de cada cartão diz para qual ele foi escrito."],
-  ["Anexar a foto", "Só quando o cartão pede referência. Uma foto nítida de frente, com boa luz, dá muito mais certo."],
-  ["Colar e gerar", "Toque em Copiar prompt, cole no campo do modelo e troque o que estiver entre [colchetes] pelo seu."],
+  ["Escolha o prompt", "Filtre pela categoria ou busque por palavra e abra o cartão da foto que você quer entregar."],
+  ["Copie o prompt", "Toque em Copiar prompt. O texto inteiro vai para a área de transferência, pronto para colar no seu modelo."],
+  ["Anexe a referência", "Quando o prompt pedir REFERENCE IMAGE, anexe uma foto de rosto ou de produto nítida e bem iluminada."],
 ];
-// Cada cartão é um case completo: a foto do resultado, o prompt que gerou e o botão de copiar.
-// A foto é gerada com o próprio prompt (Flux) e vive em /img/biblioteca/<id>.jpg; sem foto,
-// o bonequinho do Estúdio aparece no lugar — nada de quadrado quebrado.
-const FOTO = (p) => `/img/biblioteca/${p.id}.jpg`;
+
+// Capa que não carrega não vira quadrado quebrado: o bonequinho do Estúdio entra no lugar.
 if (typeof document !== "undefined")
   document.addEventListener(
     "error",
@@ -35,49 +25,116 @@ if (typeof document !== "undefined")
     },
     true
   );
-function cartao(p, esc) {
-  const dica = p.dica ? `<p class="ft-dica"><b>Dica</b> ${esc(p.dica)}</p>` : "";
-  return `<article class="ft-card" data-prompt="${esc(p.texto)}">
-    <div class="ft-capa" style="--ft-cor:${p.cor}">
-      <span class="ft-capa-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${CENAS[p.id] || CENAS["3d-personagem"]}</svg></span>
-      ${mascote(p.forma, 96, "ft-capa-bot")}
-      <img class="ft-foto" src="${FOTO(p)}" alt="Resultado de exemplo do prompt ${esc(p.titulo)}" loading="lazy" decoding="async" width="832" height="1040">
-      <span class="ft-modelo">${esc(p.modelo)}</span>
-      ${p.usaFoto ? '<span class="ft-foto-selo">usa sua foto</span>' : ""}
+
+// Filtro usado pela tela e pelos testes: categoria (ou "todas") + busca sem caixa.
+export function filtrarPrompts(itens, cat, busca) {
+  const q = String(busca || "").trim().toLowerCase();
+  return (itens || []).filter((p) => {
+    if (cat && cat !== "todas" && p.cat !== cat) return false;
+    if (!q) return true;
+    return String(p.texto || "").toLowerCase().includes(q) || String(p.cat || "").toLowerCase().includes(q);
+  });
+}
+
+function iconeCopiar() {
+  return '<span class="ft-copiar-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14"/></svg></span>';
+}
+
+function cartao(p, esc, etiqueta) {
+  return `<article class="ft-card" data-prompt="${esc(p.texto)}" data-id="${esc(p.id)}">
+    <div class="ft-capa">
+      ${mascote("acervo", 84, "ft-capa-bot")}
+      <img class="ft-foto" src="${fotoDoPrompt(p.id)}" alt="Prévia do prompt ${esc(etiqueta)}" loading="lazy" decoding="async" width="640" height="800">
+      <span class="ft-selo-cat">${esc(etiqueta)}</span>
     </div>
     <div class="ft-corpo">
-      <span class="ft-cat">${esc((CATEGORIAS.find(c => c[0] === p.cat) || [, p.cat])[1])}</span>
-      <h2>${esc(p.titulo)}</h2>
-      <p class="ft-resumo">${esc(p.resumo)}</p>
-      ${dica}
-      <details class="ft-prompt"><summary>Ver prompt completo</summary><pre>${esc(p.texto)}</pre></details>
-      <button type="button" class="btn prim ft-copiar" data-acao="copiarPrompt"><span class="ft-copiar-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14"/></svg></span>Copiar prompt</button>
+      <span class="ft-cat">${esc(etiqueta)}</span>
+      <pre class="ft-texto">${esc(p.texto)}</pre>
+      <button type="button" class="btn prim ft-copiar" data-acao="copiarPrompt">${iconeCopiar()}Copiar prompt</button>
     </div>
   </article>`;
 }
-export function vFerramentas(S, esc) {
-  const cat = CATEGORIAS.some(c => c[0] === S.ftCat) ? S.ftCat : "todas";
-  const lista = cat === "todas" ? PROMPTS : PROMPTS.filter(p => p.cat === cat);
-  return `<div class="ft">
-  <header class="ft-topo">
+
+function topo(total, qtdCats) {
+  const selos = [
+    total ? `${total} prompts` : "854 prompts",
+    qtdCats ? `${qtdCats} categorias` : "17 categorias",
+    "Gemini · ChatGPT · Nano Banana · Flux",
+  ];
+  return `<header class="ft-topo">
     <div class="ft-topo-txt">
-      <span class="ft-eyebrow">FERRAMENTAS / BIBLIOTECA POR CASE</span>
+      <span class="ft-eyebrow">FERRAMENTAS / BIBLIOTECA DE PROMPTS</span>
       <h1>Prompt bom é <em>atalho</em>.</h1>
-      <p>Cada case traz a foto que o prompt entrega, o texto completo e o botão de copiar. Escolha o case, copie e cole no seu modelo de imagem — luz, lente, paleta e composição já vêm escritos.</p>
-      <div class="ft-acoes"><span class="ft-selo">${PROMPTS.length} cases</span><span class="ft-selo">Gemini · ChatGPT · Nano Banana · Flux</span></div>
+      <p>Cada cartão traz a foto de referência, o prompt completo e o botão de copiar. Escolha a categoria, copie e cole no seu modelo de imagem — luz, lente, pose e composição já vêm escritos.</p>
+      <div class="ft-acoes">${selos.map((s) => `<span class="ft-selo">${s}</span>`).join("")}</div>
     </div>
     <div class="ft-cena" aria-hidden="true">${mascote("ideia", 100, "ft-bot-grande")}${mascote("acervo", 64, "ft-bot-par")}<span class="ft-fala">Copie, cole, gere.</span></div>
   </header>
 
   <section class="ft-como" aria-label="Como usar um prompt">
     ${ETAPAS.map(([t, d], i) => `<div class="ft-passo"><span class="ft-passo-n">0${i + 1}</span><div><b>${t}</b><p>${esc(d)}</p></div></div>`).join("")}
-  </section>
+  </section>`;
+}
 
-  <nav class="ft-cats" aria-label="Categorias de prompt">
-    ${CATEGORIAS.map(([id, nome]) => `<button type="button" class="ft-cat-btn" data-acao="ftCategoria" data-cat="${id}" aria-pressed="${cat === id}">${nome}</button>`).join("")}
-  </nav>
+export function vFerramentas(S, esc) {
+  const bib = S.ftBib;
+  if (!bib || bib.carregando)
+    return `<div class="ft">
+      ${topo()}
+      <section class="ft-estado" role="status" aria-live="polite">
+        <span class="ft-spin" aria-hidden="true"></span>
+        <div><b>Carregando a biblioteca…</b><p>Abrindo o catálogo de prompts e as prévias.</p></div>
+      </section>
+    </div>`;
 
-  <div class="ft-grade">${lista.map(p => cartao(p, esc)).join("")}</div>
-  <p class="ft-nota">As fotos de exemplo foram geradas com o próprio prompt da biblioteca, sem retoque. O resultado muda com o modelo e com a sua foto de referência — o cartão diz quando a foto é necessária.</p>
+  if (bib.erro)
+    return `<div class="ft">
+      ${topo()}
+      <section class="ft-estado ft-erro" role="alert">
+        <div><b>Não foi possível abrir a biblioteca de prompts.</b><p>${esc(bib.erro)}</p></div>
+        <button type="button" class="btn prim" data-acao="ftRecarregar">Tentar de novo</button>
+      </section>
+    </div>`;
+
+  const itens = Array.isArray(bib.itens) ? bib.itens : [];
+  const cats = Array.isArray(bib.cats) && bib.cats.length
+    ? bib.cats
+    : [...new Set(itens.map((p) => p.cat))].map((c) => ({ id: c, nome: c, n: itens.filter((p) => p.cat === c).length }));
+  const nomes = Object.fromEntries(cats.map((c) => [c.id, c.nome || c.id]));
+  const cat = cats.some((c) => c.id === S.ftCat) ? S.ftCat : "todas";
+  const busca = String(S.ftBusca || "").trim();
+  const filtrados = filtrarPrompts(itens, cat, busca);
+  const limite = Math.max(POR_PAGINA, Number(S.ftLimite) || POR_PAGINA);
+  const visiveis = filtrados.slice(0, limite);
+  const restantes = filtrados.length - visiveis.length;
+
+  const chips = [{ id: "todas", nome: "Todas", n: itens.length }, ...cats]
+    .map((c) => `<button type="button" class="ft-cat-btn" data-acao="ftCategoria" data-cat="${esc(c.id)}" aria-pressed="${cat === c.id}">${esc(c.nome)} <b>${c.n}</b></button>`)
+    .join("");
+
+  const grade = visiveis.length
+    ? `<div class="ft-grade">${visiveis.map((p) => cartao(p, esc, nomes[p.cat] || p.cat)).join("")}</div>`
+    : `<section class="ft-estado ft-vazio"><div><b>Nenhum prompt encontrado.</b><p>${busca ? `Nada para “${esc(busca)}”${cat !== "todas" ? ` em ${esc(nomes[cat] || cat)}` : ""}.` : "Essa categoria ainda está vazia."}</p></div>${busca ? '<button type="button" class="btn prim" data-acao="ftLimparBusca">Limpar busca</button>' : ""}</section>`;
+
+  const rotulo = filtrados.length === 1 ? "1 prompt" : `${filtrados.length} prompts`;
+  const contagem = `Mostrando ${visiveis.length} de ${rotulo}${busca ? ` para “${esc(busca)}”` : ""}${cat !== "todas" ? ` em ${esc(nomes[cat] || cat)}` : ""}`;
+
+  return `<div class="ft">
+    ${topo(itens.length, cats.length)}
+    <div class="ft-filtros">
+      <label class="ft-campo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>
+        <input id="ftBusca" type="search" value="${esc(busca)}" placeholder="Buscar no prompt ou na categoria" aria-label="Buscar prompt" maxlength="120" autocomplete="off" spellcheck="false">
+      </label>
+      <button type="button" class="btn prim ft-buscar-btn" data-acao="ftBuscar">Buscar</button>
+      ${busca ? '<button type="button" class="ft-limpar" data-acao="ftLimparBusca">Limpar</button>' : ""}
+    </div>
+
+    <nav class="ft-cats" aria-label="Categorias de prompt">${chips}</nav>
+    <p class="ft-contagem" role="status">${contagem}</p>
+
+    ${grade}
+    ${restantes > 0 ? `<div class="ft-mais-wrap"><button type="button" class="ft-mais" data-acao="ftMais">Carregar mais <b>+${Math.min(POR_PAGINA, restantes)}</b></button><span>${restantes} ainda por mostrar</span></div>` : ""}
+    <p class="ft-nota">A prévia mostra o tipo de imagem que o prompt entrega; o resultado muda com o modelo e com a foto de referência que você anexar.</p>
   </div>`;
 }

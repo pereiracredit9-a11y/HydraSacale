@@ -69,7 +69,7 @@ import {procurarBotao} from './story-botao.mjs?v=1';
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
-import { vFerramentas } from "./ferramentas-view.mjs?v=2";
+import { vFerramentas } from "./ferramentas-view.mjs?v=3";
 
 // Área privada: Painel, Hydra Priv, Remarketing, Machine Studio e Bot Telegram
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.
@@ -148,7 +148,7 @@ const S = {
   },
   storiesFila: [], storyAgendamentos: [], storyAgendamentosErro: "",
   cPosts: null, cCarregando: false, cSel: null, cConv: null, cSoSem: false, cResp: null, cRespTexto: "", cConfirma: null,
-  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, transacoes:null, transacoesDias:7, transacoesFiltro:"todos", ftCat:"todas", remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
+  saude: null, alertas: null, clonador: null, bioPriv:null, modoHot:false, clientes:null, privPainel:null, privDias:7, transacoes:null, transacoesDias:7, transacoesFiltro:"todos", ftCat:"todas", ftBib:null, ftBusca:"", ftLimite:24, remarketing:null, rmSeg:"pix_abandonado", rmModelos:null, rmFeitos:null,
 };
 function lerLocal(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function chaveStory() { return "estudio-story-publication-state/"+[S.loginUsuario?.id || "local",S.integracaoId || "local",S.contaId || "local"].join("/"); }
@@ -268,6 +268,17 @@ instalarMachine(S,api,render,aviso);
 const bioUrl=(rota="")=>"bio-priv"+(rota?"/"+rota:"")+(S.bioPaginaId?(rota.includes("?")?"&":"?")+"pagina="+encodeURIComponent(S.bioPaginaId):"");
 async function carregarPrivPainel(){const pedido={carregando:true};S.privPainel=pedido;render();try{const r=await api("bio-priv/dashboard?dias="+encodeURIComponent(S.privDias||7));if(S.privPainel===pedido){S.privPainel=r;}}catch(e){if(S.privPainel===pedido)S.privPainel={erro:e.message};}if(S.aba==="priv-painel")render();}
 async function carregarTransacoes(){const pedido={carregando:true};S.transacoes=pedido;render();try{const r=await api("bio-priv/transacoes?dias="+encodeURIComponent(S.transacoesDias||7));if(S.transacoes===pedido)S.transacoes=r;}catch(e){if(S.transacoes===pedido)S.transacoes={erro:e.message};}if(S.aba==="transacoes")render();}
+async function carregarFerramentas(){
+  const pedido={carregando:true}; S.ftBib=pedido; render();
+  try {
+    const r=await fetch("/dados/biblioteca-prompts.json");
+    if(!r.ok) throw new Error("A biblioteca respondeu "+r.status+".");
+    const j=await r.json();
+    if(!Array.isArray(j.itens)||!j.itens.length) throw new Error("A biblioteca veio vazia.");
+    if(S.ftBib===pedido) S.ftBib={itens:j.itens, cats:Array.isArray(j.cats)?j.cats:[]};
+  } catch(e){ if(S.ftBib===pedido) S.ftBib={erro:e.message||"Falha ao carregar a biblioteca de prompts."}; }
+  if(S.aba==="ferramentas") render();
+}
 function rmLer(){const dono="foxpriv-rm-"+(S.loginUsuario?.id||"local");if(!S.rmModelos){try{S.rmModelos=JSON.parse(lerLocal(dono+"-msg")||"{}");}catch{S.rmModelos={};}}if(!S.rmFeitos){try{S.rmFeitos=JSON.parse(lerLocal(dono+"-feitos")||"{}");}catch{S.rmFeitos={};}}return dono;}
 async function carregarBotsEntrega(){S.bioBots=null;try{const r=await api("telegram");S.bioBots=(r.bots||[]).map(b=>({id:b.id,nome:b.nome,username:b.username}));}catch{S.bioBots=[];}if(S.aba==="bio-priv")render();}
 async function carregarRemarketing(){rmLer();const pedido={carregando:true};S.remarketing=pedido;render();try{const r=await api("bio-priv/remarketing");if(S.remarketing===pedido)S.remarketing=r;}catch(e){if(S.remarketing===pedido)S.remarketing={erro:e.message};}if(S.aba==="remarketing")render();}
@@ -2549,6 +2560,7 @@ if (S.aba === "proxies") montarProxies(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
   if(S.aba==="priv-painel" && S.privPainel===null)carregarPrivPainel();
   if(S.aba==="transacoes" && S.transacoes===null)carregarTransacoes();
+  if(S.aba==="ferramentas" && S.ftBib===null)carregarFerramentas();
   if(S.aba==="redirecionador")redirecionadorPainel.garantir();else redirecionadorPainel.sair();
   if(S.aba==="remarketing" && S.remarketing===null)carregarRemarketing();
   if(S.aba==="bio-priv" && S.bioPriv===null)carregarBio();
@@ -2647,9 +2659,13 @@ document.addEventListener("click", async (ev) => {
     }
     el.classList.add("ft-copiado");
     setTimeout(() => el.classList.remove("ft-copiado"), 1600);
-    aviso("Prompt copiado. Cole no Gemini, no Nano Banana ou no seu modelo de imagem.");
+    aviso("Prompt copiado. Cole no seu modelo de imagem.");
   });
-  if (a === "ftCategoria") { S.ftCat = el.dataset.cat || "todas"; render(); return; }
+  if (a === "ftCategoria") { S.ftCat = el.dataset.cat || "todas"; S.ftLimite = 24; render(); return; }
+  if (a === "ftMais") { S.ftLimite = (Number(S.ftLimite) || 24) + 24; render(); return; }
+  if (a === "ftBuscar") { S.ftBusca = String(document.getElementById("ftBusca")?.value || "").trim(); S.ftLimite = 24; render(); return; }
+  if (a === "ftLimparBusca") { S.ftBusca = ""; S.ftLimite = 24; render(); return; }
+  if (a === "ftRecarregar") { S.ftBib = null; return carregarFerramentas(); }
   if(a==="conectarIntegracaoRede")return comBotao(el,async()=>{const r=await api("integracoes/conectar",{metodo:"POST",corpo:{id:el.dataset.integracao,rede:el.dataset.rede}});const url=new URL(r.url);if(url.protocol!=="https:")throw Error("O provedor não devolveu uma conexão HTTPS.");location.assign(url.toString());});
   if (a === "atualizarIntegracao") return comBotao(el,async()=>{await api("integracoes/atualizar",{metodo:"POST",corpo:{id:el.dataset.integracao}});await carregarIntegracoes();await carregar();render();aviso("Contas da integração atualizadas.");});
   if (a === "cancelarRemocaoIntegracao") { el.closest("dialog")?.remove(); return; }
@@ -3617,6 +3633,7 @@ document.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && ev.target.id === "ajChave") { ev.preventDefault(); document.querySelector('[data-acao="salvarChave"]')?.click(); }
   if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches('.story-dropzone[role="button"]')) { ev.preventDefault(); ev.target.click(); return; }
   if (ev.key === "Enter" && !ev.shiftKey && ev.target.id === "dmTexto") { ev.preventDefault(); document.querySelector('[data-acao="dmEnviar"]')?.click(); }
+  if (ev.key === "Enter" && ev.target.id === "ftBusca") { ev.preventDefault(); document.querySelector('[data-acao="ftBuscar"]')?.click(); }
 });
 
 // ---------- arrastar: posts pro calendário, arquivos pra reordenar ----------
