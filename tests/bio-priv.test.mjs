@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtemp,rm,readFile} from "node:fs/promises";
+import {spawnSync} from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import vm from "node:vm";
@@ -172,6 +173,14 @@ test("proteção: zoom/barra lateral não cobrem a página; ferramentas pausando
   };
   assert.equal(montar(() => 0).length, 0);
   let agora = 0; assert.equal(montar(() => (agora += 500)).length, 1);
+});
+
+test("renderBio também roda na prévia do navegador, onde process não existe", () => {
+  // O editor importa bio-template.mjs no navegador; ler process.env direto derrubava a tela Hydra Priv.
+  const alvo = new URL("../public/js/bio-template.mjs", import.meta.url).href;
+  const script = `delete globalThis.process; const {renderBio}=await import(${JSON.stringify(alvo)}); const html=renderBio({nome:"Teste",slug:"teste",botoes:[]}); if(!html.startsWith("<!doctype html>")) throw new Error("renderBio não gerou a página");`;
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
 });
 
 test("editor: foto, capa e fundo aceitam arquivos de até 50 MB", async () => {
