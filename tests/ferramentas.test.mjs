@@ -32,6 +32,33 @@ test('o catálogo da biblioteca é consistente', () => {
   assert.equal(catalogo.cats.reduce((a, c) => a + c.n, 0), 854);
 });
 
+test('os prompts antes truncados estão completos e os JSON de prompt fecham', () => {
+  // 840 itens vieram cortados em 220 chars; só 14 já eram curtos na origem (Macro Zoom e Realismo).
+  assert.equal(catalogo.itens.filter((p) => p.texto.length >= 220).length, 840);
+  assert.equal(catalogo.itens.filter((p) => p.texto.length < 220).length, 14);
+  const tamanhos = catalogo.itens.map((p) => p.texto.length).sort((a, b) => a - b);
+  assert.ok(tamanhos[14] >= 600, 'prompts completados têm tamanho de prompt inteiro');
+  assert.equal(new Set(catalogo.itens.map((p) => p.texto.trim())).size, 854, 'nenhum prompt repetido');
+  const json = catalogo.itens.filter((p) => p.texto.trimStart().startsWith('{'));
+  assert.equal(json.length, 240);
+  const quebrados = [];
+  for (const p of json) {
+    try { JSON.parse(p.texto); } catch { quebrados.push(p.id); }
+  }
+  // Estes 4 já vieram com JSON malformado dentro dos 220 chars de origem (quebra de linha em string etc.);
+  // a continuação fecha as chaves, mas JSON.parse não tem como consertar o começo sem alterar o seed.
+  const seedsInvalidos = [
+    '33d388e2-6261-4c74-8d84-71192c7ad812',
+    '8a27b0c1-66d6-462e-b6a8-04125ce40448',
+    '8d038d79-6c4d-43b5-8726-3d6d80d9ecdc',
+    'db60375f-f8da-4ac2-a76e-3ed741b62351',
+  ];
+  assert.deepEqual(quebrados.sort(), seedsInvalidos);
+  for (const p of catalogo.itens) {
+    assert.ok(!p.texto.includes('```') && !p.texto.includes('__END__'), p.id + ': sem lixo de rascunho');
+  }
+});
+
 test('a capa de cada prompt aponta para o bucket público biblioteca-prompts', () => {
   assert.match(BASE_FOTOS, /^https:\/\/[a-z]+\.supabase\.co\/storage\/v1\/object\/public\/biblioteca-prompts\/$/);
   const id = catalogo.itens[0].id;
