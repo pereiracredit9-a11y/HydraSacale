@@ -1,0 +1,31 @@
+{
+  "id": "cbf81bc7-514c-4f86-8968-a0cf9a62902a",
+  "userId": "teste-local",
+  "kind": "imagem",
+  "status": "na_fila",
+  "progresso": 0,
+  "criadoEm": "2026-12-15T16:49:43.061Z",
+  "atualizadoEm": "2026-12-15T16:49:43.061Z",
+  "custo": 0.5,
+  "nome": "b0023ade-1396-4876-93c8-531e3ab38929.jpg",
+  "opcoes": {
+    "script": "",
+    "categoria": "financas",
+    "voz": "",
+    "idioma": "pt-BR",
+    "plataforma": "tiktok",
+    "modo": "whitescript",
+    "strength": 7,
+    "flip": false,
+    "texto": ""
+  },
+  "opcoesResumo": {
+    "strength": 7,
+    "flip": false,
+    "categoria": "financas"
+  },
+  "saida": null,
+  "mensagem": "",
+  "estornado": false,
+  "entrada": "entrada.jpg"
+}

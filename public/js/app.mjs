@@ -70,12 +70,13 @@ import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
 import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
 import { vFerramentas } from "./ferramentas-view.mjs?v=6";
+import { vCloacker, montarCloacker } from "./cloacker.mjs?v=4";
 
 // Área privada: Painel, Hydra Priv, Remarketing, Machine Studio e Bot Telegram
 // ficam num endereço próprio (/privado ou privado.seudominio), fora do menu do Estúdio.
 const HOST = String(location.hostname || "");
 const AREA_PRIVADA = /^(hydrapriv|privado)\./i.test(HOST) || /^\/privado\/?$/i.test(location.pathname || "");
-const ABAS_PRIVADAS = ["priv-painel", "transacoes", "bio-priv", "redirecionador", "clientes", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
+const ABAS_PRIVADAS = ["priv-painel", "transacoes", "bio-priv", "redirecionador", "clientes", "remarketing", "cloacker", "machine", "telegram", "ferramentas", "integracoes"];
 const HOST_PRINCIPAL = HOST.replace(/^(hydrapriv|privado)\./i, "") || "127.0.0.1";
 function prepararArea() {
   if (document.documentElement?.dataset) document.documentElement.dataset.area = AREA_PRIVADA ? "privada" : "estudio";
@@ -98,7 +99,7 @@ function prepararArea() {
   });
   menu.querySelectorAll(".nav-grupo").forEach((g) => (g.style.display = "none"));
   // Painel abre a área: as abas privadas sobem para o topo nesta ordem.
-  const ordem = ["priv-painel", "transacoes", "bio-priv", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
+  const ordem = ["priv-painel", "transacoes", "bio-priv", "cloacker", "remarketing", "machine", "telegram", "ferramentas", "integracoes"];
   const abas = ordem.map((a) => menu.querySelector(`.aba[data-aba="${a}"]`)).filter(Boolean);
   abas.forEach((b) => menu.appendChild(b));
   const nome = document.querySelector("#marcaNome");
@@ -2490,18 +2491,19 @@ function render() {
   document.querySelectorAll(".aba").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.aba === (["clientes", "redirecionador"].includes(S.aba) ? "bio-priv" : S.aba))));
   tela.setAttribute?.("data-aba", S.aba);
   pintarStatusOperacao();
-  if (!S.estado && S.aba!=="integracoes") {
-    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Acervo", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", redirecionador:"Redirecionador", "priv-painel":"Painel Priv", transacoes:"Transações", remarketing:"Remarketing", ferramentas:"Ferramentas", storylink: "Story com link", "reels-massa": "Biblioteca", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração", proxies: "Proxies", navegadores: "Navegadores anti-detect", criador: "Criador de contas" }[S.aba] || "Hydra Scale";
+  if (!S.estado && S.aba!=="integracoes" && S.aba!=="cloacker") {
+    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Acervo", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", redirecionador:"Redirecionador", "priv-painel":"Painel Priv", transacoes:"Transações", remarketing:"Remarketing", cloacker:"Cloacker", ferramentas:"Ferramentas", storylink: "Story com link", "reels-massa": "Biblioteca", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração", proxies: "Proxies", navegadores: "Navegadores anti-detect", criador: "Criador de contas" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),transacoes:()=>vTransacoesPriv(S,esc),remarketing:()=>vRemarketing(S,esc), ferramentas:()=>vFerramentas(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),transacoes:()=>vTransacoesPriv(S,esc),remarketing:()=>vRemarketing(S,esc),cloacker:()=>vCloacker(S,esc), ferramentas:()=>vFerramentas(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   limparPrivVisual();
   const html=v() + vPostAberto() + vNovaPub();
   tela.innerHTML = S.integracaoId ? html.replace(/(src|poster)="(\/midia\/[^"?]+)"/g,(_,attr,url)=>`${attr}="${url}?integracao=${encodeURIComponent(S.integracaoId)}&conta=${encodeURIComponent(S.contaId)}"`) : html;
+  if (S.aba === "cloacker") montarCloacker(tela);
   if(S.aba==="priv-painel"){
     const pararGlobo=iniciarGlobo(tela,S.privPainel?.regioes?.lista||[]),pararPeriodo=iniciarPeriodoPriv(tela,S.privDias,dia=>{S.privDias=dia;carregarPrivPainel();});
     limparPrivVisual=()=>{pararGlobo();pararPeriodo();};
@@ -2600,12 +2602,12 @@ function irPara(hash) {
   // Cada endereço tem o seu menu: o Estúdio não abre as telas privadas e a Área privada não abre o Estúdio.
   const pedida = aba;
   if (AREA_PRIVADA) { if (!ABAS_PRIVADAS.includes(aba)) aba = "priv-painel"; }
-  else if (["machine", "telegram", "bio-priv", "priv-painel", "remarketing", "clientes", "redirecionador", "ferramentas"].includes(aba)) aba = "semana";
+  else if (["machine", "telegram", "bio-priv", "priv-painel", "remarketing", "clientes", "redirecionador", "ferramentas", "cloacker"].includes(aba)) aba = "semana";
   if (aba !== pedida && location.hash && !["posts", "feed"].includes(pedida)) history.replaceState(null, "", "#" + aba);
   if (AREA_PRIVADA && !location.hash) history.replaceState(null, "", "#" + (ABAS_PRIVADAS.includes(pedida) ? pedida : "priv-painel"));
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
   const abaAnterior = S.aba;
-  S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "ferramentas", "bio-priv", "redirecionador", "priv-painel", "transacoes", "remarketing", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "ferramentas", "bio-priv", "redirecionador", "priv-painel", "transacoes", "remarketing", "cloacker", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
   // Ao abrir Ferramentas pelo menu, mostra as opções fechadas; só carrega depois de escolher uma.
   if (S.aba === "ferramentas" && abaAnterior !== "ferramentas") S.ftAba = "inicio";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {

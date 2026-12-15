@@ -69,6 +69,7 @@ import {renderBio} from "./public/js/bio-template.mjs";
 import { timingSafeEqual, createHmac } from "node:crypto";
 import { transmitirMidia } from "./lib/stream-midia.mjs";
 import { camuflarRequisicao } from "./lib/camuflagem-video.mjs";
+import { Cloacker } from "./lib/cloacker.mjs";
 import { LIMITE_AUDIO } from "./lib/dm-actions.mjs";
 import { createReadStream, readFileSync, unlinkSync, promises as fs } from "node:fs";
 import path from "node:path";
@@ -96,13 +97,13 @@ import { limparDeploysAntigos, limpezaLigada } from "./lib/vercel-limpeza.mjs";
 carregarEnv();
 const supabase = criarSupabase(); // null quando não há variáveis configuradas (modo local)
 const P = pastas();
-const estudio = new Estudio(P);
-const integracoes = new IntegrationManager(P);
+const estudio = new Estudio(P);const integracoes = new IntegrationManager(P);
 const videoLibrary = new VideoLibrary();
 const userWorkspace=new UserWorkspace(integracoes);
 const pushDono=new PushDono({manager:integracoes,workspace:userWorkspace,notificacoes});
 const rankingGeral=new RankingGeral({manager:integracoes,workspace:userWorkspace});
 const contentLibrary=new ContentLibrary(userWorkspace,videoLibrary.db);
+const cloacker=new Cloacker(P.dados);
 const siriusMail=new SiriusMailPedidos(userWorkspace);
 const emailPool=new EmailPool(integracoes);
 const proxies=new Proxies(userWorkspace);
@@ -675,6 +676,39 @@ function rotas(ref, dependencies = {}) {
           if (!user) return responder(res, 401, { erro: "Entre na sua conta para camuflar os vídeos." });
           if (ehRestrito(user)) return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" });
           return camuflarRequisicao(req, res, { nivel: url.searchParams.get("nivel") || "leve", nome: url.searchParams.get("nome") || "video" });
+        }
+        // Cloacker: imagem, áudio, vídeo e vídeo visual. Toda rota confere o dono do job.
+        if (seg[0] === "cloacker") {
+          res.setHeader("Cache-Control", "no-store, private");
+          const protegido = process.env.VERCEL === "1" || supabaseDisponivel();
+          const conta = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
+          if (!conta) return responder(res, 401, { erro: "Entre na sua conta para usar o Cloacker." });
+          if (ehRestrito(conta)) return responder(res, 403, { erro: MENSAGEM_RESTRITO, codigo: "restrito" });
+          try {
+            if (m === "GET" && seg[1] === "painel" && !seg[2]) return responder(res, 200, await cloacker.painel(conta.id));
+            if (m === "POST" && seg[1] === "arquivo" && !seg[2]) return responder(res, 200, await cloacker.criarArquivo(conta.id, req, { nome: url.searchParams.get("nome") || "arquivo" }));
+            if (m === "POST" && seg[1] === "jobs" && !seg[2]) return responder(res, 200, await cloacker.criarJob(conta.id, await lerJSONCorpo(req, 128 * 1024)));
+            if (m === "GET" && seg[1] === "jobs" && !seg[2]) return responder(res, 200, { jobs: await cloacker.listar(conta.id) });
+            if (m === "GET" && seg[1] === "jobs" && seg[2]) return responder(res, 200, await cloacker.status(conta.id, seg[2]));
+            if (m === "GET" && seg[1] === "download" && seg[2]) {
+              const arquivo = await cloacker.arquivoSaida(conta.id, seg[2]);
+              const st = await fs.stat(arquivo.arquivo);
+              res.writeHead(200, {
+                "Content-Type": arquivo.mime, "Content-Length": st.size,
+                "Content-Disposition": `attachment; filename="${encodeURIComponent(arquivo.nome)}"`,
+                "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
+              });
+              return createReadStream(arquivo.arquivo).pipe(res);
+            }
+            if (m === "DELETE" && seg[1] === "jobs" && seg[2]) return responder(res, 200, await cloacker.excluir(conta.id, seg[2]));
+            if (m === "POST" && seg[1] === "creditos" && !seg[2]) {
+              if (!admin.ehAdmin(conta.email)) return responder(res, 403, { erro: "Só o administrador adiciona créditos." });
+              return responder(res, 200, await cloacker.adicionarCreditos(conta.id, (await lerJSONCorpo(req)).valor));
+            }
+            return responder(res, 404, { erro: "Rota do Cloacker não encontrada." });
+          } catch (e) {
+            return responder(res, e.status || 500, { erro: e.status ? e.message : "Não foi possível concluir esta ação.", codigo: e.codigo || "CLOACKER" });
+          }
         }
         // ---------- Login de usuários (Supabase Auth) ----------
         if (seg[0] === "auth") {

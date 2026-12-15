@@ -1,0 +1,31 @@
+{
+  "id": "f1294cfd-efe9-4fec-a0fe-04cb4fdaffaa",
+  "userId": "teste-local",
+  "kind": "audio",
+  "status": "na_fila",
+  "progresso": 0,
+  "criadoEm": "2026-12-15T16:49:50.715Z",
+  "atualizadoEm": "2026-12-15T16:49:50.717Z",
+  "custo": 1,
+  "nome": "392479b6-da98-4eb9-8833-410fb1890e0f.mp3",
+  "opcoes": {
+    "script": "",
+    "categoria": "tecnologia",
+    "voz": "",
+    "idioma": "pt-BR",
+    "plataforma": "tiktok",
+    "modo": "whitescript",
+    "camuflarAudio": true,
+    "limparMetadados": true,
+    "velocidade": 0
+  },
+  "opcoesResumo": {
+    "plataforma": "tiktok",
+    "modo": "whitescript",
+    "categoria": "tecnologia"
+  },
+  "saida": null,
+  "mensagem": "",
+  "estornado": false,
+  "entrada": "entrada.mp3"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "b84016cc-4136-4d4d-9141-b791826f5210",
+  "userId": "teste-local",
+  "kind": "video",
+  "status": "na_fila",
+  "progresso": 0,
+  "criadoEm": "2026-12-15T16:50:17.899Z",
+  "atualizadoEm": "2026-12-15T16:50:17.900Z",
+  "custo": 1,
+  "nome": "787c7864-ad25-4f3c-b1e0-d74c8c373a56.mp4",
+  "opcoes": {
+    "script": "",
+    "categoria": "viagem",
+    "voz": "",
+    "idioma": "pt-BR",
+    "plataforma": "tiktok",
+    "modo": "whitescript",
+    "camuflarAudio": true,
+    "limparMetadados": true,
+    "velocidade": 0
+  },
+  "opcoesResumo": {
+    "plataforma": "tiktok",
+    "modo": "whitescript",
+    "categoria": "viagem"
+  },
+  "saida": null,
+  "mensagem": "",
+  "estornado": false,
+  "entrada": "entrada.mp4"
+}
