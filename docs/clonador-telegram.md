@@ -241,3 +241,7 @@ Pendências do bot (lista `problemas` do Hydra) e o que cada uma pede:
   `/vincular CÓDIGO` (código em `codigoAdmin` do bot) enviado dentro do grupo.
 - *Mídia sem arquivo/link*: resolvida pelo envio acima (`midia.url` público).
 
+O seletor "Vincular ao bot do Hydra Scale" redesenha a tela ao mudar (`pintar()` no
+`oninput` de `data-campo="vincular"`), porque é ele que escolhe o bot dono do cartão e
+faz o bloco de pendências aparecer com o botão "Copiar comando" (`/vincular CÓDIGO`).
+
