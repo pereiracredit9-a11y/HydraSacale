@@ -41,6 +41,14 @@
 - Testes reais no `Grupo vip`: texto 3096 em `auto` → `concluido 1/1, copiados=1`; vídeo 2795 em `copia` → idem; log "enviada (cópia própria: origem protegida)".
 - Versões: `app.mjs?v=1.1.41-copia`, `telegram.mjs?v=20261216-clonador15`, `telegram-clonador.mjs?v=14`, `telegram-clonador.css?v=15`.
 
+## 16/12/2026 — Painel admin 404 e auxiliar local sem módulo
+
+- **Admin em 404 em tudo:** a guarda anti-varredura tinha `api/admin` na lista de caminhos de scanner (`lib/guarda.mjs`, `SONDAGEM`). Toda chamada do painel (`/api/admin/resumo`, `/usuarios`, `/saude`…) recebia a página "ACESSO REGISTRADO" com status 404 — no local e na Vercel. Agora `ROTAS_REAIS` (`/api/admin`, `/api/telegram`, `/api/estudio`, `/api/licenca`) é isenta antes do teste de sondagem; `ehSondagem` continua pegando `/api/admin.php`, `/wp-admin`, `/api/v1` de terceiros etc. Teste em `tests/guarda.test.mjs`.
+- Conferido no local: `/api/admin/resumo` e `/api/admin/usuarios` → 401 JSON (pede login) e `/api/admin.php` → 404 de varredura.
+- **Auxiliar local não abria:** `node:internal/modules/esm ERR_MODULE_NOT_FOUND` para `public/js/sirius-lote.mjs`. O ZIP `public/HydraScale-Maturador-Local-4.196.0.zip` saiu sem esse módulo, que é importado por `maturador-lote.mjs` e `maturador-hydra.mjs`. ZIP regerado com o arquivo e com `ferramentas/maturador-local/*` atual (o pacote trazia `PONTE_AUXILIAR 1.1.4`, o painel exige `1.1.6` em `criador.mjs`).
+- Verificação do pacote novo: extrai, todos os imports relativos resolvem (27 arquivos) e `import()` do `servidor.mjs` carrega `4.196.0 / 1.1.6`.
+- Link de download com `?v=2` (`maturador-local.mjs?v=2`, `criador.mjs?v=46`).
+
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
 
 - Pedido: aba **Telegram** com **Bot do Telegram** e **Clonador Telegram**, no fluxo do Post Easy Copy, rodando no programa local (ponte 8790) e publicado no Hydra Priv.

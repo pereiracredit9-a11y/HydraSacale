@@ -8,7 +8,7 @@ import { PAISES, NOME_DO_PAIS, rotaDoPais } from "./paises.mjs?v=1";
 import { lerMidias, salvarMidias, prepararAvatar, prepararStory, lerZipPerfil, PACOTE_VAZIO, LIMITES_MIDIA } from "./criador-midia.mjs?v=4";
 // Criações simultâneas com uma única extensão: o auxiliar local abre um Chrome só
 // dele e dá um contêiner isolado (cookie jar próprio) para cada conta.
-import { atualizarProgressoLocal, jobDaFila } from "./maturador-local.mjs";
+import { atualizarProgressoLocal, jobDaFila } from "./maturador-local.mjs?v=2";
 import { responderSiriusLocal } from "./maturador-sirius-local.mjs";
 import { PROVEDORES, NOME_PROVEDOR, precoDo, totalDo, reais, lerProvedores, comprarNumero, codigoDoNumero } from "./criador-provedores.mjs?v=2";
 

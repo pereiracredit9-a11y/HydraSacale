@@ -32,7 +32,9 @@ test("caminho de varredura é reconhecido e página normal não", () => {
     assert.equal(ehSondagem(p), true, p);
   }
   for (const p of ["/", "/privado", "/painel", "/bio/minha-bio", "/r/abc123/minha-bio",
-    "/robots.txt", "/convite", "/ranking", "/js/app.mjs", "/img/biblioteca/a.jpg"]) {
+    "/robots.txt", "/convite", "/ranking", "/js/app.mjs", "/img/biblioteca/a.jpg",
+    // rotas reais do app: parecem alvo de scanner, mas são nossas
+    "/api/admin/resumo", "/api/admin/usuarios", "/api/telegram", "/api/estudio"]) {
     assert.equal(ehSondagem(p), false, p);
   }
 });
