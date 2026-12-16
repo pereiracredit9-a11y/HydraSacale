@@ -16,6 +16,7 @@
 - Pendências do bot no Hydra: `problemas` do bot = grupo VIP sem `/vincular CÓDIGO` + mídias sem link; a segunda é resolvida pelo envio acima, a primeira é o grupo com o bot admin e o código enviado dentro dele.
 - Lixeiras: `DELETE /api/tg/funis/:id` (funil + JSON) e `DELETE /api/tg/eventos` (telemetria), com 🗑 nos funis salvos e **Limpar** no monitor.
 - Fundo preto chapado (`#000`) no `body`, `main`, `.tg-pagina` e `#tgcRaiz` quando o clonador está visível.
+- Acentos quebrados ("Modo demonstraÃ§Ã£o", "IntegraÃ§Ãµes", "Com pendÃ¢ncias"): `public/js/app.mjs`, `public/js/telegram.mjs`, `public/js/maturador-dashboard.mjs` e `public/index.html` estavam com UTF-8 gravado duas vezes. Corrigidos por `scripts/corrigir-acentos.mjs` (remonta os bytes via CP1252 e decodifica em UTF-8; só toca linha/arquivo cuja volta fecha sem perda).
 - Pendências: regerar `Cloacker-Portable.zip`, prints novos e conferir o layout em 1400/390 após o deploy.
 
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
