@@ -49,6 +49,18 @@
 - Verificação do pacote novo: extrai, todos os imports relativos resolvem (27 arquivos) e `import()` do `servidor.mjs` carrega `4.196.0 / 1.1.6`.
 - Link de download com `?v=2` (`maturador-local.mjs?v=2`, `criador.mjs?v=46`).
 
+## 16/12/2026 — Grupo VIP automático, mídias do funil e follow-up ligado
+
+- **Bug das mídias ("9 mídia(s) sem arquivo ou link"):** em `public/js/telegram-clonar.mjs`, o ramo do funil percorrido montava `arquivos` a partir de `meta.passos` — que nesse formato não existe — e apagava os arquivos que cada mensagem já trazia. O fluxo nascia com todas as mídias sem arquivo. Agora mantém os arquivos da própria mensagem (com o mapa por id só como reserva).
+- **Grupo VIP automático:** novo `criarGrupoDoBot` no motor + rota `POST /api/tg/bot-grupo` na ponte. Cria o supergrupo, promove o bot a administrador e envia `/vincular CÓDIGO` dentro do grupo. O bot **não** entra por `channels.inviteToChannel` (Telegram responde `400 USER_BOT`): `channels.editAdmin` é o que coloca o bot no grupo.
+- Ligado na tela: ao criar o bot (`bot-criar`) o grupo já sai criado com o bot admin; ao adicionar no Bot do Telegram (`bot-hydra`) o `/vincular` é enviado com o código da plataforma; e o cartão de pendências ganhou **Criar grupo e vincular** e **Abrir grupo**.
+- Teste real: `@ProfessorBenchBot` → grupo "VIP • Professor Bench" (`5720781550`, `https://t.me/+OckE_E9G5jdmMDU5`), passos: grupo criado · bot administrador · `/vincular A817C85E03` enviado. Os dois grupos vazios das tentativas que falharam foram apagados.
+- **Follow-up/upsell já ativo:** o fluxo clonado nasce com `followupAuto: true`, `upsellAuto: true` e `followupMinutos: [10,20,30,60,120,240,480,960]` — lembretes aos 10/20/30/60/120/240 min, 8 h e 16 h, e às 24 h sem pagar entra o desconto de 50%. Cadência agora é por fluxo (`followupMinutos` normalizado em `lib/telegram-grafo.mjs`, padrão antigo quando não existe).
+- **Fluxo que já existe é consertado:** "Criar fluxo" com o bot já vinculado faz `PUT /telegram/fluxos/:id` em vez de criar outro, então rodar de novo conserta as mídias pendentes.
+- **Prévia com foto do bot anterior:** trocar o bot na lista agora limpa o perfil (foto/nome/bio) antes de puxar o novo, e uma falha ao puxar não deixa a foto antiga na tela.
+- **Navegadores:** sem cartão em volta — o conteúdo fica solto no fundo (`navegadores.css?v=2`, `navegadores.mjs?v=3`).
+- Versões: `telegram-clonador.mjs?v=15`, `telegram.mjs?v=20261216-clonador16`, `telegram-clonar.mjs?v=2`, pacote `telegram.html` com `clonador.mjs?v=4`.
+
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
 
 - Pedido: aba **Telegram** com **Bot do Telegram** e **Clonador Telegram**, no fluxo do Post Easy Copy, rodando no programa local (ponte 8790) e publicado no Hydra Priv.

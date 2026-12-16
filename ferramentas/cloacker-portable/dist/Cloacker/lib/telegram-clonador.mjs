@@ -511,6 +511,106 @@ export class ClonadorTelegram {
     return { channel: { id: String(canal?.id || ""), title: nome, type: megagrupo ? "grupo" : "canal" } };
   }
 
+  // ---------- grupo VIP do bot ----------
+  // Cria o supergrupo, coloca o bot dentro, promove a administrador e, quando já
+  // existe o código da plataforma, envia /vincular CÓDIGO dentro do grupo. A
+  // entrega do fluxo exige isso; antes era tudo manual.
+  async criarGrupoDoBot({ usuario, codigo = "", titulo = "", grupoId = "", sobre = "" } = {}) {
+    const client = await this.conectar();
+    if (!client) throw falha("Conecte sua conta do Telegram primeiro.", 401, "SEM_CONTA");
+    const arroba = String(usuario || "").replace(/^@/, "");
+    if (!/^[A-Za-z][A-Za-z0-9_]{2,29}bot$/i.test(arroba)) throw falha("Informe o @ do bot que vai administrar o grupo.", 400, "USUARIO");
+    const codigoLimpo = String(codigo || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
+    const passos = [];
+    const marcar = (texto, ok = true) => passos.push({ quando: new Date().toISOString(), ok, texto });
+
+    // O bot já existe (criado no BotFather); o Telegram precisa resolver o @.
+    let bot = null;
+    for (let i = 0; i < 3 && !bot; i++) {
+      try { bot = await client.getInputEntity("@" + arroba); } catch { await espera(1500); }
+    }
+    if (!bot) throw falha("O Telegram ainda não reconhece @" + arroba + ". Abra o bot uma vez no seu Telegram e tente de novo.", 404, "BOT");
+
+    // Grupo existente (segunda passada, só para enviar o /vincular).
+    let canal = null, chave = "";
+    if (grupoId) {
+      const id = String(grupoId).replace(/\D/g, "");
+      if (!this.dialogs?.length) await this.listarDialogs(true).catch(() => {});
+      chave = (this.dialogs || []).find((d) => String(d.id) === id && d.tipo === "grupo")?.chave || "";
+      if (!chave) { this.dialogs = null; await this.listarDialogs(true).catch(() => {}); chave = (this.dialogs || []).find((d) => String(d.id) === id && d.tipo === "grupo")?.chave || ""; }
+      if (!chave) throw falha("Não achei esse grupo na sua conta. Atualize os canais e tente de novo.", 404, "GRUPO");
+      canal = this.peer(chave);
+    }
+
+    if (!canal) {
+      const nome = String(titulo || ("VIP • " + arroba)).replace(/\s+/g, " ").trim().slice(0, 60) || ("VIP • " + arroba);
+      const criado = await client.invoke(new Api.channels.CreateChannel({
+        title: nome,
+        about: String(sobre || "Acesso liberado pelo bot. Conteúdo exclusivo do grupo VIP.").slice(0, 200),
+        megagrupo: true,
+        broadcast: false,
+      }));
+      canal = criado.chats?.[0];
+      if (!canal) throw falha("O Telegram não devolveu o grupo criado. Tente de novo.", 502, "GRUPO");
+      marcar(`Grupo "${nome}" criado.`);
+      this.registrar("sistema", `grupo VIP "${nome}" criado para @${arroba}.`);
+    }
+
+    // Administrador (idempotente: se já for admin, o Telegram só confirma).
+    // O bot NÃO entra por inviteToChannel (o Telegram responde 400 USER_BOT):
+    // promover a administrador é o que coloca o bot no grupo.
+    const promover = () => client.invoke(new Api.channels.EditAdmin({
+      channel: canal,
+      userId: bot,
+      rank: "Admin",
+      adminRights: new Api.ChatAdminRights({
+        changeInfo: true, postMessages: true, editMessages: true, deleteMessages: true,
+        banUsers: true, inviteUsers: true, pinMessages: true, manageTopics: true,
+        addAdmins: false, anonymous: false, manageCall: false, other: false,
+      }),
+    }));
+    try {
+      await promover();
+      marcar(`Bot @${arroba} é administrador do grupo.`);
+    } catch (e) {
+      if (/already|ADMIN/i.test(e.message || "")) { marcar(`Bot @${arroba} já é administrador do grupo.`); }
+      else {
+        // caminho antigo: entra como membro e tenta de novo
+        try { await client.invoke(new Api.channels.InviteToChannel({ channel: canal, users: [bot] })); } catch {}
+        try { await promover(); marcar(`Bot @${arroba} é administrador do grupo.`); }
+        catch (e2) { marcar("Não consegui promover o bot: " + (e2.message || "erro"), false); }
+      }
+    }
+
+    // Link do grupo (privado precisa de convite).
+    let link = "";
+    try { const convite = await client.invoke(new Api.messages.ExportChatInvite({ peer: canal })); link = convite?.link || ""; } catch {}
+
+    // /vincular: é assim que a plataforma aprende qual é o grupo VIP do bot.
+    let vinculado = false;
+    if (codigoLimpo) {
+      try {
+        await client.sendMessage(canal, { message: "/vincular " + codigoLimpo });
+        vinculado = true;
+        marcar("Comando /vincular " + codigoLimpo + " enviado dentro do grupo.");
+        this.registrar("sistema", `grupo de @${arroba} vinculado à plataforma (/vincular).`);
+      } catch (e) {
+        marcar("O grupo ficou pronto, mas o /vincular não saiu: " + (e.message || "erro"), false);
+      }
+    }
+
+    this.dialogs = null;
+    await this.listarDialogs(true).catch(() => {});
+    const id = String(canal?.id || canal?.channelId || "");
+    const entrada = (this.dialogs || []).find((d) => String(d.id) === id && d.tipo === "grupo");
+    return {
+      ok: true,
+      vinculado,
+      grupo: { id, titulo: entrada?.nome || canal?.title || "", chave: entrada?.chave || chave || ("grupo:" + id), link },
+      passos,
+    };
+  }
+
   // ---------- análise ----------
   async analisar({ chave, limite = 200, tipos = TIPOS }) {
     const client = await this.conectar();

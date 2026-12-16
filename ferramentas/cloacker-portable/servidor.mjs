@@ -162,17 +162,8 @@ async function tratar(req, res) {
       if (m === "POST" && seg[2] === "membros") return responder(res, 201, await telegram.extrairMembros(await corpo()), req);
       if (m === "GET" && seg[2] === "funis" && !seg[3]) return responder(res, 200, { funis: telegram.estado.funis }, req);
       if (m === "GET" && seg[2] === "funis" && seg[3]) {
-        const alvo = telegram.caminhoFunil(seg[3]);
-        const st = await fs.stat(alvo).catch(() => null);
-        if (!st) return responder(res, 404, { erro: "Funil não encontrado." }, req);
-        res.writeHead(200, {
-          ...cabecalhosCors(req),
-          "Content-Type": "application/json; charset=utf-8",
-          "Content-Length": st.size,
-          "Content-Disposition": `attachment; filename="${path.basename(alvo)}"`,
-          "Access-Control-Expose-Headers": "Content-Disposition",
-        });
-        return createReadStream(alvo).pipe(res);
+        const funil = await telegram.funilDoDisco(seg[3]);
+        return responder(res, 200, funil, req);
       }
       if (m === "POST" && seg[2] === "funis") return responder(res, 201, await telegram.capturarFunil(await corpo()), req);
       if (m === "DELETE" && seg[2] === "funis" && seg[3]) return responder(res, 200, await telegram.apagarFunil(seg[3]), req);
@@ -181,6 +172,7 @@ async function tratar(req, res) {
       if (m === "GET" && seg[2] === "botfather" && seg[3] === "msgs") return responder(res, 200, { mensagens: await telegram.conversaBotFather(Number(url.searchParams.get("limite")) || 20) }, req);
       if (m === "POST" && seg[2] === "botfather") return responder(res, 201, await telegram.criarBotBotFather(await corpo()), req);
       if (m === "POST" && seg[2] === "bot-foto") return responder(res, 200, await telegram.trocarFotoBot(await corpo()), req);
+      if (m === "POST" && seg[2] === "bot-grupo") return responder(res, 201, await telegram.criarGrupoDoBot(await corpo()), req);
       if (m === "POST" && seg[2] === "perfil") return responder(res, 200, await telegram.perfilDoZip(await corpo()), req);
       if (m === "POST" && seg[2] === "perfil-bot") return responder(res, 200, await telegram.perfilDoBot(await corpo()), req);
       if (m === "GET" && seg[2] === "funil-midia" && seg[3]) {

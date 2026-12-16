@@ -39,8 +39,11 @@ export function funilParaCaptura(meta, identidade) {
 
 export function converterFunil(meta, { urls = new Map(), foto = "", fotoUrl = "" } = {}) {
   if(Array.isArray(meta.ramos)&&meta.ramos.length){
+    // Cada mensagem já traz os próprios "arquivos" (formato do percorrer). Antes o
+    // mapa por id vinha de meta.passos, que nesse formato não existe, e apagava os
+    // arquivos de todas as mensagens — o fluxo nascia com as mídias pendentes.
     const porId=new Map((meta.passos||[]).filter(p=>p.id).map(p=>[p.id,p.arquivos||[]]));
-    const comArquivo=m=>({...m,arquivos:porId.get(m.id)||[]});
+    const comArquivo=m=>({...m,arquivos:(Array.isArray(m.arquivos)&&m.arquivos.length)?m.arquivos:(porId.get(m.id)||[])});
     const identidade={nome:meta.bot?.nome||'',usuario:meta.bot?.usuario||'',foto,...(fotoUrl?{fotoUrl}:{}),respostaImediata:meta.respostaImediata??null};
     const r=converter({raiz:(meta.raiz||[]).map(comArquivo),ramos:meta.ramos.map(ramo=>({...ramo,respostas:(ramo.respostas||[]).map(comArquivo)}))},{urls});
     return {...r,nome:identidade.nome||'Funil capturado',config:{...r.config,identidade}};

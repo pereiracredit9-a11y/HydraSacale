@@ -23,7 +23,7 @@ import {vImportarPerfil,instalarImportadorPerfil} from "./profile-import-view.mj
 import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius9";
 import { vProxies, montarProxies } from "./proxies.mjs?v=1";
-import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=2";
+import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=3";
 import { vCriador, montarCriador } from "./criador.mjs?v=46";
 import { instalarIdioma, definirIdioma, idioma, traduzir } from "./idioma.mjs?v=1";
 import { vReelsMassa, montarReelsMassa } from "./reels-massa.mjs?v=biblioteca1";
@@ -63,7 +63,7 @@ import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=3";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs?v=cofre1";
 import { vCanvas, montarCanvas } from "./canvas.mjs?v=5";
 import { vDashboard, montarDashboard } from "./dashboard.mjs?v=1.1.6-idioma";
-import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261216-clonador15";
+import { vTelegram, montarTelegram } from "./telegram.mjs?v=20261216-clonador16";
 import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detectarCompanion, VERSAO_COMPANION } from "./story-editor.mjs";
 import {procurarBotao} from './story-botao.mjs?v=1';
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";

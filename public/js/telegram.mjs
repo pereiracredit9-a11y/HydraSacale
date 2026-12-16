@@ -17,7 +17,7 @@ import {criarBaseTresPlanos} from "./telegram-base-planos.mjs";
 import {estadoDados,carregarDados,vPainelDados,vFinanceiro,vVendas,filtrarVendas} from './telegram-dados-view.mjs?v=20261204-hopper';
 import { lerEntrada, converter } from "./telegram-importar.mjs?v=4";
 import { abrirFunilZip, midiasDoFunil, converterFunil, mimeDe, fotoPequena } from "./telegram-clonar.mjs";
-import { vClonadorTg, montarClonadorTg } from "./telegram-clonador.mjs?v=14";
+import { vClonadorTg, montarClonadorTg } from "./telegram-clonador.mjs?v=15";
 import { ehFluxoShark, converterShark, decodificarShark, ehCodigoShark, ehCodigoInterno } from "./shark-importar.mjs?v=3";
 import { htmlCanvas, iniciarCanvas, focarNo, esquecerCanvas } from "./telegram-canvas.mjs?v=4.191.0";
 import {copiarMidiasFluxo} from './telegram-media-import.mjs?v=1';

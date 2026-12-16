@@ -239,19 +239,20 @@ async function subirMidiasDoFunil(f, avisar = () => {}) {
   (f.raiz || []).forEach(juntar);
   (f.ramos || []).forEach((r) => (r.respostas || []).forEach(juntar));
   let feitos = 0, falhas = 0;
+  const motivos = [];
   for (const it of itens) {
     try {
       const resp = await fetch(P.base + "/api/tg/funil-midia/" + encodeURIComponent(it.arquivo));
-      if (!resp.ok) throw Error("sem arquivo");
+      if (!resp.ok) throw Error("o programa não achou o arquivo (" + resp.status + ")");
       const blob = await resp.blob();
-      if (!blob.size) throw Error("vazio");
+      if (!blob.size) throw Error("arquivo vazio");
       const tipo = tipoDaExtensao(it.arquivo) || blob.type || "application/octet-stream";
       urls.set(it.arquivo, await enviarArquivoFluxo(blob, tipo));
       feitos++;
-    } catch { falhas++; }
+    } catch (e) { falhas++; motivos.push(it.arquivo + ": " + (e.message || "falhou")); }
     avisar("Subindo mídias do funil: " + (feitos + falhas) + "/" + itens.length + "…");
   }
-  return { urls, feitos, falhas, total: itens.length };
+  return { urls, feitos, falhas, total: itens.length, motivos };
 }
 
 // Nome como o BotFather aceita, só para mostrar no campo antes de criar.
@@ -317,6 +318,8 @@ async function carregarPerfilDoBot({ silencioso = false } = {}) {
     P.ok = "Perfil de " + (r.nome || nomeCurto(chave)) + " carregado" + (r.foto ? " com foto." : " (sem foto pública).") + " Nome, @ e bio já preenchidos.";
   } catch (e) {
     if (!silencioso) P.erro = e.message;
+    // Sem foto do bot escolhido, não deixa a foto do bot anterior na prévia.
+    if (P.perfil?.origem !== chave) P.perfil = { foto: null, nome: "", usuario: "", bio: "", fonte: "", origem: "" };
   }
   P.ocupado = ""; pintar();
 }
@@ -737,6 +740,15 @@ const acoes = {
       P.botsCriados = [r.bot, ...P.botsCriados];
       P.ok = "Bot @" + r.bot.usuario + " criado" + (r.bot.foto ? " com a foto do perfil" : "") + ". O token está abaixo.";
       if (P.perfil?.foto && r.bot.foto === false) P.erro = "O @BotFather não aceitou a foto desta vez — o bot está criado, o token serve.";
+      // Grupo VIP sai junto: o grupo nasce, o bot entra e vira administrador.
+      try {
+        const g = await pedir("/api/tg/bot-grupo", { metodo: "POST", corpo: { usuario: r.bot.usuario, titulo: "VIP • " + r.bot.nome } });
+        P.bot.grupo = g.grupo || null;
+        P.bot.passos = [...(P.bot.passos || []), ...(g.passos || [])];
+        P.ok += " Grupo " + (g.grupo?.titulo || "VIP") + " criado e o bot já é administrador" + (g.grupo?.link ? " — " + g.grupo.link : "") + ".";
+      } catch (e) {
+        P.erro = [P.erro, "O bot está criado; o grupo VIP não saiu: " + e.message].filter(Boolean).join(" ");
+      }
       await carregarBots().catch(() => {});
     } catch (e) { P.erro = e.message; }
     P.ocupado = ""; pintar();
@@ -783,6 +795,22 @@ const acoes = {
       P.bot.hydraBots = [r.bot, ...P.bot.hydraBots.filter((b) => b.id !== r.bot?.id)];
       P.bot.vincular = r.bot?.id || P.bot.vincular;
       P.ok = "Bot @" + (r.bot?.username || P.bot.usuario) + " adicionado no Bot do Telegram do Hydra Scale.";
+      // Agora existe o código da plataforma: manda /vincular dentro do grupo (cria
+      // o grupo na hora se ele ainda não existir).
+      const codigo = r.bot?.codigoAdmin || "";
+      if (codigo) {
+        try {
+          const g = await pedir("/api/tg/bot-grupo", {
+            metodo: "POST",
+            corpo: { usuario: r.bot.username || P.bot.usuario, codigo, grupoId: P.bot.grupo?.id || "", titulo: "VIP • " + (r.bot.nome || P.bot.nome) },
+          });
+          P.bot.grupo = g.grupo || P.bot.grupo;
+          P.bot.passos = [...(P.bot.passos || []), ...(g.passos || [])];
+          P.ok += g.vinculado ? " Grupo VIP vinculado (bot admin + /vincular enviado)." : " Grupo VIP pronto; o /vincular não saiu.";
+        } catch (e) {
+          P.bot.avisos = [...(P.bot.avisos || []), "Vincular grupo: " + e.message];
+        }
+      }
     } catch (e) { P.erro = e.message; }
     P.ocupado = ""; pintar();
   },
@@ -805,6 +833,27 @@ const acoes = {
     } catch { P.erro = "Copie à mão: " + comando; }
     pintar();
   },
+  // Cria o grupo (se ainda não existe), põe o bot como admin e manda o /vincular.
+  async "bot-grupo"() {
+    const dono = P.bot.hydraBots.find((x) => x.id === P.bot.vincular) || P.bot.hydra || null;
+    if (!dono && !P.bot.usuario) return avisoLocal("Escolha o bot na lista.");
+    P.ocupado = "grupo"; P.erro = ""; P.ok = ""; pintar();
+    try {
+      const g = await pedir("/api/tg/bot-grupo", {
+        metodo: "POST",
+        corpo: {
+          usuario: dono?.username || P.bot.usuario,
+          codigo: dono?.codigoAdmin || "",
+          grupoId: P.bot.grupo?.id || "",
+          titulo: "VIP • " + (dono?.nome || P.bot.nome || "Acesso"),
+        },
+      });
+      P.bot.grupo = g.grupo || P.bot.grupo;
+      P.bot.passos = [...(P.bot.passos || []), ...(g.passos || [])];
+      P.ok = "Grupo " + (g.grupo?.titulo || "VIP") + ": bot como administrador" + (g.vinculado ? " e /vincular enviado." : " (o /vincular não saiu).") + (g.grupo?.link ? " " + g.grupo.link : "");
+    } catch (e) { P.erro = e.message; }
+    P.ocupado = ""; pintar();
+  },
   async "bot-usar"(el) {
     const b = P.botsCriados.find((x) => x.id === el.dataset.v);
     if (!b) return;
@@ -817,9 +866,13 @@ const acoes = {
     P.erro = ""; P.ok = ""; pintar();
   },
   async "bot-escolher"(el) {
+    const antes = P.bot.clonando;
     P.bot.clonando = P.bot.clonando === el.dataset.v ? "" : el.dataset.v;
     P.bot.funil = null; P.bot.fluxo = null; P.bot.blocos = 0; P.bot.fluxoBot = ""; P.bot.avisos = []; pintar();
+    // Trocar de bot não pode deixar a foto/nome do anterior na prévia.
+    if (P.bot.clonando !== antes) P.perfil = { foto: null, nome: "", usuario: "", bio: "", fonte: "", origem: "" };
     if (P.bot.clonando) await carregarPerfilDoBot({ silencioso: true });
+    pintar();
   },
   async "bot-clonar"() {
     const chave = P.bot.clonando;
@@ -848,28 +901,44 @@ const acoes = {
     if (!P.api) return avisoLocal("Abra o Clonador pelo painel do Hydra Scale para criar o fluxo.");
     P.ocupado = "fluxo"; P.erro = ""; P.ok = ""; pintar();
     try {
-      const { converterFunil } = await import("./telegram-clonar.mjs");
+      const { converterFunil } = await import("./telegram-clonar.mjs?v=2");
       const meta = metaDoFunil(f, P.bot.criado);
       // Sobe as mídias que o percorrer baixou: o fluxo nasce com foto/vídeo e sem pendência.
       const envio = await subirMidiasDoFunil(f, (texto) => { P.ok = texto; pintar(); });
       const fotoUrl = await subirFotoDoBot(P.perfil?.foto).catch(() => "");
       const conv = converterFunil(meta, { urls: envio.urls, fotoUrl });
       const nome = String(conv.nome || P.bot.criado?.nome || "Funil clonado").slice(0, 40);
-      const r = await P.api("telegram/fluxos", { metodo: "POST", corpo: { nome, config: conv.config } });
-      P.bot.fluxo = r.fluxo;
-      P.bot.blocos = r.fluxo?.config?.grafo?.nos?.length || 0;
+      // Follow-up automático já ligado: 10/20/30/60/120/240 min, depois 8 h e 16 h;
+      // às 24 h sem pagar entra o desconto. Sem depender do lead clicar em nada.
+      const config = {
+        ...conv.config,
+        followupAuto: true,
+        upsellAuto: true,
+        followupMinutos: [10, 20, 30, 60, 120, 240, 480, 960],
+      };
+      // Se o bot escolhido já tem fluxo, conserta esse em vez de criar outro (é o
+      // caso do fluxo que nasceu com as mídias pendentes).
+      const alvoBot = P.bot.hydraBots.find((b) => b.id === (P.bot.vincular || P.bot.hydra?.id)) || null;
+      const idExistente = P.bot.fluxo?.id || alvoBot?.fluxoId || "";
+      const r = idExistente
+        ? await P.api("telegram/fluxos/" + idExistente, { metodo: "PUT", corpo: { nome, config } })
+        : await P.api("telegram/fluxos", { metodo: "POST", corpo: { nome, config } });
+      const fluxo = r.fluxo || { id: idExistente, config };
+      P.bot.fluxo = fluxo;
+      P.bot.blocos = fluxo?.config?.grafo?.nos?.length || 0;
       P.bot.avisos = [...(conv.avisos || [])];
-      if (envio.falhas) P.bot.avisos.push(envio.falhas + " mídia(s) não subiram; envie de novo pelo editor do bot.");
-      let recado = 'Fluxo "' + nome + '" criado no Bot do Telegram' + (P.bot.blocos ? " com " + P.bot.blocos + " blocos" : "") + (envio.feitos ? " e " + envio.feitos + " mídia(s)" : "") + ".";
+      if (envio.falhas) P.bot.avisos.push(envio.falhas + " mídia(s) não subiram: " + (envio.motivos || []).slice(0, 3).join(" · "));
+      let recado = (idExistente ? 'Fluxo "' : 'Fluxo "') + nome + '" ' + (idExistente ? "atualizado" : "criado") + " no Bot do Telegram" + (P.bot.blocos ? " com " + P.bot.blocos + " blocos" : "") + (envio.feitos ? " e " + envio.feitos + " mídia(s)" : "") + ".";
       const alvo = P.bot.vincular || P.bot.hydra?.id;
       if (alvo) {
-        await P.api("telegram/bots/" + alvo, { metodo: "PUT", corpo: { fluxoId: r.fluxo.id } });
+        await P.api("telegram/bots/" + alvo, { metodo: "PUT", corpo: { fluxoId: fluxo.id } });
         const dono = P.bot.hydraBots.find((b) => b.id === alvo);
         P.bot.fluxoBot = dono?.username || "";
         recado += " Já vinculado ao bot" + (dono?.username ? " @" + dono.username : "") + ".";
       } else {
         recado += " Escolha o bot acima para vincular.";
       }
+      recado += " Follow-up automático ligado (10/20/30/60/120/240 min, 8 h, 16 h e desconto às 24 h).";
       P.ok = recado;
     } catch (e) { P.erro = e.message; }
     P.ocupado = ""; pintar();
@@ -1274,7 +1343,12 @@ function cardBots() {
       + (pendencias.length ? "<ul>" + pendencias.map((p) => "<li>" + esc(p) + "</li>").join("") + "</ul>" : "")
       + (dono.codigoAdmin
         ? '<div class="pe-pendencias-acao"><span>Grupo VIP: bot admin e <code>/vincular ' + esc(dono.codigoAdmin) + "</code> enviado dentro do grupo.</span>"
+          + '<button class="pe-btn sm" data-act="bot-grupo"' + (P.ocupado ? " disabled" : "") + ">" + ico("send", 12) + "Criar grupo e vincular</button>"
           + '<button class="pe-btn sm" data-act="bot-codigo" data-v="' + esc(dono.codigoAdmin) + '">' + ico("check", 12) + "Copiar comando</button></div>"
+        : "")
+      + (P.bot.grupo?.link
+        ? '<div class="pe-pendencias-acao"><span>Grupo do bot: <b>' + esc(P.bot.grupo.titulo || "VIP") + "</b></span>"
+          + '<a class="pe-btn sm" href="' + esc(P.bot.grupo.link) + '" target="_blank" rel="noopener noreferrer">' + ico("send", 12) + "Abrir grupo</a></div>"
         : "")
       + "</div>"
     : "";
