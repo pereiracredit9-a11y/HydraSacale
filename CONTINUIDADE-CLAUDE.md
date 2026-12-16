@@ -17,7 +17,10 @@
 - Lixeiras: `DELETE /api/tg/funis/:id` (funil + JSON) e `DELETE /api/tg/eventos` (telemetria), com 🗑 nos funis salvos e **Limpar** no monitor.
 - Fundo preto chapado (`#000`) no `body`, `main`, `.tg-pagina` e `#tgcRaiz` quando o clonador está visível.
 - Acentos quebrados ("Modo demonstraÃ§Ã£o", "IntegraÃ§Ãµes", "Com pendÃ¢ncias"): `public/js/app.mjs`, `public/js/telegram.mjs`, `public/js/maturador-dashboard.mjs` e `public/index.html` estavam com UTF-8 gravado duas vezes. Corrigidos por `scripts/corrigir-acentos.mjs` (remonta os bytes via CP1252 e decodifica em UTF-8; só toca linha/arquivo cuja volta fecha sem perda).
-- Pendências: regerar `Cloacker-Portable.zip`, prints novos e conferir o layout em 1400/390 após o deploy.
+- Pacote portátil: `scripts/zip-portable.mjs` regera `public/Cloacker-Portable.zip` copiando `dist/Cloacker` para um estágio em `%TEMP%`, regravando só os arquivos-fonte atuais e compactando — dá para publicar o ZIP **sem parar a ponte** (o `montar.mjs` apaga `dist/` e exige a ponte parada). Resultado: 88,3 MB, 1.828 arquivos.
+- Deploy bloqueado na Vercel: "the commit author doesn't have permission to create deployments". Causa: os commits da sessão foram gravados com `-c user.name="Professor"`; a Vercel compara o autor do HEAD com os membros do time. Correção: rebase com `--reset-author` para `Kali69fxh` (identidade já configurada no repo) e novo `vercel --prod`. **Nunca** sobrescrever autor/email do git na mão.
+- Versões publicadas: `app.mjs?v=1.1.37-acentos`, `telegram.mjs?v=20261216-clonador13`, `telegram-clonador.mjs?v=12`, `telegram-clonador.css?v=14`, `Cloacker-Portable.zip` 92.395.237 B.
+- Pendências: prints novos e conferir o layout em 1400/390 no domínio.
 
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
 
