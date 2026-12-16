@@ -910,11 +910,13 @@ const acoes = {
       const nome = String(conv.nome || P.bot.criado?.nome || "Funil clonado").slice(0, 40);
       // Follow-up automático já ligado: 10/20/30/60/120/240 min, depois 8 h e 16 h;
       // às 24 h sem pagar entra o desconto. Sem depender do lead clicar em nada.
+      // O upsell automático segue a mesma cadência depois do pagamento.
       const config = {
         ...conv.config,
         followupAuto: true,
         upsellAuto: true,
         followupMinutos: [10, 20, 30, 60, 120, 240, 480, 960],
+        upsellMinutos: [10, 20, 30, 60, 120, 240, 480, 960],
       };
       // Se o bot escolhido já tem fluxo, conserta esse em vez de criar outro (é o
       // caso do fluxo que nasceu com as mídias pendentes).
@@ -938,7 +940,7 @@ const acoes = {
       } else {
         recado += " Escolha o bot acima para vincular.";
       }
-      recado += " Follow-up automático ligado (10/20/30/60/120/240 min, 8 h, 16 h e desconto às 24 h).";
+      recado += " Follow-up automático ligado (10/20/30/60/120/240 min, 8 h, 16 h e desconto às 24 h) e o upsell automático segue a mesma cadência depois do pagamento.";
       P.ok = recado;
     } catch (e) { P.erro = e.message; }
     P.ocupado = ""; pintar();

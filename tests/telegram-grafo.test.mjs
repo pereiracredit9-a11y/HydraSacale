@@ -310,11 +310,12 @@ test("upsell automático: 15 min depois da compra oferece vitalício; pagar tira
   await a.motor().pago(l, { id: "ped-1" });
   assert.equal(l.estado.status, "fim"); assert.ok(l.estado.vipExpiraEm); assert.ok(l.proximo_em, "upsell agendado");
   const n = a.textos().length;
-  for (let i = 0; i < 14; i++) { a.andar(60); await a.motor().tempo(l); } assert.equal(a.textos().length, n);
+  for (let i = 0; i < 9; i++) { a.andar(60); await a.motor().tempo(l); } assert.equal(a.textos().length, n, "antes dos 10 min o bot não incomoda");
   a.andar(60); await a.motor().tempo(l);
   assert.equal(a.pedidos.length, 2); assert.equal(a.pedidos[1].centavos, 2990); assert.match(a.pedidos[1].descricao, /Vitalício/);
   assert.match(a.textos().at(-1), /VITALÍCIO[\s\S]*PIX2/); assert.equal(l.estado.status, "fim", "não vira cobrança pendente do funil");
-  a.andar(181 * 60); await a.motor().tempo(l); assert.match(a.textos().at(-1), /ainda está aberta[\s\S]*PIX2/);
+  a.andar(10 * 60); await a.motor().tempo(l); assert.match(a.textos().at(-1), /ainda está aberta[\s\S]*PIX2/, "lembrete aos 20 min, sem gerar outro Pix");
+  assert.equal(a.pedidos.length, 2, "lembrete aproveita o mesmo Pix");
   a.andar(600 * 60); await a.motor().tempo(l); const tot = a.textos().length;
   await a.motor().pago(l, { id: "ped-2" });
   assert.equal(l.estado.vipExpiraEm, null); assert.equal(l.estado.dias, 0); assert.match(a.textos().at(-1), /vitalício/);

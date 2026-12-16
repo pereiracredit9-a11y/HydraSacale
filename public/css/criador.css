@@ -592,7 +592,7 @@ img.ig-post { display: block; width: 100%; height: 100%; object-fit: cover; obje
 .simultaneas .aviso-proxy { margin: 0; }
 .simultaneas .aviso-proxy a { color: #93c5fd; }
 
-/* Campo livre de janelas: fica ao lado dos atalhos 1×–5×. */
+/* Campo livre de janelas: fica ao lado dos atalhos 1× a 5×. */
 .simultaneas-livre { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; cursor: text; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .12); }
 .simultaneas-livre span { font-size: 10.5px; color: #9aa3b8; letter-spacing: .02em; }
 .simultaneas-livre input { width: 52px; padding: 4px 6px; border-radius: 7px; text-align: center; font: 600 13px var(--f-mono); color: var(--texto); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); }

@@ -62,6 +62,10 @@
 - Versões: `telegram-clonador.mjs?v=15`, `telegram.mjs?v=20261216-clonador16`, `telegram-clonar.mjs?v=2`, pacote `telegram.html` com `clonador.mjs?v=4`.
 - **Mídia que falha no download do percorrer:** mensagem que chega como edição não passava pelo download e ficava sem arquivo (as duas notas de voz do funil da Carol). `montar()` e o novo `funilDoDisco()` ligam o arquivo pelo `msgId` quando ele já está na pasta `funis/midias`. O `GET /api/tg/funis/:id` devolve o funil já reconciliado e grava o JSON de volta.
 - Conferido com o funil real: 9 mídias, 9 arquivos e o conversor gera **9/9** nós com URL (antes eram 0 de 9 por causa do bug do `arquivos`).
+- **Upsell automático na mesma cadência:** antes era uma oferta 15 min após o pagamento + 1 lembrete 3 h depois. Agora `upsellMinutos` (padrão `[10,20,30,60,120,240,480,960]`) faz a primeira oferta em 10 min e lembretes em 20/30/60/120/240 min, 8 h e 16 h, parando às 24 h. Os lembretes reaproveitam o mesmo Pix (não geram cobrança nova) e variam de texto (`UP_LEMBRETES`) para o Telegram não bloquear. Para na hora se o lead responder, se pagar o vitalício, se o acesso for revogado ou se o Pix cair em cadastro.
+- O fluxo clonado grava `upsellMinutos` junto com `followupMinutos`; fluxo antigo sem o campo usa a cadência padrão.
+- Testes: `node scripts/teste-followup-cadencia.mjs` e `node scripts/teste-upsell-cadencia.mjs` (7 e 11 verificações; o segundo simula o relógio e confere 8 mensagens em 10/20/30/60/120/240/480/960 min). `tests/telegram-grafo.test.mjs` e `tests/telegram-remarketing-auto.test.mjs` atualizados para a cadência nova (43 passam). `tests/text-encoding.test.mjs` voltou a passar: o travessão em "1×–5×" no comentário de `criador.css` era lido como mojibake — virou "1× a 5×".
+- Versões do pacote da aba: `telegram-clonador.mjs?v=16`, `telegram.mjs?v=20261216-clonador17`.
 
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
 
