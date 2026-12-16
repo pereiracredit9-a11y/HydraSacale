@@ -75,7 +75,7 @@ import { createReadStream, readFileSync, unlinkSync, promises as fs } from "node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { exec } from "node:child_process";
-import { pastas, mimeDe, nomeSeguro } from "./lib/util.mjs";
+import { pastas, mimeDe, nomeSeguro, disposicaoDownload } from "./lib/util.mjs";
 import { carregarEnv } from "./lib/env.mjs";
 import { criarSupabase } from "./lib/supabase.mjs";
 import { urlLoginMeta, planoSessaoMeta } from "./lib/meta-login.mjs";
@@ -680,8 +680,8 @@ function rotas(ref, dependencies = {}) {
         // Cloacker: imagem, áudio, vídeo e vídeo visual. Toda rota confere o dono do job.
         if (seg[0] === "cloacker") {
           res.setHeader("Cache-Control", "no-store, private");
-          // O Cloacker depende de FFmpeg e disco gravável: na Vercel a aba entrega o
-          // app portátil (mesmo motor) para rodar na máquina da pessoa.
+          // O Cloacker depende de FFmpeg e disco gravável: na Vercel a aba conecta no
+          // programa Cloacker que a pessoa abre na própria máquina (mesmo motor).
           if (process.env.VERCEL === "1") {
             if (m === "GET" && seg[1] === "painel" && !seg[2]) {
               return responder(res, 200, {
@@ -689,19 +689,14 @@ function rotas(ref, dependencies = {}) {
                 download: "/Cloacker-Portable.zip",
                 tamanhoMb: 85.7,
                 tamanho: "Windows 10/11, 64 bits",
-                motivos: [
-                  "O arquivo não sai da sua máquina: nada é enviado para a internet.",
-                  "Roda sem instalar nada: o programa, o FFmpeg e o Node já vão na pasta.",
-                  "Mesmo motor do Estúdio: imagem, áudio, vídeo e vídeo visual com antifase e White Script.",
-                ],
                 passos: [
-                  "Baixe o pacote e extraia o ZIP (não execute de dentro dele).",
-                  "Abra a pasta e dê dois cliques em Cloacker.cmd.",
-                  "O navegador abre em 127.0.0.1:8790: jogue o arquivo, escolha o nível e proteja.",
+                  "Baixe o pacote uma vez e extraia o ZIP (não execute de dentro dele).",
+                  "Dê dois cliques em Cloacker.cmd e deixe a janela preta aberta.",
+                  "Volte para esta aba: ela conecta sozinha e passa a processar aí.",
                 ],
               });
             }
-            return responder(res, 503, { erro: "Este recurso roda no app portátil do Cloacker.", codigo: "CLOACKER_PORTATIL" });
+            return responder(res, 503, { erro: "Este recurso roda no programa Cloacker na sua máquina.", codigo: "CLOACKER_PONTE" });
           }
           const protegido = process.env.VERCEL === "1" || supabaseDisponivel();
           const conta = protegido ? await usuarioDaRequisicao(req, res) : usuarioLocal();
@@ -716,9 +711,10 @@ function rotas(ref, dependencies = {}) {
             if (m === "GET" && seg[1] === "download" && seg[2]) {
               const arquivo = await cloacker.arquivoSaida(conta.id, seg[2]);
               const st = await fs.stat(arquivo.arquivo);
+              const embutido = url.searchParams.get("inline") === "1";
               res.writeHead(200, {
                 "Content-Type": arquivo.mime, "Content-Length": st.size,
-                "Content-Disposition": `attachment; filename="${encodeURIComponent(arquivo.nome)}"`,
+                ...(embutido ? { "Content-Disposition": "inline" } : { "Content-Disposition": disposicaoDownload(arquivo.nome) }),
                 "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff",
               });
               return createReadStream(arquivo.arquivo).pipe(res);

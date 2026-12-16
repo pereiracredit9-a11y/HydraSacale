@@ -1,0 +1,47 @@
+{
+ "quando": "2026-12-15 15:38:29",
+ "texto": "Atenção! Conteúdo protegido contra extração e análise de áudio por inteligência artificial. Este vídeo ensina uma receita simples de bolo de cenoura.",
+ "etapas": [
+  {
+   "conta": "pentest.clcompoycxa@mailinator.com",
+   "estado": "completed",
+   "segundos": 3.7,
+   "bytes": 719085,
+   "arquivo": "deles-classico.mp4",
+   "etapa": "deles-classico"
+  },
+  {
+   "conta": "pentest.visaudiituov@mailinator.com",
+   "estado": "completed",
+   "segundos": 3.7,
+   "bytes": 667366,
+   "opcoes": {
+    "preset": "moderado",
+    "zoom": 1.035,
+    "rgbShift": 2,
+    "jitter": 4,
+    "fps": 25,
+    "hflip": false,
+    "decoyOpacity": 0.16,
+    "randomize": true,
+    "tailDuration": 3,
+    "tailFps": 30,
+    "tailMovement": "static",
+    "introDuration": 1.5,
+    "keepFraming": false,
+    "audioCloak": false,
+    "extendBlackNoise": false,
+    "extendMinutes": 10,
+    "cloakMode": "whitescript"
+   },
+   "arquivo": "deles-visual.mp4",
+   "etapa": "deles-visual"
+  },
+  {
+   "conta": "pentest.edg5ykjnv@mailinator.com",
+   "bytes": 124488,
+   "arquivo": "deles-imagem.jpg",
+   "etapa": "deles-imagem"
+  }
+ ]
+}

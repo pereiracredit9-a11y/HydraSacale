@@ -44,6 +44,14 @@ export async function gravarJSON(arquivo, dados) {
   return dados;
 }
 
+// Cabeçalho de download que preserva acentos e espaços (RFC 5987) com um
+// nome ASCII de reserva para clientes antigos.
+export function disposicaoDownload(nome) {
+  const original = String(nome || "arquivo").replace(/[\r\n"]/g, "_");
+  const ascii = original.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7e]/g, "_").replace(/[\\"]/g, "_") || "arquivo";
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(original)}`;
+}
+
 // Data de hoje no relógio do computador (AAAA-MM-DD). toISOString daria a data de Londres: à noite no Brasil já seria amanhã.
 export function hojeLocal(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

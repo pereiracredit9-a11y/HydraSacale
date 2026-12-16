@@ -1,25 +1,31 @@
-CLOACKER PORTÁTIL — Windows 64 bits
-===================================
+CLOACKER — Windows 64 bits
+==========================
 
 O que é
 -------
 Um programa que roda na sua máquina e camufla imagem, áudio e vídeo:
 antifase no som, White Script, zoom, deslocamento de canais, ruído,
-intro, encerramento e extensão. Nada é enviado para a internet — o
-arquivo não sai do seu computador.
+intro, encerramento e extensão. O arquivo nunca sobe para a internet:
+só o seu computador processa.
 
-Como usar
----------
-1. Clique com o botão direito no arquivo ZIP baixado e escolha "Extrair tudo".
+Como usar pelo site
+-------------------
+1. Clique com o botão direito no ZIP baixado e escolha "Extrair tudo".
    Não execute direto de dentro do ZIP.
 2. Abra a pasta extraída e dê dois cliques em "Cloacker.cmd".
-3. O navegador abre sozinho em http://127.0.0.1:8790
-4. Jogue o arquivo na área de envio, escolha o nível (Baixo, Médio ou
-   Agressivo) e toque em proteger.
-5. Quando ficar pronto, clique em "Baixar".
+   A janela preta precisa ficar aberta; pode minimizar.
+3. Volte para a aba Cloacker no site. Ela encontra o programa sozinha
+   (ou toque em "conectar") e passa a processar na sua máquina.
+4. Jogue o arquivo, escolha o nível (Baixo, Médio ou Agressivo) e toque
+   em proteger. Quando ficar pronto, clique em "Baixar".
 
-A janela preta que abriu precisa ficar aberta enquanto você usa.
-Para encerrar, feche essa janela.
+Enquanto a janela estiver aberta, a aba do site usa esta máquina; se
+fechar, a aba volta para a tela de abrir o programa.
+
+Como usar sem o site
+--------------------
+Depois de abrir o Cloacker.cmd, o navegador também abre em
+http://127.0.0.1:8790 — a mesma tela, funcionando sozinha.
 
 Requisitos
 ----------
@@ -43,7 +49,9 @@ Problemas comuns
 - "O Windows protegeu o computador": clique em "Mais informações" e
   depois em "Executar assim mesmo". É o aviso normal para programa
   baixado da internet.
-- A janela abre e fecha: confira se o antivírus não colocou o
-  node.exe ou o ffmpeg.exe em quarentena e extraia o ZIP de novo.
+- A janela abre e fecha: confira se o antivírus não colocou o node.exe
+  ou o ffmpeg.exe em quarentena e extraia o ZIP de novo.
 - Porta ocupada: o programa troca de porta sozinho; use o endereço que
   aparecer na janela preta.
+- A aba do site diz que não encontrou o programa: confira se a janela
+  preta está aberta e toque em "conectar" de novo.

@@ -49,6 +49,9 @@ const ST = {
   modoVideo: "visualAudio",
   nivel: "medio",
   portatil: null,
+  portatilDados: null,
+  ponte: "",
+  timerPonte: null,
   extras: { capa: null, decoy: null, intro: null, tail: null },
   opcoes: {
     imagem: { categoria: "geral", strength: 6, flip: false, script: "" },
@@ -64,6 +67,8 @@ const ST = {
   jobAtual: null,
   timer: null,
   aviso: "",
+  direto: false,
+  previewUrl: "",
 };
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -105,12 +110,19 @@ function opcoesDoJob() {
 }
 
 async function api(caminho, { metodo = "GET", corpo, bruto, tipo } = {}) {
-  const r = await fetch(`/api/${caminho}`, {
-    method: metodo,
-    headers: { "x-estudio": "1", ...(corpo !== undefined ? { "Content-Type": "application/json" } : {}), ...(tipo ? { "Content-Type": tipo } : {}) },
-    body: bruto ?? (corpo !== undefined ? JSON.stringify(corpo) : undefined),
-    credentials: "same-origin",
-  });
+  let r;
+  try {
+    r = await fetch(`${ST.ponte}/api/${caminho}`, {
+      method: metodo,
+      headers: { "x-estudio": "1", ...(corpo !== undefined ? { "Content-Type": "application/json" } : {}), ...(tipo ? { "Content-Type": tipo } : {}) },
+      body: bruto ?? (corpo !== undefined ? JSON.stringify(corpo) : undefined),
+      credentials: "same-origin",
+    });
+  } catch {
+    const e = Error(ST.ponte ? "O Cloacker local parou de responder. Abra o programa de novo e toque em conectar." : "Sem conexão com o servidor.");
+    e.rede = true;
+    throw e;
+  }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(Error(d.erro || `Erro ${r.status}`), { status: r.status, codigo: d.codigo });
   return d;
@@ -118,24 +130,64 @@ async function api(caminho, { metodo = "GET", corpo, bruto, tipo } = {}) {
 
 export function vCloacker() {
   return `<section class="clk" id="clkRaiz" data-clk-montado="0">
-    <div class="clk-topo">
+    <header class="clk-topo">
       <div class="clk-marca"><span class="clk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3 4 6v6c0 4.5 3.3 8.2 8 9 4.7-.8 8-4.5 8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
         <div><h1>Cloacker</h1><p>Joga o arquivo. Sai protegido.</p></div></div>
-      <div class="clk-saldo" id="clkSaldo" title="Créditos do Cloacker">—</div>
-    </div>
+      <div class="clk-topo-dir">
+        <span class="clk-status" id="clkStatus"><i></i> verificando</span>
+        <div class="clk-saldo" id="clkSaldo" title="Créditos do Cloacker">—</div>
+      </div>
+    </header>
     <div id="clkCorpo"><div class="clk-carregando">Carregando o Cloacker…</div></div>
   </section>`;
 }
 
-function campoTipo() {
+const ICONE_ARQUIVO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>`;
+const ICONE_SOM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>`;
+
+// Zona de envio. Sem arquivo é o convite para jogar; com arquivo vira a prévia
+// do próprio material (o vídeo toca ali, a imagem aparece, o áudio tem player).
+function campoTipo(saida = "") {
   const a = ST.arquivo;
-  return `<label class="clk-drop" data-clk-drop>
-    <input type="file" accept="image/*,audio/*,video/*" data-clk-file="unico">
-    <span class="clk-drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
-    <b>${a ? esc(a.name) : "Jogue o arquivo aqui"}</b>
-    <span>${a ? tamanho(a.size) + " · " + rotuloKind(ST.tipo) + " reconhecido" : "Imagem, áudio ou vídeo — o modo certo é escolhido sozinho"}</span>
-    <i>${a ? "Toque para trocar o arquivo" : "Ou toque para escolher do celular"}</i>
-  </label>`;
+  if (!a) {
+    return `<label class="clk-drop" data-clk-drop>
+      <input type="file" accept="image/*,audio/*,video/*" data-clk-file="unico">
+      <span class="clk-drop-ico" aria-hidden="true">${ICONE_ARQUIVO}</span>
+      <b>Jogue o arquivo aqui</b>
+      <span>Imagem, áudio ou vídeo — o modo certo é escolhido sozinho</span>
+      <i>Ou toque para escolher do celular</i>
+    </label>`;
+  }
+  const url = ST.previewUrl || "";
+  const tela = ST.tipo === "video"
+    ? `<div class="clk-tela clk-tela-video">
+        <video class="clk-tela-midia" data-clk-prev src="${esc(url)}" playsinline autoplay muted loop preload="metadata"></video>
+        <button class="clk-play" type="button" data-clk-play aria-label="Reproduzir ou pausar">
+          <svg class="clk-play-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <svg class="clk-play-pausa" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.4"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.4"/></svg>
+        </button>
+        <span class="clk-tela-selo">Prévia do vídeo</span>
+      </div>`
+    : ST.tipo === "audio"
+      ? `<div class="clk-tela clk-tela-audio"><span class="clk-tela-ico" aria-hidden="true">${ICONE_SOM}</span><audio class="clk-tela-midia" data-clk-prev src="${esc(url)}" controls preload="metadata"></audio><span class="clk-tela-selo">Prévia do áudio</span></div>`
+      : `<img class="clk-tela-midia" data-clk-prev src="${esc(url)}" alt="Prévia da imagem escolhida">`;
+  const saidaPadrao = ST.tipo === "imagem" ? "Imagem protegida" : ST.tipo === "audio" ? "Áudio protegido"
+    : (MODOS_VIDEO.find(([id]) => id === ST.modoVideo)?.[1] || "Vídeo visual + áudio");
+  const nivel = NIVEIS[ST.nivel]?.rotulo || "Médio";
+  return `<div class="clk-envio" data-clk-drop>
+    <div class="clk-tela clk-tela-${ST.tipo}">${tela}${ST.tipo === "video" ? "" : `<span class="clk-tela-selo">${rotuloKind(ST.tipo)}</span>`}</div>
+    <div class="clk-envio-meta">
+      <span class="clk-etiqueta">Arquivo escolhido</span>
+      <b class="clk-envio-nome" title="${esc(a.name)}">${esc(a.name)}</b>
+      <span class="clk-envio-sub">${tamanho(a.size)} · ${rotuloKind(ST.tipo)} reconhecido<span data-clk-duracao></span> · nível ${esc(nivel.toLowerCase())}</span>
+      ${saida || `<div class="clk-envio-resumo">
+        <span><i>Saída</i><b>${esc(saidaPadrao)}</b></span>
+        <span><i>Nível</i><b>${esc(nivel)}</b></span>
+      </div>`}
+      <label class="clk-trocar"><input type="file" accept="image/*,audio/*,video/*" data-clk-file="unico"><span>Trocar arquivo</span></label>
+      <i class="clk-envio-dica">${ST.tipo === "video" ? "Toque no quadro para ouvir o vídeo antes de proteger." : "Toque em trocar para escolher outro arquivo."}</i>
+    </div>
+  </div>`;
 }
 
 function campoSaida(kind) {
@@ -144,18 +196,21 @@ function campoSaida(kind) {
     : MODOS_VIDEO.map(([id, nome, custo]) => [id, nome, custo]);
   const atual = kind === "imagem" ? "imagem" : kind === "audio" ? "audio" : ST.modoVideo;
   if (opcoes.length === 1) {
-    return `<div class="clk-saida"><span class="clk-etiqueta">${esc(opcoes[0][1])}</span><b>${String(opcoes[0][2]).replace(".", ",")}</b><small>crédito</small></div>`;
+    return `<div class="clk-saida"><span class="clk-etiqueta">Saída</span>
+      <div class="clk-saida-unica"><b>${esc(opcoes[0][1])}</b><small>${String(opcoes[0][2]).replace(".", ",")} crédito</small></div></div>`;
   }
-  return `<label class="clk-saida clk-saida-select"><span class="clk-etiqueta">Saída</span>
-    <select data-clk-modo>${opcoes.map(([id, nome, custo]) => `<option value="${id}" ${atual === id ? "selected" : ""}>${esc(nome)} · ${String(custo).replace(".", ",")} crédito${custo === 1 ? "" : "s"}</option>`).join("")}</select></label>`;
+  return `<div class="clk-saida"><span class="clk-etiqueta">Saída</span>
+    <div class="clk-saida-opcoes" role="group" aria-label="Saída">${opcoes.map(([id, nome, custo]) =>
+      `<button type="button" class="${atual === id ? "on" : ""}" data-clk-modo="${id}"><b>${esc(nome)}</b><small>${String(custo).replace(".", ",")} crédito${custo === 1 ? "" : "s"}</small></button>`).join("")}</div></div>`;
 }
 
-function htmlSaidaNivel(kind) {
-  return `${campoSaida(kind)}
-  <div class="clk-nivel">
+function htmlSaidaNivel() {
+  return `<div class="clk-nivel">
     <span class="clk-etiqueta">Nível do Cloacker</span>
-    <div class="clk-nivel-botoes" role="group" aria-label="Nível do Cloacker">${Object.entries(NIVEIS).map(([id, n]) =>
-      `<button type="button" data-clk-nivel="${id}" class="${ST.nivel === id ? "on" : ""}"><b>${n.rotulo}</b><small>${n.dica}</small></button>`).join("")}</div>
+    <div class="clk-nivel-botoes" role="group" aria-label="Nível do Cloacker">${Object.entries(NIVEIS).map(([id, n], i) =>
+      `<button type="button" data-clk-nivel="${id}" class="${ST.nivel === id ? "on" : ""}">
+        <span class="clk-forca" aria-hidden="true">${[0, 1, 2].map((b) => `<i class="${b <= i ? "on" : ""}"></i>`).join("")}</span>
+        <b>${n.rotulo}</b><small>${n.dica}</small></button>`).join("")}</div>
   </div>`;
 }
 
@@ -201,8 +256,11 @@ function campoArquivo(id, rotulo, accept) {
   const atual = ST.extras[id];
   return `<label class="clk-campo clk-arquivo">
     <span>${rotulo} <em>opcional</em></span>
-    <input type="file" accept="${accept}" data-clk-file="${id}">
-    <i>${atual ? esc(atual.name) + " · " + tamanho(atual.size) : "Toque para escolher"}</i>
+    <span class="clk-anexo ${atual ? "tem" : ""}">
+      <input type="file" accept="${accept}" data-clk-file="${id}">
+      <b>${atual ? "Trocar" : "Escolher"}</b>
+      <i>${atual ? esc(atual.name) : "nenhum arquivo"}</i>
+    </span>
   </label>`;
 }
 
@@ -284,8 +342,11 @@ function htmlAjustes() {
 function htmlEnviar() {
   const custo = custoAtual();
   const nome = ST.tipo === "video" && ST.modoVideo !== "video" ? "Proteger vídeo" : "Proteger mídia";
+  const preco = ST.ponte
+    ? `<span class="clk-custo"><b>local</b> processa na sua máquina</span>`
+    : `<span class="clk-custo"><b>${String(custo).replace(".", ",")}</b> crédito${custo === 1 ? "" : "s"}</span>`;
   return `<div class="clk-enviar">
-    <span class="clk-custo"><b>${String(custo).replace(".", ",")}</b> crédito${custo === 1 ? "" : "s"}</span>
+    ${preco}
     <button class="btn prim clk-botao" type="submit" data-clk-enviar ${ST.enviando ? "disabled" : ""}>${ST.enviando ? "Enviando…" : nome}</button>
   </div>`;
 }
@@ -294,14 +355,23 @@ function htmlJob(job, destaque = false) {
   const progresso = Math.max(0, Math.min(100, job.progresso || 0));
   const pronto = job.status === "concluido";
   const falhou = job.status === "erro";
+  const custoTxt = ST.ponte ? "na sua máquina" : `${job.custo} crédito${job.custo === 1 ? "" : "s"}`;
+  const base = `${esc(ST.ponte)}/api/cloacker/download/${job.id}`;
+  const previa = !pronto ? ""
+    : job.kind === "imagem" ? `<img src="${base}?inline=1" alt="Prévia da imagem protegida" loading="lazy">`
+    : job.kind === "audio" ? `<span class="clk-job-som" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span>`
+    : `<video src="${base}?inline=1" preload="metadata" muted playsinline></video>`;
   return `<article class="clk-job ${destaque ? "clk-job-atual" : ""} ${falhou ? "falhou" : ""}">
-    <header><b>${rotuloKind(job.kind)}</b><span>${dataCurta(job.criadoEm)} · ${job.custo} crédito${job.custo === 1 ? "" : "s"}</span></header>
-    <div class="clk-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progresso}"><i style="width:${progresso}%"></i></div>
-    <p class="clk-estado">${falhou ? esc(job.mensagem || "Não foi possível processar.") : pronto ? "Pronto para baixar." : rotuloStatus(job.status) + " · " + progresso + "%"}</p>
-    <div class="clk-job-acoes">
-      ${pronto ? `<a class="btn prim" href="/api/cloacker/download/${job.id}" download>Baixar ${job.saida?.nome?.split(".").pop()?.toUpperCase() || ""}</a>` : ""}
-      ${!destaque ? `<button class="btn" type="button" data-clk-reusar="${job.id}">Ver</button>` : ""}
-      ${job.status !== "processando" && job.status !== "na_fila" ? `<button class="clk-apagar" type="button" data-clk-apagar="${job.id}" title="Apagar job">Apagar</button>` : ""}
+    <div class="clk-job-midia">${previa}<span class="clk-job-tipo">${rotuloKind(job.kind)}</span></div>
+    <div class="clk-job-corpo">
+      <header><b>${esc(job.nome || rotuloKind(job.kind))}</b><span>${dataCurta(job.criadoEm)} · ${custoTxt}</span></header>
+      <div class="clk-progresso" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progresso}"><i style="width:${progresso}%"></i></div>
+      <p class="clk-estado">${falhou ? esc(job.mensagem || "Não foi possível processar.") : pronto ? "Pronto para baixar." : rotuloStatus(job.status) + " · " + progresso + "%"}</p>
+      <div class="clk-job-acoes">
+        ${pronto ? `<a class="btn prim clk-baixar" href="${base}" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 4v12m0 0-4.5-4.5M12 16l4.5-4.5"/><path d="M5 20h14"/></svg> Baixar ${job.saida?.nome?.split(".").pop()?.toUpperCase() || "arquivo"}</a>` : ""}
+        ${!destaque ? `<button class="btn" type="button" data-clk-reusar="${job.id}">Ver</button>` : ""}
+        ${job.status !== "processando" && job.status !== "na_fila" ? `<button class="clk-apagar" type="button" data-clk-apagar="${job.id}" title="Apagar">Apagar</button>` : ""}
+      </div>
     </div>
   </article>`;
 }
@@ -311,16 +381,22 @@ function htmlPortatil() {
   return `<div class="clk-painel">
     <div class="clk-form clk-portatil">
       <div class="clk-marca"><span class="clk-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 3 4 6v6c0 4.5 3.3 8.2 8 9 4.7-.8 8-4.5 8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-        <div><h2>O Cloacker roda no seu computador</h2><p>Baixe uma vez e use quantas vezes quiser, sem conta e sem internet.</p></div></div>
-      <ul class="clk-motivos">${(p.motivos || []).map((m) => `<li>${esc(m)}</li>`).join("")}</ul>
+        <div><h2>Abra o Cloacker nesta máquina</h2><p>O programa fica aberto em segundo plano e esta aba passa a processar por ele — o arquivo não sai do seu computador.</p></div></div>
+      <ol class="clk-passos">
+        <li>Baixe o pacote e extraia o ZIP (não execute de dentro dele).</li>
+        <li>Dê dois cliques em <b>Cloacker.cmd</b> e deixe a janela preta aberta.</li>
+        <li>Volte para esta aba e toque em <b>Conectar</b>.</li>
+        <li>Se o Chrome perguntar sobre <b>acesso à rede local</b>, toque em <b>Permitir</b>.</li>
+      </ol>
       <a class="btn prim clk-baixar-app" href="${esc(p.download)}" download>Baixar o Cloacker (${esc(String(p.tamanhoMb || "").replace(".", ","))} MB)</a>
-      <p class="clk-nota">${esc(p.tamanho || "")}. Empacotado com FFmpeg e Node próprios — nada para instalar.</p>
-      <h3>Como abrir</h3>
-      <ol class="clk-passos">${(p.passos || []).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+      <button class="btn" type="button" data-clk-conectar>Já abri o programa — conectar</button>
+      ${ST.aviso ? `<div class="clk-aviso">${esc(ST.aviso)}</div>` : ""}
+      ${ST.direto ? `<a class="btn clk-direto" href="http://127.0.0.1:8790" target="_blank" rel="noopener">Usar o programa direto (sem o site)</a>` : ""}
+      <p class="clk-nota">${esc(p.tamanho || "")}. Vem com Node e FFmpeg próprios, não precisa instalar nada. Enquanto a janela estiver aberta, tudo roda pela sua máquina; ao fechar, a aba volta para esta tela.</p>
     </div>
     <aside class="clk-lado">
-      <h2>Por que no seu PC</h2>
-      <p class="clk-nota">Processar vídeo exige tempo de máquina e espaço em disco. No servidor do site isso estouraria o limite por requisição e o seu arquivo subiria para a nuvem — aqui ele fica só com você.</p>
+      <h2>Por que assim</h2>
+      <p class="clk-nota">Processar vídeo exige tempo e disco. No servidor do site o arquivo subiria para a nuvem e estouraria o limite de 60 s por requisição. Do jeito que está, o site só desenha a tela: o FFmpeg roda aí e o download volta direto para você.</p>
       <h2>O que ele faz</h2>
       <ul class="clk-motivos">
         <li>Imagem: zoom, canais deslocados e White Script em mosaico.</li>
@@ -331,18 +407,79 @@ function htmlPortatil() {
   </div>`;
 }
 
+// Resultado pronto: a prévia grande fica no lugar da zona de envio, para conferir
+// e baixar sem procurar no histórico.
+// Mesmo nome que o servidor manda no Content-Disposition: <original>-cloacker.<ext>.
+function nomeSaidaUi(job) {
+  const ext = job.saida?.nome?.split(".").pop() || "bin";
+  const base = String(job.nome || "arquivo").replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 60) || "cloacker";
+  return `${base}-cloacker.${ext}`;
+}
+
+function htmlResultado(job) {
+  const base = `${esc(ST.ponte)}/api/cloacker/download/${job.id}`;
+  const tela = job.kind === "imagem"
+    ? `<img class="clk-tela-midia" src="${base}?inline=1" alt="Imagem protegida">`
+    : job.kind === "audio"
+      ? `<div class="clk-tela-audio"><span class="clk-tela-ico" aria-hidden="true">${ICONE_SOM}</span><audio class="clk-tela-midia" src="${base}?inline=1" controls preload="metadata"></audio><span class="clk-tela-selo">Áudio protegido</span></div>`
+      : `<video class="clk-tela-midia" src="${base}?inline=1" controls playsinline preload="metadata"></video>`;
+  const ext = job.saida?.nome?.split(".").pop()?.toUpperCase() || "ARQUIVO";
+  const nomeFinal = nomeSaidaUi(job);
+  const telaClasse = job.kind === "imagem" ? "imagem" : job.kind === "audio" ? "audio" : "video";
+  const o = job.opcoes || {};
+  const marcas = [];
+  if (job.kind === "visual") {
+    marcas.push(`zoom ${Number(o.zoom || 1).toFixed(3)}`);
+    marcas.push(`ruído ${o.jitter ?? 0}`);
+    marcas.push(o.audioCloak ? "áudio em antifase" : "só o vídeo");
+  } else if (job.kind === "audio") marcas.push("antifase + White Script");
+  else if (job.kind === "video") marcas.push("vídeo copiado", "áudio em antifase");
+  else marcas.push(`força ${o.strength ?? 5}`, "texto de isca");
+  return `<div class="clk-envio clk-resultado">
+    <div class="clk-tela clk-tela-${telaClasse}">${tela}${job.kind === "video" || job.kind === "visual" ? `<span class="clk-tela-selo">Resultado</span>` : ""}</div>
+    <div class="clk-envio-meta">
+      <span class="clk-etiqueta">Pronto para baixar</span>
+      <b class="clk-envio-nome" title="${esc(nomeFinal)}">${esc(nomeFinal)}</b>
+      <span class="clk-envio-sub">${rotuloKind(job.kind)} protegido · ${dataCurta(job.criadoEm)}</span>
+      <div class="clk-envio-resumo">${marcas.map((m) => `<span><i>Aplicado</i><b>${esc(m)}</b></span>`).join("")}</div>
+      <div class="clk-resultado-acoes">
+        <a class="btn prim clk-baixar" href="${base}" download="${esc(nomeFinal)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 4v12m0 0-4.5-4.5M12 16l4.5-4.5"/><path d="M5 20h14"/></svg> Baixar ${ext}</a>
+        <label class="clk-trocar"><input type="file" accept="image/*,audio/*,video/*" data-clk-file="unico"><span>Proteger outro</span></label>
+      </div>
+      <i class="clk-envio-dica">O arquivo fica disponível por 24 horas.</i>
+    </div>
+  </div>`;
+}
+
+// Barra de estado do topo, no espírito do painel: tudo o que vale saber antes
+// de mandar o arquivo, em uma linha.
+function barraInfo() {
+  const nivel = NIVEIS[ST.nivel]?.rotulo || "Médio";
+  const saida = ST.tipo === "imagem" ? "Imagem protegida" : ST.tipo === "audio" ? "Áudio protegido"
+    : (MODOS_VIDEO.find(([id]) => id === ST.modoVideo)?.[1] || "Vídeo visual + áudio");
+  const saldo = ST.saldo == null ? "—" : Number(ST.saldo).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  return `<div class="clk-barra">
+    <span><i>Processamento</i><b>${ST.ponte ? "na sua máquina" : "no servidor"}</b></span>
+    <span><i>${ST.ponte ? "Custo" : "Créditos"}</i><b>${ST.ponte ? "sem crédito" : esc(saldo)}</b></span>
+    <span><i>Nível</i><b>${esc(nivel)}</b></span>
+    <span><i>Saída</i><b>${esc(saida)}</b></span>
+  </div>`;
+}
+
 function corpo() {
   if (ST.carregando && !ST.carregado) return `<div class="clk-carregando">Carregando o Cloacker…</div>`;
   if (ST.erro) return `<div class="clk-erro"><b>Não foi possível abrir o Cloacker.</b><p>${esc(ST.erro)}</p><button class="btn" type="button" data-clk-recarregar>Tentar de novo</button></div>`;
   if (ST.portatil) return htmlPortatil();
   const ativo = ST.jobAtual ? ST.jobs.find((j) => j.id === ST.jobAtual) : null;
-  const form = `${campoTipo()}
-    ${ST.arquivo ? `${htmlSaidaNivel(ST.tipo)}${htmlAjustes()}${htmlEnviar()}` : `<p class="clk-dica">Imagem sai com o texto de isca e as cores deslocadas. Áudio e vídeo saem com antifase e White Script. Escolha só o nível e pronto.</p>`}`;
-  return `<div class="clk-painel">
+  const pronto = ativo && ativo.status === "concluido" && !ST.arquivo;
+  const form = pronto ? htmlResultado(ativo) : `${campoTipo(ST.arquivo ? campoSaida(ST.tipo) : "")}
+    ${ST.arquivo ? `${htmlSaidaNivel()}${htmlAjustes()}${htmlEnviar()}` : `<p class="clk-dica">Imagem sai com o texto de isca e as cores deslocadas. Áudio e vídeo saem com antifase e White Script. Escolha só o nível e pronto.</p>`}`;
+  return `${barraInfo()}
+    <div class="clk-painel">
       <form class="clk-form" data-clk-form novalidate>${form}</form>
       <aside class="clk-lado">
         ${ST.aviso ? `<div class="clk-aviso">${esc(ST.aviso)}</div>` : ""}
-        ${ativo ? `<h2>Seu job</h2>${htmlJob(ativo, true)}` : `<div class="clk-vazio"><b>Nada na fila.</b><p>Jogue o arquivo e toque em proteger. Ele aparece aqui para baixar.</p></div>`}
+        ${pronto ? "" : ativo ? `<h2>Seu job</h2>${htmlJob(ativo, true)}` : `<div class="clk-vazio"><b>Nada na fila.</b><p>Jogue o arquivo e toque em proteger. Ele aparece aqui para baixar.</p></div>`}
         <h2>Últimos jobs</h2>
         <div class="clk-historico">${ST.jobs.filter((j) => !ativo || j.id !== ativo.id).length ? ST.jobs.filter((j) => !ativo || j.id !== ativo.id).slice(0, 8).map((j) => htmlJob(j)).join("") : `<p class="clk-sem">Seus jobs aparecem aqui por 24 horas.</p>`}</div>
       </aside>
@@ -351,12 +488,96 @@ function corpo() {
 
 function pintar(raiz) {
   const corpoEl = raiz.querySelector("#clkCorpo");
-  if (corpoEl) corpoEl.innerHTML = corpo();
+  if (corpoEl) {
+    // Guarda onde o vídeo de prévia estava, para o play não voltar ao início
+    // cada vez que a tela é redesenhada (nível, saída, ajuste).
+    const antes = corpoEl.querySelector("[data-clk-prev]");
+    const estado = antes && "currentTime" in antes ? { t: antes.currentTime, tocando: !antes.paused, mudo: antes.muted } : null;
+    corpoEl.innerHTML = corpo();
+    const previa = corpoEl.querySelector("[data-clk-prev]");
+    if (previa && estado) {
+      const volta = () => {
+        try { previa.currentTime = estado.t; } catch { /* mídia ainda carregando */ }
+        previa.muted = estado.mudo;
+        if (estado.tocando) previa.play().catch(() => {});
+      };
+      if (previa.readyState >= 1) volta();
+      else previa.addEventListener("loadedmetadata", volta, { once: true });
+    }
+    if (previa && "duration" in previa) {
+      const duracao = corpoEl.querySelector("[data-clk-duracao]");
+      const mostra = () => {
+        if (!duracao) return;
+        const d = previa.duration;
+        if (d && Number.isFinite(d)) duracao.textContent = ` · ${d.toFixed(1).replace(".", ",")} s`;
+      };
+      if (previa.duration) mostra();
+      else previa.addEventListener("loadedmetadata", mostra, { once: true });
+    }
+  }
   const saldoEl = raiz.querySelector("#clkSaldo");
+  const statusEl = raiz.querySelector("#clkStatus");
+  if (statusEl) {
+    const texto = ST.ponte ? "local · ativo" : ST.portatil ? "aguardando o app" : ST.erro ? "sem conexão" : "servidor do estúdio";
+    statusEl.className = `clk-status${ST.ponte ? " on" : ""}`;
+    statusEl.innerHTML = `<i></i> ${esc(texto)}`;
+  }
   if (saldoEl) {
+    saldoEl.hidden = !!ST.ponte;
+    saldoEl.style.display = ST.ponte ? "none" : "";
     const saldo = ST.saldo == null ? "—" : Number(ST.saldo).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
     saldoEl.innerHTML = `<small>saldo</small><b>${saldo}</b><span>créditos</span>`;
   }
+}
+
+// Procura a ponte local (o Cloacker aberto na máquina da pessoa).
+async function tentarPonte({ espera = 1200 } = {}) {
+  for (const porta of [8790, 8791, 8792, 8793]) {
+    const base = `http://127.0.0.1:${porta}`;
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), espera);
+      const r = await fetch(`${base}/api/cloacker/ponte`, { signal: ctl.signal, cache: "no-store" });
+      clearTimeout(t);
+      if (!r.ok) continue;
+      const d = await r.json().catch(() => ({}));
+      if (d?.ok) { ST.ponte = base; return true; }
+    } catch { /* ponte ausente ou permissão pendente */ }
+  }
+  ST.ponte = "";
+  return false;
+}
+
+// O Chrome só deixa um site HTTPS falar com 127.0.0.1 depois de o dono liberar
+// "acesso à rede local". Sem isso a requisição fica pendurada, não falha.
+async function permissaoLocal() {
+  for (const nome of ["local-network-access", "loopback-network"]) {
+    try {
+      const p = await navigator.permissions.query({ name: nome });
+      if (p?.state) return { nome, estado: p.state };
+    } catch { /* navegador sem essa permissão */ }
+  }
+  return null;
+}
+
+// Enquanto a tela de download está aberta, espera o programa subir e conecta sozinho.
+function vigiarPonte(raiz) {
+  if (ST.timerPonte) clearInterval(ST.timerPonte);
+  ST.timerPonte = setInterval(async () => {
+    if (!document.body.contains(raiz)) { clearInterval(ST.timerPonte); ST.timerPonte = null; return; }
+    if (ST.carregando) return;
+    if (await tentarPonte()) {
+      clearInterval(ST.timerPonte); ST.timerPonte = null;
+      ST.portatil = null;
+      ST.carregado = false;
+      ST.aviso = "";
+      carregar(raiz);
+    }
+  }, 3000);
+}
+
+function pararVigia() {
+  if (ST.timerPonte) { clearInterval(ST.timerPonte); ST.timerPonte = null; }
 }
 
 async function carregar(raiz) {
@@ -365,19 +586,36 @@ async function carregar(raiz) {
   ST.erro = "";
   pintar(raiz);
   try {
-    const d = await api("cloacker/painel");
-    ST.carregado = true;
+    let d = await api("cloacker/painel");
     if (d.modo === "portatil") {
-      ST.portatil = d;
-      return;
+      // Site publicado: o processamento é na máquina da pessoa, via ponte local.
+      ST.portatilDados = d;
+      const conectada = await tentarPonte();
+      if (!conectada) {
+        ST.carregado = true;
+        ST.portatil = d;
+        vigiarPonte(raiz);
+        return;
+      }
+      d = await api("cloacker/painel");
     }
+    pararVigia();
+    ST.portatil = null;
+    ST.carregado = true;
     ST.saldo = d.saldo;
     ST.jobs = d.jobs || [];
     ST.categorias = d.categorias || [];
     ST.presets = d.presets || ST.presets;
     ST.limiteMb = d.limiteMb || 200;
   } catch (e) {
-    ST.erro = e.message;
+    if (e.rede && ST.ponte) {
+      // o programa foi fechado: volta para a tela de abrir
+      ST.ponte = "";
+      ST.carregado = false;
+      ST.portatil = ST.portatilDados || null;
+      ST.erro = ST.portatil ? "" : e.message;
+      if (ST.portatil) vigiarPonte(raiz);
+    } else ST.erro = e.message;
   } finally {
     ST.carregando = false;
     pintar(raiz);
@@ -436,6 +674,7 @@ async function enviarJob(raiz) {
     ST.jobAtual = job.id;
     ST.arquivo = null;
     ST.tipo = "";
+    trocarPrevia(null);
     for (const chave of extras) ST.extras[chave] = null;
     acompanhar(raiz, job.id);
   } catch (e) {
@@ -446,6 +685,11 @@ async function enviarJob(raiz) {
   }
 }
 
+function trocarPrevia(file) {
+  if (ST.previewUrl) { try { URL.revokeObjectURL(ST.previewUrl); } catch { /* já liberado */ } }
+  ST.previewUrl = file ? URL.createObjectURL(file) : "";
+}
+
 function receberArquivo(raiz, file) {
   if (!file) return;
   const tipo = kindDoArquivo(file);
@@ -453,6 +697,7 @@ function receberArquivo(raiz, file) {
   if (!tipo) {
     ST.arquivo = null;
     ST.tipo = "";
+    trocarPrevia(null);
     ST.aviso = "Formato não aceito. Use imagem (JPG, PNG), áudio (MP3, WAV) ou vídeo (MP4, MOV).";
     pintar(raiz);
     return;
@@ -464,6 +709,7 @@ function receberArquivo(raiz, file) {
   }
   ST.arquivo = file;
   ST.tipo = tipo;
+  trocarPrevia(file);
   pintar(raiz);
 }
 
@@ -477,7 +723,47 @@ function ligar(raiz) {
       pintar(raiz);
       return;
     }
+    if (alvo.dataset.clkModo) {
+      ev.preventDefault();
+      ST.modoVideo = alvo.dataset.clkModo;
+      ST.opcoes.visual.audioCloak = ST.modoVideo === "visualAudio";
+      pintar(raiz);
+      return;
+    }
     if (alvo.dataset.clkRecarregar) { ST.carregado = false; carregar(raiz); return; }
+    if (alvo.dataset.clkConectar !== undefined) {
+      ev.preventDefault();
+      ST.aviso = "Procurando o Cloacker nesta máquina…";
+      pintar(raiz);
+      const achou = await tentarPonte({ espera: 12000 });
+      if (achou) {
+        ST.portatil = null;
+        ST.carregado = false;
+        carregar(raiz);
+      } else {
+        const perm = await permissaoLocal();
+        ST.direto = true;
+        ST.aviso = perm?.estado === "denied"
+          ? "Este site está sem acesso à rede local. Abra o cadeado ao lado do endereço, permita “Rede local” e toque em conectar de novo."
+          : perm?.estado === "granted"
+            ? "Não encontrei o Cloacker aberto nesta máquina. Abra o Cloacker.cmd, deixe a janela preta aberta e toque de novo."
+            : "O Chrome não liberou o acesso à rede local do site. Abra o cadeado ao lado do endereço, toque em “Rede local” → “Permitir” e tente de novo. Se não abrir, o programa funciona sozinho no botão abaixo.";
+        pintar(raiz);
+      }
+      return;
+    }
+    if (alvo.dataset.clkPlay !== undefined) {
+      ev.preventDefault();
+      const tela = alvo.closest(".clk-tela");
+      const video = tela ? tela.querySelector("video") : null;
+      if (!video) return;
+      if (video.paused) { video.muted = false; video.play().catch(() => {}); }
+      else if (video.muted) video.muted = false;
+      else video.pause();
+      tela.classList.toggle("tocando", !video.paused);
+      tela.classList.toggle("com-som", !video.muted);
+      return;
+    }
     if (alvo.dataset.clkApagar) {
       ev.preventDefault();
       try {

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { Readable } from "node:stream";
 import os from "node:os";
 import path from "node:path";
 import {
@@ -16,6 +17,7 @@ import {
   custoDe,
   sondaPeloFFmpeg,
 } from "../lib/cloacker.mjs";
+import { disposicaoDownload } from "../lib/util.mjs";
 const erroDe = (fn) => {
   try { fn(); } catch (e) { return e; }
   throw new Error("deveria ter dado erro");
@@ -191,6 +193,14 @@ test("cloacker: sem ffprobe, a sonda sai do próprio FFmpeg", () => {
   assert.equal(sondaPeloFFmpeg("").streams.length, 0);
 });
 
+test("cloacker: cabeçalho de download preserva acento e espaço", () => {
+  const cab = disposicaoDownload("vídeo da praia 2.mp4");
+  assert.match(cab, /^attachment; filename="video da praia 2\.mp4"; filename\*=UTF-8''/);
+  assert.equal(decodeURIComponent(cab.split("filename*=UTF-8''")[1]), "vídeo da praia 2.mp4");
+  assert.equal(disposicaoDownload('a"b\nc.mp4').includes("\n"), false);
+  assert.match(disposicaoDownload(""), /filename="arquivo"/);
+});
+
 test("cloacker: saldo inicial, créditos e job de outro usuário não vaza", async (t) => {
   const base = await mkdtemp(path.join(os.tmpdir(), "cloacker-teste-"));
   t.after(() => rm(base, { recursive: true, force: true }));
@@ -226,4 +236,21 @@ test("cloacker: extensão e id de asset inválidos são recusados antes de cobra
   assert.equal((await clk.painel("dono")).saldo, 300, "nada foi cobrado");
 
   await writeFile(path.join(base, "marca.txt"), "x");
+});
+
+test("cloacker: o arquivo final mantém o nome que a pessoa enviou", async (t) => {
+  const base = await mkdtemp(path.join(os.tmpdir(), "cloacker-teste-"));
+  t.after(async () => {
+    // o job disparado pelo teste usa a pasta como cwd; espera o processo soltar.
+    for (let i = 0; i < 30; i++) {
+      try { await rm(base, { recursive: true, force: true }); return; } catch { await new Promise((r) => setTimeout(r, 100)); }
+    }
+  });
+  const clk = new Cloacker(base);
+
+  const asset = await clk.criarArquivo("dono", Readable.from([Buffer.from("conteudo")]), { nome: "minha foto.jpg" });
+  assert.match(asset.nome, /^minha[ _]foto\.jpg$/);
+  const job = await clk.criarJob("dono", { kind: "imagem", arquivo: asset.id, opcoes: { strength: 5 } });
+  assert.equal(job.nome, asset.nome);
+  assert.equal(job.nome.includes(asset.id), false, "o id não vaza para o nome do download");
 });

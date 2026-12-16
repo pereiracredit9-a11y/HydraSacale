@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clonador Telegram · Estúdio Local</title>
+<link rel="stylesheet" href="/css/telegram-clonador.css?v=1">
+<style>
+  body{margin:0;background:#08070a;color:#f3f4f8;font:15px/1.55 "Onest","Segoe UI",system-ui,sans-serif;padding:22px 18px 60px}
+  .topo{max-width:1280px;margin:0 auto 14px;display:flex;align-items:center;gap:10px;color:#8b90a0;font-size:12.5px}
+  .topo b{color:#f4f4f6;font-weight:600}
+  .topo a{color:#c4b5fd;text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="topo"><b>Estúdio Local</b> · programa na sua máquina <span style="flex:1"></span><a href="/">Cloacker</a></div>
+  <div id="tgcRaiz" class="tgc"></div>
+  <script type="module">
+    import { montarClonadorTg } from "/js/telegram-clonador.mjs?v=1";
+    montarClonadorTg({}, null, () => {});
+  </script>
+</body>
+</html>

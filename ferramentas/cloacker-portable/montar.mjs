@@ -6,7 +6,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, "..", "..");
@@ -31,9 +31,13 @@ async function main() {
   await copiar(path.join(RAIZ, "lib", "cloacker.mjs"), path.join(DESTINO, "lib", "cloacker.mjs"));
   await copiar(path.join(RAIZ, "lib", "cloacker-tts.mjs"), path.join(DESTINO, "lib", "cloacker-tts.mjs"));
   await copiar(path.join(RAIZ, "lib", "util.mjs"), path.join(DESTINO, "lib", "util.mjs"));
+  await copiar(path.join(RAIZ, "lib", "telegram-clonador.mjs"), path.join(DESTINO, "lib", "telegram-clonador.mjs"));
   await copiar(path.join(AQUI, "public", "index.html"), path.join(DESTINO, "public", "index.html"));
+  await copiar(path.join(AQUI, "public", "telegram.html"), path.join(DESTINO, "public", "telegram.html"));
   await copiar(path.join(RAIZ, "public", "css", "cloacker.css"), path.join(DESTINO, "public", "css", "cloacker.css"));
+  await copiar(path.join(RAIZ, "public", "css", "telegram-clonador.css"), path.join(DESTINO, "public", "css", "telegram-clonador.css"));
   await copiar(path.join(RAIZ, "public", "js", "cloacker.mjs"), path.join(DESTINO, "public", "js", "cloacker.mjs"));
+  await copiar(path.join(RAIZ, "public", "js", "telegram-clonador.mjs"), path.join(DESTINO, "public", "js", "telegram-clonador.mjs"));
   await copiar(path.join(AQUI, "Cloacker.cmd"), path.join(DESTINO, "Cloacker.cmd"));
   await copiar(path.join(AQUI, "LEIA-ME.txt"), path.join(DESTINO, "LEIA-ME.txt"));
 
@@ -44,6 +48,17 @@ async function main() {
   await copiar(ffmpeg, path.join(DESTINO, "bin", "ffmpeg.exe"));
   const ffprobe = path.join(RAIZ, "node_modules", "ffprobe-static", "bin", "win32", "x64", "ffprobe.exe");
   if (await existe(ffprobe)) await copiar(ffprobe, path.join(DESTINO, "bin", "ffprobe.exe"));
+
+  // dependências do clonador de Telegram (sessão MTProto + QR)
+  const pkgRaiz = JSON.parse(await fs.readFile(path.join(RAIZ, "package.json"), "utf8"));
+  const deps = {};
+  for (const nome of ["telegram", "qrcode-generator"]) {
+    if (pkgRaiz.dependencies?.[nome]) deps[nome] = pkgRaiz.dependencies[nome];
+  }
+  await fs.writeFile(path.join(DESTINO, "package.json"), JSON.stringify({
+    name: "estudio-local", private: true, type: "module", dependencies: deps,
+  }, null, 2), "utf8");
+  execSync(`cd /d "${DESTINO}" && npm install --omit=dev --no-audit --no-fund`, { stdio: "inherit" });
 
   if (await existe(ZIP)) await fs.rm(ZIP, { force: true });
   execFileSync("powershell.exe", ["-NoProfile", "-Command",

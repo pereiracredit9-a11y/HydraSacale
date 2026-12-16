@@ -1,0 +1,9 @@
+{
+  "name": "estudio-local",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "telegram": "^2.26.22",
+    "qrcode-generator": "^2.0.4"
+  }
+}

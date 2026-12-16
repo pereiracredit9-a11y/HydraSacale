@@ -1,3 +1,45 @@
+## 16/12/2026 — Telegram: percorrer o funil inteiro, layout aberto e bonequinhos
+
+- Pedido: o Clonador tinha de **rodar o funil sozinho** (plano 1, plano 2, plano 3…) e organizar o funil de cada botão; depois o painel deixou de ser um mockup (sem caixa central), ganhou **largura total** e, por fim, **bonequinhos** por área.
+- `percorrerFunil` (motor): `/start` uma vez + BFS com `GetBotCallbackAnswer`, reaproveitando a mensagem raiz (só reenvia `/start` se o bot editou a raiz). Gera `{ raiz, ramos:[{ caminho, respostas, estado }], resumo:{ ramos, cliques, mensagens, profundidade, iniciados } }`.
+- Anti-flood real: `@Ggsomabot` devolveu `FLOOD_WAIT 2191s` por reabrir o bot a cada clique. Correções: um `/start` por execução, cliques de replay fora do teto, erro traduzido em minutos e **funil parcial salvo** (`parcial:true` + `aviso`) quando interrompe.
+- Rotas: `POST /api/tg/funil-percorrer` virou assíncrona (202 + job `tipo:"funil"`, com `feito/total/ramos/atual`) e o `GET /api/tg/jobs/:id` devolve o funil pronto.
+- Resultado real: `@Superr_viip_bot` com profundidade 3 → **24 caminhos, 35 mensagens, 24 cliques, 1 `/start`**; `converterFunil` gerou **46 blocos** (19 botões, 18 pix, 4 mídias) e o fluxo foi vinculado ao `@ProfessorBenchBot` (`PUT /api/telegram/bots/:id`). `@Ggsomabot` → 20 caminhos / 22 mensagens / 25 blocos.
+- UI: botão **Percorrer** em cada bot da lista e no cartão de clonar, progresso ao vivo, lista de caminhos, seletor "Vincular ao bot do Hydra Scale" (sem escolher sozinho) e "Usar" nos funis salvos (recarrega o funil para gerar o fluxo).
+- Layout: `#tgcRaiz` não herda mais o `.tgc` do editor (sem borda/fundo/altura fixa), seções abertas com fio de 1px, `.pe-pagina` sem `max-width` e `body:has(#tgcRaiz:not([hidden]))` soltando `.tg-pagina`/`.tg-conteudo`; colunas `1.62fr/1fr` (1.75fr acima de 1560px).
+- Bonequinhos: `carinha(area, t)` + `titulo(area, num, h3, small)` — criar (roxo), clonar (azul), cópias (verde), membros (âmbar), funis (rosa) no topo, nas abas e em cada cabeçalho; 24 SVGs próprios, sem imagem externa.
+- Versões: `telegram-clonador.css?v=13`, `telegram-clonador.mjs?v=11`, `telegram.mjs?v=20261216-clonador11`; bridge reiniciada de `dist\Cloacker` e CSS/JS copiados para o pacote.
+- Perfil do bot: zona de **drag-and-drop do ZIP do Tracker** (`POST /api/tg/perfil`, leitor de ZIP próprio com `inflateRawSync`) e **puxar do bot copiado** (`POST /api/tg/perfil-bot`) — nome, @, bio e foto entram no formulário sozinhos ao escolher o bot na lista.
+- Nome/@ com retry: `nomeBotAceito`/`arrobaBotAceita` limpam acento/emoji; se o BotFather recusar o nome ou o @ já existir, entra letra e depois número no fim (`…aBot`, `…1Bot`, até 8 tentativas). Teste real: pedido `@ProfessorBenchBot` (em uso) → **`@ProfessorbenchaBot`** criado com a foto do perfil, `passos` mostrando a troca.
+- Foto do bot pelo `@BotFather /setuserpic` (na criação e no botão **Trocar foto**, `POST /api/tg/bot-foto`); `@ProfessorBenchBot` recebeu a foto do `@Superr_viip_bot`.
+- Mídias do funil: o percorrer baixa cada mídia (`funis/midias/<msgId>.*`), `GET /api/tg/funil-midia/:arquivo` serve, a UI sobe via `telegram/fluxos/midia-upload` para o Storage e monta `{ arquivo → URL }` para o `converterFunil` — os nós de mídia nascem com `midia.url` (fim do aviso "mídia(s) sem arquivo ou link").
+- Pendências do bot no Hydra: `problemas` do bot = grupo VIP sem `/vincular CÓDIGO` + mídias sem link; a segunda é resolvida pelo envio acima, a primeira é o grupo com o bot admin e o código enviado dentro dele.
+- Lixeiras: `DELETE /api/tg/funis/:id` (funil + JSON) e `DELETE /api/tg/eventos` (telemetria), com 🗑 nos funis salvos e **Limpar** no monitor.
+- Fundo preto chapado (`#000`) no `body`, `main`, `.tg-pagina` e `#tgcRaiz` quando o clonador está visível.
+- Pendências: regerar `Cloacker-Portable.zip`, prints novos e conferir o layout em 1400/390 após o deploy.
+
+## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
+
+- Pedido: aba **Telegram** com **Bot do Telegram** e **Clonador Telegram**, no fluxo do Post Easy Copy, rodando no programa local (ponte 8790) e publicado no Hydra Priv.
+- Estudo da referência: bundle `assets/index-C0KD94bn.js` + engine via proxy `/api/post-easy-copy/api`. Contrato documentado em `docs/clonador-telegram.md` (status, login, dialogs, rules, test/reset/history, delays, channels, analyze/export-media, extract-members, capture-bot, jobs, logs, funnels, downloads; presets seguro/equilibrado/rápido; tipos photo/video/audio/voice/gif/sticker/document e texto/foto/video/audio/arquivo).
+- Teste na referência (conta ruook): `analyze-media` no **modo caverna** → 9 mídias em 15 msgs (83,9 MB); `export-media` → job `exp_d9dc0f66`, 2 arquivos, ZIP de 9.831.966 B (plano grátis limita 2 mídias por download); `capture-bot` no `@Ggsomabot` → `funil_482cf947` com 11 mensagens, 25 botões e 0 mídias. `POST /rules` deles responde **500 `module 'posteasy' has no attribute 'TIPOS_CONTEUDO'`** em todas as variações (com tipos, vazio, nulo e sem o campo); `PUT/PATCH /rules` e `POST /jobs` respondem 405 — a cópia 24/7 do Post Easy está inoperante hoje.
+- Nosso motor `lib/telegram-clonador.mjs`: login por número (código/2FA) ou QR com api_id/api_hash opcionais, dialogs com papel e protegido, análise por tipo, jobs de envio (forward `dropAuthor` + `editMessage` com cabeçalho/rodapé/mensagens/botão e pausa com jitter), ZIP por download + `Compress-Archive`, extração de membros em CSV, captura de funil de bot (histórico + botões inline) em JSON, regras 24/7 com teste, reset de falhas e histórico, presets de delay e sincronização de edições.
+- Ponte `ferramentas/cloacker-portable/servidor.mjs`: rotas `/api/tg/*` (ponte, status, login, qr, sair, dialogs, bots, analisar, delays, canais, jobs, exportar, exportacoes/:arquivo, membros, funis, funis/:id, regras, regras/:id/historico|teste|reset, logs, eventos), CORS/PNA liberados para o domínio do Hydra.
+- UI `public/js/telegram-clonador.mjs` + `public/css/telegram-clonador.css`: cabeçalho com pílulas (MTProto/delays/atualizar/conta), barra de plano, cartão de conta com faixa de segurança, abas Canais & Cópias 24/7, Transferência de Multimédia (ZIP), Extrair Membros e Funis de Bots, modal "Configurar Regra de Cópia", tela de envio com progresso e Monitor ao vivo com telemetria. Modo `?demo=1` para conferir o desenho sem sessão.
+- Publicação: `telegram-clonador.css?v=2`, `telegram-clonador.mjs?v=2`, `telegram.mjs?v=20261215-clonador2`; ZIP `Cloacker-Portable.zip` regerado com 92.376.658 B; deploy de produção READY e alias em `hydrascale.vercel.app` / `hydrapriv.hydrascale.com.br` conferido (CSS v2, import v2 e ZIP novos).
+- Prints: `.opencode/prints/print-SEUESTUDIO-novo-clonador-tg-{canais,regra,zip,membros,funis}.jpeg`; referência em `comparativo-cloacker/posteasy-design/`.
+- Pendente: concluir o login da conta (código do Telegram) para rodar a cópia real **modo caverna → Teste clonagem** e validar o espelho ao vivo; uso do pacote por terceiro.
+
+## 15/12/2026 — Cloacker: visual novo e publicação
+
+- Pedido: deixar a aba com o design do vídeo de referência — fundo quase preto, cartões de 1px, roxo de ação, verde de confirmação, botões-pílula, barra de informações no topo e pílula de status com ponto pulsante.
+- `public/css/cloacker.css` reescrito (v19): tokens de cor, brilho radial no topo, barra de informações em quatro colunas (processamento, custo, nível, saída) que vira 2x2 no celular, cartões de borda fina, sliders/selects/checkbox próprios e estado vazio com ícone.
+- `public/js/cloacker.mjs` (v18): `barraInfo()` e `#clkStatus` sincronizados com o estado real (aguardando app, local ativo, processando, pronto); tela de resultado ganhou chips "Aplicado" com zoom, ruído e antifase do job.
+- Versões publicadas: `cloacker.css?v=19`, `app.mjs?v=1.1.36-cloacker`, `cloacker.mjs?v=18`; ZIP regerado com 17 arquivos (85,7 MB).
+- Verificação no navegador em 1440x950 e 412x880: prévia de vídeo com controles, cartões de saída, ajustes abertos, resultado com player e download, sem estouro horizontal. Produção em `hydrapriv.hydrascale.com.br` responde os três assets novos, `GET /api/cloacker/painel` em `modo:"portatil"` e o ZIP com 89.894.445 B.
+- Prints: `.opencode/prints/print-SEUESTUDIO-novo-cloacker-final-{previa,resultado,celular}.png`.
+- Pendente: uso real do pacote por outra pessoa e vídeo acima de 60 s pela ponte.
+
 ## Claude Code — 15/12/2026 — Cloacker (aba nova na área privada)
 
 - Pedido: uma aba Cloacker no padrão do CloakAds (camuflagem de imagem, áudio e vídeo), pronta para uso, cobrindo o que o serviço estudado entrega e corrigindo o que ele erra.
@@ -9,6 +51,15 @@
 - Correções em relação ao CloakAds: job e download conferem o dono; cobrança só depois de validar o arquivo; erro do cliente sem stderr do FFmpeg (fica em `erro.log` no servidor); `fps=0` mantém o do arquivo em vez de virar 25; o encerramento com movimento anima de verdade; a extensão em minutos é aplicada; a força da imagem é monotônica e determinística; modos `hybrid*` anunciados e não implementados foram removidos.
 - Testes: `tests/cloacker.test.mjs` com 19 casos (validação, custos, determinismo e monotonia dos parâmetros, filtros de áudio/vídeo/texto, saldo e posse do job) — 19/19 aprovados. Pipelines executados com mídia real: imagem 1,2 s; áudio 3,2 s; vídeo 3,2 s (vídeo idêntico ao original por MD5, áudio em antifase); visual 2,2 s; visual com áudio 4,3 s; intro + encerramento + extensão 8,3 s (68 s de saída, encerramento animado confirmado quadro a quadro). API de ponta a ponta no servidor local: upload, job, polling, download de 129.918 B (imagem) e 2.203.898 B / 66 s (visual com áudio e extensão de 1 minuto).
 - Cloacker portátil (site publicado): a função da Vercel não tem FFmpeg, disco gravável nem tempo (limite de 60 s e corpo de requisição pequeno), então a aba no site entrega o app portátil em `public/Cloacker-Portable.zip` (85,7 MB). O pacote leva `node.exe`, `ffmpeg.exe`, o motor e a interface; a pessoa extrai, abre `Cloacker.cmd` e usa em 127.0.0.1:8790, sem conta e sem internet. Gerado por `node ferramentas/cloacker-portable/montar.mjs`.
+- Ponte local (site usa o programa da máquina): `ferramentas/cloacker-portable/servidor.mjs` responde `GET /api/cloacker/ponte` e libera CORS só para o Estúdio (`*.hydrascale.com.br`, `*.vercel.app`, localhost) com `Access-Control-Allow-Private-Network`. No site, `public/js/cloacker.mjs` procura a ponte em 127.0.0.1:8790–8793, conecta sozinho (ou pelo botão "conectar"), esconde o saldo, troca créditos por "na sua máquina" e manda upload/job/download para o FFmpeg local. Se o programa fecha, a aba volta para a tela de abrir e volta a vigiar a ponte a cada 3 s.
+- Permissão de rede local (Chrome 159): sem `local-network-access`, a chamada do site HTTPS para `127.0.0.1` fica pendurada em vez de falhar. A aba tenta com 1,2 s no carregamento, o botão "conectar" espera 12 s e o aviso distingue os três casos (granted = app fechado, prompt = precisa tocar em Permitir, denied = liberar no cadeado). Depois da primeira liberação o Chrome guarda por site.
+- Saída de emergência: com a ponte bloqueada, a tela mostra "Usar o programa direto (sem o site)", que abre `http://127.0.0.1:8790` — o app do pacote tem interface própria e funciona sem o site.
+- Botões próprios: `public/css/cloacker.css` define `.clk .btn` e `.clk .btn.prim` (gradiente violeta→menta) porque o site publicado e o pacote não carregam o `app.css` do estúdio; antes disso o botão de enviar saía branco nas duas telas.
+- Prévia na zona de envio: com arquivo escolhido, o quadro mostra o vídeo tocando (autoplay mudo em loop + botão que liga o som), a imagem ou o player de áudio; ao lado vão nome, tamanho, duração lida do `loadedmetadata`, saída em cartões e "Trocar arquivo". `pintar()` salva tempo/play/mudo antes de redesenhar e restaura depois, para o player não voltar ao início a cada clique de nível.
+- Tela de resultado: job concluído substitui a zona de envio por um player grande com o nome final `<original>-cloacker.<ext>` (mesma regra de `nomeSaida` no motor), Baixar e "Proteger outro"; o card "Seu job" da coluna da direita é ocultado nesse estado.
+- Controles próprios em `cloacker.css` (sliders, selects com seta SVG, checkbox em gradiente, anexos em pílula, details com seta) para o site publicado e o pacote portátil ficarem idênticos sem o `app.css`.
+- Design da aba: saída em três cartões (visual + áudio 3, visual 2, clássico 1), nível em cartões com barras de intensidade, job pronto com prévia (miniatura/player) e botão grande de baixar. Prévia usa `?inline=1`; o download normal sai com o nome original via `disposicaoDownload` (UTF-8 + fallback ASCII).
+- Comparativo com o CloakAds (mesma entrada e opções): `comparativo-cloacker/` com as mídias das duas plataformas, `comparativo.md`, `analise.json` e `contatos.png`. Medido: clássico copia o vídeo bit a bit nos dois; antifase corr(L,R) −0,985 (deles) x −0,984 (nosso); zoom estimado 1,035 nos dois; MAE do visual 15,17 x 18,43; imagem MAE 6,02 x 16,78 (o nosso também estampa o White Script); metadados: o deles deixa `encoder=Lavf62.3.100`, o nosso não deixa nenhum. Contas trial usadas: clcomp (clássico), visaudi (visual), edg5 (imagem).
 - Sem ffprobe no pacote: `sonda()` cai no próprio FFmpeg (`-i`) quando o binário não responde, então o app portátil funciona com um binário só. Testado com o ffprobe apontando para um caminho inexistente.
 - Testes do portátil: servidor empacotado gerou imagem (120.413 B) e vídeo visual com áudio (759.785 B) e liberou o download; rodou com `node.exe` e `ffmpeg.exe` do próprio pacote.
 - Limites: o processamento exige FFmpeg e disco, então roda no servidor local/auto-hospedado ou no app portátil — não em função serverless. A voz depende das vozes instaladas na máquina. Concorrência padrão 1 (`CLOACKER_CONCORRENCIA` até 3). Sem homologação em produção e sem teste com mídia do usuário final.
@@ -519,3 +570,29 @@ Testes: suíte completa 420, 12 falhas pré-existentes (instalarMaturador). Não
 
 Pasta oficial mantida. Corrigidos rótulos PT-PT, percurso do cartão/perfil na Central de Contas, fallback da rota direta e controles do wizard profissional (Agora não no Facebook e Concluído). Dock lateral em Shadow DOM com leitura sanitizada por aba e pausa; licença preservada. Gosto/Guardar; Story publicado mas sem leitura dos stickers fica em aviso, sem reenvio.
 Testes direcionados: 121 total, 120 passaram, 1 visual opt-in ignorado; verificação DOM real via Portal Maestri OK em desktop e 390 px. Suíte completa: 1283 total, 1274 passaram, 4 falhas anteriores (3 Machine Studio e 1 Chrome/GPU carrossel), 5 ignorados. Sem commit/push/deploy; preservar alterações anteriores. Falta instalar/recarregar 4.136.0 e teste real; popup lento sem causa medida conclusiva, CSS mantido.
+
+
+## Clonador Telegram — criar bot no @BotFather e clonar bot (16/12/2026)
+
+Aba **Telegram → Clonador Telegram** ganhou a área **Criar bot**, ao lado do fluxo de 4 etapas:
+
+- **Criar bot no @BotFather** pela conta já conectada (MTProto): `/cancel` → `/newbot` → nome →
+  @usuário → token. Sem digitar nada no Telegram. Nome/descrição aplicados pela Bot API do bot.
+  Rotas novas: `POST /api/tg/botfather`, `GET /api/tg/bots-criados`, `GET /api/tg/botfather/msgs`.
+- **Adicionar no meu Bot do Telegram** (Hydra Scale): `POST /api/telegram/bots { token, nome }`.
+- **Copiar um bot que já existe**: captura o funil da conversa (`POST /api/tg/funis`),
+  `converterFunil` gera o config, `POST /api/telegram/fluxos` cria o fluxo e
+  `PUT /api/telegram/bots/:id { fluxoId }` vincula ao bot.
+- Histórico de bots criados no estado local (`botsCriados`) — reaparece no cartão para reusar o
+  token em outra sessão/navegador.
+- UI: novo cartão em `public/js/telegram-clonador.mjs` (aba "Criar bot"), CSS em
+  `public/css/telegram-clonador.css` (token, passos, histórico, spinner). Assets `?v=3`,
+  `telegram.mjs?v=20261216-clonador3`.
+
+Verificado de ponta a ponta: `@ProfessorBenchBot` criado do zero pelo painel (token
+`9263029036:…`, nome/descrição conferidos em `getMe`/`getMyDescription`), adicionado em
+*Meus bots* (inativo, com pendências), e o funil de `@GGsoma2bot` (2 passos) virou fluxo
+"GGsoma 2 bot" já vinculado. Nenhum erro de console. Layout conferido em 1400 px e 390 px.
+
+Não verificado: ativação do bot na plataforma (depende dos planos/preços do fluxo) e QR login.
+Deploy: `hydrascale.vercel.app` (produção) com os assets v=3.
