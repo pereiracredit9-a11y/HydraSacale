@@ -482,6 +482,12 @@ export class ClonadorTelegram {
     return this.dialogs?.find((x) => x.chave === chave)?.nome || this.estado.dialogs?.[chave]?.nome || chave;
   }
 
+  // Origem com "Restringir salvamento": não aceita encaminhamento, só cópia própria.
+  protegida(chave) {
+    const d = this.dialogs?.find((x) => x.chave === chave) || this.estado.dialogs?.[chave];
+    return !!d?.protegido;
+  }
+
   tipoDe(chave) {
     return this.dialogs?.find((x) => x.chave === chave)?.tipo || this.estado.dialogs?.[chave]?.tipo || "";
   }
@@ -529,6 +535,8 @@ export class ClonadorTelegram {
           rotulo: ROTULO[tipo] || tipo,
           nome: nomeDoArquivo(m, tipo, m.id),
           bytes: tamanhoDe(m),
+          // mensagem marcada como "não encaminhável" (veio de canal protegido)
+          protegido: !!m.noforwards,
           legenda: (m.message || "").slice(0, 160),
           data: new Date(Number(m.date) * 1000).toISOString(),
         });
@@ -573,6 +581,8 @@ export class ClonadorTelegram {
       pausa: Math.max(0.5, Number(corpo.pausa) || this.estado.delays.copy_min || 3),
       legenda: corpo.legenda || (corpo.removerLegenda ? "nenhuma" : "original"),
       silencioso: !!corpo.silencioso,
+      // "auto" (padrão), "copia" (origem protegida) ou "encaminhar" (força forward)
+      modo: ["copia", "encaminhar"].includes(corpo.modo) ? corpo.modo : "auto",
       tipos: corpo.tipos || TIPOS,
       delays: { ...this.estado.delays },
     };
@@ -648,11 +658,17 @@ export class ClonadorTelegram {
             job.rodape,
           ].map((t) => (t || "").trim()).filter(Boolean).join("\n\n");
           const enviado = await (async () => {
+            // Origem protegida (noforwards), mensagem marcada como não
+            // encaminhável, ou modo "cópia" pedido pela tela: nem tenta
+            // encaminhar, vai direto para a cópia própria.
+            if (job.modo === "copia" || job.modo === "auto" && (origem.noforwards || this.protegida(job.origem))) {
+              return { r: await this.copiarMensagem(origem, destino, { legenda, botao: job.botao, silencioso: job.silencioso }), copia: true };
+            }
             try {
               return { r: await client.forwardMessages(this.peer(destino), { messages: [origem], dropAuthor: true, silent: job.silencioso }), copia: false };
             } catch (e) {
               if (!RESTRITO.test(e.message || "")) throw e;
-              // protege: baixa e republica como mídia própria
+              // rede de segurança: o Telegram recusou o encaminhamento na hora
               return { r: await this.copiarMensagem(origem, destino, { legenda, botao: job.botao, silencioso: job.silencioso }), copia: true };
             }
           })();
@@ -665,7 +681,7 @@ export class ClonadorTelegram {
             }).catch(() => {});
           }
           if (enviado.copia) job.copiados = (job.copiados || 0) + 1;
-          job.log.unshift({ quando: new Date().toISOString(), ok: true, texto: `${this.nomeDe(destino)} · msg ${id} enviada${enviado.copia ? " (cópia: canal protegido)" : ""}` });
+          job.log.unshift({ quando: new Date().toISOString(), ok: true, texto: `${this.nomeDe(destino)} · msg ${id} enviada${enviado.copia ? " (cópia própria: origem protegida)" : ""}` });
         } catch (e) {
           job.erros++;
           job.log.unshift({ quando: new Date().toISOString(), ok: false, texto: `${this.nomeDe(destino)} · msg ${id}: ${e.message}` });
@@ -1564,7 +1580,10 @@ export class ClonadorTelegram {
     const texto = regra.semLegenda ? "" : trocarTexto(origem.message || "", regra);
     const partes = [regra.cabecalho, texto, regra.rodape].map((t) => (t || "").trim()).filter(Boolean);
     let alvo;
-    try {
+    if (this.protegida(origemChave) || origem.noforwards) {
+      // Canal protegido ou mensagem marcada como não encaminhável: cópia própria.
+      alvo = await this.copiarMensagem(origem, destinoChave, { legenda: partes.join("\n\n"), silencioso: regra.silencioso });
+    } else try {
       const enviado = await client.forwardMessages(this.peer(destinoChave), { messages: [origem], dropAuthor: true, silent: regra.silencioso });
       alvo = Array.isArray(enviado) ? enviado[0] : enviado;
       if (alvo && partes.length) await client.editMessage(this.peer(destinoChave), { message: alvo.id, text: partes.join("\n\n") }).catch(() => {});

@@ -556,6 +556,11 @@ const acoes = {
           botao: P.envio.botaoTexto && P.envio.botaoUrl ? { texto: P.envio.botaoTexto, url: P.envio.botaoUrl } : null,
           pausa: Number(P.envio.pausa) || 3, legenda: P.envio.legenda, silencioso: P.envio.silencioso,
           tipos: [...P.zip.tipos],
+          // Origem com "Restringir salvamento" (ou mídia marcada como não
+          // encaminhável): o motor já sai copiando (baixa e republica) em vez
+          // de tentar encaminhar e voltar erro.
+          modo: ((P.dialogs.find((d) => d.chave === P.zip.chave) || {}).protegido
+            || [...P.zip.itens].some((id) => (P.zip.analise?.itens || []).find((i) => i.id === id)?.protegido)) ? "copia" : "auto",
         },
       });
     } catch (e) { P.erro = e.message; }
@@ -1077,6 +1082,11 @@ function etapaEnvio() {
   const msgs = P.envio.msgs.map((m, i) => '<div class="pe-msg"><textarea data-campo="msg" data-i="' + i + '" rows="2" placeholder="Ex.: {nome}, mídia nova no VIP">' + esc(m) + "</textarea>"
     + (P.envio.msgs.length > 1 ? '<button class="pe-btn pe-icone" data-act="msg-del" data-v="' + i + '" title="Remover">' + ico("close", 14) + "</button>" : "") + "</div>").join("");
   const destinos = [...P.destinos].map((ch) => '<span class="pe-escolhido">' + ico("send", 12) + esc(nomeCurto(ch)) + "</span>").join("");
+  const origem = P.dialogs.find((d) => d.chave === P.zip.chave) || null;
+  const algumaProtegida = itens.some((i) => i.protegido);
+  const avisoProtegido = (origem?.protegido || algumaProtegida)
+    ? '<div class="pe-aviso alerta">' + ico("shield", 14) + "<span>Origem protegida (Restringir salvamento): o envio sai por <b>cópia própria</b> — o programa baixa a mídia e publica de novo no destino, com a mesma legenda e o mesmo botão. Encaminhar direto o Telegram não deixa.</span></div>"
+    : "";
   return '<div class="pe-duas">'
     + '<section class="pe-card pe-etapa-card">'
     + '<header class="pe-etapa-topo">'
@@ -1088,6 +1098,7 @@ function etapaEnvio() {
     + '<div class="pe-resumo-bloco"><small>Destinos</small><div class="pe-escolhidos">' + (destinos || "<b>nenhum</b>") + "</div></div>"
     + "</div>"
     + '<div class="pe-resumo-nums"><span>' + itens.length + " mídias</span><span>" + brl(total) + "</span><span>pausa " + seg(P.envio.pausa) + "s</span></div>"
+    + avisoProtegido
     + '<div class="pe-bloco"><div class="pe-bloco-topo"><b>Mensagens enviadas com a mídia</b><small>Variáveis: {nome} {tipo} {n} {data}</small></div>'
     + msgs + '<button class="pe-btn sm" data-act="msg-add">' + ico("plus", 13) + "Outra mensagem</button></div>"
     + '<div class="pe-bloco"><div class="pe-bloco-topo"><b>Botão com link</b><small>Aparece embaixo da mídia</small></div>'

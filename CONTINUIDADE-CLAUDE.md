@@ -32,6 +32,15 @@
 - Aba **Telegram** nas duas plataformas: `ABAS_COMPARTILHADAS = ["telegram"]` em `public/js/app.mjs` mostra a aba no Estúdio (Hydra Scale) e no Hydra Priv; `public/index.html` perdeu `data-so-privado hidden` no botão.
 - Versões: `app.mjs?v=1.1.39-telegram2`; ZIP regerado (88,2 MB, 1.826 arquivos).
 
+## 16/12/2026 — Encaminhar mesmo com "Restringir salvamento"
+
+- Pedido: o clone tem de funcionar do mesmo jeito em origem protegida, sem erro na tela.
+- O bloqueio não vem só do canal: mensagem repassada de canal `noforwards` carrega `noforwards` na própria mensagem — é o caso do `@HotBoysOficial_bot`, que não aparece como protegido na lista mas recusa forward em tudo.
+- `analisar` agora devolve `protegido: !!m.noforwards` por item; a Etapa 4 mostra o aviso âmbar "Origem protegida… cópia própria" e manda `modo:"copia"` no `POST /api/tg/jobs`.
+- Motor: `job.modo` aceita `auto` (padrão), `copia` e `encaminhar`. Em `auto` a decisão é por mensagem (`origem.noforwards`) ou pela origem (`protegida()`), indo direto para `copiarMensagem` — sem passar pelo forward que falhava. Regras 24/7 (`copiarUma`) usam a mesma checagem.
+- Testes reais no `Grupo vip`: texto 3096 em `auto` → `concluido 1/1, copiados=1`; vídeo 2795 em `copia` → idem; log "enviada (cópia própria: origem protegida)".
+- Versões: `app.mjs?v=1.1.41-copia`, `telegram.mjs?v=20261216-clonador15`, `telegram-clonador.mjs?v=14`, `telegram-clonador.css?v=15`.
+
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
 
 - Pedido: aba **Telegram** com **Bot do Telegram** e **Clonador Telegram**, no fluxo do Post Easy Copy, rodando no programa local (ponte 8790) e publicado no Hydra Priv.
