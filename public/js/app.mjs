@@ -77,6 +77,8 @@ import { vCloacker, montarCloacker } from "./cloacker.mjs?v=18";
 const HOST = String(location.hostname || "");
 const AREA_PRIVADA = /^(hydrapriv|privado)\./i.test(HOST) || /^\/privado\/?$/i.test(location.pathname || "");
 const ABAS_PRIVADAS = ["priv-painel", "transacoes", "bio-priv", "redirecionador", "clientes", "remarketing", "cloacker", "machine", "telegram", "ferramentas", "integracoes"];
+// Abas que aparecem nas duas plataformas (Hydra Scale e Hydra Priv).
+const ABAS_COMPARTILHADAS = ["telegram"];
 const HOST_PRINCIPAL = HOST.replace(/^(hydrapriv|privado)\./i, "") || "127.0.0.1";
 function prepararArea() {
   if (document.documentElement?.dataset) document.documentElement.dataset.area = AREA_PRIVADA ? "privada" : "estudio";
@@ -84,7 +86,9 @@ function prepararArea() {
   if (!menu) return;
   menu.querySelectorAll(".aba").forEach((b) => {
     const daqui = ABAS_PRIVADAS.includes(b.dataset.aba);
-    b.hidden = AREA_PRIVADA ? !daqui : daqui;
+    const compartilhada = ABAS_COMPARTILHADAS.includes(b.dataset.aba);
+    // No Estúdio some o que é só da área privada, menos as abas compartilhadas.
+    b.hidden = AREA_PRIVADA ? !daqui : (daqui && !compartilhada);
     if (AREA_PRIVADA) b.removeAttribute("data-modo-hot");
   });
   const marca = document.querySelector(".marca");

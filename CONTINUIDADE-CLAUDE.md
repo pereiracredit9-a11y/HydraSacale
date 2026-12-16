@@ -23,6 +23,15 @@
 - Vincular bot: escolher o bot no seletor "Vincular ao bot do Hydra Scale" agora chama `pintar()`; antes o estado mudava e a tela não redesenhava, então o bloco de pendências (`/vincular CÓDIGO`) nunca aparecia. O bot do pacote portátil voltou ao `index.html` certo (launcher do Cloacker) e o `telegram.html` do programa usa `?v=2`.
 - Pendências: prints novos e conferir o layout em 1400/390 no domínio.
 
+## 16/12/2026 — Cópia de canal protegido, supergrupo e Telegram nas duas plataformas
+
+- Pedido: o monitor mostrou `400: CHAT_FORWARDS_RESTRICTED (caused by messages.ForwardMessages)` em todas as 6 mídias do "Teste clonagem". Causa: o canal de origem tem **Restringir salvamento** (`noforwards`), e o Telegram recusa `forwardMessages` nesses canais.
+- `copiarMensagem()` (motor): quando o forward volta com `*_RESTRICTED`, baixa a mídia para `tmp/` com o `downloadMedia` da própria conta e **republica como mídia própria** (`sendFile` com os atributos originais: duração, tamanho, redondo/GIF, voz, nome do arquivo), levando legenda, cabeçalho/rodapé e botão. Vale para envio e para as regras 24/7 (`copiarUma`).
+- Teste real: `COVIL DOS DOTADOS` → `Grupo vip`, msg 3095 e 3094 → `concluido 2/2, erros=0, copiados=2`, log "enviada (cópia: canal protegido)". Destino conferido: ids 27 e 28 como vídeo.
+- Bug de peer: supergrupo chega como `Channel` e era tratado como `Chat` (`InputPeerChat`) → `400: CHAT_ID_INVALID` em todo envio para supergrupo. `peer()` agora usa `InputPeerChannel` quando a entrada tem `accessHash`.
+- Aba **Telegram** nas duas plataformas: `ABAS_COMPARTILHADAS = ["telegram"]` em `public/js/app.mjs` mostra a aba no Estúdio (Hydra Scale) e no Hydra Priv; `public/index.html` perdeu `data-so-privado hidden` no botão.
+- Versões: `app.mjs?v=1.1.39-telegram2`; ZIP regerado (88,2 MB, 1.826 arquivos).
+
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
 
 - Pedido: aba **Telegram** com **Bot do Telegram** e **Clonador Telegram**, no fluxo do Post Easy Copy, rodando no programa local (ponte 8790) e publicado no Hydra Priv.
