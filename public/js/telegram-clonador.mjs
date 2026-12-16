@@ -1584,7 +1584,7 @@ function ligar(raiz) {
       }
       return;
     }
-    if (campo === "vincular") { P.bot.vincular = a.value; return; }
+    if (campo === "vincular") { P.bot.vincular = a.value; return pintar(); }
     if (campo === "msg") { P.envio.msgs[Number(a.dataset.i)] = a.value; return; }
     if (a.dataset.bot) { P.bot[a.dataset.bot] = a.value; return; }
     if (campo === "zipLimite") { P.zip.limite = Number(a.value) || 200; return; }

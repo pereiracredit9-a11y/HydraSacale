@@ -20,6 +20,7 @@
 - Pacote portátil: `scripts/zip-portable.mjs` regera `public/Cloacker-Portable.zip` copiando `dist/Cloacker` para um estágio em `%TEMP%`, regravando só os arquivos-fonte atuais e compactando — dá para publicar o ZIP **sem parar a ponte** (o `montar.mjs` apaga `dist/` e exige a ponte parada). Resultado: 88,3 MB, 1.828 arquivos.
 - Deploy bloqueado na Vercel: "the commit author doesn't have permission to create deployments". Causa: os commits da sessão foram gravados com `-c user.name="Professor"`; a Vercel compara o autor do HEAD com os membros do time. Correção: rebase com `--reset-author` para `Kali69fxh` (identidade já configurada no repo) e novo `vercel --prod`. **Nunca** sobrescrever autor/email do git na mão.
 - Versões publicadas: `app.mjs?v=1.1.37-acentos`, `telegram.mjs?v=20261216-clonador13`, `telegram-clonador.mjs?v=12`, `telegram-clonador.css?v=14`, `Cloacker-Portable.zip` 92.395.237 B.
+- Vincular bot: escolher o bot no seletor "Vincular ao bot do Hydra Scale" agora chama `pintar()`; antes o estado mudava e a tela não redesenhava, então o bloco de pendências (`/vincular CÓDIGO`) nunca aparecia. O bot do pacote portátil voltou ao `index.html` certo (launcher do Cloacker) e o `telegram.html` do programa usa `?v=2`.
 - Pendências: prints novos e conferir o layout em 1400/390 no domínio.
 
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
