@@ -58,8 +58,10 @@
 - **Follow-up/upsell já ativo:** o fluxo clonado nasce com `followupAuto: true`, `upsellAuto: true` e `followupMinutos: [10,20,30,60,120,240,480,960]` — lembretes aos 10/20/30/60/120/240 min, 8 h e 16 h, e às 24 h sem pagar entra o desconto de 50%. Cadência agora é por fluxo (`followupMinutos` normalizado em `lib/telegram-grafo.mjs`, padrão antigo quando não existe).
 - **Fluxo que já existe é consertado:** "Criar fluxo" com o bot já vinculado faz `PUT /telegram/fluxos/:id` em vez de criar outro, então rodar de novo conserta as mídias pendentes.
 - **Prévia com foto do bot anterior:** trocar o bot na lista agora limpa o perfil (foto/nome/bio) antes de puxar o novo, e uma falha ao puxar não deixa a foto antiga na tela.
-- **Navegadores:** sem cartão em volta — o conteúdo fica solto no fundo (`navegadores.css?v=2`, `navegadores.mjs?v=3`).
+- **Navegadores:** sem cartão em volta — o conteúdo fica solto no fundo. O tema `monobots` pinta `.cartao` com `:root[data-theme="monobots"] :is(.cartao…)` `!important`; por isso a regra de `navegadores.css` usa `html .navegador-tela .cartao.cartao.cartao` (especificidade 0,4,x) e ganha no `!important`. O checkbox de `campo-linha` não estica mais 520 px (o texto ficava longe da caixa). Versões: `navegadores.css?v=7`, `navegadores.mjs?v=3`.
 - Versões: `telegram-clonador.mjs?v=15`, `telegram.mjs?v=20261216-clonador16`, `telegram-clonar.mjs?v=2`, pacote `telegram.html` com `clonador.mjs?v=4`.
+- **Mídia que falha no download do percorrer:** mensagem que chega como edição não passava pelo download e ficava sem arquivo (as duas notas de voz do funil da Carol). `montar()` e o novo `funilDoDisco()` ligam o arquivo pelo `msgId` quando ele já está na pasta `funis/midias`. O `GET /api/tg/funis/:id` devolve o funil já reconciliado e grava o JSON de volta.
+- Conferido com o funil real: 9 mídias, 9 arquivos e o conversor gera **9/9** nós com URL (antes eram 0 de 9 por causa do bug do `arquivos`).
 
 ## 15/12/2026 — Telegram: Clonador (estudo do Post Easy + aba no Hydra Priv)
 

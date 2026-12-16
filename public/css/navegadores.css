@@ -1,19 +1,22 @@
 /* Navegadores anti-detect: Dolphin Anty e AdsPower na API local. */
 .navegador-tela { display: flex; flex-direction: column; gap: 16px; }
 
-/* Fundo chapado: nada de caixa em volta. O conteúdo fica solto no preto e as
-   seções são separadas por um fio, como no Telegram. Cartão com fundo aqui
-   imprensava o texto (o bloco do aparelho encostava no Dolphin). */
-.navegador-tela .cartao {
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-  padding: 0;
+/* Fundo chapado: nada de caixa em volta. O conteúdo fica solto no preto e cada
+   seção respira pelo espaço, sem cartão imprensando o texto.
+   O tema mono-bots pinta os cartões com ":root[data-theme=monobots]
+   :is(.cartao…)" !important; as três classes aqui (0,4,x) vencem qualquer
+   combinação de classes do tema. */
+html .navegador-tela .cartao.cartao.cartao {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  padding: 0 !important;
   overflow: visible;
 }
-.navegador-tela .cartao:hover { border-color: transparent; }
+html .navegador-tela .cartao.cartao.cartao:hover { border-color: transparent !important; }
 .navegador-tela .cartao + .cartao { margin-top: 34px; }
 
 .navegador-caixa { transition: border-color .2s ease, box-shadow .2s ease; }
@@ -30,7 +33,10 @@
 .navegador-tela .campo input,
 .navegador-tela .campo .seletor { width: 100%; max-width: 520px; }
 .navegador-tela .campo-linha { align-items: flex-start; }
-.navegador-tela .campo-linha span { line-height: 1.45; }
+/* O campo estica `input` em 100% e o checkbox virava uma barra de 520 px,
+   empurrando o texto para longe. Caixa de marcar fica do tamanho dela. */
+.navegador-tela .campo-linha input[type="checkbox"] { width: auto; max-width: none; flex: none; margin: 4px 0 0; accent-color: var(--marca, #6aa9d9); }
+.navegador-tela .campo-linha span { flex: 1; min-width: 0; line-height: 1.45; }
 
 .perfis-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .perfil-linha { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); flex-wrap: wrap; }

@@ -907,6 +907,32 @@ export class ClonadorTelegram {
     return path.join(this.pastaMidiasFunil(), limpo);
   }
 
+  // Funil salvo, já com os arquivos que existem na pasta ligados em cada mensagem.
+  // Conserta funil antigo (gravado antes de o download terminar) sem percorrer de novo.
+  async funilDoDisco(id) {
+    const limpo = String(id || "").replace(/[^a-zA-Z0-9-]/g, "");
+    if (!limpo) throw falha("Funil inválido.", 400, "FUNIL");
+    let funil;
+    try { funil = JSON.parse(await fs.readFile(this.caminhoFunil(limpo), "utf8")); }
+    catch { throw falha("Funil não encontrado.", 404, "FUNIL"); }
+    const EXT = { foto: "jpg", video: "mp4", gif: "mp4", audio: "mp3", voz: "ogg", sticker: "webp" };
+    let mudou = false;
+    const completar = async (lista) => {
+      for (const m of lista || []) {
+        if (!m.midia || (m.arquivos || []).length) continue;
+        const nome = `${m.msgId}.${EXT[m.midia] || "bin"}`;
+        const st = await fs.stat(path.join(this.pastaMidiasFunil(), nome)).catch(() => null);
+        if (st && st.size > 200) { m.arquivos = [nome]; mudou = true; }
+      }
+    };
+    await completar(funil.raiz);
+    for (const r of funil.ramos || []) await completar(r.respostas);
+    const todas = [...(funil.raiz || []), ...(funil.ramos || []).flatMap((r) => r.respostas || [])];
+    const midias = todas.filter((m) => (m.arquivos || []).length).length;
+    if (mudou) { funil.midias = midias; if (funil.resumo) funil.resumo.midias = midias; await fs.writeFile(this.caminhoFunil(limpo), JSON.stringify(funil, null, 1), "utf8").catch(() => {}); }
+    return funil;
+  }
+
   // Lixeira: apaga um funil salvo (índice + JSON).
   async apagarFunil(id) {
     const limpo = String(id || "").replace(/[^a-zA-Z0-9-]/g, "");
@@ -1343,6 +1369,19 @@ export class ClonadorTelegram {
 
     const parar = () => clicados >= teto || enviados >= teto + 4 || Date.now() > limite;
     const montar = async (extra = {}) => {
+      // Mensagem que veio como edição (ou fora do lote lido) não passou pelo
+      // download na hora certa: se o arquivo já está na pasta, liga ele aqui.
+      const completar = async (lista) => {
+        for (const m of lista || []) {
+          if (!m.midia || (m.arquivos || []).length) continue;
+          const ext = { foto: "jpg", video: "mp4", gif: "mp4", audio: "mp3", voz: "ogg", sticker: "webp" }[m.midia] || "bin";
+          const nome = `${m.msgId}.${ext}`;
+          const st = await fs.stat(path.join(this.pastaMidiasFunil(), nome)).catch(() => null);
+          if (st && st.size > 200) m.arquivos = [nome];
+        }
+      };
+      await completar(raiz);
+      for (const r of ramos) await completar(r.respostas);
       const total = raiz.length + ramos.reduce((n, r) => n + r.respostas.length, 0);
       const comMidia = [...raiz, ...ramos.flatMap((r) => r.respostas || [])].filter((m) => (m.arquivos || []).length).length;
       const funil = {
