@@ -2606,7 +2606,7 @@ function irPara(hash) {
   // Cada endereço tem o seu menu: o Estúdio não abre as telas privadas e a Área privada não abre o Estúdio.
   const pedida = aba;
   if (AREA_PRIVADA) { if (!ABAS_PRIVADAS.includes(aba)) aba = "priv-painel"; }
-  else if (["machine", "telegram", "bio-priv", "priv-painel", "remarketing", "clientes", "redirecionador", "ferramentas", "cloacker"].includes(aba)) aba = "semana";
+  else if (["machine", "bio-priv", "priv-painel", "remarketing", "clientes", "redirecionador", "ferramentas", "cloacker"].includes(aba)) aba = "semana";
   if (aba !== pedida && location.hash && !["posts", "feed"].includes(pedida)) history.replaceState(null, "", "#" + aba);
   if (AREA_PRIVADA && !location.hash) history.replaceState(null, "", "#" + (ABAS_PRIVADAS.includes(pedida) ? pedida : "priv-painel"));
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
