@@ -1,6 +1,7 @@
 // Tela de login/cadastro do estúdio (Supabase Auth) e o gate que cobre o app quando não logado.
 // Modo local (sem Supabase): o gate libera tudo, igual a antes.
 import { vLogoAnimada, repetirLogo } from "./brand-logo.mjs";
+import { montarCenaVisualLogin, pulsarCenaLogin } from "./login-visual.mjs?v=1";
 const S = { estado: null, modo: typeof location !== "undefined" && new URLSearchParams(location.search).get("cadastro") === "1" ? "fechado" : "entrar", carregando: false, erro: "", aviso: "", manterConectado: true };
 
 export async function lerEstadoLogin() {
@@ -39,6 +40,7 @@ function formulario() {
   return `
     <div class="login-card">
       <aside class="login-visual">
+        <span class="login-cena-dica" aria-hidden="true"><i></i>mova o cursor · toque para pulsar</span>
         <div class="login-brand"><img src="/img/estudio-192.png?v=hydra-1" alt=""><div>Hydra Scale<span>SEU ESPAÇO CRIATIVO</span></div></div>
         <div class="login-visual-corpo">
           <div class="login-mascote">${vLogoAnimada()}<button class="logo-replay" type="button" data-logo-replay aria-label="Repetir animação da logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Rever animação</button></div>
@@ -102,13 +104,23 @@ export function montarLogin(recarregar) {
   if (!S.estado?.supabase || S.estado?.logado) return;
   const $l = (s, el = document) => el.querySelector(s); // o $ do app.mjs não chega aqui
   const form = $l("#loginForm");
+  if (typeof montarCenaVisualLogin === "function") { try { montarCenaVisualLogin(); } catch { /* cena decorativa opcional */ } }
+  const pulsar = (x, y, forca) => { if (typeof pulsarCenaLogin === "function") { try { pulsarCenaLogin(x, y, forca); } catch { /* cena decorativa opcional */ } } };
   document.querySelectorAll("[data-logo-replay]").forEach(button => button.addEventListener("click", () => repetirLogo(button.closest(".login-mascote, .login-mobile-brand")?.querySelector(".logo-motion"))));
+  document.querySelectorAll?.("#loginForm input").forEach?.((campo) => {
+    if (typeof campo?.addEventListener !== "function") return;
+    const id = campo.id || "";
+    const eSenha = id === "lgSenha";
+    campo.addEventListener("input", () => pulsar(eSenha ? 0.34 + Math.random() * 0.32 : 0.24 + Math.random() * 0.52, eSenha ? 0.64 : 0.4 + Math.random() * 0.24, eSenha ? 0.55 : 0.42));
+    if (!eSenha) campo.addEventListener("keydown", (ev) => { if (ev.key === "Enter") pulsar(0.5, 0.58, 0.9); });
+  });
   const senha = $l("#lgSenha");
   senha?.addEventListener("focus", () => $l(".login-fundo")?.classList.add("senha-focada"));
   senha?.addEventListener("blur", () => $l(".login-fundo")?.classList.remove("senha-focada"));
   if (form) {
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
+      pulsar(0.5, 0.58, 1.35);
       S.carregando = true; S.erro = ""; S.aviso = "";
       const email = $l("#lgEmail")?.value || "";
       const senha = $l("#lgSenha")?.value || "";

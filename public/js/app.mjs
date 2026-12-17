@@ -68,7 +68,7 @@ import { instalarEditorStory, estiloSticker, estiloMencao, pedirCompanion, detec
 import {procurarBotao} from './story-botao.mjs?v=1';
 import { rotuloConexaoPublicacao } from "./conexao-meta.mjs";
 import { instagramLoginViewModel, instagramLoginErrorMessage } from "./instagram-login-ui.mjs";
-import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=5";
+import { lerEstadoLogin, vLogin, montarLogin, registrarZernioNoBanco, mostrarBoasVindas } from "./login.mjs?v=6";
 import { vFerramentas } from "./ferramentas-view.mjs?v=6";
 import { vCloacker, montarCloacker } from "./cloacker.mjs?v=18";
 
