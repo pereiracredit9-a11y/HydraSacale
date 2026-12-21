@@ -80,6 +80,36 @@ const ABAS_PRIVADAS = ["priv-painel", "transacoes", "bio-priv", "redirecionador"
 // Abas que aparecem nas duas plataformas (Hydra Scale e Hydra Priv).
 const ABAS_COMPARTILHADAS = ["telegram"];
 const HOST_PRINCIPAL = HOST.replace(/^(hydrapriv|privado)\./i, "") || "127.0.0.1";
+// Troca entre as duas áreas: só aparece para quem tem acesso ao Hydra Scale (contas restritas não veem).
+function urlAreaPrivada() {
+  const porta = location.port ? ":" + location.port : "";
+  if (/^(localhost|127\.0\.0\.1)$/i.test(HOST)) return `${location.protocol}//${HOST}${porta}/privado#priv-painel`;
+  if (/^www\./i.test(HOST)) return `https://hydrapriv.${HOST.replace(/^www\./i, "")}${porta}/painel#priv-painel`;
+  if (/(^|\.)hydrascale\.com\.br$/i.test(HOST)) return "https://hydrapriv.hydrascale.com.br/painel#priv-painel";
+  return `${location.origin}/privado#priv-painel`;
+}
+function urlAreaPrincipal() {
+  const porta = location.port ? ":" + location.port : "";
+  return `${location.protocol}//${HOST_PRINCIPAL}${porta}/painel#semana`;
+}
+function configurarTrocaArea(restrito) {
+  const a = document.querySelector("#trocaArea");
+  if (!a) return;
+  if (restrito) { a.hidden = true; a.removeAttribute("href"); return; }
+  const nome = a.querySelector("#trocaAreaNome");
+  if (AREA_PRIVADA) {
+    a.href = urlAreaPrincipal();
+    a.title = "Voltar ao Hydra Scale";
+    a.setAttribute("aria-label", "Trocar de área: voltar ao Hydra Scale");
+    if (nome) nome.textContent = "Hydra Scale";
+  } else {
+    a.href = urlAreaPrivada();
+    a.title = "Abrir o Hydra Priv";
+    a.setAttribute("aria-label", "Trocar de área: abrir o Hydra Priv");
+    if (nome) nome.textContent = "Hydra Priv";
+  }
+  a.hidden = false;
+}
 function prepararArea() {
   if (document.documentElement?.dataset) document.documentElement.dataset.area = AREA_PRIVADA ? "privada" : "estudio";
   const menu = document.querySelector("#menuLateral");
@@ -111,15 +141,6 @@ function prepararArea() {
   const sub = document.querySelector("#marcaSub");
   if (sub) sub.textContent = "Seu território de criação.";
   document.title = "Hydra Priv";
-  if (!menu.querySelector(".privado-voltar")) {
-    const a = document.createElement("a");
-    a.className = "privado-voltar";
-    a.href = `//${HOST_PRINCIPAL}${location.port ? ":" + location.port : ""}/painel#semana`;
-    a.title = "Voltar ao Estúdio";
-    a.setAttribute("aria-label", "Voltar ao Estúdio");
-    a.innerHTML = '<span class="pv-seta" aria-hidden="true">←</span><span class="pv-txt">Voltar ao Estúdio</span>';
-    menu.appendChild(a);
-  }
 }
 prepararArea();
 
@@ -3784,6 +3805,7 @@ function definirTema(t) {
 // ---------- começo ----------
 // Conta restrita: só Hydra Priv e integrações de pagamento. O servidor também recusa todo o resto.
 function aplicarRestrito() {
+  document.querySelectorAll("#trocaArea, .privado-voltar").forEach((a) => { a.hidden = true; a.style.display = "none"; a.removeAttribute("href"); });
   document.querySelectorAll(".aba").forEach((b) => { const ok = ["priv-painel", "bio-priv", "remarketing", "clientes", "integracoes", "ajustes"].includes(b.dataset.aba); b.hidden = !ok; b.style.display = ok ? "" : "none"; });
   document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = "none"; });
   document.querySelectorAll(".nav-grupo").forEach((g) => { const grupo = g.dataset.grupoToggle, tem = [...document.querySelectorAll('.aba[data-grupo="' + grupo + '"]')].some((b) => !b.hidden); g.style.display = tem ? "" : "none"; });
@@ -3809,7 +3831,7 @@ async function iniciar() {
     document.querySelector("[data-bloqueio=sair]")?.addEventListener("click", async () => { try { await fetch("/api/auth/sair", { method: "POST", headers: { "x-estudio": "1" } }); } catch {} location.reload(); });
     return;
   }
-  document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = estadoLogin.admin ? "" : "none"; });  S.restrito=!!estadoLogin.usuario?.restrito;S.modoHot=S.restrito||(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);if(S.restrito)aplicarRestrito();
+  document.querySelectorAll("[data-admin]").forEach((b) => { b.style.display = estadoLogin.admin ? "" : "none"; });  S.restrito=!!estadoLogin.usuario?.restrito;S.modoHot=S.restrito||(estadoLogin.usuario?.modo || estadoLogin.modo)==="hot";document.querySelectorAll("[data-modo-hot]").forEach(b=>b.hidden=!S.modoHot);if(S.restrito)aplicarRestrito();else configurarTrocaArea(false);
   if (estadoLogin.precisaConfigurar || estadoLogin.supabase && !estadoLogin.logado) {
     tela.innerHTML = "";
     document.body.insertAdjacentHTML("beforeend", vLogin());

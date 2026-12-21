@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="/css/logo-motion.css">
 <link rel="stylesheet" href="/css/hydra-ui.css?v=4">
 <link rel="stylesheet" href="/css/sidebar.css?v=8">
-<link rel="stylesheet" href="/css/privado.css?v=6">
+<link rel="stylesheet" href="/css/privado.css?v=7">
 <link rel="stylesheet" href="/css/cofre.css?v=3">
 <link rel="stylesheet" href="/css/admin.css?v=6">
 <link rel="stylesheet" href="/css/hydrasms.css?v=8">
@@ -135,6 +135,11 @@
 <button class="aba" data-grupo="conta" role="tab" aria-label="Administração" data-aba="admin" data-admin style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6c0 4.5 3.3 8.2 8 9 4.7-.8 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span class="t">Admin</span></button>
 </nav>
 <div class="topo-dir">
+<a class="troca-area" id="trocaArea" hidden>
+<span class="troca-area-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>
+<span class="troca-area-txt"><small>Trocar de área</small><b id="trocaAreaNome">Hydra Priv</b></span>
+<span class="troca-area-seta" aria-hidden="true">↗</span>
+</a>
 <div id="contaAtiva"></div>        <span class="chip-demo" id="chipDemo" hidden title="Nada é publicado de verdade até você colar a chave do Zernio em Ajustes">Modo demonstração</span>      </div>    </div>
 </header>
 <button class="menu-lateral-fundo" id="fundoMenuLateral" aria-label="Fechar menu" tabindex="-1" hidden></button>
@@ -142,7 +147,7 @@
 <main id="tela" aria-live="polite" tabindex="-1">
 </main>
 <div class="toasts" id="toasts" role="status"></div>
-<script type="module" src="/js/app.mjs?v=1.1.42-login-cena"></script>
+<script type="module" src="/js/app.mjs?v=1.1.43-troca-area"></script>
 <script type="module" src="/js/dev-reload.mjs?v=1"></script>
 <script type="module" src="/js/sidebar.mjs?v=5"></script>
 <script type="module" src="/js/sidebar-spotlight.mjs?v=1"></script>

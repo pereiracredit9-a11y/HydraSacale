@@ -5,6 +5,22 @@
 .menu-recolhido .topo .privado-voltar{justify-content:center;padding:11px 8px;margin:8px}
 .menu-recolhido .topo .privado-voltar .pv-txt{display:none}
 @media(max-width:800px){.topo .privado-voltar{margin:8px 8px 12px}}
+/* Troca de área (Hydra Scale <-> Hydra Priv): botão no rodapé do menu, só para quem tem acesso ao Hydra Scale. */
+.topo .troca-area{display:flex;align-items:center;gap:10px;margin:10px 10px 0;padding:9px 10px;border-radius:12px;border:1px solid #ffffff16;background:linear-gradient(135deg,#ffffff0d,#ffffff05);color:var(--texto-2,#a7adbb);text-decoration:none;white-space:nowrap;overflow:hidden;transition:background .18s,border-color .18s,transform .18s}
+.topo .troca-area[hidden]{display:none!important}
+.topo .troca-area:hover,.topo .troca-area:focus-visible{color:var(--texto,#f4f4f5);border-color:color-mix(in srgb,var(--marca) 60%,#ffffff22);background:color-mix(in srgb,var(--marca) 12%,#ffffff08);transform:translateY(-1px);outline:none}
+.topo .troca-area:active{transform:scale(.985)}
+.troca-area-ico{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--marca) 22%,#ffffff0a);color:var(--marca-clara,var(--marca));border:1px solid color-mix(in srgb,var(--marca) 40%,transparent)}
+.troca-area-ico svg{width:17px;height:17px}
+.troca-area-txt{display:grid;gap:2px;min-width:0;flex:1}
+.troca-area-txt small{font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:var(--texto-3,#8a8f9c);font-weight:600;line-height:1.2}
+.troca-area-txt b{font-size:12px;font-weight:600;color:var(--texto,#f4f4f5);line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.troca-area-seta{font-size:13px;color:var(--texto-3,#8a8f9c);flex:none;transition:transform .18s,color .18s}
+.topo .troca-area:hover .troca-area-seta,.topo .troca-area:focus-visible .troca-area-seta{color:var(--texto,#f4f4f5);transform:translate(2px,-2px)}
+.menu-recolhido .topo .troca-area{justify-content:center;padding:9px 6px;margin:8px}
+.menu-recolhido .topo .troca-area .troca-area-txt,.menu-recolhido .topo .troca-area .troca-area-seta{display:none}
+@media(max-width:800px){.topo .troca-area{margin:8px 8px 0}}
+.conta-restrita #trocaArea,.conta-restrita .privado-voltar{display:none!important}
 /* O bonequinho da área privada é o mesmo da plataforma, só que de mau humor. */
 :root[data-area="privada"] .mb-bot{filter:drop-shadow(0 5px 13px #ff4d3d26)}
 :root[data-area="privada"] .mb-deco[data-estado="vazio"] .mb-bot{filter:drop-shadow(0 5px 13px #ff4d3d33) saturate(1.1)}
