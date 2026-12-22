@@ -32,14 +32,16 @@ test('cadastro volta ao login sem abrir o painel nem marcar a sessão como auten
   assert.match(vm.runInContext('vLogin()', contexto), /Entre com seu email e senha/);
 });
 
-test('contas vazias, inativas e de demonstração mostram o caminho do Criador, sem conectar conta', () => {
+test('contas vazias, inativas e de demonstração mostram o nome do usuário e o caminho do Criador, sem conectar conta', () => {
   for (const estado of [
     { contas: [] },
     { contas: [{ id: 'inativa', ativa: false }] },
     { demo: true, contas: [{ id: 'exemplo', ativa: true, usuario: 'exemplo' }] },
   ]) {
-    const html = vContaAtiva({ estado, integracoes: [] }, String);
-    assert.match(html, /Nenhuma conta conectada/);
+    const html = vContaAtiva({ estado, integracoes: [], loginUsuario: { nome: 'Cleidson Pereira', email: 'cleidson@example.com' } }, String);
+    assert.match(html, /SUA CONTA/);
+    assert.match(html, /Cleidson Pereira/);
+    assert.match(html, /Nenhuma rede conectada/);
     assert.match(html, /href="#criador"[^>]*>Criar conta/);
     assert.doesNotMatch(html, /href="#ajustes"[^>]*>Conectar/);
     assert.doesNotMatch(html, /CONTA ATIVA|@exemplo/);
