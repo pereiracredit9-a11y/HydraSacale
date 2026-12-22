@@ -2,6 +2,7 @@
 // A receita mora no servidor (workspace) e as mídias no IndexedDB deste navegador.
 // O botão final entrega tudo ao Companion, que cria as contas no Chrome.
 import { pedirMaturador } from "./companion-request.mjs";
+import { pedirCompanion } from "./story-editor.mjs";
 import { convidarConforme, limparConvites } from "./convite-testador.mjs";
 import { seletor, instalarSeletores } from "./seletor.mjs?v=3";
 import { PAISES, NOME_DO_PAIS, rotaDoPais } from "./paises.mjs?v=1";
@@ -597,12 +598,35 @@ function blocoProvedor(r) {
   </div>`;
 }
 
+// Contas já conectadas no cofre do Companion (criadas e aquecidas fora daqui).
+function cofreLista() {
+  if (H.cofreContas === undefined) {
+    H.cofreContas = null;
+    pedirCompanion("ESTUDIO_STORY_COFRE_LISTAR", "ESTUDIO_STORY_COFRE_RESULT", {}, 6000)
+      .then((r) => { H.cofreContas = (r?.contas || []).map((c) => c.usuario).filter(Boolean); })
+      .catch(() => { H.cofreContas = []; })
+      .finally(() => { if (H.origemConta === "existente") pintar(); });
+  }
+  if (H.cofreContas === null) return '<p class="ajuda">Lendo o cofre.</p>';
+  if (!H.cofreContas.length) return '<p class="ajuda">Nenhuma conta conectada ainda. Conecte a sessão da conta no Cofre (precisa do Companion instalado).</p>';
+  return `<ul class="sr-lista">${H.cofreContas.map((u) => `<li class="sr-item"><div class="sr-id"><b>@${esc(u)}</b><small>Conectada · publica sem aba do Instagram</small></div><span class="sr-chip ok">Pronta</span></li>`).join("")}</ul>`;
+}
 function passoProxy(r) {
   const p = resumoPool();
   const modo = r.proxy.modo;
   const quantidade = Number(r.lote.quantidade) || 0;
   const usuarioExemplo = usuarioProvisorio(r.perfil);
+  const jaCriada = H.origemConta === "existente";
+  const escolhaOrigem = `<div class="modos-proxy" role="radiogroup" aria-label="Origem da conta">
+      <label class="modo${!jaCriada ? " ativo" : ""}"><input type="radio" name="origemConta" value="nova"${!jaCriada ? " checked" : ""} /><b>Criar conta nova</b><small>O Companion cria e matura a conta com proxy e aparelho fixos.</small></label>
+      <label class="modo${jaCriada ? " ativo" : ""}"><input type="radio" name="origemConta" value="existente"${jaCriada ? " checked" : ""} /><b>Conta já criada</b><small>Criou e aqueceu no celular? Conecte a sessão no cofre e use só para agendar post, story, trocar foto e prospectar.</small></label>
+    </div>
+    ${jaCriada ? `<div class="cartao mini"><b>Conecte a conta que você já aquece</b>
+      <p class="ajuda">Sem proxy nem lote aqui: a conta entra pelo Cofre (sessão do Instagram) e passa a valer em todas as ferramentas.</p>
+      ${cofreLista()}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn prim sm" href="#cofre">Conectar outra conta no Cofre</a><a class="btn sm" href="#storylink">Story com link</a><a class="btn sm" href="#reels-massa">Agendar posts e reels</a><a class="btn sm" href="#prospeccao">Prospecção por DM</a></div></div>` : ""}`;
+  if (jaCriada) return `<section class="passo-criador">${escolhaOrigem}</section>`;
   return `<section class="passo-criador">
+    ${escolhaOrigem}
     <div class="sem-topo"><div><span class="eyebrow">01 / Saída</span><h2>Proxy, aparelho e lote</h2>
       <p class="ajuda">Cada conta nasce e trabalha no mesmo IP. O pool reserva uma vaga por conta e devolve quando você liberar o lote.</p></div>
       <span class="selo ${p.comVaga ? "selo-ok" : "selo-erro"}">${p.comVaga} com vaga · ${p.vagas} livres</span></div>
@@ -3108,6 +3132,7 @@ export function montarCriador(S, aviso, api) {
         return;
       }
       if (alvo.name === "emails" || alvo.name === "senha") return;
+      if (alvo.name === "origemConta") { H.origemConta = alvo.value === "existente" ? "existente" : "nova"; if (H.origemConta === "existente") H.cofreContas = undefined; return pintar(); }
       // Região e campanha repintam a tela inteira (o resumo e a rota mudam), mas
       // não invalidam o plano: o lote continua revisado.
       if (alvo.name === "regiao" || alvo.name === "campanha") {

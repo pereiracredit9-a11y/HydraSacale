@@ -39,6 +39,21 @@ function vBotaoGravado(d, esc, bloqueado) {
   return `<div class="story-botao-aviso" role="status"><b>Botão encontrado no vídeo — seu link vai aqui</b><p>Arraste o contorno para ajustar. ${d.tipoMidia === "video" ? "No vídeo nada é desenhado por cima: o contorno é a área que abre o seu link." : "Na foto, o Companion desenha o adesivo por cima do botão."}</p><label>Texto do adesivo (copie o do botão)<input data-botao-texto value="${esc(d.textoBotao || "")}" maxlength="30" ${bloqueado ? "disabled" : ""}></label>${curto ? "<p>A largura da área vem do texto: com o mesmo texto do botão ela cobre melhor. Você também pode mudar o tamanho.</p>" : ""}<button type="button" class="btn sm" data-botao-nao ${bloqueado ? "disabled" : ""}>Não tem botão no vídeo</button></div>`;
 }
 
+// Sequência de Stories: a mídia principal + extras, todas com o mesmo sticker/link/menção, pela sessão do cofre.
+function vSequencia(d, esc, cofre, bloqueado) {
+  const extras = d.extras || [], s = d.seq;
+  const total = (d.arquivo ? 1 : 0) + extras.length;
+  return `<section class="sl-passos" aria-label="Sequência de Stories"><b>Vários Stories de uma vez</b>
+    <p class="ajuda">Adicione mais fotos/vídeos 9:16. Todos saem em sequência, com o mesmo sticker, link e menção, e uma espera aleatória entre eles. ${cofre ? "" : "Disponível para contas do cofre: escolha uma conta marcada com cofre."}</p>
+    ${extras.length ? `<div style="display:flex;gap:8px;flex-wrap:wrap">${extras.map((x, i) => `<div style="position:relative;width:64px">${x.tipoMidia === "video" ? `<video src="${esc(x.preview)}" muted playsinline style="width:64px;aspect-ratio:9/16;object-fit:cover;border-radius:8px"></video>` : `<img src="${esc(x.preview)}" alt="${esc(x.nome || "Story extra")}" style="width:64px;aspect-ratio:9/16;object-fit:cover;border-radius:8px">`}<button type="button" class="btn sm" data-acao="storyExtraRemover" data-i="${i}" aria-label="Remover" ${s?.rodando ? "disabled" : ""} style="position:absolute;top:2px;right:2px;padding:0 6px">×</button></div>`).join("")}</div>` : ""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <label class="btn sm" style="cursor:pointer">Adicionar mídias<input type="file" id="stExtrasInput" multiple accept="image/jpeg,video/mp4,.jpg,.jpeg,.mp4" style="display:none" ${bloqueado || s?.rodando ? "disabled" : ""}></label>
+      <button type="button" class="btn sm prim" data-acao="storySequencia" ${cofre && d.arquivo && extras.length && !s?.rodando ? "" : "disabled"}>${s?.rodando ? "Publicando." : `Publicar ${total} Stories em sequência`}</button>
+    </div>
+    ${s?.msg ? `<p class="ajuda" role="status">${esc(s.msg)} (${s.feitos}/${s.total})</p>` : ""}${s?.erro ? `<p class="erro-post" role="alert">${esc(s.erro)}</p>` : ""}
+  </section>`;
+}
+
 export function vStoryLink(S, esc, IC) {
   const d = S.storyLink;
   const extInstalada = !!d.extensaoInstalada, extAntiga = extInstalada && companionDesatualizado(d.extensaoVersao);
@@ -163,6 +178,7 @@ export function vStoryLink(S, esc, IC) {
             </div>
           `}
         </div>
+        ${vSequencia(d, esc, !!contaCofre, bloqueado)}
         ${vBotaoGravado(d, esc, bloqueado)}<p class="story-arrastar-dica">Segure o botão e arraste para onde quiser.</p><p class="ajuda">Quando o Companion confirmar, publique por aqui: você não precisa abrir o Instagram.</p>
       </section>
     </div>${vReplicasStory(S.storyReplicas,esc)}${vRascunhosStory(S,esc)}

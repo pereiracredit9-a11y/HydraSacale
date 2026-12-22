@@ -400,5 +400,41 @@
     const atual=s.origem==="cofre"?null:await cookie('ds_user_id');if(atual&&atual.value!==s.uid)throw Error('A conta mudou durante a captura.');
     return{actor:s.uid,posts,more,cursor};
   }
-  globalThis.EstudioStoryTransport = { prepare: exclusive(prepare), publish: exclusive(publish), getPrepared, markScheduled, validateDraft, linkInMedia,mentionInMedia,identity,selfMessage,profileArchiveRead };
+  // Prospecção por engajamento: lê curtidas/comentários de um post/reel e envia DM 1 a 1 pela sessão do cofre.
+  const ALFA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  function codigoParaId(codigo) { let n = 0n; for (const c of codigo) { const i = ALFA.indexOf(c); if (i < 0) throw Error("Link do post inválido."); n = n * 64n + BigInt(i); } return n.toString(); }
+  function codigoDoLink(entrada) {
+    const m = String(entrada || "").trim().match(/instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels|tv)\/([\w-]{5,40})/i) || String(entrada || "").trim().match(/^([\w-]{5,40})$/);
+    if (!m) throw Error("Cole o link de um post ou reel do Instagram.");
+    return m[1];
+  }
+  async function prospeccao(op, expected, d = {}) {
+    const s = await session(expected);
+    if (op === "alvos") {
+      const codigo = codigoDoLink(d.link), id = codigoParaId(codigo), mapa = new Map();
+      const add = (u, origem, texto) => { const pk = String(u?.pk || u?.pk_id || u?.id || ""); if (!/^\d+$/.test(pk) || pk === s.uid) return; const username = clean(u.username); if (!username) return; const x = mapa.get(pk) || { pk, username, nome: String(u.full_name || ""), origens: [], comentario: "" }; if (!x.origens.includes(origem)) x.origens.push(origem); if (texto && !x.comentario) x.comentario = String(texto).slice(0, 200); mapa.set(pk, x); };
+      const limite = Math.max(1, Math.min(500, Number(d.limite) || 100)), erros = [];
+      if (d.curtidas !== false) { try { const r = await request(s, `/api/v1/media/${id}/likers/`); for (const u of r.users || []) add(u, "curtida"); } catch (e) { erros.push("Curtidas: " + e.message); } }
+      if (d.comentarios !== false) {
+        try { let cursor = "", paginas = 0; do { const q = new URLSearchParams({ can_support_threading: "true", ...(cursor ? { min_id: cursor } : {}) }); const r = await request(s, `/api/v1/media/${id}/comments/?${q}`); for (const c of r.comments || []) add(c.user, "comentário", c.text); cursor = r.next_min_id ? (typeof r.next_min_id === "string" ? r.next_min_id : JSON.stringify(r.next_min_id)) : ""; paginas++; if (cursor) await new Promise(ok => setTimeout(ok, 1200 + Math.random() * 1500)); } while (cursor && mapa.size < limite && paginas < 10); }
+        catch (e) { erros.push("Comentários: " + e.message); }
+      }
+      if (!mapa.size && erros.length) throw Error(erros.join(" "));
+      return { ok: true, actor: s.uid, mediaId: id, alvos: [...mapa.values()].slice(0, limite), avisos: erros };
+    }
+    if (op === "enviar") {
+      const pk = String(d.pk || ""), texto = String(d.texto || "").trim();
+      if (!/^\d+$/.test(pk) || !texto || texto.length > 900) throw Error("Destinatário ou mensagem inválidos.");
+      const token = String(Date.now()) + String(Math.floor(Math.random() * 1e6)).padStart(6, "0");
+      const body = new URLSearchParams({ _uid: s.uid, _uuid: s.deviceId, action: "send_item", text: texto, recipient_users: JSON.stringify([[pk]]), client_context: token, mutation_token: token, offline_threading_id: token, send_attribution: "inbox", is_shh_mode: "0", device_id: s.deviceId });
+      const res = await fetch(API + "/api/v1/direct_v2/threads/broadcast/text/", { method: "POST", credentials: "omit", redirect: "error", headers: s.headers, body, signal: AbortSignal.timeout(18000) });
+      let data = {}; try { data = await res.json(); } catch { /* resposta sem JSON */ }
+      const ok = res.ok && data.status === "ok";
+      const msg = String(data.message || "").slice(0, 160);
+      const bloqueio = /spam|wait a few minutes|try again later|feedback_required|challenge|login_required/i.test(msg + (data.error_type || "") + (data.spam ? "spam" : "")) || res.status === 429 || res.status === 400 && data.spam === true;
+      return { ok, enviado: ok, bloqueio, status: res.status, note: ok ? "Enviado." : (msg || "O Instagram recusou a mensagem.") };
+    }
+    throw Error("Operação de prospecção inválida.");
+  }
+  globalThis.EstudioStoryTransport = { prepare: exclusive(prepare), publish: exclusive(publish), getPrepared, markScheduled, validateDraft, linkInMedia,mentionInMedia,identity,selfMessage,profileArchiveRead,prospeccao };
 })();

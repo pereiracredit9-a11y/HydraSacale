@@ -24,8 +24,9 @@ import { vCofre, montarCofre } from "./cofre.mjs?v=api1";
 import { vHydraSms, montarHydraSms } from "./hydrasms.mjs?v=sirius9";
 import { vProxies, montarProxies } from "./proxies.mjs?v=1";
 import { vNavegadores, montarNavegadores } from "./navegadores.mjs?v=3";
-import { vCriador, montarCriador } from "./criador.mjs?v=46";
+import { vCriador, montarCriador } from "./criador.mjs?v=48";
 import { instalarIdioma, definirIdioma, idioma, traduzir } from "./idioma.mjs?v=1";
+import { vProspeccao, montarProspeccao } from "./prospeccao.mjs?v=1";
 import { vReelsMassa, montarReelsMassa } from "./reels-massa.mjs?v=biblioteca1";
 import { vAdmin, montarAdmin, mostrarAvisos, vBloqueio, vManutencao } from "./admin.mjs?v=senha2-ms";
 import { carregarChaveExt, acaoChaveExt } from "./chave-extensao.mjs";
@@ -57,7 +58,7 @@ import { normalizarHashtags, legendaPublicacao } from "./publication-options.mjs
 import { vPublicacao } from "./publication-view.mjs";
 import { filaPadrao, normalizarFila, ordenarArquivos, copiasDaFila, descompassoAudio, LIMITE_FILA } from "./fila-plano.mjs";
 import { lerFilaDoDom } from "./fila-view.mjs";
-import { vStoryLink, podePrepararStory, usuarioDoStory, contaNoCofre } from "./story-link.mjs?v=20261208-cofre2";
+import { vStoryLink, podePrepararStory, usuarioDoStory, contaNoCofre } from "./story-link.mjs?v=20261222-seq1";
 import { definirPadraoStory } from "./story-padrao.mjs?v=1";
 import { instalarPostarTodoDia } from "./story-todo-dia.mjs?v=3";
 import { criarReplicas, proximaDevida, publicarReplica, publicarPreparado, resumoReplica, mencaoValida as mencaoReplicaValida, pendente as replicaPendente } from "./story-replicas.mjs?v=cofre1";
@@ -2517,12 +2518,12 @@ function render() {
   tela.setAttribute?.("data-aba", S.aba);
   pintarStatusOperacao();
   if (!S.estado && S.aba!=="integracoes" && S.aba!=="cloacker") {
-    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Acervo", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", redirecionador:"Redirecionador", "priv-painel":"Painel Priv", transacoes:"Transações", remarketing:"Remarketing", cloacker:"Cloacker", ferramentas:"Ferramentas", storylink: "Story com link", "reels-massa": "Biblioteca", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração", proxies: "Proxies", navegadores: "Navegadores anti-detect", criador: "Criador de contas" }[S.aba] || "Hydra Scale";
+    const titulo = { semana: "Dashboard", pauta: "Pauta", posts: "Posts", direct: "Conversas", resultados: "Resultados", biblioteca: "Acervo", ranking:"Ranking", hydrasms: "Hydra SMS", ajustes: "Ajustes", integracoes:"Integrações", "clientes":"Clientes e rastreamento", "importar-perfil":"Importar perfil", "bio-priv":"Hydra Priv", redirecionador:"Redirecionador", "priv-painel":"Painel Priv", transacoes:"Transações", remarketing:"Remarketing", cloacker:"Cloacker", ferramentas:"Ferramentas", storylink: "Story com link", "reels-massa": "Biblioteca", clonador: "Clonador", canvas: "Canvas de funil", telegram: "Bots de Telegram", cofre: "Cofre de contas", admin: "Administração", proxies: "Proxies", navegadores: "Navegadores anti-detect", criador: "Criador de contas", prospeccao: "Prospecção por engajamento" }[S.aba] || "Hydra Scale";
     document.body.classList.remove("dm-ativa", "modal-aberto");
     tela.innerHTML = `<div class="sem-topo"><h1>${titulo}</h1></div><section class="cartao vazio" role="alert"><h2>${S.erroCarregamento ? "Não foi possível carregar o estúdio" : "Carregando o estúdio…"}</h2><p>${S.erroCarregamento ? esc(S.erroCarregamento) : "Aguarde a conexão com o servidor."}</p>${S.erroCarregamento ? '<p>Os dados desta seção estarão disponíveis quando a conexão for restabelecida.</p><button class="btn prim" data-acao="recarregarEstudio">Tentar novamente</button>' : ""}</section>`;
     return;
   }
-  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),transacoes:()=>vTransacoesPriv(S,esc),remarketing:()=>vRemarketing(S,esc),cloacker:()=>vCloacker(S,esc), ferramentas:()=>vFerramentas(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), admin: () => vAdmin() }[S.aba] || vSemana;
+  const v = { semana: vSemana, pauta: vPauta, posts: vPosts, feed: vFeed, direct: vConversas, resultados: vResultados, biblioteca: vBibliotecaConteudo, ranking:vRanking, ajustes: vAjustes, integracoes:()=>vPainelPagamentos(S,esc), "clientes":()=>abasPriv("clientes")+vClientesBio(S,esc),"importar-perfil":()=>vImportarPerfil(), "bio-priv":()=>abasPriv("bio-priv")+vBioPriv(S,esc),redirecionador:()=>abasPriv("redirecionador")+vRedirecionador(S,esc),"priv-painel":()=>vPainelPriv(S,esc),transacoes:()=>vTransacoesPriv(S,esc),remarketing:()=>vRemarketing(S,esc),cloacker:()=>vCloacker(S,esc), ferramentas:()=>vFerramentas(S,esc), storylink: () => vStoryLink(S, esc, IC), "reels-massa": () => vReelsMassa(S), clonador: vClonador, canvas: () => vCanvas(S, esc), telegram: () => vTelegram(), machine: () => vMachine(S, esc), cofre: () => vCofre(), hydrasms: () => vHydraSms(), proxies: () => vProxies(), navegadores: () => vNavegadores(), criador: () => vCriador(), prospeccao: () => vProspeccao(), admin: () => vAdmin() }[S.aba] || vSemana;
   document.body.classList.toggle("dm-ativa", S.aba === "direct" && S.convParte === "dms");
   document.documentElement.style.setProperty("--dm-topo-altura", `${document.querySelector(".topo")?.getBoundingClientRect().height || 70}px`);
   limparPrivVisual();
@@ -2593,6 +2594,7 @@ function render() {
 if (S.aba === "proxies") montarProxies(S, aviso, api);
   if (S.aba === "navegadores") montarNavegadores(S, aviso, api);
   if (S.aba === "reels-massa") montarReelsMassa(S, api, render, aviso);
+  if (S.aba === "prospeccao") montarProspeccao(S, aviso, render);
   if (S.aba === "criador") montarCriador(S, aviso, api);
   if (S.aba === "admin" && S.ehAdmin) montarAdmin(S, aviso, api);
   if (S.aba === "storylink" && S.licExt === undefined) carregarChaveExt(S, api, render);
@@ -2632,7 +2634,7 @@ function irPara(hash) {
   if (AREA_PRIVADA && !location.hash) history.replaceState(null, "", "#" + (ABAS_PRIVADAS.includes(pedida) ? pedida : "priv-painel"));
   if(S.restrito && !["priv-painel","bio-priv","remarketing","clientes","redirecionador","integracoes","ajustes"].includes(aba)){aba="priv-painel";id=undefined;if(location.hash!=="#priv-painel")history.replaceState(null,"","#priv-painel");}
   const abaAnterior = S.aba;
-  S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "ferramentas", "bio-priv", "redirecionador", "priv-painel", "transacoes", "remarketing", "cloacker", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "admin"].includes(aba) ? aba : "semana";
+  S.aba = ["semana", "pauta", "posts", "feed", "resultados", "biblioteca", "ranking", "ajustes", "integracoes", "storylink", "reels-massa", "clonador", "canvas", "telegram", "machine", "ferramentas", "bio-priv", "redirecionador", "priv-painel", "transacoes", "remarketing", "cloacker", "clientes", "cofre", "hydrasms", "proxies", "navegadores", "criador", "prospeccao", "admin"].includes(aba) ? aba : "semana";
   // Ao abrir Ferramentas pelo menu, mostra as opções fechadas; só carrega depois de escolher uma.
   if (S.aba === "ferramentas" && abaAnterior !== "ferramentas") S.ftAba = "inicio";
   if (S.aba==="storylink" && typeof detectarCompanion==="function") {
@@ -3353,6 +3355,35 @@ document.addEventListener("click", async (ev) => {
       aviso("Story guardado como padrão da extensão. Abra o Instagram na conta desejada, clique na extensão e toque em Postar Story com link.");
     });
   }
+  if (a === "storyExtraRemover") { const d = S.storyLink, i = Number(el.dataset.i); const x = d.extras?.[i]; if (x?.preview?.startsWith("blob:")) URL.revokeObjectURL(x.preview); d.extras?.splice(i, 1); render(); return; }
+  // Sequência: a mídia principal + as extras saem como Stories seguidos, pela sessão do cofre, com espera humana entre eles.
+  if (a === "storySequencia") {
+    const d = S.storyLink, owner = chaveStory();
+    const esperado = usuarioDoStory(d, contaDe("instagram")?.usuario), noCofre = contaNoCofre(d, esperado);
+    if (!d.extensaoInstalada) return aviso("Instale o Companion e recarregue esta página.", true);
+    if (!noCofre) return aviso("A sequência publica só por conta do cofre. Escolha uma conta marcada com cofre.", true);
+    if (!d.arquivo) return aviso("Escolha a mídia principal.", true);
+    if (!/^https:\/\/\S+$/i.test(d.link || "") || !d.textoBotao?.trim()) return aviso("Informe o link https:// e o texto do sticker.", true);
+    if (d.seq?.rodando) return;
+    const lista = [{ arquivo: d.arquivo, tipoMidia: d.tipoMidia }, ...(d.extras || [])];
+    d.seq = { rodando: true, feitos: 0, total: lista.length, msg: "Iniciando.", erro: "" }; render();
+    try {
+      for (let i = 0; i < lista.length; i++) {
+        if (chaveStory() !== owner || S.storyLink !== d) throw Error("A conta mudou durante a sequência.");
+        d.seq.msg = `Preparando ${i + 1} de ${lista.length}.`; render();
+        const prep = await pedirCompanion("ESTUDIO_STORY_PREPARAR", "ESTUDIO_STORY_PREPARAR_RESULT", { tabId: null, expectedUsername: esperado, confirmAccount: false, draft: { file: lista[i].arquivo, link: d.link.trim(), buttonText: d.textoBotao.trim() || "Ver mais", style: estiloSticker(d), mention: d.mencao ? { username: d.mencao, ...estiloMencao(d) } : null } }, 90_000);
+        if (!prep?.ok) throw Error(prep?.note || "Não foi possível preparar o Story " + (i + 1) + ".");
+        d.seq.msg = `Publicando ${i + 1} de ${lista.length}.`; render();
+        const pub = await pedirCompanion("ESTUDIO_STORY_PUBLICAR", "ESTUDIO_STORY_PUBLICAR_RESULT", { draftId: prep.draftId, confirmAccount: false }, 110_000);
+        if (pub?.uncertain) throw Error("O Instagram não confirmou o Story " + (i + 1) + ". Confira o perfil antes de repetir; a sequência parou.");
+        if (pub?.published !== true) throw Error(pub?.note || "O Instagram não confirmou o Story " + (i + 1) + ".");
+        d.seq.feitos = i + 1;
+        if (i < lista.length - 1) { const s = 20 + Math.round(Math.random() * 25); d.seq.msg = `Story ${i + 1} publicado. Próximo em ${s} s.`; render(); await new Promise((ok) => setTimeout(ok, s * 1000)); }
+      }
+      d.seq.msg = `${lista.length} Stories publicados em @${esperado}.`; aviso(d.seq.msg);
+    } catch (e) { d.seq.erro = e.message; aviso(e.message, true); }
+    d.seq.rodando = false; render(); return;
+  }
   if (a === "storyPreparar") {
     const d = S.storyLink;
     const ownerPreparacao=chaveStory();
@@ -3532,6 +3563,25 @@ document.addEventListener("change", async (ev) => {
     render(); return;
   }
   if (t.id === "nSeg") { lerNovaAuto(); render(); return; }
+  if (t.id === "stExtrasInput" && t.files?.length) {
+    const d = S.storyLink, owner = chaveStory(); d.extras ||= [];
+    for (const f of [...t.files]) {
+      if (d.extras.length >= 9) { aviso("Máximo de 10 Stories por sequência.", true); break; }
+      const video = f.type === "video/mp4";
+      if (!video && f.type !== "image/jpeg") { aviso(f.name + ": use JPEG ou MP4.", true); continue; }
+      if (f.size > (video ? 30 : 10) * 1024 * 1024) { aviso(f.name + ": arquivo grande demais.", true); continue; }
+      try {
+        let m;
+        if (video) m = await new Promise((ok, no) => { const v = document.createElement("video"), u = URL.createObjectURL(f); v.preload = "metadata"; v.onloadedmetadata = () => { ok({ width: v.videoWidth, height: v.videoHeight, duration: v.duration }); URL.revokeObjectURL(u); }; v.onerror = () => { URL.revokeObjectURL(u); no(Error("Vídeo inválido.")); }; v.src = u; });
+        else { const b = await createImageBitmap(f); m = { width: b.width, height: b.height }; b.close(); }
+        if (Math.abs(m.width / m.height - 9 / 16) > 0.005) { aviso(f.name + ": precisa estar em 9:16.", true); continue; }
+        if (video && (!(m.duration > 0) || m.duration > 60)) { aviso(f.name + ": o vídeo deve ter até 60 s.", true); continue; }
+      } catch { aviso(f.name + ": não consegui ler.", true); continue; }
+      if (chaveStory() !== owner || S.storyLink !== d) return;
+      d.extras.push({ arquivo: f, tipoMidia: video ? "video" : "image", nome: f.name, preview: URL.createObjectURL(f) });
+    }
+    t.value = ""; render(); return;
+  }
   if (t.id === "stArquivoInput" && t.files && t.files[0]) {
     const f = t.files[0];
     const owner=chaveStory(),destino=S.storyLink;

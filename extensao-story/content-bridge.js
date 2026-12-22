@@ -173,6 +173,16 @@
         }),
       );
     }
+    const prospect = { ESTUDIO_PROSPECT_ALVOS: "ESTUDIO_PROSPECT_ALVOS_RESULT", ESTUDIO_PROSPECT_ENVIAR: "ESTUDIO_PROSPECT_ENVIAR_RESULT" }[event.data.tipo];
+    if (prospect && typeof event.data.requestId === "string") {
+      const d = event.data.dados || {};
+      const dados = { link: String(d.link || "").slice(0, 300), curtidas: d.curtidas !== false, comentarios: d.comentarios !== false, limite: Number(d.limite) || 100, pk: String(d.pk || "").slice(0, 30), texto: String(d.texto || "").slice(0, 900) };
+      chrome.runtime.sendMessage({ tipo: event.data.tipo, conta: String(event.data.conta || "").slice(0, 40), dados }).then(
+        resultado => postar(prospect, { requestId: event.data.requestId, resultado }),
+        e => postar(prospect, { requestId: event.data.requestId, resultado: { ok: false, note: e?.message || "A extensão foi desconectada." } }),
+      );
+      return;
+    }
     const scheduled = {
       ESTUDIO_STORY_AGENDAR:["ESTUDIO_AGENDAR_STORY","ESTUDIO_STORY_AGENDAR_RESULT"],
       ESTUDIO_STORY_LISTAR_AGENDADOS:["ESTUDIO_LISTAR_STORIES_AGENDADOS","ESTUDIO_STORY_AGENDADOS_RESULT"],

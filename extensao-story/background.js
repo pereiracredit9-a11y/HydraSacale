@@ -175,6 +175,17 @@ chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
   return true;
 });
 
+// Prospecção por engajamento: o painel pede alvos (curtidas/comentários) e envia DM 1 a 1; o ritmo é do painel.
+chrome.runtime.onMessage.addListener((msg,sender,sendResponse)=>{
+  if(!["ESTUDIO_PROSPECT_ALVOS","ESTUDIO_PROSPECT_ENVIAR"].includes(msg?.tipo) || !remetentePermitido(sender)) return false;
+  (async()=>{
+    const conta=limpo(msg.conta);
+    if(!conta||!(await globalThis.EstudioContaCofre?.obter(conta))) throw Error("Escolha uma conta que esteja no cofre do Companion.");
+    return EstudioStoryTransport.prospeccao(msg.tipo==="ESTUDIO_PROSPECT_ALVOS"?"alvos":"enviar",conta,msg.dados||{});
+  })().then(sendResponse,e=>sendResponse({ok:false,note:e?.message||"Falha na prospecção."}));
+  return true;
+});
+
 // Aviso de versão nova nas abas do Instagram/Telegram/Sharkbot: abre a página que baixa e grava
 // a versão nova direto na pasta da extensão (atualizar.html). O content script não pode abrir
 // chrome-extension:// sozinho, então quem abre a aba é o background.
