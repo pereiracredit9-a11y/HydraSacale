@@ -1866,3 +1866,41 @@ function linhaCanalSimples(d) {
     + (d.membros ? " • " + mil(d.membros) + " membros" : "") + "</small></span>"
     + (P.origem === d.chave ? '<span class="pe-canal-acao">' + ico("check", 15) + "</span>" : "") + "</button>";
 }
+
+export function vClonadorTg(S) {
+  return '<div id="tgcRaiz"></div>';
+}
+
+export async function montarClonadorTg(S, api, aviso) {
+  const raiz = document.getElementById("tgcRaiz");
+  if (!raiz) return;
+  P.api = api;
+  if (DEMO) {
+    const demo = demoDados();
+    P.base = "demo"; P.status = demo.status; P.dialogs = demo.dialogs; P.regras = demo.regras;
+    P.eventos = demo.status.eventos; P.funis = demo.funis; P.zip = demo.zip; P.destinos = demo.destinos;
+    pintar();
+    ligar(raiz);
+    return;
+  }
+  if (!P._boot) {
+    P._boot = true;
+    pintar();
+    ligar(raiz);
+    const achou = await acharPonte();
+    if (achou) await atualizarStatus().catch((e) => { P.erro = e.message; });
+    await carregarHydra().catch(() => {});
+    pintar();
+    if (!P.timer) {
+      P.timer = setInterval(async () => {
+        if (!document.getElementById("tgcRaiz") || document.visibilityState !== "visible") return;
+        if (P.job && P.job.situacao === "rodando") await acompanharJob(true).catch(() => {});
+        else await atualizarStatus(true).catch(() => {});
+        if (P.qr && !P.qr.pronto && P.login.etapa === "qr") await atualizarQr().catch(() => {});
+      }, 3000);
+    }
+  } else {
+    pintar();
+    ligar(raiz);
+  }
+}
