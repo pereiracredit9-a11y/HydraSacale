@@ -859,7 +859,7 @@ function rotas(ref, dependencies = {}) {
             return responder(res,404,{erro:"Ação de aviso de venda inválida."});
           }
           if(seg[0]==="tg"){
-            // Clonador de Telegram (sessão/arquivos por dono). Funciona no painel web (celular/tablet) porque roda no servidor.
+            // Clonador de Telegram: sessao por dono, roda no servidor (painel web/celular).
             const tg=await clonadorDo(user.id);
             const corpo = ["POST","PUT","PATCH","DELETE"].includes(m) ? await lerJSONCorpo(req, 2*1024*1024).catch(()=> ({})) : {};
             if(m==="GET"&&seg[1]==="status") return responder(res,200,await tg.status());
@@ -907,7 +907,7 @@ function rotas(ref, dependencies = {}) {
             if(m==="GET"&&seg[1]==="funis") return responder(res,200,{funis:tg.estado.funis||[]});
             if(m==="GET"&&seg[1]==="funil-midia"&&seg[2]) return transmitirMidia(req,res,tg.caminhoFunilMidia(seg[2]),{inline:true});
             if(m==="POST"&&seg[1]==="funil-percorrer") return responder(res,200,await tg.iniciarPercorrerFunil(corpo));
-            return responder(res,404,{erro:"Rota do clonador Telegram não encontrada."});
+            return responder(res,404,{erro:"Rota do clonador Telegram nao encontrada."});
           }          if(seg[0]==='machine-studio'){
             res.setHeader('Cache-Control','no-store, private');
             if(m==='GET'&&seg[1]==='config')return responder(res,200,await falStudio.configPublica());
