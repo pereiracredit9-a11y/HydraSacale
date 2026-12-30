@@ -123,7 +123,7 @@ async function pedir(rota, { metodo = "GET", corpo } = {}) {
   if (!P.base) throw Error("Programa local nao conectado.");
   const r = await fetch(P.base + rota, {
     method: metodo,
-    headers: corpo ? { "content-type": "application/json" } : undefined,
+    headers: { "x-estudio": "1", ...(corpo ? { "content-type": "application/json" } : {}) },
     body: corpo ? JSON.stringify(corpo) : undefined,
   });
   const dados = await r.json().catch(() => ({}));
