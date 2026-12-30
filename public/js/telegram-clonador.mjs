@@ -86,6 +86,12 @@ const TIPOS_MIDIA = [
 ];
 const TIPOS_REGRA = [["texto", "text", "Textos"], ["foto", "image", "Fotos"], ["video", "video", "Vídeos"], ["audio", "audio", "Áudios"], ["arquivo", "file", "Arquivos"]];
 const ICONE_TIPO = { photo: "image", video: "video", audio: "audio", voice: "mic", gif: "gif", sticker: "sticker", document: "file", voz: "mic", foto: "image", arquivo: "file" };
+// O motor devolve o tipo em português ("foto"); os filtros usam a chave da análise ("photo").
+const TIPO_CHAVE = { foto: "photo", voz: "voice", arquivo: "document" };
+const chaveDoTipo = (tipo) => TIPO_CHAVE[tipo] || tipo;
+const NOME_TIPO = { foto: "Foto", video: "Vídeo", audio: "Áudio", voz: "Voz", gif: "GIF", sticker: "Sticker", arquivo: "Arquivo" };
+const itensVisiveis = () => (P.zip.analise?.itens || []).filter((i) => P.zip.tipos.has(chaveDoTipo(i.tipo)));
+const itensEscolhidos = () => itensVisiveis().filter((i) => P.zip.itens.has(i.id));
 const ETAPAS = [
   ["origem", "Origem", "de onde as mídias saem"],
   ["midias", "Mídias", "o que vai ser copiado"],
@@ -102,6 +108,7 @@ const P = {
   membros: { chave: "", rajada: 1000 },
   funis: { bots: [], lista: [], chave: "" },
   envio: { msgs: [""], botaoTexto: "", botaoUrl: "", pausa: 3, legenda: "original", cabecalho: "", rodape: "", silencioso: false },
+  previaPag: 0, minis: new Map(), semRotaMini: false,
   job: null, eventos: [], erro: "", ok: "", ocupado: "", timer: null, delays: null,
   login: { etapa: "dados", apiId: "", apiHash: "", telefone: "", codigo: "", senha: "", loginId: "" },
   qr: null, criando: false, novo: { titulo: "", sobre: "", tipo: "canal" },
@@ -114,6 +121,7 @@ async function pedir(rota, { metodo = "GET", corpo } = {}) {
   if (!P.base) throw Error("Programa local não conectado.");
   const r = await fetch(P.base + rota, {
     method: metodo,
+    credentials: "include",
     headers: corpo ? { "content-type": "application/json" } : undefined,
     body: corpo ? JSON.stringify(corpo) : undefined,
   });
@@ -121,66 +129,22 @@ async function pedir(rota, { metodo = "GET", corpo } = {}) {
   if (!r.ok) throw Error(dados.erro || "Falha no programa local.");
   return dados;
 }
-
 async function acharPonte() {
-  if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) { P.base = location.origin; return true; }
-  for (const porta of [8790, 8791, 8792, 8793]) {
+  // Mesmo servidor do painel: funciona no PC e no celular/tablet.
+  const bases = [location.origin];
+  if (!/^(127\.0\.0\.1|localhost)$/i.test(location.hostname)) bases.push("http://127.0.0.1:8790","http://127.0.0.1:8791","http://127.0.0.1:8792","http://127.0.0.1:8793");
+  for (const base of bases) {
     try {
       const c = new AbortController();
-      const t = setTimeout(() => c.abort(), 1200);
-      const r = await fetch("http://127.0.0.1:" + porta + "/api/tg/ponte", { signal: c.signal });
+      const t = setTimeout(() => c.abort(), 1800);
+      const r = await fetch(base + "/api/tg/status", { signal: c.signal, credentials: "include" });
       clearTimeout(t);
-      if (r.ok) { const d = await r.json().catch(() => ({})); if (d.ok) { P.base = "http://127.0.0.1:" + porta; return true; } }
+      if (r.ok) { const d = await r.json().catch(() => ({})); if (d && d.ok) { P.base = base; return true; } }
     } catch {}
   }
-  P.base = "";
   return false;
 }
-
-export function vClonadorTg() { return '<div id="tgcRaiz" class="tgc"><p class="pe-vazio">Procurando o programa local…</p></div>'; }
-
-export async function montarClonadorTg(S, api, aviso) {
-  const raiz = document.getElementById("tgcRaiz");
-  if (!raiz) return;
-  P.api = api;
-  if (DEMO) {
-    const demo = demoDados();
-    P.base = "demo"; P.status = demo.status; P.dialogs = demo.dialogs; P.regras = demo.regras;
-    P.eventos = demo.status.eventos; P.funis = demo.funis; P.zip = demo.zip; P.destinos = demo.destinos;
-    P.bot = {
-      ...P.bot, nome: "Hydra VIP", usuario: "HydraVipBot", descricao: "Acesso ao VIP, planos e suporte", sobre: "VIP • planos • suporte",
-      clonando: "bot:1",
-      funil: {
-        id: "demo-f1", bot: "Ggsomabot", chave: "bot:1", passos: 11, percorrido: true,
-        resumo: { ramos: 3, cliques: 5, mensagens: 11, profundidade: 3 },
-        raiz: [
-          { texto: "✅ Você está no grupo de prévias. Escolha o seu plano:", botoes: [{ texto: "Plano 30 dias", url: "" }, { texto: "Plano vitalício", url: "" }, { texto: "Falar com suporte", url: "https://t.me/suporte" }] },
-        ],
-        ramos: [
-          { caminho: [{ mensagem: "Escolha o seu plano:", indice: 0, texto: "Plano 30 dias" }], respostas: [{ texto: "Plano 30 dias — R$ 29,90. Pix copia e cola: 00020126…", botoes: [{ texto: "Já paguei", url: "" }] }], estado: "concluído" },
-          { caminho: [{ mensagem: "Escolha o seu plano:", indice: 1, texto: "Plano vitalício" }], respostas: [{ texto: "Vitalício — R$ 97. Pix: 00020126…", botoes: [{ texto: "Já paguei", url: "" }] }], estado: "concluído" },
-          { caminho: [{ mensagem: "Escolha o seu plano:", indice: 0, texto: "Plano 30 dias" }, { mensagem: "Plano 30 dias — R$ 29,90", indice: 0, texto: "Já paguei" }], respostas: [{ texto: "Recebi seu comprovante. Envie o print aqui.", botoes: [] }], estado: "concluído" },
-        ],
-      },
-    };
-    pintar();
-    return;
-  }
-  if (!P.base) await acharPonte();
-  if (P.base && !P.status) await atualizarStatus().catch(() => {});
-  if (P.api && !P.hydraBots.length) await carregarHydra().catch(() => {});
-  pintar();
-  if (!P.timer) {
-    P.timer = setInterval(async () => {
-      if (!document.getElementById("tgcRaiz") || document.visibilityState !== "visible") return;
-      if (P.job && P.job.situacao === "rodando") await acompanharJob().catch(() => {});
-      else await atualizarStatus().catch(() => {});
-      if (P.qr && !P.qr.pronto && P.login.etapa === "qr") await atualizarQr().catch(() => {});
-    }, 3000);
-  }
-}
-
-async function atualizarStatus() {
+async function atualizarStatus(suave = false) {
   const s = await pedir("/api/tg/status");
   P.status = s;
   P.eventos = s.eventos || [];
@@ -191,7 +155,7 @@ async function atualizarStatus() {
     if (!P.funis.lista.length) await carregarFunis().catch(() => {});
     if (!P.botsCriados.length) await carregarBotsCriados().catch(() => {});
   }
-  pintar();
+  pintar(suave);
 }
 
 async function carregarDialogs(forcar) {
@@ -331,7 +295,7 @@ async function carregarHydra() {
   if (!P.bot.vincular) P.bot.vincular = P.bot.hydra?.id || "";
 }
 
-async function acompanharJob() {
+async function acompanharJob(suave = false) {
   const j = await pedir("/api/tg/jobs/" + P.job.id);
   P.job = j;
   if (j.situacao !== "rodando") {
@@ -346,9 +310,9 @@ async function acompanharJob() {
         await carregarFunis().catch(() => {});
       } else if (j.erro) P.erro = j.erro;
     }
-    await atualizarStatus().catch(() => {});
+    await atualizarStatus(suave).catch(() => {});
   }
-  pintar();
+  pintar(suave);
 }
 
 async function atualizarQr() {
@@ -496,7 +460,7 @@ const acoes = {
     if (P.origem === v) { P.origem = ""; pintar(); return; }
     P.origem = v;
     P.etapa = "midias";
-    P.zip.chave = v; P.zip.analise = null; P.zip.itens.clear();
+    P.zip.chave = v; P.zip.analise = null; P.zip.itens.clear(); P.previaPag = 0;
     pintar();
     if (!v.startsWith("bot:")) await acoes.analisar();
   },
@@ -514,7 +478,14 @@ const acoes = {
     const i = ordem.indexOf(P.etapa);
     P.etapa = ordem[Math.max(0, i - 1)]; P.erro = ""; pintar();
   },
-  async "zip-tipo"(el) { const v = el.dataset.v; P.zip.tipos.has(v) ? P.zip.tipos.delete(v) : P.zip.tipos.add(v); pintar(); },
+  // Desmarcar um tipo também tira da seleção as mídias dele já analisadas.
+  async "zip-tipo"(el) {
+    const v = el.dataset.v, liga = el.checked;
+    liga ? P.zip.tipos.add(v) : P.zip.tipos.delete(v);
+    const doTipo = (P.zip.analise?.itens || []).filter((i) => chaveDoTipo(i.tipo) === v);
+    for (const i of doTipo) liga ? P.zip.itens.add(i.id) : P.zip.itens.delete(i.id);
+    pintar();
+  },
   async "zip-repor"() { P.zip.limite = 200; P.zip.tipos = new Set(["photo", "video", "audio", "voice", "document"]); pintar(); },
   async analisar() {
     if (!P.zip.chave) return avisoLocal("Escolha um canal ou grupo para analisar.");
@@ -529,14 +500,14 @@ const acoes = {
   },
   async "zip-item"(el) {
     const v = Number(el.dataset.v);
-    P.zip.itens.has(v) ? P.zip.itens.delete(v) : P.zip.itens.add(v);
+    el.checked ? P.zip.itens.add(v) : P.zip.itens.delete(v);
     const pai = el.closest(".pe-item");
     if (pai) pai.classList.toggle("sel", P.zip.itens.has(v));
     pintarContadores();
   },
   async "zip-todos"() {
-    const itens = P.zip.analise?.itens || [];
-    P.zip.itens = P.zip.itens.size === itens.length ? new Set() : new Set(itens.map((i) => i.id));
+    const itens = itensVisiveis();
+    P.zip.itens = itensEscolhidos().length === itens.length ? new Set() : new Set(itens.map((i) => i.id));
     pintar();
   },
   async "zip-baixar"() {
@@ -554,11 +525,13 @@ const acoes = {
       P.job = await pedir("/api/tg/jobs", {
         metodo: "POST",
         corpo: {
-          origem: P.zip.chave, ids: [...P.zip.itens], destinos: [...P.destinos],
+          // na ordem da lista, que é a mesma da prévia (e não a ordem dos cliques)
+          origem: P.zip.chave, ids: itensEscolhidos().map((i) => i.id), destinos: [...P.destinos],
           mensagens: P.envio.msgs, cabecalho: P.envio.cabecalho, rodape: P.envio.rodape,
           botao: P.envio.botaoTexto && P.envio.botaoUrl ? { texto: P.envio.botaoTexto, url: P.envio.botaoUrl } : null,
           pausa: Number(P.envio.pausa) || 3, legenda: P.envio.legenda, silencioso: P.envio.silencioso,
           tipos: [...P.zip.tipos],
+          ordenarPorTamanho: true,
           // Origem com "Restringir salvamento" (ou mídia marcada como não
           // encaminhável): o motor já sai copiando (baixa e republica) em vez
           // de tentar encaminhar e voltar erro.
@@ -950,27 +923,68 @@ const acoes = {
 function avisoLocal(texto) { P.erro = texto; pintar(); }
 
 // ---------- desenho ----------
-function pintar() {
+// `suave` é o redesenho do relógio (a cada 3 s): não mexe na tela se nada mudou e,
+// com alguém digitando, troca só as áreas ao vivo (progresso e monitor).
+let pintado = { raiz: null, html: "" };
+const CAMPO_TEXTO = "textarea, select, input:not([type=checkbox]):not([type=file])";
+const chaveDoCampo = (el) => ["campo", "i", "regra", "novo", "bot", "delay", "act", "v"]
+  .filter((k) => el.dataset[k] !== undefined).map((k) => "[data-" + k + '="' + CSS.escape(el.dataset[k]) + '"]').join("");
+
+function pintar(suave = false) {
   const raiz = document.getElementById("tgcRaiz");
   if (!raiz) return;
+  const html = !P.base ? semPonte() : !P.status?.conectado ? loginTela() : painel();
+  const foco = raiz.contains(document.activeElement) ? document.activeElement : null;
+  if (suave && pintado.raiz === raiz) {
+    if (pintado.html === html) return;
+    if (foco?.matches(CAMPO_TEXTO)) {
+      const novo = document.createElement("template");
+      novo.innerHTML = html;
+      for (const el of raiz.querySelectorAll("[data-vivo]")) {
+        const par = novo.content.querySelector('[data-vivo="' + el.dataset.vivo + '"]');
+        if (par && par.innerHTML !== el.innerHTML) el.innerHTML = par.innerHTML;
+      }
+      return;
+    }
+  }
   const rolagem = {};
   for (const el of raiz.querySelectorAll("[data-rolagem]")) rolagem[el.dataset.rolagem] = el.scrollTop;
-  raiz.innerHTML = !P.base ? semPonte() : !P.status?.conectado ? loginTela() : painel();
-  for (const el of document.querySelectorAll("#tgcRaiz [data-rolagem]")) {
+  const seletor = foco ? chaveDoCampo(foco) : "";
+  let cursor = null;
+  try { if (foco && foco.selectionStart != null) cursor = [foco.selectionStart, foco.selectionEnd]; } catch {}
+  raiz.innerHTML = html;
+  pintado = { raiz, html };
+  for (const el of raiz.querySelectorAll("[data-rolagem]")) {
     const v = rolagem[el.dataset.rolagem];
     if (v) el.scrollTop = v;
   }
+  const volta = seletor ? raiz.querySelector(foco.tagName.toLowerCase() + seletor) : null;
+  if (volta) {
+    volta.focus({ preventScroll: true });
+    try { if (cursor) volta.setSelectionRange(...cursor); } catch {}
+  }
   ligar(raiz);
+  carregarMiniaturas();
 }
 
 // Atualiza só os números do rodapé (sem redesenhar a lista inteira).
 function pintarContadores() {
-  const sel = (P.zip.analise?.itens || []).filter((i) => P.zip.itens.has(i.id));
+  const sel = itensEscolhidos();
   const total = sel.reduce((s, i) => s + (i.bytes || 0), 0);
   for (const el of document.querySelectorAll("[data-contador=midias]")) el.textContent = sel.length + " mídia" + (sel.length === 1 ? "" : "s") + " • " + brl(total);
   for (const el of document.querySelectorAll("[data-contador=botao]")) el.textContent = "Enviar " + sel.length + " → " + P.destinos.size;
   const todos = document.querySelector("[data-act=zip-todos]");
-  if (todos && P.zip.analise) todos.textContent = P.zip.itens.size === P.zip.analise.itens.length ? "Desmarcar tudo" : "Marcar tudo";
+  if (todos && P.zip.analise) todos.textContent = sel.length === itensVisiveis().length ? "Desmarcar tudo" : "Marcar tudo";
+  const resumo = document.querySelector("#tgcRaiz [data-contador=resumo]");
+  if (resumo) resumo.textContent = resumoMidias();
+  const zip = document.querySelector("#tgcRaiz [data-act=zip-baixar]");
+  if (zip) zip.disabled = !!P.ocupado || !sel.length;
+}
+
+function resumoMidias() {
+  if (!P.zip.analise) return "A lista aparece depois da análise.";
+  const sel = itensEscolhidos();
+  return sel.length + " de " + itensVisiveis().length + " selecionadas • " + brl(sel.reduce((s, i) => s + (i.bytes || 0), 0)) + " • " + (P.zip.analise.scanned || 0) + " msgs lidas";
 }
 
 function selo(texto, tom) { return '<span class="pe-selo ' + (tom || "") + '">' + esc(texto) + "</span>"; }
@@ -1027,7 +1041,7 @@ function stepper() {
   const atual = ordem.indexOf(P.etapa);
   const feito = (v) => v === "origem" ? !!P.origem : v === "midias" ? P.zip.itens.size > 0 : v === "destinos" ? P.destinos.size > 0 : false;
   const dica = (v) => v === "origem" ? (P.origem ? nomeCurto(P.origem) : "escolher")
-    : v === "midias" ? (P.zip.analise ? P.zip.itens.size + " de " + P.zip.analise.itens.length : "analisar")
+    : v === "midias" ? (P.zip.analise ? itensEscolhidos().length + " de " + itensVisiveis().length : "analisar")
       : v === "destinos" ? (P.destinos.size ? P.destinos.size + " marcado(s)" : "escolher")
         : "revisar";
   return '<nav class="pe-stepper" aria-label="Etapas da clonagem">'
@@ -1082,8 +1096,8 @@ function etapaOrigem() {
 
 // ---- etapa 2 ----
 function etapaMidias() {
-  const itens = P.zip.analise?.itens || [];
-  const selecionados = itens.filter((i) => P.zip.itens.has(i.id));
+  const itens = itensVisiveis();
+  const selecionados = itensEscolhidos();
   const total = selecionados.reduce((s, i) => s + (i.bytes || 0), 0);
   const c = canalDe(P.zip.chave);
   const tipos = TIPOS_MIDIA.map(([v, ic, rot]) =>
@@ -1093,9 +1107,6 @@ function etapaMidias() {
     + '<span class="pe-item-ico">' + ico(ICONE_TIPO[i.tipo] || "file", 15) + "</span>"
     + '<span class="pe-item-nome">' + esc(i.nome) + (i.legenda ? "<small>" + esc(i.legenda.slice(0, 80)) + "</small>" : "") + "</span>"
     + '<span class="pe-item-tam">' + brl(i.bytes) + "</span></label>").join("");
-  const resumo = P.zip.analise
-    ? (selecionados.length + " de " + itens.length + " selecionadas • " + brl(total) + " • " + (P.zip.analise.scanned || 0) + " msgs lidas")
-    : "A lista aparece depois da análise.";
   return '<section class="pe-card pe-etapa-card">'
     + '<header class="pe-etapa-topo">'
     + titulo("clonar", "Etapa 2", "O que vamos copiar",
@@ -1106,10 +1117,10 @@ function etapaMidias() {
     + '<div class="pe-campo cresce">Tipos de multimédia<div class="pe-chips">' + tipos + "</div></div>"
     + '<button class="pe-btn pe-prim" data-act="analisar"' + (P.ocupado ? " disabled" : "") + ">" + ico(P.ocupado === "analisar" ? "refresh" : "search", 14) + (P.ocupado === "analisar" ? "Analisando…" : "Analisar") + "</button>"
     + "</div>"
-    + '<div class="pe-subtopo"><span class="pe-subtopo-txt">' + esc(resumo) + "</span>"
-    + (itens.length ? '<button class="pe-btn sm" data-act="zip-todos">' + (P.zip.itens.size === itens.length ? "Desmarcar tudo" : "Marcar tudo") + "</button>" : "")
+    + '<div class="pe-subtopo"><span class="pe-subtopo-txt" data-contador="resumo">' + esc(resumoMidias()) + "</span>"
+    + (itens.length ? '<button class="pe-btn sm" data-act="zip-todos">' + (selecionados.length === itens.length ? "Desmarcar tudo" : "Marcar tudo") + "</button>" : "")
     + "</div>"
-    + '<div class="pe-rolagem" data-rolagem="midias">' + (lista || vazio("image", P.ocupado === "analisar" ? "Lendo as mensagens do canal…" : "Sem mídia analisada ainda. Toque em Analisar.")) + "</div>"
+    + '<div class="pe-rolagem" data-rolagem="midias">' + (lista || vazio("image", P.ocupado === "analisar" ? "Lendo as mensagens do canal…" : P.zip.analise ? "Nenhuma mídia dos tipos marcados. Marque outro tipo e toque em Analisar." : "Sem mídia analisada ainda. Toque em Analisar.")) + "</div>"
     + '<footer class="pe-etapa-pe">'
     + '<div class="pe-contagem">' + ico("image", 14) + '<span data-contador="midias">' + selecionados.length + " mídia" + (selecionados.length === 1 ? "" : "s") + " • " + brl(total) + "</span></div>"
     + '<div class="pe-acoes-pe">'
@@ -1145,12 +1156,115 @@ function etapaDestinos() {
 }
 
 // ---- etapa 4 ----
+// Prévia: mesma montagem de texto que o motor usa em rodarJob (cabeçalho,
+// mensagem em rodízio, legenda original e rodapé, separados por linha em branco).
+const POR_PAGINA = 6;
+function legendaFinal(item, n) {
+  const e = P.envio;
+  const modelos = e.msgs.filter((m) => m.trim());
+  const dados = {
+    nome: nomeCurto(P.zip.chave), origem: nomeCurto(P.zip.chave), tipo: NOME_TIPO[item.tipo] || "", n: n + 1,
+    data: new Date().toLocaleDateString("pt-BR"), destino: P.destinos.size ? nomeCurto([...P.destinos][0]) : "",
+  };
+  const modelo = modelos.length
+    ? modelos[n % modelos.length].replace(/\{(nome|tipo|data|n|origem|destino)\}/gi, (_, k) => dados[k.toLowerCase()] ?? "") : "";
+  return [e.cabecalho, modelo, e.legenda === "nenhuma" ? "" : item.legenda, e.rodape]
+    .map((t) => (t || "").trim()).filter(Boolean).join("\n\n");
+}
+
+const origemProtegida = () => !!canalDe(P.zip.chave)?.protegido;
+const chaveMini = (item) => P.zip.chave + "|" + item.id;
+
+function quadroMidia(item) {
+  const mini = P.minis.get(chaveMini(item));
+  const rotulo = '<span class="pe-pv-tipo">' + esc(NOME_TIPO[item.tipo] || item.tipo) + " • " + brl(item.bytes) + "</span>";
+  if (["voz", "audio", "arquivo"].includes(item.tipo)) {
+    return '<div class="pe-pv-arq"><span>' + ico(ICONE_TIPO[item.tipo] || "file", 18) + "</span><div><b>" + esc(item.nome) + "</b>" + rotulo + "</div></div>";
+  }
+  const recado = item.protegido || origemProtegida() ? "Sem miniatura: origem protegida" : mini === "carregando" ? "Carregando…" : "Sem miniatura";
+  const toca = item.tipo === "video" || item.tipo === "gif" ? '<i class="pe-pv-play">' + ico("play", 20) + "</i>" : "";
+  return '<div class="pe-pv-midia">'
+    + (mini?.url ? '<img src="' + esc(mini.url) + '" alt="' + esc(item.nome) + '">' + toca
+      : '<div class="pe-pv-vazia">' + ico(ICONE_TIPO[item.tipo] || "image", 24) + "<small>" + recado + "</small></div>")
+    + rotulo + "</div>";
+}
+
+const paginaPrevia = () => {
+  const itens = itensEscolhidos();
+  const paginas = Math.max(1, Math.ceil(itens.length / POR_PAGINA));
+  P.previaPag = Math.min(Math.max(0, P.previaPag), paginas - 1);
+  const ini = P.previaPag * POR_PAGINA;
+  return { itens, paginas, ini, vistos: itens.slice(ini, ini + POR_PAGINA) };
+};
+
+function previaHtml() {
+  const { itens, paginas, ini, vistos } = paginaPrevia();
+  if (!itens.length) return vazio("image", "Escolha as mídias na etapa 2 para ver a prévia aqui.");
+  const botao = P.envio.botaoTexto.trim() && P.envio.botaoUrl.trim()
+    ? '<div class="pe-pv-botao">' + esc(P.envio.botaoTexto) + "</div>" : "";
+  const balao = (item, i) => {
+    const texto = legendaFinal(item, ini + i);
+    return '<div class="pe-pv-msg"><div class="pe-pv-balao">' + quadroMidia(item)
+      + (texto ? '<p class="pe-pv-texto">' + esc(texto) + "</p>" : "") + "</div>" + botao + "</div>";
+  };
+  return (P.semRotaMini ? '<p class="pe-nada">Para ver as miniaturas, atualize o programa local.</p>' : "")
+    + '<div class="pe-pv-conversa" data-rolagem="previa">' + vistos.map(balao).join("") + "</div>"
+    + '<div class="pe-pv-nav"><button class="pe-btn sm" data-act="previa-pag" data-v="-1"' + (P.previaPag ? "" : " disabled") + ">" + ico("back", 13) + "Anteriores</button>"
+    + "<span>" + (ini + 1) + "–" + (ini + vistos.length) + " de " + itens.length + "</span>"
+    + '<button class="pe-btn sm" data-act="previa-pag" data-v="1"' + (P.previaPag < paginas - 1 ? "" : " disabled") + ">Próximas" + ico("arrow", 13) + "</button></div>";
+}
+
+// Redesenha só a prévia (enquanto a pessoa digita o resto fica parado).
+function atualizarPrevia() {
+  const el = document.querySelector("#tgcRaiz [data-previa]");
+  if (!el) return;
+  const antes = el.querySelector("[data-rolagem]")?.scrollTop || 0;
+  el.innerHTML = previaHtml();
+  const conversa = el.querySelector("[data-rolagem]");
+  if (conversa) conversa.scrollTop = antes;
+  carregarMiniaturas();
+}
+
+// Busca só as miniaturas da página visível, uma por vez. Origem protegida não é baixada.
+let buscandoMinis = false;
+async function carregarMiniaturas() {
+  if (buscandoMinis || P.semRotaMini || DEMO || !P.base || !document.querySelector("#tgcRaiz [data-previa]") || origemProtegida()) return;
+  buscandoMinis = true;
+  try {
+    for (;;) {
+      const item = paginaPrevia().vistos.find((i) => !i.protegido && ["foto", "video", "gif", "sticker"].includes(i.tipo) && !P.minis.has(chaveMini(i)));
+      if (!item || P.semRotaMini || !document.querySelector("#tgcRaiz [data-previa]")) break;
+      const k = chaveMini(item);
+      P.minis.set(k, "carregando");
+      try {
+        const r = await fetch(P.base + "/api/tg/miniatura", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ chave: P.zip.chave, id: item.id }),
+        });
+        if (r.ok) P.minis.set(k, { url: URL.createObjectURL(await r.blob()) });
+        else {
+          P.minis.set(k, "sem");
+          const erro = await r.json().catch(() => ({}));
+          // programa antigo: a rota não existe (404 sem código)
+          if (r.status === 404 && !erro.codigo) { P.semRotaMini = true; P.minis.clear(); }
+        }
+      } catch { P.minis.set(k, "sem"); }
+      const alvo = document.querySelector("#tgcRaiz [data-previa]");
+      if (alvo) {
+        const topo = alvo.querySelector("[data-rolagem]")?.scrollTop || 0;
+        alvo.innerHTML = previaHtml();
+        const conversa = alvo.querySelector("[data-rolagem]");
+        if (conversa) conversa.scrollTop = topo;
+      }
+    }
+  } finally { buscandoMinis = false; }
+}
+
 function etapaEnvio() {
-  const itens = (P.zip.analise?.itens || []).filter((i) => P.zip.itens.has(i.id));
+  const itens = itensEscolhidos();
   const total = itens.reduce((s, i) => s + (i.bytes || 0), 0);
   const j = P.job;
   const itensLog = (j?.log || []).slice(0, 40);
-  const msgs = P.envio.msgs.map((m, i) => '<div class="pe-msg"><textarea data-campo="msg" data-i="' + i + '" rows="2" placeholder="Ex.: {nome}, mídia nova no VIP">' + esc(m) + "</textarea>"
+  const msgs = P.envio.msgs.map((m, i) => '<div class="pe-msg"><textarea data-campo="msg" data-i="' + i + '" rows="3" aria-label="Mensagem ' + (i + 1) + '" placeholder="Ex.: {nome}, mídia nova no VIP">' + esc(m) + "</textarea>"
     + (P.envio.msgs.length > 1 ? '<button class="pe-btn pe-icone" data-act="msg-del" data-v="' + i + '" title="Remover">' + ico("close", 14) + "</button>" : "") + "</div>").join("");
   const destinos = [...P.destinos].map((ch) => '<span class="pe-escolhido">' + ico("send", 12) + esc(nomeCurto(ch)) + "</span>").join("");
   const origem = P.dialogs.find((d) => d.chave === P.zip.chave) || null;
@@ -1171,6 +1285,7 @@ function etapaEnvio() {
     + '<div class="pe-resumo-nums"><span>' + itens.length + " mídias</span><span>" + brl(total) + "</span><span>pausa " + seg(P.envio.pausa) + "s</span></div>"
     + avisoProtegido
     + '<div class="pe-bloco"><div class="pe-bloco-topo"><b>Mensagens enviadas com a mídia</b><small>Variáveis: {nome} {tipo} {n} {data}</small></div>'
+    + (P.envio.msgs.length > 1 ? '<p class="pe-nada">As mensagens se revezam: cada mídia leva uma, na ordem da lista.</p>' : "")
     + msgs + '<button class="pe-btn sm" data-act="msg-add">' + ico("plus", 13) + "Outra mensagem</button></div>"
     + '<div class="pe-bloco"><div class="pe-bloco-topo"><b>Botão com link</b><small>Aparece embaixo da mídia</small></div>'
     + '<div class="pe-grade2">'
@@ -1183,7 +1298,7 @@ function etapaEnvio() {
     + '<label class="pe-campo">Cabeçalho<input data-campo="cabecalho" value="' + esc(P.envio.cabecalho) + '" placeholder="opcional"></label>'
     + '<label class="pe-campo">Rodapé<input data-campo="rodape" value="' + esc(P.envio.rodape) + '" placeholder="opcional"></label>'
     + "</div>"
-    + '<div class="pe-grade2" style="margin-top:10px">'
+    + '<div class="pe-grade2 pe-grade-fim">'
     + '<label class="pe-campo">Legenda<select data-campo="legenda">'
     + '<option value="original"' + (P.envio.legenda === "original" ? " selected" : "") + ">Manter a original</option>"
     + '<option value="nenhuma"' + (P.envio.legenda === "nenhuma" ? " selected" : "") + ">Só a minha mensagem</option></select></label>"
@@ -1194,14 +1309,17 @@ function etapaEnvio() {
     + '<button class="pe-btn pe-prim grande" data-act="enviar"' + (((j && j.situacao === "rodando") || P.ocupado || !itens.length) ? " disabled" : "") + ">"
     + ico("send", 15) + '<span data-contador="botao">Enviar ' + itens.length + " → " + P.destinos.size + "</span></button>"
     + "</footer></section>"
-    + '<aside class="pe-card pe-progresso">'
+    + '<aside class="pe-lado"><section class="pe-card pe-previa"><header class="pe-etapa-topo">'
+    + titulo("clonar", "", "Prévia", "Como cada mídia vai chegar em " + esc(P.destinos.size ? nomeCurto([...P.destinos][0]) : "seu destino")) + "</header>"
+    + '<div data-previa>' + previaHtml() + "</div></section>"
+    + '<section class="pe-card pe-progresso" data-vivo="progresso">'
     + '<header class="pe-etapa-topo">'
     + titulo("copias", "", "Progresso", j ? esc(j.atual || j.situacao) : "nenhum envio iniciado")
     + (j && j.situacao === "rodando" ? '<button class="pe-btn sm pe-perigo" data-act="parar">' + ico("pause", 13) + "Parar</button>" : "")
     + "</header>"
     + barraProgresso(j)
     + '<div class="pe-eventos">' + (itensLog.length ? itensLog.map(linhaEvento).join("") : '<p class="pe-nada">As mensagens enviadas aparecem aqui.</p>') + "</div>"
-    + "</aside></div>";
+    + "</section></aside></div>";
 }
 
 function barraProgresso(j) {
@@ -1512,7 +1630,7 @@ function monitor() {
     return '<div class="pe-evento"><time>' + hora(e.quando) + "</time><b>" + esc(String(e.tipo || "").toUpperCase())
       + '</b><span class="' + classe + '">' + esc(e.texto) + "</span></div>";
   }).join("");
-  return '<section class="pe-card pe-monitor"><header class="pe-etapa-topo">'
+  return '<section class="pe-card pe-monitor" data-vivo="monitor"><header class="pe-etapa-topo">'
     + titulo("copias", "", "Monitor ao vivo", "Telemetria das transferências, cópias e eventos")
     + '<div class="pe-mon-acoes"><span class="pe-pill ok"><i></i>ao vivo · 3s</span>'
     + '<button class="pe-btn sm pe-perigo" data-act="limpar-eventos" title="Limpar a telemetria">' + ico("trash", 12) + "Limpar</button></div></header>"
@@ -1646,12 +1764,7 @@ function ligar(raiz) {
     if (act === "regra-cancelar") { P.regra = null; P.erro = ""; return pintar(); }
     if (act === "msg-add") { P.envio.msgs.push(""); return pintar(); }
     if (act === "msg-del") { P.envio.msgs.splice(Number(el.dataset.v), 1); return pintar(); }
-    if (act === "regra-lista") {
-      if (!P.regra) return;
-      const campo = el.dataset.campo, v = el.dataset.v, lista = P.regra[campo];
-      const i = lista.indexOf(v); i >= 0 ? lista.splice(i, 1) : lista.push(v);
-      return pintar();
-    }
+    if (act === "previa-pag") { P.previaPag += Number(el.dataset.v); return atualizarPrevia(); }
     const fn = acoes[act];
     if (fn) { ev.preventDefault(); await fn(el); }
   };
@@ -1672,15 +1785,12 @@ function ligar(raiz) {
       return;
     }
     if (campo === "vincular") { P.bot.vincular = a.value; return pintar(); }
-    if (campo === "msg") { P.envio.msgs[Number(a.dataset.i)] = a.value; return; }
+    if (campo === "msg") { P.envio.msgs[Number(a.dataset.i)] = a.value; return atualizarPrevia(); }
     if (a.dataset.bot) { P.bot[a.dataset.bot] = a.value; return; }
     if (campo === "zipLimite") { P.zip.limite = Number(a.value) || 200; return; }
     if (campo === "membrosRajada") { P.membros.rajada = Number(a.value) || 1000; return; }
     if (campo === "pausa") { P.envio.pausa = Number(a.value) || 3; return; }
-    if (campo === "botaoTexto") { P.envio.botaoTexto = a.value; return; }
-    if (campo === "botaoUrl") { P.envio.botaoUrl = a.value; return; }
-    if (campo === "cabecalho") { P.envio.cabecalho = a.value; return; }
-    if (campo === "rodape") { P.envio.rodape = a.value; return; }
+    if (["botaoTexto", "botaoUrl", "cabecalho", "rodape"].includes(campo)) { P.envio[campo] = a.value; return atualizarPrevia(); }
     if (campo && campo in P.login) { P.login[campo] = a.value; return; }
     const atraso = a.dataset.delay;
     if (atraso && P.delays) {
@@ -1700,8 +1810,18 @@ function ligar(raiz) {
 
   raiz.onchange = (ev) => {
     const a = ev.target;
+    // Caixas de marcar: o clique em INPUT é ignorado no onclick (o rótulo
+    // dispararia duas vezes), então é aqui que a escolha entra no estado.
+    if (a.dataset.act === "zip-tipo" || a.dataset.act === "zip-item") return void acoes[a.dataset.act](a);
+    if (a.dataset.act === "regra-lista") {
+      if (!P.regra) return;
+      const lista = P.regra[a.dataset.campo], v = a.dataset.v, i = lista.indexOf(v);
+      if (a.checked && i < 0) lista.push(v);
+      if (!a.checked && i >= 0) lista.splice(i, 1);
+      return pintar();
+    }
     if (a.dataset.perfilZip !== undefined) return void enviarZipPerfil(a.files && a.files[0]);
-    if (a.dataset.campo === "legenda") { P.envio.legenda = a.value; return; }
+    if (a.dataset.campo === "legenda") { P.envio.legenda = a.value; return atualizarPrevia(); }
     if (a.dataset.campo === "membrosChave") { P.membros.chave = a.value; return; }
     if (a.dataset.campo === "envioSilencioso") { P.envio.silencioso = a.checked; return; }
     if (a.dataset.regra && P.regra) {

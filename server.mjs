@@ -28,6 +28,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { IntegrationManager } from "./lib/integration-manager.mjs";
 import { clonarPost, normalizarClonador, contasDoDono, maesValidas } from "./lib/clonador.mjs";
 import { TelegramBots } from "./lib/telegram-bots.mjs";
+import { ClonadorTelegram } from "./lib/telegram-clonador.mjs";
 import { LicencaExtensao } from "./lib/extensao-licenca.mjs";
 import { Admin } from "./lib/admin.mjs";
 import { FalStudio } from "./lib/fal-studio.mjs";
@@ -132,6 +133,17 @@ const orion=new OrionService(integracoes);
 const vendasPush=new SalePush(integracoes);
 const mimos=new BioMimos(integracoes,pagamentos),limitesMimo=new Map();
 const telegram=new TelegramBots(integracoes,pagamentos);
+const clonadoresTelegram=new Map();
+async function clonadorDo(owner){
+  const id=String(owner||"local");
+  let c=clonadoresTelegram.get(id);
+  if(!c){
+    c=new ClonadorTelegram(path.join(pastas.dados,"telegram-clonador",id));
+    clonadoresTelegram.set(id,c);
+    await c.carregar().catch(()=>{});
+  }
+  return c;
+}
 // Venda por Pix pago (NxGate): o push é guardado por conta do Estúdio, então percorre as contas do dono e avisa cada aparelho uma vez.
 // Só vendas reais (produção). Nunca derruba a confirmação do pagamento: qualquer falha aqui é engolida.
 async function avisarVendaPaga(v) {
@@ -846,7 +858,57 @@ function rotas(ref, dependencies = {}) {
             if(m==="POST"&&seg[2]==="reenviar")return responder(res,200,await vendasPush.reenviar(user.id));if(m==="POST"&&seg[2]==="teste"){const t=await lerJSONCorpo(req).catch(()=>({})),atraso=Math.max(0,Math.min(20,Number(t?.atraso)||0));if(atraso)await new Promise(r=>setTimeout(r,atraso*1000));return responder(res,200,await vendasPush.testar(user.id));}
             return responder(res,404,{erro:"Ação de aviso de venda inválida."});
           }
-          if(seg[0]==='machine-studio'){
+          if(seg[0]==="tg"){
+            // Clonador de Telegram (sessão/arquivos por dono). Funciona no painel web (celular/tablet) porque roda no servidor.
+            const tg=await clonadorDo(user.id);
+            const corpo = ["POST","PUT","PATCH","DELETE"].includes(m) ? await lerJSONCorpo(req, 2*1024*1024).catch(()=> ({})) : {};
+            if(m==="GET"&&seg[1]==="status") return responder(res,200,await tg.status());
+            if(m==="GET"&&seg[1]==="ponte") return responder(res,200,{ok:true,conectado:!!(await tg.status()).conectado});
+            if(m==="GET"&&seg[1]==="dialogs") return responder(res,200,{dialogs:await tg.listarDialogs(url.searchParams.get("forcar")==="1")});
+            if(m==="POST"&&seg[1]==="login") return responder(res,200,await tg.iniciarLogin(corpo));
+            if(m==="POST"&&seg[1]==="login"&&seg[2]&&seg[3]==="codigo") return responder(res,200,await tg.confirmarLogin({loginId:seg[2],...corpo}));
+            if(m==="POST"&&seg[1]==="qr") return responder(res,200,await tg.iniciarQr(corpo));
+            if(m==="GET"&&seg[1]==="qr") return responder(res,200,await tg.estadoQr());
+            if(m==="POST"&&seg[1]==="sair") return responder(res,200,await tg.sair());
+            if(m==="POST"&&seg[1]==="analisar") return responder(res,200,await tg.analisar(corpo));
+            if(m==="POST"&&seg[1]==="jobs") return responder(res,200,await tg.criarJob(corpo));
+            if(m==="GET"&&seg[1]==="jobs"&&seg[2]) return responder(res,200,tg.verJob(seg[2]));
+            if(m==="DELETE"&&seg[1]==="jobs"&&seg[2]) return responder(res,200,tg.pararJob(seg[2]));
+            if(m==="GET"&&seg[1]==="jobs") return responder(res,200,{jobs:tg.listaJobs()});
+            if(m==="POST"&&seg[1]==="exportar") return responder(res,200,await tg.exportarMidias(corpo));
+            if(m==="GET"&&seg[1]==="exportacoes"&&seg[2]){
+              const arquivo=tg.caminhoExportacao(seg[2]); return transmitirMidia(req,res,arquivo,{nomeDownload:seg[2],inline:false});
+            }
+            if(m==="POST"&&seg[1]==="membros") return responder(res,200,await tg.extrairMembros(corpo));
+            if(m==="GET"&&seg[1]==="regras") return responder(res,200,{regras:tg.estado.regras||[]});
+            if(m==="POST"&&seg[1]==="regras") return responder(res,200,await tg.salvarRegra(corpo));
+            if(m==="DELETE"&&seg[1]==="regras"&&seg[2]) return responder(res,200,await tg.removerRegra(seg[2]));
+            if(m==="POST"&&seg[1]==="regras"&&seg[2]&&seg[3]==="teste") return responder(res,200,await tg.testarRegra(seg[2]));
+            if(m==="POST"&&seg[1]==="regras"&&seg[2]&&seg[3]==="reset") return responder(res,200,await tg.resetarFalhas(seg[2]));
+            if(m==="POST"&&seg[1]==="regras"&&seg[2]&&seg[3]==="historico") return responder(res,200,await tg.historicoRegra(seg[2],corpo));
+            if(m==="PUT"&&seg[1]==="delays") return responder(res,200,await tg.definirDelays(corpo));
+            if(m==="DELETE"&&seg[1]==="eventos") return responder(res,200,await tg.limparEventos());
+            if(m==="GET"&&seg[1]==="bots") return responder(res,200,{bots:await tg.listarBots()});
+            if(m==="GET"&&seg[1]==="bots-criados") return responder(res,200,{bots:tg.listaBotsCriados()});
+            if(m==="POST"&&seg[1]==="botfather") return responder(res,200,await tg.criarBotBotFather(corpo));
+            if(m==="GET"&&seg[1]==="botfather") return responder(res,200,{mensagens:await tg.conversaBotFather(Number(url.searchParams.get("limite")||20))});
+            if(m==="POST"&&seg[1]==="bot-foto") return responder(res,200,await tg.trocarFotoBot(corpo));
+            if(m==="POST"&&seg[1]==="bot-grupo") return responder(res,200,await tg.criarGrupoDoBot(corpo));
+            if(m==="POST"&&seg[1]==="perfil") return responder(res,200,await tg.perfilDoZip(corpo));
+            if(m==="POST"&&seg[1]==="perfil-bot") return responder(res,200,await tg.perfilDoBot(corpo));
+            if(m==="GET"&&seg[1]==="perfis"&&seg[2]) return transmitirMidia(req,res,tg.caminhoPerfil(seg[2]),{inline:true});
+            if(m==="POST"&&seg[1]==="miniatura"){
+              const r=await tg.miniatura(corpo); res.writeHead(200,{"Content-Type":r.mime||"image/jpeg","Cache-Control":"private, max-age=120"}); return res.end(r.bytes);
+            }
+            if(m==="POST"&&seg[1]==="canais") return responder(res,200,await tg.criarCanal(corpo));
+            if(m==="POST"&&seg[1]==="funis") return responder(res,200,await tg.capturarFunil(corpo));
+            if(m==="GET"&&seg[1]==="funis"&&seg[2]) return responder(res,200,{funil:await tg.funilDoDisco(seg[2])});
+            if(m==="DELETE"&&seg[1]==="funis"&&seg[2]) return responder(res,200,await tg.apagarFunil(seg[2]));
+            if(m==="GET"&&seg[1]==="funis") return responder(res,200,{funis:tg.estado.funis||[]});
+            if(m==="GET"&&seg[1]==="funil-midia"&&seg[2]) return transmitirMidia(req,res,tg.caminhoFunilMidia(seg[2]),{inline:true});
+            if(m==="POST"&&seg[1]==="funil-percorrer") return responder(res,200,await tg.iniciarPercorrerFunil(corpo));
+            return responder(res,404,{erro:"Rota do clonador Telegram não encontrada."});
+          }          if(seg[0]==='machine-studio'){
             res.setHeader('Cache-Control','no-store, private');
             if(m==='GET'&&seg[1]==='config')return responder(res,200,await falStudio.configPublica());
             if(m==='PUT'&&seg[1]==='config'){if(!admin.ehAdmin(user.email)){admin.registrar('admin.tentativa',ipDe(req),user.id,{caminho:'machine-studio/config'});return responder(res,403,{erro:'Só o administrador configura o Machine Studio.'});}return responder(res,200,await falStudio.salvarConfig(user.email,await lerJSONCorpo(req)));}
