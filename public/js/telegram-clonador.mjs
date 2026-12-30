@@ -1271,7 +1271,7 @@ function etapaEnvio() {
   const origem = P.dialogs.find((d) => d.chave === P.zip.chave) || null;
   const algumaProtegida = itens.some((i) => i.protegido);
   const avisoProtegido = (origem?.protegido || algumaProtegida)
-    ? '<div class="pe-aviso alerta">' + ico("shield", 14) + "<span>Origem protegida: o dono ligou <b>Restringir salvamento</b>, então estas mídias não podem ser enviadas daqui. Se o canal for seu, desligue a restrição no Telegram e analise de novo.</span></div>"
+    ? '<div class="pe-aviso alerta">' + ico("shield", 14) + "<span>Origem protegida (Restringir salvamento): o envio vai por <b>copia propria</b> (baixa e reenvia), sem encaminhar. Pode ser mais lento, mas funciona.</span></div>"
     : "";
   return '<div class="pe-duas">'
     + '<section class="pe-card pe-etapa-card">'
