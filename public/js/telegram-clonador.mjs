@@ -92,6 +92,8 @@ const chaveDoTipo = (tipo) => TIPO_CHAVE[tipo] || tipo;
 const NOME_TIPO = { foto: "Foto", video: "Vídeo", audio: "Áudio", voz: "Voz", gif: "GIF", sticker: "Sticker", arquivo: "Arquivo" };
 const itensVisiveis = () => (P.zip.analise?.itens || []).filter((i) => P.zip.tipos.has(chaveDoTipo(i.tipo)));
 const itensEscolhidos = () => itensVisiveis().filter((i) => P.zip.itens.has(i.id));
+// Ordem do envio (menores primeiro): a prévia e o envio usam a mesma lista.
+const itensNaOrdem = () => itensEscolhidos().sort((a, b) => (a.bytes || 0) - (b.bytes || 0) || a.id - b.id);
 const ETAPAS = [
   ["origem", "Origem", "de onde as mídias saem"],
   ["midias", "Mídias", "o que vai ser copiado"],
@@ -121,7 +123,6 @@ async function pedir(rota, { metodo = "GET", corpo } = {}) {
   if (!P.base) throw Error("Programa local nao conectado.");
   const r = await fetch(P.base + rota, {
     method: metodo,
-    credentials: "include",
     headers: corpo ? { "content-type": "application/json" } : undefined,
     body: corpo ? JSON.stringify(corpo) : undefined,
   });
@@ -131,19 +132,23 @@ async function pedir(rota, { metodo = "GET", corpo } = {}) {
 }
 
 async function acharPonte() {
-  // Mesmo servidor do painel: funciona no PC e no celular/tablet.
-  const bases = [location.origin];
-  if (!/^(127\.0\.0\.1|localhost)$/i.test(location.hostname)) bases.push("http://127.0.0.1:8790","http://127.0.0.1:8791","http://127.0.0.1:8792","http://127.0.0.1:8793");
-  for (const base of bases) {
+  // O programa desta máquina vem primeiro: é nele que a sessão do Telegram fica.
+  // Sem ele, tenta o próprio servidor do painel (instalação própria, celular na rede).
+  // Sem "credentials: include": o programa local não aceita cookies de outro site;
+  // o padrão do fetch já manda o login quando o servidor é o do painel.
+  const responde = async (base) => {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), 1800);
     try {
-      const c = new AbortController();
-      const t = setTimeout(() => c.abort(), 1800);
-      const r = await fetch(base + "/api/tg/status", { signal: c.signal, credentials: "include" });
-      clearTimeout(t);
-      if (r.ok) { const d = await r.json().catch(() => ({})); if (d && d.ok) { P.base = base; return true; } }
-    } catch {}
-  }
-  return false;
+      const r = await fetch(base + "/api/tg/status", { signal: c.signal });
+      return r.ok && !!(await r.json()).ok;
+    } catch { return false; } finally { clearTimeout(t); }
+  };
+  const local = /^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
+  const portas = local ? [] : [8790, 8791, 8792, 8793].map((n) => "http://127.0.0.1:" + n);
+  const achados = await Promise.all(portas.map(responde));
+  P.base = portas[achados.indexOf(true)] || (await responde(location.origin) ? location.origin : "");
+  return !!P.base;
 }
 async function atualizarStatus(suave = false) {
   const s = await pedir("/api/tg/status");
@@ -526,18 +531,13 @@ const acoes = {
       P.job = await pedir("/api/tg/jobs", {
         metodo: "POST",
         corpo: {
-          // na ordem da lista, que é a mesma da prévia (e não a ordem dos cliques)
-          origem: P.zip.chave, ids: itensEscolhidos().map((i) => i.id), destinos: [...P.destinos],
+          // já na ordem da prévia, então o motor não precisa reler o canal para ordenar
+          origem: P.zip.chave, ids: itensNaOrdem().map((i) => i.id), destinos: [...P.destinos],
           mensagens: P.envio.msgs, cabecalho: P.envio.cabecalho, rodape: P.envio.rodape,
           botao: P.envio.botaoTexto && P.envio.botaoUrl ? { texto: P.envio.botaoTexto, url: P.envio.botaoUrl } : null,
           pausa: Number(P.envio.pausa) || 3, legenda: P.envio.legenda, silencioso: P.envio.silencioso,
           tipos: [...P.zip.tipos],
-          ordenarPorTamanho: true,
-          // Origem com "Restringir salvamento" (ou mídia marcada como não
-          // encaminhável): o motor já sai copiando (baixa e republica) em vez
-          // de tentar encaminhar e voltar erro.
-          modo: ((P.dialogs.find((d) => d.chave === P.zip.chave) || {}).protegido
-            || [...P.zip.itens].some((id) => (P.zip.analise?.itens || []).find((i) => i.id === id)?.protegido)) ? "copia" : "auto",
+          ordenarPorTamanho: false,
         },
       });
     } catch (e) { P.erro = e.message; }
@@ -1191,7 +1191,7 @@ function quadroMidia(item) {
 }
 
 const paginaPrevia = () => {
-  const itens = itensEscolhidos();
+  const itens = itensNaOrdem();
   const paginas = Math.max(1, Math.ceil(itens.length / POR_PAGINA));
   P.previaPag = Math.min(Math.max(0, P.previaPag), paginas - 1);
   const ini = P.previaPag * POR_PAGINA;
@@ -1271,7 +1271,7 @@ function etapaEnvio() {
   const origem = P.dialogs.find((d) => d.chave === P.zip.chave) || null;
   const algumaProtegida = itens.some((i) => i.protegido);
   const avisoProtegido = (origem?.protegido || algumaProtegida)
-    ? '<div class="pe-aviso alerta">' + ico("shield", 14) + "<span>Origem protegida (Restringir salvamento): o envio sai por <b>cópia própria</b> — o programa baixa a mídia e publica de novo no destino, com a mesma legenda e o mesmo botão. Encaminhar direto o Telegram não deixa.</span></div>"
+    ? '<div class="pe-aviso alerta">' + ico("shield", 14) + "<span>Origem protegida: o dono ligou <b>Restringir salvamento</b>, então estas mídias não podem ser enviadas daqui. Se o canal for seu, desligue a restrição no Telegram e analise de novo.</span></div>"
     : "";
   return '<div class="pe-duas">'
     + '<section class="pe-card pe-etapa-card">'
@@ -1307,7 +1307,7 @@ function etapaEnvio() {
     + "</div></div>"
     + '<footer class="pe-etapa-pe">'
     + '<div class="pe-dica">' + ico("shield", 14) + "<span>" + itens.length + " cópias • ~" + Math.ceil(itens.length * Math.max(1, Number(P.envio.pausa) || 3)) + "s de fila</span></div>"
-    + '<button class="pe-btn pe-prim grande" data-act="enviar"' + (((j && j.situacao === "rodando") || P.ocupado || !itens.length) ? " disabled" : "") + ">"
+    + '<button class="pe-btn pe-prim grande" data-act="enviar"' + (((j && j.situacao === "rodando") || P.ocupado || !itens.length || avisoProtegido) ? " disabled" : "") + ">"
     + ico("send", 15) + '<span data-contador="botao">Enviar ' + itens.length + " → " + P.destinos.size + "</span></button>"
     + "</footer></section>"
     + '<aside class="pe-lado"><section class="pe-card pe-previa"><header class="pe-etapa-topo">'

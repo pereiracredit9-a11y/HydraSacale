@@ -860,6 +860,8 @@ function rotas(ref, dependencies = {}) {
           }
           if(seg[0]==="tg"){
             // Clonador de Telegram: sessao por dono, roda no servidor (painel web/celular).
+            // Na Vercel a função é encerrada e o disco não persiste: a sessão e a fila se perderiam. Lá, só o programa local.
+            if(process.env.VERCEL) return responder(res,503,{erro:"No site, o Clonador usa o programa local. Abra o programa no seu computador."});
             const tg=await clonadorDo(user.id);
             const corpo = ["POST","PUT","PATCH","DELETE"].includes(m) ? await lerJSONCorpo(req, 2*1024*1024).catch(()=> ({})) : {};
             if(m==="GET"&&seg[1]==="status") return responder(res,200,await tg.status());
