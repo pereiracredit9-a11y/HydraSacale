@@ -118,7 +118,7 @@ const P = {
 };
 
 async function pedir(rota, { metodo = "GET", corpo } = {}) {
-  if (!P.base) throw Error("Programa local não conectado.");
+  if (!P.base) throw Error("Programa local nao conectado.");
   const r = await fetch(P.base + rota, {
     method: metodo,
     credentials: "include",
@@ -129,6 +129,7 @@ async function pedir(rota, { metodo = "GET", corpo } = {}) {
   if (!r.ok) throw Error(dados.erro || "Falha no programa local.");
   return dados;
 }
+
 async function acharPonte() {
   // Mesmo servidor do painel: funciona no PC e no celular/tablet.
   const bases = [location.origin];
