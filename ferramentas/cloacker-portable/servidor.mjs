@@ -138,6 +138,12 @@ async function tratar(req, res) {
       if (m === "GET" && seg[2] === "dialogs") return responder(res, 200, { dialogs: await telegram.listarDialogs(url.searchParams.get("forcar") === "1") }, req);
       if (m === "GET" && seg[2] === "bots") return responder(res, 200, { bots: await telegram.listarBots() }, req);
       if (m === "POST" && seg[2] === "analisar") return responder(res, 200, await telegram.analisar(await corpo()), req);
+      // POST de propósito: o navegador sempre manda Origin, então outro site não consegue embutir a imagem
+      if (m === "POST" && seg[2] === "miniatura") {
+        const mini = await telegram.miniatura(await corpo());
+        res.writeHead(200, { ...cabecalhosCors(req), "Content-Type": mini.mime, "Content-Length": mini.bytes.length });
+        return res.end(mini.bytes);
+      }
       if (m === "GET" && seg[2] === "delays") return responder(res, 200, { delays: telegram.estado.delays, presets: telegram.estado.delays.presets || undefined }, req);
       if (m === "PUT" && seg[2] === "delays") return responder(res, 200, { delays: await telegram.definirDelays(await corpo()) }, req);
       if (m === "POST" && seg[2] === "canais") return responder(res, 201, await telegram.criarCanal(await corpo()), req);

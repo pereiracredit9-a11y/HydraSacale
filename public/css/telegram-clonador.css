@@ -628,3 +628,41 @@ body:has(#tgcRaiz:not([hidden])) .tg-editor{background:transparent!important;bac
 .pe-pendencias li{font-size:12px;color:rgba(255,255,255,.72);line-height:1.45}
 .pe-pendencias-acao{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:rgba(255,255,255,.6)}
 .pe-pendencias-acao code{font-size:11px;padding:3px 7px;border-radius:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);color:#fff}
+/* ============================================================
+   Etapa 4: mensagens, ajustes e prévia
+   ============================================================ */
+#tgcRaiz .pe-msg{background:transparent;border:0;padding:0;align-items:flex-start}
+#tgcRaiz .pe-msg textarea{flex:1;min-width:0;min-height:92px;max-height:280px;padding:12px 14px;border-radius:14px;
+  resize:none;overflow:auto;field-sizing:content;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+#tgcRaiz .pe-msg .pe-icone{flex:0 0 38px}
+#tgcRaiz .pe-bloco>.pe-btn.sm{align-self:flex-start}
+#tgcRaiz :is(input,textarea)::placeholder{color:#6b7183!important;-webkit-text-fill-color:#6b7183!important;opacity:1}
+#tgcRaiz .pe-grade-fim{align-items:end}
+#tgcRaiz .pe-chip.linha{min-height:44px;margin:0;padding:0 14px;border-radius:999px;font-size:12.5px;color:var(--pe-texto)}
+#tgcRaiz .pe-chip input{flex:0 0 auto}
+
+.pe-lado{display:flex;flex-direction:column;gap:26px;min-width:0;position:sticky;top:10px}
+.pe-lado .pe-progresso{position:static}
+.pe-lado .pe-card{display:flex;flex-direction:column;gap:12px}
+#tgcRaiz .pe-pv-conversa{display:flex;flex-direction:column;gap:14px;max-height:560px;overflow:auto;padding:14px;
+  border-radius:16px;background:#0b0d14;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
+.pe-pv-msg{width:min(320px,100%);flex:0 0 auto}
+.pe-pv-balao{border-radius:14px;overflow:hidden;background:#1b1f2c}
+.pe-pv-midia{position:relative;background:#10131c}
+.pe-pv-midia img{display:block;width:100%;max-height:340px;object-fit:cover}
+.pe-pv-vazia{height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--pe-mut)}
+.pe-pv-vazia small{font-size:11.5px}
+.pe-pv-play{position:absolute;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;background:rgba(0,0,0,.55);color:#fff}
+.pe-pv-midia .pe-pv-tipo{position:absolute;left:8px;top:8px;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff}
+.pe-pv-tipo{font-size:10.5px;color:var(--pe-mut);font-variant-numeric:tabular-nums}
+.pe-pv-arq{display:flex;align-items:center;gap:11px;padding:12px}
+.pe-pv-arq>span{width:40px;height:40px;flex:0 0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(168,85,247,.85);color:#fff}
+.pe-pv-arq>div{min-width:0;display:flex;flex-direction:column;gap:2px}
+.pe-pv-arq b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pe-pv-texto{margin:0;padding:10px 12px;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.pe-pv-botao{margin-top:4px;padding:10px;border-radius:10px;background:#262b3b;text-align:center;font-size:12.5px;font-weight:600;
+  overflow-wrap:anywhere}
+.pe-pv-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:11.5px;color:var(--pe-mut)}
+@media(max-width:1024px){.pe-lado{position:static}}
